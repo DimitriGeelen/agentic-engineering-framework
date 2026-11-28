@@ -1,8 +1,17 @@
 ---
 id: T-5447
-name: "opencode reviewer vote refused: a stray non 'Label: value' line and Evidence '(no output)'"
+name: "opencode reviewer vote refused: a stray non 'Label: value' line and Evidence
+  '(no output)'"
 description: >
-  150-skills-manager msgs 07614ded and 8e1c321f (2026-11-28): on their T-443, opencode took seat 3 and its vote was refused: 'AC1: text that is not a Label: value line: Counter-search entry moved to its own section below.' and 'Evidence (no output) is neither a verbatim quote nor image:...'. Not covered by T-5443 (trailing note on Location). Decide per case whether the verdict format should tolerate it (e.g. ignore a free-text line between blocks; accept an explicit '(no output)' evidence for a command that printed nothing) or the brief should forbid it, without loosening what counts as evidence. Evidence on .122: /tmp/tl-dispatch/judge-t-443-r5-opencode-87a62d6ac1d0. Related: T-5301, T-5443, T-5444.
+  150-skills-manager msgs 07614ded and 8e1c321f (2026-11-28): on their T-443, opencode
+  took seat 3 and its vote was refused: 'AC1: text that is not a Label: value line:
+  Counter-search entry moved to its own section below.' and 'Evidence (no output)
+  is neither a verbatim quote nor image:...'. Not covered by T-5443 (trailing note
+  on Location). Decide per case whether the verdict format should tolerate it (e.g.
+  ignore a free-text line between blocks; accept an explicit '(no output)' evidence
+  for a command that printed nothing) or the brief should forbid it, without loosening
+  what counts as evidence. Evidence on .122: /tmp/tl-dispatch/judge-t-443-r5-opencode-87a62d6ac1d0.
+  Related: T-5301, T-5443, T-5444.
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-28T12:18:17Z
-last_update: 2026-11-28T12:18:17Z
-date_finished: null
+last_update: '2026-11-28T12:30:24Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-11-28T12:30:24Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5447: opencode reviewer vote refused: a stray non 'Label: value' line and Evidence '(no output)'
