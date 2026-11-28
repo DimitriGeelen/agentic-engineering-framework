@@ -106,10 +106,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A note line in an `## AC<N>` section that does not begin with a known label word, a quote mark, or `image`/`command` is ignored; such near-field lines are still refused (tests)
-- [ ] Evidence `(no output)` is accepted only when its paired Location is `command: <cmd>`; bare, file-located or unpaired `(no output)` is refused with a message saying what to write (tests)
-- [ ] vote_checker reports `(no output)` + `command:` as not-checkable (same as any command quote), never as found
-- [ ] Brief (`brief_lines`) states both forms; existing verdict-format, vote-checker and T-5443 tests stay green
+- [x] A note line in an `## AC<N>` section that does not begin with a known label word, a quote mark, or `image`/`command` is ignored; such near-field lines are still refused (tests)
+- [x] Evidence `(no output)` is accepted only when its paired Location is `command: <cmd>`; bare, file-located or unpaired `(no output)` is refused with a message saying what to write (tests)
+- [x] vote_checker reports `(no output)` + `command:` as not-checkable (same as any command quote), never as found
+- [x] Brief (`brief_lines`) states both forms; existing verdict-format, vote-checker and T-5443 tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
