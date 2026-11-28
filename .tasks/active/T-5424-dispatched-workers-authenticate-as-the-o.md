@@ -312,6 +312,14 @@ cost_estimate_proposed:
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
 
+**Symptom:** After the operator's /login (2026-11-25), every `fw termlink dispatch` worker stopped with "You've hit your weekly limit", while `claude -p` from the parent shell worked.
+
+**Root cause:** Shells spawned by TermLink run the operator's startup files, which source /root/.claude-login-select.sh; it exports `CLAUDE_CODE_OAUTH_TOKEN` for a fixed account. The worker env allowlist (lib/spawn-env.sh FW_SPAWN_ENV_ALLOW) passes that variable through by design, and an env token overrides the stored /login, so workers used a different account than the session.
+
+**Why structurally allowed:** Nothing records or shows which account a worker authenticates as, so a login change in the parent silently diverged from the workers; the failure surfaced only as a limit message.
+
+**Prevention:** Resolved by the operator's login now matching the script's account. Not added: an account-identity check at dispatch. If this recurs, file a task to have `fw termlink dispatch` report the worker's account (rate-limit window id from the stream's rate_limit_event) next to the parent's, so a mismatch is named before work is lost.
+
 ## Evolution
 
 <!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how
