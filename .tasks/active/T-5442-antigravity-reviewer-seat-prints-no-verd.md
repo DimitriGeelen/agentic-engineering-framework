@@ -11,10 +11,10 @@ description: >
   Fix the registry entry and worker settings for 1.5.x without widening what the seat
   may do beyond the review brief.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, reviewer, backend]
 components: []
 related_tasks: []
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-28T10:33:27Z
-last_update: '2026-11-28T10:45:58Z'
+last_update: '2026-11-28T12:16:02Z'
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -85,6 +85,23 @@ bvp_scores_proposed:
       (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
       (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+  - ts: '2026-11-28T12:16:02Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 2
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 1
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=2 
+      (body:telemetry-or-audit-entry); D3=0 (no-signal); D4=0 (no-signal); 
+      F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=1 
+      (body/components:prompt-incidental); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5442: antigravity reviewer seat prints no verdict headless on agy 1.5.x (command permission auto-denied; registry still describes 1.1.15)
@@ -92,20 +109,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager (msgs 028d73f6, e09212dd, 2026-11-28): on agy 1.5.18 the antigravity review seat prints no verdict on every headless dispatch. Only `run_command` is denied (permission class "command", auto-denied headless); file reads work. Operator decision 2026-11-28: "go on T-5442" with the agent recommendation (read-only brief, no shell access).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The shared review instructions tell every seat to run project code from TMPDIR, so the agy seat reaches for run_command first, is denied, and ends its single turn with an empty response. The registry entry (policy/review-backends.yaml) still describes agy 1.1.15.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Make the antigravity seat judge by reading only (view_file, grep_search, list_dir, find_by_name) without giving it shell access, through a channel the review-integrity contract allows: a review worker's prompt must be exactly REVIEW_PREAMBLE + brief (lib/verdict_ledger.py review_prompt, checked at registration and start), so nothing may be appended at launch.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** An antigravity seat receives a read-only instruction via a sanctioned path (most likely the judge's brief for that seat, or a per-kind preamble the ledger itself selects and checks), produces a verdict, and the registry describes agy 1.5.x.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] The antigravity seat is told to use only view_file, grep_search, list_dir and find_by_name (no run_command), via a path the prompt-equality contract accepts; no allow-rule or --dangerously-skip-permissions is added
+- [ ] Other seat kinds' prompts are byte-identical to before (tests pin it)
+- [ ] policy/review-backends.yaml describes agy 1.5.x; registry validation and review-backend tests pass
+- [ ] A real antigravity review dispatch on this host prints a verdict, or the blocker is recorded here with evidence
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -398,3 +417,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5442-antigravity-reviewer-seat-prints-no-verd.md
 - **Context:** Initial task creation
+
+### 2026-11-28T12:16:00Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
