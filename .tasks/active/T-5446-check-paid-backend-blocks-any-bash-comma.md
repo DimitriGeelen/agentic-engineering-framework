@@ -11,10 +11,10 @@ description: >
   argv), not any mention of the id; keep a real call blocked without an approved proposal.
   Pin both directions with tests.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, hook, reviewer]
 components: []
 related_tasks: []
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-28T11:32:10Z
-last_update: '2026-11-28T11:46:13Z'
+last_update: 2026-11-28T18:14:30Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,20 +92,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager reported (msg e09212dd, 2026-11-28) that after `approval_required` was set on the antigravity backend, the `check-paid-backend` PreToolUse hook blocked every Bash command containing the word "antigravity" — listing its dispatch dir, sending a sidecar message about it. None of those call the backend.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/review_cost.py:match_backends` defaults a backend's `match:` to `\b<id>\b`, i.e. any mention of the id anywhere in the command text (paths, quoted message bodies, file names). The cost ruling only requires a proposal for an actual invocation of a paid / approval-required backend.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The default detection targets an invocation of the backend — its registered binary (path or basename) or its id used as a command word in command position — while explicit `match:` patterns keep working as written, and real paid calls (openrouter pinned) stay blocked without a proposal.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Mentions of a backend id (ls of a dispatch dir, grep, sidecar message bodies) pass the hook; invoking the backend binary directly or via sudo/env wrappers, and openrouter calls, are still blocked without an approved proposal.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Default match (no `match:` in registry) fires only on an invocation: the backend's binary path/basename or id as a command word in command position (after `;`, `&&`, `||`, `|`, start, or wrappers like sudo/env/nohup/timeout)
+- [x] Mentions pass with approval_required on: `ls /tmp/tl-dispatch/judge-…-<id>-…`, `grep <id> file`, `fw sidecar send --body '…<id>…'`
+- [x] Invocations block without a proposal: `/home/u/.local/bin/agy -p x`, `sudo -n -u u -H agy -p x`, an openrouter call; explicit `match:` patterns still behave as written
+- [x] Existing hook/cost tests green; vendored copies synced
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +294,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5446_paid_backend_invocation_match.bats > /tmp/.t5446v 2>&1 && ! grep -q "^not ok" /tmp/.t5446v
+test "$(grep -c '# skip' /tmp/.t5446v)" -eq 0
+timeout 600 bats tests/unit/t3586_review_cost.bats tests/unit/t3766_review_credential.bats > /tmp/.t5446w 2>&1 && ! grep -q "^not ok" /tmp/.t5446w
+python3 -c "import yaml; yaml.safe_load(open('policy/review-backends.yaml'))"
+bin/fw vendor self --check --task T-5446
 
 ## RCA
 
@@ -308,6 +315,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** Once a backend was approval-required, every Bash command whose text contained its id (an `ls` of its dispatch dir, a `grep`, a sidecar message body) was refused by check-paid-backend, although none of them called the backend (150-skills-manager msg e09212dd).
+
+**Root cause:** `lib/review_cost.py:match_backends` defaulted a backend with no `match:` to the regex `\b<id>\b` over the whole command text. That detects a *mention*, while the cost ruling gates an *invocation*. The default only bit once a backend without explicit patterns became approval-required; before that it only produced reminder noise.
+
+**Why structurally allowed:** The T-3586 tests pinned the gate on explicit `match:` patterns and on openrouter only; nothing exercised an approval-required backend relying on the default, and no test asserted that a mention passes. The only approval-required backend (openrouter) carries explicit patterns, so the default's precision was never measured.
+
+**Prevention:** `tests/unit/t5446_paid_backend_invocation_match.bats` pins both directions for a default-matched approval-required backend (6 mention shapes pass; 11 invocation shapes incl. full path, sudo cluster options, env/timeout wrappers, `bash -c`, `$(…)`, `--worker-kind` block), the fail-closed fallback for unparseable text, openrouter, and explicit-pattern precedence. Residual: explicit `match:` patterns are still text regexes (e.g. antigravity's `\bagy\b` also matches a mention); tightening those is the registry owner's call (T-5442), not changed here.
 
 ## Evolution
 
@@ -389,3 +403,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5446-check-paid-backend-blocks-any-bash-comma.md
 - **Context:** Initial task creation
+
+### 2026-11-28T18:14:30Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

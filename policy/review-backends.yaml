@@ -20,7 +20,8 @@
 #
 # Fields: id, name, harness_class, cost_class (internal|paid), approval_required,
 # cost_estimate_method, description, and optional match: — regexes tried against a
-# Bash command by the hook, case-sensitive (default: the id as a whole word). A paid backend must
+# Bash command by the hook, case-sensitive (default, T-5446: an INVOCATION — the id, the binary's basename or path as a
+# command word, or `--worker-kind <kind>`; a mere mention in a path or message passes). A paid backend must
 # have approval_required: true.
 #
 # Optional vision: true|false (T-4944, operator "vision-gated" 2026-11-01): whether this kind's

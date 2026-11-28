@@ -7,7 +7,8 @@
 # and reminded to log their cost.
 #
 # Detection is data, not code: each backend's `match:` regexes in the registry (default:
-# its id as a word). lib/review_cost.py check-command owns the verdict; this wrapper only
+# an INVOCATION — its id, binary basename or binary path as a command word, or a
+# --worker-kind launch argument; a mere mention passes, T-5446). lib/review_cost.py check-command owns the verdict; this wrapper only
 # extracts the command and the focused task.
 #
 # T-3586 rebuilt this. The T-3583 version read the command from "$1" (hooks receive JSON on
