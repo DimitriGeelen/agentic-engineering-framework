@@ -20,6 +20,7 @@ The shape (one block per vote):
     Vote: green | amber | red | escalate | not-evaluated
     Evidence: "<verbatim quote>"            or  image: <file> region x,y,w,h
                                             or  image: <file> selector <css>
+                                            or  (no output)   — only with Location command: (T-5447)
     Location: <path>:<line>[-<line>]        or  <image file> region x,y,w,h
                                             or  <image file> selector <css>
                                             or  command: <the command whose output is quoted>
@@ -79,6 +80,16 @@ _FILE_LINE_RE = re.compile(r"^\S+:\d+(?:-\d+)?$")
 #: The note needs a separator after whitespace; `a.py:12foo` or a spaced path is still refused.
 _FILE_LINE_NOTE_RE = re.compile(r"^(\S+:\d+(?:-\d+)?)[ \t]+(?:\(.*\S.*\)|[—–][ \t]*\S.*)$", re.S)
 _COMMAND_RE = re.compile(r"^command:[ \t]*\S.*$", re.S)
+#: T-5447: Evidence for a command that printed nothing. Accepted ONLY when its paired Location is
+#: `command: <cmd>` — the same footing as a quote of a command's output, which the checker
+#: reports "not checkable" either way. Never accepted beside a file or image Location.
+NO_OUTPUT = "(no output)"
+#: T-5447: a free note line inside an `## AC<N>` section is ignored only when it cannot be read
+#: as a field: it must not open with a label word (any spelling or separator), a quote mark, or
+#: a bracket. `Vote - red`, `Evidence "x"`, `"x"` stay refused, as stray text always was.
+_FIELDISH_RE = re.compile(
+    r"^(?:(?:vote|evidence|location|rule|conclusion|guidance|searched|found|image|command|"
+    r"format|task|reviewer|round|failed)\b|[\"“„'`\[(<])", re.I)
 _FAILED_RE = re.compile(r"^\[\s*((?:AC\s*#?)?\d+(?:\s*,\s*(?:AC\s*#?)?\d+)*)?\s*\]$|^none$", re.I)
 
 
@@ -252,6 +263,7 @@ def parse_vote(text: str, *, task: str = "", expected_acs=None) -> tuple[dict, d
             unknown = sorted(set(got) - set(CRITERION_LABELS))
             if unknown:
                 crit_fault(ac, f"unknown label(s) {', '.join(unknown)}")
+            junk = [j for j in junk if _FIELDISH_RE.match(j.lstrip("-*> ").strip())]
             if junk:
                 crit_fault(ac, f"text that is not a `Label: value` line: {junk[0][:80]!r}")
             for lab in REQUIRED_LABELS:
@@ -267,10 +279,18 @@ def parse_vote(text: str, *, task: str = "", expected_acs=None) -> tuple[dict, d
             ev, loc = got.get("Evidence", []), got.get("Location", [])
             if ev and loc and len(ev) != len(loc):
                 crit_fault(ac, f"{len(ev)} Evidence but {len(loc)} Location: they come in pairs")
-            for v in ev:
+            for i, v in enumerate(ev):
+                if v.strip() == NO_OUTPUT:
+                    paired = loc[i].strip() if i < len(loc) else ""
+                    if not _COMMAND_RE.match(paired):
+                        crit_fault(ac, f"Evidence {NO_OUTPUT!r} counts only for a command that printed "
+                                       "nothing: pair it with `Location: command: <the command>`, or "
+                                       "quote the text you rely on")
+                    continue
                 if v.strip() and not _evidence_ok(v.strip()):
                     crit_fault(ac, f"Evidence {v[:60]!r} is neither a \"verbatim quote\" nor "
-                                   "`image: <file> region x,y,w,h` / `image: <file> selector <css>`")
+                                   "`image: <file> region x,y,w,h` / `image: <file> selector <css>` (or `(no output)` "
+                                   "with `Location: command: <cmd>` for a command that printed nothing)")
             for v in loc:
                 if v.strip() and not _location_ok(v.strip()):
                     crit_fault(ac, f"Location {v[:60]!r} is not `<path>:<line>`, `<image> region "
@@ -391,7 +411,8 @@ def brief_lines(task_id: str, acs: list[int], *, printed: bool) -> list[str]:
         "Evidence, Location, Rule and Conclusion. A vote that is not green also has Guidance.",
         "- Evidence is a verbatim quote in double quotes (copied, not paraphrased), or for an "
         "image `image: <file> region x,y,w,h` (pixels: left, top, width, height) or "
-        "`image: <file> selector <css>`.",
+        "`image: <file> selector <css>`. For a command that printed nothing, write "
+        f"`Evidence: {NO_OUTPUT}` with `Location: command: <the command>` (only with a command).",
         "- Location says where that evidence is: `<path>:<line>` (or `<path>:<from>-<to>`), "
         "`<image file> region x,y,w,h`, `<image file> selector <css>`, or `command: <cmd>` "
         "for a quote of a command's output. Evidence and Location come in pairs and may repeat. "
@@ -403,7 +424,8 @@ def brief_lines(task_id: str, acs: list[int], *, printed: bool) -> list[str]:
         "(`[]` when none).",
         "- Counter-search: where you looked for evidence AGAINST your vote, and what you found. "
         "Change-my-mind: the concrete observation that would change it (not \"more evidence\").",
-        "- A label's value may continue on following lines indented by spaces.",
+        "- A label's value may continue on following lines indented by spaces. Put nothing else "
+        "in a section: a free line that opens with a label word or a quote is refused.",
         "",
         "A filled example (one pass, one fail):",
         "```",

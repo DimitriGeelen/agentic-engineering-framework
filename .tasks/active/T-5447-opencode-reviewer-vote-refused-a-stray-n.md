@@ -13,10 +13,10 @@ description: >
   what counts as evidence. Evidence on .122: /tmp/tl-dispatch/judge-t-443-r5-opencode-87a62d6ac1d0.
   Related: T-5301, T-5443, T-5444.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, reviewer, ledger]
 components: []
 related_tasks: []
@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-28T12:18:17Z
-last_update: '2026-11-28T12:30:49Z'
+last_update: 2026-11-28T18:14:31Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,20 +94,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager msgs 07614ded and 8e1c321f (2026-11-28): on their T-443 the opencode seat's verdict/1 vote was refused with "AC1: text that is not a `Label: value` line: 'Counter-search entry moved to its own section below.'" and "Evidence '(no output)' is neither a verbatim quote nor image". claude-code and codex were green. T-5443 only covered a note after `<path>:<line>`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/verdict_format.py` refuses (a) any line in an `## AC<N>` section that is not a label or continuation, even a plain note that cannot be read as a field, and (b) any Evidence that is not a quote or image, so a command that printed nothing (itself a finding, e.g. a grep with no match) has no legal form. Both refuse well-formed votes on form alone.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** accept a free note line in a criterion section only when it cannot be mistaken for a field, and accept `(no output)` only as Evidence paired with a `command:` Location; every required field stays enforced exactly.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** the two 150 T-443 refusals parse; near-field lines (e.g. `Vote - red`, a bare quote), bare `(no output)`, and `(no output)` with a file Location are still refused; the brief tells seats both forms.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A note line in an `## AC<N>` section that does not begin with a known label word, a quote mark, or `image`/`command` is ignored; such near-field lines are still refused (tests)
+- [ ] Evidence `(no output)` is accepted only when its paired Location is `command: <cmd>`; bare, file-located or unpaired `(no output)` is refused with a message saying what to write (tests)
+- [ ] vote_checker reports `(no output)` + `command:` as not-checkable (same as any command quote), never as found
+- [ ] Brief (`brief_lines`) states both forms; existing verdict-format, vote-checker and T-5443 tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -294,6 +296,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5447_note_and_no_output.py tests/unit/test_t5293_vote_checker.py tests/unit/test_t5443_location_note.py tests/unit/test_t5292_structured_verdict.py tests/unit/test_t5294_checkable_votes.py -q > /tmp/.t5447 2>&1 && grep -q passed /tmp/.t5447
+bin/fw vendor self --check --task T-5447
 
 ## RCA
 
@@ -310,6 +314,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** 150's T-443 opencode seat vote gave no verdict: one AC refused for a note line ("Counter-search entry moved to its own section below."), one for `Evidence: (no output)`.
+
+**Root cause:** `verdict_format._labels` classed every non-label line as stray and `parse_vote` faulted any stray line in an AC section, whether or not it could be read as a field; `_evidence_ok` had no form for "the command printed nothing", although `command:` quotes are not checkable anyway.
+
+**Why structurally allowed:** the verdict/1 tests (T-5292/T-5443) covered malformed fields but no seat output with a harmless note or an empty command result; opencode is the first seat to emit either.
+
+**Prevention:** `tests/unit/test_t5447_note_and_no_output.py` pins both accepted forms and their negatives (near-field lines, other spellings, `(no output)` with a file/image/missing Location); the brief now names both rules so seats are told up front.
 
 ## Evolution
 
@@ -374,6 +385,15 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-11-28 — note line inside an AC section
+- **Chose:** ignore it only in `## AC<N>` sections and only when it does not open with a label word (Vote/Evidence/Location/Rule/Conclusion/Guidance/Searched/Found/image/command/header keys, any separator), a quote mark or a bracket. The full section text is still kept in the parsed criterion.
+- **Why:** such a line cannot change any field; required fields are still checked exactly, so a note never stands in for one (test: a red vote whose guidance is written as a note is still refused).
+- **Rejected:** forbid it in the brief only (refuses a vote whose every field is right); ignore every stray line (`Vote - green` could hide a contradicting vote); header and Counter-search stay strict.
+
+### 2026-11-28 — Evidence `(no output)`
+- **Chose:** accept the exact string `(no output)` only when its paired Location is `command: <cmd>`; the checker records it "not checkable", like any quote of command output. Anything else keeps refusing, with a message saying to pair it with a command or quote the text.
+- **Why:** a command that printed nothing is a real finding (e.g. a grep with no match), and `command:` quotes were never checked, so no evidence class is loosened; with a file or image Location it would replace a checkable quote, so that stays refused.
+- **Rejected:** accepting other spellings ("no output", "(empty)"): each is one more form to recognise, with nothing gained.
 
 ## Decision
 
@@ -391,3 +411,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5447-opencode-reviewer-vote-refused-a-stray-n.md
 - **Context:** Initial task creation
+
+### 2026-11-28T18:14:31Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

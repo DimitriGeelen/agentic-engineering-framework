@@ -886,6 +886,12 @@ def check_vote(parsed_vote: dict, root, revision: str, seat_record=None, *, task
                     img_loc = _image_location(q, l_, ev, loc, root, revision, task=task,
                                               extra_roots=extra, dispatch_id=did)
                     items.append(img_loc or check_quote(q, l_, root, revision, extra))
+                elif e == "(no output)" and _COMMAND_RE.match(l_):
+                    # T-5447: a command that printed nothing; the checker runs no command, so
+                    # this is "not checkable" exactly like a quote of a command's output.
+                    items.append({"kind": "quote", "quote": e, "location": l_,
+                                  "result": "not-checkable", "location_exists": None,
+                                  "why": "command output (none): the checker runs no command"})
                 elif e.startswith("image:"):
                     any_image = True
                     items.append(check_image(e, l_, root, revision, task=task, extra_roots=extra,
