@@ -14,10 +14,10 @@ description: >
   reads against the parent's (strace/ENV dump inside run.sh), find which credential
   it loads.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [dispatch, credentials, bug]
 components: []
 related_tasks: []
@@ -48,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-25T20:16:44Z
-last_update: '2026-11-25T20:45:27Z'
-date_finished:
+last_update: 2026-11-28T12:15:33Z
+date_finished: 2026-11-28T12:15:33Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -413,3 +413,16 @@ cost_estimate_proposed:
 ### 2026-11-28 — resolved, closed on operator instruction ("close T-5424")
 - The old account's weekly limit reset; probe w-probe4 answered OK (08:32Z), and workers w-t5434, w-t5436, w-t5426 and w-t5443 completed their tasks the same day.
 - The operator's /login on 2026-11-28 is to the same account the login-select script exports, so the parent session and dispatched workers now share one account: the mismatch is gone. Residual, accepted: both draw on that account's weekly limit; if the operator logs in to a different account again, the script (not /login) still decides for workers.
+
+### 2026-11-28T12:15:33Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-7b131a9a
+- **Timestamp:** 2026-11-28T12:15:35Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
