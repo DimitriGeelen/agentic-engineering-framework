@@ -121,9 +121,9 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] The antigravity seat is told to use only view_file, grep_search, list_dir and find_by_name (no run_command), via a path the prompt-equality contract accepts; no allow-rule or --dangerously-skip-permissions is added
-- [ ] Other seat kinds' prompts are byte-identical to before (tests pin it)
-- [ ] policy/review-backends.yaml describes agy 1.5.x; registry validation and review-backend tests pass
+- [x] The antigravity seat is told to use only view_file, grep_search, list_dir and find_by_name (no run_command), via a path the prompt-equality contract accepts; no allow-rule or --dangerously-skip-permissions is added
+- [x] Other seat kinds' prompts are byte-identical to before (tests pin it)
+- [x] policy/review-backends.yaml describes agy 1.5.x; registry validation and review-backend tests pass
 - [ ] A real antigravity review dispatch on this host prints a verdict, or the blocker is recorded here with evidence
 
 ### Human
@@ -311,6 +311,9 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/t5442_antigravity_read_only_brief_test.py -q > /tmp/.t5442v 2>&1 && grep -q "5 passed" /tmp/.t5442v
+python3 -c "import sys; sys.path.insert(0,'.'); from lib import review_cost as r; b={x['id']:x for x in r.load_registry()}; a=b['antigravity']; assert '1.5.x' in a['description'] and a['cost_class']=='internal' and a['approval_required'] is False"
+bin/fw vendor self --check --task T-5442
 
 ## RCA
 
@@ -327,6 +330,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** On agy 1.5.18 the antigravity review seat printed no verdict on any headless dispatch (150 T-515). stderr said the "command" permission was auto-denied.
+
+**Root cause:** All harness seats got the same brief section, which tells the seat to copy the export into `$TMPDIR` and run project code there. agy 1.5.x headless (`--mode plan --sandbox`) auto-denies `run_command`. The seat tried it first, was denied, and ended its one turn with an empty response. Reading files still worked.
+
+**Why structurally allowed:** The harness brief was written once for every harness kind, and nothing checked whether each seat's tool set could follow it. The registry entry still described agy 1.1.15, so the 1.5.x permission change went unnoticed until a field run hit it.
+
+**Prevention:** `tests/unit/t5442_antigravity_read_only_brief_test.py` pins three things: the antigravity brief names only read tools and has no run-code section; the other harness kinds keep that section; and the two briefs differ only in those two paragraphs. The registry description now records the 1.5.x behaviour, so the next version bump is compared against it.
 
 ## Evolution
 
@@ -391,6 +401,10 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-11-28 — channel for the read-only instruction
+- **Chose:** the per-seat brief. `lib/reviewer/judge_cli.py:_build_brief` already composes one brief per seat from its `kind`. In its harness branch, antigravity now gets `ANTIGRAVITY_READ_ONLY_LINES` in place of the "Scratch space" and "Running project code" paragraphs. The prompt stays exactly `REVIEW_PREAMBLE + "\n\n" + brief`, and registration and start check it unchanged.
+- **Why:** This is the smallest change and needs no change to the ledger contract. The brief is already what the dispatch registers and hashes.
+- **Rejected:** (a) A per-kind preamble selected by verdict_ledger: it changes the integrity contract and every registration and start check, for no gain. (b) A `permissions.allow` command rule or `--dangerously-skip-permissions`: it widens a seat that runs as another user (operator ruling, task Context).
 
 ## Decision
 
@@ -410,6 +424,19 @@ bvp_scores_proposed:
 - The dispatch's settings.json is the Claude review-worker one; nothing agy-specific is passed.
 
 **Agent recommendation (to confirm before building):** do not add a command allow-rule or `--dangerously-skip-permissions`; a review seat running as another user should not gain shell access. Instead give the antigravity seat a brief variant that says to use view_file, grep_search, list_dir and find_by_name only (no run_command), and update the registry entry from 1.1.15 to 1.5.x. Verify with one real dispatch that a verdict is printed.
+
+## Build evidence (2026-11-28, worker w-t5442)
+
+- Brief sha256 for one fixed input (`_build_brief("T-9999", …, rung=3, seat="s1", run_id="RUN-1", revision="abc123")`), before → after the change: codex/opencode/vibe `ae18a30d…4983` → same; ''/claude/ollama-loop `cf99ef3e…58e4` → same; antigravity `ae18a30d…4983` → `368cf03f…342f`.
+- Tests: t5442 (5), plus the brief and judge suites t3580, t3949, t3986, t4933, t5292, t4960, t5352, t5235, t5180 and t4930: 202 passed. Review-backend bats t3586_review_cost, t4913_review_registry_shadow and t3766_review_credential: 64 ok, 0 not ok, 0 skip. Registry loads with 7 backends.
+- Commit 7a540ece7.
+
+## AC 4 — blocker (live review dispatch not run)
+
+- **`fw reviewer judge` cannot seat antigravity on its own.** `_plan_seats` (`lib/reviewer/judge_cli.py`) seats one backend below rung 5: the first runnable one in registry order, which is claude-code. It seats antigravity only at rung 5, as the third seat of a three-dispatch panel (claude-code, codex, antigravity). It also has no CLI option to choose or exclude a seat kind. A live antigravity verdict through the sanctioned path therefore means a full rung-5 panel on a task with an open, high-impact, reviewer-judged Human criterion. That is three dispatches and ledger rows on another task, outside this task's brief of "ONE" dispatch. T-5442 itself has no Human criterion to judge.
+- **A direct launch is refused** by the project-boundary gate (T-559): `Outside-path argument /home/dimitri-mint-dev/.local/bin/agy (not in read-side allowlist)`. I did not work around it.
+- **Corroborating evidence (not a review verdict):** `bin/fw reviewer probe-vision antigravity` (sanctioned verb, same launch form as the runtime) exited 0 on agy 1.5.x headless and printed an answer: `antigravity: SEES — cards 8 (expected 8), title '…'`, using `read_file`. The seat produces output when its prompt does not push it toward commands, which is consistent with the root cause.
+- **To close AC 4:** the next rung-5 judge run, on a 150 task or any high-impact task with an open reviewer-judged criterion, shows whether the antigravity seat prints a vote. Or the operator approves one rung-5 panel run here.
 
 ## Updates
 
