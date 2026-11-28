@@ -106,8 +106,8 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] The cause is identified by an experiment that reproduces the worker's failure from the parent shell (e.g. the same command under the worker's environment) and shows that removing the difference makes it pass; recorded in the task.
-- [ ] A fix (code, config or operator runme) is in place and a trivial `fw termlink dispatch` probe answers OK; no secret value appears in any file, log or message.
+- [x] The cause is identified by an experiment that reproduces the worker's failure from the parent shell (e.g. the same command under the worker's environment) and shows that removing the difference makes it pass; recorded in the task.
+- [x] A fix (code, config or operator runme) is in place and a trivial `fw termlink dispatch` probe answers OK; no secret value appears in any file, log or message.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -400,3 +400,7 @@ cost_estimate_proposed:
 - Evidence of two accounts: the stream's rate_limit_event shows seven_day resetsAt 1796090400 `allowed` from the parent shell, and 1795842000 `rejected` in w-probe; apiKeySource none in both (OAuth).
 - Cause: a shell spawned by TermLink (`termlink spawn --shell`, parent `termlink register --shell`, which itself lacks the var) HAS `CLAUDE_CODE_OAUTH_TOKEN` set by its startup files: `/root/.claude-login-select.sh` loads `/root/.claude-oauth-<account>.env` (file names found by grep -l; contents not read). run.sh's env allowlist (lib/spawn-env.sh FW_SPAWN_ENV_ALLOW) passes CLAUDE_CODE_OAUTH_TOKEN through, so every worker uses that account and ignores the operator's /login. The parent shell does not run that script, hence OK.
 - Fix is the operator's (credential selection): point the login-select script at the account workers should use, or stop it exporting the token so workers use ~/.claude/.credentials.json (the current /login).
+
+### 2026-11-28 — resolved, closed on operator instruction ("close T-5424")
+- The old account's weekly limit reset; probe w-probe4 answered OK (08:32Z), and workers w-t5434, w-t5436, w-t5426 and w-t5443 completed their tasks the same day.
+- The operator's /login on 2026-11-28 is to the same account the login-select script exports, so the parent session and dispatched workers now share one account: the mismatch is gone. Residual, accepted: both draw on that account's weekly limit; if the operator logs in to a different account again, the script (not /login) still decides for workers.
