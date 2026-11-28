@@ -294,6 +294,7 @@ cost_estimate_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+# verification: none — the fix is the operator's account login, and its proof is a live worker run (w-probe4 answered OK on 2026-11-28; workers w-t5434, w-t5436, w-t5426, w-t5443 completed), which spends a subscription and cannot be a repeatable gate check
 
 ## RCA
 
