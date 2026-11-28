@@ -6,7 +6,7 @@ description: >
   Inception: Reviewer seat health: a seat that fails the same way on every dispatch
   blocks every rung-5 panel it is seated on
 
-status: captured
+status: started-work
 workflow_type: inception
 owner: human
 horizon: now
@@ -16,7 +16,7 @@ related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-05
 created: 2026-11-28T10:33:28Z
-last_update: '2026-11-28T10:45:58Z'
+last_update: 2026-11-28T18:20:35Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -59,7 +59,7 @@ bvp_scores_proposed:
 
 ## Problem Statement
 
-<!-- What problem are we exploring? For whom? Why now? -->
+A rung-5 review (high-impact criteria) needs a panel of three reviewers from three different vendors (IW-7, lib/review_policy.py). Seats are taken in registry order (policy/review-backends.yaml). A seat that cannot land a counted vote, whatever the code under review, still counts as a required member, so the panel never completes and the criterion stays open. At 150-skills-manager on 2026-11-28, 3 of the 4 non-Anthropic/OpenAI seats could not land a vote: antigravity printed no verdict (harness: shell denied headless, T-5442), mistral-vibe and opencode were refused on verdict format (T-5443, T-5447; earlier T-5301). Every rung-5 criterion at 150 was blocked until the operator hand-marked seats approval_required. Who is affected: every project running rung-5 reviews. Why now: three separate seat failures in one day, and the stopgap removes seats by hand with no record or way back.
 
 ## Assumptions
 
@@ -82,6 +82,31 @@ bvp_scores_proposed:
      §Disposition Gate. Bypass: --skip-disposition-gate "rationale" (direct) or
      FW_SKIP_DISPOSITION_GATE=1 (env-var, T-1890 producer/consumer parity).
 -->
+
+- **IW-1: What may count as a seat "failure" for health purposes?**
+  confidence: 3
+  disposition: answered
+  rationale: Only outcomes that are not a verdict: no verdict printed, verdict refused on format, harness error or timeout. A red, amber or escalate vote is a verdict and must never count, or a seat that disagrees could be cycled out (docs/reports/T-5444-reviewer-seat-health.md §Safeguards).
+
+- **IW-2: Does seating the next kind weaken the panel?**
+  confidence: 2
+  disposition: answered
+  rationale: Not if the replacement keeps three distinct vendors and comes from the registry order; when no third vendor remains, the existing rule holds: the panel is "degraded: single-vendor panel" and the criterion stays open (lib/reviewer/judge_cli.py:35-41). Nothing downgrades the rung.
+
+- **IW-3: What threshold, and how does a seat come back?**
+  confidence: 1
+  disposition: deferred
+  rationale: Proposed N = 3 consecutive non-verdict outcomes of one kind; it returns after 7 days (one probe dispatch) or when its registry entry changes (version/argv bump). The numbers are the operator's call; a build slice makes them config keys.
+
+- **IW-4: Is fixing verdict formats enough on its own?**
+  confidence: 2
+  disposition: answered
+  rationale: No: antigravity's failure is a harness one (T-5442), not format. But two of the three failures were format refusals, so a single correction round (re-dispatch the same seat once with its own refusal reasons in its brief) would recover most of them without changing who reviews.
+
+- **IW-5: Can a producer game seat health to choose its reviewers?**
+  confidence: 2
+  disposition: answered
+  rationale: Health is computed from signed dispatch/completion records (T-3580), not editable state; only non-verdict outcomes count (IW-1); a re-seat still needs three vendors (IW-2). Residual: a producer who can make one vendor's seat fail (for example by breaking its harness) can swap that vendor for the next one, never reduce the panel; recorded as accepted.
 
 ## Exploration Plan
 
@@ -123,12 +148,13 @@ bvp_scores_proposed:
 
 <!-- Fill these BEFORE writing the recommendation. The placeholder detector will block review/decide if left empty. -->
 **GO if:**
-- Root cause identified with bounded fix path
-- Fix is scoped, testable, and reversible
+- Failing seats can be recovered or replaced without lowering the rung or the three-vendor rule
+- Only non-verdict outcomes drive it (a disagreeing vote can never remove a seat)
+- Each slice is testable and reversible (config keys, ledger records)
 
 **NO-GO if:**
-- Problem requires fundamental redesign or unbounded scope
-- Fix cost exceeds benefit given current evidence
+- Any design lets a panel complete with fewer than three vendors, or lets a vote's content remove a seat
+- The hand stopgap (approval_required) is judged sufficient
 
 ## Verification
 
@@ -143,13 +169,17 @@ bvp_scores_proposed:
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO — option C (format correction round + seat health with re-seating)
 
 **Rationale:**
 
-150 msg 028d73f6: a seat that never produces a counted vote (no verdict, or a refused format) still counts as a required panel member, so every rung-5 panel it sits on is blocked. Proposed: after N consecutive no-verdict or refused-format outcomes, mark the kind unavailable, seat the next one, report it in fw doctor. This changes how review strength is assembled (IW-7 rungs), so it needs a decision on safeguards: what N is, whether 'unavailable' can be gamed into a weaker panel, how a seat comes back.
+Two of the three seat failures at 150 are format refusals, recoverable by one correction round with the same reviewer; the third (antigravity) is a harness failure that only re-seating can work around. Together they keep rung 5 at three vendors, never let a vote's content remove a seat (only non-verdict outcomes count), compute health from signed records, recover automatically, and replace the unrecorded hand stopgap (approval_required). Full options, safeguards and slices: docs/reports/T-5444-reviewer-seat-health.md.
 
 **Evidence:**
+
+- 150 msgs 028d73f6, 07614ded, 8e1c321f: antigravity no verdict (T-5442), mistral-vibe format refusal (T-5443), opencode format refusals (T-5447); claude-code and codex green.
+- lib/reviewer/judge_cli.py:35-41: an undispatchable seat already makes the panel "degraded", criterion stays open (no downgrade); a dispatched-but-failing seat is not covered.
+- lib/review_policy.py: rung 5 = three reviewers from three vendors (IW-7).
 
 <!-- Add evidence bullets as exploration progresses (file paths,
      commit hashes, test results). The filing-time recommendation
@@ -177,3 +207,6 @@ bvp_scores_proposed:
 
 ### 2026-11-28 — further evidence from 150 (msg 07614ded)
 With antigravity and mistral-vibe skipped, opencode took seat 3 on 150's T-443 and its vote was refused on format too: "AC1: text that is not a Label: value line: Counter-search entry moved to its own section below." and "Evidence (no output) is neither a verbatim quote nor image:...". claude-code and codex were green. So at 150, 3 of the 4 non-Anthropic/OpenAI seats currently cannot land a counted vote; two of the three failures are format refusals (T-5443, this opencode case, earlier T-5301), one is a harness failure (T-5442). Evidence on .122: /tmp/tl-dispatch/judge-t-443-r5-opencode-87a62d6ac1d0. Question for the inception: is the fix seat health (re-seating), or making the verdict format easier to meet, or both?
+
+### 2026-11-28T18:18:58Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
