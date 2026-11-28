@@ -1,0 +1,86 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5446: check-paid-backend blocks any Bash command whose text names a paid backend id, not only calls to it
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-11-28T18:21:12Z
+# ============================================================================
+
+task_id: T-5446
+task_name: "check-paid-backend blocks any Bash command whose text names a paid backend id, not only calls to it"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-11-28T11:32:10Z
+completed: 2026-11-28T18:19:39Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-11-28T19:19:30+01:00
+last_commit: 2026-11-28T19:19:30+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  check-paid-backend default match targets an invocation, not a mention
+
+# Key outcomes
+outcomes:
+  - 'Default match (no `match:` in registry) fires only on an invocation: the backend''s binary path/basename or id as a command word in command position (after `;`, `&&`, `||`, `|`, start, or wrappers like sudo/env/nohup/timeout)'
+  - 'Mentions pass with approval_required on: `ls /tmp/tl-dispatch/judge-…-<id>-…`, `grep <id> file`, `fw sidecar send --body ''…<id>…''`'
+  - 'Invocations block without a proposal: `/home/u/.local/bin/agy -p x`, `sudo -n -u u -H agy -p x`, an openrouter call; explicit `match:` patterns still behave as written'
+  - 'Existing hook/cost tests green; vendored copies synced'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/check-paid-backend.sh'
+  - '.agentic-framework/lib/review_cost.py'
+  - '.agentic-framework/policy/review-backends.yaml'
+  - '.tasks/active/T-5446-check-paid-backend-blocks-any-bash-comma.md'
+  - 'agents/context/check-paid-backend.sh'
+  - 'lib/review_cost.py'
+  - 'policy/review-backends.yaml'
+  - 'tests/unit/t5446_paid_backend_invocation_match.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-11-28T19:19:30'
+    action: 'T-5446: check-paid-backend default match targets an invocation, not a mention'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 407 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, hook, reviewer]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 407
+  commits: 2
+  files_changed: 11
+  lines_added: 519
+  lines_removed: 24
+  footprint_refreshed_at: '2026-11-28T18:21:22Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5446-check-paid-backend-blocks-any-bash-comma.md
+generated_by: context-agent-hybrid
