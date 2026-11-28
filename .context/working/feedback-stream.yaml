@@ -60216,3 +60216,21 @@ scan_id: R-e82c2707
 task_id: T-5446
 payload:
   task_file: .tasks/active/T-5446-check-paid-backend-blocks-any-bash-comma.md
+---
+kind: scan_emitted
+timestamp: '2026-11-28T18:22:28Z'
+scan_id: R-da53ee40
+task_id: T-5447
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-11-28T18:22:28Z'
+scan_id: R-da53ee40
+task_id: T-5447
+payload:
+  task_file: .tasks/active/T-5447-opencode-reviewer-vote-refused-a-stray-n.md

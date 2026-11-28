@@ -1,0 +1,95 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5447: opencode reviewer vote refused: a stray non 'Label: value' line and Evidence '(no output)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-11-28T18:22:43Z
+# ============================================================================
+
+task_id: T-5447
+task_name: "opencode reviewer vote refused: a stray non 'Label: value' line and Evidence '(no output)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-11-28T12:18:17Z
+completed: 2026-11-28T18:21:40Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-11-28T13:18:17+01:00
+last_commit: 2026-11-28T19:21:38+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — opencode vote format refusals at 150 (msgs 07614ded, 8e1c321f). verdict/1 tolerates a note line that cannot be read as a field; Evidence (no output) only with Location command:. Agent ACs ticked (335 verdict/vote tests green)
+
+# Key outcomes
+outcomes:
+  - 'A note line in an `## AC<N>` section that does not begin with a known label word, a quote mark, or `image`/`command` is ignored; such near-field lines are still refused (tests)'
+  - 'Evidence `(no output)` is accepted only when its paired Location is `command: <cmd>`; bare, file-located or unpaired `(no output)` is refused with a message saying what to write (tests)'
+  - 'vote_checker reports `(no output)` + `command:` as not-checkable (same as any command quote), never as found'
+  - 'Brief (`brief_lines`) states both forms; existing verdict-format, vote-checker and T-5443 tests stay green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-11-28 — note line inside an AC section'
+    chose: 'ignore it only in `## AC<N>` sections and only when it does not open with a label word (Vote/Evidence/Location/Rule/Conclusion/Guidance/Searched/Found/image/command/header keys, any separator), a quote mark or a bracket. The full section text is still kept in the parsed criterion.'
+    rationale: 'such a line cannot change any field; required fields are still checked exactly, so a note never stands in for one (test: a red vote whose guidance is written as a note is still refused).'
+    alternatives_rejected: ['forbid it in the brief only (refuses a vote whose every field is right); ignore every stray line (`Vote - green` could hide a contradicting vote); header and Counter-search stay strict.']
+  - decision: '2026-11-28 — Evidence `(no output)`'
+    chose: 'accept the exact string `(no output)` only when its paired Location is `command: <cmd>`; the checker records it "not checkable", like any quote of command output. Anything else keeps refusing, with a message saying to pair it with a command or quote the text.'
+    rationale: 'a command that printed nothing is a real finding (e.g. a grep with no match), and `command:` quotes were never checked, so no evidence class is loosened; with a file or image Location it would replace a checkable quote, so that stays refused.'
+    alternatives_rejected: ['accepting other spellings ("no output", "(empty)"): each is one more form to recognise, with nothing gained.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/verdict_format.py'
+  - '.agentic-framework/lib/vote_checker.py'
+  - '.tasks/active/T-5447-opencode-reviewer-vote-refused-a-stray-n.md'
+  - 'lib/verdict_format.py'
+  - 'lib/vote_checker.py'
+  - 'tests/unit/test_t5447_note_and_no_output.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-11-28T13:18:17'
+    action: 'T-5447: filed — opencode vote format refusals at 150 (msgs 07614ded, 8e1c321f)'
+  - time: '2026-11-28T19:19:52'
+    action: 'T-5447: verdict/1 tolerates a note line that cannot be read as a field; Evidence (no output) only with Location command:'
+  - time: '2026-11-28T19:21:38'
+    action: 'T-5447: Agent ACs ticked (335 verdict/vote tests green)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 363 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, reviewer, ledger]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 363
+  commits: 4
+  files_changed: 9
+  lines_added: 732
+  lines_removed: 26
+  footprint_refreshed_at: '2026-11-28T18:22:54Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5447-opencode-reviewer-vote-refused-a-stray-n.md
+generated_by: context-agent-hybrid
