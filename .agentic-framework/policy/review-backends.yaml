@@ -114,7 +114,7 @@ backends:
     cost_class: "internal"
     approval_required: false
     cost_estimate_method: "unmetered"
-    description: "Antigravity 1.1.15 CLI on the operator's Google account; runs as user dimitri-mint-dev via sudo -n -u dimitri-mint-dev -H <binary> -p ... --mode plan --sandbox (operator approved 2026-09-30; the absolute path is needed because sudo's secure_path does not include ~/.local/bin). Third rung-5 panel seat: moved ahead of opencode by the operator 2026-11-23 (opencode votes were refused three times on citation format, T-5301)."
+    description: "Antigravity 1.5.x CLI (1.5.18 seen 2026-11-28) on the operator's Google account; runs as user dimitri-mint-dev via sudo -n -u dimitri-mint-dev -H <binary> -p ... --mode plan --sandbox (operator approved 2026-09-30; the absolute path is needed because sudo's secure_path does not include ~/.local/bin). Third rung-5 panel seat: moved ahead of opencode by the operator 2026-11-23 (opencode votes were refused three times on citation format, T-5301). Headless 1.5.x auto-denies run_command, so the judge's brief for this seat says to judge by reading files only (T-5442); no command allow-rule is granted."
     worker_kind: antigravity
     vision: true   # T-5175: probe 2026-11-16 (fw reviewer probe-vision, T-5176): 8 cards + exact title via read_file; set on the operator's yes (2026-11-16)
     vendor: google

@@ -725,6 +725,23 @@ IMAGE_JUDGE_LINE = ("Judge the supplied images; do not re-run the harness, the a
                     "capture to reproduce them.")
 
 
+#: T-5442: the antigravity seat's replacement for the "scratch space" / "running project code"
+#: paragraphs. agy 1.5.x in headless plan mode cannot run commands (the "command" permission is
+#: auto-denied), so the seat is told to judge by reading only.
+ANTIGRAVITY_READ_ONLY_LINES = [
+    "Reading only: this seat cannot run commands. Judge by reading files, using only "
+    "`view_file`, `grep_search`, `list_dir` and `find_by_name`. Do not try `run_command` or any "
+    "other shell tool: it is unavailable here, and a denied tool call ends your run with no "
+    "verdict recorded.",
+    "",
+    "Where a criterion needs command output (a test run, a build, a live page) that is not "
+    "already in a file you can read, say so in your verdict: return `not-evaluated` and name "
+    "the command you would have needed, or judge on the recorded output you can read and say "
+    "that is what you judged. Never guess what a command would print.",
+    "",
+]
+
+
 def image_evidence_lines(imaged: list[dict]) -> list[str]:
     """T-5209: the brief's instruction for criteria whose evidence is images (832 T-893 AC1: a
     seat whose sandbox refused the harness returned not-evaluated on images it could see)."""
@@ -904,21 +921,32 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
             "thirds of that time, stop investigating and print what you have, using "
             "`not-evaluated` (with the reason) for anything you could not finish checking.",
             "",
-            "Scratch space: `$TMPDIR` is a writable directory of your own for this run (a test "
-            "harness's temp files, a build cache). If what a criterion needs still cannot run, "
-            "return `not-evaluated` with the reason — never a verdict on what you could not check.",
-            "",
-            # T-4978 (ring20): a seat booted the app under TestClient; the app created its sqlite
-            # state file under its own code root, i.e. inside the export, and the seat was voided.
-            "Running project code: an app or test may write files next to its own code (a SQLite "
-            "database, a cache, a log). Never run it in place. Copy the export first and run the "
-            "copy: `cp -a . \"$TMPDIR/run\" && cd \"$TMPDIR/run\"`. "
-            # T-5008 (ring20-dashboard): a seat stopped its own test server with
-            # `pkill -f 'uvicorn main:app'` and took down the live service with the same line.
-            "Never stop or signal a process you did not start: no `pkill`, no `killall`, no "
-            "`kill $(pgrep …)`. Stop a server you started by the PID you started it with "
-            "(`server & pid=$!` … `kill \"$pid\"`).",
-            "",
+        ]
+        if kind == "antigravity":
+            # T-5442 (150 T-515): agy 1.5.x headless auto-denies run_command (permission class
+            # "command"); a seat told to run project code reached for it first, was denied and
+            # ended its one turn with no verdict. The seat stays read-only (no allow-rule): its
+            # brief says so instead of telling it to run code.
+            lines += ANTIGRAVITY_READ_ONLY_LINES
+        else:
+            lines += [
+                "Scratch space: `$TMPDIR` is a writable directory of your own for this run (a test "
+                "harness's temp files, a build cache). If what a criterion needs still cannot run, "
+                "return `not-evaluated` with the reason — never a verdict on what you could not check.",
+                "",
+                # T-4978 (ring20): a seat booted the app under TestClient; the app created its sqlite
+                # state file under its own code root, i.e. inside the export, and the seat was voided.
+                "Running project code: an app or test may write files next to its own code (a SQLite "
+                "database, a cache, a log). Never run it in place. Copy the export first and run the "
+                "copy: `cp -a . \"$TMPDIR/run\" && cd \"$TMPDIR/run\"`. "
+                # T-5008 (ring20-dashboard): a seat stopped its own test server with
+                # `pkill -f 'uvicorn main:app'` and took down the live service with the same line.
+                "Never stop or signal a process you did not start: no `pkill`, no `killall`, no "
+                "`kill $(pgrep …)`. Stop a server you started by the PID you started it with "
+                "(`server & pid=$!` … `kill \"$pid\"`).",
+                "",
+            ]
+        lines += [
             "When you finish, the dispatch runtime records the verdicts you PRINT, under your own "
             "reviewer identity, with your full output as the evidence report, and signs your "
             "completion. Only the vote format below is read (T-5292): print exactly ONE vote "
