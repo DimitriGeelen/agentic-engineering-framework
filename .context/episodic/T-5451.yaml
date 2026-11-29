@@ -1,0 +1,90 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5451: Pick up designer 0.54.0 (T-1507 lane data-loss fix, export revision names, Focus-mode Fit)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-11-29T09:18:09Z
+# ============================================================================
+
+task_id: T-5451
+task_name: "Pick up designer 0.54.0 (T-1507 lane data-loss fix, export revision names, Focus-mode Fit)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-11-29T08:29:09Z
+completed: 2026-11-29T09:17:02Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-11-29T10:15:51+01:00
+last_commit: 2026-11-29T10:16:59+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  re-pin Workflow Designer 0.53.0 -> 0.54.0 via pull-at-tag (832 msg 084cdebd, tag designer-v0.54.0 12fe5191d): artifact 60f72e81, 1509060 B; validator 68dad584 unchanged; kit SHA256SUMS 825a3c4a per MANIFEST; mapping names validator 0.54.0. ACs ticked. RCA
+
+# Key outcomes
+outcomes:
+  - 'policy/designer-pin.yaml names 0.54.0: artifact sha 60f72e81…, 1509060 B, kit-0.54.0 sums and paths; validator sha 68dad584… unchanged'
+  - '`bin/fw designer sync --from-tag designer-v0.54.0` installs without a mismatch; vendored copies are in sync'
+  - 'The refusal mapping (yaml and md) names validator 0.54.0, its codes are unchanged, and the designer/mapping tests pass'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/policy/designer-pin.yaml'
+  - '.agentic-framework/vendor/designer/aef-workflow-designer-0.54.0.html'
+  - '.agentic-framework/vendor/designer/validate-workflow-0.54.0.py'
+  - '.tasks/active/T-5451-pick-up-designer-0540-t-1507-lane-data-l.md'
+  - 'docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.md'
+  - 'docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.yaml'
+  - 'policy/designer-pin.yaml'
+  - 'vendor/designer/aef-workflow-designer-0.54.0.html'
+  - 'vendor/designer/validate-workflow-0.54.0.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-11-29T10:15:51'
+    action: 'T-5451: re-pin Workflow Designer 0.53.0 -> 0.54.0 via pull-at-tag (832 msg 084cdebd, tag designer-v0.54.0 12fe5191d): artifact 60f72e81, 1509060 B; validator 68dad584 unchanged; kit SHA256SUMS 825a3c4a per MANIFEST; mapping names validator 0.54.0'
+  - time: '2026-11-29T10:16:00'
+    action: 'T-5451: ACs ticked'
+  - time: '2026-11-29T10:16:59'
+    action: 'T-5451: RCA'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 47 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [designer, pin]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 47
+  commits: 4
+  files_changed: 12
+  lines_added: 294
+  lines_removed: 65
+  footprint_refreshed_at: '2026-11-29T09:18:24Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5451-pick-up-designer-0540-t-1507-lane-data-l.md
+generated_by: context-agent-hybrid
