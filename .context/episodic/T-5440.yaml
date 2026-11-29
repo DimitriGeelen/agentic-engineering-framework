@@ -1,0 +1,85 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5440: t4259 teardown: rm -rf of the init fixture races a writer under .git (intermittent)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-11-29T14:48:59Z
+# ============================================================================
+
+task_id: T-5440
+task_name: "t4259 teardown: rm -rf of the init fixture races a writer under .git (intermittent)"
+workflow_type: test
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-11-28T10:13:24Z
+completed: 2026-11-29T14:43:28Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-11-29T15:43:19+01:00
+last_commit: 2026-11-29T15:43:19+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  fw init bootstrap commit starts no detached git gc in the consumer — gc --auto (threshold-borderline at ~4.7K loose objects) outlived init and raced t4259 teardown rm; regression test forces the threshold
+
+# Key outcomes
+outcomes:
+  - 'Each hypothesis (max 3) for the writer is recorded in the task with its test and result'
+  - 'If a writer is found: it is fixed at the source and a regression test asserts nothing is left running / writing under the consumer''s .git once `fw init` returns'
+  - 'If a writer is found: t4259 and upgrade_fresh_machine_simulation.bats stay green'
+  - 'No rm retry or sleep is added to the test teardown'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-11-29 — hypotheses and tests (localisation)'
+    chose: 'run the bootstrap commit with `-c gc.auto=0 -c maintenance.auto=false`, so init does not start background work in the repo it just created. Verified that `-c` takes precedence over an inherited `GIT_CONFIG_COUNT` value.'
+    rationale: 'the consumer gets its first auto-gc at the operator''s next commit, as git normally does. Init returns without a child still running.'
+    alternatives_rejected: ['`gc.autoDetach=false` (init would wait for a full repack of ~4.7K objects on every init and get slower, T-4427). An rm retry or sleep in teardown (hides the writer).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/init.sh'
+  - '.tasks/active/T-5440-t4259-teardown-rm--rf-of-the-init-fixtur.md'
+  - 'lib/init.sh'
+  - 'tests/unit/t5440_init_no_background_gc.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-11-29T15:43:19'
+    action: 'T-5440: fw init bootstrap commit starts no detached git gc in the consumer — gc --auto (threshold-borderline at ~4.7K loose objects) outlived init and raced t4259 teardown rm; regression test forces the threshold'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 1710 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1710
+  commits: 2
+  files_changed: 7
+  lines_added: 215
+  lines_removed: 17
+  footprint_refreshed_at: '2026-11-29T14:49:37Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5440-t4259-teardown-rm--rf-of-the-init-fixtur.md
+generated_by: context-agent-hybrid
