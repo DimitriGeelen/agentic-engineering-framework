@@ -11,10 +11,10 @@ description: >
   stay mandatory, no rung downgrade; health from signed dispatch/completion records;
   thresholds are config keys.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [reviewer, doctor, T-5444]
 components: []
 related_tasks: []
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-29T00:15:59Z
-last_update: '2026-11-29T00:30:54Z'
+last_update: 2026-11-29T11:17:06Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,20 +92,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5444 GO option C (operator 2026-11-29), Safeguard 4 in docs/reports/T-5444-reviewer-seat-health.md: "`fw doctor` lists unavailable kinds with reason and since-when". T-5449 (commit dfc9b6894) built seat health in lib/review_seat_health.py with the read API `seat_health(root, now, revision)`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** When a reviewer kind is taken off rung-5 panels, only judge output shows it. The operator has no standing surface that says which kind was set aside, why, since when, and when it will be probed again.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** `fw doctor` reports seat health: one OK line when every registered review kind is available, and one WARN per unavailable or probe kind with its vendor, consecutive count, since (UTC), reason and recovery-probe due date.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The operator sees a set-aside reviewer seat in `fw doctor` without running the judge. The check is read-only and fail-soft (a WARN naming the error, never a crash or a silent OK), and it stays silent on projects with no review ledger.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `fw doctor` prints an OK line naming the count when every seat kind is available, and a WARN per unavailable kind with kind, vendor, consecutive, since (UTC), reason and probe due; probe kinds are named too
+- [ ] The check is WARN-only, never FAIL; when the module is missing or seat_health raises it prints one WARN with the error; it is silent when `.context/reviews/` has no ledger
+- [ ] The check writes nothing (no ledger, registry or state); lib/review_seat_health.py is unchanged
+- [ ] Tests cover all-available, one unavailable, raising, no-ledger; existing doctor tests and tests/unit/test_t5449_seat_health.py stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +293,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5450_seat_health_doctor.py -q > /tmp/.t5450-v1 2>&1 && grep -q passed /tmp/.t5450-v1
+bash -n bin/fw
+python3 lib/review_seat_doctor.py "$PWD" > /tmp/.t5450-v2 2>&1 && grep -qE "^(OK|WARN).Reviewer seat" /tmp/.t5450-v2
+git diff --quiet HEAD -- lib/review_seat_health.py lib/verdict_ledger.py policy/review-backends.yaml
+bin/fw vendor self --check --task T-5450
 
 ## RCA
 
@@ -389,3 +395,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5450-t-5444-slice-3-fw-doctor-lists-unavailab.md
 - **Context:** Initial task creation
+
+### 2026-11-29T11:17:06Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

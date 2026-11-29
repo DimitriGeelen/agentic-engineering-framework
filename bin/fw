@@ -3070,6 +3070,30 @@ PY
         fi
     fi
 
+    # Check: reviewer seat health (T-5450, T-5444 Safeguard 4)
+    # Lists each review kind seat health (T-5449) set aside: reason, since, probe due.
+    # WARN-only (a set-aside seat is the rule working); read-only; fail-soft — a
+    # missing module or an exception is one WARN, never a crash or a silent OK.
+    # Silent when the project has no review ledger.
+    if [ -f "$PROJECT_ROOT/.context/reviews/review-dispatches.jsonl" ]; then
+        local _rsh_out _rsh_lvl _rsh_txt
+        if [ -f "$FRAMEWORK_ROOT/lib/review_seat_doctor.py" ]; then
+            _rsh_out=$(cd "$PROJECT_ROOT" && python3 "$FRAMEWORK_ROOT/lib/review_seat_doctor.py" "$PROJECT_ROOT" 2>&1) \
+                || _rsh_out="WARN	Reviewer seat health: check exited non-zero: $(printf '%s' "$_rsh_out" | tail -1)"
+        else
+            _rsh_out="WARN	Reviewer seat health: lib/review_seat_doctor.py missing — older vendored copy? run fw upgrade"
+        fi
+        [ -n "$_rsh_out" ] || _rsh_out="WARN	Reviewer seat health: check printed nothing — seat state unknown"
+        while IFS=$'\t' read -r _rsh_lvl _rsh_txt; do
+            case "$_rsh_lvl" in
+                OK)   echo -e "  ${GREEN}OK${NC}  $_rsh_txt" ;;
+                WARN) echo -e "  ${YELLOW}WARN${NC}  $_rsh_txt"; warnings=$((warnings + 1)) ;;
+                INFO) echo -e "         $_rsh_txt" ;;
+                *)    if [ -n "$_rsh_lvl" ]; then echo -e "         $_rsh_lvl $_rsh_txt"; fi ;;
+            esac
+        done <<<"$_rsh_out"
+    fi
+
     # Check: fabric card quality (T-3430, OBS-464)
     # Mirrors agents/audit/audit.sh:check_fabric_underpopulated. A card that
     # says nothing is invisible to every other fabric check — it IS registered,
