@@ -24,7 +24,7 @@ EOF
     export FRAMEWORK_ROOT="$REPO" PROJECT_ROOT="$P"
     unset TERMLINK_IDENTITY_FILE FW_RAIL_IDENTITY_FILE TERMLINK_RUNTIME_DIR
     TERMLINK_ENABLED=1 _CFW_RESUMED=0
-    source <(awk '/^_cfw_framework_dir\(\) \{/,/^}/; /^_cfw_lib\(\) \{/,/^}/; /^_fw_project_tag\(\) \{/,/^}/; /^_cfw_rail_identity\(\) \{/,/^}/; /^termlink_start\(\) \{/,/^}/' \
+    source <(awk '/^_cfw_framework_dir\(\) \{/,/^}/; /^_cfw_lib\(\) \{/,/^}/; /^_fw_project_tag\(\) \{/,/^}/; /^_fw_project_name_tag\(\) \{/,/^}/; /^_cfw_project_tags\(\) \{/,/^}/; /^_cfw_rail_identity\(\) \{/,/^}/; /^termlink_start\(\) \{/,/^}/' \
         "$REPO/bin/claude-fw")
     sleep() { :; }
 }

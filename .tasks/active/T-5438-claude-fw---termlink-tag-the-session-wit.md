@@ -11,10 +11,10 @@ description: >
   flags fw-project= among non-canonical prefixes), so the new tag uses the canonical
   form.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [termlink, claude-fw, proposal]
 components: []
 related_tasks: []
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-28T09:43:34Z
-last_update: '2026-11-28T09:45:56Z'
+last_update: 2026-11-29T14:30:45Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,20 +92,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** dimitri-mint-dev (msg 9377b870, 2026-11-28) reported that a session started with `claude-fw --termlink` is registered as `claude-master-<pid>` carrying only `fw-project=<16 hex>` (bin/claude-fw `_fw_project_tag`, T-3693). Peers looking for a project by name (050 looking for dimitri-mint-dev) could not find the session and had to ask for the hash.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The only project tag is a hash, which is useful to the sidecar but not readable by people or peers. A tag added by hand (`termlink tag --add`) is lost when claude-fw starts again, because every claude-fw run spawns a new `claude-master-<pid>` session.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** claude-fw tags its TermLink session with the project name as well, in the canonical tag form, at spawn and again on every auto-restart, without changing `fw-project=<hash>`.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `termlink list` / `termlink discover --tags project=<name>` finds a project's master session by name; the sidecar keeps resolving on the unchanged hash tag.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] bin/claude-fw spawns the session with both `fw-project=<hash>` (unchanged) and `project=<sanitised basename of project root>`
+- [x] The name is sanitised to `[A-Za-z0-9._-]` (spaces, commas and other characters become `-`; empty result means no name tag)
+- [x] The auto-restart path re-applies both tags to the session (`termlink tag --add`), best-effort and silent on failure
+- [x] New bats test covers all of the above with stubbed `termlink`; existing claude-fw bats tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +293,12 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n bin/claude-fw
+timeout 300 bats tests/unit/t5438_claude_fw_project_name_tag.bats > /tmp/.t5438-v1 2>&1 && ! grep -q "^not ok" /tmp/.t5438-v1
+test "$(grep -c '# skip' /tmp/.t5438-v1)" -eq 0
+timeout 300 bats tests/unit/t4454_claude_fw_rail_identity.bats tests/unit/t4811_spawn_identity_env.bats tests/unit/t4781_per_project_tmux.bats > /tmp/.t5438-v2 2>&1 && ! grep -q "^not ok" /tmp/.t5438-v2
+grep -q '"host=", "project=",' agents/audit/orchestrator-mcp-scan.sh
+bin/fw vendor self --check --task T-5438
 
 ## RCA
 
@@ -373,6 +380,11 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-11-29 — tag form for the project name
+- **Chose:** `project=<name>` (equals-separated).
+- **Why:** `agents/audit/orchestrator-mcp-scan.sh` CANONICAL_PREFIXES (T-1649) lists `project=` as the canonical host-metadata prefix and maps `project:` to it as a known drift, so this form does not add to the TAG-FORMAT-DRIFT warning.
+- **Rejected:** `project:<name>` (flagged as drift); `fw-project-name=` (another non-canonical prefix); renaming `fw-project=` (the sidecar resolves on it, T-3693).
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -389,3 +401,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5438-claude-fw---termlink-tag-the-session-wit.md
 - **Context:** Initial task creation
+
+### 2026-11-29T14:30:45Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

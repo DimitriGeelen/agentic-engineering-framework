@@ -223,6 +223,42 @@ _fw_project_tag() {
     printf 'fw-project=%s' "$(printf '%s' "$d" | sha256sum | cut -c1-16)"
 }
 
+# T-5438: `project=<basename of the project root>`, so peers can find a session by
+# project name instead of asking for the fw-project hash. `project=` is the canonical
+# host-metadata prefix (agents/audit/orchestrator-mcp-scan.sh CANONICAL_PREFIXES, T-1649).
+# Same root walk as _fw_project_tag. Sanitised to [A-Za-z0-9._-]: anything else (space,
+# the comma that separates --tags, `=`, `:`) becomes `-`; runs collapse, edge dashes go.
+# Prints nothing when no usable name is left.
+_fw_project_name_tag() {
+    local t d name
+    t=$(_fw_project_tag) || return 0
+    [ -n "$t" ] || return 0
+    d="${PROJECT_ROOT:-}"
+    if [ -z "$d" ]; then
+        d="$PWD"
+        while [ "$d" != "/" ]; do
+            if [ -f "$d/.framework.yaml" ] || { [ -f "$d/FRAMEWORK.md" ] && [ -f "$d/bin/fw" ]; }; then
+                break
+            fi
+            d=$(dirname "$d")
+        done
+        [ "$d" = "/" ] && d="$PWD"
+    fi
+    d=$(cd "$d" 2>/dev/null && pwd -P) || return 0
+    name=$(basename "$d" | LC_ALL=C tr -c 'A-Za-z0-9._-' '-' | LC_ALL=C tr -s '-')
+    name="${name#-}"; name="${name%-}"
+    [ -n "$name" ] && [ "$name" != "." ] && [ "$name" != ".." ] || return 0
+    printf 'project=%s' "$name"
+}
+
+# T-5438: the project tags a --termlink session carries, comma-joined for --tags:
+# fw-project=<hash> (T-3693, unchanged — the sidecar resolves on it) then project=<name>.
+_cfw_project_tags() {
+    local h n
+    h=$(_fw_project_tag); n=$(_fw_project_name_tag)
+    printf '%s' "${h}${h:+${n:+,}}${n}"
+}
+
 # T-4781: the tmux server (-L) a wrap of THIS project runs on: fw-agents-<16 hex>, the same id
 # as the fw-project tag. One server per project, never the old shared `fw-agents`: on that one a
 # bare `tmux kill-server` from any project's pane killed every project's agent at once, and
@@ -400,8 +436,9 @@ termlink_start() {
     # T-3693: tag the session with this project, so the arc-011 receiver sidecar
     # can find the ONE session to inject into (lib/sidecar/inject.py:project_tag
     # computes the same value — keep the two in step).
+    # T-5438: plus project=<name>, so peers find the session by project name.
     local _fwp
-    _fwp=$(_fw_project_tag)
+    _fwp=$(_cfw_project_tags)
 
     # T-4811: the tmux backend starts the session on a tmux server that does not inherit
     # our env, so the exported TERMLINK_IDENTITY_FILE (T-4454) never reached the register
@@ -424,6 +461,18 @@ termlink_start() {
     echo "claude-fw: TermLink session ready. Remote access:"
     echo "  termlink attach $TERMLINK_SESSION"
     echo "  termlink pty output $TERMLINK_SESSION --strip-ansi"
+}
+
+# T-5438: re-apply the project tags on every auto-restart. The PTY session outlives each
+# claude run, but anything that reset its tags in between (a hand `termlink tag --set`, a
+# re-registration) would otherwise leave the restarted agent findable by neither tag.
+# --add is idempotent. Best-effort: a failure here never stops the restart.
+termlink_retag() {
+    [ -n "${TERMLINK_SESSION:-}" ] || return 0
+    local t args=()
+    for t in $(_cfw_project_tags | tr ',' ' '); do args+=(--add "$t"); done
+    [ "${#args[@]}" -gt 0 ] || return 0
+    termlink tag "$TERMLINK_SESSION" "${args[@]}" >/dev/null 2>&1 || true
 }
 
 termlink_inject() {
@@ -1563,6 +1612,7 @@ while true; do
         _tl_env=$(_tl_sidecar_env_prefix)   # T-4474: sidecar sockets, per command
         _tl_pin=$(_tl_project_env_prefix)   # T-4638: this project's paths, not the server's
         _tl_tok="r${restart_count}p$$e$(date +%s)"   # T-4249: this run's marker token
+        [ "${restart_count:-0}" -gt 0 ] && termlink_retag   # T-5438
         termlink_inject "${_tl_pin}${_tl_env}command claude${_tl_args}; printf '__CLAUDE_FW_EXIT_${_tl_tok}_%s__\n' \"\$?\""
         _TL_PING_FAILS=0 # T-3648: each run starts with a clean failure count
         # Wait for claude to exit by polling the PTY for shell prompt
