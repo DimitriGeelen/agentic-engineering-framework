@@ -1,0 +1,82 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5452: runme: START/EXIT markers post a notice to the project main session via the sidecar (no agent-held watch as the only trigger)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-11-29T11:25:12Z
+# ============================================================================
+
+task_id: T-5452
+task_name: "runme: START/EXIT markers post a notice to the project main session via the sidecar (no agent-held watch as the only trigger)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-11-29T08:39:19Z
+completed: 2026-11-29T11:23:14Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-11-29T12:23:05+01:00
+last_commit: 2026-11-29T12:23:05+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  runme.sh posts one sidecar notice to the project main session on start/exit/stopped; watch fire names the next step
+
+# Key outcomes
+outcomes:
+  - 'Generated runme.sh posts one sidecar notice to the project main session on start, exit and stopped, body `runme <event> name=<n> id=<id> rc=<rc|-> log=<abs path>`; start adds the next step (read the log; arm the FINISH watch)'
+  - 'Notice posting is backgrounded, time-bounded and error-swallowing: a failing or missing sidecar does not change the run''s exit code or its output, and the event file still records the event'
+  - '`fw runme watch` fire output names the next step on START (read the log, keep watching for EXIT) and on EXIT (read the result, report it to the operator)'
+  - 'Bats tests cover notice calls in the generated script, start/exit fields via a stub fw, failing/missing sidecar, and stopped on SIGTERM; existing runme tests stay green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/runme.sh'
+  - '.tasks/active/T-5452-runme-startexit-markers-post-a-notice-to.md'
+  - 'lib/runme.sh'
+  - 'tests/unit/t5452_runme_sidecar_notice.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-11-29T12:23:05'
+    action: 'T-5452: runme.sh posts one sidecar notice to the project main session on start/exit/stopped; watch fire names the next step'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 163 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [runme, sidecar]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 163
+  commits: 3
+  files_changed: 8
+  lines_added: 1089
+  lines_removed: 16
+  footprint_refreshed_at: '2026-11-29T11:25:33Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5452-runme-startexit-markers-post-a-notice-to.md
+generated_by: context-agent-hybrid
