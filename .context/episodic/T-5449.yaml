@@ -1,0 +1,103 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5449: T-5444 slice 2: seat health ledger and re-seating for rung-5 panels
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-11-29T08:57:58Z
+# ============================================================================
+
+task_id: T-5449
+task_name: "T-5444 slice 2: seat health ledger and re-seating for rung-5 panels"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-11-29T00:15:58Z
+completed: 2026-11-29T08:56:01Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-11-29T09:55:55+01:00
+last_commit: 2026-11-29T09:55:55+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  seat health + rung-5 re-seating — the ledger decides the panel
+
+# Key outcomes
+outcomes:
+  - 'Seat health is computed from signed review dispatches bound to a run (registration, runtime start, runtime completion) plus verdict/refusal rows: per worker kind, consecutive non-verdict outcomes (no verdict, harness error, timeout, format refusal after its correction round); a counted vote of any outcome or an evidence-content refusal resets the count'
+  - 'At REVIEW_SEAT_UNAVAILABLE_AFTER (default 3) consecutive failures a kind is unavailable for rung-5 seating; `_plan_seats` re-seats the next registry kind of a vendor not on the panel; with none left the run is degraded (criterion stays open), never a lower rung'
+  - '`register_run` recomputes the rung-5 seat set with the same function and refuses a run whose seats differ; exclusions are signed into the run and each must be justified (vision not true at the revision, or a prior signed dispatch of the kind that left no counted vote for one of the run''s criteria)'
+  - 'Recovery: after REVIEW_SEAT_RECOVERY_DAYS (default 7) since the last failure the kind is seated for one probe; immediately when its committed registry entry differs from the one its failing dispatches ran under'
+  - '`_unavailable_seat` resolves a seat with a valid correction dispatch as not unavailable (fail closed: no green-degraded) instead of "ambiguous"; a correction round counts once in seat health'
+  - '`seat_health(root)` returns `[{kind, vendor, state, consecutive, since, reason}]` for T-5450'
+  - 'tests/unit/test_t5449_seat_health.py passes, and the verdict-ledger, judge and T-5448 suites stay green (594 passed, 0 failed across 20 files)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-11-29 — what counts toward seat health'
+    chose: 'only signed, STARTED run-seat review dispatches count. Failure = signed runtime completion with no verdict (exit 0: "no verdict", else "harness error"), no completion past the signed `complete_by` (timeout), or a format refusal on a correction-round dispatch. Reset = any verdict row (any outcome, not-evaluated included), a completion listing verdicts, or any refusal that is not a pure verdict/1 format refusal (evidence-content refusal = reviewer present). A format-refused original with a correction round is represented by the correction only (counted once); one with no correction round is not counted.'
+    rationale: 'Safeguard 1 — disagreeing never removes a seat; an evidence refusal is the reviewer being wrong, not absent. A dispatch that was registered but never started is not counted, so registering and not launching cannot make a healthy kind unavailable.'
+    alternatives_rejected: ['counting never-started dispatches (a caller lever); a state file (Safeguard 3).']
+  - decision: '2026-11-29 — where the seat decision binds'
+    chose: '`review_seat_health.expected_panel` is the one function; `_plan_seats` plans with it and `register_run` recomputes it for EVERY rung-5 run (from the registry committed at the run''s revision) and refuses a different seat set. The run signs `seat_kinds` (seat → worker kind) and `register_dispatch` refuses another kind in a seat; `excluded_kinds` is signed and each exclusion must be justified by records (vision not true on an image run, or a started dispatch of that kind for the task that left no counted/checkable vote on one of the run''s criteria).'
+    rationale: 'before this, a rung-5 run''s seat labels were free text and any kind could be dispatched into any seat, so "the ledger decides" needed the seat→kind binding too. - **Accepted residual:** a working-tree registry edit that is not committed makes the judge''s plan differ from the ledger''s, and registration refuses (fail closed). Breaking one vendor''s harness can still swap it for the next registry vendor (T-5444 accepted residual). - **Test fixtures:** `_review_runtime.register_run` skips only the seat check by default (`hand_seats=True`) because the pre-T-5449 suites register hand-labelled panels to test apply-time vendor counting, a defence that must still hold for a run that bypassed registration; the judge calls vl.register_run directly and always gets the check.'
+  - decision: '2026-11-29 — recovery and the T-5448 residual'
+    chose: 'probe when D days have passed since the last failure, or at once when the sha256 of the kind''s committed registry entries differs from the entries at the last failing dispatch''s revision (whole entry: binary, argv, version, model). While a started probe has not completed, the kind stays unavailable. A seat with exactly two dispatches, one a signed correction_of the other, is reported "not unavailable" (its refused vote is a verdict, fail closed) instead of "ambiguous".'
+    alternatives_rejected: ['comparing only binary/version fields (misses argv changes).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/config.sh'
+  - '.agentic-framework/lib/review_seat_health.py'
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.fabric/components/lib-review_seat_health.yaml'
+  - '.tasks/active/T-5449-t-5444-slice-2-seat-health-ledger-and-re.md'
+  - 'lib/config.sh'
+  - 'lib/review_seat_health.py'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/_review_runtime.py'
+  - 'tests/unit/test_t5448_format_correction.py'
+  - 'tests/unit/test_t5449_seat_health.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-11-29T09:55:55'
+    action: 'T-5449: seat health + rung-5 re-seating — the ledger decides the panel'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 520 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [reviewer, ledger, T-5444]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 520
+  commits: 2
+  files_changed: 16
+  lines_added: 1525
+  lines_removed: 59
+  footprint_refreshed_at: '2026-11-29T08:58:10Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5449-t-5444-slice-2-seat-health-ledger-and-re.md
+generated_by: context-agent-hybrid

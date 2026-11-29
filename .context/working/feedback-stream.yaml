@@ -60278,3 +60278,57 @@ scan_id: R-25f7b527
 task_id: T-5448
 payload:
   task_file: .tasks/active/T-5448-t-5444-slice-1-format-correction-round--.md
+---
+kind: scan_emitted
+timestamp: '2026-11-29T06:17:59Z'
+scan_id: R-468dfc8f
+task_id: T-1985
+payload:
+  overall: CONCERN
+  finding_count: 3
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-11-29T06:17:59Z'
+scan_id: R-468dfc8f
+task_id: T-1985
+payload:
+  task_file: .tasks/active/T-1985-t-1950a-reviewer-auto-tick-reviewer-agen.md
+---
+kind: override_expired
+timestamp: '2026-11-29T06:17:59Z'
+scan_id: R-468dfc8f
+task_id: T-1985
+payload:
+  id: OV-f3632338
+  pattern_id: mock-only-integration
+  expired_at: '2026-08-20T07:40:14Z'
+---
+kind: override_expired
+timestamp: '2026-11-29T06:17:59Z'
+scan_id: R-468dfc8f
+task_id: T-1985
+payload:
+  id: OV-21992fcb
+  pattern_id: AC-verify-mismatch
+  expired_at: '2026-08-20T07:40:18Z'
+---
+kind: scan_emitted
+timestamp: '2026-11-29T08:57:41Z'
+scan_id: R-14bfe11a
+task_id: T-5449
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-11-29T08:57:41Z'
+scan_id: R-14bfe11a
+task_id: T-5449
+payload:
+  task_file: .tasks/active/T-5449-t-5444-slice-2-seat-health-ledger-and-re.md
