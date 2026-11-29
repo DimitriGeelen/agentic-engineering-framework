@@ -1,0 +1,91 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5448: T-5444 slice 1: format correction round — a vote refused only on format is re-dispatched once to the same seat with its refusal reasons in its brief
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-11-29T01:17:13Z
+# ============================================================================
+
+task_id: T-5448
+task_name: "T-5444 slice 1: format correction round — a vote refused only on format is re-dispatched once to the same seat with its refusal reasons in its brief"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-11-29T00:15:58Z
+completed: 2026-11-29T01:16:32Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-11-29T02:16:26+01:00
+last_commit: 2026-11-29T02:16:26+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  format correction round — a vote refused only on format is re-dispatched once to the same seat
+
+# Key outcomes
+outcomes:
+  - '`verdict_ledger.format_refusal_reasons` returns the reasons only when every refusal a dispatch left is a verdict/1 format refusal and none of its rows fails the evidence check; otherwise it names why not'
+  - '`register_dispatch` accepts a second dispatch for a run seat only as a correction: brief = the run''s registered brief for that seat + the ledger-built correction section, same worker kind, refused dispatch format-only; `correction_of` is signed into the dispatch row; a third dispatch is refused'
+  - '`record` lets a correction dispatch vote only on the criteria its original was format-refused on'
+  - '`fw reviewer judge` re-dispatches an eligible seat once, merges the results, and its output names the correction (`correction of <dispatch>`)'
+  - 'Tests: eligible retry (reasons in brief, prompt == review_prompt(brief)); mixed format+evidence gives no retry; passed-format red gives no retry; second refusal gives no third dispatch; retry keeps kind, revision, registry blob and rung; existing verdict-ledger / judge / verdict-format / vote-checker tests green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-11-29 — how a correction dispatch is authorised'
+    chose: '`register_dispatch` recognises a correction from its brief: it must be exactly the run''s registered brief for the seat (digest) + `correction_section(orig, reasons)` rebuilt by the ledger from the refusal ledger; `correction_of` is then signed into the dispatch row. No termlink.sh flag.'
+    rationale: 'the caller cannot add text, choose a reviewer or a kind, or change revision/run/rung; nothing in the dispatcher wrapper changes.'
+    alternatives_rejected: ['a caller-passed `--correction-of` flag (more surface, still needs the same checks); registering a second brief on the run (lets a caller pre-register arbitrary briefs).']
+  - decision: '2026-11-29 — eligibility scope'
+    chose: 'eligible only when EVERY refusal the dispatch left is class `verdict-format` with a verdict/1 problem reason, and none of its rows fails the evidence check; the correction may record only the format-refused criteria (`correction-scope` refusal otherwise). The judge also skips the retry when the seat''s other results would stop the panel.'
+    rationale: 'a red/amber/escalate or evidence-refused vote must never get a second chance; criteria already voted keep their vote. - **Accepted residual:** refusal rows are unsigned (same-user, like the rest of the ledger, T-3581); a forged format refusal could buy one extra dispatch of the same seat with the same brief plus fenced problem lines — not a different reviewer, rung or vote. With two dispatches on a seat, `_unavailable_seat` reports "ambiguous" (fail-closed: no green-degraded for that seat).'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.tasks/active/T-5448-t-5444-slice-1-format-correction-round--.md'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t5448_format_correction.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-11-29T02:16:26'
+    action: 'T-5448: format correction round — a vote refused only on format is re-dispatched once to the same seat'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 60 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [reviewer, ledger, T-5444]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 60
+  commits: 2
+  files_changed: 9
+  lines_added: 779
+  lines_removed: 32
+  footprint_refreshed_at: '2026-11-29T01:17:33Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5448-t-5444-slice-1-format-correction-round--.md
+generated_by: context-agent-hybrid
