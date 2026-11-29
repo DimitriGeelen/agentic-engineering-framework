@@ -34,6 +34,57 @@ _runme_valid_name() { [[ "$1" =~ ^[A-Za-z0-9._][A-Za-z0-9._-]*$ ]]; }
 
 _runme_usage() { sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
+# T-5452 (010-termlink msgs 92b3f0a4, 3a9922ed): an agent-held watch was the only trigger,
+# and it dies with the session. The script itself now posts ONE plain sidecar notice to this
+# project's own main session (lib/sidecar/circuit.project_id(), the address peers use) on
+# start, exit and stopped:
+#     runme <event> name=<name> id=<run id> rc=<code|-> log=<abs log> [signal=<SIG>] next: ...
+# It must never break or slow the operator's run: detached, signals ignored, bounded by
+# timeout -k, every error swallowed, nothing on the run's output, rc untouched. The outcome
+# (rc of the send only, never its output) goes to <dir>/notices.log. Same switches as
+# lib/agent_notice.py: FW_AGENT_NOTICES=0 off; under bats/pytest off unless =1.
+# Overrides for tests: FW_RUNME_NOTIFY_FW (the sender), FW_RUNME_NOTIFY_TO (the address).
+_runme_notify_block() {
+    local name="$1" rid="$2" dir="$3"
+    local fwroot; fwroot="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+    local proj="${PROJECT_ROOT:-$(pwd)}"
+    local watch_cmd; watch_cmd="$(_emit_user_command "runme watch $name" 2>/dev/null || echo "fw runme watch $name")"
+    printf '_N_NAME=%q\n_N_ID=%q\n_N_PROJ=%q\n_N_FWROOT=%q\n_N_LOG=%q\n_N_WATCH=%q\n' \
+        "$name" "$rid" "$proj" "$fwroot" "$dir/notices.log" "$watch_cmd"
+    cat <<'EOF'
+_notify() {   # event rc [signal] — T-5452: one sidecar notice, never affects the run
+    case "${FW_AGENT_NOTICES:-}" in
+        0) return 0 ;;
+        1) ;;
+        *) [ -z "${BATS_RUN_TMPDIR:-}${PYTEST_CURRENT_TEST:-}" ] || return 0 ;;
+    esac
+    local b="runme $1 name=$_N_NAME id=$_N_ID rc=${2:--} log=$LOG"
+    [ -z "${3:-}" ] || b="$b signal=$3"
+    case "$1" in
+        start) b="$b next: read the log; arm the FINISH watch ($_N_WATCH)" ;;
+        *) b="$b next: read the log and report the result to the operator" ;;
+    esac
+    (
+        trap '' HUP INT TERM PIPE
+        _fw="${FW_RUNME_NOTIFY_FW:-$_N_FWROOT/bin/fw}"
+        _to="${FW_RUNME_NOTIFY_TO:-$(cd "$_N_PROJ" 2>/dev/null && PROJECT_ROOT="$_N_PROJ" python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from lib.sidecar import circuit; print(circuit.project_id())' "$_N_FWROOT" 2>/dev/null)}"
+        if [ -z "$_to" ]; then _r="skip:no-address"
+        elif [ ! -x "$_fw" ]; then _r="skip:no-sender"
+        else
+            if command -v timeout >/dev/null 2>&1; then
+                (cd "$_N_PROJ" 2>/dev/null; PROJECT_ROOT="$_N_PROJ" timeout -k 2 15 "$_fw" sidecar send --to "$_to" --notice --body "$b")
+            else
+                (cd "$_N_PROJ" 2>/dev/null; PROJECT_ROOT="$_N_PROJ" "$_fw" sidecar send --to "$_to" --notice --body "$b")
+            fi </dev/null >/dev/null 2>&1
+            _r=$?
+        fi
+        printf '%s %s to=%s rc=%s\n' "$(date -u +%FT%TZ)" "$1" "${_to:--}" "$_r" >> "$_N_LOG" 2>/dev/null
+    ) </dev/null >/dev/null 2>&1 &
+    return 0
+}
+EOF
+}
+
 runme_new() {
     local name="${1:-}"; shift || true
     local desc=""
@@ -102,10 +153,11 @@ runme_new() {
         # line, to the project's events.jsonl, so a watcher wakes on the event, not on a guess.
         echo '_ev() { printf '"'"'{"name":"%s","event":"%s","step":"%s","rc":"%s","signal":"%s","ts":"%s"}\n'"'"' \'
         echo '        "'"$name"'" "$1" "${2:-}" "${3:-}" "${4:-}" "$(date -u +%FT%TZ)" >> "$EVENTS" 2>/dev/null || true; }'
+        _runme_notify_block "$name" "$rid" "$dir"
         echo 'exec > >(while IFS= read -r l; do printf "%s %s\n" "$(date +%T)" "$l"; done | tee -a "$LOG") 2>&1'
-        echo 'echo "RUNME START '"$name"' $(date -u +%FT%TZ) user=$(id -un) host=$(hostname) id='"$rid"'"; _ev start'
+        echo 'echo "RUNME START '"$name"' $(date -u +%FT%TZ) user=$(id -un) host=$(hostname) id='"$rid"'"; _ev start; _notify start'
         echo '_stopped=""'
-        echo 'trap '"'"'rc=$?; [ -n "$_stopped" ] || { echo "RUNME EXIT $rc id='"$rid"'"; _ev exit "" "$rc"; }; rm -rf "$LOCKD"; sleep 0.3'"'"' EXIT'
+        echo 'trap '"'"'rc=$?; [ -n "$_stopped" ] || { echo "RUNME EXIT $rc id='"$rid"'"; _ev exit "" "$rc"; _notify exit "$rc"; }; rm -rf "$LOCKD"; sleep 0.3'"'"' EXIT'
         # T-3741: a Ctrl-C, kill or closed terminal is STOPPED, not "ended without record".
         # The signal reaches the whole foreground group, so the tee that writes run.log is
         # already dead: echoing into it raises SIGPIPE and the script would die unrecorded.
@@ -113,7 +165,7 @@ runme_new() {
         local sig code
         for sig in INT:130 TERM:143 HUP:129; do
             code="${sig#*:}"; sig="${sig%%:*}"
-            echo "trap '_stopped=1; trap \"\" PIPE; _ev stopped \"\" $code $sig; printf \"%s RUNME STOPPED $sig id=$rid\\n%s RUNME EXIT $code id=$rid\\n\" \"\$(date +%T)\" \"\$(date +%T)\" >> \"\$LOG\" 2>/dev/null; exit $code' $sig"
+            echo "trap '_stopped=1; trap \"\" PIPE; _ev stopped \"\" $code $sig; _notify stopped $code $sig; printf \"%s RUNME STOPPED $sig id=$rid\\n%s RUNME EXIT $code id=$rid\\n\" \"\$(date +%T)\" \"\$(date +%T)\" >> \"\$LOG\" 2>/dev/null; exit $code' $sig"
         done
         # T-4905: all steps run in ONE subshell. A step that sets its own EXIT trap (the
         # mount/umount cleanup idiom) used to replace the EXIT trap above, so the run
@@ -206,8 +258,11 @@ runme_watch() {
     if [ "$stop_at" = start ]; then
         # watch.json stays: the run is not reported yet, and the exit watch re-arms it.
         _runme_marks "$dir" START | tail -1
+        # T-5452: a fire that names no next step was not acted on (010-termlink).
+        echo "next: read $log, tell the operator it began, then arm the FINISH watch: $(_emit_user_command "runme watch $name")"
         return 0
     fi
+    echo "next: read $log; this watch keeps watching for EXIT"
     until _runme_marks "$dir" EXIT >/dev/null; do
         [ "$waited" -ge "$timeout" ] && { echo "runme watch: still running after ${timeout}s"; tail -n 20 "$log"; return 124; }
         sleep 2; waited=$((waited + 2))
@@ -224,6 +279,7 @@ runme_watch() {
     else
         echo "runme watch: $name finished (exit ${rc:-?})"
     fi
+    echo "next: read the result above (log: $log) and report it to the operator"
     return "${rc:-1}"
 }
 

@@ -10,7 +10,7 @@ description: >
   sidecar notice to the project main session; the watch-fire text says what to do
   next.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-29T08:39:19Z
-last_update: '2026-11-29T08:45:51Z'
+last_update: 2026-11-29T11:17:06Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -97,14 +97,16 @@ bvp_scores_proposed:
 
 **Goal:** The generated runme.sh posts one plain sidecar notice (name, run id, event, exit code, log path) to the project main session on start, exit and stopped. The watch-fire text names the next step. 010 confirmed (msg 3a9922ed) that a sidecar notice wakes an idle main session running in its TermLink PTY; a bare terminal sees the notice only at its next prompt. Notice-wakes are metered as automated, not as the operator.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A runme run tells the main session itself that it started and how it ended, even when no agent watch is alive (session restarted, watch never armed). The watch, when it does fire, says what to do next instead of just reporting a marker.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Generated runme.sh posts one sidecar notice to the project main session on start, exit and stopped, body `runme <event> name=<n> id=<id> rc=<rc|-> log=<abs path>`; start adds the next step (read the log; arm the FINISH watch)
+- [x] Notice posting is backgrounded, time-bounded and error-swallowing: a failing or missing sidecar does not change the run's exit code or its output, and the event file still records the event
+- [x] `fw runme watch` fire output names the next step on START (read the log, keep watching for EXIT) and on EXIT (read the result, report it to the operator)
+- [x] Bats tests cover notice calls in the generated script, start/exit fields via a stub fw, failing/missing sidecar, and stopped on SIGTERM; existing runme tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -291,6 +293,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n lib/runme.sh
+timeout 300 bats tests/unit/t5452_runme_sidecar_notice.bats > /tmp/.t5452a 2>&1 && ! grep -q "^not ok" /tmp/.t5452a
+test "$(grep -c '# skip' /tmp/.t5452a)" -eq 0
+timeout 600 bats tests/unit/t3675_runme.bats tests/unit/t3741_runme_events.bats tests/unit/t3878_runme_pending.bats tests/unit/t4464_runme_watch_until.bats tests/unit/t4871_runme_single_run.bats tests/unit/t4905_runme_step_exit_trap.bats tests/unit/t4914_runme_keep_finished_log.bats tests/unit/t5276_runme_watch_own_run.bats > /tmp/.t5452b 2>&1 && ! grep -q "^not ok" /tmp/.t5452b
+bin/fw vendor self --check --task T-5452
 
 ## RCA
 
@@ -388,3 +395,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5452-runme-startexit-markers-post-a-notice-to.md
 - **Context:** Initial task creation
+
+### 2026-11-29T11:17:06Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
