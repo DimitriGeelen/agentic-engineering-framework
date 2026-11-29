@@ -7627,3 +7627,13 @@ decisions:
     rationale: "Operator 2026-11-29, answering 832 (msg dca8a96b, inception 832 T-1539): 'keep following every designer release'. AEF's own release train already shields consumers: a pin lands on bleeding-edge and reaches master only inside a field-tested AEF release."
     alternatives_rejected:
       - "Pin only stable designer releases"
+
+  - id: D-1090
+    decision: "Under 832's proposed channel model, the AEF designer pin follows stable designer releases (designer-vX.Y.Z) only; a be cut (designer-vX.Y.(Z+1)-be.N) is pinned only when AEF needs its fix sooner"
+    scope: project
+    date: 2026-11-29
+    task: T-5451
+    rationale: "Operator 2026-11-29, answer '2' to 832's clarification (msg 2a955241). It refines the earlier 'keep following every designer release'. 832 measures pin lag against stable releases."
+    alternatives_rejected:
+      - "Follow every cut"
+      - "be builds included"
