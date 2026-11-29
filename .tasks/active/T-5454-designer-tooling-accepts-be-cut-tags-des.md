@@ -11,10 +11,10 @@ description: >
   and semver order. Add a gate so fw release tag-and-release refuses while the pin
   names a be cut.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [designer, release]
 components: []
 related_tasks: []
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-29T15:06:04Z
-last_update: '2026-11-29T16:30:55Z'
+last_update: 2026-11-29T16:31:03Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,20 +92,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 832 (Workflow Designer) adopted a bleeding-edge/stable channel model (832 T-1539 GO, msg 8215a2da): be cuts are tagged `designer-vX.Y.(Z+1)-be.N`, stable releases `designer-vX.Y.Z`. The operator decided on 2026-11-29 (.context/project/decisions.yaml) that AEF bleeding-edge follows every designer cut, be cuts included, and that an AEF stable release ships only a stable designer release.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Our designer tooling has only seen plain X.Y.Z. The currency comparator `_version_gt` (agents/designer/designer.sh) strips non-digits per dotted part, so `0.55.0-be.1` reads as 0.55.0.1 and sorts ABOVE 0.55.0 (semver says below), so a pin at stable 0.55.0 would be told it is behind its own be.1 cut. Nothing stops `fw release tag-and-release` from shipping a be-cut designer pin to master.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Every place that parses or compares a designer version accepts `X.Y.Z-be.N` and orders it by semver through one shared comparator; sync --from-tag works with be tags; the release gate refuses a be-cut pin.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `fw designer sync --from-tag designer-vX.Y.Z-be.N` installs a be cut; currency check compares the pin with the newest cut of either kind; `fw release tag-and-release` (and its dry-run) refuse/report while the pin names a be cut; be-tags are unaffected.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] One shared semver comparator orders X.Y.Z < X.Y.(Z+1)-be.1 < X.Y.(Z+1)-be.2 < X.Y.(Z+1)-be.10 < X.Y.(Z+1), pinned by tests
+- [x] `fw designer check-currency` uses it: newest cut of either kind; be pin behind a later be or stable cut WARNs; stable pin at newest stable with no later be is OK
+- [x] `fw designer sync --from-tag designer-vX.Y.Z-be.N` installs build + validator against a fixture repo (all three sha anchors, be-suffixed file names)
+- [x] `fw release tag-and-release` refuses while the pin names a be cut (names the version and the fix); `--dry-run` reports it; `be-tag` unaffected; stable pin passes
+- [x] Existing designer and release bats stay green (31 files, 220 ok, 0 failed, 0 skipped)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +294,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n lib/designer-version.sh && bash -n lib/release.sh && bash -n agents/designer/designer.sh
+timeout 300 bats tests/unit/t5454_designer_be_cuts.bats > /tmp/.t5454 2>&1 && ! grep -q "^not ok" /tmp/.t5454
+test "$(grep -c '# skip' /tmp/.t5454)" -eq 0
+timeout 600 bats tests/unit/designer_sync_from_tag.bats tests/unit/t3119_designer_currency.bats tests/unit/t3158_designer_currency_check.bats tests/unit/doctor_designer_pin_drift.bats tests/unit/t4899_release_notes_gate.bats tests/unit/t4364_release_decision_gate.bats > /tmp/.t5454b 2>&1 && ! grep -q "^not ok" /tmp/.t5454b
+bin/fw vendor self --check --task T-5454
 
 ## RCA
 
@@ -372,6 +379,15 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-11-29 — release gate override
+- **Chose:** no override at all; the gate reads policy/designer-pin.yaml at HEAD and in the working tree of the release root only (FW_DESIGNER_PIN_FILE is ignored there).
+- **Why:** the fix is always a re-pin to a stable designer release; an env-var override would be an agent bypass of an operator decision.
+- **Rejected:** an operator-only `--allow-be-designer` flag (no use case yet; can be added if the operator asks).
+
+### 2026-11-29 — comparator home
+- **Chose:** new lib/designer-version.sh (semver incl. prerelease identifiers), sourced by designer.sh and release.sh.
+- **Why:** release_version_lt strips pre-release suffixes on purpose (VERSION reconciliation); changing it would alter AEF release ordering. Designer ordering needed its own, tested home.
+- **Rejected:** `sort -V` (orders 0.55.0-be.1 after 0.55.0).
 
 ## Decision
 
@@ -389,3 +405,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5454-designer-tooling-accepts-be-cut-tags-des.md
 - **Context:** Initial task creation
+
+### 2026-11-29T16:31:03Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

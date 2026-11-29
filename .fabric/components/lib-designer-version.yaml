@@ -1,0 +1,21 @@
+id: lib/designer-version.sh
+name: designer-version
+type: script
+subsystem: framework-core
+location: lib/designer-version.sh
+tags: []
+
+purpose: "lib/designer-version.sh — semver order for Workflow Designer versions (T-5454)."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-11-29
+created_by: unknown

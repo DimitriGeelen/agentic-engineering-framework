@@ -22,6 +22,9 @@ fi
 # T-4431: -be pre-release tags never count as the latest release.
 # shellcheck source=release-tags.sh
 source "$(dirname "${BASH_SOURCE[0]}")/release-tags.sh"
+# T-5454: designer be cuts (X.Y.Z-be.N) — one semver comparator, shared with fw designer.
+# shellcheck source=designer-version.sh
+source "$(dirname "${BASH_SOURCE[0]}")/designer-version.sh"
 
 # ---------------------------------------------------------------------------
 # release_latest_tag  — echo latest v* tag, or empty
@@ -468,6 +471,32 @@ PY
 }
 
 # ---------------------------------------------------------------------------
+# release_designer_be_pin <root>  — T-5454
+#   Prints "<version> (<where>)" and returns 0 when policy/designer-pin.yaml, at
+#   HEAD or in the working tree, names a Workflow Designer be cut (X.Y.Z-be.N).
+#   Returns 1 when neither does, or the repo keeps no designer pin.
+# ---------------------------------------------------------------------------
+release_designer_be_pin() {
+    local root="$1" rel="policy/designer-pin.yaml" where content ver hits=""
+    for where in HEAD worktree; do
+        if [ "$where" = HEAD ]; then
+            content="$(git -C "$root" show "HEAD:$rel" 2>/dev/null)" || continue
+        else
+            [ -f "$root/$rel" ] || continue
+            content="$(cat "$root/$rel")"
+        fi
+        ver="$(printf '%s\n' "$content" | sed -n -e 's/^version:[[:space:]]*//p' | head -1 \
+               | sed -e 's/[[:space:]]*#.*$//' -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'\$//")"
+        [ -n "$ver" ] || continue
+        if designer_version_is_be "$ver"; then
+            hits="${hits:+$hits, }$ver ($where)"
+        fi
+    done
+    [ -n "$hits" ] || return 1
+    printf '%s' "$hits"
+}
+
+# ---------------------------------------------------------------------------
 # release_tag_and_release  — main entrypoint
 #   Flags: --dry-run, --bump {patch|minor|major}, --repo <owner/name>,
 #          --offline (skip the remote fast-forward check, T-3819)
@@ -526,6 +555,28 @@ release_tag_and_release() {
             return 1
         else
             echo -e "${YELLOW}WARN: no recorded release decision for $next${NC} — record one: $(_emit_user_command "release decide $next --by operator --ref \"...\"")" >&2
+        fi
+    fi
+
+    # ── Designer-channel leg (T-5454) ─────────────────────────────────────
+    # Operator decision 2026-11-29 (.context/project/decisions.yaml): AEF's
+    # bleeding-edge follows every Workflow Designer cut, be cuts included, but an
+    # AEF stable release ships only a STABLE designer release. master is the
+    # consumer install surface, so a pin naming designer X.Y.Z-be.N must not reach
+    # it. be-tags (`fw release be-tag`) are not this function and are unaffected.
+    # Reads the pin at HEAD (what the tag would ship) and in the working tree; no
+    # env var points it elsewhere, and there is no bypass: the fix is a re-pin.
+    local _dz_be
+    if _dz_be="$(release_designer_be_pin "$root")"; then
+        if $dry_run; then
+            echo -e "${YELLOW}Designer pin names a be cut: $_dz_be${NC} (a real run would refuse; re-pin to a stable designer release)"
+        else
+            echo -e "${RED}REFUSING to release $next:${NC} policy/designer-pin.yaml pins Workflow Designer $_dz_be, a bleeding-edge cut." >&2
+            echo "  An AEF stable release ships only a stable designer release (operator decision 2026-11-29, T-5454)." >&2
+            echo "  Fix: re-pin to a stable designer-vX.Y.Z release (edit the pin from 832's announce, then" >&2
+            echo "  $(_emit_user_command "designer sync --from-tag")), commit, and re-run. be-tags are not affected." >&2
+            echo "  No tag, VERSION or master change was made." >&2
+            return 1
         fi
     fi
 
