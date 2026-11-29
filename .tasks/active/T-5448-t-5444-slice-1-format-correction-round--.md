@@ -1,8 +1,16 @@
 ---
 id: T-5448
-name: "T-5444 slice 1: format correction round — a vote refused only on format is re-dispatched once to the same seat with its refusal reasons in its brief"
+name: "T-5444 slice 1: format correction round — a vote refused only on format is
+  re-dispatched once to the same seat with its refusal reasons in its brief"
 description: >
-  T-5444 GO (operator 2026-11-29, option C). One retry, same seat and vendor, refusal reasons added to that seat's brief (the per-seat channel, T-5442; prompt stays REVIEW_PREAMBLE + brief). Never for a verdict that is red/amber/escalate or refused on evidence content; recorded in the ledger so the retry is visible. Safeguards (T-5444 GO, docs/reports/T-5444-reviewer-seat-health.md): only non-verdict outcomes count (no verdict, format refusal after its correction round, harness error/timeout), never a red/amber/escalate vote; three distinct vendors stay mandatory, no rung downgrade; health from signed dispatch/completion records; thresholds are config keys.
+  T-5444 GO (operator 2026-11-29, option C). One retry, same seat and vendor, refusal
+  reasons added to that seat's brief (the per-seat channel, T-5442; prompt stays REVIEW_PREAMBLE
+  + brief). Never for a verdict that is red/amber/escalate or refused on evidence
+  content; recorded in the ledger so the retry is visible. Safeguards (T-5444 GO,
+  docs/reports/T-5444-reviewer-seat-health.md): only non-verdict outcomes count (no
+  verdict, format refusal after its correction round, harness error/timeout), never
+  a red/amber/escalate vote; three distinct vendors stay mandatory, no rung downgrade;
+  health from signed dispatch/completion records; thresholds are config keys.
 
 status: captured
 workflow_type: build
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-29T00:15:58Z
-last_update: 2026-11-29T00:15:58Z
-date_finished: null
+last_update: '2026-11-29T00:30:25Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-11-29T00:30:25Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5448: T-5444 slice 1: format correction round — a vote refused only on format is re-dispatched once to the same seat with its refusal reasons in its brief
