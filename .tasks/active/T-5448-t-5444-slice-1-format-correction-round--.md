@@ -12,10 +12,10 @@ description: >
   a red/amber/escalate vote; three distinct vendors stay mandatory, no rung downgrade;
   health from signed dispatch/completion records; thresholds are config keys.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [reviewer, ledger, T-5444]
 components: []
 related_tasks: []
@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-29T00:15:58Z
-last_update: '2026-11-29T00:30:53Z'
+last_update: 2026-11-29T01:01:36Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,20 +93,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** On 150-skills-manager, rung-5 panels never completed: mistral-vibe and opencode printed votes that the verdict/1 format check (lib/verdict_format.py) refused, so their seat gave no verdict (T-5443, T-5447, earlier T-5301 each fixed one case after the damage). T-5444 (inception, GO option C, operator 2026-11-29) chose a generic recovery; see docs/reports/T-5444-reviewer-seat-health.md.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** A format refusal is final today: the seat judged, but nothing it said counts and nothing tells it why, so every new seat version that drifts from the format silently breaks the panel until someone ships a per-case parser fix.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A vote refused ONLY on format is re-dispatched once to the same seat (same kind, vendor, revision, registry blob, rung), with its own refusal reasons added to its brief, through the normal signed dispatch path, and the retry is visible in the signed records and in `fw reviewer judge` output.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A seat that misformats once gets one correction round and can still land a counted vote; a red/amber/escalate vote, an evidence/content refusal, or a second format refusal is never retried; the caller cannot choose the correction text, the reviewer or the rung.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `verdict_ledger.format_refusal_reasons` returns the reasons only when every refusal a dispatch left is a verdict/1 format refusal and none of its rows fails the evidence check; otherwise it names why not
+- [x] `register_dispatch` accepts a second dispatch for a run seat only as a correction: brief = the run's registered brief for that seat + the ledger-built correction section, same worker kind, refused dispatch format-only; `correction_of` is signed into the dispatch row; a third dispatch is refused
+- [x] `record` lets a correction dispatch vote only on the criteria its original was format-refused on
+- [x] `fw reviewer judge` re-dispatches an eligible seat once, merges the results, and its output names the correction (`correction of <dispatch>`)
+- [x] Tests: eligible retry (reasons in brief, prompt == review_prompt(brief)); mixed format+evidence gives no retry; passed-format red gives no retry; second refusal gives no third dispatch; retry keeps kind, revision, registry blob and rung; existing verdict-ledger / judge / verdict-format / vote-checker tests green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,6 +296,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 python3 -m pytest tests/unit/test_t5448_format_correction.py -q -p no:cacheprovider > /tmp/.t5448v.out 2>&1 && grep -q "8 passed" /tmp/.t5448v.out
+python3 -c "import sys; sys.path.insert(0,'.'); from lib import verdict_ledger as vl; from lib.reviewer import judge_cli; b=vl.correction_brief('B', 'd1', {1: 'not a valid verdict/1 vote for AC1:\n- AC1: missing Rule'}); assert b.startswith('B\n\n' + vl.CORRECTION_MARKER) and '- AC1: missing Rule' in b"
+grep -q '"correction_of"' lib/verdict_ledger.py && grep -q "_correction_round" lib/reviewer/judge_cli.py
+bin/fw vendor self --check --task T-5448
 
 ## RCA
 
@@ -309,6 +316,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** rung-5 panels on 150-skills-manager never completed: mistral-vibe (T-5443) and opencode (T-5447, earlier T-5301) printed votes that verdict/1 refused, so their seats gave no verdict.
+
+**Root cause:** a format refusal was terminal. The seat had judged, but the refusal reason went only into an evidence report the seat never saw, and nothing re-asked it. Each per-seat fix taught the parser one more spelling (a note after `path:line`, `(no output)`) — after the damage, one seat version at a time.
+
+**Why structurally allowed:** the strict reader (T-5292) was right to refuse guesses, but it had no recovery path, so its strictness turned every model drift into a stuck panel. A seat is dispatched once per run (T-3580 round 6) and the prompt is fixed to preamble + brief (round 8), so there was no sanctioned way to tell a seat what was wrong.
+
+**Prevention:** this task — a generic, ledger-enforced correction round: one re-dispatch per seat, brief = the run's registered brief plus a section the ledger builds from its own refusal rows, signed `correction_of`, re-voting only the format-refused criteria. Pinned by tests/unit/test_t5448_format_correction.py. Seats that still fail after the round go to T-5449 (seat health).
 
 ## Evolution
 
@@ -373,6 +387,15 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-11-29 — how a correction dispatch is authorised
+- **Chose:** `register_dispatch` recognises a correction from its brief: it must be exactly the run's registered brief for the seat (digest) + `correction_section(orig, reasons)` rebuilt by the ledger from the refusal ledger; `correction_of` is then signed into the dispatch row. No termlink.sh flag.
+- **Why:** the caller cannot add text, choose a reviewer or a kind, or change revision/run/rung; nothing in the dispatcher wrapper changes.
+- **Rejected:** a caller-passed `--correction-of` flag (more surface, still needs the same checks); registering a second brief on the run (lets a caller pre-register arbitrary briefs).
+
+### 2026-11-29 — eligibility scope
+- **Chose:** eligible only when EVERY refusal the dispatch left is class `verdict-format` with a verdict/1 problem reason, and none of its rows fails the evidence check; the correction may record only the format-refused criteria (`correction-scope` refusal otherwise). The judge also skips the retry when the seat's other results would stop the panel.
+- **Why:** a red/amber/escalate or evidence-refused vote must never get a second chance; criteria already voted keep their vote.
+- **Accepted residual:** refusal rows are unsigned (same-user, like the rest of the ledger, T-3581); a forged format refusal could buy one extra dispatch of the same seat with the same brief plus fenced problem lines — not a different reviewer, rung or vote. With two dispatches on a seat, `_unavailable_seat` reports "ambiguous" (fail-closed: no green-degraded for that seat).
 
 ## Decision
 
@@ -390,3 +413,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5448-t-5444-slice-1-format-correction-round--.md
 - **Context:** Initial task creation
+
+### 2026-11-29T01:01:36Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

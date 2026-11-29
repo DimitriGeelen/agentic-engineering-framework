@@ -1316,8 +1316,10 @@ def _final(root: Path, task_id: str, judged: list[dict], dispatches: list[dict],
     crits = {c.index: c for c in human_criteria(ctx.text)} if ctx else {}
     outcomes, whys = {}, {}
     for c in judged:
-        seat_res = [r for d in dispatches if d.get("dispatch_id") for r in d["results"]
-                    if r["ac"] == c["ac_index"]]
+        # T-5448: a seat's format-refused dispatch is superseded by its correction round, whose
+        # entry carries the merged results.
+        seat_res = [r for d in dispatches if d.get("dispatch_id") and not d.get("corrected_by")
+                    for r in d["results"] if r["ac"] == c["ac_index"]]
         # T-3986: the last seat that EVALUATED decides; not-evaluated seats only report.
         evaluated = [r for r in seat_res if r["outcome"] not in (vl.NOT_EVALUATED, vl.NOT_CHECKABLE)
                      and not (degradable and r.get("unavailable"))]
@@ -1349,6 +1351,44 @@ def _final(root: Path, task_id: str, judged: list[dict], dispatches: list[dict],
 
 
 # ── orchestration ────────────────────────────────────────────────────────────
+
+def _correction_round(res: dict, entry: dict, *, task_id: str, root: Path, judged: list[dict],
+                      brief: str, reasons: dict[int, str], rung: int,
+                      dispatcher: "Dispatcher | None", revision: str, run_id: str, seat: dict,
+                      per_seat: float) -> list[dict]:
+    """T-5448: dispatch seat `seat`'s ONE format correction round and return the seat's merged
+    results (the correction's for the refused criteria, the original's for the rest). The
+    correction brief is `vl.correction_brief` — the ledger refuses to register any other — and goes
+    through the normal signed dispatch path (registration, start, completion checks unchanged)."""
+    did = entry["dispatch_id"]
+    cbrief = vl.correction_brief(brief, did, reasons)
+    name = (f"judge-{task_id.lower()}-r{rung}" + (f"-{seat['seat']}" if rung >= 5 else "") + "-fix")
+    corr = {"seat": seat["seat"], "backend": seat["backend"], "kind": seat["kind"],
+            "correction_of": did, "correction_reasons": sorted(reasons)}
+    try:
+        cdid = _dispatch_reviewer(task_id, cbrief, rung, False, root, dispatcher, name=name,
+                                  vendor=seat["kind"], revision=revision, run_id=run_id,
+                                  seat=seat["seat"])
+    except Exception as e:  # noqa: BLE001 - the original refusal stands
+        corr.update(error=f"format correction round not dispatched: {e}")
+        entry["correction_error"] = corr["error"]
+        res.setdefault("corrections", []).append(corr)
+        return entry["results"]
+    err = _log_seat_cost(root, task_id, seat["backend"],
+                         f"{COST_PURPOSE} {run_id} seat {seat['seat']} dispatch {cdid}", cdid, per_seat)
+    if err:
+        res["cost_log_errors"].append({"seat": seat["seat"], "error": err})
+    fixed = {r["ac"]: r for r in _collect(root, task_id, cdid, judged)}
+    merged = [fixed[r["ac"]] if r["ac"] in reasons and r["ac"] in fixed else r
+              for r in entry["results"]]
+    corr.update(dispatch_id=cdid, results=merged)
+    entry["corrected_by"] = cdid
+    res["dispatches"].append(corr)
+    res.setdefault("corrections", []).append(
+        {"seat": seat["seat"], "correction_of": did, "dispatch_id": cdid,
+         "criteria": sorted(reasons)})
+    return merged
+
 
 def vision_shortfall_message(vision_kinds: list[str], vendors: int) -> str:
     """T-5209: why an image-evidence panel cannot reach two vision vendors, and how to add one."""
@@ -1573,8 +1613,19 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
         if err:
             res["cost_log_errors"].append({"seat": seat, "error": err})
         results = _collect(root, task_id, did, judged)
-        res["dispatches"].append({"seat": seat, "backend": s["backend"], "kind": s["kind"],
-                                  "dispatch_id": did, "results": results})
+        entry = {"seat": seat, "backend": s["backend"], "kind": s["kind"],
+                 "dispatch_id": did, "results": results}
+        res["dispatches"].append(entry)
+        # T-5448 (T-5444 GO option C): a vote refused ONLY on format gets ONE correction round —
+        # same seat, kind, revision and run (so the same registry blob and rung), its own refusal
+        # reasons appended to its brief by the ledger. Never when the seat also gave a vote that
+        # stops the panel (red/amber/escalate/unknown elsewhere) or one that failed the evidence check.
+        reasons, _nwhy = vl.format_refusal_reasons(root, did)
+        if reasons and not any(_stops(r) for r in results if r["ac"] not in reasons):
+            results = _correction_round(res, entry, task_id=task_id, root=root, judged=judged,
+                                        brief=briefs[seat], reasons=reasons, rung=rung,
+                                        dispatcher=dispatcher, revision=revision, run_id=run_id,
+                                        seat=s, per_seat=per_seat)
         # A panel is sequential and stops at the first seat that does not clear every criterion.
         # T-3986: a seat that could not evaluate does not stop it — the next seat may evaluate.
         if any(_stops(r) for r in results):
@@ -1582,7 +1633,7 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
 
     # Seats no internal backend can fill: offer them to a paid backend, and WAIT. Never dispatched.
     stopped = any(d.get("error") or any(_stops(r) for r in d["results"])
-                  for d in res["dispatches"])
+                  for d in res["dispatches"] if not d.get("corrected_by"))
     for s in plan["unfilled"]:
         if stopped:
             break
@@ -1776,8 +1827,12 @@ def _print_result(res: dict) -> None:
         return
     for d in res.get("dispatches", []):
         print(f"Dispatch {d.get('dispatch_id', '-')}{' seat ' + d['seat'] if d.get('seat') else ''}"
+              + (f" (format correction of {d['correction_of']}, T-5448)" if d.get("correction_of") else "")
+              + (f" [refused on format; corrected by {d['corrected_by']}]" if d.get("corrected_by") else "")
               + (f" FAILED: {d['error']}" if d.get("error") else "")
               + (f" [{d['status']}]" if d.get("status") else ""))
+        if d.get("correction_error"):
+            print(f"  {d['correction_error']}")
         for r in d["results"]:
             out = (f"{vl.NOT_CHECKABLE} ({'; '.join(r['not_checkable'])}), voted {r.get('vote')}"
                    if r.get("not_checkable") else r["outcome"])
