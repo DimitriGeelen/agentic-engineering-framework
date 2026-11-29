@@ -1,0 +1,89 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5438: claude-fw --termlink: tag the session with the project name, not only fw-project=<hash>
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-11-29T14:42:42Z
+# ============================================================================
+
+task_id: T-5438
+task_name: "claude-fw --termlink: tag the session with the project name, not only fw-project=<hash>"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-11-28T09:43:34Z
+completed: 2026-11-29T14:42:02Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-11-28T10:43:34+01:00
+last_commit: 2026-11-29T15:41:53+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed from dimitri-mint-dev proposal — project-name tag for claude-fw TermLink sessions. claude-fw --termlink tags the session project=<name> beside fw-project=<hash>, re-applied on every auto-restart
+
+# Key outcomes
+outcomes:
+  - 'bin/claude-fw spawns the session with both `fw-project=<hash>` (unchanged) and `project=<sanitised basename of project root>`'
+  - 'The name is sanitised to `[A-Za-z0-9._-]` (spaces, commas and other characters become `-`; empty result means no name tag)'
+  - 'The auto-restart path re-applies both tags to the session (`termlink tag --add`), best-effort and silent on failure'
+  - 'New bats test covers all of the above with stubbed `termlink`; existing claude-fw bats tests stay green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-11-29 — tag form for the project name'
+    chose: '`project=<name>` (equals-separated).'
+    rationale: '`agents/audit/orchestrator-mcp-scan.sh` CANONICAL_PREFIXES (T-1649) lists `project=` as the canonical host-metadata prefix and maps `project:` to it as a known drift, so this form does not add to the TAG-FORMAT-DRIFT warning.'
+    alternatives_rejected: ['`project:<name>` (flagged as drift); `fw-project-name=` (another non-canonical prefix); renaming `fw-project=` (the sidecar resolves on it, T-3693).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/bin/claude-fw'
+  - '.tasks/active/T-5438-claude-fw---termlink-tag-the-session-wit.md'
+  - 'bin/claude-fw'
+  - 'tests/unit/t4454_claude_fw_rail_identity.bats'
+  - 'tests/unit/t4811_spawn_identity_env.bats'
+  - 'tests/unit/t5438_claude_fw_project_name_tag.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-11-28T10:43:34'
+    action: 'T-5438: filed from dimitri-mint-dev proposal — project-name tag for claude-fw TermLink sessions'
+  - time: '2026-11-29T15:41:53'
+    action: 'T-5438: claude-fw --termlink tags the session project=<name> beside fw-project=<hash>, re-applied on every auto-restart'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 1738 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [termlink, claude-fw, proposal]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1738
+  commits: 3
+  files_changed: 9
+  lines_added: 742
+  lines_removed: 19
+  footprint_refreshed_at: '2026-11-29T14:42:56Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5438-claude-fw---termlink-tag-the-session-wit.md
+generated_by: context-agent-hybrid
