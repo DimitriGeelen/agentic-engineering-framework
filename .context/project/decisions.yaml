@@ -7338,3 +7338,292 @@ decisions:
     date: 2026-11-21
     task: T-5353
     rationale: "Operator chose option 1 (2026-11-22): the 1920 Save fix is plainly visible, codex's earlier red cited exact image regions, and the starter-map wording was the operator's own decision; recorded in T-5353's RCA"
+
+  - id: D-1049
+    decision: "The 16 code-block lines in `lib/templates/claude-project.md` use `.agentic-framework/bin/fw` (ce7e95427). The ~100 prose mentions of a command (\"use `fw task update` to …\") stay as names, with one sentence saying they are shorthand for the launcher. The worker's commits are 6c7753e36 and 4ecc06bbe."
+    scope: project
+    date: 2026-11-22
+    task: T-5307
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1050
+    decision: "an explicit registry key `SEMANTIC_RECALL` (default 1); 0 = absent on this host."
+    scope: project
+    date: 2026-11-23
+    task: T-3862
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1051
+    decision: "default 1 (serial), opt in via `fw config set EMBED_WORKERS N` / `FW_EMBED_WORKERS`."
+    scope: project
+    date: 2026-11-23
+    task: T-4475
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1052
+    decision: "refuse ANY shell write to `.tasks/**` under agent control (Edit tool stays open and diffed)."
+    scope: project
+    date: 2026-11-23
+    task: T-3695
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1053
+    decision: "ledger + reader + `ack` CLI here; the one-call Watchtower write in T-3722."
+    scope: project
+    date: 2026-11-23
+    task: T-3695
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1054
+    decision: "`<commit that added lib/human_ac_ticks.py>..HEAD`."
+    scope: project
+    date: 2026-11-23
+    task: T-3695
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1055
+    decision: "`lib/tier0_action.py:resolve_long` resolves every long option the way git's parse-options does (exact match, else a unique prefix), against the list the installed git prints for `git <sub> --git-completion-helper-all`. An unknown or ambiguous option, or a git that cannot print its list, makes the command unmapped. Push options are an **allowlist**: anything not handled explicitly or named in `_PUSH_BENIGN` makes the push unmapped (including `--receive-pack`/`--exec`, which previously had their argument skipped). The text gate matches every prefix of the flagged options (`ab()` in `check-tier0.sh`), reads a quoted single word as the argument the shell passes (`'--no-verify'`, `--no-'verify'`), and lists **every** matching risk, not only the first."
+    scope: project
+    date: 2026-11-23
+    task: T-3593
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1056
+    decision: "typed forms are now Tier 0 in the text gate: `CLAUDECODE= … fw tier0 approve`, `env … fw tier0 approve` / `env -u CLAUDECODE`, `unset CLAUDECODE; …approve`, `python3 -m tier0_action approve…`, and a direct `tier0_action.approve(` call inside quoted code. `approve()` now defaults `approved_by` to `\"unknown\"`, so a caller that names nobody is never recorded as `human`."
+    scope: project
+    date: 2026-11-23
+    task: T-3593
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1057
+    decision: "`ADMIT_TTL = 60` (env `TIER0_ADMIT_TTL`). An `admitted` push approval expires 60 s after admission, independent of the grant TTL."
+    scope: project
+    date: 2026-11-23
+    task: T-3593
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1058
+    decision: "`lib/tier0_action.py:classify` maps a command only when it is `(cd PATH &&)* git [-C PATH|-P|--no-pager]* SUB WORD*` or `(cd PATH &&)* rm OPTION* PATH+`, every word `[A-Za-z0-9._/:=@+%,-]+`, no `..` path component. Anything else is unmapped (exact-text approval). Self-approval: any typed command whose dequoted text has the word `tier0` is Tier 0 unless it is a plainly spelled `fw tier0 status|list`. The legacy exact-text path takes its lock with flock(2) from python and skips consumption when the lock cannot be taken."
+    scope: project
+    date: 2026-11-23
+    task: T-3593
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1059
+    decision: "a LOCAL `git branch -D|-d -f|--delete --force` name is keyed and shown exactly as typed (no `+` or `refs/heads/` stripping; names after `--` are literal). `normalize_ref` stays on the push paths only. An `rm` path keeps a trailing `/` (or `/.`) in its key and text. ANSI-C quoting (`\\xHH`, `\\NNN`, `\\uHHHH`, `\\UHHHHHHHH`, `\\cX`, simple escapes) is decoded before the tier0 word check, and any `$'` skips the bash fast path."
+    scope: project
+    date: 2026-11-23
+    task: T-3593
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1060
+    decision: "ship candidate 704c9988f with codex round 4's MEDIUM residual stated as a known limitation (operator: \"Agree, stop the rounds, proceed as suggested\", 2026-10-13)."
+    scope: project
+    date: 2026-11-24
+    task: T-4092
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1061
+    decision: "release v1.8.10 to master without a further operator yes/no, because positive field tests are in (operator, verbatim: \"Okay, if you got that in from positive tests in from other agents, then doesn't need my decision.\")."
+    scope: project
+    date: 2026-11-24
+    task: T-4092
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1062
+    decision: "option 1 (operator: \"1, proceed as suggested\") — release v1.8.10 once the fresh full suite is green; follow quickly with v1.8.11 carrying the one-time reconcile (T-4166); the announcement tells every consumer to check `git diff --cached --name-only -- .tasks .context/episodic` before their next commit."
+    scope: project
+    date: 2026-11-24
+    task: T-4092
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1063
+    decision: "keep each element's literal source text (cut out with expat byte offsets) in `spec[\"groups\"]`, `spec[\"categories\"]` (root, after the process) and `spec[\"categories_before_process\"]`. A literal is used only if it means the same thing under the emitted root's namespace declarations; otherwise the stable `_raw_xml` form is used. emit_map writes the groups after the last sequenceFlow (BPMN schema order: artifacts follow flow elements, and source order among groups is kept) and each category on the side of the process it came from."
+    scope: project
+    date: 2026-11-24
+    task: T-5381
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1064
+    decision: "050's per-tool TermLink egress list (remote_*, file_send, dispatch, exec/inject/interact/run/send/spawn, broadcasts, emit, request, kv_set, channel/agent post/reply/quote/edit/ask/contact), plus hub_export_secret and poll_start; every other termlink tool local."
+    scope: project
+    date: 2026-11-24
+    task: T-5394
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1065
+    decision: "`.context/project/mcp-egress.yaml` may add `egress` rules; `local` rules there are ignored and WARNed by the audit."
+    scope: project
+    date: 2026-11-24
+    task: T-5394
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1066
+    decision: "`.context/working/mcp-egress-approvals.jsonl` + `mcp-egress-uses.jsonl`, gitignored; approvals guarded by the Write/Edit/Bash operator-records guard."
+    scope: project
+    date: 2026-11-24
+    task: T-5394
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1067
+    decision: "entries `aef2.bats` / `aef2.pytest` with env `aef-unit-2` (overridable: NODE1_ENTRY_BATS / NODE1_ENTRY_PYTEST / NODE1_ENV)."
+    scope: project
+    date: 2026-11-24
+    task: T-5392
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1068
+    decision: "node1's own `pool:feed` (hub profile `node1-pool`), field `health.state` == `healthy` and document younger than its `stale_after_s`; stage via `pool:stage` on the relay (profile `ring20-management`), falling back to `pool-client ref-put`."
+    scope: project
+    date: 2026-11-24
+    task: T-5392
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1069
+    decision: "Operator wires hook changes in .claude/settings.json; agents prepare them as a one-line runme (operator ruling 'a', 2026-11-24)"
+    scope: project
+    date: 2026-11-24
+    task: T-5403
+    rationale: "An agent that can edit its own gates can switch them off; T-5394's worker wired a hook itself because the only check was advisory"
+
+  - id: D-1070
+    decision: "`hooks` and `disableAllHooks`, in both `.claude/settings.json` and `.claude/settings.local.json`."
+    scope: project
+    date: 2026-11-24
+    task: T-5403
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1071
+    decision: "the Bash text gate refuses `fw hook-enable` / `hook-enable.sh` typed without `--dry-run`. The script itself is unchanged."
+    scope: project
+    date: 2026-11-24
+    task: T-5403
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1072
+    decision: "`shell_write_scan.scan(guarded=, mention=)`, a new parameter pair on the existing scanner, so the Human-AC tick guard's guarded set and messages are unchanged."
+    scope: project
+    date: 2026-11-24
+    task: T-5403
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1073
+    decision: "once before the run (before the feed read, staging or any submit) AND before every pool-client call; a mid-run change stops further submits and marks the rest not sent / not collected."
+    scope: project
+    date: 2026-11-25
+    task: T-5410
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1074
+    decision: "the resolved file `POOL_CLIENT` points at (`/usr/local/bin/pool-client` is a symlink to `pool-client.py`, so there is no separate wrapper to pin)."
+    scope: project
+    date: 2026-11-25
+    task: T-5410
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1075
+    decision: "an operator-owned half-done decision is finished by the operator with one printed line, `cd <root> && <fw> inception sweep T-NNN` (the sweep now takes task ids). Under `CLAUDECODE=1` the sweep leaves such a task untouched and prints that line. Watchtower says \"only you can finish it\" plus the line; \"no action needed from you\" appears only when the task is agent-owned."
+    scope: project
+    date: 2026-11-25
+    task: T-5404
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1076
+    decision: "` line and a decision-subject commit unguarded, the decide run's status.json is gitignored and writable, and the sweep itself wrote the Human-tick row. A provenance check built on these would be a sovereignty bypass that looks like a gate."
+    scope: project
+    date: 2026-11-25
+    task: T-5404
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1077
+    decision: "`aef:workflowMeta/@scope` = `framework` (ships to every vendoring project) | `project` (stays in its repo); absent = `project`; a separate attribute from `kind`; no third value. 832 builds the validator value check, designer Scope select, AUTHORING 6 and skill; we build the `fw vendor` filter and its test, and mark our framework maps in the same release."
+    scope: project
+    date: 2026-11-27
+    task: T-5415
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1078
+    decision: "memoise / build once inside the same check; nothing moved between sections, so the full daily audit runs exactly the same checks."
+    scope: project
+    date: 2026-11-28
+    task: T-5436
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1079
+    decision: "(a) the reader accepts `<path>:<line>[-<line>] (<note>)` and `… — <note>` (also en dash), stores the bare `path:line`, and vote_checker validates it unchanged."
+    scope: project
+    date: 2026-11-28
+    task: T-5443
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1080
+    decision: "ignore it only in `## AC<N>` sections and only when it does not open with a label word (Vote/Evidence/Location/Rule/Conclusion/Guidance/Searched/Found/image/command/header keys, any separator), a quote mark or a bracket. The full section text is still kept in the parsed criterion."
+    scope: project
+    date: 2026-11-28
+    task: T-5447
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1081
+    decision: "accept the exact string `(no output)` only when its paired Location is `command: <cmd>`; the checker records it \"not checkable\", like any quote of command output. Anything else keeps refusing, with a message saying to pair it with a command or quote the text."
+    scope: project
+    date: 2026-11-28
+    task: T-5447
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1082
+    decision: "`register_dispatch` recognises a correction from its brief: it must be exactly the run's registered brief for the seat (digest) + `correction_section(orig, reasons)` rebuilt by the ledger from the refusal ledger; `correction_of` is then signed into the dispatch row. No termlink.sh flag."
+    scope: project
+    date: 2026-11-29
+    task: T-5448
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1083
+    decision: "eligible only when EVERY refusal the dispatch left is class `verdict-format` with a verdict/1 problem reason, and none of its rows fails the evidence check; the correction may record only the format-refused criteria (`correction-scope` refusal otherwise). The judge also skips the retry when the seat's other results would stop the panel."
+    scope: project
+    date: 2026-11-29
+    task: T-5448
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1084
+    decision: "only signed, STARTED run-seat review dispatches count. Failure = signed runtime completion with no verdict (exit 0: \"no verdict\", else \"harness error\"), no completion past the signed `complete_by` (timeout), or a format refusal on a correction-round dispatch. Reset = any verdict row (any outcome, not-evaluated included), a completion listing verdicts, or any refusal that is not a pure verdict/1 format refusal (evidence-content refusal = reviewer present). A format-refused original with a correction round is represented by the correction only (counted once); one with no correction round is not counted."
+    scope: project
+    date: 2026-11-29
+    task: T-5449
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1085
+    decision: "`review_seat_health.expected_panel` is the one function; `_plan_seats` plans with it and `register_run` recomputes it for EVERY rung-5 run (from the registry committed at the run's revision) and refuses a different seat set. The run signs `seat_kinds` (seat → worker kind) and `register_dispatch` refuses another kind in a seat; `excluded_kinds` is signed and each exclusion must be justified by records (vision not true on an image run, or a started dispatch of that kind for the task that left no counted/checkable vote on one of the run's criteria)."
+    scope: project
+    date: 2026-11-29
+    task: T-5449
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1086
+    decision: "probe when D days have passed since the last failure, or at once when the sha256 of the kind's committed registry entries differs from the entries at the last failing dispatch's revision (whole entry: binary, argv, version, model). While a started probe has not completed, the kind stays unavailable. A seat with exactly two dispatches, one a signed correction_of the other, is reported \"not unavailable\" (its refused vote is a verdict, fail closed) instead of \"ambiguous\"."
+    scope: project
+    date: 2026-11-29
+    task: T-5449
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1087
+    decision: "`project=<name>` (equals-separated)."
+    scope: project
+    date: 2026-11-29
+    task: T-5438
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1088
+    decision: "run the bootstrap commit with `-c gc.auto=0 -c maintenance.auto=false`, so init does not start background work in the repo it just created. Verified that `-c` takes precedence over an inherited `GIT_CONFIG_COUNT` value."
+    scope: project
+    date: 2026-11-29
+    task: T-5440
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1089
+    decision: "The AEF designer pin follows every Workflow Designer release (each designer-vX.Y.Z), not only stable ones"
+    scope: project
+    date: 2026-11-29
+    task: T-5451
+    rationale: "Operator 2026-11-29, answering 832 (msg dca8a96b, inception 832 T-1539): 'keep following every designer release'. AEF's own release train already shields consumers: a pin lands on bleeding-edge and reaches master only inside a field-tested AEF release."
+    alternatives_rejected:
+      - "Pin only stable designer releases"
