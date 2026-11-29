@@ -72,6 +72,11 @@ date_finished: null
 - [x] tests/lint/config-registry-parity.bats passes; Watchtower restarted and current
 
 ### Human
+- [ ] [REVIEW] The config page shows the two new review-seat settings without layout breakage
+  **Steps:** 1. Open http://192.168.10.107:3000/config  2. Find REVIEW_SEAT_UNAVAILABLE_AFTER and REVIEW_SEAT_RECOVERY_DAYS (near REVIEWER_JUDGE_WEEKLY_SPEND_CEILING)
+  **Expected:** both rows show (defaults 3 and 7) with their descriptions, laid out like the neighbouring rows
+  **If not:** note what looks wrong and reopen T-5453
+
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
