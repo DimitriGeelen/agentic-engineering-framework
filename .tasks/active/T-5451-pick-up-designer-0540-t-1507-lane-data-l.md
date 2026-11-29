@@ -7,7 +7,7 @@ description: >
   60f72e81…). Move policy/designer-pin.yaml to 0.54.0 via fw designer sync --from-tag;
   validator and kit content unchanged, so the refusal mapping should not change.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -41,7 +41,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-29T08:29:09Z
-last_update: '2026-11-29T08:45:51Z'
+last_update: 2026-11-29T09:10:52Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -88,20 +88,20 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 832 released Workflow Designer 0.54.0 (msg 084cdebd, 2026-11-29): tag designer-v0.54.0 (12fe5191d), artifact sha256 60f72e81…, 1509060 B. It brings T-1507: lanes keep other tools' attributes on save (before, every save dropped them, which is data loss). Also export file names that follow the open revision (T-1517) and a Fit button in Focus mode (T-1518). Validator and kit content are unchanged.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** We pin 0.53.0, which still loses lane data on save. A dry-run `fw designer sync --from-tag designer-v0.54.0` refused only because the pin's validator_sums/kit sha still name the 0.53.0 kit folder, while the 0.54.0 MANIFEST names the 0.54.0 kit sums.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Re-pin to 0.54.0 via pull-at-tag, the same way as T-5441 (0.53.0).
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** policy/designer-pin.yaml and its vendored copy name 0.54.0. The artifact and validator are installed and verified against three anchors (MANIFEST, kit sums, pin). The refusal mapping names validator 0.54.0 with the same codes. 832 is told the result.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] policy/designer-pin.yaml names 0.54.0: artifact sha 60f72e81…, 1509060 B, kit-0.54.0 sums and paths; validator sha 68dad584… unchanged
+- [ ] `bin/fw designer sync --from-tag designer-v0.54.0` installs without a mismatch; vendored copies are in sync
+- [ ] The refusal mapping (yaml and md) names validator 0.54.0, its codes are unchanged, and the designer/mapping tests pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -288,6 +288,21 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+grep -q '^version: "0.54.0"' policy/designer-pin.yaml && grep -q '60f72e81c5bf504de8b1e53a1458775eec2819a3c2f50733a8ef387dcf0dc9e9' policy/designer-pin.yaml
+test "$(sha256sum vendor/designer/aef-workflow-designer-0.54.0.html | cut -d' ' -f1)" = 60f72e81c5bf504de8b1e53a1458775eec2819a3c2f50733a8ef387dcf0dc9e9
+test "$(sha256sum vendor/designer/validate-workflow-0.54.0.py | cut -d' ' -f1)" = 68dad58456356f0b40bd2a17b47d0dc6aa2740f73e22d52e5a896a5de0939535
+grep -q 'version: 0.54.0' docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.yaml
+timeout 900 bats tests/unit/designer_sync_from_tag.bats tests/unit/designer_sync_sha256.bats tests/unit/t4836_validator_delivery.bats tests/unit/doctor_designer_pin_drift.bats > /tmp/.t5451 2>&1 && ! grep -q "^not ok" /tmp/.t5451
+test "$(grep -c '# skip' /tmp/.t5451)" -eq 0
+bin/fw vendor self --check --task T-5451
+
+## Visual Verification
+
+832's released artifact, sha256-verified at the tag; AEF does not edit it. `fw ux shots T-5451 designer=http://192.168.10.107:3000/designer` wrote `.context/visual/T-5451/designer@{1024,1440,1920}.png`, read with the Read tool: the badge shows v0.54.0 and the Open project map picker renders the corpus maps with thumbnails.
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| designer | toolbar and Open project map picker | ok | ok | ok | badge v0.54.0 |
 
 ## RCA
 
@@ -385,3 +400,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5451-pick-up-designer-0540-t-1507-lane-data-l.md
 - **Context:** Initial task creation
+
+### 2026-11-29T09:10:52Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
