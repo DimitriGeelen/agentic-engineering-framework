@@ -7637,3 +7637,13 @@ decisions:
     alternatives_rejected:
       - "Follow every cut"
       - "be builds included"
+
+  - id: D-1091
+    decision: "CORRECTION — under 832's proposed channel model, the AEF designer pin follows EVERY designer cut, be builds included (designer-vX.Y.(Z+1)-be.N and designer-vX.Y.Z). Before an AEF stable release ships, the pinned designer must be a stable designer release."
+    scope: project
+    date: 2026-11-29
+    task: T-5451
+    rationale: "Operator 2026-11-29 corrected answer '2' to 'no 1' minutes later (832 msg 2a955241). This supersedes the stable-only decision recorded just before."
+    alternatives_rejected:
+      - "Stable designer releases only (the operator's first answer"
+      - "withdrawn)"
