@@ -936,10 +936,16 @@ CYAML
         # can measure the scan separately from the whole install.
         local _scan_timing
         _scan_timing=$(mktemp "${TMPDIR:-/tmp}/fw-init-scan-timing.XXXXXX" 2>/dev/null) || _scan_timing=""
+        # T-5440: this commit adds ~4.7K loose objects, which sits right on git's
+        # `gc --auto` threshold (>27 objects sampled in .git/objects/17). When it
+        # crosses, gc daemonizes and keeps repacking the consumer's .git after init
+        # has returned — a writer nobody waits for (it broke the t4259 teardown).
+        # Init starts no background work in the repo it just created; git packs it
+        # at the operator's own next commit, as usual. `-c` outranks inherited config.
         if _bootstrap_err=$(FW_SECRET_SCAN_TIMING_FILE="$_scan_timing" \
             GIT_AUTHOR_NAME="fw init" GIT_AUTHOR_EMAIL="fw-init@localhost" \
             GIT_COMMITTER_NAME="fw init" GIT_COMMITTER_EMAIL="fw-init@localhost" \
-            git -C "$target_dir" commit --allow-empty -q \
+            git -C "$target_dir" -c gc.auto=0 -c maintenance.auto=false commit --allow-empty -q \
                 -m "T-000: fw init bootstrap commit (framework scaffolding — gives the project a resolvable HEAD with a non-empty tree)" 2>&1); then
             echo -e "  ${GREEN}✓${NC}  Bootstrap commit created — ${_bootstrap_n} file(s) tracked (worktree isolation)"
             # A resolvable HEAD over an EMPTY tree is the OBS-178 failure and is

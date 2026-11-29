@@ -8,10 +8,10 @@ description: >
   after fw init returns (candidate: a hook or background child of init). Find the
   writer; do not paper over it with an rm retry.
 
-status: captured
+status: started-work
 workflow_type: test
 owner: agent
-horizon: later
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -42,7 +42,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-28T10:13:24Z
-last_update: '2026-11-28T10:30:51Z'
+last_update: 2026-11-29T14:30:45Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -89,20 +89,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** tests/unit/t4259_init_cron_generated.bats teardown `rm -rf "$TEST_TEMP_DIR"` failed with 'proj4259/.git: Directory not empty' after test (a) — node1 run 202611270233 and once in a bundle clone (T-5426). Not reproduced in 5 later runs.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Something still writes into the consumer's .git after `fw init` returns: a hook or a background child of init (post-commit hook work, git auto gc/maintenance detached after the bootstrap commit, a backgrounded fabric/index/cron step).
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Name the writer with evidence and stop it at the source (init waits for or does not start background work in the consumer it just created), or record that it cannot be localised. No rm retry, no sleep.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Either a source fix plus a regression test that would have caught it, or the task in `issues` with the evidence gathered.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Each hypothesis (max 3) for the writer is recorded in the task with its test and result
+- [x] If a writer is found: it is fixed at the source and a regression test asserts nothing is left running / writing under the consumer's .git once `fw init` returns
+- [x] If a writer is found: t4259 and upgrade_fresh_machine_simulation.bats stay green
+- [x] No rm retry or sleep is added to the test teardown
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -289,8 +290,20 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 400 bats tests/unit/t5440_init_no_background_gc.bats > /tmp/.t5440v 2>&1 && ! grep -q "^not ok" /tmp/.t5440v
+test "$(grep -c '# skip' /tmp/.t5440v)" -eq 0
+timeout 900 bats tests/unit/t4259_init_cron_generated.bats > /tmp/.t5440w 2>&1 && ! grep -q "^not ok" /tmp/.t5440w
+bin/fw vendor self --check --task T-5440
 
 ## RCA
+
+**Symptom:** t4259 teardown `rm -rf "$TEST_TEMP_DIR"` intermittently failed with 'proj4259/.git: Directory not empty' after test (a).
+
+**Root cause:** `fw init`'s bootstrap commit (lib/init.sh) adds ~4.7K loose objects, which puts the repo right on git's `gc --auto` threshold (more than 27 objects sampled in `.git/objects/17`). Hashes differ per run, so sometimes the bucket crosses it. Then `git commit` starts `gc --auto`, which detaches (gc.autoDetach) and keeps running `repack`/`pack-objects` into `.git/objects/pack` after init has returned. The teardown `rm -rf` raced that writer.
+
+**Why structurally allowed:** Nothing checked that init leaves no process behind in the repo it creates. The trigger is probabilistic and depends on hash distribution and on the size of the vendored tree, so 5 clean reruns proved nothing.
+
+**Prevention:** tests/unit/t5440_init_no_background_gc.bats forces gc.auto low through inherited config, which makes the race deterministic. It asserts no `.git/gc.pid` and no process whose cwd is under the consumer once init returns. Without the fix it fails with the original rm error.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -361,6 +374,13 @@ bvp_scores_proposed:
 
 ## Decisions
 
+### 2026-11-29 — hypotheses and tests (localisation)
+- **H1 (post-commit hook backgrounds work):** read agents/git/lib/hooks.sh post-commit template (fabric note, footprint refresh, handover check). No `&`, nohup, setsid or disown. Disproved.
+- **H2 (git auto gc detaches after the bootstrap commit):** `git commit` runs `gc --auto`, which samples `.git/objects/17` and fires when it holds more than ceil(6700/256)=27 objects, then daemonizes (gc.autoDetach=true). A plain `fw init` left 4688 loose objects with exactly **27** in `objects/17`, which is right on the threshold. Commit/blob hashes differ per run, so the bucket crosses it at random, and more often as the vendored tree grows. Forced test (`GIT_CONFIG_*` gc.auto=1000, then `fw init`): after init returned rc=0, `.git/gc.pid` and `gc.log.lock` existed and `git gc --auto --quiet`, `git repack -d -l` and `git pack-objects … .git/objects/pack/.tmp-*` were all running with cwd = the consumer. That is the writer: the teardown `rm -rf` races pack-objects writing `.git/objects/pack`. **Confirmed.**
+- **Chose:** run the bootstrap commit with `-c gc.auto=0 -c maintenance.auto=false`, so init does not start background work in the repo it just created. Verified that `-c` takes precedence over an inherited `GIT_CONFIG_COUNT` value.
+- **Why:** the consumer gets its first auto-gc at the operator's next commit, as git normally does. Init returns without a child still running.
+- **Rejected:** `gc.autoDetach=false` (init would wait for a full repack of ~4.7K objects on every init and get slower, T-4427). An rm retry or sleep in teardown (hides the writer).
+
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:
@@ -386,3 +406,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5440-t4259-teardown-rm--rf-of-the-init-fixtur.md
 - **Context:** Initial task creation
+
+### 2026-11-29T14:30:45Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: later → now (auto-sync)
