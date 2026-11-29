@@ -14,10 +14,10 @@ description: >
   downgrade; health from signed dispatch/completion records; thresholds are config
   keys.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [reviewer, ledger, T-5444]
 components: []
 related_tasks: []
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-29T00:15:58Z
-last_update: '2026-11-29T00:30:54Z'
+last_update: 2026-11-29T08:28:22Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -95,20 +95,24 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5444 GO, option C (operator 2026-11-29; docs/reports/T-5444-reviewer-seat-health.md, Option A and Safeguards 1-5). At 150-skills-manager on 2026-11-28, 3 of 4 other-vendor rung-5 seats (antigravity, mistral-vibe, opencode) could not land a counted vote; the operator worked around it by hand (approval_required on the seats), with no record and no way back. Slice 1 (T-5448) added the format correction round; its residual: a seat with two dispatches makes `_unavailable_seat` report "ambiguous".
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** A seat that is dispatched but never lands a counted vote (no verdict, harness error, timeout, or a format refusal after its correction round) stays a required member of every rung-5 panel, so the panel never completes. Nothing records seat failures or re-seats a panel, so the only escape is an unrecorded registry edit.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A recorded, self-healing rule decided by the ledger: seat health computed from signed dispatch/completion records; a kind that failed N times in a row leaves rung-5 panels and the next registry kind of a vendor not on the panel takes its seat; three vendors stay mandatory; the kind comes back by one probe after D days or when its registry entry changes.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `lib/review_seat_health.py` computes health and the rung-5 seat set; `_plan_seats` and `register_run` both use it, and the ledger refuses a rung-5 run whose seats differ. Disagreement (red/amber/escalate) never removes a seat, a caller cannot pick reviewers, and T-5450 gets a `seat_health(root)` read API for `fw doctor`.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Seat health is computed from signed review dispatches bound to a run (registration, runtime start, runtime completion) plus verdict/refusal rows: per worker kind, consecutive non-verdict outcomes (no verdict, harness error, timeout, format refusal after its correction round); a counted vote of any outcome or an evidence-content refusal resets the count
+- [x] At REVIEW_SEAT_UNAVAILABLE_AFTER (default 3) consecutive failures a kind is unavailable for rung-5 seating; `_plan_seats` re-seats the next registry kind of a vendor not on the panel; with none left the run is degraded (criterion stays open), never a lower rung
+- [x] `register_run` recomputes the rung-5 seat set with the same function and refuses a run whose seats differ; exclusions are signed into the run and each must be justified (vision not true at the revision, or a prior signed dispatch of the kind that left no counted vote for one of the run's criteria)
+- [x] Recovery: after REVIEW_SEAT_RECOVERY_DAYS (default 7) since the last failure the kind is seated for one probe; immediately when its committed registry entry differs from the one its failing dispatches ran under
+- [x] `_unavailable_seat` resolves a seat with a valid correction dispatch as not unavailable (fail closed: no green-degraded) instead of "ambiguous"; a correction round counts once in seat health
+- [x] `seat_health(root)` returns `[{kind, vendor, state, consecutive, since, reason}]` for T-5450
+- [x] tests/unit/test_t5449_seat_health.py passes, and the verdict-ledger, judge and T-5448 suites stay green (594 passed, 0 failed across 20 files)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -295,6 +299,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5449_seat_health.py tests/unit/test_t5448_format_correction.py > /tmp/.t5449.out 2>&1 && grep -q passed /tmp/.t5449.out && ! grep -q failed /tmp/.t5449.out
+python3 -c "import sys; sys.path.insert(0,'.'); from lib import review_seat_health as h; r=h.seat_health('.'); assert r and all(set(x)=={'kind','vendor','state','consecutive','since','reason'} for x in r)"
+grep -q '"REVIEW_SEAT_UNAVAILABLE_AFTER|3|' lib/config.sh && grep -q '"REVIEW_SEAT_RECOVERY_DAYS|7|' lib/config.sh
+bin/fw vendor self --check --task T-5449
 
 ## RCA
 
@@ -375,6 +383,20 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-11-29 — what counts toward seat health
+- **Chose:** only signed, STARTED run-seat review dispatches count. Failure = signed runtime completion with no verdict (exit 0: "no verdict", else "harness error"), no completion past the signed `complete_by` (timeout), or a format refusal on a correction-round dispatch. Reset = any verdict row (any outcome, not-evaluated included), a completion listing verdicts, or any refusal that is not a pure verdict/1 format refusal (evidence-content refusal = reviewer present). A format-refused original with a correction round is represented by the correction only (counted once); one with no correction round is not counted.
+- **Why:** Safeguard 1 — disagreeing never removes a seat; an evidence refusal is the reviewer being wrong, not absent. A dispatch that was registered but never started is not counted, so registering and not launching cannot make a healthy kind unavailable.
+- **Rejected:** counting never-started dispatches (a caller lever); a state file (Safeguard 3).
+
+### 2026-11-29 — where the seat decision binds
+- **Chose:** `review_seat_health.expected_panel` is the one function; `_plan_seats` plans with it and `register_run` recomputes it for EVERY rung-5 run (from the registry committed at the run's revision) and refuses a different seat set. The run signs `seat_kinds` (seat → worker kind) and `register_dispatch` refuses another kind in a seat; `excluded_kinds` is signed and each exclusion must be justified by records (vision not true on an image run, or a started dispatch of that kind for the task that left no counted/checkable vote on one of the run's criteria).
+- **Why:** before this, a rung-5 run's seat labels were free text and any kind could be dispatched into any seat, so "the ledger decides" needed the seat→kind binding too.
+- **Accepted residual:** a working-tree registry edit that is not committed makes the judge's plan differ from the ledger's, and registration refuses (fail closed). Breaking one vendor's harness can still swap it for the next registry vendor (T-5444 accepted residual).
+- **Test fixtures:** `_review_runtime.register_run` skips only the seat check by default (`hand_seats=True`) because the pre-T-5449 suites register hand-labelled panels to test apply-time vendor counting, a defence that must still hold for a run that bypassed registration; the judge calls vl.register_run directly and always gets the check.
+
+### 2026-11-29 — recovery and the T-5448 residual
+- **Chose:** probe when D days have passed since the last failure, or at once when the sha256 of the kind's committed registry entries differs from the entries at the last failing dispatch's revision (whole entry: binary, argv, version, model). While a started probe has not completed, the kind stays unavailable. A seat with exactly two dispatches, one a signed correction_of the other, is reported "not unavailable" (its refused vote is a verdict, fail closed) instead of "ambiguous".
+- **Rejected:** comparing only binary/version fields (misses argv changes).
 
 ## Decision
 
@@ -392,3 +414,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5449-t-5444-slice-2-seat-health-ledger-and-re.md
 - **Context:** Initial task creation
+
+### 2026-11-29T08:28:22Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

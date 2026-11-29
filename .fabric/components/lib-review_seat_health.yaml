@@ -1,0 +1,21 @@
+id: lib/review_seat_health.py
+name: review_seat_health
+type: script
+subsystem: framework-core
+location: lib/review_seat_health.py
+tags: []
+
+purpose: "T-5449 (T-5444 GO option C, slice 2): reviewer seat health and rung-5 re-seating."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-11-29
+created_by: unknown

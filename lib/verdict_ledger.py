@@ -1015,6 +1015,11 @@ def register_dispatch(dispatch_id: str, task_id: str, task_type: str, *,
                              f"{str(run.get('revision') or 'none')[:9]}; a seat dispatched at "
                              f"{row['revision'][:9]} would be judged against another registry — "
                              f"every seat of a run uses the run's one binding")
+        # T-5449: a rung-5 run signed which worker kind sits each seat; no other kind may.
+        bound = (run.get("seat_kinds") or {}).get(seat.strip())
+        if bound and bound != row["worker_kind"]:
+            raise ValueError(f"seat {seat.strip()!r} of run {run_id.strip()!r} is sat by worker kind "
+                             f"{bound!r} (the ledger's panel decision), not {row['worker_kind']!r}")
         prior_seat = [r for r in _read(DISPATCHES, root)
                       if r.get("run_id") == run_id.strip() and r.get("seat") == seat.strip()]
         if prior_seat and not row["wdir"]:
@@ -2180,7 +2185,8 @@ def register_run(run_id: str, task_id: str, *, acs: list[int], rung: str, seats:
                  required_vendors: int = 1, pages: dict | None = None, captures: list | None = None,
                  inputs: dict | None = None, reason: str = "", degraded: str = "",
                  rung_due: int | None = None, brief_sha256: str = "", revision: str = "",
-                 visual: dict | None = None, root: Path | None = None) -> dict:
+                 visual: dict | None = None, excluded_kinds: list[str] | None = None,
+                 root: Path | None = None) -> dict:
     """(judge, before dispatching) record a review run: the seats it requires, how many distinct
     vendors it demands, and for render criteria the pages that must have been seen with the
     capture result of each. Signed; a partial capture failure is kept, never discarded.
@@ -2200,7 +2206,15 @@ def register_run(run_id: str, task_id: str, *, acs: list[int], rung: str, seats:
     `visual` (T-4214) is the T-4202 evidence a render criterion needs: {widths, problems, shots:
     [{state, width, path, sha256}]} — every checklist state at every configured width, and the
     Visual Verification checklist's own problems. A run registered without it cannot back a
-    render green, and neither can one whose checklist has problems or whose shots are missing."""
+    render green, and neither can one whose checklist has problems or whose shots are missing.
+
+    T-5449 (T-5444 GO option C): a rung-5 run's seats are the LEDGER's decision. They must be
+    exactly the panel `review_seat_health.expected_panel` computes from the registry committed at
+    the run's revision, the signed seat-health records (kinds with REVIEW_SEAT_UNAVAILABLE_AFTER
+    consecutive non-verdict outcomes are replaced by the next kind of a vendor not on the panel)
+    and `excluded_kinds`, each of which a signed record must justify. The run signs the seat →
+    worker-kind binding (`seat_kinds`) and the unavailable kinds it was planned around
+    (`seat_health`); a dispatch for a seat must run that seat's kind."""
     root = root or _root()
     if any(r.get("kind") == "run" and r.get("run_id") == run_id for r in _read(RUNS, root)):
         raise ValueError(f"run {run_id!r} is already registered")
@@ -2227,6 +2241,16 @@ def register_run(run_id: str, task_id: str, *, acs: list[int], rung: str, seats:
                                    for x in visual.get("shots") or []]}
     row["revision"] = (revision or "").strip() or _head_sha(root)
     row["registry"] = registry_pin(root, row["revision"])
+    if (review_policy.rung_number(rung) or 0) >= 5:
+        from lib import review_seat_health
+        excl = sorted({str(k) for k in (excluded_kinds or []) if str(k)})
+        why, exp = review_seat_health.run_seats_fault(root, task_id, list(acs), seats, row["revision"],
+                                                      excl, review_policy.PANEL_SIZE)
+        if why:
+            raise ValueError(f"run {run_id!r}: {why}")
+        row["excluded_kinds"] = excl
+        row["seat_kinds"] = {b["id"]: b["kind"] for b in exp["backends"]}
+        row["seat_health"] = dict(sorted(exp["unavailable"].items()))
     if rung_due is not None:
         # Round 8 (codex 2): the due rung is checked against THE requirement, history included —
         # a judge that planned from the current frontmatter alone cannot register a run the
@@ -3812,6 +3836,18 @@ def _unavailable_seat(ctx: _Ctx, run: dict, seat: str) -> tuple[str, str]:
                    if r.get("run_id") == rid and r.get("seat") == seat})
     if not dids:
         return "", f"seat {seat!r} of run {rid} was never dispatched"
+    if len(dids) == 2:
+        # T-5449 (T-5448 residual): a seat dispatched twice is either a seat with its ONE signed
+        # format correction round — whose original printed a vote the ledger refused on format,
+        # so the seat judged (that vote could have been red, T-4507) and is not unavailable — or
+        # it is not provable at all. Both refuse; the first now says so instead of "ambiguous".
+        recs = [dispatch_record(root, d)[0] for d in dids]
+        corr = [r for r in recs if r and str(r.get("correction_of") or "") in dids
+                and r.get("correction_of") != r.get("dispatch_id")]
+        if len(corr) == 1 and all(recs):
+            return "", (f"seat {seat!r} of run {rid} had a format correction round "
+                        f"({corr[0]['dispatch_id']} of {corr[0]['correction_of']}): its refused vote "
+                        f"is a verdict, not unavailable")
     if len(dids) > 1:
         return "", f"seat {seat!r} of run {rid} has {len(dids)} dispatches — ambiguous, refusing"
     did = dids[0]

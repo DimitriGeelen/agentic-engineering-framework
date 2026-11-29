@@ -72,10 +72,25 @@ BRIEF_SHA = vl.brief_digest(BRIEF)
 WORKER_BIN = "/bin/true"
 
 
-def register_run(*args, **kw):
-    """vl.register_run with the fixture brief bound to every seat (round 7)."""
+def register_run(*args, hand_seats=True, **kw):
+    """vl.register_run with the fixture brief bound to every seat (round 7).
+
+    T-5449: the ledger refuses a rung-5 run whose seats are not the panel it computes from the
+    registry and seat health. The pre-T-5449 suites register hand-labelled panels (seat-a, alias-a
+    …) to test what `apply` counts — a defence that must still hold for a run whose registration
+    check was bypassed — so by default this fixture helper skips ONLY that seat check.
+    `hand_seats=False` keeps it (tests/unit/test_t5449_seat_health.py); the judge path calls
+    vl.register_run directly and always gets the check."""
     kw.setdefault("brief_sha256", BRIEF_SHA)
-    return vl.register_run(*args, **kw)
+    if not hand_seats:
+        return vl.register_run(*args, **kw)
+    from lib import review_seat_health as sh
+    real = sh.run_seats_fault
+    sh.run_seats_fault = lambda *a, **k: ("", {"backends": [], "unavailable": {}})
+    try:
+        return vl.register_run(*args, **kw)
+    finally:
+        sh.run_seats_fault = real
 
 
 def write_launch(w: Path, brief: str = BRIEF, worker_bin: str = WORKER_BIN) -> None:

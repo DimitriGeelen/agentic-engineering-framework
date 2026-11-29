@@ -63,6 +63,7 @@ from lib import evidence_need  # noqa: E402
 from lib import large_file_limit  # noqa: E402
 from lib import review_model_preflight  # noqa: E402
 from lib import review_policy  # noqa: E402
+from lib import review_seat_health  # noqa: E402
 from lib import task_commits  # noqa: E402
 from lib import verdict_ledger as vl  # noqa: E402
 from lib import verdict_format  # noqa: E402
@@ -260,15 +261,9 @@ def _backends(root: Path) -> tuple[list[dict], list[dict]]:
     (`--worker-kind[= ]<kind>`); it carries `kind`. A paid backend needs an approved proposal."""
     with _Env(root) as rc:
         reg = rc.load_registry()
-    seats, paid = [], []
-    for b in reg:
-        if b.get("cost_class") == "paid" or b.get("approval_required"):
-            paid.append(dict(b))
-            continue
-        kind = next((m.group(1) for pat in b.get("match") or [] for m in [_WORKER_KIND_RE.search(pat)] if m), "")
-        if kind:
-            seats.append({**b, "kind": kind})
-    return seats, paid
+    paid = [dict(b) for b in reg if b.get("cost_class") == "paid" or b.get("approval_required")]
+    # T-5449: the one seat rule, shared with the ledger's own panel check.
+    return review_seat_health.seat_backends(reg), paid
 
 
 def _dispatchable_kinds(root: Path) -> set[str]:
@@ -1403,17 +1398,24 @@ def vision_shortfall_message(vision_kinds: list[str], vendors: int) -> str:
 
 
 def _plan_seats(root: Path, rung: int, kinds: set[str], kind_vendors: dict | None = None,
-                exclude_kinds: set[str] | frozenset = frozenset()) -> dict:
+                exclude_kinds: set[str] | frozenset = frozenset(), revision: str = "") -> dict:
     """Which registry backends sit this run. {'seats': [...], 'required': N, 'dispatch': [...],
-    'unfilled': [...], 'paid': [...]} — seats are {'seat', 'vendor', 'backend', 'kind'}.
-    `exclude_kinds` (T-3986): worker kinds that could not evaluate this criterion in an earlier
-    run; the reassigned run seats other kinds."""
+    'unfilled': [...], 'paid': [...], 'unavailable': {kind: reason}} — seats are {'seat',
+    'vendor', 'backend', 'kind'}. `exclude_kinds` (T-3986): worker kinds that could not evaluate
+    this criterion in an earlier run; the reassigned run seats other kinds.
+
+    T-5449: a rung-5 panel is `review_seat_health.expected_panel` — the same function the ledger
+    recomputes at run registration — so a kind with REVIEW_SEAT_UNAVAILABLE_AFTER consecutive
+    non-verdict outcomes gives its seat to the next registry kind of a vendor not on the panel."""
     seat_backends, paid = _backends(root)
     seat_backends = [b for b in seat_backends if b["kind"] not in exclude_kinds]
     want = PANEL_SIZE if rung >= 5 else 1
     runnable = [b for b in seat_backends if b["kind"] in kinds]
+    unavailable: dict[str, str] = {}
     if rung >= 5:
-        chosen = seat_backends[:want]        # the panel's vendors, in registry order
+        exp = review_seat_health.expected_panel(root, revision, want, set(exclude_kinds),
+                                                backends=seat_backends)
+        chosen, unavailable = exp["backends"], exp["unavailable"]
     else:
         chosen = (runnable or seat_backends)[:1]
     kv = kind_vendors or {}
@@ -1428,7 +1430,7 @@ def _plan_seats(root: Path, rung: int, kinds: set[str], kind_vendors: dict | Non
     # registry aliases for one worker kind are one vendor, whatever their backend ids.
     vendors = {s["worker_vendor"] for s in dispatch if s["worker_vendor"]}
     return {"seats": seats, "required": want, "dispatch": dispatch, "unfilled": unfilled,
-            "paid": [b["id"] for b in paid], "vendors": sorted(vendors)}
+            "paid": [b["id"] for b in paid], "vendors": sorted(vendors), "unavailable": unavailable}
 
 
 def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: bool = False,
@@ -1509,7 +1511,7 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
     try:
         plan = _plan_seats(root, rung, kinds,
                            _kind_vendors(root) if kind_vendors is None else dict(kind_vendors),
-                           exclude_kinds=set(exclude_kinds) | blind)
+                           exclude_kinds=set(exclude_kinds) | blind, revision=revision)
     except Exception as e:  # noqa: BLE001 - an unreadable registry is a refusal, not a default
         res.update(error=f"review backend registry unavailable: {e}", code=1)
         return res
@@ -1524,7 +1526,8 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
                                                          or len(plan["vendors"]) < required) else "")
     res.update(seats=[s["seat"] for s in seats], dispatchable=[s["seat"] for s in plan["dispatch"]],
                unfilled=[s["seat"] for s in plan["unfilled"]], required_vendors=required,
-               dispatch_vendors=plan["vendors"], degraded=degraded)
+               dispatch_vendors=plan["vendors"], degraded=degraded,
+               seat_health=plan.get("unavailable") or {})
     if image_run and rung >= 5 and len(plan["vendors"]) < vl.MIN_EVALUATING_SEATS:
         # T-5209 (IW-3 a): the bar stays; say exactly how to reach it.
         res["vision_shortfall"] = vision_shortfall_message(res["vision_kinds"], len(plan["vendors"]))
@@ -1576,7 +1579,8 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
             pages={str(c["ac_index"]): evidence["pages"] for c in judged if needs_screenshots(c)},
             captures=evidence["captures"], visual=evidence.get("visual"),
             inputs=imp["inputs"], reason=reason + (f"; {note}" if note else ""),
-            degraded=degraded, rung_due=due, revision=revision, root=root)
+            degraded=degraded, rung_due=due, revision=revision,
+            excluded_kinds=sorted(set(exclude_kinds) | blind) if rung >= 5 else None, root=root)
     except Exception as e:  # noqa: BLE001
         res.update(error=f"could not register the review run: {e}", code=1)
         return res
@@ -1805,6 +1809,8 @@ def _print_result(res: dict) -> None:
     print(f"Rung: {res['rung']} ({res['rung_reason']})")
     if res.get("vision_shortfall"):
         print(f"  {res['vision_shortfall']}")
+    for k, why in sorted((res.get("seat_health") or {}).items()):
+        print(f"  seat kind {k} unavailable for rung-5 seating (T-5449): {why}")
     if res.get("degraded"):
         print(f"  {res['degraded']}: {', '.join(res.get('dispatchable') or []) or 'none'} of "
               f"{res['required_vendors']} vendors can be dispatched (T-3582); its verdict cannot "
