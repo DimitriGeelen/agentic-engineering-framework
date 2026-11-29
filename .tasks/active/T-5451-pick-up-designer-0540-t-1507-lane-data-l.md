@@ -99,9 +99,9 @@ bvp_scores_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] policy/designer-pin.yaml names 0.54.0: artifact sha 60f72e81…, 1509060 B, kit-0.54.0 sums and paths; validator sha 68dad584… unchanged
-- [ ] `bin/fw designer sync --from-tag designer-v0.54.0` installs without a mismatch; vendored copies are in sync
-- [ ] The refusal mapping (yaml and md) names validator 0.54.0, its codes are unchanged, and the designer/mapping tests pass
+- [x] policy/designer-pin.yaml names 0.54.0: artifact sha 60f72e81…, 1509060 B, kit-0.54.0 sums and paths; validator sha 68dad584… unchanged
+- [x] `bin/fw designer sync --from-tag designer-v0.54.0` installs without a mismatch; vendored copies are in sync
+- [x] The refusal mapping (yaml and md) names validator 0.54.0, its codes are unchanged, and the designer/mapping tests pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
