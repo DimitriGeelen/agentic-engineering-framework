@@ -11,12 +11,12 @@ description: >
   stay mandatory, no rung downgrade; health from signed dispatch/completion records;
   thresholds are config keys.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [reviewer, doctor, T-5444]
-components: []
+components: [bin/fw, lib/review_seat_doctor.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -45,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-29T00:15:59Z
-last_update: 2026-11-29T11:17:06Z
-date_finished:
+last_update: 2026-11-29T11:27:43Z
+date_finished: 2026-11-29T11:27:43Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -103,10 +103,10 @@ bvp_scores_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] `fw doctor` prints an OK line naming the count when every seat kind is available, and a WARN per unavailable kind with kind, vendor, consecutive, since (UTC), reason and probe due; probe kinds are named too
-- [ ] The check is WARN-only, never FAIL; when the module is missing or seat_health raises it prints one WARN with the error; it is silent when `.context/reviews/` has no ledger
-- [ ] The check writes nothing (no ledger, registry or state); lib/review_seat_health.py is unchanged
-- [ ] Tests cover all-available, one unavailable, raising, no-ledger; existing doctor tests and tests/unit/test_t5449_seat_health.py stay green
+- [x] `fw doctor` prints an OK line naming the count when every seat kind is available, and a WARN per unavailable kind with kind, vendor, consecutive, since (UTC), reason and probe due; probe kinds are named too
+- [x] The check is WARN-only, never FAIL; when the module is missing or seat_health raises it prints one WARN with the error; it is silent when `.context/reviews/` has no ledger
+- [x] The check writes nothing (no ledger, registry or state); lib/review_seat_health.py is unchanged
+- [x] Tests cover all-available, one unavailable, raising, no-ledger; existing doctor tests and tests/unit/test_t5449_seat_health.py stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -399,3 +399,16 @@ bin/fw vendor self --check --task T-5450
 ### 2026-11-29T11:17:06Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-11-29T11:27:43Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-e7082f7b
+- **Timestamp:** 2026-11-29T11:27:55Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
