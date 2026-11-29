@@ -319,6 +319,10 @@ bin/fw vendor self --check --task T-5451
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** with designer 0.53.0 and older, saving a map dropped other tools' attributes and extensionElements children on lanes. That is silent data loss for maps that other BPMN tools had touched.
+**Root cause:** in 832's designer: the lane serializer wrote only the attributes it modelled (fixed in 832 T-1507). AEF's part is only the pickup.
+**Why structurally allowed:** AEF pins a released artifact and does not test round-trip preservation of foreign lane data itself. 832 owns that, and the corpus maps carry no foreign lane data, so no AEF check could see the loss.
+**Prevention:** 832 pins it with their own T-1507 tests. On our side, the pickup is fast (same day as the release) and three-anchor verified (MANIFEST, kit sums, pin). The gap is homed at 832, where the fix lives (T-1333).
 
 ## Evolution
 
