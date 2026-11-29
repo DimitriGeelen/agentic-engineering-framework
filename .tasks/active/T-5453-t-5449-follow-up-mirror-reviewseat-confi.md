@@ -339,6 +339,12 @@ bin/fw vendor self --check --task T-5453
      for Human Review). If the artefact is complete and you still don't want to
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
+**Recommendation:** GO
+**Rationale:** This change adds two rows to the config key table and nothing else. The page is served by the restarted Watchtower, and both keys appear in it.
+**Evidence:**
+- config-registry-parity.bats: 3/3 ok (it was red: 112 keys against 110)
+- curl of /config finds 2 REVIEW_SEAT_ matches; `bin/fw watchtower current` exits 0
+- commit fdd531cb4: web/blueprints/config.py plus its vendored copy, 2 tuples added
 
 ## Decisions
 
