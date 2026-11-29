@@ -1,0 +1,95 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5454: Designer tooling accepts be-cut tags (designer-vX.Y.Z-be.N): sync --from-tag, pin version, vendored names, currency check, release gate
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-11-29T16:41:11Z
+# ============================================================================
+
+task_id: T-5454
+task_name: "Designer tooling accepts be-cut tags (designer-vX.Y.Z-be.N): sync --from-tag, pin version, vendored names, currency check, release gate"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-11-29T15:06:04Z
+completed: 2026-11-29T16:39:07Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-11-29T17:39:00+01:00
+last_commit: 2026-11-29T17:39:00+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  designer be cuts — semver comparator, currency over either kind, release refuses a be-cut pin
+
+# Key outcomes
+outcomes:
+  - 'One shared semver comparator orders X.Y.Z < X.Y.(Z+1)-be.1 < X.Y.(Z+1)-be.2 < X.Y.(Z+1)-be.10 < X.Y.(Z+1), pinned by tests'
+  - '`fw designer check-currency` uses it: newest cut of either kind; be pin behind a later be or stable cut WARNs; stable pin at newest stable with no later be is OK'
+  - '`fw designer sync --from-tag designer-vX.Y.Z-be.N` installs build + validator against a fixture repo (all three sha anchors, be-suffixed file names)'
+  - '`fw release tag-and-release` refuses while the pin names a be cut (names the version and the fix); `--dry-run` reports it; `be-tag` unaffected; stable pin passes'
+  - 'Existing designer and release bats stay green (31 files, 220 ok, 0 failed, 0 skipped)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-11-29 — release gate override'
+    chose: 'no override at all; the gate reads policy/designer-pin.yaml at HEAD and in the working tree of the release root only (FW_DESIGNER_PIN_FILE is ignored there).'
+    rationale: 'the fix is always a re-pin to a stable designer release; an env-var override would be an agent bypass of an operator decision.'
+    alternatives_rejected: ['an operator-only `--allow-be-designer` flag (no use case yet; can be added if the operator asks).']
+  - decision: '2026-11-29 — comparator home'
+    chose: 'new lib/designer-version.sh (semver incl. prerelease identifiers), sourced by designer.sh and release.sh.'
+    rationale: 'release_version_lt strips pre-release suffixes on purpose (VERSION reconciliation); changing it would alter AEF release ordering. Designer ordering needed its own, tested home.'
+    alternatives_rejected: ['`sort -V` (orders 0.55.0-be.1 after 0.55.0).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/designer/designer.sh'
+  - '.agentic-framework/lib/designer-version.sh'
+  - '.agentic-framework/lib/release.sh'
+  - '.fabric/components/lib-designer-version.yaml'
+  - '.tasks/active/T-5454-designer-tooling-accepts-be-cut-tags-des.md'
+  - 'agents/designer/designer.sh'
+  - 'lib/designer-version.sh'
+  - 'lib/release.sh'
+  - 'tests/unit/t5454_designer_be_cuts.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-11-29T17:39:00'
+    action: 'T-5454: designer be cuts — semver comparator, currency over either kind, release refuses a be-cut pin'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 93 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [designer, release]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 93
+  commits: 2
+  files_changed: 12
+  lines_added: 716
+  lines_removed: 55
+  footprint_refreshed_at: '2026-11-29T16:41:23Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5454-designer-tooling-accepts-be-cut-tags-des.md
+generated_by: context-agent-hybrid
