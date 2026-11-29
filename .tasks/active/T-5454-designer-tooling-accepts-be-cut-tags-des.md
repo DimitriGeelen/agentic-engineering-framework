@@ -1,8 +1,15 @@
 ---
 id: T-5454
-name: "Designer tooling accepts be-cut tags (designer-vX.Y.Z-be.N): sync --from-tag, pin version, vendored names, currency check, release gate"
+name: "Designer tooling accepts be-cut tags (designer-vX.Y.Z-be.N): sync --from-tag,
+  pin version, vendored names, currency check, release gate"
 description: >
-  832 adopts bleeding-edge/stable channels (832 T-1539 GO, msg 8215a2da). The operator decided (2026-11-29) that our bleeding-edge follows every designer cut, be cuts included, and that an AEF stable release ships only a stable designer release. Check that fw designer sync --from-tag, the pin version field, vendored file names, the designer currency/pin-lag checks (t3119, t3158) and doctor all handle a -be.N suffix and semver order. Add a gate so fw release tag-and-release refuses while the pin names a be cut.
+  832 adopts bleeding-edge/stable channels (832 T-1539 GO, msg 8215a2da). The operator
+  decided (2026-11-29) that our bleeding-edge follows every designer cut, be cuts
+  included, and that an AEF stable release ships only a stable designer release. Check
+  that fw designer sync --from-tag, the pin version field, vendored file names, the
+  designer currency/pin-lag checks (t3119, t3158) and doctor all handle a -be.N suffix
+  and semver order. Add a gate so fw release tag-and-release refuses while the pin
+  names a be cut.
 
 status: captured
 workflow_type: build
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-29T15:06:04Z
-last_update: 2026-11-29T15:06:04Z
-date_finished: null
+last_update: '2026-11-29T16:30:27Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-11-29T16:30:27Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5454: Designer tooling accepts be-cut tags (designer-vX.Y.Z-be.N): sync --from-tag, pin version, vendored names, currency check, release gate
