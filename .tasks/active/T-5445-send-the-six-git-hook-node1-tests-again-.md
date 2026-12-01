@@ -292,6 +292,8 @@ cost_estimate_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+! grep -qE '^tests/unit/(pre_push_version_monotonicity|t2240_pre_push_self_vendor_gate|t2294_pre_push_mcp_drift|test_pre_push_monotonic_ancestor|test_secret_scan|test_index_doctor_rail)\.bats' scripts/node1/node1-incompatible.txt
+! grep -qE 'file: tests/unit/(pre_push_version_monotonicity|t2240_pre_push_self_vendor_gate|t2294_pre_push_mcp_drift|test_pre_push_monotonic_ancestor|test_secret_scan|test_index_doctor_rail)\.bats' .context/audits/unit-suite/node1/2026-12-01.yaml # needs: fixture
 
 ## RCA
 
