@@ -47,11 +47,30 @@ def wdirs(tmp_path, monkeypatch):
 def _dead_seat(wdirs: Path, did: str, *, exit_code: int, stream: list[dict] | None = None) -> None:
     """A worker dir for a seat that exited without writing a ledger row."""
     w = wdirs / did
-    w.mkdir(parents=True)
+    w.mkdir(parents=True, exist_ok=True)
     (w / "exit_code").write_text(f"{exit_code}\n")
     if stream is not None:
         (w / "result.jsonl").write_text("".join(json.dumps(e) + "\n" for e in stream))
 
+
+
+def _dead_dispatch(root: Path, wdirs: Path, did: str, *, kind: str, brief: str, revision: str,
+                   run_id: str, seat: str, **exit_state) -> None:
+    """A panel seat that was dispatched, STARTED, and exited without writing a ledger row.
+
+    T-5456: in the field (a codex usage limit) the dispatcher registers the dispatch and run.sh
+    records its signed start before the harness exits. Since T-5449 the ledger accepts a
+    reassigned run's excluded kind only on those signed records, so the panel's dead seat needs
+    them too; a worker dir alone (`_dead_seat`) reads as a seat that was never dispatched."""
+    w = wdirs / did
+    wb = str(hk._stub_dir(Path(root)) / kind)
+    rt.write_launch(w, brief, wb)
+    vl.register_dispatch(did, TID, "review", issuer_session="S-test", issuer_identity="dispatcher",
+                         revision=revision, wdir=str(w), worker_kind=kind, run_id=run_id,
+                         seat=seat, worker_bin=wb, root=Path(root))
+    with rt.as_runtime():
+        vl.start(did, wdir=str(w), root=Path(root))
+    _dead_seat(wdirs, did, **exit_state)
 
 USAGE = [{"type": "turn.failed", "error": {"message": "You've hit your usage limit. Try again later."}}]
 
@@ -75,7 +94,8 @@ def _panel(root, monkeypatch, *, dead: dict[str, dict], modes: dict[str, str] | 
     def dispatcher(*, task_id, brief, root, name, vendor, revision="", run_id="", seat=""):
         did = f"{name}-{len(seen) + 1:012x}"
         if vendor in dead:
-            _dead_seat(wdirs, did, **dead[vendor])
+            _dead_dispatch(root, wdirs, did, kind=vendor, brief=brief, revision=revision,
+                           run_id=run_id, seat=seat, **dead[vendor])
             seen.append({"did": did, "kind": vendor, "rows": 0})
             return did
         if vendor == "antigravity":

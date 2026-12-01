@@ -386,7 +386,8 @@ def exclusion_fault(root: Path, task_id: str, acs: list[int], kind: str, revisio
     (vision, T-4944/T-5209) the run judges images and the registry committed at `revision` does
     not declare the kind `vision: true`; or (reassignment, T-3986/T-3852/T-5294) a signed, started
     dispatch of that kind for this task left no counted vote for one of the run's criteria other
-    than not-evaluated or a vote that fails its own evidence check. Otherwise why not — an exclusion is never the caller's choice."""
+    than not-evaluated or a vote that fails its own evidence check, in a signed run of this task that
+    judged that criterion (T-5456). Otherwise why not — an exclusion is never the caller's choice."""
     from lib import verdict_ledger as vl
     root = Path(root)
     if vl.kind_vision(root, revision).get(kind) is not True and _image_run(root, task_id, acs):
@@ -399,6 +400,7 @@ def exclusion_fault(root: Path, task_id: str, acs: list[int], kind: str, revisio
     for c in vl._read(vl.COMPLETIONS, root):
         if c.get("kind") == "start" and c.get("dispatch_id"):
             starts.setdefault(str(c["dispatch_id"]), []).append(c)
+    runs: dict[str, dict | None] = {}
     for did, rec in _signed_dispatches(root).items():
         if rec.get("task") != task_id or str(rec.get("worker_kind") or "claude") != kind \
                 or not rec.get("run_id"):
@@ -406,13 +408,23 @@ def exclusion_fault(root: Path, task_id: str, acs: list[int], kind: str, revisio
         st = starts.get(did, [])
         if len(st) != 1 or not _row_signed(key, st[0]) or st[0].get("wdir") != rec.get("wdir"):
             continue
+        # T-5456: the dispatch must have sat a SIGNED run of this task that judged the criterion.
+        # No row for a criterion its run never asked about says nothing about that criterion.
+        rid = str(rec["run_id"])
+        if rid not in runs:
+            runs[rid] = vl._verified_run(root, rid)[0]
+        run = runs[rid]
+        if not run or run.get("task") != task_id:
+            continue
         for ac in acs:
+            if ac not in set(run.get("acs") or []):
+                continue
             mine = [x for x in rows.get(did, []) if x.get("ac") == ac]
             if all(x.get("outcome") == vl.NOT_EVALUATED or _not_checkable(root, x) for x in mine):
                 return ""
     return (f"worker kind {kind!r} is excluded from this run, but no signed record justifies it "
             f"(it can see images, or the run judges none; and no started dispatch of it for "
-            f"{task_id} failed to vote on criteria {sorted(acs)})")
+            f"{task_id}, in a run that judged criteria {sorted(acs)}, failed to vote on them)")
 
 
 def run_seats_fault(root: Path, task_id: str, acs: list[int], seats: list[dict], revision: str,
