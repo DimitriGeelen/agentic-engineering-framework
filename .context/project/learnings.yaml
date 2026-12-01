@@ -5323,3 +5323,21 @@ X'` returning empty group."
   task: T-5373
   date: 2026-11-23
   context: Added via context agent
+- id: L-728
+  learning: "Never infer transcript write order from record timestamps: Claude Code appends a task-notification turn's user record after the UserPromptSubmit hook although its timestamp is earlier. Test hook-time lookups against the file as it exists at hook time (T-5437 'confirmed' a wrong diagnosis by replaying a transcript cut at the record)."
+  source: P-001
+  task: T-5439
+  date: 2026-11-28
+  context: Added via context agent
+- id: L-729
+  learning: "A new FW config key goes in both lib/config.sh FW_CONFIG_REGISTRY and web/blueprints/config.py. Put tests/lint/config-registry-parity.bats in the worker's verification (T-5449 missed the web mirror)."
+  source: P-001
+  task: T-5453
+  date: 2026-11-29
+  context: Added via context agent
+- id: L-730
+  learning: "After a change to review-integrity code, run EVERY reviewer/judge/seat/ledger test file (pytest and bats), not a sample. T-5449 passed 20 sampled files and broke 3 others (t3852, t4944, t4978), found only by node1 two days and three be-tags later."
+  source: P-001
+  task: T-5456
+  date: 2026-12-01
+  context: Added via context agent
