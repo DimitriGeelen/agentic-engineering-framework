@@ -11,12 +11,12 @@ description: >
   exclude_kinds of a T-3852/T-3986 reassigned run after one failure. Shipped in be.78
   to be.80.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [reviewer, regression]
-components: []
+components: [lib/review_seat_health.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -45,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-01T18:56:58Z
-last_update: '2026-12-01T18:57:35Z'
-date_finished:
+last_update: 2026-12-01T19:09:20Z
+date_finished: 2026-12-01T19:09:20Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -97,7 +97,7 @@ bvp_scores_proposed:
 - [x] tests/unit/t3852_unavailable_seat_test.py passes with its assertions unchanged
 - [x] New test: a reassigned run whose exclusion is not backed by a signed earlier no-row/could-not-evaluate outcome of the same task/criterion is refused at registration
 - [x] T-5449 rules still hold: test_t5449_seat_health.py, test_t5448_format_correction.py, test_t5450_seat_health_doctor.py and every tests/unit file matching *verdict_ledger*, *judge*, *reviewer*, *seat*, *t3852*, *t3986* pass
-- [ ] Vendored copies synced (`bin/fw vendor self --check --task T-5456` clean)
+- [x] Vendored copies synced (`bin/fw vendor self --check --task T-5456` clean)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -399,3 +399,16 @@ bin/fw vendor self --check --task T-5456
 
 ### 2026-12-01T18:57:33Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-01T19:09:20Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-50fc37be
+- **Timestamp:** 2026-12-01T19:14:49Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

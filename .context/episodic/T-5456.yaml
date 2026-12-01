@@ -1,0 +1,84 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5456: Regression: T-5449 seat check refuses the T-3852 reassigned run, so a seat that exits with no row is no longer replaced by the spare
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-01T19:15:04Z
+# ============================================================================
+
+task_id: T-5456
+task_name: "Regression: T-5449 seat check refuses the T-3852 reassigned run, so a seat that exits with no row is no longer replaced by the spare"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-01T18:56:58Z
+completed: 2026-12-01T19:09:20Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-01T20:09:10+01:00
+last_commit: 2026-12-01T20:09:10+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  reassigned-run exclusion — t3852 dead seat is registered+started; exclusion needs a signed run that judged the criterion
+
+# Key outcomes
+outcomes:
+  - 'Hypothesis confirmed or refuted with evidence, recorded in ## RCA'
+  - 'tests/unit/t3852_unavailable_seat_test.py passes with its assertions unchanged'
+  - 'New test: a reassigned run whose exclusion is not backed by a signed earlier no-row/could-not-evaluate outcome of the same task/criterion is refused at registration'
+  - 'T-5449 rules still hold: test_t5449_seat_health.py, test_t5448_format_correction.py, test_t5450_seat_health_doctor.py and every tests/unit file matching *verdict_ledger*, *judge*, *reviewer*, *seat*, *t3852*, *t3986* pass'
+  - 'Vendored copies synced (`bin/fw vendor self --check --task T-5456` clean)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/review_seat_health.py'
+  - '.tasks/active/T-5456-regression-t-5449-seat-check-refuses-the.md'
+  - 'lib/review_seat_health.py'
+  - 'tests/unit/t3852_unavailable_seat_test.py'
+  - 'tests/unit/test_t5456_reassign_exclusion.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-01T20:09:10'
+    action: 'T-5456: reassigned-run exclusion — t3852 dead seat is registered+started; exclusion needs a signed run that judged the criterion'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 12 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [reviewer, regression]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 12
+  commits: 2
+  files_changed: 8
+  lines_added: 677
+  lines_removed: 12
+  footprint_refreshed_at: '2026-12-01T19:15:17Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5456-regression-t-5449-seat-check-refuses-the.md
+generated_by: context-agent-hybrid

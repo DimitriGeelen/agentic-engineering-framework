@@ -60494,3 +60494,21 @@ scan_id: R-65479be4
 task_id: T-5445
 payload:
   task_file: .tasks/active/T-5445-send-the-six-git-hook-node1-tests-again-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-01T19:14:49Z'
+scan_id: R-50fc37be
+task_id: T-5456
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-01T19:14:49Z'
+scan_id: R-50fc37be
+task_id: T-5456
+payload:
+  task_file: .tasks/active/T-5456-regression-t-5449-seat-check-refuses-the.md
