@@ -105,7 +105,9 @@ def test_judge_excludes_blind_kinds_only_for_render_criteria(monkeypatch, tmp_pa
     from lib.reviewer import judge_cli
     seen = {}
 
-    def plan(root, rung, kinds, kv=None, exclude_kinds=frozenset()):
+    # T-5457: accept the current keywords (revision, T-5449) and any later ones, so a
+    # signature change in _plan_seats cannot silently stop the judge before planning.
+    def plan(root, rung, kinds, kv=None, exclude_kinds=frozenset(), revision="", **kw):
         seen["exclude"] = set(exclude_kinds)
         raise RuntimeError("stop after planning")
     monkeypatch.setattr(judge_cli, "_plan_seats", plan)
@@ -120,11 +122,13 @@ def test_judge_excludes_blind_kinds_only_for_render_criteria(monkeypatch, tmp_pa
         monkeypatch.setattr(judge_cli, "_partition", lambda *a, **k: ([crit], []))
         monkeypatch.setattr(judge_cli, "_load_task", lambda *a, **k: {"text": "", "path": tmp_path / "t.md"},
                             raising=False)
+        raised = None
         try:
             res = judge_cli.judge("T-9", tmp_path, dry_run=True, worker_kinds={"codex", "opencode"},
                                   kind_vendors={"codex": "openai", "opencode": "zai"}, model_preflight=False)
-        except Exception:  # noqa: BLE001 - anything before planning is not under test here
-            res = {}
-        assert "exclude" in seen, f"judge stopped before seat planning: {res.get('error')!r}"
+        except Exception as e:  # noqa: BLE001 - anything before planning is not under test here
+            res, raised = {}, e
+        assert "exclude" in seen, (f"judge stopped before seat planning: error={res.get('error')!r} "
+                                   f"raised={raised!r}")
         assert ("opencode" in seen["exclude"]) is render
         seen.clear()
