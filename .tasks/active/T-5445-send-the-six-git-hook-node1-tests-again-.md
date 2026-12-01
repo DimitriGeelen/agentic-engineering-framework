@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-28T10:49:46Z
-last_update: '2026-11-28T11:00:31Z'
+last_update: 2026-12-01T18:58:20Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -103,7 +103,9 @@ cost_estimate_proposed:
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] The six class-B files are removed from node1-incompatible.txt, with a note naming Ring20 T-2895
-- [ ] The next node1 report shows each of the six passed (or a red one is re-excluded with its cause)
+- [x] The next node1 report shows each of the six passed (or a red one is re-excluded with its cause)
+  Evidence: none of the six is among the failures of node1 runs 202611290233, 202611300233 or 202612010233. In run
+  202612010233 each one's result file under .context/scratch/node1-pool-state/results/aef-n1-202612010233-* has exit code 0.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
