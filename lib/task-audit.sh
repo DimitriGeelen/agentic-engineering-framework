@@ -162,7 +162,7 @@ audit_inception_recommendation() {
     # T-1519/T-1526/T-1527 — see L-293.
     section=$(awk '
         /^## Recommendation[[:space:]]*$/ { in_rec=1; next }
-        in_rec && /^#{2,} / { exit }
+        in_rec && /^###* / { exit }
         in_rec { print }
     ' "$task_file")
 

@@ -11,7 +11,7 @@ description: >
   gawk) gets a different handoff verdict. Make the awk portable (e.g. /^###* /) and
   pin it with a mawk-run test.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -46,7 +46,7 @@ origin: {kind: "agent", source: "T-5458"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-02T20:19:30Z
-last_update: '2026-12-02T20:31:07Z'
+last_update: 2026-12-02T21:23:59Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,20 +93,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5458 found node1 job aef-n1-202612020233-test-t5198-handoff-blockers-py red: test_fixtures_match_the_shell_predicate fails on fixture rec-in-later-section-only (Python says empty-recommendation, the shell predicate says nothing). Reproduced here with mawk 1.3.4 first on PATH; green with gawk.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** awk programs that end the `## Recommendation` section use the interval regex `/^#{2,} /`. mawk 1.3.4 does not support interval expressions, so the next heading never ends the section and a later `**Recommendation:**` line is read as if it were in this section. Sites: lib/task-audit.sh:165, lib/inception-readiness.sh:193, lib/arc.sh:1440.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** awk programs in lib/, agents/, bin/ and scripts/ give the same answers under mawk and gawk.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** the three sites use `/^###* /` (same meaning, portable POSIX); a test runs the predicates with mawk first on PATH and compares them with gawk; test_t5198 is green under both awks.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Grep of lib/ agents/ bin/ scripts/ for awk interval expressions and gawk-only features done; findings listed under Decisions
+- [x] All awk interval uses (task-audit.sh, inception-readiness.sh, arc.sh) replaced with `/^###* /`; no `#{2,}` left inside an awk program
+- [x] New test runs the affected predicates under mawk and gawk and asserts equal results (skips only when mawk is absent)
+- [x] tests/unit/test_t5198_handoff_blockers.py green under gawk and with mawk first on PATH
+- [ ] Vendored copies synced (`bin/fw vendor self --check --task T-5464` clean)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,6 +296,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5464_awk_portability.py > /tmp/.t5464-a.out 2>&1 && grep -q passed /tmp/.t5464-a.out && ! grep -q skipped /tmp/.t5464-a.out
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5198_handoff_blockers.py::test_fixtures_match_the_shell_predicate tests/unit/test_t5198_handoff_blockers.py::test_transcription_digest_is_current > /tmp/.t5464-b.out 2>&1 && grep -q passed /tmp/.t5464-b.out
+! grep -n '/^#{2,} /' lib/task-audit.sh lib/inception-readiness.sh lib/arc.sh
+bin/fw vendor self --check --task T-5464
+bin/fw watchtower current
 
 ## RCA
 
@@ -309,6 +317,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** On node1 (awk = mawk 1.3.4), test_t5198 fixture rec-in-later-section-only: the shell handoff predicate accepted a `**Recommendation:** GO` that sits under `### Sub`, while the Python transcription correctly reported empty-recommendation. Any mawk host got a different handoff verdict from the gate than the Watchtower page showed.
+
+**Root cause:** Three awk programs ended the `## Recommendation` section with `/^#{2,} /`. A regex interval (`{2,}`) is POSIX ERE, but mawk 1.3.4 does not support intervals, so on mawk the pattern never matches a heading. The section never ended, and a verdict line in any later section was read as this one's. Introduced by T-1528 (task-audit.sh) and copied to inception-readiness.sh and arc.sh.
+
+**Why structurally allowed:** Every dev and CI host here has gawk as `awk`, so every test ran only gawk. Nothing ran the shell under the Debian-default awk, and no lint looks for gawk-only constructs inside awk programs. The Python mirror (T-5198) is what showed the difference, and only because node1 happened to run mawk.
+
+**Prevention:** tests/unit/test_t5464_awk_portability.py (a) statically fails on any interval expression in any awk program in a shell file under lib/ agents/ bin/ scripts/ (370 programs scanned, with a control leg), (b) runs the section-end programs under mawk and gawk and compares them, and (c) reruns the t5198 parity with mawk as `awk`. (b) and (c) skip only when mawk or gawk is not installed, and the skip reason says which.
 
 ## Evolution
 
@@ -373,6 +388,12 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-12-02 — awk portability sweep (findings)
+- **Chose:** fix only the interval uses, as `/^###* /` (identical meaning: `##` then zero or more `#` then a space); update `_HB_TRANSCRIBED_DIGEST` in web/shared.py, because it hashes the shell rule text (the Python transcription is unchanged).
+- **Why:** this is the only gawk-only construct found. Sweep of lib/ agents/ bin/ scripts/:
+  - Interval expressions in awk: lib/task-audit.sh:165, lib/inception-readiness.sh:193, lib/arc.sh:1440 (all `/^#{2,} /`), all fixed. The other `{n}`/`{n,m}` hits are in Python `re`, bash `[[ =~ ]]`, `grep -E` or `sed` BRE `\{n\}`, which are not awk.
+  - gensub, asort/asorti, systime, IGNORECASE, PROCINFO, BEGINFILE/ENDFILE, FPAT, patsplit, 3-arg match(), `\<`/`\>`/`\y` in awk: none found. The `strftime` hits are Python or jq.
+- **Rejected:** requiring gawk (Debian consumers do not have it by default); `[#][#]+` (it works too, but `###*` is the shortest POSIX BRE/ERE form).
 
 ## Decision
 
@@ -390,3 +411,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5464-inception-recommendation-awk-uses-2-whic.md
 - **Context:** Initial task creation
+
+### 2026-12-02T21:23:59Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

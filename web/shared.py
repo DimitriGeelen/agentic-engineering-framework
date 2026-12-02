@@ -1778,7 +1778,7 @@ _HB_SHELL_FUNCTIONS = (
     ("lib/inception-readiness.sh", "inception_handoff_blockers"),
     ("lib/task-audit.sh", "audit_inception_recommendation"),
 )
-_HB_TRANSCRIBED_DIGEST = "f9592fdcbc76f729c44aee69606d68fb654eeb189cae5389355481de680bcbbb"
+_HB_TRANSCRIBED_DIGEST = "219e4818c6c10dc687177643bf01d80bdab423704a6a7a4a1fe7fcb6ddaae3ae"
 _HB_RULE_STATE: dict = {}  # (root, stats) -> True (transcription current) | False
 
 

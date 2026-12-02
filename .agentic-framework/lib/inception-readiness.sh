@@ -190,7 +190,7 @@ inception_handoff_blockers() {
     local _verdict
     _verdict=$(awk '
         /^## Recommendation[[:space:]]*$/ { in_rec=1; next }
-        in_rec && /^#{2,} / { exit }
+        in_rec && /^###* / { exit }
         in_rec && /<!--/ { in_c=1 }
         in_rec && !in_c && /^[[:space:]]*[-*]?[[:space:]]*\*\*Recommendation:\*\*/ {
             sub(/^[[:space:]]*[-*]?[[:space:]]*\*\*Recommendation:\*\*[[:space:]]*\**/, "")

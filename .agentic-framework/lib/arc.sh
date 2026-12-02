@@ -1437,7 +1437,7 @@ arc_review() {
     if [ -n "$rec_file" ] && audit_inception_recommendation "$rec_file" 2>/dev/null; then
         rec_verdict=$(awk '
             /^## Recommendation[[:space:]]*$/ { in_rec=1; next }
-            in_rec && /^#{2,} / { exit }
+            in_rec && /^###* / { exit }
             in_rec && /<!--/ { in_c=1 }
             in_rec && !in_c && /^[[:space:]]*[-*]?[[:space:]]*\*\*Recommendation:\*\*/ {
                 sub(/^[[:space:]]*[-*]?[[:space:]]*\*\*Recommendation:\*\*[[:space:]]*\**/, "")
