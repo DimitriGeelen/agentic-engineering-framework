@@ -104,3 +104,11 @@ tests/unit/t1719_ask_routing.bats
 tests/unit/test_tier0_origin.py
 # CPU speed: 3 s wall-clock budget; 1.9-3.4 s in a bundle clone here under load ~22
 tests/unit/t5221_create_batch.bats
+
+# T-5458: node1 environment causes (job TMPDIR is /var/lib/orch/att/<job>/tree/jtmp, not /tmp; HOME is an allowlisted read path)
+# controls 17 and 24 assume mktemp -d lands under /tmp, the boundary hook's write allowlist; node1's TMPDIR is outside /tmp
+tests/unit/t5032_grant_links.bats
+# test 14 runs `env -i` (drops TMPDIR), so cron generate's temp-root set is only /tmp and a clone under node1's TMPDIR is not seen as temporary
+tests/unit/upgrade_fresh_machine_simulation.bats
+# test 9 expects `cat "$HOME/..."` to block; node1's HOME is in the hook's system read allowlist (/var/lib/** or /nonexistent both read as allowed)
+tests/unit/t3768_boundary_quoted_read_paths.bats
