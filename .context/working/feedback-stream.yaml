@@ -60566,3 +60566,29 @@ scan_id: R-02aba950
 task_id: T-5459
 payload:
   task_file: .tasks/active/T-5459-sidecar-receiver-a-vacant-main-lease-blo.md
+---
+kind: scan_emitted
+timestamp: '2026-12-02T21:18:09Z'
+scan_id: R-5dc25a22
+task_id: T-5455
+payload:
+  overall: CONCERN
+  finding_count: 3
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-02T21:18:09Z'
+scan_id: R-5dc25a22
+task_id: T-5455
+payload:
+  task_file: .tasks/active/T-5455-claude-fw-relaunches-claude-with-an-auth.md
+---
+kind: recommendation_claims_verdict
+timestamp: '2026-12-02T21:18:09Z'
+scan_id: RC-278b4d78
+task_id: T-5455
+payload:
+  overall: CONFIRMED
+  claim_count: 2
