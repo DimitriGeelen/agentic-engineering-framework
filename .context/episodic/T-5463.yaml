@@ -1,0 +1,80 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5463: t5403 test 15 ancestry leg never sees the exec -a claude parent (fails locally too)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-02T21:28:37Z
+# ============================================================================
+
+task_id: T-5463
+task_name: "t5403 test 15 ancestry leg never sees the exec -a claude parent (fails locally too)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-02T20:19:29Z
+completed: 2026-12-02T21:27:20Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-02T22:27:15+01:00
+last_commit: 2026-12-02T22:27:15+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  t5403 test 15 ancestry leg models a live claude parent (detached); pin the check with a control
+
+# Key outcomes
+outcomes:
+  - 'RCA records the process tree of the failing test chain and of a real Claude Code Bash-tool call, and names which side was wrong'
+  - 'Test 15''s ancestry leg runs a chain with a live (non-exec''d) ancestor named claude, with env markers cleared, and asserts REFUSED and no write'
+  - '`_agent_ancestry()` refuses for a real agent call shape, including when bash execs a single command (evidence in RCA; check changed + test added only if it missed)'
+  - 'tests/unit/t5403_hook_wiring.bats and every *hook_wiring* / *check_hook_wiring* test file pass, counts reported (only t5403_hook_wiring.bats matches: 17/17 ok, 0 skip)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5463-t5403-test-15-ancestry-leg-never-sees-th.md'
+  - 'tests/unit/t5403_hook_wiring.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-02T22:27:15'
+    action: 'T-5463: t5403 test 15 ancestry leg models a live claude parent (detached); pin the check with a control'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 67 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [node1, test]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 67
+  commits: 2
+  files_changed: 5
+  lines_added: 180
+  lines_removed: 16
+  footprint_refreshed_at: '2026-12-02T21:28:45Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5463-t5403-test-15-ancestry-leg-never-sees-th.md
+generated_by: context-agent-hybrid
