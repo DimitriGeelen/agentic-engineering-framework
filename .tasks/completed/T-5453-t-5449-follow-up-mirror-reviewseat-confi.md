@@ -8,8 +8,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: []
 components: [web/blueprints/config.py]
 related_tasks: []
@@ -40,7 +40,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-29T09:01:40Z
-last_update: '2026-11-29T09:15:23Z'
+last_update: 2026-12-02T21:31:53Z
 date_finished: 2026-11-29T09:05:19Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -62,6 +62,7 @@ cost_estimate_proposed:
     rationale: blast_radius=1 (single-component); tier=2 (workflow:build); 
       effort=8 (lines=335,acs=5)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-02T21:31:53Z
 ---
 
 # T-5453: T-5449 follow-up: mirror REVIEW_SEAT_* config keys in the Watchtower config registry (config parity test red)
@@ -84,7 +85,7 @@ cost_estimate_proposed:
 - [x] tests/lint/config-registry-parity.bats passes; Watchtower restarted and current
 
 ### Human
-- [ ] [REVIEW] The config page shows the two new review-seat settings without layout breakage
+- [x] [REVIEW] The config page shows the two new review-seat settings without layout breakage
   **Steps:** 1. Open http://192.168.10.107:3000/config  2. Find REVIEW_SEAT_UNAVAILABLE_AFTER and REVIEW_SEAT_RECOVERY_DAYS (near REVIEWER_JUDGE_WEEKLY_SPEND_CEILING)
   **Expected:** both rows show (defaults 3 and 7) with their descriptions, laid out like the neighbouring rows
   **If not:** note what looks wrong and reopen T-5453
