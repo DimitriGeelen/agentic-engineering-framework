@@ -12,7 +12,7 @@ description: >
   sees no claude ancestor. Decide whether the test or the ancestry check is wrong;
   fix it.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -47,7 +47,7 @@ origin: {kind: "agent", source: "T-5458"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-02T20:19:29Z
-last_update: '2026-12-02T20:31:07Z'
+last_update: 2026-12-02T21:23:58Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,20 +94,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5458 found tests/unit/t5403_hook_wiring.bats test 15 ("apply refuses under agent control: env, and the process-ancestry check with env cleared") failing on node1 (job aef-n1-202612020233-t5403-hook-wiring-bats), at line 198 `[[ output == *REFUSED* ]]`. Reproduced in this checkout, a bundle clone, and detached with setsid -f.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The test renames a process `claude` with `exec -a claude bash -c 'python3 …'`. That inner bash has a single simple command, so it execs python3 and the claude-named process is replaced; `_agent_ancestry()` in lib/hook_wiring.py then has no claude ancestor to find. Either the test does not model a real agent call, or the check can miss a real agent ancestry. `fw hook-wiring apply` is operator-only (T-5403), so the second would be a governance hole.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Establish with process-tree evidence which side is wrong, and fix that side without weakening the refusal.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Test 15 passes because the refusal fires for a chain shaped like a real agent call; the check refuses every real agent ancestry, with a test pinning any case it previously missed.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] RCA records the process tree of the failing test chain and of a real Claude Code Bash-tool call, and names which side was wrong
+- [x] Test 15's ancestry leg runs a chain with a live (non-exec'd) ancestor named claude, with env markers cleared, and asserts REFUSED and no write
+- [x] `_agent_ancestry()` refuses for a real agent call shape, including when bash execs a single command (evidence in RCA; check changed + test added only if it missed)
+- [x] tests/unit/t5403_hook_wiring.bats and every *hook_wiring* / *check_hook_wiring* test file pass, counts reported (only t5403_hook_wiring.bats matches: 17/17 ok, 0 skip)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -295,7 +297,28 @@ bvp_scores_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+timeout 300 bats tests/unit/t5403_hook_wiring.bats > /tmp/.t5463.out 2>&1 && ! grep -q "^not ok" /tmp/.t5463.out
+test "$(grep -c '# skip' /tmp/.t5463.out)" -eq 0
+grep -q "ancestry check sees a live claude parent" tests/unit/t5403_hook_wiring.bats
+
 ## RCA
+
+**Symptom:** t5403 test 15 failed at `[[ output == *REFUSED* ]]` on node1, in a bundle clone and detached locally: `fw hook-wiring apply` ran instead of refusing in the env-cleared ancestry leg.
+
+**Root cause: the test was wrong, not the check.** The leg ran `bash -c "exec -a claude bash -c 'python3 … apply …'"`. The bash renamed `claude` has a single simple command, so it execs python3 and is replaced. No process named claude is left. Process trees (captured with a probe that walks /proc and calls `_agent_ancestry()`):
+
+- Test chain, detached (setsid -f, as on node1): `python3 /tmp/t5463_tree.py` → (init). `ancestry: False`. The fake claude is gone.
+- Test chain under this agent: `python3` → `/bin/bash -c source …shell-snapshot… &&` (the Bash tool shell) → `claude -p …` → run.sh → termlink → tmux. `ancestry: True`, but only because the *real* worker claude is an ancestor. The fake one is gone here too, so the test passed only when bats ran inside an agent.
+- Real Claude Code Bash-tool call: `python3` → `/bin/bash -c source <snapshot> && eval '…'` → `claude`. The tool shell always runs a compound command, so bash does not exec. Even if it did exec a single command, python's parent would be the claude process itself, which stays alive waiting for the tool output. `_agent_ancestry()` starts at getppid() and walks up, so it finds claude in both cases.
+- Fixed test shape, detached: `python3` → `claude -c python3 …; true` → (init). `ancestry: True`.
+
+So `_agent_ancestry()` does not miss a real agent call; no lib change.
+
+**Why structurally allowed:** the test was written and run inside an agent session, where the real claude ancestor made the leg pass whatever the fake chain did. It never ran from a non-agent shell until node1 did.
+
+**Fix:** test 15's ancestry leg now runs detached (setsid -f, env markers cleared, so the real agent is not an ancestor) and the process named claude runs a compound command (`…; echo $? > rc`), so it stays alive as the parent like the Bash tool shell. It asserts rc 1, REFUSED, settings untouched and no baseline written.
+
+**Prevention:** new test 16 pins the check from three detached chains: no claude anywhere → False (control, shows the leg cannot be green by accident); claude running a compound command → True; claude running a shell that execs a single command → True. Known limit (unchanged, not a regression): an agent that deliberately clears the env markers *and* detaches with setsid is not seen by an ancestry check; that is the same-user residual T-4108 already names.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -391,3 +414,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5463-t5403-test-15-ancestry-leg-never-sees-th.md
 - **Context:** Initial task creation
+
+### 2026-12-02T21:23:58Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

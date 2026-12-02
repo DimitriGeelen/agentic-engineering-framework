@@ -193,11 +193,38 @@ PY
     run env CLAUDECODE=1 python3 "$FRAMEWORK_ROOT/lib/hook_wiring.py" "${a[@]}"
     [ "$status" -eq 1 ]
     [[ "$output" == *"REFUSED"* ]]
-    run env -u CLAUDECODE -u AI_AGENT -u CLAUDE_CODE_ENTRYPOINT \
-        bash -c "exec -a claude bash -c 'python3 \"$FRAMEWORK_ROOT/lib/hook_wiring.py\" apply --settings \"$S\" --baseline \"$PROJ/b.sha\" --event PreToolUse --matcher X --command y'"
-    [[ "$output" == *"REFUSED"* ]]
+    # T-5463: model a real agent call. The Claude process stays alive as the parent of
+    # the shell it runs. A single-command `bash -c` execs its command and replaces
+    # itself, so the process named claude must run a compound command (`; :`) to stay
+    # in the chain. setsid -f detaches the run, so a real agent running this suite is
+    # not an ancestor: the fake claude is the only one the check can find.
+    env -u CLAUDECODE -u AI_AGENT -u CLAUDE_CODE_ENTRYPOINT setsid -f \
+        bash -c "exec -a claude bash -c 'python3 \"$FRAMEWORK_ROOT/lib/hook_wiring.py\" apply --settings \"$S\" --baseline \"$PROJ/b.sha\" --event PreToolUse --matcher X --command y > \"$PROJ/anc.out\" 2>&1; echo \$? > \"$PROJ/anc.rc\"'" </dev/null >/dev/null 2>&1
+    for _ in $(seq 1 100); do [ -s "$PROJ/anc.rc" ] && break; sleep 0.1; done
+    [ "$(cat "$PROJ/anc.rc")" = 1 ]
+    grep -q REFUSED "$PROJ/anc.out"
     ! grep -q '"y"' "$S" || false
     [ ! -e "$PROJ/b.sha" ]
+}
+
+@test "T-5463: ancestry check sees a live claude parent and nothing else (detached, env cleared)" {
+    printf 'import sys\nsys.path.insert(0, sys.argv[1])\nimport hook_wiring as h\nprint(h._agent_ancestry())\n' > "$PROJ/probe.py"
+    run_probe="python3 $PROJ/probe.py $FRAMEWORK_ROOT/lib"
+    # control: the same detached chain with no process named claude is not an agent
+    env -u CLAUDECODE -u AI_AGENT -u CLAUDE_CODE_ENTRYPOINT setsid -f \
+        bash -c "$run_probe > $PROJ/none.out 2>&1; :" </dev/null >/dev/null 2>&1
+    # a claude that runs a compound command (the Claude Code Bash tool shape)
+    env -u CLAUDECODE -u AI_AGENT -u CLAUDE_CODE_ENTRYPOINT setsid -f \
+        bash -c "exec -a claude bash -c '$run_probe > $PROJ/live.out 2>&1; :'" </dev/null >/dev/null 2>&1
+    # claude itself is the parent: the shell it ran exec'd the single command
+    env -u CLAUDECODE -u AI_AGENT -u CLAUDE_CODE_ENTRYPOINT setsid -f \
+        bash -c "exec -a claude bash -c 'bash -c \"$run_probe\" > $PROJ/exec.out 2>&1; :'" </dev/null >/dev/null 2>&1
+    for f in none live exec; do
+        for _ in $(seq 1 100); do [ -s "$PROJ/$f.out" ] && break; sleep 0.1; done
+    done
+    [ "$(cat "$PROJ/none.out")" = False ]
+    [ "$(cat "$PROJ/live.out")" = True ]
+    [ "$(cat "$PROJ/exec.out")" = True ]
 }
 
 @test "T-5403: change_settings adds once, removes cleanly" {
