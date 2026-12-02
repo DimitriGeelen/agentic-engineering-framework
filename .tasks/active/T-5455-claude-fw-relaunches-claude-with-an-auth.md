@@ -6,7 +6,7 @@ description: >
   Inception: claude-fw relaunches claude with an auth selector frozen at wrapper start,
   overriding a newer operator /login
 
-status: captured
+status: started-work
 workflow_type: inception
 owner: human
 horizon: now
@@ -16,7 +16,7 @@ related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-06
 created: 2026-11-29T16:24:30Z
-last_update: '2026-11-29T16:30:55Z'
+last_update: 2026-12-02T20:22:52Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -59,13 +59,31 @@ bvp_scores_proposed:
 
 ## Problem Statement
 
-<!-- What problem are we exploring? For whom? Why now? -->
+When `claude-fw` relaunches `claude`, it passes on any login-choosing variable (CLAUDE_CODE_OAUTH_TOKEN, ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN) that it inherited at start, for its whole life. An operator `/login` made later loses at the next restart. At Ring20 (msg ae84fa8b, 2026-11-29) this gave 9 restarts in 12 h onto an exhausted login, fixed only by a full wrapper exit. Settings cannot undo it; only the wrapper can. Research: docs/reports/T-5455-claude-fw-frozen-auth-selector.md.
 
 ## Assumptions
 
-<!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
+- A-1: A stored `/login` updates the modification time of `~/.claude/.credentials.json` (Ring20 measured this; we read only the mtime, never the content).
+- A-2: While an env token is in use, the stored login is not refreshed, so a newer mtime means an interactive login happened rather than a refresh.
 
 ## Open Questions
+
+- **IW-1: Where does the frozen selector live, in both relaunch paths?**
+  confidence: 3
+  disposition: answered
+  rationale: plain mode, the child inherits the wrapper env; TermLink mode, `command claude` is injected into the PTY shell, whose env is equally frozen (bin/claude-fw ~1616). T-4638/T-4659 already clean other inherited env at relaunch (`_tl_project_env_prefix`).
+- **IW-2: Can a newer interactive login be detected without reading any secret?**
+  confidence: 2
+  disposition: answered
+  rationale: mtime of ~/.claude/.credentials.json versus the wrapper start or last relaunch (A-1, A-2); content is never read.
+- **IW-3: Who is hurt by dropping an inherited selector?**
+  confidence: 2
+  disposition: answered
+  rationale: only sessions that deliberately run on an env token AND have a newer stored login; headless/setup-token sessions never /login. Opt-out FW_CFW_KEEP_AUTH_ENV=1 covers the rest.
+- **IW-4: Which default should the wrapper use (visibility only, drop when newer login, always drop, refresh hook)?**
+  confidence: 2
+  disposition: answered
+  rationale: recommendation B+A in the research artifact; the default is the operator's decision at fw inception decide.
 
 <!-- T-2190 (T-2186 Slice 4): every IW-N question must be disposed before
      --status work-completed. Disposition gate (agents/task-create/update-task.sh
@@ -123,12 +141,13 @@ bvp_scores_proposed:
 
 <!-- Fill these BEFORE writing the recommendation. The placeholder detector will block review/decide if left empty. -->
 **GO if:**
-- Root cause identified with bounded fix path
-- Fix is scoped, testable, and reversible
+- The selector can be dropped at relaunch in both paths without reading, printing or hashing a secret value
+- Deliberate env-token sessions keep working (no /login means no drop; plus an opt-out)
+- Testable with stub claude and dummy values
 
 **NO-GO if:**
-- Problem requires fundamental redesign or unbounded scope
-- Fix cost exceeds benefit given current evidence
+- Detecting a newer login would require reading credential content
+- The drop would break unattended or setup-token sessions with no opt-out
 
 ## Verification
 
@@ -143,13 +162,17 @@ bvp_scores_proposed:
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO — option B with A (one build task)
 
 **Rationale:**
 
-Ring20 report (msg ae84fa8b, their T-2906/T-2904, 2026-11-29). A claude-fw wrapper started with CLAUDE_CODE_OAUTH_TOKEN in its env passed it to every relaunch for 6 days. After the operator's /login on another account, the next restart went back to the old login, and with a rotation hook that meant 9 restarts in 12 h onto an exhausted login. Settings cannot undo it; only the wrapper can. The question is whether and when the wrapper should drop or re-read inherited credential selectors at relaunch. That is a credential-handling default, so it is the operator's decision.
+At each relaunch, `claude-fw` drops an inherited login-choosing variable (CLAUDE_CODE_OAUTH_TOKEN, ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN) when the stored `/login` is newer than the wrapper's start or last relaunch, and prints one line naming the variable. `FW_CFW_KEEP_AUTH_ENV=1` keeps it. `fw doctor` names an inherited selector (A). This fixes Ring20's failure: the operator's `/login` wins at the next restart. Deliberate env-token sessions are untouched, because they never /login. It follows the wrapper's existing environment cleanup (T-4638, T-4659), and no secret value is ever read, printed or hashed. Rejected: C (always drop) breaks setup-token sessions; D (refresh hook) is more general than the reported case needs, so it is deferred.
 
 **Evidence:**
+- Ring20 report msg ae84fa8b: 9 restarts in 12 h onto an exhausted login; settings cannot mask a process-env token
+- Both relaunch paths inherit the selector: the plain-mode child, and the TermLink-mode injected `command claude` (bin/claude-fw ~1616)
+- Precedent for relaunch env cleanup: `_tl_project_env_prefix` (T-4638, T-4659)
+- Research: docs/reports/T-5455-claude-fw-frozen-auth-selector.md (options A–D, safeguards, test plan)
 
 <!-- Add evidence bullets as exploration progresses (file paths,
      commit hashes, test results). The filing-time recommendation
@@ -174,3 +197,6 @@ Ring20 report (msg ae84fa8b, their T-2906/T-2904, 2026-11-29). A claude-fw wrapp
 
 <!-- Auto-populated by git mining at task completion.
      Manual entries optional during execution. -->
+
+### 2026-12-02T20:22:52Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
