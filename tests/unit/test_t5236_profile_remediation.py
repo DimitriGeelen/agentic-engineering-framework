@@ -63,8 +63,12 @@ def env(tmp_path, monkeypatch):
     real_record = pn.record
     monkeypatch.setattr(pn, "record", lambda g, cmid, **k: real_record(g, cmid, make_runme=fake_runme, **k))
     hubs = home / ".termlink" / "hubs.toml"
+    # T-5465: a secret_file that is missing on every host. A fixed root-level
+    # literal can exist (a service account's HOME), which hides the BROKEN gap.
+    missing = tmp_path / "missing-secret" / "dash.hex"
+    assert not missing.parent.exists()
     return dict(home=home, proj=proj, hubs=hubs, pn=pn, tt=tt, delivery=delivery,
-                outbox=outbox, runmes=runmes)
+                outbox=outbox, runmes=runmes, missing=missing)
 
 
 def _probe(env, runner):
@@ -105,7 +109,7 @@ def test_missing_profile_for_an_address_puts_the_address_in_the_lines(env):
 
 
 def test_broken_secret_file_names_reauth(env):
-    env["hubs"].write_text(f'[hubs.dash]\naddress = "{ADDR}"\nsecret_file = "/nonexistent/dash.hex"\n')
+    env["hubs"].write_text(f'[hubs.dash]\naddress = "{ADDR}"\nsecret_file = "{env["missing"]}"\n')
     v = _probe(env, _runner(probe_rc=0))("dash")
     assert v.ok is False
     assert v.profile_gap == {"kind": env["pn"].BROKEN, "hub": "dash", "profile": "dash",
@@ -173,7 +177,7 @@ def test_one_notice_per_user_and_hub_across_retries_and_senders(env):
 
 
 def test_broken_profile_notice_comes_with_a_prepared_runme(env):
-    env["hubs"].write_text(f'[hubs.dash]\naddress = "{ADDR}"\nsecret_file = "/nonexistent"\n')
+    env["hubs"].write_text(f'[hubs.dash]\naddress = "{ADDR}"\nsecret_file = "{env["missing"]}"\n')
     probe = _probe(env, _runner(probe_rc=0))
     _send(env, "dash", probe)
     _send(env, "dash", probe)
@@ -229,7 +233,7 @@ def _approvals_client(monkeypatch, proj):
 
 
 def test_approvals_page_shows_the_notice(env, monkeypatch):
-    env["hubs"].write_text(f'[hubs.dash]\naddress = "{ADDR}"\nsecret_file = "/nonexistent"\n')
+    env["hubs"].write_text(f'[hubs.dash]\naddress = "{ADDR}"\nsecret_file = "{env["missing"]}"\n')
     _send(env, "dash", _probe(env, _runner(probe_rc=0)))
     client = _approvals_client(monkeypatch, env["proj"])
     html = client.get("/approvals/content").get_data(as_text=True)

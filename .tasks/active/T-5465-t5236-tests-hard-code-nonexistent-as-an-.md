@@ -10,7 +10,7 @@ description: >
   likely node1, consistent with t3768) no broken-profile gap is raised. Use a path
   under tmp_path that is guaranteed missing.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -45,7 +45,7 @@ origin: {kind: "agent", source: "T-5458"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-02T20:19:30Z
-last_update: '2026-12-02T20:31:07Z'
+last_update: 2026-12-02T22:06:57Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,20 +92,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5458 found node1 nightly job aef-n1-202612020233-test-t5236-profile-remediation-py red every night since 11-27: test_broken_profile_notice_comes_with_a_prepared_runme (0 pending rows) and test_approvals_page_shows_the_notice fail there and pass here.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The fixtures write `secret_file = "/nonexistent"` into hubs.toml and assume that path is unreadable. On a host where /nonexistent exists and is readable (service-account HOME=/nonexistent), no BROKEN profile gap is raised, so no notice is recorded. Reproduced here by a sitecustomize patch making os.access('/nonexistent') return True.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The tests name a secret_file that is missing on every host, independent of the host's root filesystem.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** test_t5236_profile_remediation.py passes on node1 and under the os.access patch; no assertion and no product code changed.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] tests/unit/test_t5236_profile_remediation.py no longer contains `/nonexistent`; secret_file points under the test's tmp_path at a path that does not exist
+- [x] With a sitecustomize patch making os.access('/nonexistent') return True, the file failed before the fix and passes after (both runs reported in the task)
+- [x] The file passes normally; no assertion lines and no product code changed
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +293,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5236_profile_remediation.py -q -p no:cacheprovider > /tmp/.t5465.out 2>&1 && grep -q passed /tmp/.t5465.out
+! grep -q '/nonexistent' tests/unit/test_t5236_profile_remediation.py
 
 ## RCA
 
@@ -308,6 +311,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** On node1, test_broken_profile_notice_comes_with_a_prepared_runme (0 pending rows) and test_approvals_page_shows_the_notice failed every night since 11-27; both pass on this host.
+
+**Root cause:** The fixtures wrote `secret_file = "/nonexistent"` and relied on that root-level path being absent. On a host where it exists and is readable (a service account with HOME=/nonexistent), the probe sees a readable secret file, raises no BROKEN gap, and no notice is recorded. The test depended on the host's root filesystem, not on its own fixture.
+
+**Why structurally allowed:** Nothing checks that a test's "missing" path is owned by the test. The suite only ran green on hosts without /nonexistent, so the dependency was invisible until a host with it ran the nightly suite.
+
+**Prevention:** The fixture now builds the missing secret path under tmp_path and asserts its parent does not exist, so a host where it exists fails loudly in setup instead of silently changing the outcome. Reproduction (sitecustomize making os.access('/nonexistent') return True): before the fix 2 failed / 20 passed; after the fix 22 passed. Other test files using `/nonexistent` were reviewed: they use it as a missing binary/dir with a sub-path, or expect an error either way, so they do not depend on the path being unreadable.
 
 ## Evolution
 
@@ -389,3 +399,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5465-t5236-tests-hard-code-nonexistent-as-an-.md
 - **Context:** Initial task creation
+
+### 2026-12-02T22:06:57Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
