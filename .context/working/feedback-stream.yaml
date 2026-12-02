@@ -60548,3 +60548,21 @@ scan_id: R-73cd1595
 task_id: T-5458
 payload:
   task_file: .tasks/active/T-5458-triage-the-node1-unit-suite-reds-that-re.md
+---
+kind: scan_emitted
+timestamp: '2026-12-02T20:32:38Z'
+scan_id: R-02aba950
+task_id: T-5459
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-02T20:32:38Z'
+scan_id: R-02aba950
+task_id: T-5459
+payload:
+  task_file: .tasks/active/T-5459-sidecar-receiver-a-vacant-main-lease-blo.md

@@ -1,0 +1,91 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5459: Sidecar receiver: a vacant main lease blocks every wake of an idle main session (runme notices, peer mail, ring20 notices wait until the operator types)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-02T20:33:16Z
+# ============================================================================
+
+task_id: T-5459
+task_name: "Sidecar receiver: a vacant main lease blocks every wake of an idle main session (runme notices, peer mail, ring20 notices wait until the operator types)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-02T20:14:59Z
+completed: 2026-12-02T20:32:11Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-02T21:17:08+01:00
+last_commit: 2026-12-02T21:32:07+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — vacant main lease blocks idle wake; delivery rule agreed with 010 (msgs c5a5f4d2, 3c878a1a). vacant main wakes its last holder — lease vacant at current generation, sidecar ended=false, s1 known and idle; no claim
+
+# Key outcomes
+outcomes:
+  - 'While main is vacant, the receiver delivers to the last holder only when (1) `termlink main status --json` names that session as the last holder in the current generation, (2) its sidecar status has `activity.sessions[<session>].ended == false`, and (3) its record is bound to a live TermLink PTY (s1 known) and idle; the target reason says "delivered to last holder of vacant main"'
+  - 'The vacant-main path never calls `termlink main claim` or `release`, and does not change who holds main'
+  - 'Any doubt (status unreadable, field missing, other generation or session, ended=true, s1 not known, busy) keeps today''s block and names the precise reason in the INJECT_BLOCKED line'
+  - 'Unit tests with stubbed termlink and sidecar status cover: delivered + no claim, ended=true, s1 unknown, newer generation, different session, status unreadable, held-main path unchanged; every sidecar/inject/main_session/adapter2/t5452 test file passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-02 — where the rule applies, and the prompt-hook side'
+    chose: '`main_session.gate` gives a new mode, "vacant", when every answer is not-main because the lease is vacant. `inject._main_only` then calls `main_session.vacant_last_holder` (rules 1-3) and tags the target with the lease generation, and the claim marker carries it. `hooks.prompt` surfaces only messages claimed for this session with that marker, and only while `main status` is still vacant at that generation with this session as last holder. Idle is required even for urgent mail.'
+    rationale: 'Without the hook side, the injected doorbell would reach a prompt hook that answers not-main and surfaces nothing. The re-check in the hook is one read-only `main status` call. It stops a stale claim from surfacing after a newer claim.'
+    alternatives_rejected: ['A one-line wake asking the last holder to re-claim (010''s alternative). An automated turn cannot re-claim since T-5379, so the line would wake the session for nothing.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/sidecar/hooks.py'
+  - '.agentic-framework/lib/sidecar/inject.py'
+  - '.agentic-framework/lib/sidecar/main_session.py'
+  - '.tasks/active/T-5459-sidecar-receiver-a-vacant-main-lease-blo.md'
+  - 'lib/sidecar/hooks.py'
+  - 'lib/sidecar/inject.py'
+  - 'lib/sidecar/main_session.py'
+  - 'tests/unit/test_t5459_vacant_main_last_holder.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-02T21:17:08'
+    action: 'T-5459: filed — vacant main lease blocks idle wake; delivery rule agreed with 010 (msgs c5a5f4d2, 3c878a1a)'
+  - time: '2026-12-02T21:32:07'
+    action: 'T-5459: vacant main wakes its last holder — lease vacant at current generation, sidecar ended=false, s1 known and idle; no claim'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 17 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [sidecar, receiver]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 17
+  commits: 3
+  files_changed: 11
+  lines_added: 1167
+  lines_removed: 25
+  footprint_refreshed_at: '2026-12-02T20:33:27Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5459-sidecar-receiver-a-vacant-main-lease-blo.md
+generated_by: context-agent-hybrid
