@@ -60610,3 +60610,21 @@ scan_id: R-d2595c7f
 task_id: T-5463
 payload:
   task_file: .tasks/active/T-5463-t5403-test-15-ancestry-leg-never-sees-th.md
+---
+kind: scan_emitted
+timestamp: '2026-12-02T21:35:40Z'
+scan_id: R-cd0413c4
+task_id: T-5464
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-02T21:35:40Z'
+scan_id: R-cd0413c4
+task_id: T-5464
+payload:
+  task_file: .tasks/active/T-5464-inception-recommendation-awk-uses-2-whic.md
