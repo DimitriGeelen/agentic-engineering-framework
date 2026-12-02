@@ -128,20 +128,54 @@ teardown() {
 @test "an interrupted init is recoverable by re-running fw init" {
     # The end-to-end claim. Kill a real init mid-vendor, then let a second run
     # finish the job — the sequence that was impossible before this task.
+    #
+    # T-5467: the kill used to be `timeout -s KILL 1.2`, which assumed bin/fw was
+    # vendored by 1.2 s. On a loaded host (node1, 2026-12-01/02) it was not, and
+    # the test failed on the debris assertion below. The kill is now tied to a
+    # point in init's own sequence instead of to the clock: an `rsync` on PATH
+    # passes the first copy (bin/, first in do_vendor's include list) through to
+    # the real tool, then SIGKILLs init when it is asked to copy the second item.
+    # That leaves exactly what a mid-vendor kill leaves — marker written, bin/fw
+    # executable, the rest of the vendor and FRAMEWORK.md absent — on any host.
     local proj="$TEST_TEMP_DIR/live"
-    mkdir -p "$proj"
+    local stub="$TEST_TEMP_DIR/stub-bin"
+    mkdir -p "$proj" "$stub"
+
+    # Resolve the real rsync before the stub shadows it. A host without rsync
+    # still works: do_vendor takes its rsync branch because the stub answers to
+    # `command -v rsync`, and the stub copies bin/ with cp instead.
+    local real_rsync
+    real_rsync=$(command -v rsync || true)
+    cat > "$stub/rsync" <<STUB
+#!/bin/bash
+# Last two args are SRC/ DEST/ (do_vendor's rsync call).
+dest="\${@: -1}"
+src="\${@: -2:1}"
+case "\$dest" in
+    */.agentic-framework/bin/)
+        if [ -n "$real_rsync" ]; then exec "$real_rsync" "\$@"; fi
+        mkdir -p "\$dest" && cp -a "\$src." "\$dest"; exit \$? ;;
+    */.agentic-framework/*)
+        touch "$TEST_TEMP_DIR/interrupted"
+        kill -KILL "\$PPID"; exit 137 ;;
+esac
+exec "$real_rsync" "\$@"
+STUB
+    chmod +x "$stub/rsync"
 
     cd "$proj"
-    timeout -s KILL 1.2 "$(FW)" init "$proj" --provider claude --no-first-run >/dev/null 2>&1 || true
+    PATH="$stub:$PATH" "$(FW)" init "$proj" --provider claude --no-first-run >/dev/null 2>&1 || true
 
-    # Only meaningful if the kill actually landed mid-init. On a much faster host
-    # init may complete inside the window; skipping beats asserting on a state we
-    # did not manage to produce.
-    [ -f "$proj/.fw-init-incomplete" ] || skip "init completed within the kill window — no partial state to recover"
+    # The interruption must have come from the stub, at the point it guards —
+    # not from some unrelated failure that happens to leave a marker.
+    [ -f "$TEST_TEMP_DIR/interrupted" ]
+    [ -f "$proj/.fw-init-incomplete" ]
     [ ! -f "$proj/.framework.yaml" ]
 
-    # This is the debris shape: routable-looking vendor, no project config.
+    # This is the debris shape: routable-looking vendor, no project config, and
+    # no completeness sentinel.
     [ -x "$proj/.agentic-framework/bin/fw" ]
+    [ ! -f "$proj/.agentic-framework/FRAMEWORK.md" ]
 
     run "$(FW)" init "$proj" --provider claude --no-first-run
     [ "$status" -eq 0 ]
