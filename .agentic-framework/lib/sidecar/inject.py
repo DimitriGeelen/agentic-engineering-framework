@@ -118,9 +118,13 @@ def is_claimed_for(msg_id: str, session: dict | None) -> bool:
 
 
 def _write_claim(msg_id: str, now: datetime, target: dict) -> None:
-    _inject_marker(msg_id).write_text(json.dumps({
-        "at": now.isoformat(), "session_id": target.get("session_id"),
-        "termlink_session": target.get("termlink_session")}), encoding="utf-8")
+    claim = {"at": now.isoformat(), "session_id": target.get("session_id"),
+             "termlink_session": target.get("termlink_session")}
+    if target.get("vacant_main_generation") is not None:
+        # T-5459: typed into the last holder of a vacant main; the prompt hook surfaces it
+        # only while the lease is still vacant at this generation with this last holder.
+        claim["vacant_main_generation"] = target["vacant_main_generation"]
+    _inject_marker(msg_id).write_text(json.dumps(claim), encoding="utf-8")
 
 
 def _recently_injected(msg_id: str, now: datetime) -> bool:
@@ -315,8 +319,23 @@ def _main_only(records: list[dict], urgent: bool) -> tuple[list[dict] | None, st
         return kept, "", " [main-only delivery: main session" + (f"; {detail}" if detail else "") + "]"
     if mode == "unknown":
         return None, f"{MAIN_ONLY_PREFIX} unknown ({detail}); mail waits", ""
+    if mode == "vacant":
+        # T-5459: wake the LAST holder of a vacant main when it is provably alive, bound to
+        # its PTY and idle (main_session.vacant_last_holder). Never claims or renews main.
+        rec, gen, why = main_session.vacant_last_holder(records)
+        if rec is None:
+            return None, (f"{MAIN_ONLY_PREFIX}: main is vacant and its last holder cannot be "
+                          f"woken ({why}) (holder: {detail}); mail waits for the main"), ""
+        return [dict(rec, vacant_main_generation=gen)], "", f" [main-only delivery: {why}]"
     return None, (f"{MAIN_ONLY_PREFIX}: no candidate here is the main session "
                   f"(holder: {detail}); mail waits for the main"), ""
+
+
+def _vacant_mark(r: dict) -> dict:
+    """T-5459: a target chosen as the last holder of a vacant main carries the lease
+    generation, so its claim (and the prompt hook) can tell this delivery apart."""
+    g = r.get("vacant_main_generation")
+    return {"vacant_main_generation": g} if g is not None else {}
 
 
 def _main_only_note(why: str) -> str | None:
@@ -439,7 +458,7 @@ def _choose_tmux(urgent: bool, runner, input_state=None) -> tuple[dict | None, s
                 continue
         return ({"session_id": r.get("session_id"), "termlink_session": None,
                  "ready": r.get("ready") is True, "route": "tmux", "pane": pane[0], "tty": tty,
-                 "socket": pane[2]},
+                 "socket": pane[2], **_vacant_mark(r)},
                 f"session {r.get('session_id')} in tmux pane {pane[0]} ({tty}, session "
                 f"{pane[1] or '?'})" + ("" if r.get("ready") is True else " — URGENT bypass")
                 + note)
@@ -497,7 +516,7 @@ def _choose_termlink(urgent: bool, runner=subprocess.run) -> tuple[dict | None, 
     if ready:
         r = ready[0]
         return ({"session_id": r.get("session_id"), "termlink_session": r["termlink_session"],
-                 "ready": True},
+                 "ready": True, **_vacant_mark(r)},
                 f"session {r.get('session_id')} ready in {r['termlink_session']} (matched by {how})"
                 + _several(tagged_ids, candidates, r["termlink_session"], "newest ready") + note)
     if not urgent:

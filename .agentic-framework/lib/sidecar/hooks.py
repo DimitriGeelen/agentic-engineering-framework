@@ -294,6 +294,22 @@ def _being_finalized(msg_id: str, now: float) -> bool:
         return False
 
 
+def _vacant_claimed_for_me(waiting: list[str], me: dict) -> list[str]:
+    """T-5459: messages the injector typed into this session as the last holder of a
+    vacant main, still valid now: same session, same generation, lease still vacant."""
+    mine = []
+    for i in waiting:
+        c = inject.read_claim(i) or {}
+        if c.get("vacant_main_generation") is not None and inject.is_claimed_for(i, me):
+            mine.append((i, c["vacant_main_generation"]))
+    if not mine:
+        return []
+    gen, last, _why = main_session.vacant_lease(main_session.lease_status())
+    if last is None or last != me.get("session_id"):
+        return []
+    return [i for i, g in mine if g == gen]
+
+
 def prompt(hook_input: dict, out=sys.stdout, spawn=True) -> list[str]:
     """Surface waiting messages; return the ids surfaced. Never records
     HANDED_OVER itself — see finalize()."""
@@ -351,6 +367,15 @@ def prompt(hook_input: dict, out=sys.stdout, spawn=True) -> list[str]:
             # Claimed under a minute ago, yet vacant now (released or lost): try once more.
             if main_session.claim(my_sid, force=True, **origin_kw) == main_session.CLAIMED:
                 answer, _holder, vacant = main_session.ask(my_sid)
+        # T-5459: while main is vacant, the injector may have typed into THIS session as the
+        # last holder (rules in main_session.vacant_last_holder). Surface exactly those
+        # messages, and only while the lease is still vacant at the claim's generation with
+        # this session as its last holder. Nothing here claims; the woken turn stays automated.
+        vacant_ids = (_vacant_claimed_for_me(waiting, me)
+                      if answer == main_session.NOT_MAIN and vacant else [])
+        if vacant_ids:
+            waiting = vacant_ids
+            answer = main_session.MAIN
         if answer in (main_session.NOT_MAIN, main_session.UNKNOWN):
             _record_withheld(waiting, my_sid, answer, _holder)
         if answer == main_session.NOT_MAIN:

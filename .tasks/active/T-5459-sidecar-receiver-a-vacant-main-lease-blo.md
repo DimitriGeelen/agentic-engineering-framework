@@ -1,10 +1,20 @@
 ---
 id: T-5459
-name: "Sidecar receiver: a vacant main lease blocks every wake of an idle main session (runme notices, peer mail, ring20 notices wait until the operator types)"
+name: "Sidecar receiver: a vacant main lease blocks every wake of an idle main session
+  (runme notices, peer mail, ring20 notices wait until the operator types)"
 description: >
-  010-termlink msg c5a5f4d2 (2026-11-29). After their be.79 upgrade, a fw runme probe's start and exit notices (T-5452) were stored but INJECT_BLOCKED: 'main of 010-termlink is vacant (generation 3, last held by …)'. The main lease is 900 s and is renewed only by a human prompt; automated prompts do not renew it (origin reporting, T-5379). So 15 min after the operator last typed, nothing can wake the idle main session, and the mail surfaced two days later. This undoes T-5452 for idle sessions. 010's proposal: while main is vacant, deliver to the last holder if its session is alive, idle in its TermLink PTY and of the same generation, without counting that delivery or the woken turn as a human claim. Alternative: a one-line wake asking the last holder to re-claim. 010's operator rules on the lease side.
+  010-termlink msg c5a5f4d2 (2026-11-29). After their be.79 upgrade, a fw runme probe's
+  start and exit notices (T-5452) were stored but INJECT_BLOCKED: 'main of 010-termlink
+  is vacant (generation 3, last held by …)'. The main lease is 900 s and is renewed
+  only by a human prompt; automated prompts do not renew it (origin reporting, T-5379).
+  So 15 min after the operator last typed, nothing can wake the idle main session,
+  and the mail surfaced two days later. This undoes T-5452 for idle sessions. 010's
+  proposal: while main is vacant, deliver to the last holder if its session is alive,
+  idle in its TermLink PTY and of the same generation, without counting that delivery
+  or the woken turn as a human claim. Alternative: a one-line wake asking the last
+  holder to re-claim. 010's operator rules on the lease side.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-02T20:14:59Z
-last_update: 2026-12-02T20:14:59Z
-date_finished: null
+last_update: '2026-12-02T20:22:58Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-02T20:22:58Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 1
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=1 
+      (body/components:prompt-incidental); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5459: Sidecar receiver: a vacant main lease blocks every wake of an idle main session (runme notices, peer mail, ring20 notices wait until the operator types)
@@ -69,8 +96,10 @@ date_finished: null
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] While main is vacant, the receiver delivers to the last holder only when (1) `termlink main status --json` names that session as the last holder in the current generation, (2) its sidecar status has `activity.sessions[<session>].ended == false`, and (3) its record is bound to a live TermLink PTY (s1 known) and idle; the target reason says "delivered to last holder of vacant main"
+- [x] The vacant-main path never calls `termlink main claim` or `release`, and does not change who holds main
+- [x] Any doubt (status unreadable, field missing, other generation or session, ended=true, s1 not known, busy) keeps today's block and names the precise reason in the INJECT_BLOCKED line
+- [x] Unit tests with stubbed termlink and sidecar status cover: delivered + no claim, ended=true, s1 unknown, newer generation, different session, status unreadable, held-main path unchanged; every sidecar/inject/main_session/adapter2/t5452 test file passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +286,10 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5459_vacant_main_last_holder.py -q -p no:cacheprovider > /tmp/.t5459a 2>&1 && grep -q passed /tmp/.t5459a
+python3 -m pytest tests/unit/test_t5014_main_only_delivery.py tests/unit/test_t5054_lease_origin.py tests/unit/test_t5054_adapter2.py -q -p no:cacheprovider > /tmp/.t5459b 2>&1 && grep -q passed /tmp/.t5459b
+grep -q "VACANT_DELIVERY = \"delivered to last holder of vacant main\"" lib/sidecar/main_session.py
+bin/fw vendor self --check --task T-5459
 
 ## RCA
 
@@ -273,6 +306,14 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** At 010-termlink, runme start/exit notices (T-5452) and peer mail were stored but INJECT_BLOCKED with "main of 010-termlink is vacant (generation 3, last held by …)". They surfaced two days later, when the operator typed.
+
+**Root cause:** The T-5014 main-only rule had two outcomes for a not-main answer: deliver nowhere, or (in the prompt hook) claim. A vacant lease fell into "not-main". The lease is 900 s and since T-5379 only a human prompt renews it. So 15 minutes after the last typed prompt, the injector (`main_session.gate` → `inject._main_only`) and the prompt hook (`hooks.prompt`) both refused every delivery, and nothing automated could re-claim. The vacancy flag existed (`main_session.ask`), but only the prompt hook read it, and only to print VACANT_LINE.
+
+**Why structurally allowed:** T-5014's tests and T-5379's origin rule each held on their own. Nothing tested the two together over time: no test had an idle main session whose lease lapsed while mail arrived. The T-5014 suite pins "vacant → nothing surfaces" as correct.
+
+**Prevention:** `tests/unit/test_t5459_vacant_main_last_holder.py` covers the lapsed-lease case from both sides: the injector picks the last holder, and the woken prompt surfaces the message. It also pins every refusal reason. If someone narrows the rule again, a test fails instead of mail sitting for days.
 
 ## Evolution
 
@@ -338,6 +379,11 @@ date_finished: null
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-02 — where the rule applies, and the prompt-hook side
+- **Chose:** `main_session.gate` gives a new mode, "vacant", when every answer is not-main because the lease is vacant. `inject._main_only` then calls `main_session.vacant_last_holder` (rules 1-3) and tags the target with the lease generation, and the claim marker carries it. `hooks.prompt` surfaces only messages claimed for this session with that marker, and only while `main status` is still vacant at that generation with this session as last holder. Idle is required even for urgent mail.
+- **Why:** Without the hook side, the injected doorbell would reach a prompt hook that answers not-main and surfaces nothing. The re-check in the hook is one read-only `main status` call. It stops a stale claim from surfacing after a newer claim.
+- **Rejected:** A one-line wake asking the last holder to re-claim (010's alternative). An automated turn cannot re-claim since T-5379, so the line would wake the session for nothing.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -354,3 +400,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5459-sidecar-receiver-a-vacant-main-lease-blo.md
 - **Context:** Initial task creation
+
+### 2026-12-02T20:22:56Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

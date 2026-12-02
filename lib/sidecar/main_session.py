@@ -32,6 +32,7 @@ claim (may_claim). release() exists for a SessionEnd hook, which is not wired.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -238,6 +239,112 @@ def release(session_id, runner=subprocess.run, timeout: float = 5,
         return UNKNOWN
 
 
+# ── T-5459: a VACANT main may still wake its last holder ───────────────────────
+#
+# The main lease lasts 900 s and only a human prompt renews it (automated prompts do
+# not, T-5379 origin reporting). Fifteen minutes after the operator last typed, main is
+# vacant and the main-only rule above delivered to nobody, so nothing could wake an idle
+# main session. Rule agreed with 010-termlink (msgs c5a5f4d2, 3c878a1a): while main is
+# vacant, deliver to the LAST HOLDER only when ALL hold —
+#   (1) `termlink main status --json` says state vacant and names that session as the
+#       holder (or previous holder) of the CURRENT generation: no newer claim;
+#   (2) its sidecar status has activity.sessions[<sid>].ended == false (harness alive);
+#   (3) s1 == "known" (bound to its live TermLink PTY) and it is idle (ready.state
+#       READY or turn_stopped), with its own record ready, as for normal delivery.
+# Nothing here claims or renews the lease; holder.pid is the claiming hook's pid and is
+# never read. Any doubt returns no target and names the reason.
+
+VACANT_DELIVERY = "delivered to last holder of vacant main"
+
+
+def lease_status(runner=subprocess.run, timeout: float = 5,
+                 project: str | None = None) -> dict | None:
+    """`termlink main status --json` (read-only), or None when it cannot be read."""
+    argv = [termlink_bin(), "main", "status", "--json"]
+    if project:
+        argv += ["--project", str(project)]
+    try:
+        proc = runner(argv, capture_output=True, text=True, timeout=timeout)
+        if int(proc.returncode) != 0:
+            return None
+        data = json.loads(proc.stdout or "")
+    except Exception:  # noqa: BLE001 - timeout, missing binary, bad JSON: unreadable
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def vacant_lease(status: dict | None) -> tuple[int | None, str | None, str]:
+    """(generation, last holder session, why-not) of a vacant lease status.
+    generation/last are set only when the status is vacant AND names its last holder
+    in the current generation; else why-not says what is missing."""
+    if not isinstance(status, dict):
+        return None, None, "termlink main status unreadable"
+    if status.get("state") != "vacant":
+        return None, None, f"main status says {_one_line(status.get('state')) or 'no state'}, not vacant"
+    gen = status.get("generation")
+    if not isinstance(gen, int) or isinstance(gen, bool):
+        return None, None, "main status names no generation"
+    for key in ("holder", "previous"):
+        h = status.get(key)
+        if not isinstance(h, dict) or not h.get("session"):
+            continue
+        hg = h.get("generation", gen)
+        if hg != gen:
+            return None, None, (f"last holder {_one_line(h.get('session'))} is of generation "
+                                f"{_one_line(hg)}, lease is at generation {gen}")
+        return gen, str(h["session"]), ""
+    return None, None, f"main status names no last holder (generation {gen})"
+
+
+def sidecar_sessions(runner=subprocess.run, timeout: float = 5) -> dict | None:
+    """activity.sessions of `termlink sidecar status --json`, or None when unreadable."""
+    try:
+        from . import adapter2
+        sock = adapter2.socket_path()
+    except Exception:  # noqa: BLE001
+        sock = ""
+    if not sock:
+        return None
+    env = dict(os.environ, TERMLINK_SIDECAR_SOCKET=sock)
+    try:
+        proc = runner([termlink_bin(), "sidecar", "status", "--json"], capture_output=True,
+                      text=True, timeout=timeout, env=env)
+        data = json.loads(proc.stdout or "")
+        sessions = data["activity"]["sessions"]
+    except Exception:  # noqa: BLE001
+        return None
+    return sessions if isinstance(sessions, dict) else None
+
+
+def vacant_last_holder(records: list[dict], runner=subprocess.run, status=None,
+                       sessions=None) -> tuple[dict | None, int | None, str]:
+    """(record, generation, reason). record is the candidate to wake when rules (1)-(3)
+    all hold; else None and reason names the first rule that failed."""
+    st = lease_status(runner=runner) if status is None else status
+    gen, last, why = vacant_lease(st)
+    if last is None:
+        return None, None, why
+    rec = next((r for r in records if r.get("session_id") == last), None)
+    if rec is None:
+        return None, None, f"last holder {_one_line(last)} (generation {gen}) is not a live candidate here"
+    act = sidecar_sessions(runner=runner) if sessions is None else sessions
+    if not isinstance(act, dict):
+        return None, None, "sidecar status unreadable (activity.sessions)"
+    a = act.get(last)
+    if not isinstance(a, dict):
+        return None, None, f"sidecar status has no activity for last holder {_one_line(last)}"
+    if a.get("ended") is not False:
+        ended = f"ended={a['ended']}" if "ended" in a else "ended missing"
+        return None, None, f"last holder {_one_line(last)} {_one_line(ended)} in sidecar status"
+    if a.get("s1") != "known":
+        return None, None, (f"last holder {_one_line(last)} s1 not known "
+                            f"({_one_line(a.get('s1'))[:60]})")
+    state = (a.get("ready") or {}).get("state") if isinstance(a.get("ready"), dict) else None
+    if not (state == "READY" or a.get("turn_stopped")) or rec.get("ready") is not True:
+        return None, None, f"last holder {_one_line(last)} busy (sidecar state {_one_line(state)})"
+    return rec, gen, f"{VACANT_DELIVERY} {_one_line(last)} (generation {gen})"
+
+
 def gate(records: list[dict], runner=subprocess.run) -> tuple[str, list[dict], str]:
     """Apply the main-only rule to a candidate list (newest first, already filtered).
 
@@ -246,10 +353,13 @@ def gate(records: list[dict], runner=subprocess.run) -> tuple[str, list[dict], s
       ("main", [main records], "")   at least one candidate is main → only those
       ("unknown", [], detail)        none main, at least one unknown → no target
       ("not-main", [], holder)       every candidate not-main → no target
+      ("vacant", [], holder)         every candidate not-main because main is vacant
+                                     (T-5459: the caller decides on vacant_last_holder)
     """
     if not records:
         return "legacy", records, ""
-    answers = [(r, am_i(r.get("session_id"), runner=runner)) for r in records]
+    asked = [(r, ask(r.get("session_id"), runner=runner)) for r in records]
+    answers = [(r, (a, h)) for r, (a, h, _v) in asked]
     mains = [r for r, (a, _) in answers if a == MAIN]
     if mains:
         return "main", mains, "; ".join(sorted({h for _, (a, h) in answers if a == MAIN and h}))
@@ -258,6 +368,9 @@ def gate(records: list[dict], runner=subprocess.run) -> tuple[str, list[dict], s
     if any(a == UNKNOWN for _, (a, _) in answers):
         return "unknown", [], "termlink main am-i: unknown"
     holders = sorted({h for _, (a, h) in answers if a == NOT_MAIN and h})
+    if all(a == NOT_MAIN and v for _, (a, _h, v) in asked):
+        # T-5459: every answer says the lease is vacant; the caller may wake its last holder.
+        return "vacant", [], "; ".join(holders) or "main vacant"
     return "not-main", [], "; ".join(holders) or "holder not named"
 
 
