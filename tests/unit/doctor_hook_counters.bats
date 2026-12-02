@@ -167,3 +167,23 @@ PY
     body=$(sed 's/[[:space:]]*#.*//' "$FRAMEWORK_ROOT/bin/fw")
     echo "$body" | grep -q "cmd_count} hooks in {entry_count} matchers"
 }
+
+@test "T-5466: the timeout (WARN) branch also names the event scope it probes" {
+    # Deterministic: a 0.01 s per-hook budget makes every probe time out, so doctor
+    # prints the WARN branch rather than OK. Before T-5466 only the OK line carried
+    # the scope, so test 5 above went red whenever a loaded host pushed one probe
+    # past its 5 s budget (node1, 11-27..12-02).
+    line=$(cd "$FIXTURE" && HOOK_EXERCISE_TIMEOUT=0.01 PROJECT_ROOT="$FIXTURE" CLAUDE_PROJECT_DIR="$FIXTURE" \
+        "$FRAMEWORK_ROOT/bin/fw" doctor --quick 2>&1 | grep 'Hook exercise from /tmp' || true)
+    [ -n "$line" ]
+    echo "$line" | grep -q 'not determined (timed out)' || { echo "timeout branch not reached: $line"; false; }
+    echo "$line" | grep -q 'PreToolUse/PostToolUse'
+}
+
+@test "T-5466: every 'Hook exercise from /tmp' result line names the scope (source pin)" {
+    # OK, WARN and FAIL are the three result lines; the FAIL branch needs a broken
+    # hook to reach at run time, so it is pinned at source level.
+    lines=$(grep 'echo -e .*Hook exercise from /tmp:' "$FRAMEWORK_ROOT/bin/fw")
+    [ "$(echo "$lines" | wc -l)" -eq 3 ]
+    [ "$(echo "$lines" | grep -c 'PreToolUse/PostToolUse')" -eq 3 ]
+}

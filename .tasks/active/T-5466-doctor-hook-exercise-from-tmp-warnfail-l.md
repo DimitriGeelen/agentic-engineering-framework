@@ -11,7 +11,7 @@ description: >
   branch does (~2771). Flaky on a loaded host; fix by labelling the scope on every
   branch (T-2714 intent), not by excluding.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -46,7 +46,7 @@ origin: {kind: "agent", source: "T-5458"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-02T20:19:31Z
-last_update: '2026-12-02T20:31:07Z'
+last_update: 2026-12-02T22:07:00Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,20 +93,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5458 found the node1 job aef-n1-202612020233-doctor-hook-counters-bats red on 11-27..11-29, 12-01 and 12-02 (green 11-30): `not ok 5 the /tmp exercise names the event scope it probes`. Reproduced locally with HOOK_EXERCISE_TIMEOUT=0.01.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `fw doctor`'s "Hook exercise from /tmp" check names the probed event scope (PreToolUse/PostToolUse, T-2714) only on its OK line. When any probe exceeds its budget on a loaded host, the WARN (timeout) line prints instead and carries no scope, so the test fails depending on load, not on code.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Every branch of that check (OK, WARN/timeout, FAIL) names the PreToolUse/PostToolUse scope it probes, as T-2714 intended.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** doctor_hook_counters.bats is green regardless of host load, and a new test pins the timeout branch deterministically.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] The OK, WARN (timeout) and FAIL lines of "Hook exercise from /tmp" in bin/fw each name PreToolUse/PostToolUse; timeout and pass/fail logic unchanged
+- [x] A bats test forces the timeout branch with HOOK_EXERCISE_TIMEOUT=0.01 and asserts the WARN line names the scope
+- [x] doctor_hook_counters.bats and every tests/unit/doctor_*.bats pass with 0 skips
+- [x] Vendored copy synced (`bin/fw vendor self --check --task T-5466` clean)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,8 +295,20 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 bats tests/unit/doctor_hook_counters.bats > /tmp/.t5466v 2>&1 && ! grep -q "^not ok" /tmp/.t5466v
+test "$(grep -c '# skip' /tmp/.t5466v)" -eq 0
+test "$(grep 'echo -e .*Hook exercise from /tmp:' bin/fw | grep -c 'PreToolUse/PostToolUse')" -eq 3
+bin/fw vendor self --check --task T-5466
 
 ## RCA
+
+**Symptom:** node1 doctor_hook_counters.bats test 5 ("the /tmp exercise names the event scope it probes") red on most days, green on 11-30.
+
+**Root cause:** T-2714 added the PreToolUse/PostToolUse scope only to the OK line of the "Hook exercise from /tmp" check. T-4461 later added the timeout WARN branch without it. On a loaded host one probe exceeding the 5 s budget switches the output to the unlabelled WARN line.
+
+**Why structurally allowed:** The test only ever exercised whichever branch the host's load produced; no test forced the non-OK branches, so the label was asserted for one of three branches.
+
+**Prevention:** New tests pin the timeout branch deterministically (HOOK_EXERCISE_TIMEOUT=0.01) and pin all three result lines at source level to carry the scope.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -390,3 +404,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5466-doctor-hook-exercise-from-tmp-warnfail-l.md
 - **Context:** Initial task creation
+
+### 2026-12-02T22:07:00Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

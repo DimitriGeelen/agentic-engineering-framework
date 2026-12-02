@@ -2764,14 +2764,14 @@ print('|'.join(f'{e}:{n}' for e, n in overlap))
             # nothing about path resolution, so it is a WARN, never a FAIL.
             hex_undet=$(echo "$hook_exercise" | head -1 | cut -s -d'|' -f3)
             if [ "${hex_fail:-0}" -gt 0 ]; then
-                echo -e "  ${RED}FAIL${NC}  Hook exercise from /tmp: $hex_fail/$hex_total hook(s) failed to resolve"
+                echo -e "  ${RED}FAIL${NC}  Hook exercise from /tmp: $hex_fail/$hex_total PreToolUse/PostToolUse hook(s) failed to resolve"
                 echo "$hook_exercise" | grep '^FAIL|' | while IFS='|' read -r _ event tag reason; do
                     echo -e "        ${RED}x${NC} $event/$tag - $reason"
                 done
                 echo -e "        Run: $(_emit_user_command "upgrade") (regenerates hook paths to absolute form)"
                 issues=$((issues + 1))
             elif [ "${hex_undet:-0}" -gt 0 ]; then
-                echo -e "  ${YELLOW}WARN${NC}  Hook exercise from /tmp: $hex_undet/$hex_total hook(s) not determined (timed out); none failed to resolve"
+                echo -e "  ${YELLOW}WARN${NC}  Hook exercise from /tmp: $hex_undet/$hex_total PreToolUse/PostToolUse hook(s) not determined (timed out); none failed to resolve"
                 echo "$hook_exercise" | grep '^TIMEOUT|' | while IFS='|' read -r _ event tag reason; do
                     echo -e "        ${YELLOW}?${NC} $event/$tag - $reason"
                 done
