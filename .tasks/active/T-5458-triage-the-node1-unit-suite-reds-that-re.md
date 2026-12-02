@@ -112,8 +112,8 @@ Run 202612020233. Local = this checkout; bundle = one-commit clone of `fw test b
 
 Not verified on node1 itself (no job submitted): its exact HOME, and that its awk is mawk; both inferred from exact reproductions. upgrade_fresh_machine_simulation keeps running in the local nightly (CLAUDE.md consumer-hygiene rule); only node1 skips it.
 
-### Human
-<!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
+<!-- (### Human removed: no human criteria in this triage task)
+     Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
 
