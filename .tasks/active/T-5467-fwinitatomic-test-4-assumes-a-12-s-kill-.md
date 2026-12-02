@@ -298,7 +298,7 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
-! grep -q 'timeout -s KILL 1.2' tests/unit/fw_init_atomic.bats
+! grep -vE '^\s*#' tests/unit/fw_init_atomic.bats | grep -q 'timeout -s KILL 1.2'
 timeout 900 bats tests/unit/fw_init_atomic.bats > /tmp/.t5467-atomic.out 2>&1 && ! grep -q "^not ok" /tmp/.t5467-atomic.out
 test "$(grep -c '# skip' /tmp/.t5467-atomic.out)" -eq 0
 timeout 900 bats tests/unit/t5440_init_no_background_gc.bats > /tmp/.t5467-gc.out 2>&1 && ! grep -q "^not ok" /tmp/.t5467-gc.out
