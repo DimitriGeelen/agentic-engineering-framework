@@ -1,0 +1,82 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5466: doctor 'Hook exercise from /tmp' WARN/FAIL lines omit the PreToolUse/PostToolUse scope (doctor_hook_counters red under load)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-02T22:36:07Z
+# ============================================================================
+
+task_id: T-5466
+task_name: "doctor 'Hook exercise from /tmp' WARN/FAIL lines omit the PreToolUse/PostToolUse scope (doctor_hook_counters red under load)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-02T20:19:31Z
+completed: 2026-12-02T22:29:36Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-02T23:29:28+01:00
+last_commit: 2026-12-02T23:29:28+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  doctor 'Hook exercise from /tmp' names PreToolUse/PostToolUse scope on WARN and FAIL lines too
+
+# Key outcomes
+outcomes:
+  - 'The OK, WARN (timeout) and FAIL lines of "Hook exercise from /tmp" in bin/fw each name PreToolUse/PostToolUse; timeout and pass/fail logic unchanged'
+  - 'A bats test forces the timeout branch with HOOK_EXERCISE_TIMEOUT=0.01 and asserts the WARN line names the scope'
+  - 'doctor_hook_counters.bats and every tests/unit/doctor_*.bats pass with 0 skips'
+  - 'Vendored copy synced (`bin/fw vendor self --check --task T-5466` clean)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/bin/fw'
+  - '.tasks/active/T-5466-doctor-hook-exercise-from-tmp-warnfail-l.md'
+  - 'bin/fw'
+  - 'tests/unit/doctor_hook_counters.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-02T23:29:28'
+    action: 'T-5466: doctor ''Hook exercise from /tmp'' names PreToolUse/PostToolUse scope on WARN and FAIL lines too'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 130 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [node1, test]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 130
+  commits: 2
+  files_changed: 7
+  lines_added: 167
+  lines_removed: 17
+  footprint_refreshed_at: '2026-12-02T22:36:41Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5466-doctor-hook-exercise-from-tmp-warnfail-l.md
+generated_by: context-agent-hybrid
