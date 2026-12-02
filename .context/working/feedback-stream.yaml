@@ -60628,3 +60628,39 @@ scan_id: R-cd0413c4
 task_id: T-5464
 payload:
   task_file: .tasks/active/T-5464-inception-recommendation-awk-uses-2-whic.md
+---
+kind: scan_emitted
+timestamp: '2026-12-02T21:39:47Z'
+scan_id: R-2699fac1
+task_id: T-5472
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-02T21:39:47Z'
+scan_id: R-2699fac1
+task_id: T-5472
+payload:
+  task_file: .tasks/active/T-5472-claude-fw-drops-an-inherited-login-selec.md
+---
+kind: scan_emitted
+timestamp: '2026-12-02T22:08:46Z'
+scan_id: R-9be9f4bf
+task_id: T-5465
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-02T22:08:46Z'
+scan_id: R-9be9f4bf
+task_id: T-5465
+payload:
+  task_file: .tasks/active/T-5465-t5236-tests-hard-code-nonexistent-as-an-.md
