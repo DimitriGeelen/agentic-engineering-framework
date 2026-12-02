@@ -1,8 +1,15 @@
 ---
 id: T-5466
-name: "doctor 'Hook exercise from /tmp' WARN/FAIL lines omit the PreToolUse/PostToolUse scope (doctor_hook_counters red under load)"
+name: "doctor 'Hook exercise from /tmp' WARN/FAIL lines omit the PreToolUse/PostToolUse
+  scope (doctor_hook_counters red under load)"
 description: >
-  Found by T-5458. node1 job aef-n1-202612020233-doctor-hook-counters-bats: not ok 5 'the /tmp exercise names the event scope it probes' (grep PreToolUse/PostToolUse failed). Red 11-27..11-29, 12-01, 12-02, green 11-30: load-dependent. Reproduced here with HOOK_EXERCISE_TIMEOUT=0.01: any probe past its 5 s budget makes bin/fw print the WARN branch (bin/fw ~2759), which does not name the scope; only the OK branch does (~2771). Flaky on a loaded host; fix by labelling the scope on every branch (T-2714 intent), not by excluding.
+  Found by T-5458. node1 job aef-n1-202612020233-doctor-hook-counters-bats: not ok
+  5 'the /tmp exercise names the event scope it probes' (grep PreToolUse/PostToolUse
+  failed). Red 11-27..11-29, 12-01, 12-02, green 11-30: load-dependent. Reproduced
+  here with HOOK_EXERCISE_TIMEOUT=0.01: any probe past its 5 s budget makes bin/fw
+  print the WARN branch (bin/fw ~2759), which does not name the scope; only the OK
+  branch does (~2771). Flaky on a loaded host; fix by labelling the scope on every
+  branch (T-2714 intent), not by excluding.
 
 status: captured
 workflow_type: build
@@ -39,8 +46,8 @@ origin: {kind: "agent", source: "T-5458"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-02T20:19:31Z
-last_update: 2026-12-02T20:19:31Z
-date_finished: null
+last_update: '2026-12-02T20:30:37Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +58,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-02T20:30:37Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5466: doctor 'Hook exercise from /tmp' WARN/FAIL lines omit the PreToolUse/PostToolUse scope (doctor_hook_counters red under load)
