@@ -6,18 +6,18 @@ description: >
   Inception: claude-fw relaunches claude with an auth selector frozen at wrapper start,
   overriding a newer operator /login
 
-status: started-work
+status: work-completed
 workflow_type: inception
 owner: human
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-06
 created: 2026-11-29T16:24:30Z
-last_update: 2026-12-02T20:22:52Z
-date_finished:
+last_update: 2026-12-02T21:18:07Z
+date_finished: 2026-12-02T21:18:07Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -121,15 +121,15 @@ When `claude-fw` relaunches `claude`, it passes on any login-choosing variable (
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
-- [ ] Recommendation written with rationale
+- [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -191,7 +191,11 @@ At each relaunch, `claude-fw` drops an inherited login-choosing variable (CLAUDE
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: GO
+
+**Rationale**: At each relaunch, `claude-fw` drops an inherited login-choosing variable (CLAUDE_CODE_OAUTH_TOKEN, ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN) when the stored `/login` is newer than the wrapper's start or last relaunch, and prints one line naming the variable. `FW_CFW_KEEP_AUTH_ENV=1` keeps it. `fw doctor` names an inherited selector (A). This fixes Ring20's failure: the operator's `/login` wins at the next restart. Deliberate env-token sessions are untouched, because they never /login. It follows the wrapper's existing environment cleanup (T-4638, T-4659), and no secret value is ever read, printed or hashed. Rejected: C (always drop) breaks setup-token sessions; D (refresh hook) is more general than the reported case needs, so it is deferred.
+
+**Date**: 2026-12-02T21:18:06Z
 
 ## Updates
 
@@ -200,3 +204,43 @@ At each relaunch, `claude-fw` drops an inherited login-choosing variable (CLAUDE
 
 ### 2026-12-02T20:22:52Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-02T21:18:06Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** At each relaunch, `claude-fw` drops an inherited login-choosing variable (CLAUDE_CODE_OAUTH_TOKEN, ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN) when the stored `/login` is newer than the wrapper's start or last relaunch, and prints one line naming the variable. `FW_CFW_KEEP_AUTH_ENV=1` keeps it. `fw doctor` names an inherited selector (A). This fixes Ring20's failure: the operator's `/login` wins at the next restart. Deliberate env-token sessions are untouched, because they never /login. It follows the wrapper's existing environment cleanup (T-4638, T-4659), and no secret value is ever read, printed or hashed. Rejected: C (always drop) breaks setup-token sessions; D (refresh hook) is more general than the reported case needs, so it is deferred.
+
+### 2026-12-02T21:18:07Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-5dc25a22
+- **Timestamp:** 2026-12-02T21:18:09Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 3
+
+**Verification-level findings:**
+
+  1. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-2
+     - evidence: `IW-2 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+  2. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-3
+     - evidence: `IW-3 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+  3. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-4
+     - evidence: `IW-4 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-278b4d78
+- **Timestamp:** 2026-12-02T21:18:09Z
+- **Overall:** CONFIRMED
+- **Claims:** 2
+
+| Claim | Type | Status |
+|-------|------|--------|
+| `T-4638` | task | ✓ pass |
+| `T-4659` | task | ✓ pass |
