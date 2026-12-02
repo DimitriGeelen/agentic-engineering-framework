@@ -60682,3 +60682,21 @@ scan_id: R-b033c8f4
 task_id: T-5466
 payload:
   task_file: .tasks/active/T-5466-doctor-hook-exercise-from-tmp-warnfail-l.md
+---
+kind: scan_emitted
+timestamp: '2026-12-02T23:44:21Z'
+scan_id: R-d17e1b0b
+task_id: T-5467
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-02T23:44:21Z'
+scan_id: R-d17e1b0b
+task_id: T-5467
+payload:
+  task_file: .tasks/active/T-5467-fwinitatomic-test-4-assumes-a-12-s-kill-.md
