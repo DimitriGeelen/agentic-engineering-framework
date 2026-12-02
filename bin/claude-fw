@@ -154,6 +154,7 @@ if [ -n "${FW_CFW_REEXEC_PID:-}" ] && [ "${FW_CFW_REEXEC_PID}" = "$$" ]; then
     _CFW_R_TL_SESSION="${FW_CFW_REEXEC_TL_SESSION:-}"
     _CFW_R_TL_ENABLED="${FW_CFW_REEXEC_TL_ENABLED:-0}"
     _CFW_R_OLD_ID="${FW_CFW_REEXEC_OLD_ID:-}"
+    _CFW_R_AUTH_SINCE="${FW_CFW_REEXEC_AUTH_SINCE:-}"   # T-5472
     [[ "$_CFW_R_COUNT" =~ ^[0-9]+$ ]] || _CFW_R_COUNT=0
     [[ "$_CFW_R_TIMES" =~ ^[0-9\ ]*$ ]] || _CFW_R_TIMES=""
     [[ "$_CFW_R_TL_SESSION" =~ ^[A-Za-z0-9._-]*$ ]] || _CFW_R_TL_SESSION=""
@@ -164,7 +165,21 @@ if [ -n "${FW_CFW_REEXEC_PID:-}" ] && [ "${FW_CFW_REEXEC_PID}" = "$$" ]; then
     fi
 fi
 unset FW_CFW_REEXEC_PID FW_CFW_REEXEC_COUNT FW_CFW_REEXEC_TIMES FW_CFW_REEXEC_ARGS \
-    FW_CFW_REEXEC_TL_SESSION FW_CFW_REEXEC_TL_ENABLED FW_CFW_REEXEC_OLD_ID
+    FW_CFW_REEXEC_TL_SESSION FW_CFW_REEXEC_TL_ENABLED FW_CFW_REEXEC_OLD_ID FW_CFW_REEXEC_AUTH_SINCE
+# T-5472: the wrapper's start, then each launch — a /login newer than this drops an inherited
+# login selector at the next relaunch. A T-4118 re-exec is the same supervisor and keeps it.
+# A re-exec from a wrapper older than T-5472 hands no mark: exec keeps the pid, so the
+# process's own start time is the wrapper's start.
+_CFW_AUTH_SINCE=$(date +%s)
+if [ "$_CFW_RESUMED" = 1 ]; then
+    if [[ "${_CFW_R_AUTH_SINCE:-}" =~ ^[0-9]+$ ]]; then
+        _CFW_AUTH_SINCE="$_CFW_R_AUTH_SINCE"
+    else
+        _cfw_et=$(ps -o etimes= -p $$ 2>/dev/null | tr -d ' ')
+        [[ "$_cfw_et" =~ ^[0-9]+$ ]] && _CFW_AUTH_SINCE=$(( _CFW_AUTH_SINCE - _cfw_et ))
+        unset _cfw_et
+    fi
+fi
 
 # T-4636 (T-4635 RCA): started from a login session (cron, ssh, a terminal), this wrapper, the
 # tmux server it may start below and claude all lived in that session's scope, and a forced
@@ -525,6 +540,79 @@ _tl_project_env_prefix() {
         _own="$_own${_own:+ }$_v=$(printf '%q' "${!_v}")"
     done < <(compgen -e)
     [ -z "$_own" ] || printf 'export %s; ' "$_own"
+    return 0
+}
+
+# T-5472 (T-5455 GO, Ring20 msg ae84fa8b): a login-choosing variable inherited at wrapper
+# start beats the stored /login in every relaunch, for the wrapper's whole life (six days,
+# 9 restarts onto an exhausted login). At each relaunch, when the stored login is NEWER than
+# the wrapper's start or its last launch, the relaunch goes without the variable and one line
+# names it. FW_CFW_KEEP_AUTH_ENV=1 keeps it. Safeguards: only PRESENCE is tested (${V+x})
+# and only the credentials file's mtime is read; a value is never read, printed, logged,
+# hashed or compared. No newer login (setup-token workers, CI-like hosts) → nothing changes.
+_CFW_AUTH_SELECTORS="CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN"
+
+# mtime (epoch seconds) of the stored login; fails when there is none.
+_cfw_login_mtime() {
+    local f="${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}/.credentials.json" m
+    [ -f "$f" ] || return 1
+    m=$(stat -c %Y "$f" 2>/dev/null || stat -f %m "$f" 2>/dev/null) || return 1
+    [[ "$m" =~ ^[0-9]+$ ]] || return 1
+    printf '%s' "$m"
+}
+
+# 0 when the stored login is newer than epoch $1.
+_cfw_newer_login() {
+    local m
+    [[ "${1:-}" =~ ^[0-9]+$ ]] || return 1
+    m=$(_cfw_login_mtime) || return 1
+    [ "$m" -gt "$1" ]
+}
+
+# 0 when FW_CFW_KEEP_AUTH_ENV=1 (env, or `fw config set CFW_KEEP_AUTH_ENV 1` via _fw_cfg).
+_cfw_keep_auth_env() {
+    local v="${FW_CFW_KEEP_AUTH_ENV:-}"
+    if [ -z "$v" ] && declare -F _fw_cfg >/dev/null; then v=$(_fw_cfg CFW_KEEP_AUTH_ENV 0); fi
+    [ "$v" = 1 ]
+}
+
+_cfw_auth_drop_line() {
+    printf 'claude-fw: relaunching without inherited %s: a newer /login exists (FW_CFW_KEEP_AUTH_ENV=1 keeps it) (T-5472)' "$1"
+}
+_cfw_auth_keep_line() {
+    printf 'claude-fw: keeping inherited %s although a newer /login exists (FW_CFW_KEEP_AUTH_ENV=1) (T-5472)' "$1"
+}
+
+# Plain mode: the child inherits this process's environment, so drop it here.
+# $1 = epoch of the wrapper start or the last launch.
+_cfw_drop_stale_auth_env() {
+    local _v
+    _cfw_newer_login "${1:-}" || return 0
+    for _v in $_CFW_AUTH_SELECTORS; do
+        [ -n "${!_v+x}" ] || continue
+        if _cfw_keep_auth_env; then
+            _cfw_auth_keep_line "$_v" >&2; echo >&2
+        else
+            unset "$_v"
+            _cfw_auth_drop_line "$_v" >&2; echo >&2
+        fi
+    done
+    return 0
+}
+
+# TermLink mode: the PTY shell holds its own environment (spawned by termlink/tmux), so the
+# injected line tests presence and unsets there. Plain POSIX if/unset, like T-4638's prefix.
+# Prints nothing when no newer login exists. $1 = as above.
+_tl_auth_env_prefix() {
+    local _v
+    _cfw_newer_login "${1:-}" || return 0
+    for _v in $_CFW_AUTH_SELECTORS; do
+        if _cfw_keep_auth_env; then
+            printf 'if [ -n "${%s+x}" ]; then echo '\''%s'\'' >&2; fi; ' "$_v" "$(_cfw_auth_keep_line "$_v")"
+        else
+            printf 'if [ -n "${%s+x}" ]; then unset %s; echo '\''%s'\'' >&2; fi; ' "$_v" "$_v" "$(_cfw_auth_drop_line "$_v")"
+        fi
+    done
     return 0
 }
 
@@ -1568,7 +1656,8 @@ _cfw_reexec_if_changed() {
         FW_CFW_REEXEC_ARGS="$args_b64" \
         FW_CFW_REEXEC_TL_SESSION="$TERMLINK_SESSION" \
         FW_CFW_REEXEC_TL_ENABLED="${TERMLINK_ENABLED:-0}" \
-        FW_CFW_REEXEC_OLD_ID="$_CFW_SELF_ID"
+        FW_CFW_REEXEC_OLD_ID="$_CFW_SELF_ID" \
+        FW_CFW_REEXEC_AUTH_SINCE="$_CFW_AUTH_SINCE"
     shopt -s execfail
     # shellcheck disable=SC2093 # execfail: a failed exec returns here and we carry on
     exec bash "$_CFW_SELF_PATH" ${_CFW_ORIG_ARGS[@]+"${_CFW_ORIG_ARGS[@]}"}
@@ -1586,6 +1675,8 @@ while true; do
     # T-2373: record when this run started so the terminator only acts on a
     # signal written DURING the run (edge case a — not a leftover/stale signal).
     run_start_epoch=$(date +%s)
+    # T-5472: compare against the previous launch (or the wrapper start), then move the mark.
+    _cfw_auth_due_since="$_CFW_AUTH_SINCE"; _CFW_AUTH_SINCE="$run_start_epoch"
     # T-4806: was this run part of a continuous run? Read before launch, because a
     # termination inside the run disarms the flag (T-3167) before we look again.
     _cm_armed_at_launch=0; _continuous_armed && _cm_armed_at_launch=1
@@ -1611,6 +1702,7 @@ while true; do
         [ "${#CLAUDE_ARGS[@]}" -gt 0 ] && _tl_args=$(printf ' %q' "${CLAUDE_ARGS[@]}")
         _tl_env=$(_tl_sidecar_env_prefix)   # T-4474: sidecar sockets, per command
         _tl_pin=$(_tl_project_env_prefix)   # T-4638: this project's paths, not the server's
+        _tl_pin="${_tl_pin}$(_tl_auth_env_prefix "$_cfw_auth_due_since")"   # T-5472
         _tl_tok="r${restart_count}p$$e$(date +%s)"   # T-4249: this run's marker token
         [ "${restart_count:-0}" -gt 0 ] && termlink_retag   # T-5438
         termlink_inject "${_tl_pin}${_tl_env}command claude${_tl_args}; printf '__CLAUDE_FW_EXIT_${_tl_tok}_%s__\n' \"\$?\""
@@ -1702,6 +1794,7 @@ while true; do
                 TERMINATOR_PID=$!
             fi
         fi
+        _cfw_drop_stale_auth_env "$_cfw_auth_due_since"   # T-5472
         command claude "${CLAUDE_ARGS[@]}"
         exit_code=$?
         # Stop the watcher (no-op if it already fired/returned).

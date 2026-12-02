@@ -280,6 +280,7 @@ FW_CONFIG_REGISTRY=(
     "STALE_TASK_DAYS|7|Days before a task is flagged stale"
     "MAX_RESTARTS|5|Max auto-restarts within RESTART_WINDOW seconds. T-3243 made this a RATE limit: it was a lifetime count that killed a healthy loop after 4 hours-apart restarts, and claude-fw hardcoded 5 rather than reading this key at all."
     "RESTART_WINDOW|3600|Sliding window (seconds) over which MAX_RESTARTS is counted. Restarts older than this stop counting, so an hours-apart continuous run never accumulates while a spin still trips the cap (T-3243)."
+    "CFW_KEEP_AUTH_ENV|0|1 keeps a login selector (CLAUDE_CODE_OAUTH_TOKEN, ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN) that claude-fw inherited at start even after a newer /login; default 0 drops it at the next relaunch (plain and TermLink mode) and prints one line naming the variable. Only presence and the credentials file mtime are read, never a value. T-5472."
     "SAFE_MODE|0|Bypass task gate (escape hatch)"
     "CLOSE_HINT_PUSH|1|0 = close hint prints no push clause (push deploys prod at some consumers; T-4738)"
     "CALL_WARN|40|Tool-call count threshold for warn level (fallback)"

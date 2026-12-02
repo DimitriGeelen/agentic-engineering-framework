@@ -2088,6 +2088,21 @@ _doctor_killed_report() {
     exit 143
 }
 
+# T-5472 (T-5455 GO): name an inherited login selector in this shell's environment.
+# Presence only (${V+x}) — a value is never read, printed, logged or hashed. Prints the
+# WARN block and returns 0 when one is present; silent, returns 1 otherwise.
+_doctor_auth_selector_check() {
+    local _v _found=""
+    for _v in CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN; do
+        [ -n "${!_v+x}" ] && _found="$_found${_found:+, }$_v"
+    done
+    [ -n "$_found" ] || return 1
+    echo -e "  ${YELLOW}WARN${NC}  Login selector inherited from the environment: $_found (overrides the stored /login)"
+    echo -e "         A running claude-fw passes it to every relaunch until a newer /login exists or the wrapper restarts (T-5472)."
+    echo -e "         FW_CFW_KEEP_AUTH_ENV=1 keeps it even after a newer /login."
+    return 0
+}
+
 do_doctor() {
     # T-2452/F6: --quick — project-only fast mode. Skips the slow host/network
     # probes (mirror divergence ls-remote, litellm/ollama/watchtower curls,
@@ -3595,6 +3610,9 @@ PY
     else
         echo -e "  ${CYAN}SKIP${NC}  Session supervision (not inside a Claude Code session)"
     fi
+
+    # Check: inherited login selector (T-5472) — WARN naming the variable, silent otherwise.
+    if _doctor_auth_selector_check; then warnings=$((warnings + 1)); fi
 
     # Check: continuous-run loop ledger (T-3206, arc-012) — what did the LOOP
     # itself last record? Deferred out of T-3182 because bin/fw was held
