@@ -355,12 +355,16 @@ def lease_status(runner=subprocess.run, timeout: float = 5,
         argv += ["--project", str(project)]
     try:
         proc = runner(argv, capture_output=True, text=True, timeout=timeout)
-        if int(proc.returncode) != 0:
+        # T-5496: `main status --json` exits with the VERDICT code (termlink main_lease.rs:
+        # 0 main, 1 not-main, 2 unknown). A vacant or lapsed lease asked by a non-main caller
+        # exits 1 with a complete body, which is exactly the idle-wake case. Only 2 (unknown),
+        # another code, no JSON or no "state" is unreadable.
+        if int(proc.returncode) not in (0, 1):
             return None
         data = json.loads(proc.stdout or "")
     except Exception:  # noqa: BLE001 - timeout, missing binary, bad JSON: unreadable
         return None
-    return data if isinstance(data, dict) else None
+    return data if isinstance(data, dict) and "state" in data else None
 
 
 def vacant_lease(status: dict | None) -> tuple[int | None, str | None, str]:

@@ -1,0 +1,21 @@
+id: tests/unit/test_t5496_main_status_exit_code.py
+name: test_t5496_main_status_exit_code
+type: script
+subsystem: tests
+location: tests/unit/test_t5496_main_status_exit_code.py
+tags: []
+
+purpose: "T-5496 — `termlink main status --json` exits with the verdict code, not 0."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-03
+created_by: unknown
