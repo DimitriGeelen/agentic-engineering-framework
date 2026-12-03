@@ -1,0 +1,78 @@
+# ============================================================================
+# EPISODIC MEMORY - T-2479: land session worktree commits to master via fw integrate run (dogfood)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T11:39:34Z
+# ============================================================================
+
+task_id: T-2479
+task_name: "land session worktree commits to master via fw integrate run (dogfood)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-06-24T08:23:39Z
+completed: 2026-11-23T15:00:26Z
+duration_days: 152
+updates_count: 1
+first_commit: 2026-06-24T11:17:15+02:00
+last_commit: 2026-06-24T11:17:15+02:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  landed session work to master via fw integrate run --push (origin/master=47a20c351)
+
+# Key outcomes
+outcomes:
+  - '`fw integrate check master` run; verdict (ff/clean/auto-resolvable/needs-human) recorded.'
+  - '`fw integrate run master --dry-run` run; the planned steps + landing zones recorded.'
+  - 'Session churn classified (regenerable vs real) so the operator knows what the tool will quiesce.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-2479-land-session-worktree-commits-to-master-.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-06-24T11:17:15'
+    action: 'T-2479: landed session work to master via fw integrate run --push (origin/master=47a20c351)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 219276 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 219276
+  commits: 2
+  files_changed: 7
+  lines_added: 769
+  lines_removed: 6
+  footprint_refreshed_at: '2026-12-03T11:40:38Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-2479-land-session-worktree-commits-to-master-.md
+generated_by: context-agent-hybrid
