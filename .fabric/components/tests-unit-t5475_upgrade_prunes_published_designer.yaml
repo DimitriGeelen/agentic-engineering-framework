@@ -1,0 +1,21 @@
+id: tests/unit/t5475_upgrade_prunes_published_designer.bats
+name: t5475_upgrade_prunes_published_designer
+type: script
+subsystem: tests
+location: tests/unit/t5475_upgrade_prunes_published_designer.bats
+tags: []
+
+purpose: "T-5475: `fw upgrade` prunes superseded Workflow Designer builds AND validators from a consumer's root vendor/designer/ when they are provably the published bytes of an older version, even when AEF no longer ships that file."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-03
+created_by: unknown
