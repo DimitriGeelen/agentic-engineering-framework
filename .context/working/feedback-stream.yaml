@@ -60896,3 +60896,21 @@ task_id: T-5481
 payload:
   overall: CONFIRMED
   claim_count: 4
+---
+kind: scan_emitted
+timestamp: '2026-12-03T12:07:04Z'
+scan_id: R-2b507aaf
+task_id: T-5442
+payload:
+  overall: CONCERN
+  finding_count: 2
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-03T12:07:04Z'
+scan_id: R-2b507aaf
+task_id: T-5442
+payload:
+  task_file: .tasks/active/T-5442-antigravity-reviewer-seat-prints-no-verd.md

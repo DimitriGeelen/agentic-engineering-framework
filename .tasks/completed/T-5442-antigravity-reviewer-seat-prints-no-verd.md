@@ -11,10 +11,10 @@ description: >
   Fix the registry entry and worker settings for 1.5.x without widening what the seat
   may do beyond the review brief.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug, reviewer, backend]
 components: []
 related_tasks: []
@@ -45,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-28T10:33:27Z
-last_update: 2026-12-03T12:06:47Z
-date_finished:
+last_update: 2026-12-03T12:06:51Z
+date_finished: 2026-12-03T12:06:51Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -462,3 +462,26 @@ bin/fw vendor self --check --task T-5442
 ### 2026-11-28T12:16:00Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-03T12:06:51Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-2b507aaf
+- **Timestamp:** 2026-12-03T12:07:04Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 2
+
+**Per-AC findings:**
+
+- **AC#3 (Agent)** — policy/review-backends.yaml describes agy 1.5.x; registry validation and review-backend tests pass
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=policy/review-backends.yaml in: policy/review-backends.yaml describes agy 1.5.x; registry validation and review-backend tests pass`
+
+**Verification-level findings:**
+
+  1. **mock-only-integration** (partial, heuristic) @ AC vs Verification cross-check
+     - evidence: `python3 -m pytest tests/unit/t5442_antigravity_read_only_brief_test.py -q > /tmp/.t5442v 2>&1 && grep -q "5 passed" /tmp/.t5442v`

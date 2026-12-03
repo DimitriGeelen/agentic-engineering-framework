@@ -1,0 +1,96 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5442: antigravity reviewer seat prints no verdict headless on agy 1.5.x (command permission auto-denied; registry still describes 1.1.15)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T12:07:24Z
+# ============================================================================
+
+task_id: T-5442
+task_name: "antigravity reviewer seat prints no verdict headless on agy 1.5.x (command permission auto-denied; registry still describes 1.1.15)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-11-28T10:33:27Z
+completed: 2026-12-03T12:06:51Z
+duration_days: 5
+updates_count: 3
+first_commit: 2026-11-28T12:32:10+01:00
+last_commit: 2026-12-03T13:06:49+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  record 150's agy evidence and recommendation; T-5446 filed (check-paid-backend false positive). context and criteria (operator go 2026-11-28); read-only brief via the prompt-equality contract. antigravity seat brief judges by reading only (agy 1.5.x denies run_command headless); registry describes agy 1.5.x. verification, RCA, decision; AC 4 blocker recorded (judge seats antigravity only in a rung-5 panel; direct launch is boundary-gated). field proof — antigravity seat voted GREEN, counted, at 150 (rung 5, be.81)
+
+# Key outcomes
+outcomes:
+  - 'The antigravity seat is told to use only view_file, grep_search, list_dir and find_by_name (no run_command), via a path the prompt-equality contract accepts; no allow-rule or --dangerously-skip-permissions is added'
+  - 'Other seat kinds'' prompts are byte-identical to before (tests pin it)'
+  - 'policy/review-backends.yaml describes agy 1.5.x; registry validation and review-backend tests pass'
+  - 'A real antigravity review dispatch on this host prints a verdict, or the blocker is recorded here with evidence'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-11-28 — channel for the read-only instruction'
+    chose: 'the per-seat brief. `lib/reviewer/judge_cli.py:_build_brief` already composes one brief per seat from its `kind`. In its harness branch, antigravity now gets `ANTIGRAVITY_READ_ONLY_LINES` in place of the "Scratch space" and "Running project code" paragraphs. The prompt stays exactly `REVIEW_PREAMBLE + "\n\n" + brief`, and registration and start check it unchanged.'
+    rationale: 'This is the smallest change and needs no change to the ledger contract. The brief is already what the dispatch registers and hashes.'
+    alternatives_rejected: ['(a) A per-kind preamble selected by verdict_ledger: it changes the integrity contract and every registration and start check, for no gain. (b) A `permissions.allow` command rule or `--dangerously-skip-permissions`: it widens a seat that runs as another user (operator ruling, task Context).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/policy/review-backends.yaml'
+  - '.tasks/active/T-5442-antigravity-reviewer-seat-prints-no-verd.md'
+  - '.tasks/active/T-5446-check-paid-backend-blocks-any-bash-comma.md'
+  - 'lib/reviewer/judge_cli.py'
+  - 'policy/review-backends.yaml'
+  - 'tests/unit/t5442_antigravity_read_only_brief_test.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-11-28T12:32:10'
+    action: 'T-5442: record 150''s agy evidence and recommendation; T-5446 filed (check-paid-backend false positive)'
+  - time: '2026-11-28T13:17:02'
+    action: 'T-5442: context and criteria (operator go 2026-11-28); read-only brief via the prompt-equality contract'
+  - time: '2026-11-28T13:22:25'
+    action: 'T-5442: antigravity seat brief judges by reading only (agy 1.5.x denies run_command headless); registry describes agy 1.5.x'
+  - time: '2026-11-28T13:23:53'
+    action: 'T-5442: verification, RCA, decision; AC 4 blocker recorded (judge seats antigravity only in a rung-5 panel; direct launch is boundary-gated)'
+  - time: '2026-12-03T13:06:49'
+    action: 'T-5442: field proof — antigravity seat voted GREEN, counted, at 150 (rung 5, be.81)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 5 commit(s), 7293 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, reviewer, backend]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 7293
+  commits: 6
+  files_changed: 10
+  lines_added: 730
+  lines_removed: 50
+  footprint_refreshed_at: '2026-12-03T12:07:42Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5442-antigravity-reviewer-seat-prints-no-verd.md
+generated_by: context-agent-hybrid
