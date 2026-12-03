@@ -1,0 +1,83 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5477: t5452_runme_sidecar_notice.bats test 6: teardown rm -rf races a still-running notice sender (intermittent)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T11:30:32Z
+# ============================================================================
+
+task_id: T-5477
+task_name: "t5452_runme_sidecar_notice.bats test 6: teardown rm -rf races a still-running notice sender (intermittent)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-03T08:01:06Z
+completed: 2026-12-03T11:29:26Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-03T12:29:21+01:00
+last_commit: 2026-12-03T12:29:21+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  runme notice senders record their pid; t5452 teardown waits for pending senders before rm -rf
+
+# Key outcomes
+outcomes:
+  - 'lib/runme.sh `_notify` records the sender pid in notices.log synchronously (`<event> pid=N sending`) and the outcome line carries `pid=N`; the send itself stays in the background'
+  - 't5452 teardown waits for every recorded sender (pending = `sending` with no outcome line, and still alive) before `rm -rf`; test 6 kills its hanging stubs by a unique marker until none is pending; no rm retry, no fixed sleep'
+  - 'Reproduced: with a slow stub sender, a teardown that asserts no sender outlives it fails before the fix and passes after'
+  - 't5452 file passes 10/10 runs with 0 skips; every tests/unit/*runme* file passes with 0 skips'
+  - 'Vendored copy synced (`bin/fw vendor self --check --task T-5477` clean)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/runme.sh'
+  - '.tasks/active/T-5477-t5452runmesidecarnoticebats-test-6-teard.md'
+  - 'lib/runme.sh'
+  - 'tests/unit/t5452_runme_sidecar_notice.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-03T12:29:21'
+    action: 'T-5477: runme notice senders record their pid; t5452 teardown waits for pending senders before rm -rf'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 208 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [test, flaky]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 208
+  commits: 2
+  files_changed: 6
+  lines_added: 179
+  lines_removed: 22
+  footprint_refreshed_at: '2026-12-03T11:30:45Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5477-t5452runmesidecarnoticebats-test-6-teard.md
+generated_by: context-agent-hybrid
