@@ -9,7 +9,7 @@ description: >
   view lists them in an explicit 'unmeasured' lane with no quadrant position. NO-GO
   on placing them by tier/effort (T-3068).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -43,7 +43,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T19:11:51Z
-last_update: '2026-12-03T19:15:52Z'
+last_update: 2026-12-03T19:25:34Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -90,22 +90,44 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Ring20 (msg 904e9a20, 2026-12-03): `fw bvp --include-proposed` ranks 128 tasks, 120 of
+them without a cost, so they are missing from the quadrant view. The operator decided GO on option A of T-5489
+(docs/reports/T-5489-bvp-cost-without-components.md): show the gap and why, without changing any score.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** A ranked task with no measured cost has no quadrant, and nothing says how many such tasks
+there are or why. Three causes look identical today: the estimator never wrote a cost (the sweep skipped the task, see
+T-5490), it wrote one whose blast_radius is unmeasured (the `no-components-no-fabric-paths` evidence token, T-3068), or
+something else (for example only a partial confirmed estimate). The Watchtower scatter is worse: it places a
+proposed-scored task that has no measured cost at a default T-shirt M (`default-medium`), which is a cost nobody
+measured (T-3068), and drops tasks without any cost silently.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** `fw doctor` and the audit report the uncosted ranked tasks split by reason with the next step for each; the
+`fw bvp` ranking and the Watchtower BVP page list them in an explicit "unmeasured" group with the reason and no
+quadrant position. No task gets a cost it did not measure, and no score changes.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** An operator in Ring20's state sees one doctor/audit line such as "120 of 128 ranked tasks have no
+cost: 115 never scored, 5 blast radius unmeasured", with what to do for each reason, and can see the same tasks listed
+by name and reason in `fw bvp` and on the BVP page instead of guessing why the quadrant is empty.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] One classifier `lib/bvp_cost_health.py:uncosted_reason` returns `never-scored` (no confirmed and no proposed cost estimate), `blast-radius-unmeasured` (blast_radius null with the estimator's `UNMEASURED-not-zero` evidence, old and new token), or `other`; the CLI ranking, doctor/audit and Watchtower use it
+- [x] `fw doctor` and the audit print one line for the ranked tasks (the `--include-proposed` ranking): OK when at most half lack a cost, WARN when most do, naming the split and the next step for each reason; silent when nothing is ranked; never FAIL
+- [x] `fw bvp` ranking prints an "UNMEASURED" group listing each uncosted ranked task with its reason; those rows keep QUAD '-' and every BVP/NORM value is unchanged
+- [x] The Watchtower BVP page no longer places a task without a measured cost (no `default-medium` task points); such tasks appear in an "Unmeasured" table with the reason; costed points and all scores are unchanged
+- [x] Unit tests with fixture tasks for each reason cover the classifier, the doctor/audit grading, the CLI group (no position, scores unchanged) and the Watchtower point collection
 
 ### Human
+- [ ] [REVIEW] The "Unmeasured" block on the BVP page reads clearly and is in the right place
+  **Steps:**
+  1. Open http://192.168.10.107:3000/bvp#bvp-unmeasured
+  2. Read the "Unmeasured — no cost, so not placed on the scatter" block under the scatter: one line per reason with its count and next step, then the collapsed list.
+  3. Open the list and check a few rows against http://192.168.10.107:3000/tasks/T-5382 (its cost proposal has no blast radius).
+  **Expected:** You can tell at a glance how many tasks are unplaced and why, and what to do for each reason; the scatter no longer shows a pile of tasks at cost 4.0 (the old T-shirt M default).
+  **If not:** Note what is unclear or misplaced (wording, position on the page, list length) and reply on the task; the counts come from `lib/bvp_cost_health.py`.
+
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -290,6 +312,17 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5492_bvp_uncosted.py tests/unit/test_t5490_bvp_sweep_health.py tests/unit/test_bvp_blueprint_cost.py tests/unit/test_bvp_cli_rank_proposed.py tests/unit/test_t4986_driver_set_surfaces.py tests/unit/test_t3068_unknown_cost.py -q > /tmp/.t5492.out 2>&1 && grep -q passed /tmp/.t5492.out
+bash -n lib/bvp.sh && bash -n bin/fw && bash -n agents/audit/audit.sh
+bin/fw watchtower current
+curl -sf -m 120 "$(bin/fw watchtower url)/bvp" -o /tmp/.t5492.html && grep -q 'id="bvp-unmeasured"' /tmp/.t5492.html
+bin/fw vendor self --check --task T-5492
+
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| unmeasured | Unmeasured block (reason counts, collapsed list) | ok | ok | ok | below the scatter; list capped at 250 rows with the cap stated |
 
 ## RCA
 
@@ -359,17 +392,28 @@ bvp_scores_proposed:
      for Human Review). If the artefact is complete and you still don't want to
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
+**Recommendation:** GO
+**Rationale:** Option A of T-5489 is built as decided: the gap is counted and explained, nothing is given a cost it
+did not measure, and no score changed. The one visible change beyond adding a block is that the BVP scatter no longer
+places proposed-scored tasks without a measured cost at T-shirt M (4.0); they now sit in the Unmeasured block. That is
+T-3068's rule applied to the page, and it is what the layout check is about.
+**Evidence:**
+- `fw doctor` / audit on this repo: "BVP ranking: 326 of 435 ranked tasks have no cost (326 blast-radius-unmeasured), so they have no quadrant position", with the next step.
+- `fw bvp --include-proposed`: the 569 table rows are identical before and after the archive-skip change; the UNMEASURED group lists the 326 by reason.
+- http://192.168.10.107:3000/bvp: Unmeasured block with 2273 never-scored, 1727 blast-radius-unmeasured, 3 other (the page also covers archived tasks); page 918 KB (list capped at 250 rows, cap stated). Screenshots in .context/visual/T-5492/.
+- Tests: tests/unit/test_t5492_bvp_uncosted.py (16) plus 96 in the neighbouring BVP/blueprint suites, all green.
 
 ## Decisions
 
-<!-- Record decisions ONLY when choosing between alternatives.
-     Skip for tasks with no meaningful choices.
-     Format:
-     ### [date] — [topic]
-     - **Chose:** [what was decided]
-     - **Why:** [rationale]
-     - **Rejected:** [alternatives and why not]
--->
+### 2026-12-03 — Watchtower default-medium for task points
+- **Chose:** stop placing proposed-scored tasks with no measured cost at T-shirt M on the /bvp scatter; list them as Unmeasured.
+- **Why:** the AC "no task gets a cost it did not measure" (T-3068); a 4.0 position is a measured-looking cost nobody measured.
+- **Rejected:** keeping default-medium beside the new block (the same task would be both placed and "unmeasured"). Arc points, `web/blueprints/tasks.py` and `web/blueprints/arcs.py` still use default-medium; out of scope here.
+
+### 2026-12-03 — Ranking cost: skip the archive before parsing
+- **Chose:** `collect_tasks(include_completed_dir=False)` in the default ranking.
+- **Why:** the doctor line reuses the ranking; parsing ~5,000 archived files it then discards took 19 s, now 5 s. Rows identical.
+- **Rejected:** a separate, cheaper count in the doctor check (a second definition of "ranked", the OBS-546 class).
 
 ## Decision
 
@@ -387,3 +431,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5492-fw-doctoraudit-and-the-bvp-view-show-ran.md
 - **Context:** Initial task creation
+
+### 2026-12-03T19:25:34Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

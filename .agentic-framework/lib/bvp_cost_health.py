@@ -20,8 +20,12 @@ sweep  (T-5490) — the BVP sweeps (`fw bvp estimate sweep --cron`,
        up uncommitted and the sweep scores nothing, night after night (Ring20,
        msg 904e9a20: "scored 0, skipped 301, skipped-dirty 115"). Each cron
        sweep records its counts in SWEEP_RECORD; this grades the last one.
+uncosted (T-5492, T-5489 GO option A) — how many RANKED tasks (the
+       `fw bvp --include-proposed` ranking) have no cost, split by reason.
+       A task without a measured cost has no quadrant position (T-3068); this
+       says how many there are and why, and changes no score.
 
-Usage: python3 lib/bvp_cost_health.py sweep <project_root>
+Usage: python3 lib/bvp_cost_health.py sweep|uncosted <project_root>
 """
 from __future__ import annotations
 
@@ -116,16 +120,128 @@ def check_sweep(root: Path | str) -> list[tuple[str, str, str, str]]:
     return rows
 
 
+# ─────────────────────────── uncosted ranked tasks (T-5492) ───────────────────────────
+
+# The estimator's evidence for "nothing resolved a blast radius" (estimator.py
+# score_blast_radius, T-3068). Since T-3513 it reads
+# `no-components-no-fabric-paths-UNMEASURED-not-zero`; proposals written before
+# that read `no-components-UNMEASURED-not-zero`. Both end in this suffix.
+UNMEASURED_TOKEN = "UNMEASURED-not-zero"
+
+REASON_NEVER_SCORED = "never-scored"
+REASON_UNMEASURED = "blast-radius-unmeasured"
+REASON_OTHER = "other"
+REASONS = (REASON_NEVER_SCORED, REASON_UNMEASURED, REASON_OTHER)
+
+REASON_LABELS = {
+    REASON_NEVER_SCORED: "never scored: no cost estimate yet (the cost sweep has not reached it)",
+    REASON_UNMEASURED: "blast radius unmeasured: no components, write_set or fabric paths",
+    REASON_OTHER: "other: incomplete estimate",
+}
+
+REASON_NEXT = {
+    REASON_NEVER_SCORED: ("run the cost sweep (fw bvp estimate-cost sweep); if doctor warns that "
+                          "the sweep skips dirty task files (T-5490), commit those first"),
+    REASON_UNMEASURED: ("name the repo files the task changes in its body (paths with fabric cards) "
+                        "or declare write_set:/components:, then fw bvp estimate-cost T-XXX"),
+    REASON_OTHER: "fw bvp T-XXX shows which cost field is missing",
+}
+
+
+def _latest_proposed_entry(fm: dict) -> dict | None:
+    entries = fm.get("cost_estimate_proposed")
+    if not isinstance(entries, list) or not entries:
+        return None
+    last = entries[-1]
+    return last if isinstance(last, dict) else None
+
+
+def uncosted_reason(fm: dict, include_proposed: bool = True) -> str:
+    """Why a ranked task has no cost. Call only for a task whose cost is unknown.
+
+    never-scored            no confirmed `cost_estimate:` and no proposal at all
+    blast-radius-unmeasured the estimate in use has blast_radius null and the
+                            estimator's evidence says nothing resolved (T-3068)
+    other                   anything else: a partial confirmed estimate, or (in a
+                            confirmed-only ranking) a proposal the ranking does not read
+    """
+    confirmed = fm.get("cost_estimate")
+    confirmed = confirmed if isinstance(confirmed, dict) and confirmed else None
+    entry = _latest_proposed_entry(fm)
+    if confirmed is None and entry is None:
+        return REASON_NEVER_SCORED
+    if confirmed is not None:
+        ce = confirmed
+    elif include_proposed:
+        assert entry is not None
+        ce = entry.get("cost_estimate") if isinstance(entry.get("cost_estimate"), dict) else {}
+    else:
+        return REASON_OTHER
+    if ce.get("blast_radius") is None and entry is not None:
+        evidence = " ".join(str(entry.get(k) or "") for k in ("rationale", "evidence"))
+        if UNMEASURED_TOKEN in evidence:
+            return REASON_UNMEASURED
+    return REASON_OTHER
+
+
+def grade_uncosted(total: int, counts: dict) -> list[tuple[str, str, str, str]]:
+    """(level, summary, detail, fix) for `total` ranked tasks, `counts` by reason."""
+    if total <= 0:
+        return []
+    n = sum(counts.get(r, 0) for r in REASONS)
+    split = ", ".join(f"{counts[r]} {r}" for r in REASONS if counts.get(r))
+    if n * 2 <= total:
+        tail = f" ({split})" if n else ""
+        return [("OK", f"BVP ranking: {total - n} of {total} ranked tasks have a cost; "
+                       f"{n} unmeasured{tail}", "", "")]
+    fix = "; ".join(f"{r}: {REASON_NEXT[r]}" for r in REASONS if counts.get(r))
+    return [("WARN",
+             f"BVP ranking: {n} of {total} ranked tasks have no cost ({split}), so they have "
+             f"no quadrant position",
+             "unmeasured is never scored as zero (T-3068); fw bvp --include-proposed lists "
+             "them under UNMEASURED",
+             fix)]
+
+
+def check_uncosted(root: Path | str) -> list[tuple[str, str, str, str]]:
+    """Grade the `fw bvp --include-proposed` ranking of the project at `root`."""
+    root = Path(root)
+    if not (root / ".tasks").is_dir():
+        return []
+    os.environ["PROJECT_ROOT"] = str(root)
+    fw_root = Path(os.environ.get("FRAMEWORK_ROOT") or Path(__file__).resolve().parent.parent)
+    os.environ.setdefault("FRAMEWORK_ROOT", str(fw_root))
+    lib_dir = str(Path(__file__).resolve().parent)
+    if lib_dir not in sys.path:
+        sys.path.insert(0, lib_dir)
+    try:
+        import bvp_py  # type: ignore[import-not-found]
+        mod = bvp_py.load(fw_root)
+        rows, _refused = mod.rank_rows(include_proposed=True, include_completed=False)
+    except Exception as exc:  # noqa: BLE001 - say it could not run, never report zeros
+        return [("WARN", "BVP uncosted-task count did not run",
+                 f"{type(exc).__name__}: {exc}",
+                 "run bin/fw bvp --include-proposed and read its error")]
+    ranked = [r for r in rows if not r.get("all_no_signal")]
+    counts: dict = {}
+    for r in ranked:
+        if r.get("cost") is None:
+            reason = r.get("cost_reason") or REASON_OTHER
+            counts[reason] = counts.get(reason, 0) + 1
+    return grade_uncosted(len(ranked), counts)
+
+
 def _emit(rows) -> None:
     for row in rows:
         print("\t".join(str(c).replace("\t", " ").replace("\n", " ") for c in row))
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2 or argv[0] not in ("sweep",):
-        print("usage: bvp_cost_health.py sweep <project_root>", file=sys.stderr)
+    checks = {"sweep": check_sweep, "uncosted": check_uncosted}
+    if len(argv) != 2 or argv[0] not in checks:
+        print("usage: bvp_cost_health.py sweep|uncosted <project_root>", file=sys.stderr)
         return 2
-    _emit(check_sweep(argv[1]))
+    _emit(checks[argv[0]](argv[1]))
     return 0
 
 

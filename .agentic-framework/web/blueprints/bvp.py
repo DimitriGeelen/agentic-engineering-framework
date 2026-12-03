@@ -444,14 +444,20 @@ def _resolve_cost_estimate(fm: dict, *, is_proposed: bool) -> tuple[dict | None,
 
 
 def _collect_task_points(weights: dict[str, int], refused: list | None = None,
-                         resolver=None) -> list[dict]:
+                         resolver=None, unmeasured: list | None = None) -> list[dict]:
     """T-1934: returns both confirmed and proposed points. Confirmed scores
     take precedence (proposed is skipped if confirmed exists for the same
     task — the scatter shows one point per task).
 
     T-4986: each task is valued under its own driver set (`weights` is the
     default set). A task whose set is refused is not a point; it is appended to
-    `refused` as {kind, id, name, reason} so the page lists it (C4)."""
+    `refused` as {kind, id, name, reason} so the page lists it (C4).
+
+    T-5492 (T-5489 GO, option A): a task with no MEASURED cost is not a point.
+    It used to be placed at T-shirt M ("default-medium") when its scores were
+    proposed, a cost nobody measured (T-3068), and dropped silently otherwise.
+    It is now appended to `unmeasured` as {id, name, bvp_norm, proposed, reason}
+    with lib/bvp_cost_health.uncosted_reason; its scores are unchanged."""
     if resolver is None:
         resolver = _weight_resolver(weights)
     points: list[dict] = []
@@ -478,10 +484,19 @@ def _collect_task_points(weights: dict[str, int], refused: list | None = None,
                 continue
             raw, norm = _compute_bvp(scores, task_weights)
             ce, ce_mode = _resolve_cost_estimate(fm, is_proposed=is_proposed)
-            cost, br, tier, effort, src = _compute_cost(ce, default_when_absent=is_proposed)
-            if ce_mode == "proposed" and src != "default-medium":
+            cost, br, tier, effort, src = _compute_cost(ce)
+            if ce_mode == "proposed":
                 src = src + "-proposed"
             if cost is None:
+                if unmeasured is not None:
+                    from lib import bvp_cost_health
+                    unmeasured.append({
+                        "id": fm.get("id") or Path(p).stem,
+                        "name": (fm.get("name") or "")[:80],
+                        "bvp_norm": round(norm, 4),
+                        "proposed": is_proposed,
+                        "reason": bvp_cost_health.uncosted_reason(fm, include_proposed=is_proposed),
+                    })
                 continue
             # T-2192 (T-2186 slice 6): surface workflow_type + inception scoring
             # fields so the scatter can style inceptions distinctly. None values
@@ -1140,6 +1155,12 @@ def bvp_driver_reject():
 _BVP_TASKS_PER_PAGE = 250
 
 
+def _unmeasured_labels() -> dict:
+    """Reason -> (label, next step), from the one classifier (T-5492)."""
+    from lib import bvp_cost_health as bch
+    return {r: (bch.REASON_LABELS[r], bch.REASON_NEXT[r]) for r in bch.REASONS}
+
+
 @bp.route("/bvp")
 def bvp_scatter():
     policy = _load_policy()
@@ -1153,8 +1174,10 @@ def bvp_scatter():
     # are listed on the page with their reason, never dropped (C4).
     resolver = _weight_resolver(weights)
     refused: list[dict] = []
-    all_task_points = sorted(_collect_task_points(weights, refused, resolver),
+    unmeasured: list[dict] = []  # T-5492: no measured cost, so no position
+    all_task_points = sorted(_collect_task_points(weights, refused, resolver, unmeasured),
                              key=lambda p: p["bvp_norm"], reverse=True)
+    unmeasured.sort(key=lambda u: u["bvp_norm"], reverse=True)
     arc_points = sorted(_collect_arc_points(weights, refused, resolver),
                         key=lambda p: p["bvp_norm"], reverse=True)
 
@@ -1181,6 +1204,11 @@ def bvp_scatter():
         driver_rubrics=driver_rubrics,
         pending_proposals=pending_proposals,
         refused_points=refused,
+        unmeasured_points=unmeasured,
+        # Row cap only: ~300 B/row x thousands of archived tasks would push the
+        # page past the 2 MB budget above. Counts per reason stay complete.
+        unmeasured_list_cap=_BVP_TASKS_PER_PAGE,
+        unmeasured_labels=_unmeasured_labels(),
         empty=(not all_task_points and not arc_points),
         task_page=task_page,
         task_page_count=task_page_count,

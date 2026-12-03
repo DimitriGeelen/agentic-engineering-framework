@@ -321,12 +321,15 @@ def parse_frontmatter(path):
         return None
 
 
-def collect_tasks():
-    """Yield (path, frontmatter) for all active+completed task files."""
-    patterns = [
-        PROJECT_ROOT / '.tasks' / 'active' / 'T-*.md',
-        PROJECT_ROOT / '.tasks' / 'completed' / 'T-*.md',
-    ]
+def collect_tasks(include_completed_dir=True):
+    """Yield (path, frontmatter) for all active+completed task files.
+
+    T-5492: include_completed_dir=False skips .tasks/completed/ before parsing.
+    The default ranking drops every file there anyway (T-2224), so parsing the
+    archive (~90% of the corpus) only cost time: ~19s per `fw bvp` here."""
+    patterns = [PROJECT_ROOT / '.tasks' / 'active' / 'T-*.md']
+    if include_completed_dir:
+        patterns.append(PROJECT_ROOT / '.tasks' / 'completed' / 'T-*.md')
     for pattern in patterns:
         for p in sorted(glob.glob(str(pattern))):
             p = Path(p)
@@ -485,12 +488,37 @@ def cmd_rank(filter_quadrant=None, include_proposed=False, include_completed=Fal
     update) bypass the status check; the path check catches them. T-2196 was
     the canonical evidence: in completed/, status:started-work, sitting at
     HV-LC #2 one session after T-2223 shipped."""
+    rows, refused = rank_rows(include_proposed=include_proposed,
+                              include_completed=include_completed)
+    return _print_rank(rows, refused, filter_quadrant, include_proposed)
+
+
+_COST_HEALTH_MOD = None
+
+
+def _cost_health():
+    """lib/bvp_cost_health.py — the one uncosted-reason classifier (T-5492)."""
+    global _COST_HEALTH_MOD
+    if _COST_HEALTH_MOD is None:
+        lib_dir = str(FRAMEWORK_ROOT / 'lib')
+        if lib_dir not in sys.path:
+            sys.path.insert(0, lib_dir)
+        import bvp_cost_health  # noqa: E402
+        _COST_HEALTH_MOD = bvp_cost_health
+    return _COST_HEALTH_MOD
+
+
+def rank_rows(include_proposed=False, include_completed=False):
+    """The ranking's rows and refusals, before display (T-5492: shared with
+    `fw doctor` / the audit through lib/bvp_py). A row whose cost is unknown
+    carries `cost_reason` (lib/bvp_cost_health.uncosted_reason); every other
+    field is what cmd_rank has always computed."""
     policy = load_policy()
     weights = driver_weights(policy)
     tw = TaskWeights(weights)  # T-4986: each task ranked under its own driver set
     rows = []
     refused = []
-    for path, fm in collect_tasks():
+    for path, fm in collect_tasks(include_completed_dir=include_completed):
         # T-2223 + T-2224: skip work-completed rows by default so the rank lists
         # actionable tasks only. Two legs:
         #   - status field == 'work-completed' (T-2223): canonical case
@@ -536,8 +564,13 @@ def cmd_rank(filter_quadrant=None, include_proposed=False, include_completed=Fal
             'source': source,
             'set': set_name or '',
             'all_no_signal': _proposal_is_all_no_signal(fm) if source == 'proposed' else False,
+            'cost_reason': (_cost_health().uncosted_reason(fm, include_proposed)
+                            if cost is None else None),
         })
+    return rows, refused
 
+
+def _print_rank(rows, refused, filter_quadrant, include_proposed):
     if not rows and refused:
         _print_refused_rank(refused, include_proposed)
         return 3
@@ -603,7 +636,7 @@ def cmd_rank(filter_quadrant=None, include_proposed=False, include_completed=Fal
         print(f"      Quadrant thresholds are computed over the {len(cost_vals)} "
               f"task(s) that do have one"
               + (" and were not excluded above." if _nosignal_ids else "."))
-        print("      Cost becomes measurable once `components:` is resolved; see T-3068.")
+        print("      They are listed by reason under UNMEASURED after the table; see T-3068.")
         print()
 
     # T-3485: same disclosure discipline as the cost-unknown NOTE above — a
@@ -651,10 +684,31 @@ def cmd_rank(filter_quadrant=None, include_proposed=False, include_completed=Fal
         for r in rows:
             cost_str = f"{r['cost']:.1f}" if r['cost'] is not None else '-'
             print(f"{r['id']:<10} {r['bvp_raw']:>6} {r['bvp_norm']:>6.2f} {cost_str:>6} {r['quadrant']:>6}  {r['set']:<10} {r['name']}")
+    _print_unmeasured(rows)
     if refused:
         _print_refused_rows(refused, include_proposed)
         return 3
     return 0
+
+
+def _print_unmeasured(rows):
+    """T-5492: the uncosted tasks as their own group, with the reason. They keep
+    QUAD '-' in the table above; nothing here gives them a cost or a position."""
+    unmeasured = [r for r in rows if r['cost'] is None and not r.get('all_no_signal')]
+    if not unmeasured:
+        return
+    ch = _cost_health()
+    print()
+    print(f"UNMEASURED — {len(unmeasured)} task(s) with no cost, so no quadrant position "
+          f"(never scored as zero, T-3068):")
+    for reason in ch.REASONS:
+        group = [r for r in unmeasured if (r.get('cost_reason') or ch.REASON_OTHER) == reason]
+        if not group:
+            continue
+        print(f"  {reason} ({len(group)}) — {ch.REASON_LABELS[reason]}")
+        print(f"    next: {ch.REASON_NEXT[reason]}")
+        for r in group:
+            print(f"    {r['id']:<10} {r['bvp_norm']:>6.2f}  {r['name']}")
 
 
 def _print_refused_rows(refused, include_proposed):

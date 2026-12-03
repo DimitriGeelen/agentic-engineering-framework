@@ -155,8 +155,8 @@ def test_audit_function_emits_warn_from_module(tmp_path):
     script = (
         'warn(){ echo "WARN|$1|$3"; }; pass(){ echo "PASS|$1"; }; '
         f'FRAMEWORK_ROOT={FW_ROOT}; PROJECT_ROOT={tmp_path}; '
-        f'eval "$(sed -n "/^check_bvp_sweep_dirty_skip() {{/,/^}}/p" {FW_ROOT}/agents/audit/audit.sh)"; '
-        'check_bvp_sweep_dirty_skip')
+        f'eval "$(sed -n "/^check_bvp_cost_health() {{/,/^}}/p" {FW_ROOT}/agents/audit/audit.sh)"; '
+        'check_bvp_cost_health')
     out = subprocess.run(["bash", "-c", script], capture_output=True, text=True).stdout
     assert out.startswith("WARN|") and "115 of 416" in out and "T-5490" in out
     (tmp_path / bch.SWEEP_RECORD).unlink()
@@ -166,4 +166,4 @@ def test_audit_function_emits_warn_from_module(tmp_path):
 
 def test_doctor_calls_the_same_module():
     fw = (FW_ROOT / "bin" / "fw").read_text()
-    assert 'lib/bvp_cost_health.py"' in fw and '"$_bch_lib" sweep' in fw
+    assert 'lib/bvp_cost_health.py"' in fw and 'for _bch_chk in sweep uncosted' in fw

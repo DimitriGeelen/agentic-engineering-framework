@@ -3027,23 +3027,27 @@ else:
     fi
 
     # Check: BVP sweep starved by dirty task files (T-5490, Ring20 msg 904e9a20)
-    # Mirrors agents/audit/audit.sh:check_bvp_sweep_dirty_skip; one decision
-    # point, lib/bvp_cost_health.py. WARN-only; silent with no sweep record.
+    # + ranked tasks with no cost, split by reason (T-5492, T-5489 GO option A).
+    # Mirrors agents/audit/audit.sh:check_bvp_cost_health; one decision point,
+    # lib/bvp_cost_health.py. WARN-only; each check silent when it has nothing.
     local _bch_lib="${FRAMEWORK_ROOT:-$PROJECT_ROOT}/lib/bvp_cost_health.py"
     if [ -f "$_bch_lib" ]; then
-        local _bch_rows _bch_lvl _bch_sum _bch_det _bch_fix
-        _bch_rows=$(python3 "$_bch_lib" sweep "$PROJECT_ROOT" 2>/dev/null) || _bch_rows=""
-        while IFS=$'\t' read -r _bch_lvl _bch_sum _bch_det _bch_fix; do
-            [ -z "$_bch_lvl" ] && continue
-            if [ "$_bch_lvl" = "WARN" ]; then
-                echo -e "  ${YELLOW}WARN${NC}  $_bch_sum"
-                [ -n "$_bch_det" ] && echo -e "         $_bch_det"
-                echo -e "         Fix: $_bch_fix (T-5490)"
-                warnings=$((warnings + 1))
-            else
-                echo -e "  ${GREEN}OK${NC}  $_bch_sum"
-            fi
-        done <<< "$_bch_rows"
+        local _bch_chk _bch_task _bch_rows _bch_lvl _bch_sum _bch_det _bch_fix
+        for _bch_chk in sweep uncosted; do
+            case "$_bch_chk" in sweep) _bch_task=T-5490 ;; *) _bch_task=T-5492 ;; esac
+            _bch_rows=$(python3 "$_bch_lib" "$_bch_chk" "$PROJECT_ROOT" 2>/dev/null) || _bch_rows=""
+            while IFS=$'\t' read -r _bch_lvl _bch_sum _bch_det _bch_fix; do
+                [ -z "$_bch_lvl" ] && continue
+                if [ "$_bch_lvl" = "WARN" ]; then
+                    echo -e "  ${YELLOW}WARN${NC}  $_bch_sum"
+                    [ -n "$_bch_det" ] && echo -e "         $_bch_det"
+                    echo -e "         Fix: $_bch_fix ($_bch_task)"
+                    warnings=$((warnings + 1))
+                else
+                    echo -e "  ${GREEN}OK${NC}  $_bch_sum"
+                fi
+            done <<< "$_bch_rows"
+        done
     fi
 
     # Check: arc driver reviewer records (T-3429, D-586)

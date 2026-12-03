@@ -1,0 +1,29 @@
+{
+  "task": "T-5492",
+  "state": "unmeasured",
+  "source": "url",
+  "url": "http://192.168.10.107:3000/bvp#bvp-unmeasured",
+  "widths": [
+    1024,
+    1440,
+    1920
+  ],
+  "shots": [
+    {
+      "width": 1024,
+      "path": ".context/visual/T-5492/unmeasured@1024.png",
+      "sha256": "e9001610ad454827cd7cef23be91ccf5c544b3c3f1786fa4ab7817ea1f15bab9"
+    },
+    {
+      "width": 1440,
+      "path": ".context/visual/T-5492/unmeasured@1440.png",
+      "sha256": "2de29b3ac0389cd46c032cae6b8f1268a5524c4441c02fd9f79b6e53c2a71a09"
+    },
+    {
+      "width": 1920,
+      "path": ".context/visual/T-5492/unmeasured@1920.png",
+      "sha256": "dc1b6040c0fe0bcf5e6126a5deafa64917026f265a23f4006a66481b08c7e5a8"
+    }
+  ],
+  "ts": "2026-12-03T19:43:48Z"
+}

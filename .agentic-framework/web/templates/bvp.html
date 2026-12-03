@@ -329,6 +329,39 @@
   </div>
   {% endif %}
 
+  {#- T-5492 (T-5489 GO, option A): a task with no MEASURED cost has no position on
+      the scatter (T-3068: unknown is never zero, never T-shirt M). It is listed
+      here with the reason instead of being placed or dropped. -#}
+  {% if unmeasured_points %}
+  <div id="bvp-unmeasured" style="margin:0.75rem 0;">
+    <p><strong>Unmeasured — no cost, so not placed on the scatter ({{ unmeasured_points|length }}):</strong></p>
+    <ul style="font-size:0.85rem; margin-bottom:0.4rem;">
+      {% for reason, (label, next_step) in unmeasured_labels.items() %}
+      {% set n = unmeasured_points|selectattr('reason', 'equalto', reason)|list|length %}
+      {% if n %}<li><code>{{ reason }}</code> ({{ n }}): {{ label }}. <small class="muted">Next: {{ next_step }}</small></li>{% endif %}
+      {% endfor %}
+    </ul>
+    {% set shown = unmeasured_points[:unmeasured_list_cap] %}
+    <details>
+      <summary>List — {% if shown|length < unmeasured_points|length %}showing the {{ shown|length }} highest-value of {{ unmeasured_points|length }} (page-size cap; the counts above are complete){% else %}all {{ unmeasured_points|length }}, by value{% endif %}</summary>
+      <table style="font-size:0.85rem;">
+        <thead><tr><th>ID</th><th>Name</th><th>BVP_norm</th><th>Scores</th><th>Reason</th></tr></thead>
+        <tbody>
+          {% for u in shown %}
+          <tr class="bvp-unmeasured-row" data-reason="{{ u.reason }}">
+            <td><a href="/tasks/{{ u.id }}"><code>{{ u.id }}</code></a></td>
+            <td>{{ u.name }}</td>
+            <td>{{ '%.2f'|format(u.bvp_norm) }}</td>
+            <td>{{ 'proposed' if u.proposed else 'confirmed' }}</td>
+            <td><code>{{ u.reason }}</code></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </details>
+  </div>
+  {% endif %}
+
   <details>
     <summary>Raw data ({{ arc_points|length }} arc(s) + {{ task_points|length }} of {{ total_tasks }} task(s) — page {{ task_page }} of {{ task_page_count }}, sorted by BVP_norm desc)</summary>
     <table>
