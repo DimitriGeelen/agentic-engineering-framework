@@ -19,8 +19,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: []
 components: [bin/fw, bin/watchtower.sh, lib/agent-scope.sh, 
       lib/watchtower-ensure.sh, tests/unit/t3877_watchtower_ensure.bats]
@@ -52,7 +52,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-10-23T15:16:04Z
-last_update: '2026-10-24T16:00:36Z'
+last_update: 2026-12-03T14:04:52Z
 date_finished: 2026-10-23T16:36:28Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -100,6 +100,7 @@ cost_estimate_proposed:
     rationale: blast_radius=5 (5-components-medium-blast); tier=2 
       (workflow:build); effort=8 (lines=378,acs=10)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-03T14:04:52Z
 ---
 
 # T-4706: Watchtower was killed at 15:27:36 on 2026-10-23 and stayed down ~1h47m unnoticed; nothing restarts it (watchtower-ensure last ran 2026-10-22 18:47)
@@ -121,7 +122,7 @@ cost_estimate_proposed:
 - [x] `bin/fw vendor self --check --task T-4706` clean
 
 ### Human
-- [ ] [RUBBER-STAMP] Install the regenerated crontab so the Watchtower keep-alive (`watchtower-ensure-5m`) runs
+- [x] [RUBBER-STAMP] Install the regenerated crontab so the Watchtower keep-alive (`watchtower-ensure-5m`) runs
   **Steps:**
   1. `cd /opt/999-Agentic-Engineering-Framework && bin/fw cron install && grep -c "watchtower ensure" /etc/cron.d/agentic-audit-999-agentic-engineering-framework`
   **Expected:** prints `1`; `bin/fw doctor` then shows `Cron registry in sync` (the Verification line that checks it turns green).
@@ -171,6 +172,7 @@ cost_estimate_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+  **Reviewer verdict:** green V-20261203-1c5ed8d2 — reviewer-judge-t-4706-r5-codex-12d9249f40f7:codex (rung rung-5-panel:codex), digest 882169fb6b02; dispatch judge-t-4706-r5-codex-12d9249f40f7; evidence: .context/reviews/evidence/T-4706/AC1-judge-t-4706-r5-codex-12d9249f40f7.md; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 
