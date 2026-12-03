@@ -68,8 +68,8 @@ date_finished: null
 ## Acceptance Criteria
 
 ### Agent
-- [ ] The test makes a producer commit between the two judge runs; no assertion is changed
-- [ ] t3580_round3_test.py passes in full, and the pre-push range run over @{upstream}..HEAD has no red
+- [x] The test makes a producer commit between the two judge runs; no assertion is changed
+- [x] t3580_round3_test.py passes in full (44), and the pre-push range run over @{upstream}..HEAD has no red (40 files, 0 red, 0 not run)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -256,6 +256,7 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 900 python3 -m pytest -q -p no:cacheprovider tests/unit/t3580_round3_test.py > /tmp/.t5488 2>&1 && grep -q passed /tmp/.t5488 && ! grep -q failed /tmp/.t5488
 
 ## RCA
 
@@ -272,6 +273,13 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** the pre-push range tests refused be.91. One test, t3580_round3 test_an_approved_paid_proposal_is_still_not_dispatched, failed twice.
+
+**Root cause:** T-5486 made a second judge run on an unchanged task reuse the first run's counted votes. This test judges the same task twice and expected a second claude dispatch, a behaviour that is now correctly gone.
+
+**Why structurally allowed:** the T-5486 worker ran every test file matching name patterns (*verdict*, *judge*, *seat*, …); t3580_round3_test.py matches none of them, although it drives the judge. The pre-push range runner caught it, which is its purpose (T-5342).
+
+**Prevention:** the test now reviews new work between runs. For the next change to review-integrity code, the learning from T-5456 applies, and here is the concrete form: select test files by what they import or call (e.g. grep for `judge_cli` / `verdict_ledger`), not by file name; or run the range runner (`agents/audit/unit_suite_range.py run`) before closing.
 
 ## Evolution
 
