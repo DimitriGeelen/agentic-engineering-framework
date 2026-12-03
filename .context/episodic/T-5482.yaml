@@ -1,0 +1,118 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5482: act-in-the-world splits: secret/external-account acts stay operator-only, an observable outcome is reviewer-judged with read-only command evidence (T-5481 GO, option B)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T12:34:35Z
+# ============================================================================
+
+task_id: T-5482
+task_name: "act-in-the-world splits: secret/external-account acts stay operator-only, an observable outcome is reviewer-judged with read-only command evidence (T-5481 GO, option B)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-03T12:04:59Z
+completed: 2026-12-03T12:34:05Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-03T13:33:56+01:00
+last_commit: 2026-12-03T13:33:56+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  split act-in-the-world — secret/external-account acts stay operator-only, an observable outcome is reviewer-judged (act-outcome-observable)
+
+# Key outcomes
+outcomes:
+  - 'lib/delegation.py: `act-in-the-world` (OPERATOR-ONLY) covers only the secret/external-account families; new class `act-outcome-observable` (REVIEWER-JUDGES) covers the rest; a criterion hitting both stays operator-only; the union of the two regexes is the old regex (nothing broadened)'
+  - 'Reviewer brief (lib/reviewer/judge_cli.py `_build_brief`) carries a fixed outcome-evidence instruction for an act-outcome-observable criterion: do not perform the act, green only with read-only command evidence, amber naming what is missing'
+  - 'Every consumer of the class (delegation CLI, judge, verdict ledger, recorded rulings, mention marks, widening, human-tick and unclosable audits) agrees with the split'
+  - 'Tests: T-4706 text -> act-outcome-observable; /login -> act-in-the-world; install + "enter your API key" -> act-in-the-world; tier0 and sovereignty unchanged; brief carries the instruction; every *delegat*/*ruling*/*mention*/*classif*/*reviewer*/*judge*/*verdict* unit file run'
+  - 'CLAUDE.md names the split where the operator-only classes are listed'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-03 — where the T-4901(b) entity alternative goes'
+    chose: 'the whole T-4901(b) alternative (create/remove/rotate/register a client, user, account, peer, certificate, VM, container, DNS record, subscription …) stays in the operator-only family; only T-4901(a) "live system" moved to observable.'
+    rationale: 'the build brief names "today''s T-3457 and T-4901(b) alternatives" as the account-bound family; T-510''s WireGuard client is an entity at a service. Keeping the alternative whole means nothing operator-only today for an account reason becomes reviewer-judged.'
+    alternatives_rejected: ['splitting the noun list (client/vm/container observable, account/user secret): it would re-cut a regex the brief says not to broaden or narrow.']
+  - decision: '2026-12-03 — paths that must not loosen'
+    chose: 'act-outcome-observable joins `human_ac_ticks.NEVER_DELEGABLE` (no standing delegation) and a new `verdict_ledger.NEVER_DEGRADED_CLASSES` (no GREEN-DEGRADED close); `mention_mark.record` refuses an observable hit (already reviewer-judged; its class would make the ledger refuse).'
+    rationale: 'before the split these criteria were act-in-the-world, which neither path could close; the split only opens the independent-reviewer path, as T-5481 decided.'
+    alternatives_rejected: ['letting the new class inherit every REVIEWER-JUDGES path: that would widen two closes the operator never ruled on.']
+  - decision: '2026-12-03 — web/blueprints/config.py description left unchanged'
+    chose: 'update the REVIEW_GREEN_DEGRADED description in lib/config.sh only.'
+    rationale: 'web/blueprints/*.py is a render surface (P-013); the web text ("never for … act-in-the-world …") stays true.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/config.sh'
+  - '.agentic-framework/lib/delegation.py'
+  - '.agentic-framework/lib/human_ac_ticks.py'
+  - '.agentic-framework/lib/mention_mark.py'
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.tasks/active/T-5482-act-in-the-world-splits-secretexternal-a.md'
+  - 'CLAUDE.md'
+  - 'lib/config.sh'
+  - 'lib/delegation.py'
+  - 'lib/human_ac_ticks.py'
+  - 'lib/mention_mark.py'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/t3457_act_in_the_world_credentials.bats'
+  - 'tests/unit/t3580_judge_cli_test.py'
+  - 'tests/unit/test_delegation_classifier.py'
+  - 'tests/unit/test_t3579_verdict_ledger.py'
+  - 'tests/unit/test_t4165_standing_delegation.py'
+  - 'tests/unit/test_t5180_widening.py'
+  - 'tests/unit/test_t5206_delegate_widening.py'
+  - 'tests/unit/test_t5235_recorded_ruling.py'
+  - 'tests/unit/test_t5482_act_outcome_observable.py'
+  - 'tests/web/test_t3575_tasks_page_perf.py'
+  - 'tests/web/test_t4045_board_awaiting_review.py'
+  - 'tests/web/test_t4053_review_readiness.py'
+  - 'tests/web/test_t4096_review_parity.py'
+  - 'tests/web/test_t4133_readiness_perf.py'
+  - 'tests/web/test_t4663_awaiting_agent_done.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-03T13:33:56'
+    action: 'T-5482: split act-in-the-world — secret/external-account acts stay operator-only, an observable outcome is reviewer-judged (act-outcome-observable)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 29 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [reviewer, delegation]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 29
+  commits: 2
+  files_changed: 32
+  lines_added: 741
+  lines_removed: 189
+  footprint_refreshed_at: '2026-12-03T12:34:45Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5482-act-in-the-world-splits-secretexternal-a.md
+generated_by: context-agent-hybrid
