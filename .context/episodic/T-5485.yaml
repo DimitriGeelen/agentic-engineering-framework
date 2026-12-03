@@ -1,0 +1,93 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5485: Rung-5 panels seat a read-only (no-shell) kind on act-outcome-observable criteria, which it cannot evaluate; exclude it like blind kinds on render criteria
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T13:37:08Z
+# ============================================================================
+
+task_id: T-5485
+task_name: "Rung-5 panels seat a read-only (no-shell) kind on act-outcome-observable criteria, which it cannot evaluate; exclude it like blind kinds on render criteria"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-03T13:27:02Z
+completed: 2026-12-03T13:35:33Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-03T14:27:26+01:00
+last_commit: 2026-12-03T14:35:23+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — no-shell seat cannot evaluate outcome criteria (first T-5482 run on T-4706). act-outcome-observable runs leave no-shell kinds (antigravity) off the panel; ledger accepts that exclusion only for that class
+
+# Key outcomes
+outcomes:
+  - 'One decision point names the kinds that cannot run commands (`verdict_ledger.NO_SHELL_KINDS`); the antigravity read-only brief keys on it, and policy/review-backends.yaml is untouched'
+  - '`judge` excludes no-shell kinds at seat planning when a judged criterion is act-outcome-observable, and only then (render/plain criteria unchanged; vision exclusion unchanged)'
+  - '`review_seat_health.exclusion_fault` accepts a no-shell exclusion only when the run judges an act-outcome-observable criterion and the kind is in NO_SHELL_KINDS; refuses it otherwise'
+  - 'With no shell-capable vendor left, the panel reports degraded and the criterion stays open'
+  - 'Tests cover all of the above; every judge/verdict/seat/t4944/t4978/t5482/t5456 unit file passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-03 — where "this kind cannot run commands" comes from'
+    chose: 'a code constant `NO_SHELL_KINDS = ("antigravity",)` in `lib/verdict_ledger.py`, beside `HARNESS_KINDS`. The brief (`judge_cli._build_brief`), the planner (`judge_cli.judge`) and the ledger (`review_seat_health.exclusion_fault`) all read it.'
+    rationale: 'it is a fact about how the runtime launches the kind (agy headless `--mode plan`, pinned in run.sh, auto-denies run_command), the same nature as `HARNESS_KINDS`, not an operator choice. The registry exposes no such field (only description prose), and the task forbids editing it.'
+    alternatives_rejected: ['a registry field such as `shell: false` (operator-owned file, not needed: the capability follows the launch code, not the account). Keeping `kind == "antigravity"` in the brief (a second decision point the ledger cannot read).']
+  - decision: '2026-12-03 — second judge run on the same digest (finding, not built)'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/review_seat_health.py'
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.tasks/active/T-5485-rung-5-panels-seat-a-read-only-no-shell-.md'
+  - 'lib/review_seat_health.py'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t5485_no_shell_outcome_seats.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-03T14:27:26'
+    action: 'T-5485: filed — no-shell seat cannot evaluate outcome criteria (first T-5482 run on T-4706)'
+  - time: '2026-12-03T14:35:23'
+    action: 'T-5485: act-outcome-observable runs leave no-shell kinds (antigravity) off the panel; ledger accepts that exclusion only for that class'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 8 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [reviewer, bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 8
+  commits: 3
+  files_changed: 11
+  lines_added: 784
+  lines_removed: 29
+  footprint_refreshed_at: '2026-12-03T13:37:17Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5485-rung-5-panels-seat-a-read-only-no-shell-.md
+generated_by: context-agent-hybrid
