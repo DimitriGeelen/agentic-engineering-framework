@@ -55,7 +55,9 @@ sys.stderr.write(err)
 sys.exit(rc)
 '''
 
-VACANT_AM_I = "main of t5459 is vacant (generation 3)\n"
+# T-5473: the real line shape (fixtures/t5473); the stub used to omit "not-main: " and
+# the ", last held by", which is why these tests passed while idle wake failed live.
+VACANT_AM_I = "not-main: main of t5459 is vacant (generation 3, last held by op@h); takeover eligible now\n"
 
 
 @pytest.fixture

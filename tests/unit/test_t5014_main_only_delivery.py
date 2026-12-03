@@ -333,7 +333,9 @@ def test_exit_codes_map_and_holder_is_one_short_line(proj):
 # it; a vacant lease answers am-i with exit 1 and the line below.
 
 HELD = "not-main: held by main op-sid@host-a pid 4242 (agent aef) (generation 7)\n"
-VACANT = "main of t5014 is vacant (generation 7)\n"
+# T-5473: the line termlink really prints (fixtures/t5473); the old stub here was a
+# line the tool never prints, which hid the T-5459 regex bug.
+VACANT = "not-main: main of t5014 is vacant (generation 7, last held by op-sid@host-a); takeover eligible now\n"
 
 
 def test_exact_am_i_outputs_pinned(proj):
@@ -389,7 +391,7 @@ def test_first_prompt_on_a_vacant_lease_claims_then_surfaces(main, monkeypatch):
     ids, out = _hook(monkeypatch, "prompt", "op", "tl-op")
     assert ids == ["m1"] and "body-m1" in _ctx(out)
     calls = main.calls()
-    assert calls[0] == "main claim --session op" and calls[1] == "main am-i --session op"
+    assert calls[0] == "main claim --session op" and calls[1] == "main am-i --session op --json"
 
 
 def test_renewal_is_rate_limited_to_one_claim_per_minute(main, monkeypatch):

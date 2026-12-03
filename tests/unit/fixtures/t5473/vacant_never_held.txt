@@ -1,0 +1,2 @@
+not-main: main of zz-t5473-fixture-probe is vacant (generation 0); takeover eligible now
+origin: - | last_human_at: - | state: vacant

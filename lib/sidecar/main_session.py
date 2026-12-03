@@ -14,10 +14,11 @@ AEF only asks:
 
 ONLY the exit code decides the answer (plus the error text that tells "the verb
 does not exist" apart from exit 2 "unknown"). The one stdout read is the vacancy
-flag: 010's build prints, exactly (msgs c84c1c6d, 59d2ec20),
+flag. T-5473: asked with --json first (state == "vacant"); the text fallback
+matches what termlink really prints (fixtures: tests/unit/fixtures/t5473/):
 
     exit 1  not-main: held by main <session>@<host> pid <pid> (agent <a>) (generation N)
-    exit 1  main of <project> is vacant (generation N)
+    exit 1  not-main: main of <project> is vacant (generation N[, last held by <s>@<h>]); …
 
 A timeout or any unexpected failure reads "unknown" — never an exception.
 
@@ -55,7 +56,14 @@ INELIGIBLE = "ineligible"  # not an interactive session: never claims
 RELEASED = "released"
 CLAIM_MIN_INTERVAL_S = 60
 
-_VACANT = re.compile(r"^\s*main of \S.* is vacant \(generation \d+\)", re.MULTILINE)
+# T-5473: the real line (termlink 0.12.13, and 010 msg b0386381) is
+#   not-main: main of 010-termlink is vacant (generation 3, last held by 10c2f139…@host); …
+#   not-main: main of zz-probe is vacant (generation 0); takeover eligible now
+# so: no line anchor (it starts "not-main: ") and no ")" required after the number.
+# The JSON answer (`am-i --json`, state == "vacant") is preferred; this is the fallback.
+_VACANT = re.compile(r"\bmain of (?P<project>\S+) is vacant \(generation (?P<gen>\d+)\b"
+                     r"(?:, last held by (?P<last>[^)\s;]+))?")
+_HELD = re.compile(r"\bheld by main \S+|\bthis session is main of \S+")
 UNKNOWN_LINE = ("peer mail waiting: main-only delivery could not confirm this session is "
                 "main (termlink main am-i: unknown)")
 
@@ -123,25 +131,92 @@ def _verb_missing(out: str, err: str) -> bool:
     return bool(_VERB_MISSING.search(err) or _VERB_MISSING.search(out))
 
 
+def _from_json(rc: int, out: str) -> dict | None:
+    """The am-i --json answer as a detail dict, or None when out is not that JSON."""
+    try:
+        data = json.loads(out)
+    except Exception:  # noqa: BLE001
+        return None
+    if not isinstance(data, dict) or "state" not in data:
+        return None
+    verdict = data.get("verdict") or (MAIN if rc == 0 else NOT_MAIN)
+    message = data.get("message")
+    holder = _one_line(f"{verdict}: {message}") if message else _one_line(verdict)
+    d = {"answer": MAIN if rc == 0 else NOT_MAIN, "holder": holder, "vacant": False,
+         "generation": None, "last_holder": None, "source": "json", "reason": ""}
+    if rc == 0:
+        return d
+    state = data.get("state")
+    gen = data.get("generation")
+    if state == "vacant":
+        d["vacant"] = True
+        if isinstance(gen, int) and not isinstance(gen, bool):
+            d["generation"] = gen
+        for key in ("holder", "previous"):
+            h = data.get(key)
+            if isinstance(h, dict) and h.get("session"):
+                d["last_holder"] = str(h["session"])
+                break
+    elif state == "held":
+        d["reason"] = "held"
+    else:
+        d["reason"] = f"am-i --json state {_one_line(state) or 'missing'}, not vacant"
+    return d
+
+
+def _from_text(rc: int, out: str) -> dict:
+    d = {"answer": MAIN if rc == 0 else NOT_MAIN, "holder": _one_line(out), "vacant": False,
+         "generation": None, "last_holder": None, "source": "text", "reason": ""}
+    if rc == 0:
+        return d
+    m = _VACANT.search(out)
+    if m:
+        d.update(vacant=True, generation=int(m.group("gen")), last_holder=m.group("last"))
+    elif _HELD.search(out):
+        d["reason"] = "held"
+    else:
+        # Unknown output: never vacant, and say so where the holder text is read.
+        d["reason"] = "am-i output not understood (neither JSON nor a known line)"
+        d["holder"] = _one_line(f"{d['reason']}: {out}")
+    return d
+
+
+def ask_detail(session_id, runner=subprocess.run, timeout: float = 5,
+               project: str | None = None) -> dict:
+    """ask() with the evidence: {answer, holder, vacant, generation, last_holder,
+    source (json|text|''), reason}. Asks `am-i --json` first (T-5473); a termlink
+    without --json on am-i is asked again in text."""
+    d = {"answer": UNKNOWN, "holder": "", "vacant": False, "generation": None,
+         "last_holder": None, "source": "", "reason": ""}
+    if not session_id:
+        d["reason"] = "no session id"
+        return d
+    res = _run("am-i", session_id, runner, timeout, project, ["--json"])
+    if (not isinstance(res, str) and res[0] not in (0, 1) and "--json" in res[2]
+            and _verb_missing(res[1], res[2])):
+        res = _run("am-i", session_id, runner, timeout, project)
+    if isinstance(res, str):
+        d.update(answer=res, reason=f"termlink main am-i: {res}")
+        return d
+    rc, out, err = res
+    if rc in (0, 1):
+        return _from_json(rc, out) or _from_text(rc, out)
+    if _verb_missing(out, err):
+        d.update(answer=UNSUPPORTED, reason="termlink lacks main am-i")
+        return d
+    d["reason"] = f"termlink main am-i exit {rc}"
+    return d
+
+
 def ask(session_id, runner=subprocess.run, timeout: float = 5,
         project: str | None = None) -> tuple[str, str, bool]:
     """(answer, holder, vacant). answer ∈ {main, not-main, unknown, unsupported};
-    holder is the not-main stdout reduced to one short printable line, else '';
+    holder is the not-main answer reduced to one short printable line, else '';
     vacant is True only for a not-main answer that says the lease is vacant."""
-    if not session_id:
-        return UNKNOWN, "", False
-    res = _run("am-i", session_id, runner, timeout, project)
-    if isinstance(res, str):
-        return res, "", False
-    rc, out, err = res
-    if rc == 0:
-        # The holder text of a main answer names the generation (logged, T-5014).
-        return MAIN, _one_line(out), False
-    if rc == 1:
-        return NOT_MAIN, _one_line(out), bool(_VACANT.search(out))
-    if _verb_missing(out, err):
-        return UNSUPPORTED, "", False
-    return UNKNOWN, "", False
+    d = ask_detail(session_id, runner=runner, timeout=timeout, project=project)
+    if d["answer"] not in (MAIN, NOT_MAIN):
+        return d["answer"], "", False
+    return d["answer"], d["holder"], bool(d["vacant"]) and d["answer"] == NOT_MAIN
 
 
 def am_i(session_id, runner=subprocess.run, timeout: float = 5,
