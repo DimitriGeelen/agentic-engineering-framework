@@ -9,10 +9,10 @@ description: >
   the test (the background notice post in the generated runme.sh) and make the test
   wait for it or stub it synchronously; no rm retry.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [test, flaky]
 components: []
 related_tasks: []
@@ -43,7 +43,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T08:01:06Z
-last_update: '2026-12-03T08:15:49Z'
+last_update: 2026-12-03T11:18:28Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -90,22 +90,24 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5473 worker (2026-12-03) saw tests/unit/t5452_runme_sidecar_notice.bats test 6 ("a hanging sender does not slow the run") fail once in teardown: `rm -rf "$TMPP"` ran while a notice sender was still writing. Three reruns passed.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The generated runme.sh (lib/runme.sh `_notify`, T-5452) posts each notice from a detached background subshell, bounded by `timeout -k 2 15`. When the send ends, that subshell appends its outcome to `<run dir>/notices.log`, inside the test's temp project. Test 6 runs a hanging stub, `pkill`s it and returns. The subshells for the start and exit notices then wake and append to notices.log while teardown's `rm -rf` walks the same directory (ENOTEMPTY). If the exit sender had not yet exec'd the stub when pkill ran, it lives on for up to 17 s. Nothing records the sender's pid, so a caller cannot wait for it.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Make the test wait for every notice sender it started before it deletes the temp dir. It waits on a pid the product records, and the notice is never made synchronous for real runs.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** runme.sh writes `<event> pid=<sender pid> sending` to notices.log before the run continues, and the outcome line carries the same pid. Teardown waits (bounded) until every recorded sender has written its outcome or is gone, then removes the dir. Test 6 is no longer intermittent.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] lib/runme.sh `_notify` records the sender pid in notices.log synchronously (`<event> pid=N sending`) and the outcome line carries `pid=N`; the send itself stays in the background
+- [x] t5452 teardown waits for every recorded sender (pending = `sending` with no outcome line, and still alive) before `rm -rf`; test 6 kills its hanging stubs by a unique marker until none is pending; no rm retry, no fixed sleep
+- [x] Reproduced: with a slow stub sender, a teardown that asserts no sender outlives it fails before the fix and passes after
+- [x] t5452 file passes 10/10 runs with 0 skips; every tests/unit/*runme* file passes with 0 skips
+- [x] Vendored copy synced (`bin/fw vendor self --check --task T-5477` clean)
 
-### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -290,8 +292,21 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+grep -q 'pid=%s sending' lib/runme.sh && grep -q 'rc=%s pid=%s' lib/runme.sh
+grep -q '_wait_senders "${HANG:-}"' tests/unit/t5452_runme_sidecar_notice.bats
+timeout 300 bats tests/unit/t5452_runme_sidecar_notice.bats > /tmp/.t5477.out 2>&1 && ! grep -q "^not ok" /tmp/.t5477.out
+test "$(grep -c '# skip' /tmp/.t5477.out)" -eq 0
+bin/fw vendor self --check --task T-5477
 
 ## RCA
+
+**Symptom:** t5452_runme_sidecar_notice.bats test 6 failed once in teardown: `rm -rf "$TMPP"` reported a directory it could not remove, while a notice sender was still writing. Reruns passed.
+
+**Root cause:** The generated runme.sh posts each notice from a detached background subshell (`timeout -k 2 15 <sender>`). When the send ends, that subshell appends its outcome to `<run dir>/notices.log`, which lives inside the test's `$TMPP`. Test 6 hangs the stub and `pkill`s it right after the run, so both senders (start and exit) wake at that moment and append while teardown's `rm -rf` walks the same directory. If the exit sender had not yet exec'd the stub when `pkill` ran, it missed the kill and lived on for up to 17 s. A slow sender in any other test (e.g. test 9, which never waits for notices.log) outlived teardown the same way, as the repro showed.
+
+**Why structurally allowed:** The product recorded only the outcome of a send, never that one was in flight or by which process. So a caller had nothing to wait on, and the test fell back to a one-shot `pkill` with no confirmation. Same class as T-5440: background work started by the code under test outliving the test.
+
+**Prevention:** runme.sh now writes `<event> pid=N sending` synchronously before the run moves on, and the outcome line carries `pid=N`. The test's teardown waits (bounded, 25 s) until no recorded sender is pending (no outcome line yet, and still alive), re-killing a hanging stub by a unique argv marker, and fails loudly if any stays pending. Test 6 also asserts that both senders were recorded and are no longer pending. Any future test in this file inherits the wait from teardown.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -387,3 +402,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5477-t5452runmesidecarnoticebats-test-6-teard.md
 - **Context:** Initial task creation
+
+### 2026-12-03T11:18:28Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

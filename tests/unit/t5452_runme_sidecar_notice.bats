@@ -18,7 +18,38 @@ setup() {
     export FW_AGENT_NOTICES=1 FW_RUNME_NOTIFY_FW="$STUB" FW_RUNME_NOTIFY_TO=main-peer
 }
 
-teardown() { rm -rf "$TMPP"; }
+# T-5477: each notice is posted by a detached sender that appends its outcome to
+# <run dir>/notices.log inside $TMPP when the send ends. Deleting $TMPP under a sender that
+# is still going raced its append (rm -rf: Directory not empty). runme.sh records
+# "<event> pid=N sending" before the run moves on and "... pid=N" on the outcome line, so
+# teardown waits until no recorded sender is pending (no outcome yet, and still alive).
+# $1, optional: a pkill -f pattern for a stub that would otherwise hang (test 6).
+_pending_senders() {
+    local f pid
+    for f in "$TMPP"/.context/runme/*/notices.log; do
+        [ -f "$f" ] || continue
+        for pid in $(sed -n 's/.* pid=\([0-9][0-9]*\) sending$/\1/p' "$f"); do
+            grep -q " rc=[^ ]* pid=$pid\$" "$f" && continue
+            kill -0 "$pid" 2>/dev/null && echo "$pid"
+        done
+    done
+    return 0
+}
+_wait_senders() {
+    local i=0
+    while [ -n "$(_pending_senders)" ]; do
+        [ -z "${1:-}" ] || pkill -f -- "$1" 2>/dev/null || true
+        [ "$i" -lt 250 ] || { echo "notice senders still pending: $(_pending_senders)" >&2; return 1; }
+        sleep 0.1; i=$((i + 1))
+    done
+}
+
+teardown() {
+    local rc=0
+    _wait_senders "${HANG:-}" || rc=1
+    rm -rf "$TMPP"
+    return "$rc"
+}
 
 _wait_for() {   # file pattern count
     local i=0
@@ -81,13 +112,16 @@ _wait_for() {   # file pattern count
 }
 
 @test "T-5452: a hanging sender does not slow the run" {
-    printf '#!/bin/bash\nsleep 30\n' > "$STUB"
+    HANG="t5477-hang-$BATS_TEST_TMPDIR"      # unique argv, so teardown kills only ours
+    printf '#!/bin/bash\nexec -a %q sleep 30\n' "$HANG" > "$STUB"
     "$FW" runme new slow -- 'echo x' >/dev/null
     s=$(date +%s)
     run bash "$TMPP/.context/runme/slow/runme.sh"
     [ "$status" -eq 0 ]
     [ $(( $(date +%s) - s )) -lt 5 ]
-    pkill -f "$STUB" 2>/dev/null || true
+    [ "$(grep -c ' pid=[0-9]* sending$' "$TMPP/.context/runme/slow/notices.log")" -eq 2 ]
+    _wait_senders "$HANG"                   # both senders end once their stub is killed
+    [ -z "$(_pending_senders)" ]
 }
 
 @test "T-5452: SIGTERM posts a stopped notice with signal, and no exit notice" {

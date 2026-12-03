@@ -41,7 +41,10 @@ _runme_usage() { sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 #     runme <event> name=<name> id=<run id> rc=<code|-> log=<abs log> [signal=<SIG>] next: ...
 # It must never break or slow the operator's run: detached, signals ignored, bounded by
 # timeout -k, every error swallowed, nothing on the run's output, rc untouched. The outcome
-# (rc of the send only, never its output) goes to <dir>/notices.log. Same switches as
+# (rc of the send only, never its output) goes to <dir>/notices.log. T-5477: before the run
+# moves on, the script appends "<event> pid=<sender pid> sending" there, and the outcome line
+# carries the same pid=, so a caller (a test teardown) can wait until no sender is pending
+# instead of deleting the directory under one. Same switches as
 # lib/agent_notice.py: FW_AGENT_NOTICES=0 off; under bats/pytest off unless =1.
 # Overrides for tests: FW_RUNME_NOTIFY_FW (the sender), FW_RUNME_NOTIFY_TO (the address).
 _runme_notify_block() {
@@ -78,8 +81,9 @@ _notify() {   # event rc [signal] — T-5452: one sidecar notice, never affects 
             fi </dev/null >/dev/null 2>&1
             _r=$?
         fi
-        printf '%s %s to=%s rc=%s\n' "$(date -u +%FT%TZ)" "$1" "${_to:--}" "$_r" >> "$_N_LOG" 2>/dev/null
+        printf '%s %s to=%s rc=%s pid=%s\n' "$(date -u +%FT%TZ)" "$1" "${_to:--}" "$_r" "$BASHPID" >> "$_N_LOG" 2>/dev/null
     ) </dev/null >/dev/null 2>&1 &
+    printf '%s %s pid=%s sending\n' "$(date -u +%FT%TZ)" "$1" "$!" >> "$_N_LOG" 2>/dev/null || true
     return 0
 }
 EOF
