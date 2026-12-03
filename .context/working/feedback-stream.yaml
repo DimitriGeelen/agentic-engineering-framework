@@ -60790,3 +60790,29 @@ scan_id: R-1620d190
 task_id: T-5478
 payload:
   task_file: .tasks/active/T-5478-fw-operator-pending-crashes-when-a-task-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-03T11:25:18Z'
+scan_id: R-36aa7548
+task_id: T-5479
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-03T11:25:18Z'
+scan_id: R-36aa7548
+task_id: T-5479
+payload:
+  task_file: .tasks/active/T-5479-operator-only-routing-fires-on-a-single-.md
+---
+kind: recommendation_claims_verdict
+timestamp: '2026-12-03T11:25:18Z'
+scan_id: RC-33220ea8
+task_id: T-5479
+payload:
+  overall: CONFIRMED
+  claim_count: 3
