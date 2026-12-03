@@ -297,3 +297,4 @@
 {"ac":1,"outcome":"green","task":"T-4706","ts":"2026-12-03T13:55:15Z","verdict_id":"V-20261203-d7b8de43"}
 {"ac":1,"outcome":"green","task":"T-4706","ts":"2026-12-03T13:56:58Z","verdict_id":"V-20261203-16dbcdb5"}
 {"ac":1,"outcome":"green","task":"T-4706","ts":"2026-12-03T13:58:15Z","verdict_id":"V-20261203-1c5ed8d2"}
+{"ac":1,"outcome":"not-evaluated","task":"T-4706","ts":"2026-12-03T14:04:19Z","verdict_id":"V-20261203-8aa9e6e0"}
