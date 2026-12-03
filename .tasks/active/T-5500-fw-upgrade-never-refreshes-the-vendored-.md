@@ -1,8 +1,15 @@
 ---
 id: T-5500
-name: "fw upgrade never refreshes the vendored .agentic-framework/CLAUDE.md (150 still has the v1.3.0 copy: 200K window, absolute ladder)"
+name: "fw upgrade never refreshes the vendored .agentic-framework/CLAUDE.md (150 still
+  has the v1.3.0 copy: 200K window, absolute ladder)"
 description: >
-  150-skills-manager msg 7d5f48ba (their T-447). Their .agentic-framework/CLAUDE.md is dated 2026-04-08 (v1.3.0) and documents a 200K window and an absolute 150K/170K/190K ladder, while the code uses the R-ladder with default 800000. That stale file caused their misfiled task. The project-root CLAUDE.md is correct. Find why fw upgrade / fw vendor does not refresh the vendored CLAUDE.md (excluded from the sync list? preserved as a consumer file?). Either refresh it, or stop shipping a copy that goes stale; check every consumer-facing doc in .agentic-framework/ for the same.
+  150-skills-manager msg 7d5f48ba (their T-447). Their .agentic-framework/CLAUDE.md
+  is dated 2026-04-08 (v1.3.0) and documents a 200K window and an absolute 150K/170K/190K
+  ladder, while the code uses the R-ladder with default 800000. That stale file caused
+  their misfiled task. The project-root CLAUDE.md is correct. Find why fw upgrade
+  / fw vendor does not refresh the vendored CLAUDE.md (excluded from the sync list?
+  preserved as a consumer file?). Either refresh it, or stop shipping a copy that
+  goes stale; check every consumer-facing doc in .agentic-framework/ for the same.
 
 status: captured
 workflow_type: build
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T20:12:07Z
-last_update: 2026-12-03T20:12:07Z
-date_finished: null
+last_update: '2026-12-03T20:15:22Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-03T20:15:22Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5500: fw upgrade never refreshes the vendored .agentic-framework/CLAUDE.md (150 still has the v1.3.0 copy: 200K window, absolute ladder)

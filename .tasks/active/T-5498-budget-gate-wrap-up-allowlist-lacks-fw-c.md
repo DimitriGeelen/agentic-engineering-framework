@@ -1,8 +1,16 @@
 ---
 id: T-5498
-name: "budget-gate wrap-up allowlist lacks fw config get (read-only); decide whether fw config set CONTEXT_WINDOW may run at critical"
+name: "budget-gate wrap-up allowlist lacks fw config get (read-only); decide whether
+  fw config set CONTEXT_WINDOW may run at critical"
 description: >
-  150-skills-manager msg 7d5f48ba (their T-447, on be.81). agents/context/budget-gate.sh :186 _budget_cmd_wrapup / :353 is_allowed_cmd do not allow 'fw config get|set' at critical, so a session cannot even read how its budget cap was resolved. 'fw config get' is read-only and should be allowed. 'fw config set CONTEXT_WINDOW' at critical would let the agent raise its own cap to escape the gate. The window size is set by operator ruling (CLAUDE.md §Context Budget Management), so set must stay out of the agent's wrap-up allowlist unless the operator rules otherwise; the block message should hand the operator the command instead (see the sibling task).
+  150-skills-manager msg 7d5f48ba (their T-447, on be.81). agents/context/budget-gate.sh
+  :186 _budget_cmd_wrapup / :353 is_allowed_cmd do not allow 'fw config get|set' at
+  critical, so a session cannot even read how its budget cap was resolved. 'fw config
+  get' is read-only and should be allowed. 'fw config set CONTEXT_WINDOW' at critical
+  would let the agent raise its own cap to escape the gate. The window size is set
+  by operator ruling (CLAUDE.md §Context Budget Management), so set must stay out
+  of the agent's wrap-up allowlist unless the operator rules otherwise; the block
+  message should hand the operator the command instead (see the sibling task).
 
 status: captured
 workflow_type: build
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T20:12:06Z
-last_update: 2026-12-03T20:12:06Z
-date_finished: null
+last_update: '2026-12-03T20:15:22Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-03T20:15:22Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5498: budget-gate wrap-up allowlist lacks fw config get (read-only); decide whether fw config set CONTEXT_WINDOW may run at critical
