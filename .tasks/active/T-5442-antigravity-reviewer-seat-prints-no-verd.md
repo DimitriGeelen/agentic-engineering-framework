@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-28T10:33:27Z
-last_update: '2026-11-29T11:00:26Z'
+last_update: 2026-12-03T12:06:47Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -133,7 +133,12 @@ bvp_scores_proposed:
 - [x] The antigravity seat is told to use only view_file, grep_search, list_dir and find_by_name (no run_command), via a path the prompt-equality contract accepts; no allow-rule or --dangerously-skip-permissions is added
 - [x] Other seat kinds' prompts are byte-identical to before (tests pin it)
 - [x] policy/review-backends.yaml describes agy 1.5.x; registry validation and review-backend tests pass
-- [ ] A real antigravity review dispatch on this host prints a verdict, or the blocker is recorded here with evidence
+- [x] A real antigravity review dispatch on this host prints a verdict, or the blocker is recorded here with evidence
+  Evidence: on this host the blocker is recorded above (the judge seats antigravity only in a rung-5 panel; a direct
+  launch is boundary-gated). Field proof on 150-skills-manager's host, be.81 (msg 4c45bf20, 2026-12-03 ~12:05Z):
+  `fw reviewer judge T-444` rung 5 AC#2. The antigravity seat voted GREEN and was counted in their ledger (dispatch
+  judge-t-444-r5-antigravity-16710266b8cd). It was T-5449's recovery probe after 5 non-verdicts, so the read-only brief
+  works end to end.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
