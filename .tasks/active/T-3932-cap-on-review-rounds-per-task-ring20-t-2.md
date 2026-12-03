@@ -60,13 +60,18 @@ bvp_scores_proposed:
 
 ## Problem Statement
 
-<!-- What problem are we exploring? For whom? Why now? -->
+AEF has no cap on how many review rounds one criterion gets. ring20's orchestration review (T-3930 F11) proposed one. Measured 2026-12-03 in .context/reviews/verdicts.jsonl: 63 criteria have verdict rows, and the most-reviewed have 13 (T-4475 AC1, T-5136 AC1) and 12 (T-5236 AC1). Each round costs judge dispatches (a rung-5 round is three seats), and a criterion that is still not green after many rounds needs a human look, not another round.
 
 ## Assumptions
 
-<!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
+- A-1: After N consecutive non-green rounds on the same criterion text, another round rarely changes the outcome.
 
 ## Open Questions
+
+- **IW-1: Is a review-round cap needed, and where should it live?**
+  confidence: 2
+  disposition: answered
+  rationale: needed (13 and 12 rounds measured on single criteria). It lives at the judge's planning step, read from the verdict ledger: rounds counted per criterion digest. It is enforced by `fw reviewer judge` refusing a new round past the cap and escalating to the operator with the round history. It does not depend on the unbuilt T-3555: the verdict ledger already holds every round.
 
 <!-- T-2190 (T-2186 Slice 4): every IW-N question must be disposed before
      --status work-completed. Disposition gate (agents/task-create/update-task.sh
@@ -144,12 +149,13 @@ bvp_scores_proposed:
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO — cap review rounds per criterion; past the cap, escalate to the operator with the history
 
-Earlier filing-time recommendation (before T-5226): DEFER — rationale kept below.
-Back to EXPLORING by T-5228 triage (no IW questions filed). Waiting on: operator — input on whether a review-round cap is wanted and where it should live (it also depends on the unbuilt T-3555).
+**Rationale:** The ledger shows criteria reviewed 12–13 times (T-4475, T-5136, T-5236), and every rung-5 round costs three seat dispatches. Build: `fw reviewer judge` counts the rounds already recorded for the criterion's CURRENT digest; at the cap (config key, default 5 non-green rounds) it dispatches nothing new. It reports "round cap reached" and puts the criterion on the operator's list with the verdict history (who voted what, and the guidance each gave). Editing the criterion (a new digest) starts a new count, so a real restatement is never blocked. A green vote ends the count. The earlier dependency on T-3555 is gone: the verdict ledger already records every round. Revisited 2026-12-03 (revisit date 2026-11-25 had passed).
 
-**Rationale:** Pickup from the ring20 orchestration review (T-3930 F11). Where the cap lives and whether the operator wants it need dialogue; it also depends on the unbuilt refusal ledger T-3555, so there is no evidence yet to recommend GO or NO-GO.
+**Evidence:**
+- .context/reviews/verdicts.jsonl, 2026-12-03: 63 criteria; maximum rows per criterion 13 (T-4475 AC1, T-5136 AC1), 12 (T-5236 AC1)
+- Seat cost: rung 5 = 3 dispatches per round (T-3580, IW-7)
 
 ## Decisions
 

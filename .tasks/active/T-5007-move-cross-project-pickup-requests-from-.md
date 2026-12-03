@@ -84,17 +84,17 @@ Peer projects send work requests to AEF over the sidecar (`fw pickup`, peer mess
 -->
 
 - **IW-1: Which cross-project traffic should move to GitHub issues, and which stays on the sidecar?**
-  confidence: 2
-  disposition: open
-  rationale: operator 2026-11-02 chose option 1 — bug reports, enhancement requests and other structural items move; field reports, consults, notices stay on the sidecar. Further structural kinds pending (report Dialogue Log).
+  confidence: 3
+  disposition: answered
+  rationale: operator 2026-11-02 chose option 1: bug reports, enhancement requests and other structural items move; field reports, consults, notices and replies stay on the sidecar. PRs ride on their bug or enhancement issue. Further structural kinds can be added later without changing the route (report Dialogue Log).
 - **IW-2: Can every peer project file and read GitHub issues (accounts, tokens, private projects, host detail in reports)?**
   confidence: 2
-  disposition: open
-  rationale: operator 2026-11-02 — AEF relay is the path every agent has (AEF files on GitHub with the source project named, after cleaning host detail); per-peer bot accounts optional. AEF tells the source project's agent when the issue is ready to check (report Dialogue Log).
+  disposition: answered
+  rationale: operator 2026-11-02: the AEF relay is the path every agent has. AEF files on GitHub with the source project named, after cleaning host detail with one shared fw function, and tells the source project's agent when the issue is ready to check. Per-peer bot accounts (the operator's leaning, option 3) are a separate, later decision; their open points (who owns the accounts, where the tokens live) are not needed for the relay.
 - **IW-3: How does a GitHub issue from a peer enter our task registry (existing `fw issues` intake, or a new route)?**
-  confidence: 1
-  disposition: open
-  rationale: `fw issues sync` already turns GitHub issues into tasks (`.context/issues/intake.jsonl`, 242 lines).
+  confidence: 2
+  disposition: answered
+  rationale: through the existing intake. `fw issues sync` already turns GitHub issues into tasks, with lifecycle comments and closing on the submitter's confirmation (`.context/issues/intake.jsonl`). A relayed issue carries a "source project" line, so the intake can name it and the close loop (tell the source agent) can find it.
 
 ## Exploration Plan
 
@@ -156,12 +156,13 @@ Peer projects send work requests to AEF over the sidecar (`fw pickup`, peer mess
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
-
-Earlier filing-time recommendation (before T-5226): DEFER — rationale kept below.
-Back to EXPLORING by T-5228 triage (3 IW questions open). Waiting on: operator — input in dialogue on which pickup traffic moves and what the sidecar keeps.
+**Recommendation:** GO — the AEF relay first; per-peer GitHub accounts later as a separate decision
 
 **Rationale:**
+
+The operator's own answers from 2026-11-02 settle the questions (IW-1..IW-3). Structural requests (bugs, enhancements) move to GitHub issues; field reports, consults, notices and replies stay on the sidecar. Every peer can use the AEF relay: AEF files the issue under its own account, names the source project, and strips host detail with one shared fw cleaning function. The issue then enters through the existing `fw issues sync` intake, and AEF tells the source project's agent when it is ready to check. Per-peer bot accounts (the operator's leaning) need account ownership and token placement decided first, so they are a later, separate decision and not part of this GO. Revisited 2026-12-03 (revisit date 2026-11-25 had passed).
+
+Earlier note (2026-11-02, kept for history):
 
 Raised by the operator on 2026-11-02 alongside T-5006. Not yet discussed: which pickup traffic would move, what the sidecar keeps (live consults, notices), and whether peer projects can file GitHub issues. Needs the operator dialogue before GO or NO-GO.
 

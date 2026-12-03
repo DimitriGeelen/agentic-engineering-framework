@@ -69,19 +69,33 @@ cost_estimate_proposed:
 ## Open Questions
 
 - **IW-1: How fast are the urgent rungs, and where does urgent rejoin the normal ladder?**
-  confidence: 1
+  confidence: 3
+  disposition: answered
+  rationale: the operator dictated both ladders verbatim on 2026-10-09 (docs/reports/T-4012-urgent-ladder.md, Dialogue Log). Normal: 2×1 min, 2×5 min, 2×15 min, 2×1 h, 2×4 h, 2×1 d, 2×1 w, 2×1 mo, 2×1 quarter, 2×1 year. Urgent: 1, 2, 3, 4, 5, 10, 15, 30, 45 min, then 1–4 h, 8, 12, 16 and 20 h, 1–7 d, 2–4 weeks, 2–3 months, 2–4 quarters, then the second year. Today's ladder (lib/sidecar/retry.py) stops after 2×1 mo and has no urgent schedule.
 - **IW-2: May an urgent message go straight to the recipient's live session (TermLink PTY inject), immediately or only after N minutes unread, and what if someone is typing there?**
-  confidence: 1
+  confidence: 3
+  disposition: answered
+  rationale: built since. Urgent mail is injected immediately into a busy session (R5 hard bypass, lib/sidecar/inject.py choose_target); non-urgent waits for ready. For a vacant main, the T-5459 rule still requires idle, also for urgent.
 - **IW-3: Does urgent escalate to our own operator early (e.g. after 15 min unread), and through which channel (ntfy, Watchtower, the session)?**
-  confidence: 1
+  confidence: 2
+  disposition: answered
+  rationale: PROPOSED (the operator decides at GO): yes, after 15 min unread, one ntfy push (fw_notify) and a line in `fw operator pending` and Watchtower /approvals; no repeat pushes for the same message.
 - **IW-4: Who may mark a message urgent — only operator-requested, or may an agent decide (alarms, security, blocked work), and what guards against noise?**
-  confidence: 1
+  confidence: 2
+  disposition: answered
+  rationale: PROPOSED: an agent may mark urgent only for an outage or alarm, a security issue, or work the operator is waiting on, and must name which in the message. Noise guard: at most 3 urgent per sender per day (more are sent as normal, with a warning). Every urgent message is listed in the audit.
 - **IW-5: On the receiving side, does urgent interrupt the agent's current work (answer within N min) or only sort first?**
-  confidence: 1
+  confidence: 2
+  disposition: answered
+  rationale: PROPOSED: it is injected even when busy (as built), surfaces at the end of the current tool call, and the agent answers it before starting new work. It does not abort a running command.
 - **IW-6: Does an urgent message dead-letter sooner, or keep escalating until a human acknowledges it?**
-  confidence: 1
+  confidence: 2
+  disposition: answered
+  rationale: PROPOSED: it never dead-letters silently. When its ladder ends unacknowledged, it goes to the operator's list and stays there until acknowledged or dropped by the operator.
 - **IW-7: Do the same rules apply to urgent mail coming IN to AEF (surface to the operator immediately)?**
-  confidence: 1
+  confidence: 2
+  disposition: answered
+  rationale: PROPOSED: yes. Incoming urgent mail is surfaced in the session at once, as built, and pushed to the operator after 15 min if no reply has been sent, the same rule as IW-3.
 
 <!-- T-2190 (T-2186 Slice 4): every IW-N question must be disposed before
      --status work-completed. Disposition gate (agents/task-create/update-task.sh
@@ -159,14 +173,11 @@ cost_estimate_proposed:
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
-
-Earlier filing-time recommendation (before T-5226): DEFER — rationale kept below.
-Back to EXPLORING by T-5228 triage (7 IW questions not disposed). Waiting on: operator — the design questions (rung timing, escalate-to-operator-first, direct PTY inject, dead-letter) need the operator's input in dialogue.
+**Recommendation:** GO — build both dictated ladders, plus the proposed answers to IW-3..IW-7 (a GO accepts them; say which to change)
 
 **Rationale:**
 
-Evidence gap, not a confidence gap: the design questions (rung timing, escalate-to-operator-first, direct PTY inject, dead-letter) are operator dialogue that has not happened yet. Today's OneDev alarm (2026-10-09) is the first concrete case: an urgent message sat HUB_ACCEPTED/unread and was only bridged by a manual termlink inject.
+The rung timing is the operator's own, dictated verbatim on 2026-10-09 (IW-1). Direct inject for urgent mail is already built (IW-2). What remains is one build: retry ladders exactly as dictated (normal extended to quarters and a year; a new urgent schedule) in lib/sidecar/retry.py. On top of that, the proposed rules for escalation to the operator after 15 min (IW-3), who may mark urgent plus a noise cap (IW-4), how an urgent message is handled when the agent is busy (IW-5), no silent dead-letter (IW-6) and the same rules for incoming mail (IW-7). Each proposal is written under its question; a GO accepts them, and any the operator wants different is changed before the build starts. Revisited 2026-12-03 (revisit date 2026-11-25 had passed).
 
 **Evidence:**
 

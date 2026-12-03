@@ -13,7 +13,7 @@ arc_id: github-contributions
 components: []
 related_tasks: []
 step_entered_at: '2026-11-18T22:21:48Z'
-revisit_at: 2026-11-25
+revisit_at: 2026-12-31  # moved 2026-12-03: still waits on the operator's T-5021 requirements sign-off (role-chain step 1); pilot PR 1 continues meanwhile
 waiting_on: operator
 created: 2026-11-02T07:55:22Z
 last_update: 2026-11-18T22:21:48Z

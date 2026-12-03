@@ -12,6 +12,8 @@ workflow_type: inception
 owner: agent
 horizon: now
 tags: [sidecar, audit, design-conformance, arc-020]
+target_blast_radius: 0  # NO-GO: no build work follows; the conformance steps shipped under their own tasks
+voi_score: 0.1          # little left to learn: the audit's findings have been acted on
 components: []
 related_tasks: []
 step_entered_at: '2026-11-18T22:21:41Z'
@@ -316,15 +318,16 @@ cost_estimate_proposed:
 
 ## Recommendation
 
-**Recommendation:** DEFER
+**Recommendation:** NO-GO — overtaken by what has been built since; close it
 
 **Rationale:**
 
-Filed pre-T-1716 gate without Recommendation. Promotion criterion: re-surface when concrete spike data or human-graded evidence emerges. Auto-retrofitted by 'fw inception retrofit-rec --apply'.
+The audit (docs/reports/T-3682-sidecar-design-conformance-audit.md, 2026-10-02) proposed five conformance steps, and most have shipped since under their own tasks. The ready flag and idle inject became the receiver with turn_stopped readiness (T-3693), and idle wake works even when main is vacant (T-5459, T-5473, T-5474). Ack states are split (HUB_ACCEPTED vs delivered, in lib/sidecar/outbox.py and addressing.py). The structural counter exists: the spec-conformance register gate (T-3691). Keeping this inception open adds nothing; any requirement still unmet gets its own task when found. Revisited 2026-12-03 (revisit date 2026-11-25 had passed).
 
 **Evidence:**
-
-<!-- Pre-gate retrofit. Add concrete evidence when re-surfacing. -->
+- T-3691 (design-conformance gate) and T-3693 (sidecar S1 finish) are completed
+- HUB_ACCEPTED delivery state in lib/sidecar/outbox.py and addressing.py; turn_stopped readiness in lib/sidecar/main_session.py
+- Idle wake for a vacant main lease: T-5459, T-5473, T-5474 (be.82 to be.85)
 
 ## Decisions
 
