@@ -1,0 +1,101 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5480: Operator-recorded 'mention only' mark lets a keyword-routed Human criterion be reviewer-judged (T-5479 GO, option C)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T11:39:04Z
+# ============================================================================
+
+task_id: T-5480
+task_name: "Operator-recorded 'mention only' mark lets a keyword-routed Human criterion be reviewer-judged (T-5479 GO, option C)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-03T11:25:57Z
+completed: 2026-12-03T11:38:21Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-03T12:38:07+01:00
+last_commit: 2026-12-03T12:38:07+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  operator mention mark lets a keyword-routed Human criterion be reviewer-judged
+
+# Key outcomes
+outcomes:
+  - '`lib/mention_mark.py` provides `record` (refused under agent control even with `--i-am-human`; `--dry-run` allowed), `list` and `candidates`; rows go to `.context/reviews/mention-marks.jsonl`, append-only, bound to the criterion digest and the exact keyword hit; routed via `bin/fw reviewer mention`'
+  - 'The widening decision point applies a valid mark: the criterion is re-classified without that hit; a second risk keyword keeps it operator-only; `[OPERATOR]` criteria are never affected; class reason names the mark id (MM-…)'
+  - 'Shell writes to `mention-marks.jsonl` are refused by `lib/shell_write_scan.py`, and the Write/Edit guard that protects `recorded-rulings.jsonl` protects it too'
+  - 'Unit tests cover: lift, edit voids, second keyword stays, agent refusal, shell-write refusal, no-mark unchanged, candidates show the hit; all existing *delegat*/*ruling*/*classif*/*reviewer*/*shell_write_scan* tests pass'
+  - 'CLAUDE.md documents the verb beside the recorded-ruling paragraph; vendored copies in sync'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/check-human-ac-tick.py'
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/delegation.py'
+  - '.agentic-framework/lib/delegation_cli.py'
+  - '.agentic-framework/lib/delegation_widening.py'
+  - '.agentic-framework/lib/mention_mark.py'
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/shell_write_scan.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.fabric/components/lib-mention_mark.yaml'
+  - '.tasks/active/T-5480-operator-recorded-mention-only-mark-lets.md'
+  - 'CLAUDE.md'
+  - 'agents/context/check-human-ac-tick.py'
+  - 'bin/fw'
+  - 'lib/delegation.py'
+  - 'lib/delegation_cli.py'
+  - 'lib/delegation_widening.py'
+  - 'lib/mention_mark.py'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/shell_write_scan.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t5480_mention_mark.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-03T12:38:07'
+    action: 'T-5480: operator mention mark lets a keyword-routed Human criterion be reviewer-judged'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 12 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [reviewer, delegation]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 12
+  commits: 2
+  files_changed: 25
+  lines_added: 1780
+  lines_removed: 31
+  footprint_refreshed_at: '2026-12-03T11:39:17Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5480-operator-recorded-mention-only-mark-lets.md
+generated_by: context-agent-hybrid
