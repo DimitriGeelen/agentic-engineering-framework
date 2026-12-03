@@ -1,0 +1,21 @@
+id: policy/designer-published-shas.tsv
+name: designer-published-shas
+type: script
+subsystem: governance
+location: policy/designer-published-shas.tsv
+tags: []
+
+purpose: "policy/designer-published-shas.tsv — every Workflow Designer build and validator AEF has pinned, with the sha256 its pin recorded (T-5475). kind<TAB>version<TAB>sha256."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-03
+created_by: unknown

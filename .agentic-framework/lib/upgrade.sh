@@ -457,7 +457,9 @@ _self_vendor_policy() {
     # T-4411: issue-areas.yaml is the area mapping the vendored lib/issues.py reads beside it.
     # T-5394: mcp-egress.yaml is the classification the vendored lib/mcp_egress.py reads; without
     # it the check-mcp-egress hook fails closed and refuses EVERY MCP tool.
-    for _svp_name in value-drivers.yaml bvp-scoring-rubric.md capability-overlay/tool-set.yaml anti-patterns.yaml escalation-patterns.yaml designer-pin.yaml driver-scoring-example.yaml review-backends.yaml issue-areas.yaml mcp-egress.yaml; do
+    # T-5475: designer-published-shas.tsv travels with designer-pin.yaml — the root-designer
+    # prune reads both from the pin source root (the vendored tree in a consumer).
+    for _svp_name in value-drivers.yaml bvp-scoring-rubric.md capability-overlay/tool-set.yaml anti-patterns.yaml escalation-patterns.yaml designer-pin.yaml designer-published-shas.tsv driver-scoring-example.yaml review-backends.yaml issue-areas.yaml mcp-egress.yaml; do
         _svp_src="$FRAMEWORK_ROOT/policy/$_svp_name"
         _svp_dst="$_self_vendor/policy/$_svp_name"
         [ -f "$_svp_src" ] || continue
@@ -1079,30 +1081,101 @@ _t4672_sync_designer() {
 # new build. Kept, it sat outside that line and got committed next to the new
 # one (055 be.37). A tracked build with local changes is still kept.
 #
+# T-5475: the rule above found too little. AEF's own vendor/designer/ stopped
+# keeping every build (T-5273 onward delete the previous one at a re-pin), so a
+# consumer's 0.43.0 … 0.52.0 had no same-named copy to compare with, and
+# validate-workflow-*.py was never looked at. 010 be.82 held five builds and
+# eight validators. A superseded file now counts as published ("known") only
+# when ALL hold:
+#   - its name is exactly aef-workflow-designer-<ver>.html or
+#     validate-workflow-<ver>.py, <ver> = X.Y.Z or X.Y.Z-be.N;
+#   - <ver> is OLDER than the pin's version (lib/designer-version.sh, semver);
+#   - its sha256 is a published sha for that kind and version: a row of
+#     policy/designer-published-shas.tsv (mined from the pin's git history by
+#     tools/designer-published-shas.sh), the current pin itself, or the sha of
+#     the same-named file AEF still ships.
+# The pinned build and validator are never touched; anything newer, unknown or
+# modified is kept and named with the reason.
+#
 # Inputs: $1 target dir, $2 pinned rel path, $3 pin source root, $4 dry_run
 # Return: 0 always (advisory).
+_t5475_sha256() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" 2>/dev/null | awk '{print $1}'
+    else
+        shasum -a 256 "$1" 2>/dev/null | awk '{print $1}'
+    fi
+}
+
+# _t5475_known_sha <kind> <ver> <sha> <src_root>: 0 when <sha> is published for <kind> <ver>.
+_t5475_known_sha() {
+    local kind="$1" ver="$2" sha="$3" src_root="$4" _r _t _pin _pv _name
+    [ -n "$sha" ] || return 1
+    for _r in "$FRAMEWORK_ROOT" "$src_root"; do
+        _t="$_r/policy/designer-published-shas.tsv"
+        if [ -f "$_t" ] && awk -F'\t' -v k="$kind" -v v="$ver" -v s="$sha" \
+            '$1==k && $2==v && $3==s {f=1} END {exit !f}' "$_t"; then
+            return 0
+        fi
+        _pin="$_r/policy/designer-pin.yaml"
+        if [ "$kind" = designer ] && [ -f "$_pin" ]; then
+            _pv="$(_designer_pin_path "$_pin" version)"
+            [ "$_pv" = "$ver" ] && [ "$(_designer_pin_path "$_pin" sha256)" = "$sha" ] && return 0
+        elif [ "$kind" = validator ] && [ -f "$_pin" ]; then
+            _pv="$(basename "$(_designer_pin_path "$_pin" validator_path)")"
+            [ "$_pv" = "validate-workflow-$ver.py" ] && [ "$(_designer_pin_path "$_pin" validator_sha256)" = "$sha" ] && return 0
+        fi
+        if [ "$kind" = designer ]; then _name="aef-workflow-designer-$ver.html"; else _name="validate-workflow-$ver.py"; fi
+        if [ -f "$_r/vendor/designer/$_name" ] && [ "$(_t5475_sha256 "$_r/vendor/designer/$_name")" = "$sha" ]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 _t4736_prune_root_designer() {
     local target_dir="$1" rel="$2" src_root="$3" dry_run="${4:-false}"
-    local rdir="$(dirname "$rel")" _f _name _rel_f _known _tracked
-    for _f in "$target_dir/$rdir"/aef-workflow-designer-*.html; do
+    local rdir="$(dirname "$rel")" _f _name _rel_f _known _tracked _kind _ver _cmp _why
+    local _pin="$src_root/policy/designer-pin.yaml" _pinver _vrel
+    [ "$(type -t designer_version_cmp)" = function ] || \
+        source "$(dirname "${BASH_SOURCE[0]}")/designer-version.sh"
+    _pinver="$(_designer_pin_path "$_pin" version)"
+    _vrel="$(_designer_pin_path "$_pin" validator_path)"
+    for _f in "$target_dir/$rdir"/aef-workflow-designer-*.html "$target_dir/$rdir"/validate-workflow-*.py; do
         [ -f "$_f" ] || continue
         _name="$(basename "$_f")"
         _rel_f="$rdir/$_name"
-        if [ "$_rel_f" = "$rel" ]; then
+        if [ "$_rel_f" = "$rel" ] || { [ -n "$_vrel" ] && [ "$_rel_f" = "$_vrel" ]; }; then
             continue
         fi
-        _known=0
-        if [ -f "$FRAMEWORK_ROOT/$_rel_f" ] && cmp -s "$_f" "$FRAMEWORK_ROOT/$_rel_f"; then
-            _known=1
-        elif [ -f "$src_root/$_rel_f" ] && cmp -s "$_f" "$src_root/$_rel_f"; then
-            _known=1
+        _kind=""; _ver=""
+        if [[ "$_name" =~ ^aef-workflow-designer-([0-9]+\.[0-9]+\.[0-9]+(-be\.[0-9]+)?)\.html$ ]]; then
+            _kind=designer; _ver="${BASH_REMATCH[1]}"
+        elif [[ "$_name" =~ ^validate-workflow-([0-9]+\.[0-9]+\.[0-9]+(-be\.[0-9]+)?)\.py$ ]]; then
+            _kind=validator; _ver="${BASH_REMATCH[1]}"
+        fi
+        _known=0; _why=""
+        if [ -z "$_kind" ]; then
+            _why="its name is not a published designer or validator name"
+        elif [ -z "$_pinver" ]; then
+            _why="the pin names no version to compare with"
+        else
+            _cmp="$(designer_version_cmp "$_ver" "$_pinver")"
+            if [ "$_cmp" != "-1" ]; then
+                _why="$_ver is not older than the pinned $_pinver"
+            elif _t5475_known_sha "$_kind" "$_ver" "$(_t5475_sha256 "$_f")" "$src_root"; then
+                _known=1
+            else
+                _why="does not match any published AEF build (sha256 differs from the published $_kind $_ver)"
+            fi
         fi
         _tracked=0
         if git -C "$target_dir" ls-files --error-unmatch -- "$_rel_f" >/dev/null 2>&1; then
             _tracked=1
         fi
         if [ "$_tracked" -eq 1 ] && { [ "$_known" -eq 0 ] || ! git -C "$target_dir" diff --quiet HEAD -- "$_rel_f" 2>/dev/null; }; then
-            echo -e "  ${YELLOW}KEPT${NC}  superseded designer build $_rel_f is tracked in git — remove it with: ${BOLD}cd $target_dir && git rm $_rel_f${NC}"
+            [ -n "$_why" ] || _why="has local changes"
+            echo -e "  ${YELLOW}KEPT${NC}  superseded designer build $_rel_f is tracked in git ($_why) — remove it with: ${BOLD}cd $target_dir && git rm $_rel_f${NC}"
         elif [ "$_tracked" -eq 1 ] && [ "$dry_run" = true ]; then
             echo -e "  ${CYAN}WOULD REMOVE${NC}  superseded designer build $_rel_f (tracked, identical to the published AEF build; the commit list stages the removal)"
         elif [ "$_tracked" -eq 1 ]; then
@@ -1112,7 +1185,7 @@ _t4736_prune_root_designer() {
             _t4697_wrote "$_rel_f"
             echo -e "  ${GREEN}REMOVED${NC}  superseded designer build $_rel_f (tracked, identical to the published AEF build; stage it with the git add line below)"
         elif [ "$_known" -eq 0 ]; then
-            echo -e "  ${YELLOW}KEPT${NC}  $_rel_f does not match any published AEF build — remove it by hand if it is not yours: ${BOLD}rm $target_dir/$_rel_f${NC}"
+            echo -e "  ${YELLOW}KEPT${NC}  $_rel_f $_why — remove it by hand if it is not yours: ${BOLD}rm $target_dir/$_rel_f${NC}"
         elif [ "$dry_run" = true ]; then
             echo -e "  ${CYAN}WOULD PRUNE${NC}  superseded designer build $_rel_f (untracked, identical to the published AEF build)"
         else

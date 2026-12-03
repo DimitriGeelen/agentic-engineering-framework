@@ -457,7 +457,9 @@ _self_vendor_policy() {
     # T-4411: issue-areas.yaml is the area mapping the vendored lib/issues.py reads beside it.
     # T-5394: mcp-egress.yaml is the classification the vendored lib/mcp_egress.py reads; without
     # it the check-mcp-egress hook fails closed and refuses EVERY MCP tool.
-    for _svp_name in value-drivers.yaml bvp-scoring-rubric.md capability-overlay/tool-set.yaml anti-patterns.yaml escalation-patterns.yaml designer-pin.yaml driver-scoring-example.yaml review-backends.yaml issue-areas.yaml mcp-egress.yaml; do
+    # T-5475: designer-published-shas.tsv travels with designer-pin.yaml — the root-designer
+    # prune reads both from the pin source root (the vendored tree in a consumer).
+    for _svp_name in value-drivers.yaml bvp-scoring-rubric.md capability-overlay/tool-set.yaml anti-patterns.yaml escalation-patterns.yaml designer-pin.yaml designer-published-shas.tsv driver-scoring-example.yaml review-backends.yaml issue-areas.yaml mcp-egress.yaml; do
         _svp_src="$FRAMEWORK_ROOT/policy/$_svp_name"
         _svp_dst="$_self_vendor/policy/$_svp_name"
         [ -f "$_svp_src" ] || continue
