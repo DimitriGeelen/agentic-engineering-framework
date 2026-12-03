@@ -1,0 +1,21 @@
+id: tests/unit/test_t5483_notice_sender_identity.py
+name: test_t5483_notice_sender_identity
+type: script
+subsystem: tests
+location: tests/unit/test_t5483_notice_sender_identity.py
+tags: []
+
+purpose: "T-5483: operator-action notices are sent as the project, never as a worker."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-03
+created_by: unknown
