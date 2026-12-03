@@ -1,0 +1,94 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5486: Reviewer: reuse counted seat votes across judge runs at the same revision, registry and criterion digest
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T17:34:30Z
+# ============================================================================
+
+task_id: T-5486
+task_name: "Reviewer: reuse counted seat votes across judge runs at the same revision, registry and criterion digest"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-03T13:38:27Z
+completed: 2026-12-03T17:31:21Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-03T14:38:27+01:00
+last_commit: 2026-12-03T18:31:11+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — reuse counted seat votes across judge runs (found by T-5485). reuse counted seat votes across judge runs when nothing reviewed changed
+
+# Key outcomes
+outcomes:
+  - 'Reuse rule recorded under `## Decisions`: same task, criterion and digest; no producer commit after the earlier run''s pinned revision; same registry blob; same or higher rung; vote verifies today; latest counted vote per seat kind (reds/ambers/escalates included); not-evaluated never reused; vendors distinct over the combined panel'
+  - 'Ledger panel check accepts a combined panel only under that rule; the reuse source is derived by the ledger, never chosen by a caller'
+  - 'Judge plans only the seats still needed and prints `reused vote V-… from run …`; apply records the source run of each counted seat'
+  - 'Unit tests cover: unchanged task reuse closes with one new seat; new producer commit voids reuse; reused red blocks; not-evaluated never reused; vendor duplication refused; digest change voids reuse; T-4706-like replay needs 1 dispatch instead of 3'
+  - 'Every tests/unit file matching *verdict*, *judge*, *seat*, *panel*, *t3852*, *t3986*, *t5448*, *t5449*, *t5456*, *t5485* runs green (counts reported: pytest 555 passed over 45 files incl. t5486; bats 85 ok, 0 not ok, 0 skip over 14 files)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-03 — when an earlier run''s vote may stand in a new run''s panel'
+    chose: 'a rung-5 seat with no vote in run C is filled by the latest counted vote of the SAME worker kind from an earlier run E, only when ALL hold: 1. same task, same criterion, same criterion digest (rows are pre-filtered by the current digest); 2. both runs are seated panels (`seat_kinds` signed); E is registered before C; E covers the AC; 3. E pinned the same registry blob (sha256) as C; E''s rung ≥ C''s rung; 4. E''s pinned revision is an ancestor of C''s, and **no producer commit** for the task lies in E.revision..C.revision — a producer commit is exactly what `producers_checked` counts: the message references the task and not every path is under `.context/reviews/`; 5. the vote verifies today through `_fault` (signed dispatch, start, completion, committed row, reviewer/worker not a producer, strength, run, staleness against HEAD), and its dispatch revision equals E''s pinned revision and its kind equals the seat''s kind; 6. per kind, rows are read newest first: not-evaluated / not-checkable rows are passed over and never reused; an invalid row stops the search for that kind (an invalid latest vote never lets an older one through); 7. **reuse never selects only the greens:** once any seat is filled by reuse, every kind''s latest counted eligible vote stands unless C''s own seat of that kind replaced it; any red/amber/escalate among them refuses the panel. A reused non-green seat refuses it too; 8. vendors are derived from the kind as before and must be distinct over the combined panel; three-vendor and rung rules run unchanged on the combined panel.'
+    alternatives_rejected: ['reusing a green while re-dispatching a red seat by default (re-roll until green: vote shopping); a caller-supplied `--reuse V-…` (a caller would pick reviewers); treating task-file-only commits as non-producer (stricter is the safe side; they still void reuse). Skip for tasks with no meaningful choices. Format:']
+  - decision: '[date] — [topic]'
+    chose: '[what was decided]'
+    rationale: '[rationale]'
+    alternatives_rejected: ['[alternatives and why not] -->']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.tasks/active/T-5486-reviewer-reuse-counted-seat-votes-across.md'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t5449_seat_health.py'
+  - 'tests/unit/test_t5486_vote_reuse.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-03T14:38:27'
+    action: 'T-5486: filed — reuse counted seat votes across judge runs (found by T-5485)'
+  - time: '2026-12-03T18:31:11'
+    action: 'T-5486: reuse counted seat votes across judge runs when nothing reviewed changed'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 232 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [reviewer, cost]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 232
+  commits: 3
+  files_changed: 10
+  lines_added: 1317
+  lines_removed: 33
+  footprint_refreshed_at: '2026-12-03T17:34:38Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5486-reviewer-reuse-counted-seat-votes-across.md
+generated_by: context-agent-hybrid
