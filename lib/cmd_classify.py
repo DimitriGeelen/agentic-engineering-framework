@@ -66,6 +66,13 @@ _ALLOWED_LEADING = [
     # `./bin/fw`, and absolute paths. See CLAUDE.md §Copy-Pasteable Commands.
     r"(?:[\w.\-/]*/)?fw\s+(?:handover|git|resume|task)\b",
     r"(?:[\w.\-/]*/)?fw\s+context\s+(?:init|focus)\b",
+    # T-5498: read-only config reads, so a session at critical can see how its
+    # budget cap was resolved. `get` needs a KEY and nothing else may follow it
+    # (no `set`, no extra words that a future flag could turn into a write).
+    # `fw config set` stays refused at critical, any key: the window is the
+    # operator's setting, and an agent must not raise its own cap to escape
+    # the gate (operator ruling, agreed with 150-skills-manager).
+    r"(?:[\w.\-/]*/)?fw\s+config\s+(?:get\s+[A-Za-z_][A-Za-z0-9_]*|list)\s*$",
     r"(?:[\w.\-/]*/)?context\.sh\s+init\b",
     r"(?:[\w.\-/]*/)?resume\.sh\b",
     r"(?:[\w.\-/]*/)?checkpoint\.sh\b",

@@ -183,7 +183,10 @@ _budget_json_field() {
 }
 _budget_cmd_wrapup() {
     case "$1" in *\\*|*\;*|*\&*|*\|*|*\`*|*\$*|*\<*|*\>*) return 1 ;; esac
-    grep -qE '^[[:space:]]*(git[[:space:]]+(commit|add|push)|([[:alnum:]_./-]*/)?fw[[:space:]]+(handover|context[[:space:]]+focus))([[:space:]]|$)' <<<"$1"  # T-4921
+    grep -qE '^[[:space:]]*(git[[:space:]]+(commit|add|push)|([[:alnum:]_./-]*/)?fw[[:space:]]+(handover|context[[:space:]]+focus))([[:space:]]|$)' <<<"$1" && return 0  # T-4921
+    # T-5498: read-only config reads (get KEY / list), nothing after them. `fw config set`
+    # stays refused at critical: the window is the operator's setting, not the agent's.
+    grep -qE '^[[:space:]]*([[:alnum:]_./-]*/)?fw[[:space:]]+config[[:space:]]+(get[[:space:]]+[A-Za-z_][A-Za-z0-9_]*|list)[[:space:]]*$' <<<"$1"
 }
 _budget_path_wrapup() {
     case "$1" in ""|*..*) return 1 ;; *.context/*|*.tasks/*|*.claude/*) return 0 ;; esac
@@ -214,7 +217,7 @@ _budget_parser_dead_gate() {
     echo "  the transcript without python3, so it trusts the last reading and blocks new work." >&2
     echo "" >&2
     echo "  ALLOWED: git commit/add/push, $(_fw_cmd) handover, $(_fw_cmd) context focus," >&2
-    echo "           Read/Glob/Grep, Write/Edit to .context/ .tasks/ .claude/" >&2
+    echo "           $(_fw_cmd) config get|list, Read/Glob/Grep, Write/Edit to .context/ .tasks/ .claude/" >&2
     echo "  BLOCKED: everything else (this call: ${tool:-unknown tool})" >&2
     echo "" >&2
     echo "  Action: restore python3 (python3 -c 'print(1)'), commit your work, then run '$(_fw_cmd) handover'" >&2
@@ -350,7 +353,7 @@ except Exception as _e:
     # wider, and reported rather than silent — a verdict must not print without
     # saying what it was based on (L-class, T-2916).
     _classifier = 'degraded'
-    is_allowed_cmd = bool(re.match(r'\s*(git\s+(commit|add|push)|(?:[\w./-]*/)?fw\s+(handover|context\s+focus))\b', command)) if command else False
+    is_allowed_cmd = bool(re.match(r'\s*(git\s+(commit|add|push)|(?:[\w./-]*/)?fw\s+(handover|context\s+focus))\b', command) or re.match(r'\s*(?:[\w./-]*/)?fw\s+config\s+(?:get\s+[A-Za-z_]\w*|list)\s*\Z', command)) if command else False  # T-5498: config get/list, never set
     _reason = 'classifier unavailable (' + type(_e).__name__ + ')'
 is_read_tool = tool_name in ('Read', 'Glob', 'Grep')
 
@@ -461,7 +464,7 @@ if [ "$CACHE_OWNER" != "foreign" ] && [ "${STATUS_AGE}" -lt "$STATUS_MAX_AGE" ];
             echo "  Context is at ~$((STATUS_TOKENS * 100 / CONTEXT_WINDOW))% of the ${CONTEXT_WINDOW}-token budget cap." >&2
             echo "  Task files already have all essential state. Time to wrap up." >&2
             echo "" >&2
-            echo "  ALLOWED: git commit/push, $(_fw_cmd) handover, reading files," >&2
+            echo "  ALLOWED: git commit/push, $(_fw_cmd) handover, $(_fw_cmd) config get|list, reading files," >&2
             echo "           Write/Edit to .context/ .tasks/ .claude/" >&2
             echo "  BLOCKED: Write/Edit to source files, Bash (except commit/push/handover)" >&2
             if [ -n "${CMD_REASON// /}" ]; then
@@ -700,7 +703,7 @@ case "$LEVEL" in
         echo "  Context is at ~$((TOKENS * 100 / CONTEXT_WINDOW))% of the ${CONTEXT_WINDOW}-token budget cap." >&2
         echo "  Task files already have all essential state. Time to wrap up." >&2
         echo "" >&2
-        echo "  ALLOWED: git commit/push, $(_fw_cmd) handover, reading files," >&2
+        echo "  ALLOWED: git commit/push, $(_fw_cmd) handover, $(_fw_cmd) config get|list, reading files," >&2
         echo "           Write/Edit to .context/ .tasks/ .claude/" >&2
         echo "  BLOCKED: Write/Edit to source files, Bash (except commit/push/handover)" >&2
         if [ -n "${CMD_REASON// /}" ]; then

@@ -12,10 +12,10 @@ description: >
   of the agent's wrap-up allowlist unless the operator rules otherwise; the block
   message should hand the operator the command instead (see the sibling task).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [budget-gate]
 components: []
 related_tasks: []
@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T20:12:06Z
-last_update: '2026-12-03T20:15:45Z'
+last_update: 2026-12-03T23:19:07Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,20 +93,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager reported (msg 7d5f48ba, their T-447, on be.81) that a session at the critical budget band could not run `fw config get CONTEXT_WINDOW` to see how its budget cap was resolved: the budget gate refused it.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The wrap-up allowlist (lib/cmd_classify.py `_ALLOWED_LEADING`, plus the degraded regex in agents/context/budget-gate.sh ~353 and the parser-dead fallback `_budget_cmd_wrapup` ~186) names git commit/add/push, fw handover, fw context focus and a few others, but not the read-only `fw config get|list`. Reading config cannot do new work, so refusing it only hides how the gate itself is configured. `fw config set` is different: the window is the operator's setting, and allowing set at critical would let an agent raise its own cap to escape the gate.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Allow `fw config get <KEY>` and `fw config list` (both `bin/fw` and `.agentic-framework/bin/fw` spellings) at critical, keep `fw config set` (any key) refused, and keep chaining rules unchanged.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** At critical, a session can read its config; `fw config set` and chained tricks (`fw config get X && <other>`, `;`, `|`, `$(…)`) are still refused, pinned by tests.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] At critical, `bin/fw config get CONTEXT_WINDOW`, `fw config list` and `.agentic-framework/bin/fw config get X` are classified allowed by the full classifier, the degraded regex and the parser-dead fallback
+- [ ] At critical, `fw config set CONTEXT_WINDOW 2000000` (and `fw config set` of any key, `fw config` bare, `fw config unset`) stays blocked in all three paths
+- [ ] Chained forms (`fw config get X && rm -rf y`, `fw config get X; touch z`, `fw config get $(touch z)`) are blocked; a chain of allowed segments follows the existing rule
+- [ ] Tests pin each of the above; existing budget-gate tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,6 +295,13 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n agents/context/budget-gate.sh
+timeout 300 bats tests/unit/t5498_budget_gate_config_read.bats > /tmp/.t5498-a.out 2>&1 && ! grep -q "^not ok" /tmp/.t5498-a.out
+test "$(grep -c '# skip' /tmp/.t5498-a.out)" -eq 0
+timeout 300 bats tests/unit/t2919_budget_gate_command_classify.bats tests/unit/t4005_budget_gate_python_dead.bats tests/unit/t4125_cmd_classify_launcher.bats tests/lint/prescribed-commands-are-allowed.bats > /tmp/.t5498-b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5498-b.out
+python3 lib/cmd_classify.py 'fw config list' > /tmp/.t5498-c.out 2>&1
+! python3 lib/cmd_classify.py 'fw config set CONTEXT_WINDOW 2000000' > /tmp/.t5498-d.out 2>&1
+bin/fw vendor self --check --task T-5498
 
 ## RCA
 
@@ -390,3 +399,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5498-budget-gate-wrap-up-allowlist-lacks-fw-c.md
 - **Context:** Initial task creation
+
+### 2026-12-03T23:19:07Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
