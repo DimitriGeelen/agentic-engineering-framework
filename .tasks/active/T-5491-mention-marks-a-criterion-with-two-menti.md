@@ -294,8 +294,8 @@ bvp_scores_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 out=$(python3 -m pytest tests/unit/test_t5491_mention_mark_chain.py tests/unit/test_t5480_mention_mark.py -q -p no:cacheprovider 2>&1); grep -q passed <<<"$out" && ! grep -q failed <<<"$out"
-out=$(bin/fw reviewer mention record T-2240 --ac 1 --keyword=--no-verify --note x --dry-run 2>&1); grep -q "DRY RUN: would mark T-2240 AC#1 tier0-or-bypass hit '--no-verify'" <<<"$out"
-out=$(bin/fw reviewer mention record T-1984 --ac 1 --keyword=FW_SKIP_INCEPTION_SCOPE_TRACE --note x --dry-run 2>&1); grep -q "DRY RUN: would mark T-1984 AC#1" <<<"$out"
+out=$(bin/fw reviewer mention record T-2240 --ac 1 --keyword=--no-verify --note x --dry-run 2>&1); test -n "$out" && grep -q "DRY RUN: would mark T-2240 AC#1 tier0-or-bypass hit '--no-verify'" <<<"$out"
+out=$(bin/fw reviewer mention record T-1984 --ac 1 --keyword=FW_SKIP_INCEPTION_SCOPE_TRACE --note x --dry-run 2>&1); test -n "$out" && grep -q "DRY RUN: would mark T-1984 AC#1 tier0-or-bypass hit 'FW_SKIP_INCEPTION_SCOPE_TRACE'" <<<"$out"
 bin/fw vendor self --check --task T-5491
 
 ## RCA
@@ -408,8 +408,8 @@ bin/fw vendor self --check --task T-5491
 
 ## Reviewer Verdict (v1.5)
 
-- **Scan ID:** R-9fe313d9
-- **Timestamp:** 2026-12-03T19:14:26Z
+- **Scan ID:** R-154eb253
+- **Timestamp:** 2026-12-03T19:14:56Z
 - **Catalogue:** v1.3-seed
 - **Overall:** FAIL
 - **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
