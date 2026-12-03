@@ -1,0 +1,94 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5472: claude-fw drops an inherited login selector at relaunch when a newer /login exists; fw doctor names it (T-5455 GO, option B+A)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T07:52:02Z
+# ============================================================================
+
+task_id: T-5472
+task_name: "claude-fw drops an inherited login selector at relaunch when a newer /login exists; fw doctor names it (T-5455 GO, option B+A)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-02T21:24:38Z
+completed: 2026-12-02T21:45:27Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-02T22:39:26+01:00
+last_commit: 2026-12-02T22:40:10+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  claude-fw drops an inherited login selector at relaunch when a newer /login exists; fw doctor names it. partial-complete — agent ACs and verification pass; [REVIEW] config row awaits operator
+
+# Key outcomes
+outcomes:
+  - 'Plain mode: a selector in the wrapper env is dropped before the relaunch when the credentials file mtime is newer than the wrapper start or last relaunch, with the stderr line `claude-fw: relaunching without inherited <VAR>: ... (T-5472)`'
+  - 'TermLink mode: the injected prefix unsets each present selector (and prints the line) only when a newer login exists; no unset text when not due'
+  - '`FW_CFW_KEEP_AUTH_ENV=1` keeps the selector and prints one line saying so; with no newer login it is kept and nothing is printed'
+  - '`fw doctor` WARNs naming an inherited selector (name only, never the value); silent without one'
+  - 'Safeguards: no code path reads, prints, logs, hashes or compares a credential value; only presence and the credentials file mtime; tests use a temp CLAUDE_CONFIG_DIR with dummy values'
+  - '`FW_CFW_KEEP_AUTH_ENV` is in lib/config.sh FW_CONFIG_REGISTRY and web/blueprints/config.py; tests/lint/config-registry-parity.bats green'
+  - 'New bats tests green; existing claude-fw and doctor suites stay green'
+  - '[REVIEW] The new setting CFW_KEEP_AUTH_ENV shows on the Watchtower config page and its description reads clearly'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/bin/claude-fw'
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/config.sh'
+  - '.agentic-framework/web/blueprints/config.py'
+  - '.tasks/active/T-5472-claude-fw-drops-an-inherited-login-selec.md'
+  - 'bin/claude-fw'
+  - 'bin/fw'
+  - 'lib/config.sh'
+  - 'tests/unit/t5472_claude_fw_auth_selector.bats'
+  - 'web/blueprints/config.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-02T22:39:26'
+    action: 'T-5472: claude-fw drops an inherited login selector at relaunch when a newer /login exists; fw doctor names it'
+  - time: '2026-12-02T22:40:10'
+    action: 'T-5472: partial-complete — agent ACs and verification pass; [REVIEW] config row awaits operator'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 20 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [claude-fw, auth]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 20
+  commits: 3
+  files_changed: 13
+  lines_added: 978
+  lines_removed: 13
+  footprint_refreshed_at: '2026-12-03T07:52:23Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5472-claude-fw-drops-an-inherited-login-selec.md
+generated_by: context-agent-hybrid

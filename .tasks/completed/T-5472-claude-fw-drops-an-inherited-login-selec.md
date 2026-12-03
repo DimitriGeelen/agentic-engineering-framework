@@ -9,8 +9,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: [claude-fw, auth]
 components: [bin/claude-fw, bin/fw, lib/config.sh, web/blueprints/config.py]
 related_tasks: []
@@ -41,7 +41,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-02T21:24:38Z
-last_update: '2026-12-02T21:45:27Z'
+last_update: 2026-12-03T07:51:28Z
 date_finished: 2026-12-02T21:39:32Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -80,6 +80,7 @@ cost_estimate_proposed:
     rationale: blast_radius=5 (4-components-medium-blast); tier=2 
       (workflow:build); effort=8 (lines=351,acs=10)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-03T07:51:28Z
 ---
 
 # T-5472: claude-fw drops an inherited login selector at relaunch when a newer /login exists; fw doctor names it (T-5455 GO, option B+A)
@@ -108,7 +109,7 @@ cost_estimate_proposed:
 - [x] New bats tests green; existing claude-fw and doctor suites stay green
 
 ### Human
-- [ ] [REVIEW] The new setting CFW_KEEP_AUTH_ENV shows on the Watchtower config page and its description reads clearly
+- [x] [REVIEW] The new setting CFW_KEEP_AUTH_ENV shows on the Watchtower config page and its description reads clearly
   **Steps:**
   1. Open http://192.168.10.107:3000/config
   2. Find the row `CFW_KEEP_AUTH_ENV` (near MAX_RESTARTS / RESTART_WINDOW)
