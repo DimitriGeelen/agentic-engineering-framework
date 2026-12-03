@@ -3863,6 +3863,22 @@ def _last_backfill(task_path: Path) -> list[str]:
     return [str(d) for d in (last.get("backfill") or [])]
 
 
+def _record_sweep(kind: str, **counts: int) -> None:
+    """T-5490: record a cron sweep's counts for `fw doctor` / the audit
+    (lib/bvp_cost_health.py). Never fails the sweep."""
+    try:
+        for lib_dir in (Path(__file__).resolve().parents[3] / "lib",
+                        Path(os.environ.get("FRAMEWORK_ROOT") or "/nonexistent") / "lib"):
+            if (lib_dir / "bvp_cost_health.py").is_file():
+                if str(lib_dir) not in sys.path:
+                    sys.path.insert(0, str(lib_dir))
+                break
+        import bvp_cost_health  # type: ignore[import-not-found]
+        bvp_cost_health.record_sweep(PROJECT_ROOT, kind, **counts)
+    except Exception as exc:  # noqa: BLE001 - a sweep must never die on its health record
+        print(f"WARN: sweep record not written: {exc}", file=sys.stderr)
+
+
 def cmd_sweep(stale_hours: int = 24,
               statuses: list[str] | None = None,
               cron: bool = False) -> int:
@@ -3944,6 +3960,8 @@ def cmd_sweep(stale_hours: int = 24,
     committed = True
     if dirty is not None:
         committed = _commit_sweep_writes(written, "T-1923", "bvp estimator sweep")
+        _record_sweep("score", scored=n_scored + n_backfilled, skipped=n_skipped,
+                      skipped_dirty=n_dirty, errored=n_err + n_refused)
     print(f"sweep: scored {n_scored}, unscored-cleared {n_unscored_cleared}, "
           f"backfilled {n_backfilled}, skipped {n_skipped}, "
           f"skipped-dirty {n_dirty}, refused {n_refused}, errors {n_err} "
@@ -4246,6 +4264,8 @@ def cmd_cost_sweep(stale_hours: int = 24,
     committed = True
     if dirty is not None:
         committed = _commit_sweep_writes(written, "T-1935", "bvp cost-estimator sweep")
+        _record_sweep("cost", scored=n_scored, skipped=n_skip,
+                      skipped_dirty=n_dirty, errored=n_err)
     msg = (f"cost-sweep: scored {n_scored}, skipped {n_skip}, "
            f"skipped-dirty {n_dirty}, errored {n_err}; "
            f"total latency {total_latency:.2f}s")

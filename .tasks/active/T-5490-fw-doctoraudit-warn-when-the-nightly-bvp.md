@@ -10,10 +10,10 @@ description: >
   Add a doctor/audit WARN when skipped-dirty is the majority of the last sweep (or
   scored is 0 with skipped-dirty > 0), naming the count and the fix.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bvp, doctor]
 components: []
 related_tasks: []
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T18:42:20Z
-last_update: '2026-12-03T18:45:50Z'
+last_update: 2026-12-03T19:12:32Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -91,22 +91,32 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Ring20 (msg 904e9a20, 2026-12-03) reported that 120 of 128 ranked BVP tasks have no cost.
+Their nightly `fw bvp estimate-cost sweep` prints "scored 0, skipped 301, skipped-dirty 115" every night. Research in
+docs/reports/T-5489-bvp-cost-without-components.md (finding 2).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** In cron mode both BVP sweeps (`estimate` and `estimate-cost`) skip task files with
+uncommitted changes (T-4676), so they never overwrite someone else's edit. In a repo where sessions commit only their
+own paths, framework-written task edits stay uncommitted and pile up, and the sweep scores nothing, night after night.
+The summary line goes to the cron log only; nothing in `fw doctor` or the audit reads it, so nobody is told.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Each cron sweep records its last result, and `fw doctor` and the audit WARN when that result shows the
+dirty-skip is starving the sweep, naming the counts and the fix.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** An operator running `fw doctor` (or reading the audit) in a project like Ring20's sees one WARN
+line: how many task files the last sweep skipped because they were dirty, out of how many it considered, and that the
+fix is to commit or clean the framework-written task edits. No WARN when the sweep is healthy or has never run. Never a
+FAIL.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `--cron` runs of `cmd_sweep` and `cmd_cost_sweep` write their counts (scored, skipped, skipped_dirty, errored, considered, ts) under their own key in `.context/working/.bvp-sweep-last.json`; non-cron runs write nothing; the file is runtime state, ignored by git in this repo and in consumers (`lib/working-gitignore.sh`)
+- [x] One decision point `lib/bvp_cost_health.py` grades the record: WARN when skipped_dirty > half of considered, or scored == 0 while skipped_dirty > 0; OK otherwise; silent (no line) when there is no record; never FAIL
+- [x] `fw doctor` and the audit both print that line from the same module; the WARN names the counts and the fix (commit or clean the framework-written task edits; the sweep scores only committed task files)
+- [x] Unit tests cover: no record (silent), healthy (OK), dirty majority (WARN), scored 0 with dirty > 0 (WARN), unreadable record, and the estimator writing the record in cron mode only
 
-### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -291,8 +301,31 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5490_bvp_sweep_health.py tests/unit/test_t4676_sweep_self_commit.py tests/unit/test_t3551_cost_sweep_partial_complete.py -q > /tmp/.t5490.out 2>&1 && grep -q passed /tmp/.t5490.out
+timeout 300 bats tests/unit/t4231_working_runtime_gitignore.bats tests/unit/t4689_working_ignore_rail.bats > /tmp/.t5490b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5490b.out
+test "$(grep -c '# skip' /tmp/.t5490b.out)" -eq 0
+bash -n bin/fw && bash -n agents/audit/audit.sh
+git check-ignore -q .context/working/.bvp-sweep-last.json
+grep -qF "'.bvp-sweep-last.json'" lib/working-gitignore.sh
+bin/fw vendor self --check --task T-5490
 
 ## RCA
+
+**Symptom:** Ring20's nightly `fw bvp estimate-cost sweep --cron` printed "scored 0, skipped 301, skipped-dirty 115"
+for weeks; 120 of 128 ranked tasks had no cost; nothing in `fw doctor` or the audit said so.
+
+**Root cause:** T-4676 made both cron sweeps skip task files with uncommitted changes (correct: never overwrite
+someone else's edit). Their result was only a summary line on stdout, which cron sends to a log. In a repo where
+framework-written task edits stay uncommitted, the skip becomes the whole run.
+
+**Why structurally allowed:** No health surface read the sweep's result. A sweep that scores 0 because everything is
+fresh and one that scores 0 because everything is dirty looked the same: silent.
+
+**Prevention:** Each cron sweep now records its counts in `.context/working/.bvp-sweep-last.json` (runtime state,
+git-ignored here and in consumers via `lib/working-gitignore.sh`), and `lib/bvp_cost_health.py` — one decision point
+for `fw doctor` and the audit — WARNs when skipped-dirty is the majority or scored is 0 with skipped-dirty > 0, naming
+the counts and the fix. Pinned by tests/unit/test_t5490_bvp_sweep_health.py (16 tests). Note: a consumer that has not
+yet run `fw upgrade` lacks the ignore rule, so the record shows as untracked until it does.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -388,3 +421,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5490-fw-doctoraudit-warn-when-the-nightly-bvp.md
 - **Context:** Initial task creation
+
+### 2026-12-03T19:12:32Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

@@ -5429,6 +5429,28 @@ check_bvp_driver_scorability() {
 }
 check_bvp_driver_scorability
 
+# T-5490 (Ring20 msg 904e9a20). The BVP sweeps skip task files with
+# uncommitted changes (T-4676). Where sessions commit only their own paths,
+# framework-written task edits pile up and the sweep scores nothing, every
+# night, while its summary line goes only to the cron log. Each cron sweep
+# records its counts; lib/bvp_cost_health.py grades the last one. WARN-only,
+# silent when no sweep has been recorded. `fw doctor` mirrors this (bin/fw).
+check_bvp_sweep_dirty_skip() {
+    local _lib="$FRAMEWORK_ROOT/lib/bvp_cost_health.py"
+    [ -f "$_lib" ] || return 0
+    local _rows _lvl _sum _det _fix
+    _rows=$(python3 "$_lib" sweep "$PROJECT_ROOT" 2>/dev/null) || return 0
+    while IFS=$'\t' read -r _lvl _sum _det _fix; do
+        [ -z "$_lvl" ] && continue
+        if [ "$_lvl" = "WARN" ]; then
+            warn "$_sum" "$_det" "Fix: $_fix (T-5490)"
+        else
+            pass "$_sum"
+        fi
+    done <<< "$_rows"
+}
+check_bvp_sweep_dirty_skip
+
 # T-3429 (arc-006, D-586). Arc-scoped drivers are now added by DEFAULT, on the
 # word of a static reviewer instead of an operator click. That trade is only
 # honest if the reviewer's verdict is still on the entry afterwards: an

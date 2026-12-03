@@ -74,6 +74,10 @@ def repo(tmp_path, monkeypatch):
     for n in (9101, 9102, 9103):
         _task(root / ".tasks" / "active" / f"T-{n}-fixture.md", f"T-{n}")
     (root / "other.txt").write_text("base\n")
+    # As `fw init` / `fw upgrade` write it (lib/working-gitignore.sh): the cron
+    # sweep's health record (T-5490) is runtime state, not a sweep write.
+    (root / ".context" / "working").mkdir(parents=True)
+    (root / ".context" / "working" / ".gitignore").write_text(".bvp-sweep-last.json\n")
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "base")
     monkeypatch.setattr(est, "PROJECT_ROOT", root)

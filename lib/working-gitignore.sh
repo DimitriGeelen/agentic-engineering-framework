@@ -59,6 +59,7 @@ fw_working_ignore_rules() {
         '.fabric-describe.last' \
         '.push-state.json' \
         '.verify-queue-state.json' \
+        '.bvp-sweep-last.json' \
         '.upstream-issues-sent' \
         '.rail-mcp-label-bypass' \
         '.bare-path-violations.yaml' \

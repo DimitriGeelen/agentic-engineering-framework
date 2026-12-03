@@ -79,3 +79,4 @@ judge-evidence/
 vendor-backup/
 # T-5222: agent-notice outcomes (lib/agent_notice.py)
 agent-notices.jsonl
+.bvp-sweep-last.json

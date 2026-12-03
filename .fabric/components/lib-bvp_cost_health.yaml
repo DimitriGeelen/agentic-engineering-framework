@@ -1,0 +1,21 @@
+id: lib/bvp_cost_health.py
+name: bvp_cost_health
+type: script
+subsystem: framework-core
+location: lib/bvp_cost_health.py
+tags: []
+
+purpose: "lib/bvp_cost_health.py — BVP cost health for `fw doctor` and the audit."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-03
+created_by: unknown
