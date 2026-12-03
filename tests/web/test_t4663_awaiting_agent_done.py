@@ -20,7 +20,7 @@ from web import shared  # noqa: E402
 # reviewer-judged now.)
 RUBBER = """- [ ] [REVIEW] Publish the release notes on the project site
   **Steps:**
-  1. Publish them
+  1. Log in to the site and publish them  (T-5482: the login keeps it act-in-the-world)
   **Expected:** the notes are live
   **If not:** note what failed
 """

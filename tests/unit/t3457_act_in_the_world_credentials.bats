@@ -73,10 +73,12 @@ LIVE() { echo "$FRAMEWORK_ROOT/lib/delegation.py"; }
     [ "$output" != "act-in-the-world" ]
 }
 
-@test "installing software on the operator's host is act-in-the-world" {
+@test "installing software on the operator's host is act-outcome-observable (T-5482)" {
+    # T-5482: an install's outcome is observable read-only, so it is reviewer-judged
+    # (outcome evidence), no longer act-in-the-world. Still never deterministic.
     _classify "$(LIVE)" "Install pi on the host: npm install -g @badlogic/pi-mono"
     [ "$status" -eq 0 ]
-    [ "$output" = "act-in-the-world" ]
+    [ "$output" = "act-outcome-observable" ]
 }
 
 @test "CONTROL: the pre-fix vocabulary did not catch the install" {
@@ -93,7 +95,7 @@ LIVE() { echo "$FRAMEWORK_ROOT/lib/delegation.py"; }
                 "cargo install the binary from source"; do
         _classify "$(LIVE)" "$body"
         [ "$status" -eq 0 ]
-        [ "$output" = "act-in-the-world" ]
+        [ "$output" = "act-outcome-observable" ]   # T-5482
     done
 }
 
@@ -144,18 +146,19 @@ LIVE() { echo "$FRAMEWORK_ROOT/lib/delegation.py"; }
     [ "$output" = "deterministic" ]
 }
 
-@test "the outbound-irreversible family still classifies (nothing was traded away)" {
+@test "the outbound family still classifies (nothing was traded away)" {
+    # T-5482: these outcomes are observable read-only -> act-outcome-observable.
     local body
     for body in "Publish the release to the registry" \
                 "Run git push to origin master" \
                 "Deploy to production"; do
         _classify "$(LIVE)" "$body"
         [ "$status" -eq 0 ]
-        [ "$output" = "act-in-the-world" ]
+        [ "$output" = "act-outcome-observable" ]
     done
 }
 
 @test "the reason string names the real test, not just irreversibility" {
-    run grep -c 'the agent cannot perform it and no scan can verify it' "$FRAMEWORK_ROOT/lib/delegation.py"
+    run grep -c 'it and no read-only check can verify it happened' "$FRAMEWORK_ROOT/lib/delegation.py"
     [ "$output" = "1" ]
 }

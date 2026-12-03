@@ -29,7 +29,7 @@ DETERMINISTIC = """- [ ] [RUBBER-STAMP] Run it
 # ready for the operator without a verdict. This one is act-in-the-world.
 OPERATOR_ONLY = """- [ ] [REVIEW] Publish the release notes on the project site
   **Steps:**
-  1. Publish them
+  1. Log in to the site and publish them  (T-5482: the login keeps it act-in-the-world)
   **Expected:** the notes are live
   **If not:** note what failed
 """

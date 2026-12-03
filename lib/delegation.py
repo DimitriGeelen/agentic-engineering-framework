@@ -14,7 +14,9 @@ agent may take it.
 
 WHAT THIS IS NOT. It does not change what the reviewer checks, and it does not
 weaken a risk class. Three classes stay human — always, with no bypass flag in
-this module: tier0-or-bypass, act-in-the-world, sovereignty-field.
+this module: tier0-or-bypass, act-in-the-world, sovereignty-field. (T-5482: act-in-the-world
+is the secret/external-account family; an act whose outcome is observable read-only is
+`act-outcome-observable` and reviewer-judged.)
 
 T-3557 (GO 2026-09-30, IW-1/IW-5) changed the tie-break: "deterministic" is no
 longer the delegation test. render-surface, taste, inception-decision and
@@ -105,6 +107,9 @@ CLASS_TO_DELEGATION = {
     "render-surface": REVIEWER_JUDGES,
     "unclassified": REVIEWER_JUDGES,
     "act-in-the-world": OPERATOR_ONLY,
+    # T-5482 (T-5481 GO, option B): an act whose OUTCOME a read-only command can observe.
+    # The reviewer never performs it; green needs command evidence of the outcome.
+    "act-outcome-observable": REVIEWER_JUDGES,
     "tier0-or-bypass": OPERATOR_ONLY,
     "sovereignty-field": OPERATOR_ONLY,
     # T-4359 (GitHub #102): the author said so, in any language.
@@ -197,10 +202,65 @@ _INCEPTION_DECISION_RE = re.compile(
     """
 )
 
-# Act-in-the-world: an irreversible effect outside this repository. The AC
-# Classification Guidance calls this "irreversible external action"; delegating
-# it would let a static scan authorise something no scan can undo.
-_ACT_IN_THE_WORLD_RE = re.compile(
+# Act-in-the-world: an effect outside this repository. T-5482 (T-5481 GO, option B, operator
+# 2026-12-03: "We don't do rubber stamping anymore") splits the old single vocabulary in two.
+# The UNION of the two regexes below is exactly the pre-T-5482 `_ACT_IN_THE_WORLD_RE`; nothing
+# was added or broadened, every alternative was moved to one side.
+#
+#   _ACT_SECRET_ACCOUNT_RE  -> `act-in-the-world` (OPERATOR-ONLY, unchanged): acts bound to a
+#       secret or to an account/entity at another service. Their outcome cannot be observed
+#       without the secret, and a false green here is the T-3456 danger (a login "verified" by
+#       a scanner that cannot see logins).
+#   _ACT_OBSERVABLE_RE      -> `act-outcome-observable` (REVIEWER-JUDGES): every other act.
+#       Once done, a read-only command can see its outcome (a package installed, a page that
+#       answers, a tag on the remote, a cron entry on this host). The reviewer never performs
+#       the act; the brief (lib/reviewer/judge_cli.py) demands read-only command evidence of
+#       the outcome for green and amber when it is absent.
+#
+# A criterion that hits BOTH stays operator-only: `risk_hit` tests the secret family first,
+# over the whole producer text, before the observable family is consulted.
+_ACT_SECRET_ACCOUNT_RE = re.compile(
+    r"""(?ix)
+    (
+        \bpay(ment|s)?\b                     |
+        \binvoice\b                          |
+        # ── T-3457: the operator's OWN credentials ──
+        #
+        # Measured, not hypothesised (T-3456): `[RUBBER-STAMP] pi /login
+        # (Anthropic Pro)` classified `deterministic -> REVIEWER` purely on the
+        # author's prefix. Converted, the T-1985 auto-tick rail could tick it
+        # satisfied when nobody had logged in — a false green on the operator's
+        # own account, produced by a scanner that cannot observe a login at all.
+        #
+        # Scoped to the ACT, not the noun: `\btoken\b` alone would swallow every
+        # criterion mentioning token budgets. Each alternative needs a verb or a
+        # command shape.
+        \blog\s?in(s|ged|ging)?\b                                   |
+        \bsign\s?in\b                                               |
+        \bsign\s+in\s+to\b                                          |
+        /login\b                                                    |
+        \bauth(enticate|orise|orize)(s|d|ing)?\b                    |
+        \b\w+\s+auth\s+login\b                                      |
+        \benter\s+(your\s+)?(password|passphrase|api[- ]?key|token|credential) |
+        \bpaste\s+(your\s+)?(api[- ]?key|token|secret)              |
+        \b2fa\b | \bmfa\b | \bone-time\s+code\b                     |
+        \bssh\s+key\b | \bgpg\s+key\b                                |
+        # ── T-4901(b): creating, removing or changing a REAL entity at a service ──
+        #
+        # ring20-dashboard's T-510, "Add client on live :5000 succeeds", creates a
+        # real WireGuard client: an account-like entity at a service. Kept whole on
+        # the operator side by T-5482 (client, user, account, peer, certificate,
+        # VM, container, DNS record, subscription …).
+        \b(add|adds|added|adding|create|creates|created|creating|delete|deletes|deleted|deleting|
+           remove|removes|removed|removing|revoke|revokes|revoked|revoking|rotate|rotates|rotated|rotating|
+           provision|provisions|provisioned|provisioning|register|registers|registered|registering)
+           \s+(a\s+|an\s+|the\s+|new\s+|one\s+)?
+           (client|user|account|peer|certificate|cert|vm|container|domain|dns\s+record|wireguard|vpn|mailbox|subscription)s?\b
+    )
+    """
+)
+
+_ACT_OBSERVABLE_RE = re.compile(
     r"""(?ix)
     (
         \bpublish(es|ed|ing)?\b              |
@@ -214,70 +274,27 @@ _ACT_IN_THE_WORLD_RE = re.compile(
         \bgit\s+push\b                       |
         \bpush\s+to\s+(origin|master|remote|production) |
         \bmerge\s+to\s+master\b              |
-        \bpay(ment|s)?\b                     |
-        \binvoice\b                          |
         \bdelete\s+(the\s+)?remote\b         |
         \bdrop\s+table\b                     |
         \bexternal\s+service\b               |
         \bcustomer(s|-facing)?\b             |
-        # ── T-3457: acts the AGENT CANNOT PERFORM and a STATIC SCAN CANNOT SEE ──
-        #
-        # The test for this class is not irreversibility alone. Everything above
-        # is outbound-irreversible — publish, deploy, pay — and that framing
-        # silently excluded a second family that is just as undelegable: things
-        # requiring the operator's own machine or their own credentials.
-        #
-        # Measured, not hypothesised (T-3456): `[RUBBER-STAMP] pi /login
-        # (Anthropic Pro)` classified `deterministic -> REVIEWER` purely on the
-        # author's prefix. Converted, the T-1985 auto-tick rail could tick it
-        # satisfied when nobody had logged in — a false green on the operator's
-        # own account, produced by a scanner that cannot observe a login at all.
-        # 3 of the 16 convertible criteria corpus-wide were this shape.
-        #
-        # Scoped to the ACT, not the noun: `\btoken\b` alone would swallow every
-        # criterion mentioning token budgets, and `\binstall\b` alone matches
-        # "the installer writes X". Each alternative below needs a verb or a
-        # command shape, so `fw doctor reports the hook is installed` stays
-        # deterministic while `install pi` does not.
+        # ── T-3457: software on the operator's host ──
+        # `\binstall\b` alone matches "the installer writes X"; each alternative
+        # needs a verb or a command shape, so `fw doctor reports the hook is
+        # installed` stays deterministic while `install pi` does not.
         \b(re)?install(s|ed|ing)?\s+\S                              |
         \b(brew|apt|apt-get|yum|dnf|pacman|snap)\s+install\b        |
         \bnpm\s+(i|install)\s+-g\b                                  |
         \bpip\s+install\b                                           |
         \bcargo\s+install\b                                         |
-        \blog\s?in(s|ged|ging)?\b                                   |
-        \bsign\s?in\b                                               |
-        \bsign\s+in\s+to\b                                          |
-        /login\b                                                    |
-        \bauth(enticate|orise|orize)(s|d|ing)?\b                    |
-        \b\w+\s+auth\s+login\b                                      |
-        \benter\s+(your\s+)?(password|passphrase|api[- ]?key|token|credential) |
-        \bpaste\s+(your\s+)?(api[- ]?key|token|secret)              |
-        \b2fa\b | \bmfa\b | \bone-time\s+code\b                     |
-        \bssh\s+key\b | \bgpg\s+key\b                                |
-        # ── T-4901: acting on a LIVE system, or creating/removing a real entity ──
-        #
-        # ring20-dashboard's T-510, "Add client on live :5000 succeeds … Expected:
-        # toast 'Client X added', QR modal", went to the reviewer: doing it creates
-        # a real WireGuard client. Neither family above names it: nothing is
-        # published or installed, yet the effect lives outside the repo and a
-        # static scan can neither perform nor observe it. Two shapes:
-        #   (a) the criterion acts on a live system ("on live", "live :5000",
-        #       "the live server");
-        #   (b) it creates, deletes or changes a real external entity (a client,
-        #       user, account, peer, certificate, VM, container, DNS record …).
-        # A false positive here only keeps a criterion with the operator, which is
-        # the safe direction (CLAUDE.md: "When in doubt, make it Human").
+        # ── T-4901(a): acting on a LIVE system ──
         \bon\s+(the\s+)?live\b                                      |
         \bin\s+(the\s+)?live\s+(system|service|server|site|environment|instance)\b |
-        \blive\s+(:\d+|port\s+\d+|service|server|system|site|host|instance|environment|endpoint|dashboard|app)\b |
-        \b(add|adds|added|adding|create|creates|created|creating|delete|deletes|deleted|deleting|
-           remove|removes|removed|removing|revoke|revokes|revoked|revoking|rotate|rotates|rotated|rotating|
-           provision|provisions|provisioned|provisioning|register|registers|registered|registering)
-           \s+(a\s+|an\s+|the\s+|new\s+|one\s+)?
-           (client|user|account|peer|certificate|cert|vm|container|domain|dns\s+record|wireguard|vpn|mailbox|subscription)s?\b
+        \blive\s+(:\d+|port\s+\d+|service|server|system|site|host|instance|environment|endpoint|dashboard|app)\b
     )
     """
 )
+
 
 # `[RUBBER-STAMP]` / `[REVIEWER]` prefixes: the author has already declared the
 # criterion mechanical. CLAUDE.md's own conversion rules say both SHOULD be
@@ -583,18 +600,24 @@ def _m(rx: re.Pattern, s: str) -> str:
     return m.group(0).strip() if m else ""
 
 
-RISK_CLASSES = ("tier0-or-bypass", "sovereignty-field", "act-in-the-world")
+RISK_CLASSES = ("tier0-or-bypass", "sovereignty-field", "act-in-the-world",
+                "act-outcome-observable")
 
 
 def risk_hit(criterion: Criterion) -> tuple[str, str]:
     """(risk class, the exact text that fired) for the FIRST keyword risk class that matches the
     criterion's producer text, in `classify`'s precedence; ("", "") when none does. `classify`
     reads its tier-0 / sovereignty / act-in-the-world answer from here, and the mention mark
-    (lib/mention_mark.py, T-5480) binds to the same hit, so the two can never disagree."""
+    (lib/mention_mark.py, T-5480) binds to the same hit, so the two can never disagree.
+
+    T-5482: the secret/external-account family (`act-in-the-world`) is tested over the whole
+    text BEFORE the observable family (`act-outcome-observable`), so a criterion that hits both
+    stays operator-only. `act-outcome-observable` is the only REVIEWER-JUDGES class here."""
     body = criterion.producer_text
     for cls, rx in (("tier0-or-bypass", _TIER0_OR_BYPASS_RE),
                     ("sovereignty-field", _SOVEREIGNTY_FIELD_RE),
-                    ("act-in-the-world", _ACT_IN_THE_WORLD_RE)):
+                    ("act-in-the-world", _ACT_SECRET_ACCOUNT_RE),
+                    ("act-outcome-observable", _ACT_OBSERVABLE_RE)):
         hit = _m(rx, body)
         if hit:
             return cls, hit
@@ -616,7 +639,9 @@ def classify(
       0. operator-marked    (OPERATOR-ONLY — `[OPERATOR]` tag, any language, T-4359)
       1. tier0-or-bypass    (OPERATOR-ONLY — the tier the human owns by definition)
       2. sovereignty-field  (OPERATOR-ONLY — a human made this write, on purpose)
-      3. act-in-the-world   (OPERATOR-ONLY — outside this repo / the operator's machine)
+      3. act-in-the-world   (OPERATOR-ONLY — bound to a secret or an external account, T-5482)
+      3b. act-outcome-observable (REVIEWER-JUDGES — the act's outcome is observable read-only;
+                             the reviewer never performs it, T-5482)
       4. render-surface     (REVIEWER-JUDGES — task-level, T-1766)
       5. inception-decision (REVIEWER-JUDGES — the reviewer judges if a human is needed)
       6. taste              (REVIEWER-JUDGES — T-1947 vocabulary)
@@ -640,11 +665,18 @@ def classify(
         return _classified("sovereignty-field", f"sovereignty field ({hit!r})")
 
     if rcls == "act-in-the-world":
-        # T-3457: the reason names the actual test, because this class holds
-        # two families and "irreversible external action" was true of only one.
+        # T-3457 / T-5482: bound to the operator's secret or an account at another service.
         return _classified("act-in-the-world",
-                           f"the agent cannot perform it and no scan can verify it "
-                           f"happened ({hit!r})")
+                           f"bound to a secret or an external account: the agent cannot perform "
+                           f"it and no read-only check can verify it happened ({hit!r})")
+
+    if rcls == "act-outcome-observable":
+        # T-5482 (T-5481 GO, option B): nobody performs the act for the operator; the
+        # independent reviewer judges whether its outcome is there, from read-only evidence.
+        return _classified("act-outcome-observable",
+                           f"an act outside the repo whose outcome a read-only command can "
+                           f"observe ({hit!r}): the reviewer judges the outcome, never performs "
+                           f"the act (T-5482)")
 
     if render_surface:
         return _classified(

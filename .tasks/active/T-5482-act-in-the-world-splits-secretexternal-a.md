@@ -1,10 +1,14 @@
 ---
 id: T-5482
-name: "act-in-the-world splits: secret/external-account acts stay operator-only, an observable outcome is reviewer-judged with read-only command evidence (T-5481 GO, option B)"
+name: "act-in-the-world splits: secret/external-account acts stay operator-only, an
+  observable outcome is reviewer-judged with read-only command evidence (T-5481 GO,
+  option B)"
 description: >
-  T-5481 GO (operator 2026-12-03, option B; research docs/reports/T-5481-outcome-evidence.md). First case: T-4706 (cron job installed). The operator ruled out confirm-click asks ('We don't do rubber stamping anymore').
+  T-5481 GO (operator 2026-12-03, option B; research docs/reports/T-5481-outcome-evidence.md).
+  First case: T-4706 (cron job installed). The operator ruled out confirm-click asks
+  ('We don't do rubber stamping anymore').
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +42,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T12:04:59Z
-last_update: 2026-12-03T12:04:59Z
-date_finished: null
+last_update: '2026-12-03T12:05:34Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +54,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-03T12:05:34Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 2
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=2 (body:telemetry-or-audit-entry); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5482: act-in-the-world splits: secret/external-account acts stay operator-only, an observable outcome is reviewer-judged with read-only command evidence (T-5481 GO, option B)
@@ -57,23 +78,25 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Operator, 2026-12-03, after being asked to tick three criteria the agent had already verified: "We don't do rubber stamping anymore." Inception T-5481 decided GO, option B (docs/reports/T-5481-outcome-evidence.md). First case: T-4706 (Watchtower keep-alive cron job installed, observable in /etc/cron.d).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `act-in-the-world` in lib/delegation.py holds two families under one OPERATOR-ONLY class: acts bound to a secret or an external account (login, keys, 2FA, payment, accounts and entities at another service: the T-3456 false-green danger) and acts whose outcome a read-only command can observe (install, publish, deploy, push, release, live system). The second family comes back to the operator as a confirm-click once the act is done.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** split the class: secret/external-account acts stay operator-only; the rest becomes a reviewer-judged class whose reviewer brief demands read-only command evidence of the outcome, and every consumer reads the split from the same decision point.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** T-4706-shaped criteria are judged by the independent reviewer (green only with an observed outcome, amber otherwise); a /login or "enter your API key" criterion stays operator-only; tier-0 and sovereignty are unchanged.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] lib/delegation.py: `act-in-the-world` (OPERATOR-ONLY) covers only the secret/external-account families; new class `act-outcome-observable` (REVIEWER-JUDGES) covers the rest; a criterion hitting both stays operator-only; the union of the two regexes is the old regex (nothing broadened)
+- [x] Reviewer brief (lib/reviewer/judge_cli.py `_build_brief`) carries a fixed outcome-evidence instruction for an act-outcome-observable criterion: do not perform the act, green only with read-only command evidence, amber naming what is missing
+- [x] Every consumer of the class (delegation CLI, judge, verdict ledger, recorded rulings, mention marks, widening, human-tick and unclosable audits) agrees with the split
+- [x] Tests: T-4706 text -> act-outcome-observable; /login -> act-in-the-world; install + "enter your API key" -> act-in-the-world; tier0 and sovereignty unchanged; brief carries the instruction; every *delegat*/*ruling*/*mention*/*classif*/*reviewer*/*judge*/*verdict* unit file run
+- [x] CLAUDE.md names the split where the operator-only classes are listed
 
-### Human
-<!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
+<!-- (### Human removed: every criterion is agent-verifiable.)
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
 
@@ -257,6 +280,13 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5482_act_outcome_observable.py tests/unit/test_delegation_classifier.py tests/unit/test_t4165_standing_delegation.py -q -p no:cacheprovider > /tmp/.t5482a.out 2>&1 && grep -q passed /tmp/.t5482a.out
+timeout 300 bats tests/unit/t3457_act_in_the_world_credentials.bats > /tmp/.t5482b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5482b.out
+test "$(grep -c '# skip' /tmp/.t5482b.out)" -eq 0
+grep -q '"act-outcome-observable": REVIEWER_JUDGES' lib/delegation.py
+grep -q "OUTCOME_EVIDENCE_INSTRUCTION" lib/reviewer/judge_cli.py
+grep -q "act-outcome-observable" CLAUDE.md
+bin/fw vendor self --check --task T-5482
 
 ## RCA
 
@@ -338,6 +368,20 @@ date_finished: null
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-03 — where the T-4901(b) entity alternative goes
+- **Chose:** the whole T-4901(b) alternative (create/remove/rotate/register a client, user, account, peer, certificate, VM, container, DNS record, subscription …) stays in the operator-only family; only T-4901(a) "live system" moved to observable.
+- **Why:** the build brief names "today's T-3457 and T-4901(b) alternatives" as the account-bound family; T-510's WireGuard client is an entity at a service. Keeping the alternative whole means nothing operator-only today for an account reason becomes reviewer-judged.
+- **Rejected:** splitting the noun list (client/vm/container observable, account/user secret): it would re-cut a regex the brief says not to broaden or narrow.
+
+### 2026-12-03 — paths that must not loosen
+- **Chose:** act-outcome-observable joins `human_ac_ticks.NEVER_DELEGABLE` (no standing delegation) and a new `verdict_ledger.NEVER_DEGRADED_CLASSES` (no GREEN-DEGRADED close); `mention_mark.record` refuses an observable hit (already reviewer-judged; its class would make the ledger refuse).
+- **Why:** before the split these criteria were act-in-the-world, which neither path could close; the split only opens the independent-reviewer path, as T-5481 decided.
+- **Rejected:** letting the new class inherit every REVIEWER-JUDGES path: that would widen two closes the operator never ruled on.
+
+### 2026-12-03 — web/blueprints/config.py description left unchanged
+- **Chose:** update the REVIEW_GREEN_DEGRADED description in lib/config.sh only.
+- **Why:** web/blueprints/*.py is a render surface (P-013); the web text ("never for … act-in-the-world …") stays true.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -354,3 +398,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5482-act-in-the-world-splits-secretexternal-a.md
 - **Context:** Initial task creation
+
+### 2026-12-03T12:05:31Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

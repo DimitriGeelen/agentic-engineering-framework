@@ -202,10 +202,19 @@ def test_condition_pattern_miss_refused(repo):
 
 
 def test_act_in_the_world_criterion_never_delegable(repo):
+    # T-5482: a publish is act-outcome-observable since the split; a login stays
+    # act-in-the-world. Both are never delegable by a standing grant.
+    add_verdict(repo)
+    g = grant(repo)
+    tick(repo, g["id"], approve_body="log in to the customer portal and confirm the step output")
+    _refused(repo, "act-in-the-world is never delegable")
+
+
+def test_act_outcome_observable_criterion_never_delegable(repo):
     add_verdict(repo)
     g = grant(repo)
     tick(repo, g["id"], approve_body="the step output is published to the customer")
-    _refused(repo, "act-in-the-world is never delegable")
+    _refused(repo, "act-outcome-observable is never delegable")
 
 
 def test_one_cite_licenses_one_tick(repo):

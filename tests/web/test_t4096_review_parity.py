@@ -29,7 +29,7 @@ DETERMINISTIC = """- [ ] [RUBBER-STAMP] Run it
 # an operator-only one (act-in-the-world), as in test_t4053_review_readiness (T-4952).
 OPERATOR_ONLY = """- [ ] [REVIEW] Publish the release notes on the project site
   **Steps:**
-  1. Publish them
+  1. Log in to the site and publish them  (T-5482: the login keeps it act-in-the-world)
   **Expected:** the notes are live
   **If not:** note what failed
 """

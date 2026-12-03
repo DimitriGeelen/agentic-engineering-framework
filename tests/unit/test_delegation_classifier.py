@@ -128,7 +128,25 @@ def test_inception_decision_from_criterion_text():
 
 # ── act-in-the-world ─────────────────────────────────────────────────────────
 
+#: T-5482: act-in-the-world is the secret / external-account family only.
 ACT = [
+    crit(
+        "[REVIEW] CMS session is open",
+        "  **Steps:**\n  1. Log in to the CMS with your account",
+        "  **Expected:** the page returns 200",
+        IFNOT,
+    ),
+    crit(
+        "[REVIEW] The API accepts the key",
+        "  **Steps:**\n  1. Enter your API key at the prompt",
+        "  **Expected:** exit code 0",
+        IFNOT,
+    ),
+]
+
+#: T-5482: these were act-in-the-world until the split (publish, git push). Their outcome is
+#: observable read-only, so they are act-outcome-observable and reviewer-judged.
+ACT_OBSERVABLE = [
     crit(
         "[REVIEW] Article is live",
         "  **Steps:**\n  1. Publish the draft",
@@ -149,6 +167,13 @@ def test_act_in_the_world(c):
     cl = classify(c)
     assert cl.cls == "act-in-the-world", cl
     assert cl.delegation_class == OPERATOR_ONLY
+
+
+@pytest.mark.parametrize("c", ACT_OBSERVABLE)
+def test_act_outcome_observable(c):
+    cl = classify(c)
+    assert cl.cls == "act-outcome-observable", cl
+    assert cl.delegation_class == REVIEWER_JUDGES
 
 
 #: T-4901 — ring20-dashboard's T-510 went to the reviewer although doing it creates a
@@ -173,13 +198,21 @@ LIVE_ENTITY = [
         "  **Expected:** the CRL lists it",
         IFNOT,
     ),
-    crit(
-        "[REVIEWER] Toggle works on the live server",
-        "  **Steps:**\n  1. Click the toggle",
-        "  **Expected:** the setting reads `on`",
-        IFNOT,
-    ),
 ]
+
+#: T-5482: acting on a live system (T-4901(a)) is observable read-only -> reviewer-judged.
+LIVE_SYSTEM_OBSERVABLE = crit(
+    "[REVIEWER] Toggle works on the live server",
+    "  **Steps:**\n  1. Click the toggle",
+    "  **Expected:** the setting reads `on`",
+    IFNOT,
+)
+
+
+def test_t5482_live_system_is_act_outcome_observable():
+    cl = classify(LIVE_SYSTEM_OBSERVABLE)
+    assert cl.cls == "act-outcome-observable", cl
+    assert cl.delegation_class == REVIEWER_JUDGES
 
 
 @pytest.mark.parametrize("c", LIVE_ENTITY)
@@ -203,6 +236,9 @@ def test_act_in_the_world_outranks_deterministic():
     """A grep-able Expected does not make an irreversible action delegable."""
     c = ACT[1]
     assert classify(c).cls == "act-in-the-world"
+    # T-5482: an observable act with a grep-able Expected keeps its own class (its brief
+    # demands outcome evidence), not deterministic.
+    assert classify(ACT_OBSERVABLE[1]).cls == "act-outcome-observable"
 
 
 # ── tier0-or-bypass ──────────────────────────────────────────────────────────
@@ -505,10 +541,11 @@ def test_evidence_block_does_not_change_the_class():
 
 def test_the_same_words_in_the_criterion_itself_still_count():
     # Control: the act-in-the-world words the evidence carried, in the criterion's own
-    # Steps, still route to the operator.
+    # Steps, still route to the operator. (T-5482: a login, not a publish — publish is
+    # act-outcome-observable, reviewer-judged, since the split.)
     c = crit(
-        "[REVIEW] Article is live",
-        "  **Steps:**\n  1. Publish the draft",
+        "[REVIEW] CMS session is open",
+        "  **Steps:**\n  1. Log in to the CMS",
         "  **Expected:** the page returns 200",
         IFNOT,
     )
@@ -517,7 +554,7 @@ def test_the_same_words_in_the_criterion_itself_still_count():
         "[REVIEW] Doctor reports the new key",
         STEPS,
         "  **Expected:** exit code is 0",
-        "  **Evidence:** checked after we publish the draft",
+        "  **Evidence:** checked after we log in to the CMS",
         IFNOT,
     )
     assert classify(with_evidence).delegation_class != OPERATOR_ONLY

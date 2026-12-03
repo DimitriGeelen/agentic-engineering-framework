@@ -20,8 +20,10 @@ sys.path.insert(0, str(ROOT))
 from lib import delegation_widening as dw  # noqa: E402
 
 TASK = "T-9100"
-WORLD = ("- [ ] [REVIEW] Publish the release to the public mirror and confirm consumers pick it up\n"
-         "  **Steps:**\n  1. Publish\n  **Expected:** consumers upgrade\n  **If not:** roll back\n")
+# T-5482: a publish alone is act-outcome-observable (reviewer-judged) since the split; the
+# login keeps this fixture act-in-the-world (both families hit -> operator-only).
+WORLD = ("- [ ] [REVIEW] Publish the release to the public mirror after you log in and confirm consumers pick it up\n"
+         "  **Steps:**\n  1. Log in, then publish\n  **Expected:** consumers upgrade\n  **If not:** roll back\n")
 MEASURED = ("  **Measured:** `curl -s https://mirror.example/releases/latest`\n"
             "  ```\n  v1.9.0\n  ```\n")
 TASTE = ("- [ ] [REVIEW] The summary paragraph reads clearly\n"

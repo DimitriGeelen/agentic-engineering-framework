@@ -88,6 +88,8 @@ Only a criterion the classifier routes to REVIEWER-JUDGES (lib/delegation.py —
 place routing is defined; this module does not re-derive it). A criterion that is
 tier0-or-bypass, act-in-the-world or a sovereignty field is operator-only, so a record
 against it is refused outright — not merely ignored at apply time.
+(T-5482: an act whose outcome a read-only command can observe is `act-outcome-observable`,
+reviewer-judged; its brief demands read-only command evidence of the outcome.)
 
 ── DIGEST ──────────────────────────────────────────────────────────────────────
 
@@ -216,6 +218,8 @@ MIN_EVALUATING_SEATS = 2
 #: the criterion, WARNed by `audit` and counted per ISO week.
 GREEN_DEGRADED_KEY = "REVIEW_GREEN_DEGRADED"
 GREEN_DEGRADED = "GREEN-DEGRADED"
+#: T-5482: reviewer-judged classes that still never close green-degraded.
+NEVER_DEGRADED_CLASSES = ("act-outcome-observable",)
 #: outcome → judge_verdict contract state. Escalate = "could not conclude".
 _STATE = {GREEN: judge_verdict.GREEN, AMBER: judge_verdict.AMBER,
           RED: judge_verdict.RED, ESCALATE: judge_verdict.UNKNOWN,
@@ -3994,7 +3998,9 @@ def _panel_state(ctx: _Ctx, crit, last: dict, mine: list[dict]) -> tuple[str, di
                     f"green-degraded close needs every missing seat UNAVAILABLE, never a "
                     f"not-evaluated"), {}
         cls = ctx.classify(crit)
-        if cls.delegation_class != REVIEWER_JUDGES:
+        # T-5482: an act-outcome-observable criterion was act-in-the-world, which never closed
+        # degraded; splitting the class does not loosen that.
+        if cls.delegation_class != REVIEWER_JUDGES or cls.cls in NEVER_DEGRADED_CLASSES:
             return (f"panel-incomplete: seat(s) {seats} of run {run['run_id']} unavailable — a "
                     f"{cls.cls} criterion never closes green-degraded"), {}
         if evaluating < MIN_EVALUATING_SEATS or len(vendors) < MIN_EVALUATING_SEATS:

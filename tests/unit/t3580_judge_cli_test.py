@@ -206,8 +206,10 @@ TASTE = ("- [ ] [REVIEW] The summary paragraph reads clearly\n"
          "  **Steps:**\n  1. Read it\n  **Expected:** reads as a peer briefing\n  **If not:** note it\n")
 TIER0 = ("- [ ] [REVIEW] Approve the force push via `fw tier0 approve`\n"
          "  **Steps:**\n  1. Run it\n  **Expected:** approved\n  **If not:** ask\n")
-WORLD = ("- [ ] [REVIEW] Publish the release to the public mirror and confirm consumers pick it up\n"
-         "  **Steps:**\n  1. Publish\n  **Expected:** consumers upgrade\n  **If not:** roll back\n")
+# T-5482: a publish alone is act-outcome-observable (reviewer-judged) since the split; the
+# login keeps this fixture act-in-the-world (both families hit -> operator-only).
+WORLD = ("- [ ] [REVIEW] Publish the release to the public mirror after you log in and confirm consumers pick it up\n"
+         "  **Steps:**\n  1. Log in, then publish\n  **Expected:** consumers upgrade\n  **If not:** roll back\n")
 RENDER = ("- [ ] [REVIEW] The review page layout reads clearly when rendered at `/review`\n"
           "  **Steps:**\n  1. Open the page\n  **Expected:** the layout is tidy\n  **If not:** note it\n")
 

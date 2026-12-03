@@ -11,7 +11,8 @@ row under its own identity. The reviewer's printed text is parsed for REPORTING 
 authoritative record is the ledger row. A missing or malformed row is `unknown`, never green.
 
 Hard human classes (tier0-or-bypass, act-in-the-world, sovereignty-field) are never dispatched;
-they are reported as operator-only.
+they are reported as operator-only. T-5482: an act whose outcome a read-only command can observe
+(`act-outcome-observable`) IS dispatched, with OUTCOME_EVIDENCE_INSTRUCTION in its brief.
 
 Rung follows IW-7 (docs/reports/T-3557-agent-reviewer-default.md): impact = max(cost_if_wrong,
 value_at_stake) over reversibility, blast radius, audience, value and uncertainty picks rung 1
@@ -758,6 +759,18 @@ def image_evidence_lines(imaged: list[dict]) -> list[str]:
     ]
 
 
+#: T-5482 (T-5481 GO, option B): the fixed instruction for an act-outcome-observable criterion.
+OUTCOME_EVIDENCE_INSTRUCTION = (
+    "**Outcome check (act-outcome-observable, T-5482).** This criterion names an act outside the "
+    "repository (an install, a publish, a deploy, a push, a release, a change on a live system). "
+    "Do NOT perform the act, and do not run anything that changes state: you judge only whether "
+    "its OUTCOME is already there. Vote green ONLY with read-only command evidence that observes "
+    "the outcome: `Location: command: <the read-only command>` and its output quoted verbatim as "
+    "Evidence. When the outcome cannot be observed read-only, or the command shows it absent, "
+    "vote amber and name exactly what is missing. A criterion that turns out to need a login, a "
+    "credential, a payment or an account at another service is not yours: escalate.")
+
+
 def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reason: str = "",
                  ceiling_note: str = "", evidence: dict | None = None, seat: str = "",
                  operator_only: list[dict] | None = None, run_id: str = "",
@@ -773,7 +786,8 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
         "",
         "The operator has ruled that a human is needed only for RISK:",
         "- Tier 0 / consequential actions;",
-        "- irreversible actions (publishing, deploying, paying, credentials);",
+        "- irreversible actions bound to a secret or an account (logging in, credentials, "
+        "paying, accounts at another service);",
         "- sovereignty and project-direction calls.",
         "",
         "Everything else goes to you. For each criterion return exactly one verdict:",
@@ -821,6 +835,8 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
     lines += ["", "## The criteria", "", f"Task: {task_id}", ""]
     for c in criteria:
         lines += [f"### Criterion {c['index']} (Human AC#{c['ac_index']})", "", c["body"], ""]
+        if c.get("class") == "act-outcome-observable":
+            lines += [OUTCOME_EVIDENCE_INSTRUCTION, ""]
         if c.get("widened", {}).get("kind") == "ruling":
             lines += [
                 f"**Recorded operator ruling** — {c['widened']['id']} (given: "

@@ -200,7 +200,7 @@ def test_bound_counts_derived_awaiting_review_column(monkeypatch, tmp_path):
             f"horizon: now\nlast_update: 2026-10-11T10:00:00Z\n---\n\n## Acceptance Criteria\n\n"
             # T-4971: operator-only (act-in-the-world), not reviewer-judged since T-4916.
             f"### Agent\n- [{box}] agent work\n### Human\n- [ ] [REVIEW] Publish the release notes\n"
-            f"  **Steps:**\n  1. Publish them\n  **Expected:** the notes are live\n"
+            f"  **Steps:**\n  1. Log in to the site and publish them  (T-5482: the login keeps it act-in-the-world)\n  **Expected:** the notes are live\n"
             f"  **If not:** note what failed\n\n## Verification\ntrue\n")
         metas.append({"id": tid, "name": f"f {tid}", "status": status, "workflow_type": "build",
                       "horizon": "now", "owner": "agent", "last_update": "2026-10-11T10:00:00Z",

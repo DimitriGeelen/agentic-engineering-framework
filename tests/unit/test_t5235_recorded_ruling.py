@@ -27,7 +27,9 @@ from test_t3579_verdict_ledger import (  # noqa: E402,F401  (fixtures + autouse)
 )
 
 HOOK = ROOT / "agents" / "context" / "check-human-ac-tick.py"
-NOTIFY = ("- [ ] [REVIEW] Send a notification to the ops channel and confirm it arrives\n"
+# T-5482: a notification alone is act-outcome-observable (reviewer-judged) since the split; the
+# login keeps this fixture act-in-the-world, the class a ruling lifts.
+NOTIFY = ("- [ ] [REVIEW] Log in to the hub, send a notification to the ops channel and confirm it arrives\n"
           "  **Steps:**\n  1. Send it\n  **Expected:** it arrives\n  **If not:** check the hub\n")
 MARKED = ("- [ ] [REVIEW] [OPERATOR] Decide whether the nightly job may run unattended\n"
           "  **Steps:**\n  1. Decide\n  **Expected:** a ruling\n  **If not:** ask\n")
@@ -256,15 +258,13 @@ def test_brief_carries_the_ruling_and_the_check_instruction(root, operator):
 # ── AC 4: 832's case ─────────────────────────────────────────────────────────
 
 def test_832_t676_operator_only_before_reviewer_judged_after(root, operator):
+    # T-5482: `git push` is an observable act, so 832's T-676 criterion is
+    # act-outcome-observable and reviewer-judged with no ruling at all.
     _task(root, T676)
     c = _crit(root)
     cl = classify(c)
-    assert cl.cls == "act-in-the-world" and cl.delegation_class == OPERATOR_ONLY
+    assert cl.cls == "act-outcome-observable" and cl.delegation_class == REVIEWER_JUDGES
     assert "git push" in cl.reason
     judged, operator_only = _judged(root)
-    assert judged == [] and len(operator_only) == 1
-    row = _record(root, ruling="a", ref="832 operator, commit b826295ef")
-    judged, operator_only = _judged(root)
     assert [j["ac_index"] for j in judged] == [1] and operator_only == []
-    assert judged[0]["widened"]["id"] == row["id"]
-    assert classify(c).delegation_class == OPERATOR_ONLY   # the classifier itself is unchanged
+    assert "widened" not in judged[0]

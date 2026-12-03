@@ -2,7 +2,8 @@
 """Operator-recorded "mention only" marks (T-5480; inception T-5479, GO option C, 2026-12-03).
 
 `lib/delegation.py classify` puts a Human criterion in an OPERATOR-ONLY risk class on one
-keyword hit (tier0-or-bypass, sovereignty-field, act-in-the-world). Often the word is only
+keyword hit (tier0-or-bypass, sovereignty-field, act-in-the-world; T-5482: act-outcome-observable
+is reviewer-judged already and never marked). Often the word is only
 MENTIONED: "the pending Tier 0 section on /approvals renders", "the sovereignty affordances
 stay unambiguous". The keyword regexes stay as they are (option B was rejected: narrowing them
 can under-route a real act, T-2054). Instead the operator marks, per criterion, that the hit
@@ -244,6 +245,11 @@ def record(root: Path, task_id: str, ac: int, keyword: str, note_text: str, *,
     if keyword != hit:
         raise Refused(f"the hit that fires on {task_id} Human AC#{ac} is {hit!r} ({rcls}), not "
                       f"{keyword!r}: a mark names exactly the hit the classifier reports")
+    if rcls not in MARKABLE_CLASSES:
+        # T-5482: an act-outcome-observable hit is already reviewer-judged; a mark would lift
+        # nothing, and its row would carry a class the ledger does not accept.
+        raise Refused(f"the hit on {task_id} Human AC#{ac} is {hit!r} ({rcls}), which is already "
+                      f"reviewer-judged: nothing to mark")
     _rows, problem = load(root)
     if problem:
         raise Refused(f"the mention-mark ledger refuses: {problem}")

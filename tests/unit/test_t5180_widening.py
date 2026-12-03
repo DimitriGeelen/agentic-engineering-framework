@@ -27,8 +27,9 @@ from test_t3579_verdict_ledger import (  # noqa: E402,F401  (fixtures + autouse)
 MEASURED = ("  **Measured:** `curl -s https://mirror.example/releases/latest`\n"
             "  ```\n  v1.9.0\n  ```\n")
 WORLD_M = WORLD + MEASURED
-# act-in-the-world, but not irreversible / consumer-facing: IW-7 rung 1, so one seat closes it
-NOTIFY = ("- [ ] [REVIEW] Send a notification to the ops channel and confirm it arrives\n"
+# act-in-the-world, but not irreversible / consumer-facing: IW-7 rung 1, so one seat closes it.
+# T-5482: the login keeps it act-in-the-world (a notification alone is act-outcome-observable).
+NOTIFY = ("- [ ] [REVIEW] Log in to the hub, send a notification to the ops channel and confirm it arrives\n"
           "  **Steps:**\n  1. Send it\n  **Expected:** it arrives\n  **If not:** check the hub\n")
 NOTIFY_M = NOTIFY + MEASURED
 SOVEREIGN = ("- [ ] [REVIEW] Publish the scores with fw bvp confirm on the release\n"
@@ -280,7 +281,7 @@ def test_tick_is_provenanced_and_audit_warns_once_per_widened_tick(root):
     warns = [ln for ln in vl.audit(root)[1] if ln.startswith("WARN widened:")]
     assert len(warns) == 1
     assert TASK in warns[0] and "AC#1" in warns[0] and w["id"] in warns[0] and "R-3800" in warns[0]
-    assert "Send a notification" in warns[0]
+    assert "send a notification" in warns[0]
 
 
 def test_fw_audit_emits_one_warn_per_widened_line():

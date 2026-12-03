@@ -91,7 +91,9 @@ DELEGATIONS = ".context/reviews/standing-delegations.jsonl"
 DELEGATED_RE = re.compile(r"\*\*Delegated tick:\*\*\s*(SD-[0-9a-f]+)\s+verdict\s+(\S+)")
 MAX_DELEGATION_DAYS = 366
 # T-4158: the operator may delegate an approval, never an action they alone can take
-NEVER_DELEGABLE = ("tier0-or-bypass", "act-in-the-world")
+# T-5482: act-outcome-observable (split out of act-in-the-world) is still an action the
+# operator alone takes, so a standing delegation never covers it either: unchanged behaviour.
+NEVER_DELEGABLE = ("tier0-or-bypass", "act-in-the-world", "act-outcome-observable")
 AGENT_TRAILER_RE = re.compile(
     r"(?im)^co-authored-by:.*(claude|anthropic)|generated with \[?claude code")
 
