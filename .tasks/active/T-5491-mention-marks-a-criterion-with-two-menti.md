@@ -95,12 +95,18 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A shared helper in lib/mention_mark.py computes the next unmarked hit by applying valid marks (current digest, not agent-override) in chain order; record, candidates and active_mark all use it
-- [ ] record (dry-run) accepts the second hit on a two-hit criterion with a first mark, and refuses any other word (incl. the already-marked first hit)
-- [ ] After both marks the criterion is reviewer-judged via active_mark / delegation_widening; a mark on an old digest is ignored
-- [ ] Recording remains operator-only (agents --dry-run only); digest binding and guards unchanged
-- [ ] New tests pass, every tests/unit file importing/calling mention_mark, delegation or delegation_widening passes, and the unit_suite_range run shows no new red
-- [ ] T-2240 and T-1984 dry-runs accept the second hit
+- [x] A shared helper in lib/mention_mark.py computes the next unmarked hit by applying valid marks (current digest, not agent-override) in chain order; record, candidates and active_mark all use it
+- [x] record (dry-run) accepts the second hit on a two-hit criterion with a first mark, and refuses any other word (incl. the already-marked first hit)
+- [x] After both marks the criterion is reviewer-judged via active_mark / delegation_widening; a mark on an old digest is ignored
+- [x] Recording remains operator-only (agents --dry-run only); digest binding and guards unchanged
+- [x] New tests pass, every tests/unit file importing/calling mention_mark, delegation or delegation_widening passes, and the unit_suite_range run shows no new red
+  (28 files by grep: pytest 446 passed / 1 failed, bats 47/47 ok, 0 skips. The one red,
+  `test_t4156_ready_to_close_route.py::test_carve_out_stays_with_operator`, was already
+  failing before this change: it writes no marks ledger, so it never reaches mention_mark, and
+  "release is published to production" is act-outcome-observable since T-5482 (92f20c2a4)
+  while the test still expects operator-only. unit_suite_range @{upstream}..HEAD: 37/37 files
+  passed, 0 reds, 0 timed out.)
+- [x] T-2240 and T-1984 dry-runs accept the second hit
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
