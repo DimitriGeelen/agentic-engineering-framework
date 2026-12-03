@@ -743,6 +743,11 @@ class TestCostIntegration:
         with judge_cli._Env(repo) as rc:
             for p in list(rc.proposals().values()):
                 rc.approve(pid=p["id"], i_am_human=True, reason="test")
+        # T-5488: new producer work between the runs. Since T-5486 an unchanged task reuses the
+        # first run's counted claude vote and dispatches no claude seat; this test is about the
+        # paid seat, so the second run must review new work.
+        (repo / "rework.txt").write_text("rework\n")
+        _produce(repo)
         w = FakeWorker("green")
         res = _judge(repo, dispatcher=w, worker_kinds={"claude"})
         assert [c["vendor"] for c in w.calls] == ["claude"]
