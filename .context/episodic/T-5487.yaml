@@ -1,0 +1,81 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5487: Sidecar: a lapsed main lease (ran out without release) counts as no live holder, like vacant (010 msg 01105293)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T17:13:02Z
+# ============================================================================
+
+task_id: T-5487
+task_name: "Sidecar: a lapsed main lease (ran out without release) counts as no live holder, like vacant (010 msg 01105293)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-03T17:07:45Z
+completed: 2026-12-03T17:12:37Z
+duration_days: 0
+updates_count: 2
+first_commit: 2026-12-03T18:12:35+01:00
+last_commit: 2026-12-03T18:12:35+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  a lapsed main lease counts as no live holder, like vacant (010 msg 01105293)
+
+# Key outcomes
+outcomes:
+  - 'One shared constant for "no live holder" states ("vacant", "lapsed") is used in both the am-i JSON parsing and the main-status check'
+  - 'Tests: lapsed is treated like vacant in both places; held and unknown states are unchanged; existing sidecar/main_session tests pass (8 new tests, 3 of which fail without the fix; 833 across the sidecar set)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/sidecar/main_session.py'
+  - '.fabric/components/tests-unit-test_t5487_lapsed_lease.yaml'
+  - '.tasks/active/T-5487-sidecar-a-lapsed-main-lease-ran-out-with.md'
+  - 'lib/sidecar/main_session.py'
+  - 'tests/unit/test_t5487_lapsed_lease.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-03T18:12:35'
+    action: 'T-5487: a lapsed main lease counts as no live holder, like vacant (010 msg 01105293)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 4 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 4
+  commits: 2
+  files_changed: 8
+  lines_added: 601
+  lines_removed: 13
+  footprint_refreshed_at: '2026-12-03T17:13:18Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5487-sidecar-a-lapsed-main-lease-ran-out-with.md
+generated_by: context-agent-hybrid

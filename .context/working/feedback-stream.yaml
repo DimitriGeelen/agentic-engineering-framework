@@ -60986,3 +60986,21 @@ scan_id: R-52dd98a4
 task_id: T-5485
 payload:
   task_file: .tasks/active/T-5485-rung-5-panels-seat-a-read-only-no-shell-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-03T17:12:47Z'
+scan_id: R-7885f5a7
+task_id: T-5487
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-03T17:12:47Z'
+scan_id: R-7885f5a7
+task_id: T-5487
+payload:
+  task_file: .tasks/active/T-5487-sidecar-a-lapsed-main-lease-ran-out-with.md
