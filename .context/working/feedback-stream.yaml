@@ -61066,3 +61066,57 @@ task_id: T-5489
 payload:
   overall: CONFIRMED
   claim_count: 3
+---
+kind: scan_emitted
+timestamp: '2026-12-03T19:14:26Z'
+scan_id: R-9fe313d9
+task_id: T-5491
+payload:
+  overall: FAIL
+  finding_count: 2
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-03T19:14:26Z'
+scan_id: R-9fe313d9
+task_id: T-5491
+payload:
+  task_file: .tasks/active/T-5491-mention-marks-a-criterion-with-two-menti.md
+---
+kind: scan_emitted
+timestamp: '2026-12-03T19:14:56Z'
+scan_id: R-154eb253
+task_id: T-5491
+payload:
+  overall: FAIL
+  finding_count: 2
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-03T19:14:56Z'
+scan_id: R-154eb253
+task_id: T-5491
+payload:
+  task_file: .tasks/active/T-5491-mention-marks-a-criterion-with-two-menti.md
+---
+kind: scan_emitted
+timestamp: '2026-12-03T19:15:25Z'
+scan_id: R-8eee6a78
+task_id: T-5491
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-03T19:15:25Z'
+scan_id: R-8eee6a78
+task_id: T-5491
+payload:
+  task_file: .tasks/active/T-5491-mention-marks-a-criterion-with-two-menti.md

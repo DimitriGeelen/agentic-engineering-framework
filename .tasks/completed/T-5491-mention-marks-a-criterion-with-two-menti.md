@@ -13,12 +13,12 @@ description: >
   would NOT lift it' and names the second hit. Fix: record, candidates and classify
   must agree on the NEXT unmarked hit; each hit still needs its own operator mark.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [reviewer, bug]
-components: []
+components: [lib/mention_mark.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -47,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T19:05:09Z
-last_update: '2026-12-03T19:05:36Z'
-date_finished:
+last_update: 2026-12-03T19:15:11Z
+date_finished: 2026-12-03T19:15:11Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -406,19 +406,15 @@ bin/fw vendor self --check --task T-5491
 ### 2026-12-03T19:05:34Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 
+### 2026-12-03T19:15:11Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
 ## Reviewer Verdict (v1.5)
 
-- **Scan ID:** R-154eb253
-- **Timestamp:** 2026-12-03T19:14:56Z
+- **Scan ID:** R-8eee6a78
+- **Timestamp:** 2026-12-03T19:15:25Z
 - **Catalogue:** v1.3-seed
-- **Overall:** FAIL
+- **Overall:** PASS
 - **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
 - **Needs Human:** no
-- **Findings:** 2
-
-**Verification-level findings:**
-
-  1. **skip-as-pass** (severe, deterministic) @ Verification:line 139
-     - evidence: `out=$(bin/fw reviewer mention record T-2240 --ac 1 --keyword=--no-verify --note x --dry-run 2>&1); grep -q "DRY RUN: would mark T-2240 AC#1 tier0-or-bypass hit '--no-verify'" <<<"$out"`
-  2. **skip-as-pass** (severe, deterministic) @ Verification:line 140
-     - evidence: `out=$(bin/fw reviewer mention record T-1984 --ac 1 --keyword=FW_SKIP_INCEPTION_SCOPE_TRACE --note x --dry-run 2>&1); grep -q "DRY RUN: would mark T-1984 AC#1" <<<"$out"`
+- **Findings:** none
