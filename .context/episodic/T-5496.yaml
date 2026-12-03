@@ -1,0 +1,81 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5496: Sidecar: termlink main status --json exits 1 (not-main) with a complete body; lease_status() treats that as unreadable (010 msg b5699a2d)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T19:40:54Z
+# ============================================================================
+
+task_id: T-5496
+task_name: "Sidecar: termlink main status --json exits 1 (not-main) with a complete body; lease_status() treats that as unreadable (010 msg b5699a2d)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-03T19:39:07Z
+completed: 2026-12-03T19:40:29Z
+duration_days: 0
+updates_count: 2
+first_commit: 2026-12-03T20:40:27+01:00
+last_commit: 2026-12-03T20:40:27+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  main status --json exit 1 (not-main) with a body is readable (010 msg b5699a2d)
+
+# Key outcomes
+outcomes:
+  - 'lease_status() accepts rc 0 and 1 with a JSON dict carrying "state"; rc 2, other codes, bad JSON or no "state" return None'
+  - 'Tests for each case (fail without the fix for rc 1), and the sidecar test set still passes (7 new, 2 of which fail without the fix; 129 across every test file using main_session)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/sidecar/main_session.py'
+  - '.fabric/components/tests-unit-test_t5496_main_status_exit_code.yaml'
+  - '.tasks/active/T-5496-sidecar-termlink-main-status---json-exit.md'
+  - 'lib/sidecar/main_session.py'
+  - 'tests/unit/test_t5496_main_status_exit_code.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-03T20:40:27'
+    action: 'T-5496: main status --json exit 1 (not-main) with a body is readable (010 msg b5699a2d)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 1 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1
+  commits: 2
+  files_changed: 8
+  lines_added: 564
+  lines_removed: 9
+  footprint_refreshed_at: '2026-12-03T19:41:12Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5496-sidecar-termlink-main-status---json-exit.md
+generated_by: context-agent-hybrid

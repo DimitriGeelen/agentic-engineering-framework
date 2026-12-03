@@ -61156,3 +61156,21 @@ scan_id: R-721a86cf
 task_id: T-5490
 payload:
   task_file: .tasks/active/T-5490-fw-doctoraudit-warn-when-the-nightly-bvp.md
+---
+kind: scan_emitted
+timestamp: '2026-12-03T19:40:39Z'
+scan_id: R-c5daef51
+task_id: T-5496
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-03T19:40:39Z'
+scan_id: R-c5daef51
+task_id: T-5496
+payload:
+  task_file: .tasks/active/T-5496-sidecar-termlink-main-status---json-exit.md
