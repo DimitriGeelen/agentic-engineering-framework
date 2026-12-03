@@ -61174,3 +61174,39 @@ scan_id: R-c5daef51
 task_id: T-5496
 payload:
   task_file: .tasks/active/T-5496-sidecar-termlink-main-status---json-exit.md
+---
+kind: scan_emitted
+timestamp: '2026-12-03T19:48:19Z'
+scan_id: R-d3769018
+task_id: T-5492
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-03T19:48:19Z'
+scan_id: R-d3769018
+task_id: T-5492
+payload:
+  task_file: .tasks/active/T-5492-fw-doctoraudit-and-the-bvp-view-show-ran.md
+---
+kind: scan_emitted
+timestamp: '2026-12-03T19:54:53Z'
+scan_id: R-af9dbf5a
+task_id: T-5497
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-03T19:54:53Z'
+scan_id: R-af9dbf5a
+task_id: T-5497
+payload:
+  task_file: .tasks/active/T-5497-t-5492-follow-up-libbvpcosthealthpy-prin.md
