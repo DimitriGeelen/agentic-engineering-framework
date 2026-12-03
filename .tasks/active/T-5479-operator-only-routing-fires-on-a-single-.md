@@ -1,8 +1,10 @@
 ---
 id: T-5479
-name: "Operator-only routing fires on a single keyword: should 'Tier 0' or 'sovereign' as a mere mention still make a Human criterion operator-only?"
+name: "Operator-only routing fires on a single keyword: should 'Tier 0' or 'sovereign'
+  as a mere mention still make a Human criterion operator-only?"
 description: >
-  Inception: Operator-only routing fires on a single keyword: should 'Tier 0' or 'sovereign' as a mere mention still make a Human criterion operator-only?
+  Inception: Operator-only routing fires on a single keyword: should 'Tier 0' or 'sovereign'
+  as a mere mention still make a Human criterion operator-only?
 
 status: captured
 workflow_type: inception
@@ -14,8 +16,8 @@ related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-10
 created: 2026-12-03T10:54:51Z
-last_update: 2026-12-03T10:54:51Z
-date_finished: null
+last_update: '2026-12-03T11:00:28Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -24,6 +26,16 @@ target_blast_radius: 3            # int 0..9. Anticipated component count of the
                                   # Guide: 0=docs only, 1=single file, 3=small subsystem (S), 5=cross-subsystem (M), 7=multi-arc (L), 9=framework-wide (XL).
 voi_score: 0.5                    # float 0..1. Value of Information — expected value of resolving this question,
                                   # independent of build cost. Higher when answer affects many tasks or unblocks a strategic decision. Required.
+cost_estimate_proposed:
+  - ts: '2026-12-03T11:00:28Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 3
+      tier: 4
+      effort: 6
+    rationale: blast_radius=3 (target_blast_radius:inception-T-2189); tier=4 
+      (workflow:inception); effort=6 (lines=120,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5479: Operator-only routing fires on a single keyword: should 'Tier 0' or 'sovereign' as a mere mention still make a Human criterion operator-only?
