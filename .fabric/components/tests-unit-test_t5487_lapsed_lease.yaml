@@ -1,0 +1,21 @@
+id: tests/unit/test_t5487_lapsed_lease.py
+name: test_t5487_lapsed_lease
+type: script
+subsystem: tests
+location: tests/unit/test_t5487_lapsed_lease.py
+tags: []
+
+purpose: "T-5487 — a LAPSED main lease (ran out, no release) means no live holder, like VACANT."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-03
+created_by: unknown

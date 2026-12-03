@@ -61,7 +61,12 @@ CLAIM_MIN_INTERVAL_S = 60
 #   not-main: main of 010-termlink is vacant (generation 3, last held by 10c2f139…@host); …
 #   not-main: main of zz-probe is vacant (generation 0); takeover eligible now
 # so: no line anchor (it starts "not-main: ") and no ")" required after the number.
-# The JSON answer (`am-i --json`, state == "vacant") is preferred; this is the fallback.
+# The JSON answer (`am-i --json`, state in NO_LIVE_HOLDER_STATES) is preferred; this is the fallback.
+# T-5487: termlink's JSON says "lapsed" for a lease that simply ran out (no release: the
+# operator went quiet) and "vacant" only after a clean release or an expired provisional claim
+# (termlink main_lease.rs). Both mean no live holder, and holder/previous still name the last
+# one in the current generation. The text line prints "is vacant" for both.
+NO_LIVE_HOLDER_STATES = ("vacant", "lapsed")
 _VACANT = re.compile(r"\bmain of (?P<project>\S+) is vacant \(generation (?P<gen>\d+)\b"
                      r"(?:, last held by (?P<last>[^)\s;]+))?")
 _HELD = re.compile(r"\bheld by main \S+|\bthis session is main of \S+")
@@ -149,7 +154,7 @@ def _from_json(rc: int, out: str) -> dict | None:
         return d
     state = data.get("state")
     gen = data.get("generation")
-    if state == "vacant":
+    if state in NO_LIVE_HOLDER_STATES:
         d["vacant"] = True
         if isinstance(gen, int) and not isinstance(gen, bool):
             d["generation"] = gen
@@ -364,8 +369,8 @@ def vacant_lease(status: dict | None) -> tuple[int | None, str | None, str]:
     in the current generation; else why-not says what is missing."""
     if not isinstance(status, dict):
         return None, None, "termlink main status unreadable"
-    if status.get("state") != "vacant":
-        return None, None, f"main status says {_one_line(status.get('state')) or 'no state'}, not vacant"
+    if status.get("state") not in NO_LIVE_HOLDER_STATES:
+        return None, None, f"main status says {_one_line(status.get('state')) or 'no state'}, not vacant or lapsed"
     gen = status.get("generation")
     if not isinstance(gen, int) or isinstance(gen, bool):
         return None, None, "main status names no generation"
