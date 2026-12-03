@@ -1,8 +1,13 @@
 ---
 id: T-5483
-name: "Inception-decide notices arrive from a stale worker identity (w-t5464) instead of the project"
+name: "Inception-decide notices arrive from a stale worker identity (w-t5464) instead
+  of the project"
 description: >
-  2026-12-03: the 'Inception T-5479/T-5481 decided GO by the operator' notices arrived from w-t5464, a worker that finished earlier, not from 999-Agentic-Engineering-Framework (msgs 427796c5, ad2e796c). Likely FW_SIDECAR_AGENT_ID or a cached sender identity from a dispatched worker leaks into the process that posts the decide notice (Watchtower or a hook). Peers and the operator see a misleading sender.
+  2026-12-03: the 'Inception T-5479/T-5481 decided GO by the operator' notices arrived
+  from w-t5464, a worker that finished earlier, not from 999-Agentic-Engineering-Framework
+  (msgs 427796c5, ad2e796c). Likely FW_SIDECAR_AGENT_ID or a cached sender identity
+  from a dispatched worker leaks into the process that posts the decide notice (Watchtower
+  or a hook). Peers and the operator see a misleading sender.
 
 status: captured
 workflow_type: build
@@ -38,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T12:05:00Z
-last_update: 2026-12-03T12:05:00Z
-date_finished: null
+last_update: '2026-12-03T12:15:25Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +55,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-03T12:15:25Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5483: Inception-decide notices arrive from a stale worker identity (w-t5464) instead of the project
