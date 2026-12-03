@@ -61246,3 +61246,21 @@ scan_id: R-cd8a6e79
 task_id: T-5500
 payload:
   task_file: .tasks/active/T-5500-fw-upgrade-never-refreshes-the-vendored-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-03T23:38:22Z'
+scan_id: R-1e14fe7a
+task_id: T-5498
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-03T23:38:22Z'
+scan_id: R-1e14fe7a
+task_id: T-5498
+payload:
+  task_file: .tasks/active/T-5498-budget-gate-wrap-up-allowlist-lacks-fw-c.md

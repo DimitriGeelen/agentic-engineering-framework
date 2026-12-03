@@ -12,12 +12,12 @@ description: >
   of the agent's wrap-up allowlist unless the operator rules otherwise; the block
   message should hand the operator the command instead (see the sibling task).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [budget-gate]
-components: []
+components: [C-007, lib/cmd_classify.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -46,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T20:12:06Z
-last_update: 2026-12-03T23:19:07Z
-date_finished:
+last_update: 2026-12-03T23:36:50Z
+date_finished: 2026-12-03T23:36:50Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -105,10 +105,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] At critical, `bin/fw config get CONTEXT_WINDOW`, `fw config list` and `.agentic-framework/bin/fw config get X` are classified allowed by the full classifier, the degraded regex and the parser-dead fallback
-- [ ] At critical, `fw config set CONTEXT_WINDOW 2000000` (and `fw config set` of any key, `fw config` bare, `fw config unset`) stays blocked in all three paths
-- [ ] Chained forms (`fw config get X && rm -rf y`, `fw config get X; touch z`, `fw config get $(touch z)`) are blocked; a chain of allowed segments follows the existing rule
-- [ ] Tests pin each of the above; existing budget-gate tests stay green
+- [x] At critical, `bin/fw config get CONTEXT_WINDOW`, `fw config list` and `.agentic-framework/bin/fw config get X` are classified allowed by the full classifier, the degraded regex and the parser-dead fallback
+- [x] At critical, `fw config set CONTEXT_WINDOW 2000000` (and `fw config set` of any key, `fw config` bare, `fw config unset`) stays blocked in all three paths
+- [x] Chained forms (`fw config get X && rm -rf y`, `fw config get X; touch z`, `fw config get $(touch z)`) are blocked; a chain of allowed segments follows the existing rule
+- [x] Tests pin each of the above; existing budget-gate tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -403,3 +403,16 @@ bin/fw vendor self --check --task T-5498
 ### 2026-12-03T23:19:07Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-03T23:36:50Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-1e14fe7a
+- **Timestamp:** 2026-12-03T23:38:22Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
