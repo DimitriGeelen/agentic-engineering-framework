@@ -1,0 +1,93 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5475: fw upgrade leaves superseded designer builds in a consumer's root vendor/designer/ (T-4736 prune misses them)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T11:30:25Z
+# ============================================================================
+
+task_id: T-5475
+task_name: "fw upgrade leaves superseded designer builds in a consumer's root vendor/designer/ (T-4736 prune misses them)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-03T07:56:13Z
+completed: 2026-12-03T11:29:39Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-03T12:22:49+01:00
+last_commit: 2026-12-03T12:24:07+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  prune superseded designer builds and validators by published sha from pin history. self-vendor the published-sha table beside designer-pin.yaml; vendored copies
+
+# Key outcomes
+outcomes:
+  - 'Hypothesis confirmed with a fixture consumer holding several older builds/validators (recorded in RCA)'
+  - 'A superseded build or validator is removed only when it matches the vendored name pattern exactly, its version is older than the pin (lib/designer-version.sh), and its sha256 is a known published sha for that version and kind'
+  - 'Known shas come from the pin history in git (committed table `policy/designer-published-shas.tsv`, regenerable from `git log policy/designer-pin.yaml`) plus the current pin'
+  - 'Unknown, modified, newer, and git-tracked-with-local-changes files are kept and named with the reason; the pinned build/validator are never deleted'
+  - 'New bats test covers: old published builds removed, modified old build kept, unknown file kept, tracked file kept, current build kept'
+  - 'upgrade_fresh_machine_simulation.bats, t4736_upgrade_prunes_root_designer.bats and t4672_upgrade_syncs_designer.bats stay green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/upgrade.sh'
+  - '.agentic-framework/policy/designer-published-shas.tsv'
+  - '.agentic-framework/tools/designer-published-shas.sh'
+  - '.fabric/components/policy-designer-published-shas.yaml'
+  - '.fabric/components/tests-unit-t5475_upgrade_prunes_published_designer.yaml'
+  - '.fabric/components/tools-designer-published-shas.yaml'
+  - '.tasks/active/T-5475-fw-upgrade-leaves-superseded-designer-bu.md'
+  - 'lib/upgrade.sh'
+  - 'policy/designer-published-shas.tsv'
+  - 'tests/unit/t5475_upgrade_prunes_published_designer.bats'
+  - 'tools/designer-published-shas.sh'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-03T12:22:49'
+    action: 'T-5475: prune superseded designer builds and validators by published sha from pin history'
+  - time: '2026-12-03T12:24:07'
+    action: 'T-5475: self-vendor the published-sha table beside designer-pin.yaml; vendored copies'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 213 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [designer, upgrade]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 213
+  commits: 3
+  files_changed: 14
+  lines_added: 1226
+  lines_removed: 33
+  footprint_refreshed_at: '2026-12-03T11:30:38Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5475-fw-upgrade-leaves-superseded-designer-bu.md
+generated_by: context-agent-hybrid

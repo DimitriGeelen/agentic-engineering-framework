@@ -11,12 +11,12 @@ description: >
   never match. Every consumer may pile up builds the same way. 010 now gitignores
   the folder, so it is not urgent for them.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [designer, upgrade]
-components: []
+components: [lib/upgrade.sh, policy/designer-published-shas.tsv, tests/unit/t5475_upgrade_prunes_published_designer.bats, tools/designer-published-shas.sh]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -45,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T07:56:13Z
-last_update: '2026-12-03T11:18:32Z'
-date_finished:
+last_update: 2026-12-03T11:29:39Z
+date_finished: 2026-12-03T11:29:39Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -101,12 +101,12 @@ with the reason.
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Hypothesis confirmed with a fixture consumer holding several older builds/validators (recorded in RCA)
-- [ ] A superseded build or validator is removed only when it matches the vendored name pattern exactly, its version is older than the pin (lib/designer-version.sh), and its sha256 is a known published sha for that version and kind
-- [ ] Known shas come from the pin history in git (committed table `policy/designer-published-shas.tsv`, regenerable from `git log policy/designer-pin.yaml`) plus the current pin
-- [ ] Unknown, modified, newer, and git-tracked-with-local-changes files are kept and named with the reason; the pinned build/validator are never deleted
-- [ ] New bats test covers: old published builds removed, modified old build kept, unknown file kept, tracked file kept, current build kept
-- [ ] upgrade_fresh_machine_simulation.bats, t4736_upgrade_prunes_root_designer.bats and t4672_upgrade_syncs_designer.bats stay green
+- [x] Hypothesis confirmed with a fixture consumer holding several older builds/validators (recorded in RCA)
+- [x] A superseded build or validator is removed only when it matches the vendored name pattern exactly, its version is older than the pin (lib/designer-version.sh), and its sha256 is a known published sha for that version and kind
+- [x] Known shas come from the pin history in git (committed table `policy/designer-published-shas.tsv`, regenerable from `git log policy/designer-pin.yaml`) plus the current pin
+- [x] Unknown, modified, newer, and git-tracked-with-local-changes files are kept and named with the reason; the pinned build/validator are never deleted
+- [x] New bats test covers: old published builds removed, modified old build kept, unknown file kept, tracked file kept, current build kept
+- [x] upgrade_fresh_machine_simulation.bats, t4736_upgrade_prunes_root_designer.bats and t4672_upgrade_syncs_designer.bats stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -426,3 +426,21 @@ not cover the current pin, so the re-pin task that forgets to regenerate the tab
 ### 2026-12-03T11:18:29Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-03T11:29:39Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-ac1ad8ac
+- **Timestamp:** 2026-12-03T11:29:57Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#3 (Agent)** — Known shas come from the pin history in git (committed table `policy/designer-published-shas.tsv`, regenerable from `git log policy/designer-pin.yaml`) plus the current pin
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=policy/designer-published-shas.tsv in: Known shas come from the pin history in git (committed table `policy/designer-published-shas.tsv`, regenerable from `git log policy/designer-pin.yaml``
