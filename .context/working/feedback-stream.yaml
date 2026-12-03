@@ -60718,3 +60718,21 @@ scan_id: R-51c857ce
 task_id: T-2240
 payload:
   task_file: .tasks/active/T-2240-wire-fw-vendor-self---dry-run-into-pre-p.md
+---
+kind: scan_emitted
+timestamp: '2026-12-03T07:58:45Z'
+scan_id: R-f39eb59d
+task_id: T-5473
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-03T07:58:45Z'
+scan_id: R-f39eb59d
+task_id: T-5473
+payload:
+  task_file: .tasks/active/T-5473-regression-in-t-5459-mainsessionvacant-n.md

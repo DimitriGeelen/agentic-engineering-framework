@@ -1,0 +1,93 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5473: Regression in T-5459: main_session._VACANT never matches the real 'not-main: main of P is vacant (generation N, last held by …)' line, so idle wake still fails
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T07:59:12Z
+# ============================================================================
+
+task_id: T-5473
+task_name: "Regression in T-5459: main_session._VACANT never matches the real 'not-main: main of P is vacant (generation N, last held by …)' line, so idle wake still fails"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-03T07:48:55Z
+completed: 2026-12-03T07:58:12Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-03T08:58:07+01:00
+last_commit: 2026-12-03T08:58:07+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  main_session.ask reads am-i --json (state vacant); text fallback matches the real 'not-main: main of P is vacant (generation N, last held by …)' line; real fixtures
+
+# Key outcomes
+outcomes:
+  - 'Fixtures of real `termlink main am-i` output (text and --json) for held-by-other and held-by-me are committed under tests/unit/fixtures, plus the vacant line (real, or verbatim from the report)'
+  - '`ask()` asks `am-i --json` first and reads vacancy from `state == "vacant"`; falls back to text with an unanchored pattern that matches the real vacant line'
+  - 'Unknown or unparseable output reads as not vacant, with the reason named'
+  - 'Tests: real vacant text and JSON give vacant=True; held-by-other and held-by-me unchanged; garbage not vacant'
+  - 'All sidecar / inject / main_session / t5459 / t5452 unit tests pass; vendored copy in sync'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'main_session.ask reads am-i --json (state vacant); text fallback matches the real ''not-main: main of P is vacant (generation N, last held by …)'' line; real fixtures'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/sidecar/main_session.py'
+  - '.tasks/active/T-5473-regression-in-t-5459-mainsessionvacant-n.md'
+  - 'lib/sidecar/main_session.py'
+  - 'tests/unit/fixtures/t5473/held_me.json'
+  - 'tests/unit/fixtures/t5473/held_me.txt'
+  - 'tests/unit/fixtures/t5473/held_other.json'
+  - 'tests/unit/fixtures/t5473/held_other.txt'
+  - 'tests/unit/fixtures/t5473/vacant_never_held.json'
+  - 'tests/unit/fixtures/t5473/vacant_never_held.txt'
+  - 'tests/unit/fixtures/t5473/vacant_reported_010.txt'
+  - 'tests/unit/test_t5014_main_only_delivery.py'
+  - 'tests/unit/test_t5459_vacant_main_last_holder.py'
+  - 'tests/unit/test_t5473_am_i_real_output.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-03T08:58:07'
+    action: 'T-5473: main_session.ask reads am-i --json (state vacant); text fallback matches the real ''not-main: main of P is vacant (generation N, last held by …)'' line; real fixtures'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 9 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [sidecar, regression]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 9
+  commits: 2
+  files_changed: 16
+  lines_added: 864
+  lines_removed: 44
+  footprint_refreshed_at: '2026-12-03T07:59:23Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5473-regression-in-t-5459-mainsessionvacant-n.md
+generated_by: context-agent-hybrid
