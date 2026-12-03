@@ -1,10 +1,17 @@
 ---
 id: T-5485
-name: "Rung-5 panels seat a read-only (no-shell) kind on act-outcome-observable criteria, which it cannot evaluate; exclude it like blind kinds on render criteria"
+name: "Rung-5 panels seat a read-only (no-shell) kind on act-outcome-observable criteria,
+  which it cannot evaluate; exclude it like blind kinds on render criteria"
 description: >
-  First real T-5482 run, 2026-12-03, fw reviewer judge T-4706 (rung 5): claude-code green, codex green, antigravity not-evaluated. Its guidance: 'route AC1 to a reviewer seat with shell access to run the read-only outcome checks'. antigravity gets the T-5442 read-only brief (no command execution), but an act-outcome-observable criterion needs read-only command evidence. A second run (dry-run --json) would seat claude-code, codex and antigravity again, so the panel cannot complete. Same shape as T-4944/T-4978, which exclude vision-blind kinds for render criteria.
+  First real T-5482 run, 2026-12-03, fw reviewer judge T-4706 (rung 5): claude-code
+  green, codex green, antigravity not-evaluated. Its guidance: 'route AC1 to a reviewer
+  seat with shell access to run the read-only outcome checks'. antigravity gets the
+  T-5442 read-only brief (no command execution), but an act-outcome-observable criterion
+  needs read-only command evidence. A second run (dry-run --json) would seat claude-code,
+  codex and antigravity again, so the panel cannot complete. Same shape as T-4944/T-4978,
+  which exclude vision-blind kinds for render criteria.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T13:27:02Z
-last_update: 2026-12-03T13:27:02Z
-date_finished: null
+last_update: '2026-12-03T13:27:30Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,24 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-03T13:27:30Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 2
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=2 
+      (body:telemetry-or-audit-entry); D3=0 (no-signal); D4=0 (no-signal); 
+      F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 (no-signal); F1=0 
+      (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5485: Rung-5 panels seat a read-only (no-shell) kind on act-outcome-observable criteria, which it cannot evaluate; exclude it like blind kinds on render criteria
@@ -57,20 +82,25 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The first real T-5482 run (2026-12-03, `fw reviewer judge T-4706`, rung 5) got claude-code green, codex green and antigravity not-evaluated; antigravity said "route AC1 to a reviewer seat with shell access to run the read-only outcome checks".
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** antigravity's runtime launch (agy headless `--mode plan`) cannot run commands (T-5442), but an act-outcome-observable criterion (T-5482) can only go green on read-only command evidence. Seat planning only excludes vision-blind kinds (T-4944/T-4978), so a fresh run seats antigravity again on the same criterion and the panel can never complete.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Exclude no-shell kinds from seat planning for act-outcome-observable criteria, the same way vision-blind kinds are excluded for render/image criteria, and have the ledger accept that exclusion only for that class plus that capability.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A dry run of T-4706 seats a shell-capable kind of a third vendor (or reports degraded and leaves the criterion open when none is left); render and plain criteria keep antigravity; the ledger refuses the exclusion on any other criterion.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] One decision point names the kinds that cannot run commands (`verdict_ledger.NO_SHELL_KINDS`); the antigravity read-only brief keys on it, and policy/review-backends.yaml is untouched
+- [x] `judge` excludes no-shell kinds at seat planning when a judged criterion is act-outcome-observable, and only then (render/plain criteria unchanged; vision exclusion unchanged)
+- [x] `review_seat_health.exclusion_fault` accepts a no-shell exclusion only when the run judges an act-outcome-observable criterion and the kind is in NO_SHELL_KINDS; refuses it otherwise
+- [x] With no shell-capable vendor left, the panel reports degraded and the criterion stays open
+- [x] Tests cover all of the above; every judge/verdict/seat/t4944/t4978/t5482/t5456 unit file passes
+
+**Evidence (2026-12-03):** T-4706 `fw reviewer judge --dry-run --json` seats before: `claude-code, codex, antigravity`; after: `claude-code, codex, opencode` (anthropic/openai/zai, `no_shell_kinds: [antigravity]`, not degraded). New file tests/unit/test_t5485_no_shell_outcome_seats.py: 10 passed (5 fail with the lib change stashed). All tests/unit files matching judge|verdict|seat|t4944|t4978|t5482|t5456|t5485: pytest 563 passed; bats 85 ok, 0 not ok, 0 skip.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +287,10 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5485_no_shell_outcome_seats.py tests/unit/test_t4944_vision_gated_citation.py tests/unit/test_t4978_page_criteria_vision.py tests/unit/test_t5209_image_evidence_seats.py tests/unit/test_t5456_reassign_exclusion.py tests/unit/test_t5482_act_outcome_observable.py tests/unit/test_t5449_seat_health.py -q -p no:cacheprovider > /tmp/.t5485 2>&1 && grep -q passed /tmp/.t5485
+python3 -c "import sys; sys.path.insert(0,'.'); from lib import verdict_ledger as vl; assert 'antigravity' in vl.NO_SHELL_KINDS"
+! grep -q 'kind == "antigravity"' lib/reviewer/judge_cli.py
+bin/fw vendor self --check --task T-5485
 
 ## RCA
 
@@ -273,6 +307,13 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** `fw reviewer judge T-4706` (rung 5, act-outcome-observable AC1): claude-code and codex green, antigravity not-evaluated ("route AC1 to a reviewer seat with shell access"); a dry run of a second judge seated claude-code, codex, antigravity again.
+
+**Root cause:** Seat planning excluded kinds by one capability only (vision, T-4944/T-4978/T-5209). T-5482 introduced a criterion class whose green needs a second capability, running read-only commands, and the kind that lacks it (antigravity, T-5442) was handled only in its brief, not at seat planning.
+
+**Why structurally allowed:** "cannot run commands" existed only as a `kind == "antigravity"` branch in the brief builder, so no planner or ledger check could ask it. T-5482 added the class without a capability check on who may sit it.
+
+**Prevention:** `verdict_ledger.NO_SHELL_KINDS` is the one decision point the brief, the planner and the ledger's `exclusion_fault` all read; `tests/unit/test_t5485_no_shell_outcome_seats.py` pins the exclusion, the non-exclusion for other classes, the degraded path and the ledger's refusal of the exclusion outside an outcome run. A future class needing a capability has a pattern (class + capability in `exclusion_fault`) to follow.
 
 ## Evolution
 
@@ -337,6 +378,13 @@ date_finished: null
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-12-03 — where "this kind cannot run commands" comes from
+- **Chose:** a code constant `NO_SHELL_KINDS = ("antigravity",)` in `lib/verdict_ledger.py`, beside `HARNESS_KINDS`. The brief (`judge_cli._build_brief`), the planner (`judge_cli.judge`) and the ledger (`review_seat_health.exclusion_fault`) all read it.
+- **Why:** it is a fact about how the runtime launches the kind (agy headless `--mode plan`, pinned in run.sh, auto-denies run_command), the same nature as `HARNESS_KINDS`, not an operator choice. The registry exposes no such field (only description prose), and the task forbids editing it.
+- **Rejected:** a registry field such as `shell: false` (operator-owned file, not needed: the capability follows the launch code, not the account). Keeping `kind == "antigravity"` in the brief (a second decision point the ledger cannot read).
+
+### 2026-12-03 — second judge run on the same digest (finding, not built)
+- A second `fw reviewer judge` plans and dispatches the whole panel again; it does not reuse the greens claude-code and codex left in run judge-t-4706-r5-*. `_panel_state` counts votes per run (every required seat of ONE run needs its own green), so earlier greens cannot be reused today. Reuse would need a ledger rule that composes a panel across runs at the same revision, registry blob and criterion digest (each seat's vote verified as now), plus a planner that seats only the missing vendors. Separate task.
 
 ## Decision
 
@@ -354,3 +402,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5485-rung-5-panels-seat-a-read-only-no-shell-.md
 - **Context:** Initial task creation
+
+### 2026-12-03T13:27:28Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

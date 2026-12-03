@@ -371,6 +371,18 @@ def _image_run(root: Path, task_id: str, acs: list[int]) -> bool:
     return any(c["ac_index"] in set(acs) and judge_cli.is_image_evidence(c) for c in judged)
 
 
+def _outcome_run(root: Path, task_id: str, acs: list[int]) -> bool:
+    """T-5485: is any of the run's criteria act-outcome-observable? Asked through the judge's own
+    partition, the same way as `_image_run`."""
+    from lib.reviewer import judge_cli
+    data = judge_cli._load_task(task_id, Path(root))
+    if not data:
+        return False
+    judged, _op = judge_cli._partition(data, Path(root), task_id)
+    return any(c["ac_index"] in set(acs) and c.get("class") == judge_cli.OUTCOME_CLASS
+               for c in judged)
+
+
 def _not_checkable(root: Path, row: dict) -> bool:
     """T-5294: a verdict/1 vote that fails its own evidence check counts as no evaluation."""
     from lib import verdict_ledger as vl
@@ -384,13 +396,18 @@ def _not_checkable(root: Path, row: dict) -> bool:
 def exclusion_fault(root: Path, task_id: str, acs: list[int], kind: str, revision: str) -> str:
     """'' when excluding worker kind `kind` from a rung-5 run is justified by signed records:
     (vision, T-4944/T-5209) the run judges images and the registry committed at `revision` does
-    not declare the kind `vision: true`; or (reassignment, T-3986/T-3852/T-5294) a signed, started
+    not declare the kind `vision: true`; (no shell, T-5485) the run judges an act-outcome-observable
+    criterion and the kind is in verdict_ledger.NO_SHELL_KINDS; or (reassignment, T-3986/T-3852/T-5294) a signed, started
     dispatch of that kind for this task left no counted vote for one of the run's criteria other
     than not-evaluated or a vote that fails its own evidence check, in a signed run of this task that
     judged that criterion (T-5456). Otherwise why not — an exclusion is never the caller's choice."""
     from lib import verdict_ledger as vl
     root = Path(root)
     if vl.kind_vision(root, revision).get(kind) is not True and _image_run(root, task_id, acs):
+        return ""
+    # T-5485: (no shell) the run judges an act-outcome-observable criterion, which goes green only
+    # on read-only command evidence, and the kind's pinned launch cannot run commands.
+    if kind in vl.NO_SHELL_KINDS and _outcome_run(root, task_id, acs):
         return ""
     rows: dict[str, list[dict]] = {}
     for r in vl._read(vl.VERDICTS, root):
@@ -423,7 +440,8 @@ def exclusion_fault(root: Path, task_id: str, acs: list[int], kind: str, revisio
             if all(x.get("outcome") == vl.NOT_EVALUATED or _not_checkable(root, x) for x in mine):
                 return ""
     return (f"worker kind {kind!r} is excluded from this run, but no signed record justifies it "
-            f"(it can see images, or the run judges none; and no started dispatch of it for "
+            f"(it can see images, or the run judges none; it can run commands, or the run judges "
+            f"no act-outcome-observable criterion; and no started dispatch of it for "
             f"{task_id}, in a run that judged criteria {sorted(acs)}, failed to vote on them)")
 
 

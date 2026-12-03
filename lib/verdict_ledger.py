@@ -742,6 +742,14 @@ WORKTREE_CONFIG: dict[str, tuple[str, ...]] = {
 #: harness itself cannot run `fw reviewer verdict record` and commit. Mirrored by the case
 #: statement in run.sh (agents/termlink/termlink.sh; a test pins the two equal).
 HARNESS_KINDS = ("codex", "opencode", "antigravity", "vibe")
+#: T-5485: kinds whose PINNED launch cannot run commands. agy 1.5.x headless (`--mode plan`, the
+#: launch run.sh pins) auto-denies run_command (T-5442), and no allow-rule is granted. This is a
+#: fact about how the RUNTIME launches the kind, like HARNESS_KINDS, not an operator registry
+#: setting, so it lives here: the ONE decision point for "this kind cannot run commands". The
+#: judge's read-only brief keys on it, the judge leaves these kinds off an act-outcome-observable
+#: run (green there needs read-only command evidence, T-5482), and the ledger accepts that
+#: exclusion only for such a run (review_seat_health.exclusion_fault).
+NO_SHELL_KINDS = ("antigravity",)
 
 
 def _worker_settings(root: Path, revision: str) -> str:

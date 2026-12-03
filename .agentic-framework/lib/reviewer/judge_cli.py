@@ -762,6 +762,9 @@ def image_evidence_lines(imaged: list[dict]) -> list[str]:
     ]
 
 
+#: T-5482: the class of a criterion that names an act whose outcome is observable read-only.
+OUTCOME_CLASS = "act-outcome-observable"
+
 #: T-5482 (T-5481 GO, option B): the fixed instruction for an act-outcome-observable criterion.
 OUTCOME_EVIDENCE_INSTRUCTION = (
     "**Outcome check (act-outcome-observable, T-5482).** This criterion names an act outside the "
@@ -838,7 +841,7 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
     lines += ["", "## The criteria", "", f"Task: {task_id}", ""]
     for c in criteria:
         lines += [f"### Criterion {c['index']} (Human AC#{c['ac_index']})", "", c["body"], ""]
-        if c.get("class") == "act-outcome-observable":
+        if c.get("class") == OUTCOME_CLASS:
             lines += [OUTCOME_EVIDENCE_INSTRUCTION, ""]
         if c.get("widened", {}).get("kind") == "ruling":
             lines += [
@@ -947,7 +950,7 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
             "`not-evaluated` (with the reason) for anything you could not finish checking.",
             "",
         ]
-        if kind == "antigravity":
+        if kind in vl.NO_SHELL_KINDS:
             # T-5442 (150 T-515): agy 1.5.x headless auto-denies run_command (permission class
             # "command"); a seat told to run project code reached for it first, was denied and
             # ended its one turn with no verdict. The seat stays read-only (no allow-rule): its
@@ -1538,10 +1541,18 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
         blind = {k for k in candidates if vision.get(k) is not True}
         res["blind_kinds"] = sorted(blind)
         res["vision_kinds"] = sorted(k for k in candidates if vision.get(k) is True and k in kinds)
+    # T-5485: an act-outcome-observable criterion goes green only on read-only COMMAND evidence
+    # (T-5482), so a kind whose launch cannot run commands (vl.NO_SHELL_KINDS) can only return
+    # not-evaluated there. It does not sit that run; the next registry kind of a vendor not on the
+    # panel takes the seat. Render and plain criteria keep it.
+    shellless = set()
+    if any(c.get("class") == OUTCOME_CLASS for c in judged):
+        shellless = {k for k in vl.NO_SHELL_KINDS}
+        res["no_shell_kinds"] = sorted(shellless)
     try:
         plan = _plan_seats(root, rung, kinds,
                            _kind_vendors(root) if kind_vendors is None else dict(kind_vendors),
-                           exclude_kinds=set(exclude_kinds) | blind, revision=revision)
+                           exclude_kinds=set(exclude_kinds) | blind | shellless, revision=revision)
     except Exception as e:  # noqa: BLE001 - an unreadable registry is a refusal, not a default
         res.update(error=f"review backend registry unavailable: {e}", code=1)
         return res
@@ -1610,7 +1621,8 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
             captures=evidence["captures"], visual=evidence.get("visual"),
             inputs=imp["inputs"], reason=reason + (f"; {note}" if note else ""),
             degraded=degraded, rung_due=due, revision=revision,
-            excluded_kinds=sorted(set(exclude_kinds) | blind) if rung >= 5 else None, root=root)
+            excluded_kinds=sorted(set(exclude_kinds) | blind | shellless) if rung >= 5 else None,
+            root=root)
     except Exception as e:  # noqa: BLE001
         res.update(error=f"could not register the review run: {e}", code=1)
         return res
