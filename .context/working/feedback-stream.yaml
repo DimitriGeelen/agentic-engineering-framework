@@ -61138,3 +61138,21 @@ scan_id: R-f8374e8f
 task_id: T-5494
 payload:
   task_file: .tasks/active/T-5494-t-5482-follow-up-testt4156-carve-out-exa.md
+---
+kind: scan_emitted
+timestamp: '2026-12-03T19:25:09Z'
+scan_id: R-721a86cf
+task_id: T-5490
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-03T19:25:09Z'
+scan_id: R-721a86cf
+task_id: T-5490
+payload:
+  task_file: .tasks/active/T-5490-fw-doctoraudit-warn-when-the-nightly-bvp.md
