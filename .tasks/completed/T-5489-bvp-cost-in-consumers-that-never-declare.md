@@ -6,18 +6,18 @@ description: >
   Inception: BVP cost in consumers that never declare components: (blast radius unknown,
   so the quadrant view is empty)
 
-status: started-work
+status: work-completed
 workflow_type: inception
 owner: human
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-10
 created: 2026-12-03T18:42:17Z
-last_update: 2026-12-03T19:09:00Z
-date_finished:
+last_update: 2026-12-03T19:11:18Z
+date_finished: 2026-12-03T19:11:18Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -117,15 +117,15 @@ At Ring20 (msg 904e9a20, 2026-12-03), 120 of 128 ranked tasks have no cost, so t
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
-- [ ] Recommendation written with rationale
+- [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -185,7 +185,11 @@ Ring20's first ask already exists: since T-3513 (2026-11-23) the estimator deriv
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: GO
+
+**Rationale**: Ring20's first ask already exists: since T-3513 (2026-11-23) the estimator derives blast_radius from repo paths named in the task body, resolved through the fabric. At Ring20 it has never run, because the nightly sweep skips every task file with uncommitted changes (scored 0, skipped-dirty 115). T-5490 makes that visible, and Ring20 is cleaning their side. Build A: `fw doctor`/audit count the ranked tasks that have no cost, split by reason (never scored because the sweep skipped it, no resolvable path, or no signal), and the BVP view lists them in an explicit "unmeasured" lane without a quadrant position. Rejected B (a quadrant on tier/effort alone): blast_radius is 60% of the cost, so a position would show a cost as if measured, which is T-3068's false zero in another form. Option C (resolving host paths such as /etc through a project root map) is built only if Ring20's measurement on about 5 tasks (asked, msg 0fe5288a) shows their task texts name host paths the fabric cannot resolve.
+
+**Date**: 2026-12-03T19:11:17Z
 
 ## Updates
 
@@ -194,3 +198,35 @@ Ring20's first ask already exists: since T-3513 (2026-11-23) the estimator deriv
 
 ### 2026-12-03T19:09:00Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-03T19:11:17Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** Ring20's first ask already exists: since T-3513 (2026-11-23) the estimator derives blast_radius from repo paths named in the task body, resolved through the fabric. At Ring20 it has never run, because the nightly sweep skips every task file with uncommitted changes (scored 0, skipped-dirty 115). T-5490 makes that visible, and Ring20 is cleaning their side. Build A: `fw doctor`/audit count the ranked tasks that have no cost, split by reason (never scored because the sweep skipped it, no resolvable path, or no signal), and the BVP view lists them in an explicit "unmeasured" lane without a quadrant position. Rejected B (a quadrant on tier/effort alone): blast_radius is 60% of the cost, so a position would show a cost as if measured, which is T-3068's false zero in another form. Option C (resolving host paths such as /etc through a project root map) is built only if Ring20's measurement on about 5 tasks (asked, msg 0fe5288a) shows their task texts name host paths the fabric cannot resolve.
+
+### 2026-12-03T19:11:18Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-5778df05
+- **Timestamp:** 2026-12-03T19:11:19Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-64bf79c0
+- **Timestamp:** 2026-12-03T19:11:19Z
+- **Overall:** CONFIRMED
+- **Claims:** 3
+
+| Claim | Type | Status |
+|-------|------|--------|
+| `T-3513` | task | ✓ pass |
+| `T-5490` | task | ✓ pass |
+| `T-3068` | task | ✓ pass |
