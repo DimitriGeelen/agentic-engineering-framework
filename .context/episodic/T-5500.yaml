@@ -1,0 +1,93 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5500: fw upgrade never refreshes the vendored .agentic-framework/CLAUDE.md (150 still has the v1.3.0 copy: 200K window, absolute ladder)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T23:34:00Z
+# ============================================================================
+
+task_id: T-5500
+task_name: "fw upgrade never refreshes the vendored .agentic-framework/CLAUDE.md (150 still has the v1.3.0 copy: 200K window, absolute ladder)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-03T20:12:07Z
+completed: 2026-12-03T23:33:27Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T00:29:57+01:00
+last_commit: 2026-12-04T00:33:25+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  fw vendor replaces a stale .agentic-framework/CLAUDE.md with a pointer. tick Agent ACs (range 23/23, invariants 173/173, vendor/upgrade 177/177)
+
+# Key outcomes
+outcomes:
+  - 'Cause recorded with evidence (include list, upgrade step 4b, vendor_preserve scope) under `## RCA`'
+  - '`fw vendor` replaces a stale framework-shipped `.agentic-framework/CLAUDE.md` with the pointer stub (fixture test)'
+  - 'A consumer-edited copy (bytes not in the framework''s git objects) is moved to a backup and reported, never silently overwritten; a path listed in `.fwvendor-preserve.yaml` is untouched (fixture tests)'
+  - '`--dry-run` reports the action and writes nothing (fixture test)'
+  - 'Other docs under `.agentic-framework/` classified: refreshed by upgrade vs not, recorded under `## Decisions`'
+  - 'Existing upgrade/vendor bats suites stay green; `bin/fw vendor self --check --task T-5500` clean'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-04 — refresh the vendored CLAUDE.md, or stop shipping a copy'
+    chose: 'stop carrying a full copy. When `.agentic-framework/CLAUDE.md` exists, `fw vendor` (and so `fw upgrade` step 4b) replaces it with a short pointer (marker `fw-vendor-stub: T-5500`) to the project-root CLAUDE.md, the vendored FRAMEWORK.md and the live commands for window/band. Absent stays absent (no new file in consumers that never had one). Edited-copy detection: bytes found as a git object in the vendor source = framework-shipped (replace); otherwise move to `CLAUDE.md.local-<UTC stamp>` and WARN with the name; listed in `.fwvendor-preserve.yaml` = leave, report.'
+    rationale: 'the framework''s CLAUDE.md is the framework *repo''s* guide (bin/fw paths, framework-only sections); the consumer''s governance is already its project-root CLAUDE.md, refreshed by upgrade step 1. A second refreshed copy would be one more thing to keep in sync and would still contradict the consumer''s own root file. A pointer cannot go stale on numbers because it carries none.'
+    alternatives_rejected: ['(a) add CLAUDE.md to `includes` — ships repo-specific text into every consumer as auto-loaded instructions and creates the file where none existed; (b) delete the stray — loses possible local edits silently; (c) only WARN and leave it — the harm (stale instructions read as current) continues.']
+  - decision: '2026-12-04 — other docs under .agentic-framework/ (step 4)'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/vendored_claude_md.py'
+  - '.fabric/components/lib-vendored_claude_md.yaml'
+  - '.tasks/active/T-5500-fw-upgrade-never-refreshes-the-vendored-.md'
+  - 'bin/fw'
+  - 'lib/vendored_claude_md.py'
+  - 'tests/unit/t5500_vendored_claude_md.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T00:29:57'
+    action: 'T-5500: fw vendor replaces a stale .agentic-framework/CLAUDE.md with a pointer'
+  - time: '2026-12-04T00:33:25'
+    action: 'T-5500: tick Agent ACs (range 23/23, invariants 173/173, vendor/upgrade 177/177)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 201 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [upgrade, docs]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 201
+  commits: 4
+  files_changed: 12
+  lines_added: 1743
+  lines_removed: 20
+  footprint_refreshed_at: '2026-12-03T23:34:17Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5500-fw-upgrade-never-refreshes-the-vendored-.md
+generated_by: context-agent-hybrid

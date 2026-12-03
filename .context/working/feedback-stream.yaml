@@ -61228,3 +61228,21 @@ scan_id: R-0f065b0c
 task_id: T-5493
 payload:
   task_file: .tasks/active/T-5493-reviewer-judge-on-an-old-render-criterio.md
+---
+kind: scan_emitted
+timestamp: '2026-12-03T23:33:45Z'
+scan_id: R-cd8a6e79
+task_id: T-5500
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-03T23:33:45Z'
+scan_id: R-cd8a6e79
+task_id: T-5500
+payload:
+  task_file: .tasks/active/T-5500-fw-upgrade-never-refreshes-the-vendored-.md
