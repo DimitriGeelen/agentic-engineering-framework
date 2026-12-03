@@ -118,10 +118,16 @@ def test_judge_excludes_blind_kinds_only_for_render_criteria(monkeypatch, tmp_pa
                         lambda *a, **k: {"granted": 3, "note": "", "spent": 0, "ceiling": 0})
     for render in (True, False):
         crit = {"ac_index": 1, "text": "t", "class": "render-surface" if render else "taste",
-                "render": render, "body": "b", "index": 1}
+                "render": render, "body": "see `/review`", "index": 1}
         monkeypatch.setattr(judge_cli, "_partition", lambda *a, **k: ([crit], []))
-        monkeypatch.setattr(judge_cli, "_load_task", lambda *a, **k: {"text": "", "path": tmp_path / "t.md"},
-                            raising=False)
+        # T-5493: a render criterion is dispatched only with a checklist and a page to capture;
+        # evidence is gathered before planning, so it is stubbed here (planning is under test).
+        monkeypatch.setattr(judge_cli, "_load_task", lambda *a, **k: {
+            "text": "\n## Visual Verification\n\n| state | control |\n", "path": tmp_path / "t.md"},
+            raising=False)
+        monkeypatch.setattr(judge_cli, "_gather_evidence", lambda *a, **k: {
+            "needed": True, "pages": ["/review"], "shots": [], "error": "", "captures": [],
+            "partial": []})
         raised = None
         try:
             res = judge_cli.judge("T-9", tmp_path, dry_run=True, worker_kinds={"codex", "opencode"},

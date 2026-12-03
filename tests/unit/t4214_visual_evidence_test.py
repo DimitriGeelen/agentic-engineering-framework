@@ -142,8 +142,11 @@ class TestGreenNeedsTheEvidence:
 
     def test_green_without_the_checklist_is_refused_at_record(self, repo):
         _render_task(repo)                                    # no checklist, no shots
-        res = _judge(repo, dispatcher=FakeWorker("green"), capture=_page_capture)
-        assert res["outcomes"] == {1: "unknown"}
+        w = FakeWorker("green")
+        res = _judge(repo, dispatcher=w, capture=_page_capture)
+        # T-5493: the ledger would refuse the green (test_a_run_without_visual_cannot_back_a_render_green
+        # below pins that rule directly), so the judge no longer spends a seat on it.
+        assert w.calls == [] and res["not_dispatched"][0]["ac"] == 1
         assert _verdict_rows(repo) == []
 
     def test_green_with_a_missing_shot_is_refused_at_record(self, repo):

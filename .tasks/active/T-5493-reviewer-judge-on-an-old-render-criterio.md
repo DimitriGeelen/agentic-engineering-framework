@@ -95,20 +95,22 @@ cost_estimate_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 2026-12-03 `fw reviewer judge T-2026` (rung 3, approvals page across palettes) dispatched 5 seats (claude-code, codex, antigravity + 2 reassigned); every one returned not-evaluated, citing "the task file has no ## Visual Verification". The operator got the criterion back and paid for 5 dispatches.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `--dry-run` shows the judge DOES derive pages for T-2026 (/settings/appearance, /approvals, …) and would capture them. But `_gather_visual` runs for every screenshot criterion, and when the task has no Visual Verification section the brief tells every seat "the Visual Verification evidence does NOT pass … MUST NOT return green for a render criterion; return not-evaluated". The ledger only requires the checklist for a render-surface-class render criterion (`_is_render_review`); T-2026's criterion is not that class, so the brief forbids a green the ledger would accept. For a criterion the ledger DOES hold to the checklist, a task with no checklist can never get a counted green, so dispatching it is waste either way.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** before dispatching, the judge knows whether each screenshot criterion can be judged on the evidence it holds; it only imposes the checklist where the ledger does, and dispatches nothing for a criterion it has no usable screenshots for.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** T-2026-class criteria get the captured page shots and a brief that lets a seat judge them; a criterion with no capturable page, or a render criterion the ledger holds to a missing checklist, gets zero dispatches and the line "not dispatched: no screenshots for a render criterion (<reason>)". Ledger evidence rules unchanged.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] The judge applies the Visual Verification checklist requirement (brief wording and evidence) only to criteria the verdict ledger holds to it (`_is_render_review`); other screenshot criteria get the captured page shots and no "MUST NOT return green" checklist line
+- [x] A screenshot criterion with no capturable page (no page derived, or every capture failed), or a ledger-render criterion whose checklist cannot pass, is not dispatched: zero dispatches, reason "not dispatched: no screenshots for a render criterion (<reason>)" in the result, and in `--dry-run` output
+- [x] Criteria with a passing Visual Verification section and non-screenshot criteria are unchanged (tests)
+- [x] Ledger evidence checks, vision-blind (T-4944) and no-shell (T-5485) exclusion untouched; tests importing judge_cli / evidence_need / verdict_ledger all pass (86 pytest files: 1440 passed, 0 failed; 5 bats files: 36 ok, 0 not ok, 0 skip)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -295,6 +297,9 @@ cost_estimate_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5493_judge_screenshots_before_dispatch.py tests/unit/t4214_visual_evidence_test.py tests/unit/test_t5352_page_criterion_evidence.py tests/unit/test_t5367_outside_url_not_page.py > /tmp/t5493-v1.out 2>&1 && grep -q passed /tmp/t5493-v1.out && ! grep -q failed /tmp/t5493-v1.out
+python3 -c "import sys; sys.path.insert(0,'.'); from lib import evidence_need as e; assert e.page_routes('/approvals ok, open \`<url>/cron\`') == ['/approvals','/cron']"
+bin/fw vendor self --check --task T-5493
 
 ## RCA
 
@@ -311,6 +316,13 @@ cost_estimate_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** `fw reviewer judge T-2026` spent 5 seats; each returned not-evaluated citing the missing `## Visual Verification` section.
+
+**Root cause:** Screenshots were captured (the run records 4 pages, all ok). Two judge defects wasted the seats: (1) `_build_brief` printed "The Visual Verification evidence does NOT pass … MUST NOT return green" whenever the task had no checklist, for every screenshot criterion. The ledger only requires the checklist for render-surface criteria (`_is_render_review`). Every one of the 8 sample tasks (T-2026, T-3065, T-4363, T-2025, T-2102, T-3843, T-3078, T-4394) is a page criterion (sovereignty, act or tier0 class), so the brief ruled out a green the ledger would have accepted. (2) `_criterion_pages` read only backticked paths and full URLs, while `names_page` also counts bare routes. T-4394 ("/approvals looks … as before", "`<url>/approvals`") was classed as a page criterion with no page to capture. T-2741 is not a screenshot criterion. (3) Nothing checked before dispatch whether a screenshot criterion could be judged at all: render with no checklist, no page, or capture failed.
+
+**Why structurally allowed:** the judge's brief and the ledger's `_run_fault` each encoded the checklist rule separately and drifted. The ledger checks render-only, the brief checked every screenshot criterion. No test covered a page criterion on a task with no checklist, and no test compared `names_page` against the pages the judge extracts.
+
+**Prevention:** `tests/unit/test_t5493_judge_screenshots_before_dispatch.py` covers four cases: the page-criterion brief has no checklist veto and the green is recorded; `page_routes` is the single route extractor for both `names_page` and capture; the zero-dispatch rule; and render-with-checklist and non-screenshot criteria are unchanged.
 
 ## Evolution
 
@@ -375,6 +387,10 @@ cost_estimate_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-12-03 — render-surface criterion on a task with no checklist
+- **Chose:** do not dispatch it; reason names the missing checklist + `fw ux shots`.
+- **Why:** the ledger's `_visual_fault` (T-4214) refuses every render green without the checklist; a seat cannot write it, so a dispatch can only return not-evaluated. Capturing page shots alone cannot satisfy it, and relaxing that rule would loosen evidence.
+- **Rejected:** capture page shots and dispatch anyway (the T-2026 waste, for render-class criteria); synthesising a checklist from the judge's captures (fabricated evidence: checklist cells are judgements).
 
 ## Decision
 

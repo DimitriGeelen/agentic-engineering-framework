@@ -372,6 +372,8 @@ class TestUnseenPages:
 
     def test_judge_persists_partial_capture_results_in_the_run(self, rprod):
         f = _task_file(rprod)
+        from _visual_evidence import add_checklist   # T-5493: render needs its checklist to be dispatched
+        add_checklist(f, rprod, TID)
         def cap(url, pages, out):
             out.mkdir(parents=True, exist_ok=True)
             p = out / judge_cli._shot_name(0, pages[0])

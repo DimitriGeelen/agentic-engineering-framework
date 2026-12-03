@@ -47,7 +47,7 @@ def _run(monkeypatch, tmp_path, crit, *, vision=VISION, kinds=KINDS, rung=5):
                         lambda *a, **k: {"text": "", "path": tmp_path / "t.md", "frontmatter": {}})
     monkeypatch.setattr(judge_cli, "_impact", lambda *a, **k: {"inputs": {}})
     monkeypatch.setattr(judge_cli, "_gather_evidence",
-                        lambda *a, **k: {"needed": False, "shots": [], "error": "", "pages": [],
+                        lambda *a, **k: {"needed": False, "shots": [], "error": "", "pages": ["/classic"],
                                          "partial": [], "captures": []})
     monkeypatch.setattr(judge_cli, "_oversized_evidence", lambda *a, **k: [])
     seen = {}

@@ -85,6 +85,9 @@ def test_oversized_evidence_lists_captures_and_visual_shots(tmp_path, monkeypatc
 
 def test_judge_refuses_and_registers_nothing(repo, monkeypatch):
     _mk_task(repo, RENDER)
+    # T-5493: a render criterion with no checklist is refused earlier, before evidence is sized.
+    tf = next((repo / ".tasks" / "active").glob(f"{TID}-*.md"))
+    tf.write_text(tf.read_text() + "\n## Visual Verification\n\n| state | control |\n")
     monkeypatch.setenv("FW_LARGE_FILE_BLOCK_BYTES", "1000")
     big = repo / ".context/visual" / TID / "page@1024.png"
     big.parent.mkdir(parents=True, exist_ok=True)
@@ -92,7 +95,7 @@ def test_judge_refuses_and_registers_nothing(repo, monkeypatch):
     rel = str(big.relative_to(repo))
 
     def fake_evidence(*a, **k):
-        return {"needed": True, "pages": ["/review"], "shots": [], "error": "", "captures": [],
+        return {"needed": True, "pages": ["/review"], "shots": [rel], "error": "", "captures": [],
                 "partial": [], "visual": {"shots": [{"path": rel}]}}
     monkeypatch.setattr(judge_cli, "_gather_evidence", fake_evidence)
     monkeypatch.setattr(vl, "register_run", lambda *a, **k: pytest.fail("a run was registered"))

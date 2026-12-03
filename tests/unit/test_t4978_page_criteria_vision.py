@@ -83,6 +83,9 @@ def _judge_excludes(monkeypatch, tmp_path, crit) -> set:
     monkeypatch.setattr(judge_cli, "_partition", lambda *a, **k: ([crit], []))
     monkeypatch.setattr(judge_cli, "_load_task", lambda *a, **k: {"text": "", "path": tmp_path / "t.md"},
                         raising=False)
+    # T-5493: evidence is gathered before planning; stubbed (planning is under test).
+    monkeypatch.setattr(judge_cli, "_gather_evidence", lambda *a, **k: {
+        "needed": True, "pages": ["/review"], "shots": [], "error": "", "captures": [], "partial": []})
     res, raised = {}, None
     try:
         res = judge_cli.judge("T-9", tmp_path, dry_run=True, worker_kinds={"codex", "opencode"},
@@ -97,5 +100,5 @@ def _judge_excludes(monkeypatch, tmp_path, crit) -> set:
 @pytest.mark.parametrize("page,excluded", [(True, True), (False, False)])
 def test_judge_excludes_blind_kinds_for_page_criteria(monkeypatch, tmp_path, page, excluded):
     crit = {"ac_index": 1, "text": "t", "class": "unclassified", "render": False, "page": page,
-            "body": "b", "index": 1}
+            "body": "see `/review`", "index": 1}   # T-5493: a page to capture, or nothing is dispatched
     assert ("opencode" in _judge_excludes(monkeypatch, tmp_path, crit)) is excluded

@@ -79,9 +79,15 @@ def names_page(text: str, origin: tuple[str, str | None] | None = None) -> bool:
         if re.match(r"/[a-z]", m.group(3) or "", re.IGNORECASE) and \
                 is_own_url(m.group(1), m.group(2) or "", origin):
             return True
-    # URLs are not bare routes: blank them so an outside URL's path is never read as one.
+    return bool(page_routes(text))
+
+
+def page_routes(text: str) -> list[str]:
+    """T-5493: the bare app routes `names_page` counts (`/approvals`, `<url>/cron`), in order. URLs
+    are blanked first, so an outside URL's path is never read as one. The judge captures exactly
+    these, so a criterion `names_page` says names a page is never left with no page to capture."""
     bare = _URL_RE.sub(" ", text)
-    return any(m.group(1).lower() not in _NOT_A_PAGE for m in _PAGE_ROUTE_RE.finditer(bare))
+    return [m.group(0) for m in _PAGE_ROUTE_RE.finditer(bare) if m.group(1).lower() not in _NOT_A_PAGE]
 
 
 def needs_screenshots(c: dict) -> bool:

@@ -477,6 +477,10 @@ class TestScreenshots:
         (repo / "web/blueprints").mkdir(parents=True)
         (repo / "web/blueprints/review.py").write_text('@bp.route("/review")\ndef r(): pass\n')
         _mk_task(repo, RENDER, extra_fm="components:\n  - web/blueprints/review.py\n")
+        # T-5493: a render criterion with no checklist is not dispatched; these tests are about
+        # the page screenshots, so the task carries a passing checklist.
+        from _visual_evidence import add_checklist
+        add_checklist(next((repo / ".tasks" / "active").glob(f"{TID}-*.md")), repo, TID)
         _produce(repo)
 
     def test_screenshots_are_passed_as_evidence(self, repo):
@@ -493,21 +497,24 @@ class TestScreenshots:
         assert "01-review.png" in w.calls[0]["brief"]
         assert "/review" in res["evidence"]["pages"]
 
-    def test_failed_capture_forbids_green_in_brief(self, repo):
+    def test_failed_capture_dispatches_nothing(self, repo):
+        # T-5493 (was: the brief forbade green and the seat was dispatched anyway, only to return
+        # not-evaluated): with no screenshot at all, no seat is dispatched and nothing recorded.
         self._render_task(repo)
-        w = FakeWorker("escalate")
+        w = FakeWorker("green")
         res = _judge(repo, dispatcher=w, capture=lambda u, p, o: ([], "browser down"))
-        b = w.calls[0]["brief"]
-        assert "SCREENSHOT CAPTURE FAILED: browser down" in b and "MUST NOT return green" in b
-        assert res["evidence"]["error"] == "browser down"
-
-    def test_green_on_unseen_page_is_refused_by_the_worker_record(self, repo):
-        """The ledger refuses the green at `record`, so the worker's attempt leaves no row."""
-        self._render_task(repo)
-        res = _judge(repo, dispatcher=FakeWorker("green"), capture=lambda u, p, o: ([], "browser down"))
-        r = res["dispatches"][0]["results"][0]
-        assert r["outcome"] == "unknown" and res["outcomes"] == {1: "unknown"}
+        assert not w.calls and res["code"] == 1
+        assert "screenshot capture failed: browser down" in res["not_dispatched"][0]["reason"]
         assert not vl._read(vl.VERDICTS, repo)
+
+    def test_failed_capture_brief_still_forbids_green(self):
+        # The brief's own rule stays, should a capture failure ever reach it.
+        ev = {"needed": True, "pages": ["/review"], "shots": [], "error": "browser down",
+              "partial": [], "captures": []}
+        c = {"index": 1, "ac_index": 1, "text": "t", "body": "b", "class": "render-surface",
+             "render": True, "page": True, "image": True}
+        b = judge_cli._build_brief(TID, [c], evidence=ev)
+        assert "SCREENSHOT CAPTURE FAILED: browser down" in b and "MUST NOT return green" in b
 
     def test_capture_crash_is_a_failed_capture(self, repo):
         self._render_task(repo)
@@ -515,8 +522,8 @@ class TestScreenshots:
         def boom(u, p, o):
             raise RuntimeError("kaboom")
         w = FakeWorker("escalate")
-        _judge(repo, dispatcher=w, capture=boom)
-        assert "MUST NOT return green" in w.calls[0]["brief"]
+        res = _judge(repo, dispatcher=w, capture=boom)
+        assert not w.calls and "capture crashed: kaboom" in res["not_dispatched"][0]["reason"]
 
 
 class TestSpendCeiling:

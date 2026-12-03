@@ -546,6 +546,8 @@ def r7(repo):
     (repo / "web/blueprints").mkdir(parents=True)
     (repo / "web/blueprints/dash.py").write_text("x = 1\n")
     _mk_task(repo, RENDER7, extra_fm="components:\n  - web/blueprints/dash.py\n")
+    from _visual_evidence import add_checklist   # T-5493: render needs its checklist to be dispatched
+    add_checklist(next((repo / ".tasks" / "active").glob(f"{TID}-*.md")), repo, TID)
     _produce(repo)
     return repo
 

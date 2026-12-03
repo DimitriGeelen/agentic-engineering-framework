@@ -394,20 +394,35 @@ def _own_page(url: str, own_netloc: str, own_port: str) -> str | None:
 def _criterion_pages(root: Path, body: str) -> list[str]:
     own_netloc, own_port = evidence_need.own_origin(root)
     pages: list[str] = []
+    consumed = []
     for span in _BACKTICK_RE.findall(body):
-        span = span.strip()
+        raw, span = span, span.strip()
         if _PATH_QUERY_RE.fullmatch(span):
             path, _, query = span.partition("?")
             pages.append(_page_of(path, query))
+            consumed.append(raw)
         elif re.match(r"https?://", span):
             p = _own_page(span, own_netloc, own_port)
             if p:
                 pages.append(p)
+            consumed.append(raw)
     for url in _FULL_URL_RE.findall(_BACKTICK_RE.sub(" ", body)):
         p = _own_page(url.rstrip(".,;:!?"), own_netloc, own_port)
         if p:
             pages.append(p)
+    # T-5493: the bare routes `names_page` counts (`/approvals looks as before`, `<url>/approvals`).
+    # Without them a criterion the judge classes as a page criterion had no page to capture, and
+    # every seat returned not-evaluated (T-4394). Spans already read above are left out.
+    rest = body
+    for raw in consumed:
+        rest = rest.replace(f"`{raw}`", " ")
+    pages += evidence_need.page_routes(rest)
     return pages
+
+
+def _named_text(c: dict) -> str:
+    """The text a criterion names its pages in: title and body, as `names_page` reads it."""
+    return f"{c.get('text') or ''}\n{c.get('body') or ''}"
 
 
 def _changed_web_files(root: Path, task_id: str, text: str) -> list[str]:
@@ -426,7 +441,7 @@ def _pages_for(root: Path, task_id: str, task_text: str, criteria: list[dict]) -
     changed blueprints and of the blueprints rendering the changed templates."""
     pages: list[str] = []
     for c in criteria:
-        pages += _criterion_pages(root, c["body"])
+        pages += _criterion_pages(root, _named_text(c))
     changed = _changed_web_files(root, task_id, task_text)
     bp_dir = root / "web" / "blueprints"
     if bp_dir.is_dir():
@@ -638,6 +653,44 @@ def _bare_get_refusals(base_url: str, pages: list[str]) -> dict[str, str]:
     return out
 
 
+NOT_DISPATCHED = "not dispatched: no screenshots for a render criterion"
+
+
+def _no_checklist_render(task_data: dict, criteria: list[dict]) -> dict[int, str]:
+    """T-5493: {ac: reason} for render criteria (the ledger's `_is_render_review`, mirrored in
+    `render`) on a task with NO Visual Verification section. The ledger refuses every render green
+    without that checklist (`_visual_fault`, T-4214), and a seat cannot write it, so a seat could
+    only return not-evaluated: such a criterion is not dispatched."""
+    if visual_checklist.section_body(task_data.get("text") or "") is not None:
+        return {}
+    return {c["ac_index"]: ("render-surface criterion: the verdict ledger needs the task's "
+                            "'## Visual Verification' checklist and its fw ux shots (T-4214), "
+                            "and the task has none — add them, then judge again")
+            for c in criteria if c.get("render")}
+
+
+def _never_capture(base_url: str, pages: list[str], outdir: Path) -> tuple[list[Path], str]:
+    raise AssertionError("re-planning evidence after dropping criteria never captures")
+
+
+def _unseeable(ev: dict, criteria: list[dict], *, dry_run: bool) -> dict[int, str]:
+    """T-5493: {ac: reason} for screenshot criteria the judge holds no usable screenshot for: no
+    page could be derived, or (after a real capture) not one page was captured. A seat given none
+    can only return not-evaluated, so these are not dispatched. A partial capture still goes out:
+    the brief names the pages not seen and the ledger refuses a green that depends on them."""
+    screened = [c for c in criteria if needs_screenshots(c)]
+    if not screened:
+        return {}
+    why = ""
+    if not ev.get("pages"):
+        why = "no page of this project's Watchtower is named by the criterion or rendered by the task's web/ changes"
+        if ev.get("not_pages"):
+            why += " (left out, not pages on their own: " + ", ".join(sorted(ev["not_pages"])) + ")"
+    elif not dry_run and not ev.get("shots"):
+        why = f"screenshot capture failed: {ev.get('error') or 'no screenshot captured'}"
+    return {c["ac_index"]: why for c in screened} if why else {}
+
+
 def _oversized_evidence(root: Path, evidence: dict) -> list[tuple[str, int]]:
     """T-5173: [(path, size)] for evidence the verdict commit would carry that is over the
     large-file limit: the judge's own page captures and the task's Visual Verification shots."""
@@ -672,7 +725,7 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
     # criterion) that answers a bare GET with 4xx needs a query or a body (/ask, /ask/stream,
     # /search/load-conversation): it is not a page on its own. Requiring a screenshot of it made
     # every seat return not-evaluated on T-3786. Pages the criterion names stay required.
-    named = {p for c in screened for p in _criterion_pages(root, c.get("body") or "")}
+    named = {p for c in screened for p in _criterion_pages(root, _named_text(c))}
     ev["not_pages"] = _bare_get_refusals(_watchtower_url(root), [p for p in ev["pages"] if p not in named])
     ev["pages"] = [p for p in ev["pages"] if p not in ev["not_pages"]]
     ev["visual"] = _gather_visual(root, task_id, task_data)
@@ -911,7 +964,21 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
                          "answers a bare request with an error; the criterion does not name it): "
                          + ", ".join(f"`{p}` ({why})" for p, why in sorted(ev["not_pages"].items())))
         vis = ev.get("visual") or {}
-        if vis:
+        # T-5493: the checklist is a render-criterion requirement (the ledger's `_visual_fault`
+        # applies only to `_is_render_review`). Telling a seat judging a page criterion that the
+        # checklist "does NOT pass … MUST NOT return green" made every T-2026 seat return
+        # not-evaluated on a green the ledger would have accepted from the page screenshots. A
+        # page criterion still gets the task's own checklist shots that exist, as extra evidence.
+        render_any = any(c.get("render") for c in criteria)
+        if vis and not render_any:
+            extra = [s for s in vis.get("shots") or [] if s.get("sha256")]
+            if extra:
+                lines += ["", "### The task's own Visual Verification shots (extra evidence)", ""]
+                lines += [f"- `{s['path']}`" for s in extra]
+                lines.append("The checklist is not a requirement for these criteria (none is a "
+                             "render-surface criterion); judge them on the page screenshots, and use "
+                             "these where they show what the criterion asks about.")
+        if vis and render_any:
             # T-4214: the T-4202 evidence — every checklist state at every width, and the checklist.
             lines += ["", "### Visual evidence (every checklist state at every configured width)", ""]
             shots = vis.get("shots") or []
@@ -1490,6 +1557,29 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
         res.update(error=f"No REVIEWER_JUDGES criteria found for {task_id}", code=1)
         return res
 
+    # T-5493: a criterion judged on screenshots goes out only with screenshots a seat can judge it
+    # on. A render criterion with no Visual Verification checklist (the ledger refuses its green),
+    # or a screenshot criterion with no page derived or none captured, is NOT dispatched: 5 seats
+    # on T-2026 each returned not-evaluated for want of evidence the judge could have checked for.
+    # Evidence is gathered here, before seats are planned, so the plan sees the final set.
+    skipped = _no_checklist_render(task_data, judged)
+    judged = [c for c in judged if c["ac_index"] not in skipped]
+    evidence = _gather_evidence(root, task_id, task_data, judged, capture or _capture_playwright,
+                                dry_run=dry_run)
+    unseen = _unseeable(evidence, judged, dry_run=dry_run)
+    if unseen:
+        skipped.update(unseen)
+        judged = [c for c in judged if c["ac_index"] not in unseen]
+        evidence = _gather_evidence(root, task_id, task_data, judged, _never_capture, dry_run=True)
+    if skipped:
+        res["not_dispatched"] = [{"ac": ac, "reason": f"{NOT_DISPATCHED} ({why})"}
+                                 for ac, why in sorted(skipped.items())]
+        res["criteria"] = [c for c in res["criteria"] if c["ac"] not in skipped]
+    if not judged:
+        res.update(evidence=evidence, code=1, error="nothing dispatched — " + "; ".join(
+            f"AC#{x['ac']}: {x['reason']}" for x in res["not_dispatched"]))
+        return res
+
     # The SAME policy the ledger enforces at record and apply (round 6): the due rung, and — when
     # the weekly ceiling steps it down — the decision. This is a PREVIEW: the ledger computes the
     # binding decision itself when it registers the run (round 7) and refuses a mismatch.
@@ -1577,8 +1667,6 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
     # The revision under review is captured above, before any worker exists, and handed to the
     # dispatcher, which registers it with the dispatch (round 3).
     res["revision"] = revision
-    evidence = _gather_evidence(root, task_id, task_data, judged, capture or _capture_playwright,
-                                dry_run=dry_run)
     res["evidence"] = evidence
     too_big = _oversized_evidence(root, evidence)
     if too_big:
@@ -1914,6 +2002,8 @@ def _print_result(res: dict) -> None:
     print(f"Criteria: {len(res['criteria'])} REVIEWER_JUDGES")
     for o in res["operator_only"]:
         print(f"  operator-only (never dispatched): AC#{o['ac']} [{o['class']}]")
+    for x in res.get("not_dispatched") or []:   # T-5493
+        print(f"  AC#{x['ac']}: {x['reason']}")
     print(f"Rung: {res['rung']} ({res['rung_reason']})")
     if res.get("vision_shortfall"):
         print(f"  {res['vision_shortfall']}")
