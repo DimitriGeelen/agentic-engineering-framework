@@ -414,6 +414,17 @@ class Criterion:
         return "\n".join(self.lines)
 
     @property
+    def text_lines(self) -> list[str]:
+        """`lines` with HTML comments (`<!-- … -->`, single- or multi-line) removed (T-5484).
+
+        `lines` is the raw slice from this checkbox to the next criterion or subhead, so it
+        includes a comment that sits after the criterion — the shipped template's `### Human`
+        guidance, which mentions screenshots and .png and made plain criteria image evidence.
+        A comment is not part of what the producer wrote. `lines` itself stays raw: moving a
+        criterion verbatim and the verdict digest (`verdict_ledger.criterion_body`) read it."""
+        return strip_html_comments(self.lines)
+
+    @property
     def producer_text(self) -> str:
         """The criterion as its author wrote it: `body_text` minus framework annotations.
 
@@ -426,7 +437,7 @@ class Criterion:
         browser check act-in-the-world. It is skipped up to the criterion's next own
         field (Steps / Expected / If not / Why / Origin) or the end."""
         out, in_evidence = [], False
-        for ln in self.lines:
+        for ln in self.text_lines:   # T-5484: never the HTML comments around it
             if EVIDENCE_START_RE.match(ln):
                 in_evidence = True
                 continue
@@ -443,6 +454,37 @@ class Criterion:
         return m.group(1).strip() if m else ""
 
 
+#: The comment shape `_comment_mask` uses to find criteria; `strip_html_comments` uses the same
+#: one, so a comment that hides a checkbox and a comment cut from a body are the same thing.
+_HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+
+
+def strip_html_comments(lines: list[str]) -> list[str]:
+    """`lines` without HTML comments (T-5484). A line that held only comment is dropped; a line
+    with text beside an inline comment keeps the text; lines without comments are unchanged.
+    Line structure is kept: text after a multi-line comment's `-->` stays on its own line, so a
+    field (`**Expected:**`) after a comment is never glued onto the line before it."""
+    text = "\n".join(lines)
+    if "<!--" not in text:
+        return list(lines)
+    out: list[str] = []
+    pos = 0
+    pieces: list[str] = []
+    for m in _HTML_COMMENT_RE.finditer(text):
+        pieces.append(text[pos:m.start()])
+        # one marker per line the comment touched, so those lines can be dropped if left empty
+        pieces.append("\0" + "\n\0" * m.group(0).count("\n"))
+        pos = m.end()
+    pieces.append(text[pos:])
+    for ln in "".join(pieces).split("\n"):
+        if "\0" in ln:
+            ln = ln.replace("\0", "").rstrip()
+            if not ln.strip():
+                continue
+        out.append(ln)
+    return out
+
+
 def _comment_mask(lines: list[str]) -> list[bool]:
     """Line indices falling inside an HTML comment.
 
@@ -453,7 +495,7 @@ def _comment_mask(lines: list[str]) -> list[bool]:
     """
     text = "\n".join(lines)
     mask = [False] * len(lines)
-    for m in re.finditer(r"<!--.*?-->", text, re.DOTALL):
+    for m in _HTML_COMMENT_RE.finditer(text):
         first = text.count("\n", 0, m.start())
         last = text.count("\n", 0, m.end())
         for i in range(first, min(last + 1, len(lines))):

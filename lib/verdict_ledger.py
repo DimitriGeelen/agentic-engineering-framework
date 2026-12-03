@@ -137,6 +137,7 @@ from lib.delegation import (  # noqa: E402
     human_criteria,
     owner_handback,
     set_owner,
+    strip_html_comments,
 )
 
 VERDICTS = Path(".context/reviews/verdicts.jsonl")
@@ -475,6 +476,17 @@ def criterion_body(crit) -> str:
     verdict/escalation annotations, blank lines and trailing whitespace (T-3581)."""
     lines = [crit.title.strip()]
     lines += [ln.rstrip() for ln in crit.lines[1:]
+              if ln.strip() and not _GENERATED_RE.match(ln)]
+    return "\n".join(lines)
+
+
+def criterion_text(crit) -> str:
+    """`criterion_body` without HTML comments (T-5484): what the reviewer is shown and what the
+    image/page/render tests read. NOT the digest input — `criterion_body` keeps the raw lines so
+    every recorded verdict, ruling and mention mark stays bound to the digest it was given."""
+    title = (strip_html_comments([crit.title]) or [""])[0]
+    lines = [title.strip()]
+    lines += [ln.rstrip() for ln in crit.text_lines[1:]
               if ln.strip() and not _GENERATED_RE.match(ln)]
     return "\n".join(lines)
 
@@ -3138,7 +3150,7 @@ def _row_fault(base: _Base, row: dict, intro: dict | None, *, need_commit: bool 
 
 def _is_render_review(ctx: "_Ctx", crit) -> bool:
     return (ctx.classify(crit).cls == "render-surface"
-            and bool(_RENDER_REVIEW_RE.search(criterion_body(crit))))
+            and bool(_RENDER_REVIEW_RE.search(criterion_text(crit))))
 
 
 def _needs_view(ctx: "_Ctx", crit) -> bool:
@@ -3146,7 +3158,7 @@ def _needs_view(ctx: "_Ctx", crit) -> bool:
     judge's own test (`evidence_need.needs_view`: render, or names a page whatever its class), so
     the judge, `_run_fault` and the vote checker never disagree on which criteria it covers."""
     root = getattr(ctx, "root", None)   # T-5367: only this project's Watchtower URLs are pages
-    return evidence_need.needs_view(_is_render_review(ctx, crit), crit.title, criterion_body(crit),
+    return evidence_need.needs_view(_is_render_review(ctx, crit), crit.title, criterion_text(crit),
                                     evidence_need.own_origin(root))
 
 

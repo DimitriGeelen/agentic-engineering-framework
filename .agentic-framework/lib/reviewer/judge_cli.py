@@ -201,8 +201,11 @@ def _partition(task_data: dict, root: Path, task_id: str,
             continue
         cl = ctx.classify(crit)
         item = {"index": len(judged) + 1, "ac_index": crit.index, "text": crit.title.strip(),
-                "body": vl.criterion_body(crit), "class": cl.cls,
-                "render": cl.cls == "render-surface" and bool(vl._RENDER_REVIEW_RE.search(vl.criterion_body(crit)))}
+                # T-5484: `body` is what the reviewer is shown and what the image/page/render tests
+                # read, so it carries no HTML comment; `raw_body` (the digest input) feeds the IW-7
+                # rung exactly as the ledger computes it, so dropping a comment never lowers a rung.
+                "body": vl.criterion_text(crit), "raw_body": vl.criterion_body(crit), "class": cl.cls,
+                "render": cl.cls == "render-surface" and bool(vl._RENDER_REVIEW_RE.search(vl.criterion_text(crit)))}
         item["page"] = item["render"] or names_page(f"{crit.title}\n{item['body']}", origin)
         item["image"] = item["page"] or names_image(f"{crit.title}\n{item['body']}")
         if cl.delegation_class == REVIEWER_JUDGES:
@@ -327,13 +330,13 @@ def _propose_paid(root: Path, task_id: str, backend: str, why: str, estimate: fl
 def _impact(task_data: dict, criteria: list[dict] | None = None) -> dict:
     """IW-7 impact over the task's frontmatter and the criteria under review (review_policy)."""
     return review_policy.impact(task_data.get("frontmatter") or {},
-                                [c.get("body", "") for c in (criteria or [])])
+                                [c.get("raw_body", c.get("body", "")) for c in (criteria or [])])
 
 
 def _calculate_rung(task_data: dict, criteria: list[dict] | None = None) -> tuple[int, str]:
     """IW-7: low -> rung 1, medium -> rung 3, high -> rung 5. Returns (rung, reason)."""
     return review_policy.required_rung(task_data.get("frontmatter") or {},
-                                       [c.get("body", "") for c in (criteria or [])])
+                                       [c.get("raw_body", c.get("body", "")) for c in (criteria or [])])
 
 
 _config_value = review_policy.config_value
@@ -1492,7 +1495,7 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
     # will review) — not the current frontmatter alone.
     revision = vl._head_sha(root)
     try:
-        due, reason = vl.task_required_strength(root, task_id, [c.get("body", "") for c in judged],
+        due, reason = vl.task_required_strength(root, task_id, [c.get("raw_body", c.get("body", "")) for c in judged],
                                                 task_data.get("text") or "", revision)
     except vl.HistoryUnreadable as e:
         res.update(error=str(e), code=1)
