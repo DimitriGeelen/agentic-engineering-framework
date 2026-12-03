@@ -22,6 +22,11 @@ removed from its text. If it then routes to REVIEWER-JUDGES it is reviewer-judge
 reason says which. `[OPERATOR]` criteria are never affected. A criterion with no mark is
 classified exactly as before.
 
+ONE MARK PER HIT (T-5491). When a criterion mentions two keywords, each needs its own mark.
+`chain` applies the valid marks in order (each must name the hit that fires once the earlier
+ones are removed) and reports the NEXT hit; `record`, `candidates` and `active_mark` all read
+it, so the verb accepts exactly the hit the classifier would report next.
+
 THE ONE DECISION POINT is `lib/delegation_widening.active_widening`, which asks
 `active_mark` after a recorded ruling; `fw task delegate`, `fw reviewer judge` and the
 verdict ledger all call it.
@@ -158,10 +163,58 @@ def reclassify(criterion, keyword: str, workflow_type: str = "", render_surface:
                     render_surface=render_surface)
 
 
+def chain(root: Path, task_id: str, criterion, rows: list[dict] | None = None) -> dict:
+    """T-5491: THE one place that says which hit is next. Applies, in order, every valid mark
+    for this criterion — operator-recorded (not agent-override) and bound to its CURRENT
+    digest — whose keyword is exactly the hit `risk_hit` reports on the text with the marks
+    applied so far, then reports the next hit that fires. One mark lifts one hit; a mark that
+    names any other word, an old digest or agent control is skipped and listed in `ignored`.
+
+    {"applied": [rows, chain order], "rest": criterion copy with those hits neutralised,
+     "class": next hit's class, "hit": next hit ("" when none fires), "ignored": [why, …]}.
+    `rows` defaults to the ledger (a refusing ledger yields no marks)."""
+    from lib.delegation import risk_hit  # noqa: PLC0415
+    if rows is None:
+        rows = load(root)[0] if (Path(root) / MARKS).is_file() else []
+    mine = [r for r in rows if r["task"] == task_id and r["ac"] == criterion.index]
+    digest = _digest(criterion) if mine else ""
+    ignored, pool = [], []
+    for r in mine:
+        if r["by"] == "agent-override":
+            ignored.append(f"mention mark {r['id']} was recorded under agent control and never "
+                           f"applies")
+        elif r["ac_digest"] != digest:
+            ignored.append(f"mention mark {r['id']} was recorded for digest {r['ac_digest']}; "
+                           f"the criterion now reads {digest} (edited since), so it no longer "
+                           f"applies")
+        else:
+            pool.append(r)
+    applied, rest = [], criterion
+    rcls, hit = risk_hit(rest)
+    while hit:
+        r = next((r for r in pool if r["keyword"] == hit and r["class"] == rcls), None)
+        if r is None:
+            break
+        pool.remove(r)
+        applied.append(r)
+        rest = without_hit(rest, hit)
+        rcls, hit = risk_hit(rest)
+    for r in pool:
+        if not hit:
+            ignored.append(f"mention mark {r['id']} marks {r['keyword']!r}, but no risk keyword "
+                           f"fires on the criterion")
+        else:
+            ignored.append(f"mention mark {r['id']} marks {r['keyword']!r} ({r['class']}), but "
+                           f"the hit that fires is {hit!r} ({rcls})")
+    return {"applied": applied, "rest": rest, "class": rcls, "hit": hit, "ignored": ignored}
+
+
 def active_mark(root: Path, task_id: str, criterion, workflow_type: str = "",
                 render_surface: bool = False) -> tuple[dict | None, str]:
-    """(row, "") when a valid mention mark makes `criterion` reviewer-judged, else (None, why
-    not). (None, "") when no mark names this criterion — the caller then behaves as before."""
+    """(row, "") when valid mention marks make `criterion` reviewer-judged, else (None, why
+    not). (None, "") when no mark names this criterion — the caller then behaves as before.
+    T-5491: marks apply in chain order (`chain`); the row returned is the last one applied —
+    a criterion with two mentioned hits needs both marked."""
     if not (Path(root) / MARKS).is_file():
         return None, ""
     rows, problem = load(root)
@@ -170,31 +223,20 @@ def active_mark(root: Path, task_id: str, criterion, workflow_type: str = "",
     mine = [r for r in rows if r["task"] == task_id and r["ac"] == criterion.index]
     if not mine:
         return None, ""
-    from lib.delegation import REVIEWER_JUDGES, _OPERATOR_MARK_RE, risk_hit  # noqa: PLC0415
+    from lib.delegation import REVIEWER_JUDGES, _OPERATOR_MARK_RE, classify  # noqa: PLC0415
     if _OPERATOR_MARK_RE.match(criterion.title):
         return None, (f"{mine[-1]['id']} is recorded, but an [OPERATOR] criterion is never "
                       f"affected by a mention mark")
-    rcls, hit = risk_hit(criterion)
-    digest = _digest(criterion)
-    why = []
-    for r in reversed(mine):
-        if r["by"] == "agent-override":
-            why.append(f"mention mark {r['id']} was recorded under agent control and never applies")
-        elif r["ac_digest"] != digest:
-            why.append(f"mention mark {r['id']} was recorded for digest {r['ac_digest']}; the "
-                       f"criterion now reads {digest} (edited since), so it no longer applies")
-        elif not hit:
-            why.append(f"mention mark {r['id']} marks {r['keyword']!r}, but no risk keyword "
-                       f"fires on the criterion")
-        elif r["keyword"] != hit or r["class"] != rcls:
-            why.append(f"mention mark {r['id']} marks {r['keyword']!r} ({r['class']}), but the "
-                       f"hit that fires is {hit!r} ({rcls})")
-        else:
-            cl = reclassify(criterion, hit, workflow_type, render_surface)
-            if cl.delegation_class == REVIEWER_JUDGES:
-                return r, ""
-            why.append(f"mention mark {r['id']} removes {hit!r}, but the criterion is still "
-                       f"{cl.cls} ({cl.delegation_class}): {cl.reason}")
+    ch = chain(root, task_id, criterion, rows)
+    why = list(ch["ignored"])
+    if ch["applied"]:
+        cl = classify(ch["rest"], workflow_type=workflow_type, render_surface=render_surface)
+        if cl.delegation_class == REVIEWER_JUDGES:
+            return ch["applied"][-1], ""
+        ids = ", ".join(r["id"] for r in ch["applied"])
+        hits = ", ".join(repr(r["keyword"]) for r in ch["applied"])
+        why.insert(0, f"mention mark {ids} removes {hits}, but the criterion is still "
+                      f"{cl.cls} ({cl.delegation_class}): {cl.reason}")
     return None, "; ".join(why)
 
 
@@ -218,7 +260,7 @@ def _find_task(root: Path, task_id: str) -> Path | None:
 def record(root: Path, task_id: str, ac: int, keyword: str, note_text: str, *,
            dry_run: bool = False) -> dict:
     """Validate and append one mark row. Refused under agent control, always."""
-    from lib.delegation import _OPERATOR_MARK_RE, human_criteria, risk_hit  # noqa: PLC0415
+    from lib.delegation import _OPERATOR_MARK_RE, human_criteria  # noqa: PLC0415
     if not dry_run and _under_agent_control():
         raise Refused("recording a mention mark is the operator's act (T-5480); it is refused "
                       "under agent control (CLAUDECODE / AI_AGENT), --i-am-human included. An "
@@ -239,20 +281,26 @@ def record(root: Path, task_id: str, ac: int, keyword: str, note_text: str, *,
     if _OPERATOR_MARK_RE.match(crit.title):
         raise Refused(f"{task_id} Human AC#{ac} is marked [OPERATOR]: a mention mark never "
                       f"applies to it")
-    rcls, hit = risk_hit(crit)
+    rows, problem = load(root)
+    if problem:
+        raise Refused(f"the mention-mark ledger refuses: {problem}")
+    # T-5491: the hit to mark is the NEXT one, after the valid marks already recorded.
+    ch = chain(root, task_id, crit, rows)
+    rcls, hit = ch["class"], ch["hit"]
+    done = (" (already marked: " + ", ".join(f"{r['keyword']!r} {r['id']}" for r in ch["applied"])
+            + ")") if ch["applied"] else ""
     if not hit:
-        raise Refused(f"{task_id} Human AC#{ac} has no risk keyword hit: nothing to mark")
-    if keyword != hit:
-        raise Refused(f"the hit that fires on {task_id} Human AC#{ac} is {hit!r} ({rcls}), not "
-                      f"{keyword!r}: a mark names exactly the hit the classifier reports")
+        raise Refused(f"{task_id} Human AC#{ac} has no {'further ' if done else ''}risk keyword "
+                      f"hit{done}: nothing to mark")
     if rcls not in MARKABLE_CLASSES:
         # T-5482: an act-outcome-observable hit is already reviewer-judged; a mark would lift
         # nothing, and its row would carry a class the ledger does not accept.
-        raise Refused(f"the hit on {task_id} Human AC#{ac} is {hit!r} ({rcls}), which is already "
+        raise Refused(f"the next hit on {task_id} Human AC#{ac} is {hit!r} ({rcls}){done}, which is already "
                       f"reviewer-judged: nothing to mark")
-    _rows, problem = load(root)
-    if problem:
-        raise Refused(f"the mention-mark ledger refuses: {problem}")
+    if keyword != hit:
+        raise Refused(f"the hit that fires on {task_id} Human AC#{ac} is {hit!r} ({rcls}), not "
+                      f"{keyword!r}{done}: a mark names exactly the next hit the classifier "
+                      f"reports")
     row = {"ts": _now(), "id": f"MM-{secrets.token_hex(4)}", "task": task_id, "ac": ac,
            "ac_digest": _digest(crit), "criterion": crit.title.strip()[:200],
            "keyword": hit, "class": rcls, "note": note_text,
@@ -294,8 +342,9 @@ def candidates(root: Path, task_id: str | None = None) -> list[dict]:
     `lifts` says whether a mark of that hit would make the criterion reviewer-judged, and
     `remains` names what would still hold it when it would not."""
     from lib.delegation import (REVIEWER_JUDGES, classify, frontmatter,  # noqa: PLC0415
-                                human_criteria, risk_hit)
+                                human_criteria)
     out: list[dict] = []
+    rows = load(root)[0] if (Path(root) / MARKS).is_file() else []
     base = _watchtower_url(root)
     for f in sorted((Path(root) / ".tasks" / "active").glob("T-*.md")):
         m = re.match(r"(T-\d+)", f.name)
@@ -310,11 +359,16 @@ def candidates(root: Path, task_id: str | None = None) -> list[dict]:
             cl = classify(c, workflow_type=wt)
             if cl.cls not in MARKABLE_CLASSES:
                 continue
-            _rcls, hit = risk_hit(c)
-            after = reclassify(c, hit, wt)
+            # T-5491: the hit shown is the next one after the valid marks already recorded
+            ch = chain(root, tid, c, rows)
+            hit = ch["hit"]
+            after = (reclassify(ch["rest"], hit, wt) if hit
+                     else classify(ch["rest"], workflow_type=wt))
             mark, _why = active_mark(root, tid, c, wt)
-            out.append({"task": tid, "ac": c.index, "class": cl.cls, "keyword": hit,
-                        "context": _context(c.producer_text, hit), "title": c.title.strip()[:120],
+            out.append({"task": tid, "ac": c.index, "class": ch["class"] or cl.cls,
+                        "keyword": hit, "context": _context(c.producer_text, hit),
+                        "title": c.title.strip()[:120],
+                        "already": [r["id"] for r in ch["applied"]],
                         "lifts": after.delegation_class == REVIEWER_JUDGES,
                         "remains": "" if after.delegation_class == REVIEWER_JUDGES
                         else f"{after.cls}: {after.reason}",
@@ -369,12 +423,14 @@ def main(argv: list[str] | None = None) -> int:
                 state = (f"marked {r['marked']}" if r["marked"] else
                          "a mark would lift it" if r["lifts"] else
                          f"a mark would NOT lift it ({r['remains']})")
+                if r["already"] and not r["marked"]:   # T-5491: next hit after earlier marks
+                    state += f"; after {', '.join(r['already'])}"
                 print(f"{r['task']} AC#{r['ac']}  {r['class']}  hit {r['keyword']!r}  [{state}]")
                 print(f"  {r['context']}")
                 print(f"  {r['url']}")
                 if not r["marked"] and r["lifts"]:
                     print("  mark: " + _fwc(f"reviewer mention record {r['task']} --ac {r['ac']} "
-                                            f"--keyword {json.dumps(r['keyword'])} "
+                                            f"--keyword={json.dumps(r['keyword'])} "
                                             f"--note \"<why it is a mention>\"", root))
             print(f"{len(rows)} criterion/criteria operator-only on a keyword hit.")
             return 0

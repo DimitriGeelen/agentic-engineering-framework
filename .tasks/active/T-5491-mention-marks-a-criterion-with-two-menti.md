@@ -1,10 +1,19 @@
 ---
 id: T-5491
-name: "Mention marks: a criterion with two mentioned keywords can never be lifted (record accepts only the first raw hit, ignoring existing marks)"
+name: "Mention marks: a criterion with two mentioned keywords can never be lifted
+  (record accepts only the first raw hit, ignoring existing marks)"
 description: >
-  Found 2026-12-03 on the first operator batch. T-1984 and T-2240 each name two bypass mechanisms in a message-wording check. The operator marked the first hit ('--skip-inception-scope-trace', 'FW_SKIP_SELF_VENDOR_CHECK'). Re-classification without it then finds the second hit ('FW_SKIP_INCEPTION_SCOPE_TRACE', '--no-verify'), so the criterion stays operator-only, as designed. But 'fw reviewer mention record' refuses a mark on the second hit: 'a mark names exactly the hit the classifier reports', and the classifier reports the raw first hit without applying existing marks. The candidates view says 'a mark would NOT lift it' and names the second hit. Fix: record, candidates and classify must agree on the NEXT unmarked hit; each hit still needs its own operator mark.
+  Found 2026-12-03 on the first operator batch. T-1984 and T-2240 each name two bypass
+  mechanisms in a message-wording check. The operator marked the first hit ('--skip-inception-scope-trace',
+  'FW_SKIP_SELF_VENDOR_CHECK'). Re-classification without it then finds the second
+  hit ('FW_SKIP_INCEPTION_SCOPE_TRACE', '--no-verify'), so the criterion stays operator-only,
+  as designed. But 'fw reviewer mention record' refuses a mark on the second hit:
+  'a mark names exactly the hit the classifier reports', and the classifier reports
+  the raw first hit without applying existing marks. The candidates view says 'a mark
+  would NOT lift it' and names the second hit. Fix: record, candidates and classify
+  must agree on the NEXT unmarked hit; each hit still needs its own operator mark.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T19:05:09Z
-last_update: 2026-12-03T19:05:09Z
-date_finished: null
+last_update: '2026-12-03T19:05:36Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-03T19:05:36Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5491: Mention marks: a criterion with two mentioned keywords can never be lifted (record accepts only the first raw hit, ignoring existing marks)
@@ -57,20 +83,24 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** First operator batch of mention marks (2026-12-03, commit 8377c2bef). T-2240 AC#1 and T-1984 AC#1 each name two bypass mechanisms. The operator marked the first hit (MM-63e69320 'FW_SKIP_SELF_VENDOR_CHECK'; '--skip-inception-scope-trace'). `fw reviewer mention record T-2240 --ac 1 --keyword=--no-verify --dry-run` is refused: "a mark names exactly the hit the classifier reports … FW_SKIP_SELF_VENDOR_CHECK".
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `record`, `candidates` and `active_mark` in lib/mention_mark.py all bind to `delegation.risk_hit(criterion)` on the raw text, i.e. the FIRST hit, without applying marks already recorded. After the first mark, classification (without it) finds the second hit, but no verb can ever bind a mark to it, so a two-mention criterion can never be lifted.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** One shared helper applies the valid marks (current digest, operator-recorded) in order and returns the next unmarked hit; `record`, `candidates` and `active_mark` all use it. Each hit still needs its own mark; who may record, the digest binding and the guards are unchanged.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The operator can mark the second hit on T-2240 / T-1984; after both marks the criterion is reviewer-judged; candidates names the next hit and says "a mark would lift it" only when nothing remains after it.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A shared helper in lib/mention_mark.py computes the next unmarked hit by applying valid marks (current digest, not agent-override) in chain order; record, candidates and active_mark all use it
+- [ ] record (dry-run) accepts the second hit on a two-hit criterion with a first mark, and refuses any other word (incl. the already-marked first hit)
+- [ ] After both marks the criterion is reviewer-judged via active_mark / delegation_widening; a mark on an old digest is ignored
+- [ ] Recording remains operator-only (agents --dry-run only); digest binding and guards unchanged
+- [ ] New tests pass, every tests/unit file importing/calling mention_mark, delegation or delegation_widening passes, and the unit_suite_range run shows no new red
+- [ ] T-2240 and T-1984 dry-runs accept the second hit
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,8 +287,20 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+out=$(python3 -m pytest tests/unit/test_t5491_mention_mark_chain.py tests/unit/test_t5480_mention_mark.py -q -p no:cacheprovider 2>&1); grep -q passed <<<"$out" && ! grep -q failed <<<"$out"
+out=$(bin/fw reviewer mention record T-2240 --ac 1 --keyword=--no-verify --note x --dry-run 2>&1); grep -q "DRY RUN: would mark T-2240 AC#1 tier0-or-bypass hit '--no-verify'" <<<"$out"
+out=$(bin/fw reviewer mention record T-1984 --ac 1 --keyword=FW_SKIP_INCEPTION_SCOPE_TRACE --note x --dry-run 2>&1); grep -q "DRY RUN: would mark T-1984 AC#1" <<<"$out"
+bin/fw vendor self --check --task T-5491
 
 ## RCA
+
+**Symptom:** After the operator marked the first hit on T-2240 AC#1 (`FW_SKIP_SELF_VENDOR_CHECK`, MM-63e69320) and T-1984 AC#1 (`--skip-inception-scope-trace`, MM-d0fbd8b0), `fw reviewer mention record … --keyword=<second hit> --dry-run` was refused ("a mark names exactly the hit the classifier reports"), and `candidates` said "a mark would NOT lift it". The criteria could never be lifted.
+
+**Root cause:** `record`, `candidates` and `active_mark` each called `delegation.risk_hit(criterion)` on the raw text, which always returns the FIRST hit. Existing marks were never applied before asking for the hit, so every verb bound to hit #1 forever, while the classification after a mark (`reclassify`) correctly saw hit #2. Three call sites each derived "the hit" on their own, with no shared answer.
+
+**Why structurally allowed:** T-5480's tests covered a two-hit criterion only to assert it stays operator-only after one mark (`test_a_second_risk_keyword_keeps_it_operator_only`), never that the second hit could then be marked. The design said "one mark per hit" but nothing exercised the second mark end to end.
+
+**Prevention:** One helper, `mention_mark.chain`, now says which hit is next (applies valid marks in order, current digest, not agent-override); all three verbs read it. `tests/unit/test_t5491_mention_mark_chain.py` pins: next hit accepted, any other word refused, both marks → reviewer-judged, old digest ignored, agent-override never starts the chain, recording still operator-only. The `mark:` command `candidates` prints now uses `--keyword=<hit>` so a hit starting with `--` (e.g. `--no-verify`) is not read as an option.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -354,3 +396,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5491-mention-marks-a-criterion-with-two-menti.md
 - **Context:** Initial task creation
+
+### 2026-12-03T19:05:34Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
