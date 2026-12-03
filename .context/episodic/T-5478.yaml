@@ -1,0 +1,82 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5478: fw operator pending crashes when a task file is renamed or moved mid-scan
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T11:22:38Z
+# ============================================================================
+
+task_id: T-5478
+task_name: "fw operator pending crashes when a task file is renamed or moved mid-scan"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-03T08:22:30Z
+completed: 2026-12-03T11:21:30Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-03T12:21:25+01:00
+last_commit: 2026-12-03T12:21:25+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  operator pending skips a task file closed mid-scan instead of crashing
+
+# Key outcomes
+outcomes:
+  - 'A regression test moves an active task file away between the listing and the read, and fails with FileNotFoundError on the pre-fix code'
+  - 'After the fix that test passes: `pending --json` exits 0 and omits the moved task, other entries unchanged'
+  - 'Existing operator-pending tests (`tests/unit/t4095_operator_pending_test.py`) still pass'
+  - 'Vendored copy synced: `bin/fw vendor self --check --task T-5478` clean'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/operator_pending.py'
+  - '.tasks/active/T-5478-fw-operator-pending-crashes-when-a-task-.md'
+  - 'lib/operator_pending.py'
+  - 'tests/unit/t5478_operator_pending_race_test.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-03T12:21:25'
+    action: 'T-5478: operator pending skips a task file closed mid-scan instead of crashing'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 179 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [operator-queue, bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 179
+  commits: 2
+  files_changed: 7
+  lines_added: 265
+  lines_removed: 25
+  footprint_refreshed_at: '2026-12-03T11:22:48Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5478-fw-operator-pending-crashes-when-a-task-.md
+generated_by: context-agent-hybrid
