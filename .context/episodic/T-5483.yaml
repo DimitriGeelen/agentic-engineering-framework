@@ -1,0 +1,85 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5483: Inception-decide notices arrive from a stale worker identity (w-t5464) instead of the project
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T12:28:52Z
+# ============================================================================
+
+task_id: T-5483
+task_name: "Inception-decide notices arrive from a stale worker identity (w-t5464) instead of the project"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-03T12:05:00Z
+completed: 2026-12-03T12:28:04Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-03T13:27:58+01:00
+last_commit: 2026-12-03T13:27:58+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  notices always sent as the project; Watchtower no longer inherits a worker's session identity
+
+# Key outcomes
+outcomes:
+  - '`lib/agent_notice.send_notice` strips the session-identity env (`lib/sidecar/identity.SESSION_ENV`, `CLAUDE_*`) from whatever env it is given, so the sender resolves to the project'
+  - '`bin/watchtower.sh` starts the server without the session-identity variables (`FW_SIDECAR_AGENT_ID`, `FW_DISPATCHED_WORKER`, `FW_FOCUS_SESSION_KEY`, `FW_SESSION_SCOPED_FOCUS`, `TERMLINK_SESSION_ID`, `TMUX*`, `CLAUDECODE`, `CLAUDE_*`, `FW_REVIEW_*`)'
+  - 'A unit test proves: with `FW_SIDECAR_AGENT_ID=w-test` in the env, the env handed to the sender has no `FW_SIDECAR_AGENT_ID`'
+  - 'Watchtower restarted; the live process environment has no `FW_SIDECAR_AGENT_ID`'
+  - '`## RCA` records where `w-t5464` came from, with the evidence'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/bin/watchtower.sh'
+  - '.agentic-framework/lib/agent_notice.py'
+  - '.tasks/active/T-5483-inception-decide-notices-arrive-from-a-s.md'
+  - 'bin/watchtower.sh'
+  - 'lib/agent_notice.py'
+  - 'tests/unit/test_t5483_notice_sender_identity.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-03T13:27:58'
+    action: 'T-5483: notices always sent as the project; Watchtower no longer inherits a worker''s session identity'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 23 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [sidecar, bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 23
+  commits: 3
+  files_changed: 10
+  lines_added: 1117
+  lines_removed: 22
+  footprint_refreshed_at: '2026-12-03T12:29:04Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5483-inception-decide-notices-arrive-from-a-s.md
+generated_by: context-agent-hybrid
