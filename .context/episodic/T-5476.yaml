@@ -1,0 +1,79 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5476: Operator queue triage: classify every open Human check (fw task delegate --dry-run) and plan reviewer judging
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T08:10:44Z
+# ============================================================================
+
+task_id: T-5476
+task_name: "Operator queue triage: classify every open Human check (fw task delegate --dry-run) and plan reviewer judging"
+workflow_type: test
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-03T07:57:14Z
+completed: 2026-12-03T08:10:24Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-03T09:10:19+01:00
+last_commit: 2026-12-03T09:10:19+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  operator queue triage report — 54 open Human checks, all operator-only by class
+
+# Key outcomes
+outcomes:
+  - 'Every task under "Human checks" in `bin/fw operator pending` was classified with `bin/fw task delegate T-XXX --dry-run` (no write).'
+  - 'Rungs for reviewer-judged criteria come from `bin/fw reviewer judge T-XXX --dry-run` or are marked unknown; nothing was dispatched.'
+  - 'Report `docs/reports/T-5476-operator-queue-triage.md` has totals, rung split, dispatch estimate, per-task table and an operator-only list with review links; the totals add up.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5476-operator-queue-triage-classify-every-ope.md'
+  - 'docs/reports/T-5476-operator-queue-triage.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-03T09:10:19'
+    action: 'T-5476: operator queue triage report — 54 open Human checks, all operator-only by class'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 13 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [operator-queue, reviewer]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 13
+  commits: 2
+  files_changed: 5
+  lines_added: 624
+  lines_removed: 4
+  footprint_refreshed_at: '2026-12-03T08:10:54Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5476-operator-queue-triage-classify-every-ope.md
+generated_by: context-agent-hybrid
