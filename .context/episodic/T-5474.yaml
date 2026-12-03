@@ -1,0 +1,93 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5474: Sidecar vacant-main delivery: verify the last holder's harness from the lease (holder.pid + holder.start vs /proc/<pid>/stat field 22)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T08:08:54Z
+# ============================================================================
+
+task_id: T-5474
+task_name: "Sidecar vacant-main delivery: verify the last holder's harness from the lease (holder.pid + holder.start vs /proc/<pid>/stat field 22)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-03T07:48:55Z
+completed: 2026-12-03T08:07:54Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-03T09:07:49+01:00
+last_commit: 2026-12-03T09:07:49+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  vacant-main wake checks the lease first — holder pid+start vs /proc/<pid>/stat field 22 on this host; start 0/other host/no /proc fall back to sidecar ended; real main status fixture
+
+# Key outcomes
+outcomes:
+  - 'Context filled (four parts) before source edits'
+  - '`vacant_last_holder` checks the lease (holder.pid + holder.start vs /proc/<pid>/stat field 22, parsed after the last '')'') before the sidecar liveness check, same host and start > 0 only'
+  - 'Mismatched start (pid reused) and missing /proc entry block with a named reason; start 0, other host or no /proc fall back to the sidecar `ended` check unchanged; lease-alive still requires s1 == known and idle'
+  - 'Real `termlink main status --json` captured as fixture under tests/unit/fixtures/t5474/'
+  - 'Tests cover match, mismatch, missing entry, start 0, other host, comm with spaces and '')''; all sidecar/inject/t5459/t5473/t5014 unit tests pass'
+  - 'Vendored copies in sync (`bin/fw vendor self --check --task T-5474`)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'vacant-main wake checks the lease first — holder pid+start vs /proc/<pid>/stat field 22 on this host; start 0/other host/no /proc fall back to sidecar ended; real main status fixture'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-03 — lease-alive vs the sidecar `ended` flag'
+    chose: 'when the lease proves the holder alive (pid + start match on this host), skip the sidecar `ended` check; s1 == known and idle are still required.'
+    rationale: 'the brief: the lease proves process liveness first-hand; `ended` is the fallback liveness evidence. An older sidecar without `ended` no longer blocks a provably live holder.'
+    alternatives_rejected: ['requiring both (lease AND ended == false) — keeps a second-hand signal able to veto a first-hand one.']
+  - decision: '2026-12-03 — local /proc reader instead of lib/proc_identity.start_ticks'
+    chose: 'a small `proc_start_ticks(pid, proc_root)` in main_session.py.'
+    rationale: 'proc_identity reads its root from a module-level env var at import; an injectable argument keeps tests off real pids and the sidecar package self-contained.'
+    alternatives_rejected: ['importing proc_identity and monkeypatching PROC_ROOT.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/sidecar/main_session.py'
+  - '.tasks/active/T-5474-sidecar-vacant-main-delivery-verify-the-.md'
+  - 'lib/sidecar/main_session.py'
+  - 'tests/unit/fixtures/t5474/main_status_held_with_start.json'
+  - 'tests/unit/test_t5474_vacant_holder_lease_liveness.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-03T09:07:49'
+    action: 'T-5474: vacant-main wake checks the lease first — holder pid+start vs /proc/<pid>/stat field 22 on this host; start 0/other host/no /proc fall back to sidecar ended; real main status fixture'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 18 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [sidecar]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 18
+  commits: 2
+  files_changed: 8
+  lines_added: 813
+  lines_removed: 15
+  footprint_refreshed_at: '2026-12-03T08:09:09Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5474-sidecar-vacant-main-delivery-verify-the-.md
+generated_by: context-agent-hybrid
