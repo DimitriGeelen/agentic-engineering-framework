@@ -5353,3 +5353,9 @@ X'` returning empty group."
   task: T-5476
   date: 2026-12-03
   context: Added via context agent
+- id: L-733
+  learning: "Pick tests for a change by what they import or call, not by file name: T-5486's worker ran every file matching *verdict*/*judge*/*seat* and missed t3580_round3_test.py, which drives the judge; the pre-push range runner caught it (T-5488). Before closing review-integrity work, run agents/audit/unit_suite_range.py run --range @{upstream}..HEAD."
+  source: P-001
+  task: T-5488
+  date: 2026-12-03
+  context: Added via context agent
