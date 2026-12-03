@@ -76,9 +76,12 @@ def _commit_decision(task_id: str, project: Path) -> dict | None:
             "source": ("via " + via.group(1)) if via else "decision commit"}
 
 
-def inception_decision(path: Path, project: Path = PROJECT) -> dict | None:
-    """Decision record for an inception task file, or None when still undecided."""
-    text = path.read_text(encoding="utf-8", errors="replace")
+def inception_decision(path: Path, project: Path = PROJECT, text: str | None = None) -> dict | None:
+    """Decision record for an inception task file, or None when still undecided.
+    ``text``: the file's content when the caller already read it (T-5478: one read per file,
+    so a file closed mid-scan cannot vanish between two reads)."""
+    if text is None:
+        text = path.read_text(encoding="utf-8", errors="replace")
     d = _file_decision(text)
     if d:
         commit = _commit_decision(_fm(text).get("id", ""), project)
@@ -136,14 +139,26 @@ def _active_tasks() -> list[Path]:
     return sorted((PROJECT / ".tasks" / "active").glob("T-*.md"))
 
 
+def _read_task(p: Path) -> str | None:
+    """T-5478: the text of a listed task file, or None when it is gone. Another worker can
+    close a task (active/ -> completed/) between the listing and this read; that task is no
+    longer active, so it is no longer pending: skip it rather than lose the whole list."""
+    try:
+        return p.read_text(encoding="utf-8", errors="replace")
+    except FileNotFoundError:
+        return None
+
+
 def undecided_inceptions() -> list[dict]:
     out = []
     for p in _active_tasks():
-        text = p.read_text(encoding="utf-8", errors="replace")
+        text = _read_task(p)
+        if text is None:
+            continue
         fm = _fm(text)
         if fm.get("workflow_type") != "inception" or fm.get("status") in ("captured",):
             continue
-        if inception_decision(p):
+        if inception_decision(p, text=text):
             continue
         if _exploring(text):  # T-5226: not ready for decision; T-5227 routes it by waiting_on
             continue
@@ -159,12 +174,16 @@ def partial_complete() -> tuple[list[dict], list[dict]]:
     from web.shared import READY, task_review_state  # noqa: E402
     ready, waiting = [], []
     for p in _active_tasks():
-        text = p.read_text(encoding="utf-8", errors="replace")
+        text = _read_task(p)
+        if text is None:
+            continue
         fm = _fm(text)
         if fm.get("workflow_type") == "inception":
             continue
         state, reasons, n = task_review_state(p)
         if state is None:
+            continue
+        if not p.exists():  # T-5478: closed while its readiness was computed; not pending now
             continue
         rec = {"id": fm.get("id", p.name[:6]), "name": fm.get("name", ""), "open_human": n,
                "path": f"/review/{fm.get('id')}", "reasons": list(reasons)}

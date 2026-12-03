@@ -7,10 +7,10 @@ description: >
   the re-run worked. A file that disappears between listing and reading should be
   skipped (or re-resolved), not crash the whole list the operator relies on.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [operator-queue, bug]
 components: []
 related_tasks: []
@@ -41,7 +41,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T08:22:30Z
-last_update: '2026-12-03T11:00:56Z'
+last_update: 2026-12-03T11:18:27Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -88,20 +88,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5476 worker (2026-12-03) saw `fw operator pending` crash once while another worker closed a task (moved it from `.tasks/active/` to `.tasks/completed/`) during the scan; a re-run worked.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/operator_pending.py` lists `.tasks/active/T-*.md` once (`_active_tasks`) and then reads each file with a bare `p.read_text()` in `undecided_inceptions()` and `partial_complete()`; `inception_decision()` reads the same file a second time. A file moved or deleted between the listing and the read raises `FileNotFoundError`, which nothing catches, so the whole list the operator relies on is lost. The downstream helpers (`web.shared.task_review_state` / `review_readiness`, `inception_lifecycle.instances`) already tolerate a missing file.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A task file that disappears mid-scan is skipped; the rest of the list is produced as before.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `fw operator pending` (text and `--json`) completes when a task is closed concurrently, omits only the task that moved away (no longer active, so no longer pending), and its output is otherwise unchanged.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A regression test moves an active task file away between the listing and the read, and fails with FileNotFoundError on the pre-fix code
+- [x] After the fix that test passes: `pending --json` exits 0 and omits the moved task, other entries unchanged
+- [x] Existing operator-pending tests (`tests/unit/t4095_operator_pending_test.py`) still pass
+- [x] Vendored copy synced: `bin/fw vendor self --check --task T-5478` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -288,6 +290,9 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 python3 -m pytest tests/unit/t5478_operator_pending_race_test.py tests/unit/t4095_operator_pending_test.py -q > /tmp/.t5478.out 2>&1 && grep -q "passed" /tmp/.t5478.out && ! grep -q "failed" /tmp/.t5478.out
+bin/fw operator pending --json > /tmp/.t5478.json 2>&1 && python3 -c "import json; json.load(open('/tmp/.t5478.json'))"
+bin/fw vendor self --check --task T-5478
 
 ## RCA
 
@@ -304,6 +309,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** `fw operator pending` crashed (FileNotFoundError traceback, no list) when another worker closed a task during the scan; a re-run worked.
+
+**Root cause:** `lib/operator_pending.py` takes one directory listing of `.tasks/active/` (`_active_tasks`) and then reads each listed path with a bare `p.read_text()` in `undecided_inceptions()` and `partial_complete()`; `inception_decision()` read the same file a second time. A close moves the file to `completed/` in between, and the uncaught `FileNotFoundError` aborted the whole command. The two sections were outside the "a broken check must not blank the list" try/except wrappers that `collect()` gives the other sections.
+
+**Why structurally allowed:** The listing-then-read pattern was only ever exercised against a static fixture; nothing simulated a concurrent close, and the downstream helpers (`task_review_state`, `review_readiness`, `inception_lifecycle.instances`) already tolerated a missing file, so the unguarded read in this module looked consistent with its neighbours. Concurrent closes only became common with parallel TermLink workers.
+
+**Prevention:** `tests/unit/t5478_operator_pending_race_test.py` injects the race (wraps `_active_tasks` to move or delete files after listing) and fails on the pre-fix code. The fix reads each file once through `_read_task()` (None when gone → skipped), passes that text to `inception_decision`, and drops a task that vanished while its readiness was computed.
 
 ## Evolution
 
@@ -385,3 +397,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5478-fw-operator-pending-crashes-when-a-task-.md
 - **Context:** Initial task creation
+
+### 2026-12-03T11:18:27Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
