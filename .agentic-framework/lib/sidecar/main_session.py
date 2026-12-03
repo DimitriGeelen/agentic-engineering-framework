@@ -36,6 +36,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import socket
 import subprocess
 import time
 
@@ -326,8 +327,17 @@ def release(session_id, runner=subprocess.run, timeout: float = 5,
 #   (2) its sidecar status has activity.sessions[<sid>].ended == false (harness alive);
 #   (3) s1 == "known" (bound to its live TermLink PTY) and it is idle (ready.state
 #       READY or turn_stopped), with its own record ready, as for normal delivery.
-# Nothing here claims or renews the lease; holder.pid is the claiming hook's pid and is
-# never read. Any doubt returns no target and names the reason.
+# Nothing here claims or renews the lease. Any doubt returns no target and names the reason.
+#
+# T-5474: since termlink 0.12.13+465 (010 T-3888) the lease's holder carries {pid, start}:
+# the holder's claude process and its /proc/<pid>/stat field 22 (clock ticks since boot;
+# microseconds on macOS; 0 = an old record, unknown). That is checked BEFORE rule (2):
+#   - start > 0, holder.host == this host and /proc readable: the harness is alive only
+#     when /proc/<pid>/stat exists and its field 22 equals start. Otherwise not alive:
+#     blocked, the reason names the lease fact (pid gone, or pid reused).
+#     Alive replaces rule (2)'s `ended` check; rule (3) (s1 known, idle) still applies,
+#     because the lease proves only that the process is alive.
+#   - start 0 / missing, another host, or no /proc (macOS): rule (2) unchanged.
 
 VACANT_DELIVERY = "delivered to last holder of vacant main"
 
@@ -371,6 +381,51 @@ def vacant_lease(status: dict | None) -> tuple[int | None, str | None, str]:
     return None, None, f"main status names no last holder (generation {gen})"
 
 
+def _lease_holder(status: dict, session: str) -> dict:
+    """The holder/previous dict of a lease status naming `session` ({} if none)."""
+    for key in ("holder", "previous"):
+        h = status.get(key) if isinstance(status, dict) else None
+        if isinstance(h, dict) and h.get("session") == session:
+            return h
+    return {}
+
+
+def proc_start_ticks(pid, proc_root: str = "/proc") -> int | None:
+    """Field 22 of <proc_root>/<pid>/stat, or None when absent/unreadable. Parsed after
+    the LAST ')' because comm (field 2) may contain spaces and parentheses."""
+    try:
+        with open(os.path.join(proc_root, str(int(pid)), "stat"), encoding="utf-8",
+                  errors="replace") as fh:
+            rest = fh.read().rsplit(")", 1)[1].split()
+        return int(rest[19])  # rest[0] is field 3 (state); field 22 is rest[19]
+    except (OSError, ValueError, IndexError, TypeError):
+        return None
+
+
+def lease_liveness(holder: dict, proc_root: str = "/proc",
+                   hostname: str | None = None) -> tuple[bool | None, str]:
+    """(alive, detail) from the lease's holder {host, pid, start} (T-5474).
+    alive True/False when the lease can decide; None when it cannot (start 0 or
+    missing, another host, no /proc) — the caller falls back to the sidecar check."""
+    start, pid = holder.get("start"), holder.get("pid")
+    if not isinstance(start, int) or isinstance(start, bool) or start <= 0:
+        return None, "lease start unknown (0)"
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+        return None, "lease names no pid"
+    here = socket.gethostname() if hostname is None else hostname
+    host = holder.get("host")
+    if not host or str(host) != here:
+        return None, f"holder host {_one_line(host) or 'missing'} is not this host"
+    if not os.path.isdir(proc_root):
+        return None, "no /proc on this host"
+    got = proc_start_ticks(pid, proc_root)
+    if got is None:
+        return False, f"lease pid {pid} not running (no /proc/{pid}/stat)"
+    if got != start:
+        return False, f"lease pid {pid} reused (start {got}, lease start {start})"
+    return True, f"lease pid {pid} alive (start {start})"
+
+
 def sidecar_sessions(runner=subprocess.run, timeout: float = 5) -> dict | None:
     """activity.sessions of `termlink sidecar status --json`, or None when unreadable."""
     try:
@@ -392,13 +447,18 @@ def sidecar_sessions(runner=subprocess.run, timeout: float = 5) -> dict | None:
 
 
 def vacant_last_holder(records: list[dict], runner=subprocess.run, status=None,
-                       sessions=None) -> tuple[dict | None, int | None, str]:
+                       sessions=None, proc_root: str = "/proc",
+                       hostname: str | None = None) -> tuple[dict | None, int | None, str]:
     """(record, generation, reason). record is the candidate to wake when rules (1)-(3)
-    all hold; else None and reason names the first rule that failed."""
+    all hold; else None and reason names the first rule that failed. The lease check
+    (T-5474) runs first; proc_root/hostname are injectable for tests."""
     st = lease_status(runner=runner) if status is None else status
     gen, last, why = vacant_lease(st)
     if last is None:
         return None, None, why
+    alive, lease_why = lease_liveness(_lease_holder(st, last), proc_root, hostname)
+    if alive is False:
+        return None, None, f"last holder {_one_line(last)} not alive: {lease_why}"
     rec = next((r for r in records if r.get("session_id") == last), None)
     if rec is None:
         return None, None, f"last holder {_one_line(last)} (generation {gen}) is not a live candidate here"
@@ -408,7 +468,7 @@ def vacant_last_holder(records: list[dict], runner=subprocess.run, status=None,
     a = act.get(last)
     if not isinstance(a, dict):
         return None, None, f"sidecar status has no activity for last holder {_one_line(last)}"
-    if a.get("ended") is not False:
+    if alive is not True and a.get("ended") is not False:
         ended = f"ended={a['ended']}" if "ended" in a else "ended missing"
         return None, None, f"last holder {_one_line(last)} {_one_line(ended)} in sidecar status"
     if a.get("s1") != "known":
