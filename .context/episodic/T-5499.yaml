@@ -1,0 +1,84 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5499: budget-gate critical block message: name how the cap W was resolved (fw config / FW_CONTEXT_WINDOW / default) and print the operator's recalibration command
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T23:58:14Z
+# ============================================================================
+
+task_id: T-5499
+task_name: "budget-gate critical block message: name how the cap W was resolved (fw config / FW_CONTEXT_WINDOW / default) and print the operator's recalibration command"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-03T20:12:07Z
+completed: 2026-12-03T23:56:40Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T00:47:10+01:00
+last_commit: 2026-12-04T00:47:10+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  critical budget block names how the cap was resolved and hands the operator the set command
+
+# Key outcomes
+outcomes:
+  - 'lib/config.sh resolves value and source in one function used by both `fw_config` and a new `fw_config_source`, so the source cannot drift from the value'
+  - 'Both critical block messages in budget-gate.sh name the source: FW_CONTEXT_WINDOW env, `.framework.yaml` (fw config), or the default 800000 (also when an invalid value fell back to the default)'
+  - 'Both print the recalibration command via `_emit_user_command`, labelled "Operator:", with `bin/fw` in a framework repo and `.agentic-framework/bin/fw` in a consumer fixture'
+  - 'Tests cover each source and both fw paths; tests/lint/printed-fw-commands-ratchet.bats and existing budget-gate tests stay green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/budget-gate.sh'
+  - '.agentic-framework/lib/config.sh'
+  - '.tasks/active/T-5499-budget-gate-critical-block-message-name-.md'
+  - 'agents/context/budget-gate.sh'
+  - 'lib/config.sh'
+  - 'tests/unit/t5499_budget_cap_source_message.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T00:47:10'
+    action: 'T-5499: critical budget block names how the cap was resolved and hands the operator the set command'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 224 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [budget-gate]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 224
+  commits: 2
+  files_changed: 9
+  lines_added: 365
+  lines_removed: 32
+  footprint_refreshed_at: '2026-12-03T23:58:27Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5499-budget-gate-critical-block-message-name-.md
+generated_by: context-agent-hybrid
