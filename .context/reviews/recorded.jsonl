@@ -302,3 +302,4 @@
 {"ac":1,"outcome":"not-evaluated","task":"T-2026","ts":"2026-12-03T19:07:33Z","verdict_id":"V-20261203-4ec188b8"}
 {"ac":1,"outcome":"not-evaluated","task":"T-2026","ts":"2026-12-03T19:11:34Z","verdict_id":"V-20261203-bcd2ebd0"}
 {"ac":1,"outcome":"amber","task":"T-2741","ts":"2026-12-03T19:14:24Z","verdict_id":"V-20261203-320630a7"}
+{"ac":1,"outcome":"amber","task":"T-4394","ts":"2026-12-03T20:12:49Z","verdict_id":"V-20261203-bb64dafb"}
