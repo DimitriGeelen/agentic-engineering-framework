@@ -1,0 +1,21 @@
+id: lib/vendored_claude_md.py
+name: vendored_claude_md
+type: script
+subsystem: framework-core
+location: lib/vendored_claude_md.py
+tags: []
+
+purpose: "Keep a consumer's .agentic-framework/CLAUDE.md from going stale (T-5500)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-03
+created_by: unknown

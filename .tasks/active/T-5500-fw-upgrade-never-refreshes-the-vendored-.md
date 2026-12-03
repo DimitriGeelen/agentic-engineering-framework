@@ -11,10 +11,10 @@ description: >
   preserved as a consumer file?). Either refresh it, or stop shipping a copy that
   goes stale; check every consumer-facing doc in .agentic-framework/ for the same.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [upgrade, docs]
 components: []
 related_tasks: []
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T20:12:07Z
-last_update: '2026-12-03T20:15:45Z'
+last_update: 2026-12-03T23:19:07Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,20 +92,24 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager msg 7d5f48ba (their T-447): their `.agentic-framework/CLAUDE.md` is dated 2026-04-08 (v1.3.0) and documents a 200K window and an absolute 150K/170K/190K ladder, while the code they run (be.81, upgraded with `fw upgrade`) uses the R-ladder with default 800000. An agent there read the stale file and misfiled a task. Their project-root CLAUDE.md is correct.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `do_vendor` (bin/fw, `includes=(…)`) has never listed `CLAUDE.md` (`git log -S` on bin/fw: no include ever added it). `fw upgrade` step 4b vendors only through `do_vendor`, and step 1 rewrites only the project-root CLAUDE.md. So a top-level `.agentic-framework/CLAUDE.md` left by an older install path is outside every sync and outside vendor_preserve's scan (which walks includes only): nothing refreshes it and nothing reports it. Claude Code loads a subdirectory CLAUDE.md whenever an agent reads files under that directory, so the stale copy is injected as governance.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** a consumer's vendored tree never carries a framework CLAUDE.md that can go stale, and a consumer-edited copy is reported rather than silently lost.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** after `fw vendor`/`fw upgrade`, `.agentic-framework/CLAUDE.md` is a short pointer to the current guides (project-root CLAUDE.md, vendored FRAMEWORK.md); a stale framework copy is replaced; a copy whose bytes the framework never shipped is kept as a backup and named in the output; a preserved path is left alone.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Cause recorded with evidence (include list, upgrade step 4b, vendor_preserve scope) under `## RCA`
+- [ ] `fw vendor` replaces a stale framework-shipped `.agentic-framework/CLAUDE.md` with the pointer stub (fixture test)
+- [ ] A consumer-edited copy (bytes not in the framework's git objects) is moved to a backup and reported, never silently overwritten; a path listed in `.fwvendor-preserve.yaml` is untouched (fixture tests)
+- [ ] `--dry-run` reports the action and writes nothing (fixture test)
+- [ ] Other docs under `.agentic-framework/` classified: refreshed by upgrade vs not, recorded under `## Decisions`
+- [ ] Existing upgrade/vendor bats suites stay green; `bin/fw vendor self --check --task T-5500` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +296,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5500_vendored_claude_md.bats > /tmp/.t5500.out 2>&1 && ! grep -q "^not ok" /tmp/.t5500.out && test "$(grep -c '# skip' /tmp/.t5500.out)" -eq 0
+python3 -c "import ast; ast.parse(open('lib/vendored_claude_md.py').read())"
+bash -n bin/fw
+bin/fw vendor self --check --task T-5500
 
 ## RCA
 
@@ -308,6 +316,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** 150-skills-manager's `.agentic-framework/CLAUDE.md` stayed at the v1.3.0 text (200K window, absolute 150K/170K/190K ladder) through every `fw upgrade` up to be.81; an agent there read it as current governance and misfiled a task.
+
+**Root cause:** `do_vendor` (bin/fw, `includes=(…)`) copies a fixed list — bin lib agents web docs policy .tasks/templates .tasks/workflow metrics.sh tools …, plus FRAMEWORK.md last as the sentinel. `CLAUDE.md` was never in it: v1.3.0's `do_vendor` and `lib/update.sh` used the same list without it, and `git log -S` on bin/fw shows no include ever added. `fw upgrade` step 4b vendors only through `do_vendor`; step 1 rewrites only the project-root CLAUDE.md. So the vendored copy (left by a pre-vendor install path — a full clone or manual copy; no framework code ever wrote it) was refreshed by nothing. It was also reported by nothing: vendor_preserve (T-3850) walks the include list only, so a top-level stray is neither "local" nor "framework". Claude Code loads a subdirectory CLAUDE.md when an agent reads files there, which turned the stale copy into live instructions.
+
+**Why structurally allowed:** the vendor contract is "mirror the includes"; files outside them are invisible to both the copy and every check (preserve, stamp, visibility note only lists them as leftovers since T-4567, without saying they are instruction files).
+
+**Prevention:** `fw vendor` now classifies `.agentic-framework/CLAUDE.md` on every run (`lib/vendored_claude_md.py`): a framework-shipped copy (its bytes are a git object of the vendor source) is replaced with a pointer to the guides that are refreshed; a copy with unknown bytes is moved to `CLAUDE.md.local-<stamp>` and named in a WARN; a preserved one is left and reported. Pinned by `tests/unit/t5500_vendored_claude_md.bats` (6 fixture tests).
 
 ## Evolution
 
@@ -372,6 +387,14 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-12-04 — refresh the vendored CLAUDE.md, or stop shipping a copy
+- **Chose:** stop carrying a full copy. When `.agentic-framework/CLAUDE.md` exists, `fw vendor` (and so `fw upgrade` step 4b) replaces it with a short pointer (marker `fw-vendor-stub: T-5500`) to the project-root CLAUDE.md, the vendored FRAMEWORK.md and the live commands for window/band. Absent stays absent (no new file in consumers that never had one). Edited-copy detection: bytes found as a git object in the vendor source = framework-shipped (replace); otherwise move to `CLAUDE.md.local-<UTC stamp>` and WARN with the name; listed in `.fwvendor-preserve.yaml` = leave, report.
+- **Why:** the framework's CLAUDE.md is the framework *repo's* guide (bin/fw paths, framework-only sections); the consumer's governance is already its project-root CLAUDE.md, refreshed by upgrade step 1. A second refreshed copy would be one more thing to keep in sync and would still contradict the consumer's own root file. A pointer cannot go stale on numbers because it carries none.
+- **Rejected:** (a) add CLAUDE.md to `includes` — ships repo-specific text into every consumer as auto-loaded instructions and creates the file where none existed; (b) delete the stray — loses possible local edits silently; (c) only WARN and leave it — the harm (stale instructions read as current) continues.
+
+### 2026-12-04 — other docs under .agentic-framework/ (step 4)
+- **Refreshed on every upgrade** (in `includes`, rsync `--delete`): `docs/**`, `agents/*/AGENT.md`, `policy/**`, `.tasks/templates/**`, `.tasks/workflow/**`, `tools/**`, `web/**`; `FRAMEWORK.md` (written last as the sentinel).
+- **Never refreshed, never removed:** any top-level file not in `includes` left by an older full-clone install — e.g. `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `CONTEXT.md`, the numbered design docs (`001-Vision.md` … `050-Inceptions.md`). Of these only `CLAUDE.md` is auto-loaded from a subdirectory by Claude Code, which is why it alone is handled here. `AGENTS.md` (Codex) is read from the working directory upwards, so a nested copy is not loaded at the project root; the rest are only read if an agent opens them. The vendor's visibility NOTE already lists such files as leftovers. Not fixed here: a general "remove top-level strays" pass would delete consumer files under the same contract T-3850 protects, and needs its own decision.
 
 ## Decision
 
@@ -389,3 +412,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5500-fw-upgrade-never-refreshes-the-vendored-.md
 - **Context:** Initial task creation
+
+### 2026-12-03T23:19:07Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

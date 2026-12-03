@@ -1017,6 +1017,15 @@ do_vendor() {
                 fi
             done
         fi
+        # T-5500: what the real run would do with a stray .agentic-framework/CLAUDE.md.
+        local _vcm_py=""
+        for _vcm_py in "${FW_BIN_DIR:-$FRAMEWORK_ROOT/bin}/../lib/vendored_claude_md.py" \
+                "$FRAMEWORK_ROOT/lib/vendored_claude_md.py" "$vendor_source/lib/vendored_claude_md.py" ""; do
+            [ -n "$_vcm_py" ] && [ -f "$_vcm_py" ] && break
+        done
+        if [ -n "$_vcm_py" ] && command -v python3 >/dev/null 2>&1; then
+            python3 "$_vcm_py" --source "$vendor_source" --target "$target" --dry-run || true
+        fi
         echo ""
         echo "Would exclude: .git, .context, .tasks/{active,completed}, .fabric, install.sh"
         echo ""
@@ -1275,6 +1284,19 @@ UPSTREAM
     # because that call routed straight into the broken copy. Only `rm -rf`
     # recovered it. Copying it here inverts the window: everything a working
     # framework needs is on disk before anything claims one is.
+    # T-5500: a stray .agentic-framework/CLAUDE.md is in no include, so nothing
+    # refreshed it — 150 read a v1.3.0 copy as current governance. Replace a
+    # framework-shipped copy with a pointer; move a possibly-edited one aside, named.
+    local _vcm_py=""
+    for _vcm_py in "${FW_BIN_DIR:-$FRAMEWORK_ROOT/bin}/../lib/vendored_claude_md.py" \
+            "$FRAMEWORK_ROOT/lib/vendored_claude_md.py" "$vendor_source/lib/vendored_claude_md.py" ""; do
+        [ -n "$_vcm_py" ] && [ -f "$_vcm_py" ] && break
+    done
+    if [ -n "$_vcm_py" ] && command -v python3 >/dev/null 2>&1; then
+        python3 "$_vcm_py" --source "$vendor_source" --target "$target" \
+            || echo -e "  ${YELLOW}WARN${NC}  .agentic-framework/CLAUDE.md check failed (T-5500)" >&2
+    fi
+
     if [ -e "$vendor_source/FRAMEWORK.md" ]; then
         # T-4740: via a temp file + cmp, so an unchanged sentinel keeps its mtime.
         _vendor_write_if_changed "$dest/FRAMEWORK.md" < "$vendor_source/FRAMEWORK.md" || return 1
@@ -1292,6 +1314,8 @@ UPSTREAM
         {
             printf '%s\n' VERSION .fw-not-a-project .gitignore FRAMEWORK.md
             if [ -n "${_vendor_origin:-}" ]; then printf '%s\n' .upstream; fi
+            # T-5500: the CLAUDE.md pointer is the vendor's own file.
+            if head -1 "$dest/CLAUDE.md" 2>/dev/null | grep -q 'fw-vendor-stub: T-5500'; then printf '%s\n' CLAUDE.md; fi
             # T-4909: every pinned file (build and validator). Since T-4836 made the copy
             # loop handle two keys, the single $_vd_rel held only the LAST one (empty when
             # the pin has no validator_path), so the build dropped out of the stamp.
@@ -1348,6 +1372,8 @@ UPSTREAM
             printf '%s\n' VERSION .fw-not-a-project .gitignore FRAMEWORK.md
             if [ -n "${_vendor_origin:-}" ] && [ -f "$dest/.upstream" ]; then printf '%s\n' .upstream; fi
             if [ -f "$dest/.fw-vendor-stamp.json" ]; then printf '%s\n' .fw-vendor-stamp.json; fi
+            # T-5500: the CLAUDE.md pointer is the vendor's own file.
+            if head -1 "$dest/CLAUDE.md" 2>/dev/null | grep -q 'fw-vendor-stub: T-5500'; then printf '%s\n' CLAUDE.md; fi
         } > "$_vis_manifest"
         local _vis_rc=0
         fw_vendor_check_visibility "$dest" "$target" "$vendor_source" "$_vis_manifest" || _vis_rc=$?
