@@ -5347,3 +5347,9 @@ X'` returning empty group."
   task: T-5473
   date: 2026-12-03
   context: Added via context agent
+- id: L-732
+  learning: "Never ask the operator to tick a criterion whose evidence the agent has already verified: that is rubber-stamping, and the operator has ruled it out (2026-12-03: 'We don't do rubber stamping anymore. Please learn from this for once'). If the evidence is deterministic, close it through the reviewer path. If a classifier or gate still routes it to the operator, report that as a framework defect and fix the route; do not hand the operator a confirm-click. Operator asks are only for real judgement, sovereignty or an act only they can do."
+  source: P-001
+  task: T-5476
+  date: 2026-12-03
+  context: Added via context agent
