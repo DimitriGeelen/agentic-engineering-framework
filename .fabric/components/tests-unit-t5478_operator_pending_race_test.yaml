@@ -1,0 +1,21 @@
+id: tests/unit/t5478_operator_pending_race_test.py
+name: t5478_operator_pending_race_test
+type: script
+subsystem: tests
+location: tests/unit/t5478_operator_pending_race_test.py
+tags: []
+
+purpose: "T-5478: a task file that moves away between the listing and the read must not crash `fw operator pending`; the list completes and omits the task that is no longer active."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-03
+created_by: unknown
