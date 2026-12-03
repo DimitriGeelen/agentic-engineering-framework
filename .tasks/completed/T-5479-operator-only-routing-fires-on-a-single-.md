@@ -6,18 +6,18 @@ description: >
   Inception: Operator-only routing fires on a single keyword: should 'Tier 0' or 'sovereign'
   as a mere mention still make a Human criterion operator-only?
 
-status: started-work
+status: work-completed
 workflow_type: inception
 owner: human
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-10
 created: 2026-12-03T10:54:51Z
-last_update: 2026-12-03T11:19:27Z
-date_finished:
+last_update: 2026-12-03T11:25:16Z
+date_finished: 2026-12-03T11:25:16Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -117,15 +117,15 @@ The T-5476 triage found that all 54 open Human checks are classed operator-only 
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
-- [ ] Recommendation written with rationale
+- [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -187,7 +187,11 @@ A new operator-only verb records, per criterion, that its risk-keyword hit is a 
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: GO
+
+**Rationale**: A new operator-only verb records, per criterion, that its risk-keyword hit is a mention. The record is digest-bound (editing the criterion voids it), append-only, and agents may only `--dry-run` it. With that record, the criterion classifies on its other words, so the reviewer judges it (usually a render or taste check). The operator still decides every case, but as a classification click on a list, not by doing the check. The reviewer then does the actual check. Rejected: B (narrowing the regexes) can under-route a real act, and T-2054 shows that a mention-shaped hit can still be a real operator judgement. D (the reviewer decides mention or act) would delegate the risk classification itself. A (status quo) stays the fallback for anything the operator does not mark.
+
+**Date**: 2026-12-03T11:25:15Z
 
 ## Updates
 
@@ -196,3 +200,40 @@ A new operator-only verb records, per criterion, that its risk-keyword hit is a 
 
 ### 2026-12-03T11:19:27Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-03T11:25:15Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** A new operator-only verb records, per criterion, that its risk-keyword hit is a mention. The record is digest-bound (editing the criterion voids it), append-only, and agents may only `--dry-run` it. With that record, the criterion classifies on its other words, so the reviewer judges it (usually a render or taste check). The operator still decides every case, but as a classification click on a list, not by doing the check. The reviewer then does the actual check. Rejected: B (narrowing the regexes) can under-route a real act, and T-2054 shows that a mention-shaped hit can still be a real operator judgement. D (the reviewer decides mention or act) would delegate the risk classification itself. A (status quo) stays the fallback for anything the operator does not mark.
+
+### 2026-12-03T11:25:16Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-36aa7548
+- **Timestamp:** 2026-12-03T11:25:18Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Verification-level findings:**
+
+  1. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-3
+     - evidence: `IW-3 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-33220ea8
+- **Timestamp:** 2026-12-03T11:25:18Z
+- **Overall:** CONFIRMED
+- **Claims:** 3
+
+| Claim | Type | Status |
+|-------|------|--------|
+| `T-2054` | task | ✓ pass |
+| `T-5476` | task | ✓ pass |
+| `T-5235` | task | ✓ pass |
