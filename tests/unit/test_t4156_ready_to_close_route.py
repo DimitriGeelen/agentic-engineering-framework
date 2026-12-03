@@ -80,7 +80,9 @@ def test_dry_run_writes_nothing(tmp_path):
 
 
 def test_carve_out_stays_with_operator(tmp_path):
-    r, f = _run(tmp_path, "release is published to production")
+    # T-5494: since T-5482 a publish is act-outcome-observable (reviewer-judged); a carve-out
+    # that stays with the operator is a secret-bound act.
+    r, f = _run(tmp_path, "operator: enter your API key on the production dashboard")
     assert r.returncode == 0, r.stderr
     assert human_criteria(f.read_text()) == []
     assert "fw task review T-9100" in r.stdout
