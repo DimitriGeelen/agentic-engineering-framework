@@ -219,9 +219,13 @@ def check_uncosted(root: Path | str) -> list[tuple[str, str, str, str]]:
         mod = bvp_py.load(fw_root)
         rows, _refused = mod.rank_rows(include_proposed=True, include_completed=False)
     except Exception as exc:  # noqa: BLE001 - say it could not run, never report zeros
+        try:  # T-5497: the printed command comes from the builder (T-5302), never a hand-spelled path
+            from fw_command import user_command  # type: ignore[import-not-found]
+            hint = f"run {user_command('bvp --include-proposed', root)} and read its error"
+        except Exception:  # noqa: BLE001
+            hint = "run the fw bvp ranking with --include-proposed and read its error"
         return [("WARN", "BVP uncosted-task count did not run",
-                 f"{type(exc).__name__}: {exc}",
-                 "run bin/fw bvp --include-proposed and read its error")]
+                 f"{type(exc).__name__}: {exc}", hint)]
     ranked = [r for r in rows if not r.get("all_no_signal")]
     counts: dict = {}
     for r in ranked:
