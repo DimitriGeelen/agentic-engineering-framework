@@ -67,6 +67,29 @@ def clean_env(env=None) -> dict:
     return {k: v for k, v in src.items() if k not in GIT_LOCAL_ENV_VARS}
 
 
+# T-5483: the env that names WHICH SESSION a process belongs to. A notice is sent
+# by the project, never by whoever started the posting process: Watchtower restarted
+# from inside a dispatched worker carried that worker's FW_SIDECAR_AGENT_ID (w-t5464)
+# for hours, and every decision notice went out as the finished worker.
+def _session_env_names():
+    try:
+        from lib.sidecar.identity import SESSION_ENV, SESSION_ENV_PREFIXES
+    except Exception:  # identity module unavailable: the same set, spelled here
+        SESSION_ENV = ("TMUX_PANE", "TMUX", "FW_SIDECAR_AGENT_ID", "TERMLINK_SESSION_ID",
+                       "FW_DISPATCHED_WORKER", "FW_REVIEW_WORKER", "FW_REVIEW_REVISION",
+                       "FW_SESSION_SCOPED_FOCUS", "FW_FOCUS_SESSION_KEY", "CLAUDECODE")
+        SESSION_ENV_PREFIXES = ("CLAUDE_",)
+    return frozenset(SESSION_ENV) | {"TERMLINK_SESSION", "FW_AGENT_ID"}, tuple(SESSION_ENV_PREFIXES)
+
+
+def project_env(env=None) -> dict:
+    """`clean_env` minus every session-identity variable: the sender resolves to the
+    project (circuit.agent_name falls back to project_id when FW_SIDECAR_AGENT_ID is unset)."""
+    names, prefixes = _session_env_names()
+    return {k: v for k, v in clean_env(env).items()
+            if k not in names and not k.startswith(prefixes)}
+
+
 def own_address() -> str:
     """This project's own sidecar id (lib/sidecar/circuit.project_id())."""
     from lib.sidecar import circuit
@@ -75,12 +98,15 @@ def own_address() -> str:
 
 def send_notice(fw_bin: str, to: str, body: str, *, cwd=None, timeout: float = NOTICE_TIMEOUT,
                 env=None):
-    """Post through `fw sidecar send --notice`. Returns (ok, detail); never raises."""
+    """Post through `fw sidecar send --notice`. Returns (ok, detail); never raises.
+
+    The sender's env is always `project_env(env)`: session identity is stripped from
+    whatever env is passed, so the notice is sent as the project (T-5483)."""
     try:
         r = subprocess.run([fw_bin, "sidecar", "send", "--to", to, "--notice", "--body", body],
                            cwd=str(cwd or project_root()), stdin=subprocess.DEVNULL,
                            capture_output=True, text=True, timeout=timeout,
-                           env=env if env is not None else clean_env())
+                           env=project_env(env))  # T-5483: always as the project
     except subprocess.TimeoutExpired:
         return False, f"timed out after {timeout}s"
     except Exception as e:  # sender missing, not executable

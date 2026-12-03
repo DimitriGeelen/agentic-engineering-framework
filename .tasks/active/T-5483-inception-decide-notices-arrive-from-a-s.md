@@ -9,10 +9,10 @@ description: >
   from a dispatched worker leaks into the process that posts the decide notice (Watchtower
   or a hook). Peers and the operator see a misleading sender.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [sidecar, bug]
 components: []
 related_tasks: []
@@ -43,7 +43,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T12:05:00Z
-last_update: '2026-12-03T12:15:51Z'
+last_update: 2026-12-03T12:18:19Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -90,20 +90,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** On 2026-12-03 the "Inception T-5479/T-5481 decided GO by the operator … file the build tasks" notices (msgs 427796c5, ad2e796c) arrived with sender `w-t5464`, a TermLink worker that had already finished, instead of the project `999-Agentic-Engineering-Framework`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The notice is posted by `web/decide_runner.py` through `lib/agent_notice.send_notice` → `fw sidecar send --notice`, whose sender is `FW_SIDECAR_AGENT_ID` when set. The running Watchtower (pid 3125625, started 2026-12-02 22:34) carries `FW_SIDECAR_AGENT_ID=w-t5464`, `FW_DISPATCHED_WORKER=1`, `FW_FOCUS_SESSION_KEY`, `CLAUDECODE` and `CLAUDE_*` in its environment: worker T-5464 restarted Watchtower and the server inherited the worker's session identity. Everything Watchtower spawns, the notice sender included, posts as that worker.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Operator-action notices are always sent as the project, and Watchtower no longer inherits a worker's session identity when a worker (re)starts it.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A notice posted from any process (even one carrying a worker's `FW_SIDECAR_AGENT_ID`) arrives from the project id; a Watchtower started from inside a worker has none of the session variables in its environment.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `lib/agent_notice.send_notice` strips the session-identity env (`lib/sidecar/identity.SESSION_ENV`, `CLAUDE_*`) from whatever env it is given, so the sender resolves to the project
+- [x] `bin/watchtower.sh` starts the server without the session-identity variables (`FW_SIDECAR_AGENT_ID`, `FW_DISPATCHED_WORKER`, `FW_FOCUS_SESSION_KEY`, `FW_SESSION_SCOPED_FOCUS`, `TERMLINK_SESSION_ID`, `TMUX*`, `CLAUDECODE`, `CLAUDE_*`, `FW_REVIEW_*`)
+- [x] A unit test proves: with `FW_SIDECAR_AGENT_ID=w-test` in the env, the env handed to the sender has no `FW_SIDECAR_AGENT_ID`
+- [x] Watchtower restarted; the live process environment has no `FW_SIDECAR_AGENT_ID`
+- [x] `## RCA` records where `w-t5464` came from, with the evidence
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -290,6 +293,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5483_notice_sender_identity.py tests/unit/test_t5222_action_notices.py tests/unit/test_t5216_decide_notice.py -q > /tmp/.t5483.out 2>&1 && grep -q passed /tmp/.t5483.out
+p=$(cat .context/working/watchtower.pid 2>/dev/null); [ -z "$p" ] || [ ! -r /proc/$p/environ ] || ! tr '\0' '\n' </proc/$p/environ | grep -q '^FW_SIDECAR_AGENT_ID='
+bin/fw watchtower current
+bin/fw vendor self --check --task T-5483
 
 ## RCA
 
@@ -306,6 +313,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** The GO notices for T-5479 and T-5481 (2026-12-03, msgs 427796c5, ad2e796c) arrived with sender `w-t5464`, a TermLink worker that had already finished, instead of `999-Agentic-Engineering-Framework`.
+
+**Root cause:** The notice is posted by `web/decide_runner._post_decision_notice` → `lib/agent_notice.send_notice` → `fw sidecar send --notice`, whose sender is `circuit.agent_name()` = `FW_SIDECAR_AGENT_ID` when set, else the project. The running Watchtower (pid 3125625, `python3 -m web.app --port 3000`, started 2026-12-02 22:34) had in `/proc/3125625/environ`: `FW_SIDECAR_AGENT_ID=w-t5464`, plus (names only) `FW_DISPATCHED_WORKER`, `FW_FOCUS_SESSION_KEY`, `FW_SESSION_SCOPED_FOCUS`, `CLAUDECODE`, `CLAUDE_CODE_*`, `CLAUDE_PID`. Worker T-5464 had run `bin/fw watchtower restart` (the web-touching close rule asks for it), and `bin/watchtower.sh` launched the server with the caller's whole environment. Every child Watchtower spawned (the decide runner, then the sender) inherited the worker's id, so every notice was signed as that worker for as long as that server lived.
+
+**Why structurally allowed:** T-4416 already strips session identity from the project sidecar processes (`lib/sidecar/identity.respawn_env`), but that fix covered only the sidecar supervisor, watcher and receiver. Watchtower is another long-running project process that workers routinely restart, and the notice sender trusted whatever env it got. Nothing tested a send under a worker's environment.
+
+**Prevention:** (1) `lib/agent_notice.send_notice` now always passes `project_env(env)`: the session-identity set (`identity.SESSION_ENV` + `CLAUDE_*` + `TERMLINK_SESSION`, `FW_AGENT_ID`) is removed whatever env the caller hands it, so every notice path (decide runner, criterion tick, restatement, paid-review approval, arc wake) sends as the project even from a leaky process. (2) `bin/watchtower.sh` launches the server (background and `--debug`) through `env -u` for each of those variables (`watchtower_session_env_names`), so a restart from a worker no longer hands the server a worker identity. (3) `tests/unit/test_t5483_notice_sender_identity.py` (7 tests, including a control leg) pins both. Checked elsewhere: the sidecar supervisor/watcher/receiver already use `respawn_env` (T-4416); no other long-running process is started from `bin/fw` with the caller's env.
 
 ## Evolution
 
@@ -387,3 +402,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5483-inception-decide-notices-arrive-from-a-s.md
 - **Context:** Initial task creation
+
+### 2026-12-03T12:18:19Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

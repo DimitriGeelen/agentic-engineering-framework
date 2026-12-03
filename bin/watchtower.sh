@@ -28,6 +28,19 @@ PID_FILE="$PROJECT_ROOT/.context/working/watchtower.pid"
 # and the cmdline substring a Watchtower server carries (`python3 -m web.app`).
 PID_ID_FILE="$PID_FILE.identity"
 WATCHTOWER_CMD_MARKER="web.app"
+
+# T-5483: session-identity variables set in THIS environment, one per line. The
+# server must not inherit them (same set as lib/sidecar/identity.SESSION_ENV plus
+# CLAUDE_*, TERMLINK_SESSION and FW_AGENT_ID): it belongs to the project.
+watchtower_session_env_names() {
+    local _n
+    for _n in TMUX_PANE TMUX FW_SIDECAR_AGENT_ID TERMLINK_SESSION_ID TERMLINK_SESSION \
+              FW_AGENT_ID FW_DISPATCHED_WORKER FW_REVIEW_WORKER FW_REVIEW_REVISION \
+              FW_SESSION_SCOPED_FOCUS FW_FOCUS_SESSION_KEY CLAUDECODE; do
+        [ -n "${!_n+x}" ] && printf '%s\n' "$_n"
+    done
+    compgen -e | grep '^CLAUDE_' || true
+}
 # T-4323: UFW rules this project's Watchtower added (one port per line); stop removes them.
 FIREWALL_STATE_FILE="$PROJECT_ROOT/.context/working/watchtower.firewall"
 # T-1287: port + url triple alongside pid (foundation for T-1284 3-layer discovery)
@@ -443,6 +456,8 @@ do_start() {
         log_info "Foreground (--debug): output below, Ctrl-C to stop."
         export FW_HOST="$(fw_config "HOST" "127.0.0.1" 2>/dev/null || echo 127.0.0.1)"
         export WATCHTOWER_URL="http://$(_watchtower_probe_host):${port}"
+        local _dv  # T-5483: the foreground server belongs to the project too
+        for _dv in $(watchtower_session_env_names); do unset "$_dv"; done
         exec python3 -m web.app --port "$port" --debug
     fi
 
@@ -474,10 +489,17 @@ do_start() {
         FW_AGENT_SLICE="${FW_WATCHTOWER_SLICE:-aef.slice}" \
             fw_agent_scope_prefix "watchtower" "aef-watchtower-$(date +%s)-$$"
     fi
+    # T-5483: the server belongs to the project, not to whoever (re)started it.
+    # A restart from inside a dispatched worker handed the server that worker's
+    # FW_SIDECAR_AGENT_ID (w-t5464), and every notice it posted went out as the
+    # finished worker. `env -u` execs in place, so $! stays the server's pid.
+    local -a _wt_env=(env)
+    local _v
+    for _v in $(watchtower_session_env_names); do _wt_env+=(-u "$_v"); done
     if command -v setsid >/dev/null 2>&1; then
-        ${FW_AGENT_SCOPE_CMD[@]+"${FW_AGENT_SCOPE_CMD[@]}"} setsid python3 -m web.app --port "$port" < /dev/null > "$LOG_FILE" 2>&1 &
+        ${FW_AGENT_SCOPE_CMD[@]+"${FW_AGENT_SCOPE_CMD[@]}"} "${_wt_env[@]}" setsid python3 -m web.app --port "$port" < /dev/null > "$LOG_FILE" 2>&1 &
     else
-        ${FW_AGENT_SCOPE_CMD[@]+"${FW_AGENT_SCOPE_CMD[@]}"} nohup python3 -m web.app --port "$port" < /dev/null > "$LOG_FILE" 2>&1 &
+        ${FW_AGENT_SCOPE_CMD[@]+"${FW_AGENT_SCOPE_CMD[@]}"} "${_wt_env[@]}" nohup python3 -m web.app --port "$port" < /dev/null > "$LOG_FILE" 2>&1 &
     fi
     local new_pid=$!
     echo "$new_pid" > "$PID_FILE"
