@@ -6,7 +6,7 @@ description: >
   Inception: BVP cost in consumers that never declare components: (blast radius unknown,
   so the quadrant view is empty)
 
-status: captured
+status: started-work
 workflow_type: inception
 owner: human
 horizon: now
@@ -16,7 +16,7 @@ related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-10
 created: 2026-12-03T18:42:17Z
-last_update: '2026-12-03T18:45:50Z'
+last_update: 2026-12-03T19:09:00Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -59,13 +59,27 @@ bvp_scores_proposed:
 
 ## Problem Statement
 
-<!-- What problem are we exploring? For whom? Why now? -->
+At Ring20 (msg 904e9a20, 2026-12-03), 120 of 128 ranked tasks have no cost, so the BVP quadrant view is nearly empty: blast_radius stays unmeasured without `components:` (T-3068: unknown, never zero). Ring20 asked for (1) an estimator proposal from the task text and the fabric, (2) a partial quadrant on tier/effort, and (3) a visible warning. Research: docs/reports/T-5489-bvp-cost-without-components.md.
 
 ## Assumptions
 
-<!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
+- A-1: The T-3513 fabric-paths leg (2026-11-23) would give many Ring20 tasks a measured blast radius if the nightly sweep actually scored them.
+- A-2: Ring20's task bodies name repo paths that their fabric knows (unverified: an infrastructure project may mostly name host paths such as /etc or /opt).
 
 ## Open Questions
+
+- **IW-1: Does Ring20's ask 1 (estimator proposes from task text + fabric) already exist?**
+  confidence: 3
+  disposition: answered
+  rationale: yes. T-3513 (commit f420b5977, 2026-11-23) added a third blast-radius leg: repo paths named in the body, resolved through .fabric/components plus transitive depended_by (agents/termlink/bvp-estimator/estimator.py _fabric_blast_radius). An unresolved body stays unknown.
+- **IW-2: Why does Ring20 still see no cost?**
+  confidence: 2
+  disposition: answered
+  rationale: their nightly sweep has scored 0 since T-3513 landed (msg 904e9a20: "scored 0, skipped 301, skipped-dirty 115"), so the new leg never ran. Whether it would resolve their task paths is A-2, and is being measured by Ring20 (asked 2026-12-03, msg 0fe5288a).
+- **IW-3: Should an unknown blast radius be placed in a quadrant on tier/effort alone (Ring20 ask 2)?**
+  confidence: 2
+  disposition: answered
+  rationale: no. blast_radius carries 60% of the cost (F8 composite), and placing a task without it would show a cost as if measured. That is what T-3068 forbids (93 pre-T-3068 fabricated zeros). A separate "unmeasured" lane, shown as such, is honest; a quadrant position is not.
 
 <!-- T-2190 (T-2186 Slice 4): every IW-N question must be disposed before
      --status work-completed. Disposition gate (agents/task-create/update-task.sh
@@ -123,12 +137,11 @@ bvp_scores_proposed:
 
 <!-- Fill these BEFORE writing the recommendation. The placeholder detector will block review/decide if left empty. -->
 **GO if:**
-- Root cause identified with bounded fix path
-- Fix is scoped, testable, and reversible
+- The change keeps T-3068: no unknown blast radius is ever scored, positioned or shown as a measured cost
+- The consumer sees how many ranked tasks have no cost, and why
 
 **NO-GO if:**
-- Problem requires fundamental redesign or unbounded scope
-- Fix cost exceeds benefit given current evidence
+- The only way to fill the quadrant view is to place unmeasured tasks as if measured
 
 ## Verification
 
@@ -143,13 +156,17 @@ bvp_scores_proposed:
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO — option A (visibility of uncosted tasks, with the reason); NO-GO on the partial quadrant; wider path resolution waits for Ring20's measurement
 
 **Rationale:**
 
-Ring20 upstream filing (msg 904e9a20, their T-1547/T-2114, 2026-12-03): 120 of 128 ranked tasks have no cost, because blast_radius stays unmeasured without components: (T-3068: unknown, never zero), so they drop out of the quadrant view. Options they offer: (1) the estimator proposes components or a blast radius from the task text and the fabric, marked proposed; (2) place a task on tier/effort alone, flagged partial; (3) a doctor/audit line when most ranked tasks have no cost. Which one keeps T-3068's honesty and still gives consumers a useful ranking is a design choice.
+Ring20's first ask already exists: since T-3513 (2026-11-23) the estimator derives blast_radius from repo paths named in the task body, resolved through the fabric. At Ring20 it has never run, because the nightly sweep skips every task file with uncommitted changes (scored 0, skipped-dirty 115). T-5490 makes that visible, and Ring20 is cleaning their side. Build A: `fw doctor`/audit count the ranked tasks that have no cost, split by reason (never scored because the sweep skipped it, no resolvable path, or no signal), and the BVP view lists them in an explicit "unmeasured" lane without a quadrant position. Rejected B (a quadrant on tier/effort alone): blast_radius is 60% of the cost, so a position would show a cost as if measured, which is T-3068's false zero in another form. Option C (resolving host paths such as /etc through a project root map) is built only if Ring20's measurement on about 5 tasks (asked, msg 0fe5288a) shows their task texts name host paths the fabric cannot resolve.
 
 **Evidence:**
+- estimator.py `_fabric_blast_radius`, the T-3513 third leg (commit f420b5977, 2026-11-23)
+- Ring20 msg 904e9a20: 120/128 without cost; sweep "scored 0, skipped 301, skipped-dirty 115"
+- T-3068: an unknown blast radius is never zero (93 pre-T-3068 fabricated zeros rejected)
+- Research: docs/reports/T-5489-bvp-cost-without-components.md
 
 <!-- Add evidence bullets as exploration progresses (file paths,
      commit hashes, test results). The filing-time recommendation
@@ -174,3 +191,6 @@ Ring20 upstream filing (msg 904e9a20, their T-1547/T-2114, 2026-12-03): 120 of 1
 
 <!-- Auto-populated by git mining at task completion.
      Manual entries optional during execution. -->
+
+### 2026-12-03T19:09:00Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
