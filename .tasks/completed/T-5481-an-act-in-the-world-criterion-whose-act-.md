@@ -6,18 +6,18 @@ description: >
   Inception: An act-in-the-world criterion whose act has already happened and is visible
   to a read-only check still goes to the operator as a confirm-click
 
-status: started-work
+status: work-completed
 workflow_type: inception
 owner: human
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-10
 created: 2026-12-03T11:57:43Z
-last_update: '2026-12-03T12:00:37Z'
-date_finished:
+last_update: 2026-12-03T12:04:26Z
+date_finished: 2026-12-03T12:04:26Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -117,15 +117,15 @@ The act-in-the-world class (lib/delegation.py, T-3457/T-4901) keeps a criterion 
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
-- [ ] Recommendation written with rationale
+- [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -187,7 +187,11 @@ act-in-the-world is split in two. Secret- or external-account-bound acts (log in
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: GO
+
+**Rationale**: act-in-the-world is split in two. Secret- or external-account-bound acts (log in, keys, tokens, passwords, 2FA, payment, and accounts, users, peers or certificates at another service) stay operator-only, as today. Every other act-in-the-world criterion becomes reviewer-judged: a green vote needs read-only command evidence that the outcome exists, and an absent outcome gives amber with what is missing. Neither the agent nor the reviewer performs the act. This removes the confirm-click the operator ruled out ("We don't do rubber stamping anymore", 2026-12-03) and keeps the T-3456 danger (a false green on a login) out. Rejected: A (status quo) is the rubber stamp; C (a recorded ruling per criterion) is the same click in another form; D (the agent closes it itself) breaks producer independence.
+
+**Date**: 2026-12-03T12:04:25Z
 
 ## Updates
 
@@ -196,3 +200,36 @@ act-in-the-world is split in two. Secret- or external-account-bound acts (log in
 
 ### 2026-12-03T11:57:49Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-03T12:04:25Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** act-in-the-world is split in two. Secret- or external-account-bound acts (log in, keys, tokens, passwords, 2FA, payment, and accounts, users, peers or certificates at another service) stay operator-only, as today. Every other act-in-the-world criterion becomes reviewer-judged: a green vote needs read-only command evidence that the outcome exists, and an absent outcome gives amber with what is missing. Neither the agent nor the reviewer performs the act. This removes the confirm-click the operator ruled out ("We don't do rubber stamping anymore", 2026-12-03) and keeps the T-3456 danger (a false green on a login) out. Rejected: A (status quo) is the rubber stamp; C (a recorded ruling per criterion) is the same click in another form; D (the agent closes it itself) breaks producer independence.
+
+### 2026-12-03T12:04:26Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-c9d5e021
+- **Timestamp:** 2026-12-03T12:04:28Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-8414d2d0
+- **Timestamp:** 2026-12-03T12:04:28Z
+- **Overall:** CONFIRMED
+- **Claims:** 4
+
+| Claim | Type | Status |
+|-------|------|--------|
+| `T-3456` | task | ✓ pass |
+| `T-4706` | task | ✓ pass |
+| `T-5442` | task | ✓ pass |
+| `T-5447` | task | ✓ pass |
