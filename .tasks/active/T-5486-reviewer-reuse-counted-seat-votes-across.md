@@ -1,8 +1,15 @@
 ---
 id: T-5486
-name: "Reviewer: reuse counted seat votes across judge runs at the same revision, registry and criterion digest"
+name: "Reviewer: reuse counted seat votes across judge runs at the same revision,
+  registry and criterion digest"
 description: >
-  Found by T-5485 (2026-12-03): a second fw reviewer judge run re-dispatches the whole rung-5 panel, because the verdict ledger counts votes within one run only. T-4706 had counted greens from claude-code and codex (judge-t-4706-r5-*), and only the third seat had to be replaced, yet a new run pays three seats again. A ledger rule could build a panel across runs, but only at the same reviewed revision, registry blob and criterion digest, with the three-vendor and independence rules intact. Cost saver; review-integrity code.
+  Found by T-5485 (2026-12-03): a second fw reviewer judge run re-dispatches the whole
+  rung-5 panel, because the verdict ledger counts votes within one run only. T-4706
+  had counted greens from claude-code and codex (judge-t-4706-r5-*), and only the
+  third seat had to be replaced, yet a new run pays three seats again. A ledger rule
+  could build a panel across runs, but only at the same reviewed revision, registry
+  blob and criterion digest, with the three-vendor and independence rules intact.
+  Cost saver; review-integrity code.
 
 status: captured
 workflow_type: build
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T13:38:27Z
-last_update: 2026-12-03T13:38:27Z
-date_finished: null
+last_update: '2026-12-03T13:45:24Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-03T13:45:24Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5486: Reviewer: reuse counted seat votes across judge runs at the same revision, registry and criterion digest
