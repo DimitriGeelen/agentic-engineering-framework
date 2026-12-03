@@ -405,3 +405,20 @@ bin/fw vendor self --check --task T-5491
 
 ### 2026-12-03T19:05:34Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-9fe313d9
+- **Timestamp:** 2026-12-03T19:14:26Z
+- **Catalogue:** v1.3-seed
+- **Overall:** FAIL
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 2
+
+**Verification-level findings:**
+
+  1. **skip-as-pass** (severe, deterministic) @ Verification:line 139
+     - evidence: `out=$(bin/fw reviewer mention record T-2240 --ac 1 --keyword=--no-verify --note x --dry-run 2>&1); grep -q "DRY RUN: would mark T-2240 AC#1 tier0-or-bypass hit '--no-verify'" <<<"$out"`
+  2. **skip-as-pass** (severe, deterministic) @ Verification:line 140
+     - evidence: `out=$(bin/fw reviewer mention record T-1984 --ac 1 --keyword=FW_SKIP_INCEPTION_SCOPE_TRACE --note x --dry-run 2>&1); grep -q "DRY RUN: would mark T-1984 AC#1" <<<"$out"`
