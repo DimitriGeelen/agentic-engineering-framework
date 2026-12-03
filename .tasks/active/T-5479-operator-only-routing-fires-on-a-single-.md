@@ -6,7 +6,7 @@ description: >
   Inception: Operator-only routing fires on a single keyword: should 'Tier 0' or 'sovereign'
   as a mere mention still make a Human criterion operator-only?
 
-status: captured
+status: started-work
 workflow_type: inception
 owner: human
 horizon: now
@@ -16,7 +16,7 @@ related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-10
 created: 2026-12-03T10:54:51Z
-last_update: '2026-12-03T11:00:56Z'
+last_update: 2026-12-03T11:19:27Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -59,13 +59,27 @@ bvp_scores_proposed:
 
 ## Problem Statement
 
-<!-- What problem are we exploring? For whom? Why now? -->
+The T-5476 triage found that all 54 open Human checks are classed operator-only (lib/delegation.py `classify`), and that 21 of them land there on one keyword that is only mentioned, not acted on. The breakdown: 6 tier0-or-bypass (e.g. 'Tier 0', '--no-verify', an FW_SKIP_* name mentioned in a description), 11 sovereignty-field (9 of them on the bare word 'sovereignty'), and 4 act-in-the-world. Over-routing is the safe direction, but it keeps the operator queue long and keeps reviewer-judgeable checks from ever reaching the reviewer. Research: docs/reports/T-5479-keyword-over-routing.md.
 
 ## Assumptions
 
-<!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
+- A-1: Most of the 21 are mentions (a page section name, a flag mentioned in a description, "operator-sovereign" in boilerplate), not requests for the operator to perform or approve that act.
+- A-2: Any narrowing of the regexes risks under-routing a real Tier 0 or sovereignty act; under-routing is the dangerous direction.
 
 ## Open Questions
+
+- **IW-1: What do the 21 keyword-routed criteria actually ask, and how many are true mentions?**
+  confidence: 2
+  disposition: answered
+  rationale: a sample of six was read: five are render or diagram checks where the word is a mention, and one (T-2054) is a real governance judgement. The class split is tabled in docs/reports/T-5479-keyword-over-routing.md. Most are mentions, but not all, so the operator must decide per case.
+- **IW-2: Which existing paths can lift a criterion today, for which classes?**
+  confidence: 3
+  disposition: answered
+  rationale: a recorded operator ruling (T-5235, lib/delegation_widening.py LIFTABLE_CLASSES) lifts only act-in-the-world and operator-marked. tier0-or-bypass and sovereignty-field stay operator-only whatever is recorded.
+- **IW-3: Which change reduces over-routing without any risk of under-routing a real act?**
+  confidence: 2
+  disposition: answered
+  rationale: option C (an operator-recorded, digest-bound "mention only" mark, per criterion) never changes a criterion without a record, so it cannot under-route. Options A, B and D are weighed in the research artifact. Final choice: the operator, at fw inception decide.
 
 <!-- T-2190 (T-2186 Slice 4): every IW-N question must be disposed before
      --status work-completed. Disposition gate (agents/task-create/update-task.sh
@@ -123,12 +137,13 @@ bvp_scores_proposed:
 
 <!-- Fill these BEFORE writing the recommendation. The placeholder detector will block review/decide if left empty. -->
 **GO if:**
-- Root cause identified with bounded fix path
-- Fix is scoped, testable, and reversible
+- The operator keeps the decision on every case (no agent decides that a risk word is a mention)
+- A criterion without an operator record classifies exactly as today (no under-routing)
+- The record is digest-bound, append-only and operator-only, like recorded rulings (T-5235)
 
 **NO-GO if:**
-- Problem requires fundamental redesign or unbounded scope
-- Fix cost exceeds benefit given current evidence
+- The only workable route narrows the regexes themselves (risk of under-routing a real act)
+- Marking a mention costs the operator as much as doing the check by hand
 
 ## Verification
 
@@ -143,13 +158,17 @@ bvp_scores_proposed:
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO — option C (operator marks a keyword hit as "mention only")
 
 **Rationale:**
 
-T-5476 triage (docs/reports/T-5476-operator-queue-triage.md, 2026-12-03): all 54 open Human checks classify operator-only, and 21 of them on one keyword that is only mentioned, not acted on; for example 'Tier 0' as a page section name, or 'close the arc' in a styling check. Over-routing is the safe direction, but it keeps the operator queue long, so reviewer-judgeable checks never reach the reviewer. Narrowing the classifier (lib/delegation_widening.py / the T-3557 classes) loosens a safety rule, so the operator decides.
+A new operator-only verb records, per criterion, that its risk-keyword hit is a mention. The record is digest-bound (editing the criterion voids it), append-only, and agents may only `--dry-run` it. With that record, the criterion classifies on its other words, so the reviewer judges it (usually a render or taste check). The operator still decides every case, but as a classification click on a list, not by doing the check. The reviewer then does the actual check. Rejected: B (narrowing the regexes) can under-route a real act, and T-2054 shows that a mention-shaped hit can still be a real operator judgement. D (the reviewer decides mention or act) would delegate the risk classification itself. A (status quo) stays the fallback for anything the operator does not mark.
 
 **Evidence:**
+- T-5476: 54 open Human checks, all operator-only; 21 on a single keyword (6 tier0-or-bypass, 11 sovereignty, 9 of those on the bare word "sovereignty", 4 act-in-the-world)
+- Sample of six read: five render or diagram checks where the word is a mention; T-2054 a real governance judgement
+- Today only act-in-the-world can be lifted (recorded ruling, T-5235, LIFTABLE_CLASSES); tier0 and sovereignty cannot
+- Research: docs/reports/T-5479-keyword-over-routing.md
 
 <!-- Add evidence bullets as exploration progresses (file paths,
      commit hashes, test results). The filing-time recommendation
@@ -174,3 +193,6 @@ T-5476 triage (docs/reports/T-5476-operator-queue-triage.md, 2026-12-03): all 54
 
 <!-- Auto-populated by git mining at task completion.
      Manual entries optional during execution. -->
+
+### 2026-12-03T11:19:27Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
