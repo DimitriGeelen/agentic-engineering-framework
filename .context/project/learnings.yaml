@@ -5341,3 +5341,9 @@ X'` returning empty group."
   task: T-5456
   date: 2026-12-01
   context: Added via context agent
+- id: L-731
+  learning: "When code parses another tool's output, test it against REAL captured output (fixtures from the installed tool), not a hand-written line. T-5459 stubbed 'main of P is vacant (generation N)'; termlink prints 'not-main: main of P is vacant (generation N, last held by …)', so the rule never ran in the field (T-5473)."
+  source: P-001
+  task: T-5473
+  date: 2026-12-03
+  context: Added via context agent
