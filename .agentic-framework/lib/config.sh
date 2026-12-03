@@ -86,11 +86,20 @@ fw_config() {
     else
         default="$(_fw_registry_default "$key")"
     fi
-    local explicit="${3:-}"
+    local _FWC_SRC _FWC_VAL
+    _fw_config_resolve "$key" "$default" "${3:-}"
+    echo "$_FWC_VAL"
+}
+
+# _fw_config_resolve KEY DEFAULT EXPLICIT — the ONE resolution behind fw_config and
+# fw_config_source (T-5499): sets the caller's _FWC_VAL and _FWC_SRC
+# (explicit | env | file | default). Declare both `local` before calling.
+_fw_config_resolve() {
+    local key="$1" default="$2" explicit="$3"
 
     # Tier 1: Explicit argument wins
     if [ -n "$explicit" ]; then
-        echo "$explicit"
+        _FWC_SRC=explicit; _FWC_VAL="$explicit"
         return
     fi
 
@@ -98,19 +107,30 @@ fw_config() {
     local env_var="FW_${key}"
     local env_val="${!env_var:-}"
     if [ -n "$env_val" ]; then
-        echo "$env_val"
+        _FWC_SRC=env; _FWC_VAL="$env_val"
         return
     fi
 
     # Tier 3: .framework.yaml persistent config (T-891)
     local file_val
-    file_val=$(_fw_config_file_val "$key" 2>/dev/null) && [ -n "$file_val" ] && {
-        echo "$file_val"
+    if file_val=$(_fw_config_file_val "$key" 2>/dev/null) && [ -n "$file_val" ]; then
+        _FWC_SRC=file; _FWC_VAL="$file_val"
         return
-    }
+    fi
 
     # Tier 4: Default
-    echo "$default"
+    _FWC_SRC=default; _FWC_VAL="$default"
+}
+
+# fw_config_source KEY [DEFAULT] [EXPLICIT] — which tier fw_config took the value
+# from: explicit | env | file | default (T-5499). Same resolution, so it cannot
+# disagree with fw_config. It does not validate: fw_config_int may still replace an
+# invalid value with its default, which the caller detects by comparing values.
+fw_config_source() {
+    local key="$1" default="${2:-}"
+    local _FWC_SRC _FWC_VAL
+    _fw_config_resolve "$key" "$default" "${3:-}"
+    echo "$_FWC_SRC"
 }
 
 # _fw_humanize_seconds SECONDS

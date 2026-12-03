@@ -10,10 +10,10 @@ description: >
   (cd <root> && <fw path> config set CONTEXT_WINDOW <n>) and labelled as the operator's
   action.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [budget-gate]
 components: []
 related_tasks: []
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T20:12:07Z
-last_update: '2026-12-03T20:15:45Z'
+last_update: 2026-12-03T23:38:55Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -91,20 +91,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager reported (msg 7d5f48ba, their T-447, on be.81) that the critical budget block says "~N% of the W-token budget cap" without saying where W came from, so neither the agent nor the operator could tell whether the cap was a deliberate setting or a default.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The cap W is resolved by lib/config.sh `fw_config` in tiers (FW_CONTEXT_WINDOW env, then `.framework.yaml`, then the default 800000), but the gate keeps only the value, not the tier. The block message also gives no route to change the cap, and since T-5498 keeps `fw config set` refused for the agent at critical, the operator is the one who must run it.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The critical block names how W was resolved, using the same resolution code the gate uses (no second implementation), and prints the recalibration command built by lib/fw-command.sh, labelled as the operator's action.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** At critical the message reads e.g. "Cap: 975000 tokens, from .framework.yaml (fw config)" and "Operator: to change the cap, run: cd <root> && bin/fw config set CONTEXT_WINDOW <n>" (`.agentic-framework/bin/fw` in a consumer); when the env var sets it, the message says so and that it overrides `.framework.yaml`.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] lib/config.sh resolves value and source in one function used by both `fw_config` and a new `fw_config_source`, so the source cannot drift from the value
+- [ ] Both critical block messages in budget-gate.sh name the source: FW_CONTEXT_WINDOW env, `.framework.yaml` (fw config), or the default 800000 (also when an invalid value fell back to the default)
+- [ ] Both print the recalibration command via `_emit_user_command`, labelled "Operator:", with `bin/fw` in a framework repo and `.agentic-framework/bin/fw` in a consumer fixture
+- [ ] Tests cover each source and both fw paths; tests/lint/printed-fw-commands-ratchet.bats and existing budget-gate tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -291,6 +293,12 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n agents/context/budget-gate.sh && bash -n lib/config.sh
+timeout 300 bats tests/unit/t5499_budget_cap_source_message.bats > /tmp/.t5499-a.out 2>&1 && ! grep -q "^not ok" /tmp/.t5499-a.out
+test "$(grep -c '# skip' /tmp/.t5499-a.out)" -eq 0
+timeout 300 bats tests/unit/t5498_budget_gate_config_read.bats tests/unit/t3989_budget_critical_handover.bats tests/unit/t2919_budget_gate_command_classify.bats tests/unit/t4171_budget_band_operator_visible.bats > /tmp/.t5499-b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5499-b.out
+timeout 300 bats tests/lint/printed-fw-commands-ratchet.bats tests/lint/no-bare-fw-in-gate-scripts.bats > /tmp/.t5499-c.out 2>&1 && ! grep -q "^not ok" /tmp/.t5499-c.out
+bin/fw vendor self --check --task T-5499
 
 ## RCA
 
@@ -388,3 +396,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5499-budget-gate-critical-block-message-name-.md
 - **Context:** Initial task creation
+
+### 2026-12-03T23:38:55Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

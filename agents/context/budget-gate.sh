@@ -236,6 +236,29 @@ _budget_parser_dead_gate() {
 # two license opposite actions.
 CONTEXT_WINDOW=$(fw_config_int "CONTEXT_WINDOW" 800000)
 
+# T-5499: the critical block names WHERE the cap came from and hands the operator
+# the command to change it. Same resolution as the line above (lib/config.sh
+# _fw_config_resolve); only computed when the block actually prints.
+_cap_source_notice() {
+    local src raw where
+    src=$(fw_config_source "CONTEXT_WINDOW" 800000)
+    raw=$(fw_config "CONTEXT_WINDOW" 800000)
+    case "$src" in
+        env)  where="the FW_CONTEXT_WINDOW environment variable (overrides .framework.yaml)" ;;
+        file) where="${PROJECT_ROOT}/.framework.yaml (fw config)" ;;
+        *)    where="the default 800000 (no FW_CONTEXT_WINDOW, no .framework.yaml entry)" ;;
+    esac
+    if [ "$raw" != "$CONTEXT_WINDOW" ]; then
+        where="the default 800000 (the value '${raw}' from ${where} is not an integer and was ignored)"
+    fi
+    echo "  Cap: ${CONTEXT_WINDOW} tokens, from ${where}." >&2
+    echo "  Operator: to change the cap, run: $(_emit_user_command "config set CONTEXT_WINDOW <n>")" >&2
+    if [ "$src" = "env" ]; then
+        echo "            and unset FW_CONTEXT_WINDOW where the session is launched, or it still wins." >&2
+    fi
+    echo "  (The agent may read the cap with '$(_fw_cmd) config get CONTEXT_WINDOW' but not change it.)" >&2
+}
+
 # Token thresholds (autoCompact disabled — D-027). T-4226: one ladder, computed by
 # lib/budget_ladder.py from the spawn reserve R. Amber/Red/Stop map to warn/urgent/critical.
 # If python3 yields nothing, every threshold sits above the cap: the gate fails open.
@@ -462,6 +485,7 @@ if [ "$CACHE_OWNER" != "foreign" ] && [ "${STATUS_AGE}" -lt "$STATUS_MAX_AGE" ];
             echo "══════════════════════════════════════════════════════════" >&2
             echo "" >&2
             echo "  Context is at ~$((STATUS_TOKENS * 100 / CONTEXT_WINDOW))% of the ${CONTEXT_WINDOW}-token budget cap." >&2
+            _cap_source_notice
             echo "  Task files already have all essential state. Time to wrap up." >&2
             echo "" >&2
             echo "  ALLOWED: git commit/push, $(_fw_cmd) handover, $(_fw_cmd) config get|list, reading files," >&2
@@ -701,6 +725,7 @@ case "$LEVEL" in
         echo "══════════════════════════════════════════════════════════" >&2
         echo "" >&2
         echo "  Context is at ~$((TOKENS * 100 / CONTEXT_WINDOW))% of the ${CONTEXT_WINDOW}-token budget cap." >&2
+        _cap_source_notice
         echo "  Task files already have all essential state. Time to wrap up." >&2
         echo "" >&2
         echo "  ALLOWED: git commit/push, $(_fw_cmd) handover, $(_fw_cmd) config get|list, reading files," >&2
