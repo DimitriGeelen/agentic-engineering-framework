@@ -1,0 +1,21 @@
+id: lib/mention_mark.py
+name: mention_mark
+type: script
+subsystem: framework-core
+location: lib/mention_mark.py
+tags: []
+
+purpose: "Operator-recorded \"mention only\" marks (T-5480; inception T-5479, GO option C, 2026-12-03)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-03
+created_by: unknown

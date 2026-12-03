@@ -7355,6 +7355,13 @@ case "$cmd" in
                 PYTHONPATH="$FRAMEWORK_ROOT" \
                 python3 "$FRAMEWORK_ROOT/lib/run_module.py" lib.recorded_ruling "$@"
         fi
+        # T-5480: the operator marks a risk-keyword hit on a criterion as a mention only.
+        if [ "${1:-}" = "mention" ]; then
+            shift
+            exec env PROJECT_ROOT="$PROJECT_ROOT" FRAMEWORK_ROOT="$FRAMEWORK_ROOT" \
+                PYTHONPATH="$FRAMEWORK_ROOT" \
+                python3 "$FRAMEWORK_ROOT/lib/run_module.py" lib.mention_mark "$@"
+        fi
         # T-3579 (T-3557 slice 2): an independent reviewer's recorded verdict — the
         # writer slice 3 (`fw reviewer judge`) calls. record | apply | check-render | list.
         if [ "${1:-}" = "verdict" ]; then

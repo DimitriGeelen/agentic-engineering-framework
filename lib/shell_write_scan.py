@@ -75,6 +75,8 @@ LEDGER_NAMES = (LEDGER_NAME, "standing-delegations.jsonl", "accepted-misses.json
                 "subscription-changes.jsonl",
                 # T-5235: the operator's recorded rulings
                 "recorded-rulings.jsonl",
+                # T-5480: the operator's mention marks
+                "mention-marks.jsonl",
                 # T-5394: the operator's MCP egress approvals
                 "mcp-egress-approvals.jsonl")
 # T-5205: the subscription registry itself (T-5200) is matched by path, since its basename
@@ -91,7 +93,7 @@ def _is_operator_policy(path: str) -> bool:
 MENTION_RE = re.compile(
     r"\.tasks\b|tasks/(?:active|completed|templates)\b|/(?:active|completed)/T-\d"
     r"|human-ac-ticks\.jsonl|standing-delegations\.jsonl|accepted-misses\.jsonl"
-    r"|subscription-changes\.jsonl|recorded-rulings\.jsonl|mcp-egress-approvals\.jsonl|policy/subscriptions\.yaml|toggle-ac",
+    r"|subscription-changes\.jsonl|recorded-rulings\.jsonl|mention-marks\.jsonl|mcp-egress-approvals\.jsonl|policy/subscriptions\.yaml|toggle-ac",
     re.I,
 )
 # T-4159: a task-file NAME (`T-NNNN[-slug].md`) with the path word in front of it. It is
@@ -1270,6 +1272,13 @@ def _segment(seg: list[str], ctx: _Ctx) -> None:
             or ("record" in ops and any(os.path.basename(a) in (
                 "recorded_ruling.py", "recorded_ruling", "lib.recorded_ruling") for a in ops[:2]))):
         ctx.hits.append(Hit("records an operator ruling (the operator's act)"))
+        return
+    # T-5480: recording a mention mark is the operator's act, same boundary as a ruling.
+    if not ctx.boundary and not help_only and "--dry-run" not in _flags and (
+            (verb == "fw" and ops[:3] == ["reviewer", "mention", "record"])
+            or ("record" in ops and any(os.path.basename(a) in (
+                "mention_mark.py", "mention_mark", "lib.mention_mark") for a in ops[:2]))):
+        ctx.hits.append(Hit("records an operator mention mark (the operator's act)"))
         return
     # T-5200: the subscription registry is the operator's. The module refuses under
     # CLAUDECODE/AI_AGENT, but `env -u` strips those; the text gate refuses the verbs too.

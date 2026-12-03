@@ -45,8 +45,9 @@ from pathlib import Path
 
 DELEGATIONS = ".context/reviews/standing-delegations.jsonl"
 WIDENABLE_CLASSES = ("act-in-the-world",)
-# T-5235: the classes a recorded operator ruling can lift (lib/recorded_ruling.py)
-LIFTABLE_CLASSES = ("act-in-the-world", "operator-marked")
+# T-5235: the classes a recorded operator ruling can lift (lib/recorded_ruling.py);
+# T-5480: plus the keyword risk classes an operator's mention mark can lift (lib/mention_mark.py)
+LIFTABLE_CLASSES = ("act-in-the-world", "operator-marked", "tier0-or-bypass", "sovereignty-field")
 MEASURED_RE = re.compile(r"^\s*\*\*Measured:\*\*\s*(.*?)\s*$")
 _FENCE_RE = re.compile(r"^\s*(```+|~~~+)")
 MEASURED_FORMAT = ("a `**Measured:** <command>` line followed by a fenced block (```) "
@@ -124,7 +125,12 @@ def active_widening(root: Path, task_id: str, task_text: str, criterion,
 
     T-5235: a recorded operator ruling (lib/recorded_ruling.py) is asked FIRST. It lifts an
     act-in-the-world or operator-marked criterion whose digest it was recorded for; the row
-    comes back in widening shape (`kind: ruling`, id RL-…) and needs no Measured block."""
+    comes back in widening shape (`kind: ruling`, id RL-…) and needs no Measured block.
+
+    T-5480: an operator's mention mark (lib/mention_mark.py) is asked next. It lifts a
+    tier0-or-bypass / sovereignty-field / act-in-the-world criterion whose one keyword hit the
+    operator marked as a mention, when the criterion classified without that hit is
+    reviewer-judged (`kind: mention`, id MM-…; no Measured block)."""
     try:
         from lib import recorded_ruling  # noqa: PLC0415
         from lib.delegation import classify  # noqa: PLC0415
@@ -139,6 +145,15 @@ def active_widening(root: Path, task_id: str, task_text: str, criterion,
         ruled, rwhy = recorded_ruling.active_ruling(root, task_id, criterion, rcls)
         if ruled is not None:
             return recorded_ruling.as_widening(ruled), ""
+    # T-5480: an operator's mention mark — the keyword hit is only mentioned; the criterion
+    # is classified again without it (lib/mention_mark.py). No ledger: nothing changes.
+    from lib import mention_mark  # noqa: PLC0415
+    if (Path(root) / mention_mark.MARKS).is_file():
+        marked, mwhy = mention_mark.active_mark(root, task_id, criterion, _workflow(task_text))
+        if marked is not None:
+            return mention_mark.as_widening(marked), ""
+        if mwhy:
+            rwhy = f"{rwhy}; {mwhy}" if rwhy else mwhy
     ws = widenings(root)
     if not ws:
         return None, rwhy
@@ -194,4 +209,6 @@ def widened_note(w: dict) -> str:
     """The phrase every widened tick and verdict carries (T-5235: a recorded ruling's own)."""
     if w.get("kind") == "ruling":
         return f"ruling recorded ({w['id']})"
+    if w.get("kind") == "mention":   # T-5480
+        return f"mention mark ({w['id']})"
     return f"widened by {w['id']} (ruling {w.get('ruling')})"

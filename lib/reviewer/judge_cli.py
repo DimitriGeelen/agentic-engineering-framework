@@ -214,6 +214,9 @@ def _partition(task_data: dict, root: Path, task_id: str,
                 item["widened"] = {"id": wide["id"], "ruling": str(wide.get("ruling") or "")}
                 if wide.get("kind") == "ruling":   # T-5235: a recorded operator ruling
                     item["widened"].update(kind="ruling", ref=str(wide.get("ref") or ""))
+                elif wide.get("kind") == "mention":   # T-5480: an operator's mention mark
+                    item["widened"].update(kind="mention", keyword=str(wide.get("keyword") or ""),
+                                           note=str(wide.get("note") or ""))
                 judged.append(item)
                 continue
             item["reason"] = cl.reason + (f" [widening: {why}]" if why else "")
@@ -831,6 +834,14 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
                 "and that what the task records under the criterion matches the ruling. Return "
                 "green only if it does; if the ruling answers a different question, or the task "
                 "records something else, return red or escalate.",
+                ""]
+        elif c.get("widened", {}).get("kind") == "mention":   # T-5480
+            lines += [
+                f"**Mention mark** — {c['widened']['id']}. The operator recorded that the word "
+                f"{c['widened'].get('keyword', '')!r} in this criterion is only mentioned "
+                f"({c['widened'].get('note', '')}); it does not ask anyone to perform or approve "
+                "that act. Judge the criterion as the check it describes. If you find it does ask "
+                "for that act after all, escalate.",
                 ""]
         elif c.get("widened"):
             lines += [

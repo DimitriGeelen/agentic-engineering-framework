@@ -583,6 +583,24 @@ def _m(rx: re.Pattern, s: str) -> str:
     return m.group(0).strip() if m else ""
 
 
+RISK_CLASSES = ("tier0-or-bypass", "sovereignty-field", "act-in-the-world")
+
+
+def risk_hit(criterion: Criterion) -> tuple[str, str]:
+    """(risk class, the exact text that fired) for the FIRST keyword risk class that matches the
+    criterion's producer text, in `classify`'s precedence; ("", "") when none does. `classify`
+    reads its tier-0 / sovereignty / act-in-the-world answer from here, and the mention mark
+    (lib/mention_mark.py, T-5480) binds to the same hit, so the two can never disagree."""
+    body = criterion.producer_text
+    for cls, rx in (("tier0-or-bypass", _TIER0_OR_BYPASS_RE),
+                    ("sovereignty-field", _SOVEREIGNTY_FIELD_RE),
+                    ("act-in-the-world", _ACT_IN_THE_WORLD_RE)):
+        hit = _m(rx, body)
+        if hit:
+            return cls, hit
+    return "", ""
+
+
 def classify(
     criterion: Criterion,
     *,
@@ -614,16 +632,14 @@ def classify(
                            "the author marked it [OPERATOR]: only the operator closes it "
                            "(language-neutral, T-4359)")
 
-    hit = _m(_TIER0_OR_BYPASS_RE, body)
-    if hit:
+    rcls, hit = risk_hit(criterion)
+    if rcls == "tier0-or-bypass":
         return _classified("tier0-or-bypass", f"tier-0 / bypass approval ({hit!r})")
 
-    hit = _m(_SOVEREIGNTY_FIELD_RE, body)
-    if hit:
+    if rcls == "sovereignty-field":
         return _classified("sovereignty-field", f"sovereignty field ({hit!r})")
 
-    hit = _m(_ACT_IN_THE_WORLD_RE, body)
-    if hit:
+    if rcls == "act-in-the-world":
         # T-3457: the reason names the actual test, because this class holds
         # two families and "irreversible external action" was true of only one.
         return _classified("act-in-the-world",

@@ -310,8 +310,10 @@ def _widenings(task_id: str, text: str, rows) -> dict[int, tuple[dict | None, st
                 or cl.cls not in delegation_widening.LIFTABLE_CLASSES):
             continue
         w, why = delegation_widening.active_widening(root, task_id, text, c)
-        if w is None and cl.cls not in delegation_widening.WIDENABLE_CLASSES:
+        if w is None and cl.cls not in delegation_widening.WIDENABLE_CLASSES \
+                and "mention mark" not in why:
             continue   # T-5235: an unlifted operator-marked criterion reports as before
+            # (T-5480: an unlifted tier-0 / sovereignty one too, unless a mark names it)
         if w is not None or why:
             out[c.index] = (w, why)
     return out
@@ -331,6 +333,9 @@ def _refused_entry(c, cl, widening) -> dict:
         entry["widening_ruling"] = w.get("ruling")
         if w.get("kind") == "ruling":   # T-5235
             entry["ruling_recorded"] = w["id"]
+            entry["reason"] = delegation_widening.widened_note(w)
+        elif w.get("kind") == "mention":   # T-5480
+            entry["mention_marked"] = w["id"]
             entry["reason"] = delegation_widening.widened_note(w)
     else:
         entry["widening"] = why
@@ -384,7 +389,7 @@ def cmd_delegate(args) -> int:
             w, why = widened.get(c.index, (None, ""))
             if w is not None:
                 mark = (f"{CYAN}reviewer-judged, {delegation_widening.widened_note(w)}{NC}"
-                        if w.get("kind") == "ruling" else
+                        if w.get("kind") in ("ruling", "mention") else
                         f"{CYAN}reviewer-judged under {w['id']} (ruling {w.get('ruling')}){NC}")
             print(f"  AC#{c.index:<3} {cl.cls:<18} {mark}  {c.title[:72]}")
             print(f"        {cl.reason}")
