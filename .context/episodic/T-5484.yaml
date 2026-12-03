@@ -1,0 +1,96 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5484: Reviewer brief reads the task template's HTML comment as part of a Human criterion, so plain criteria get an 'evidence is images' instruction
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-03T12:58:44Z
+# ============================================================================
+
+task_id: T-5484
+task_name: "Reviewer brief reads the task template's HTML comment as part of a Human criterion, so plain criteria get an 'evidence is images' instruction"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-03T12:45:58Z
+completed: 2026-12-03T12:58:01Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-03T13:57:56+01:00
+last_commit: 2026-12-03T13:57:56+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  HTML comments are not part of a Human criterion's body for classification and the reviewer brief; digest unchanged
+
+# Key outcomes
+outcomes:
+  - 'Reproduced: T-4706''s criterion body includes the trailing template comment before the fix (where the body is cut is named in RCA)'
+  - 'HTML comments (single- and multi-line) are stripped from criterion bodies at the single parse point used for classification and brief text'
+  - 'Digest input is unchanged (recorded under Decisions if comment text was part of it), pinned by tests on real criteria'
+  - 'Tests: T-4706 no image instruction; real .png/screenshot criterion still gets it; multi-line comment between two criteria leaks into neither'
+  - 'All tests/unit files matching *verdict*, *judge*, *delegat*, *ruling*, *mention*, *evidence_need*, *t5209*, *t5352*, *t5482* pass (counts recorded): pytest 34 files, 568 passed; bats 14 files, 113 ok, 0 not ok, 0 skipped'
+  - 'Impact count of open tasks whose Human criteria had comment text leaking in is recorded in this task: 136 tasks (136 criteria), 101 wrongly image evidence (see RCA)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-03 — digest keeps the comment text'
+    chose: 'The digest input (`verdict_ledger.criterion_body`, raw `Criterion.lines`) is unchanged; it DID include comment text (T-4706 AC1 digest 882169fb6b02 covers the template comment). Comment stripping applies to classification (`producer_text`, `expected`), the brief and the image/page/render tests (`criterion_text`, `_needs_view`, `_is_render_review`).'
+    rationale: 'Changing the digest would void every recorded verdict, ruling and mention mark on the 136 affected tasks. All 466 open Human criteria keep their digest.'
+    alternatives_rejected: ['Cutting comments out of `Criterion.lines` in `parse_criteria` (moves digests; `delegation_cli`/`restatement_cli` also move lines verbatim).']
+  - decision: '2026-12-03 — rung and P-013 stay on the raw body'
+    chose: 'The IW-7 rung (`task_required_strength`, judge `_impact`/`_calculate_rung` via `raw_body`) and `render_review_criteria` (P-013) still read `criterion_body`.'
+    rationale: 'Dropping comment text there could only lower a required rung or shrink the set of criteria P-013 needs greens for, which loosens review. Keeping them raw is never weaker than before, and judge and ledger still compute the rung from the same text.'
+    alternatives_rejected: ['Clean text everywhere (simpler, but loosens two gates).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/delegation.py'
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.fabric/components/tests-unit-test_t5484_criterion_html_comments.yaml'
+  - '.tasks/active/T-5484-reviewer-brief-reads-the-task-templates-.md'
+  - 'lib/delegation.py'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t5484_criterion_html_comments.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-03T13:57:56'
+    action: 'T-5484: HTML comments are not part of a Human criterion''s body for classification and the reviewer brief; digest unchanged'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 12 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [reviewer, bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 12
+  commits: 2
+  files_changed: 12
+  lines_added: 825
+  lines_removed: 23
+  footprint_refreshed_at: '2026-12-03T12:58:54Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5484-reviewer-brief-reads-the-task-templates-.md
+generated_by: context-agent-hybrid
