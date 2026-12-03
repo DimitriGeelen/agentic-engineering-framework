@@ -1346,7 +1346,8 @@ def _final(root: Path, task_id: str, judged: list[dict], dispatches: list[dict],
     for c in judged:
         # T-5448: a seat's format-refused dispatch is superseded by its correction round, whose
         # entry carries the merged results.
-        seat_res = [r for d in dispatches if d.get("dispatch_id") and not d.get("corrected_by")
+        seat_res = [r for d in dispatches if (d.get("dispatch_id") or d.get("reused_from"))
+                    and not d.get("corrected_by")
                     for r in d["results"] if r["ac"] == c["ac_index"]]
         # T-3986: the last seat that EVALUATED decides; not-evaluated seats only report.
         evaluated = [r for r in seat_res if r["outcome"] not in (vl.NOT_EVALUATED, vl.NOT_CHECKABLE)
@@ -1600,6 +1601,13 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
               for s in seats}
     res["brief"] = briefs[(plan["dispatch"] or seats)[0]["seat"]]
     if dry_run:
+        if rung >= 5 and revision:
+            # T-5486: preview what the ledger would let an earlier run's votes fill.
+            _note_reuse(res, root, task_id, {
+                "run_id": "(planned)", "task": task_id, "acs": [c["ac_index"] for c in judged],
+                "rung": _rung_label(rung), "revision": revision,
+                "registry": vl.registry_pin(root, revision),
+                "seat_kinds": {s["seat"]: s["kind"] for s in seats if s.get("kind")}}, judged)
         res["code"] = 0
         return res
     if not revision:
@@ -1612,7 +1620,7 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
     # Register the run BEFORE any dispatch: what it requires (every seat, its vendors, the pages
     # each render criterion needs and how each capture went) is what the ledger later enforces.
     try:
-        vl.register_run(
+        run_row = vl.register_run(
             run_id, task_id, acs=[c["ac_index"] for c in judged], rung=_rung_label(rung),
             seats=[{"seat": s["seat"], "vendor": s["vendor"],
                     "brief_sha256": vl.brief_digest(briefs[s["seat"]])} for s in seats],
@@ -1629,6 +1637,22 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
     res["run_id"] = run_id
 
     res["dispatches"], res["cost_log_errors"], res["proposals"] = [], [], []
+    # T-5486: seats an earlier run's counted vote fills (the ledger's choice, re-derived at apply)
+    # are not dispatched; a reusable vote that is not green stands, so nothing is dispatched.
+    reuse = _note_reuse(res, root, task_id, run_row, judged) if rung >= 5 else {}
+    if res.get("reuse_blocked"):
+        for seat in sorted({x["seat"] for x in res["reused"]}):
+            res["dispatches"].append(_reused_entry(seat, reuse, judged, plan))
+        res["outcomes"], res["why"] = _final(root, task_id, judged, res["dispatches"], False)
+        for c in judged:
+            if res["outcomes"].get(c["ac_index"]) != vl.GREEN:
+                res["why"].setdefault(c["ac_index"], res["reuse_blocked"])
+        res["code"] = 0
+        return res
+    filled = {seat for seat in {s["seat"] for s in seats}
+              if judged and all(seat in reuse.get(c["ac_index"], {}) for c in judged)}
+    for seat in sorted(filled):
+        res["dispatches"].append(_reused_entry(seat, reuse, judged, plan))
     # T-4490: with green-degraded on, an UNAVAILABLE seat (no ledger row at all) does not stop a
     # panel — it never dissents — so the remaining seats still sit and the ledger can judge whether
     # the panel closes green-degraded. Amber, red, escalate and unknown rows still stop it.
@@ -1643,6 +1667,8 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
     per_seat = RUNG_COST.get(rung, 2.0) / (PANEL_SIZE if rung >= 5 else 1)
     for s in plan["dispatch"]:
         seat = s["seat"]
+        if seat in filled:
+            continue
         try:
             # Round 6: the dispatch is bound to its run and seat AT REGISTRATION, before the
             # worker launches — the dispatcher registers run + seat with the signed dispatch.
@@ -1683,6 +1709,8 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
     for s in plan["unfilled"]:
         if stopped:
             break
+        if s["seat"] in filled:
+            continue
         entry = {"seat": s["seat"], "results": [
             {"ac": c["ac_index"], "outcome": UNKNOWN, "source": "not-dispatched"} for c in judged]}
         if plan["paid"]:
@@ -1723,6 +1751,44 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
         res["code"] = 3
     _flag_uncommitted(res)
     return res
+
+
+def _note_reuse(res: dict, root: Path, task_id: str, run: dict, judged: list[dict]) -> dict:
+    """T-5486: ask the LEDGER which seats of `run` earlier counted votes fill (vl.reuse_plan) and
+    record it in `res`: `reused` (one line per seat and criterion, "reused vote V-… from run …")
+    and `reuse_blocked` when a reusable vote is not green (it stands, so the panel cannot close)."""
+    try:
+        plan = vl.reuse_plan(root, task_id, run)
+    except Exception as e:  # noqa: BLE001 - no reuse is the safe answer; say why
+        res["reuse_error"] = str(e)
+        return {}
+    res["reused"] = []
+    blocked = []
+    for c in judged:
+        per = plan.get(c["ac_index"]) or {}
+        for seat, v in sorted((k, v) for k, v in per.items() if k != "*"):
+            res["reused"].append({"ac": c["ac_index"], "seat": seat, **v})
+        for kind, v in sorted((per.get("*") or {}).items()):
+            blocked.append(f"AC#{c['ac_index']}: kind {kind}'s vote {v['verdict_id']} from run "
+                           f"{v['run_id']} is {v['outcome']}")
+    if blocked:
+        res["reuse_blocked"] = ("an earlier counted vote that is not green stands for this "
+                                "revision (T-5486): " + "; ".join(blocked)
+                                + " — change the work or the criterion, then judge again")
+    return plan
+
+
+def _reused_entry(seat: str, reuse: dict, judged: list[dict], plan: dict) -> dict:
+    kind = next((s["kind"] for s in plan["seats"] if s["seat"] == seat), "")
+    first = next((reuse[c["ac_index"]][seat] for c in judged if seat in reuse.get(c["ac_index"], {})), {})
+    entry = {"seat": seat, "kind": kind, "reused_from": first.get("run_id", ""), "results": []}
+    for c in judged:
+        v = reuse.get(c["ac_index"], {}).get(seat)
+        entry["results"].append(
+            {"ac": c["ac_index"], "outcome": v["outcome"], "source": "ledger-reused",
+             "verdict_id": v["verdict_id"], "from_run": v["run_id"]} if v else
+            {"ac": c["ac_index"], "outcome": UNKNOWN, "source": "not-dispatched"})
+    return entry
 
 
 def _flag_uncommitted(res: dict) -> None:
@@ -1870,11 +1936,18 @@ def _print_result(res: dict) -> None:
     if ev.get("needed"):
         print(f"Screenshots: {len(ev['shots'])} (pages: {', '.join(ev['pages']) or 'none'})"
               + (f"; capture: {ev['error']}" if ev["error"] else ""))
+    for u in res.get("reused") or []:
+        print(f"  AC#{u['ac']} seat {u['seat']}: reused vote {u['verdict_id']} from run {u['run_id']} "
+              f"({u['outcome']}) - not dispatched (T-5486)")
+    if res.get("reuse_blocked"):
+        print(f"  {res['reuse_blocked']}")
     if res["dry_run"]:
         print("\n--- brief ---\n" + res["brief"])
         return
     for d in res.get("dispatches", []):
-        print(f"Dispatch {d.get('dispatch_id', '-')}{' seat ' + d['seat'] if d.get('seat') else ''}"
+        print((f"Reused seat {d['seat']} (votes from run {d['reused_from']}, not dispatched)"
+               if d.get("reused_from") else
+               f"Dispatch {d.get('dispatch_id', '-')}{' seat ' + d['seat'] if d.get('seat') else ''}")
               + (f" (format correction of {d['correction_of']}, T-5448)" if d.get("correction_of") else "")
               + (f" [refused on format; corrected by {d['corrected_by']}]" if d.get("corrected_by") else "")
               + (f" FAILED: {d['error']}" if d.get("error") else "")

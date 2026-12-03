@@ -3930,7 +3930,170 @@ def green_degraded_of(ctx: _Ctx, crit, last: dict) -> str:
             + "; ".join(f"{s} ({why})" for s, why in deg["unavailable"]))
 
 
+# ── T-5486: reuse of counted seat votes across runs ──────────────────────────
+#
+# A rung-5 panel seat that cast no vote in THIS run may be filled by the latest counted vote of the
+# SAME worker kind from an EARLIER run, and only when nothing the earlier run reviewed has changed.
+# The ledger picks the vote; a caller cannot name one. See T-5486 ## Decisions for the rule.
+
+
+def _producer_commits_between(root: Path, task_id: str, old: str, new: str) -> tuple[list[str], str]:
+    """(commits, error): commits in old..new that `producers_checked` would count for `task_id` —
+    the message references the task and not every changed path is under .context/reviews/. `error`
+    is non-empty when git cannot say, or `old` is not an ancestor of `new` (no reuse either way)."""
+    if not old or not new:
+        return [], "no revision"
+    if old != new:
+        rc, _ = _git_out(root, "merge-base", "--is-ancestor", old, new)
+        if rc != 0:
+            return [], f"revision {old[:9]} is not an ancestor of {new[:9]}"
+    rc, out = _git_out(root, "log", f"{old}..{new}", f"--grep={task_id}", "--name-only",
+                       "--format=%x1e%H%x1f%B%x1d")
+    if rc != 0:
+        return [], f"git cannot list the commits between {old[:9]} and {new[:9]}"
+    ref = re.compile(rf"(?<![A-Za-z0-9-]){re.escape(task_id)}(?![0-9])")
+    found = []
+    for rec in out.split("\x1e"):
+        if "\x1d" not in rec:
+            continue
+        head, files = rec.split("\x1d", 1)
+        sha, _, msg = head.partition("\x1f")
+        if not ref.search(msg):
+            continue
+        paths = [f for f in files.splitlines() if f.strip()]
+        if paths and all(f.startswith(_REVIEW_DIR) for f in paths):
+            continue
+        found.append(sha)
+    return found, ""
+
+
+def _reuse_ineligible(root: Path, task_id: str, ac: int, run: dict, earlier: dict) -> str:
+    """'' when a vote cast in run `earlier` may stand in `run`'s panel for criterion `ac`, else why
+    not. Same task and criterion, both rung-5 panels with signed seat→kind bindings, the same
+    registry blob, the earlier run at the same rung or higher, and no producer commit for the task
+    between the earlier run's pinned revision and this run's."""
+    if earlier.get("run_id") == run.get("run_id"):
+        return "same run"
+    if earlier.get("task") != task_id or ac not in (earlier.get("acs") or []):
+        return f"run {earlier.get('run_id')} does not cover {task_id} AC#{ac}"
+    if not earlier.get("seat_kinds"):
+        return f"run {earlier.get('run_id')} is not a seated panel"
+    if (earlier.get("registry") or {}).get("sha256") != (run.get("registry") or {}).get("sha256") \
+            or not (run.get("registry") or {}).get("sha256"):
+        return f"run {earlier.get('run_id')} pinned another registry blob"
+    if (review_policy.rung_number(earlier.get("rung")) or 0) < (review_policy.rung_number(run.get("rung")) or 0):
+        return f"run {earlier.get('run_id')} is a lower rung ({earlier.get('rung')})"
+    commits, err = _producer_commits_between(root, task_id, str(earlier.get("revision") or ""),
+                                             str(run.get("revision") or ""))
+    if err:
+        return err
+    if commits:
+        return (f"{task_id} has {len(commits)} producer commit(s) since run {earlier.get('run_id')}'s "
+                f"revision {str(earlier.get('revision'))[:9]} (first {commits[0][:9]})")
+    return ""
+
+
+def reusable_votes(ctx: _Ctx, crit, run: dict, mine: list[dict] | None = None) -> dict[str, dict]:
+    """{worker kind: {'row', 'run_id'}} — for each kind, the latest COUNTED vote (green, amber,
+    red or escalate) on `crit` at its current digest from an EARLIER run eligible under
+    `_reuse_ineligible`, the vote verified today by `_fault` exactly as any row is.
+
+    Per kind, rows are read newest first: a not-evaluated or not-checkable row is passed over (it
+    is never reused); an invalid row stops the search for that kind (an invalid latest vote never
+    lets an older one through). Every kind is returned, on the panel or not, so the caller can
+    refuse a combined panel while any reusable vote is not green."""
+    if not run.get("seat_kinds"):
+        return {}
+    root = ctx.root
+    if mine is None:
+        dg = criterion_digest(crit)
+        mine = [r for r, _i in ctx.ledger.entries() if r.get("task") == ctx.task_id
+                and r.get("ac") == crit.index and r.get("ac_digest") == dg]
+    runs = {}
+    for r in _read(RUNS, root):
+        if r.get("kind") == "run" and r.get("run_id") and r["run_id"] not in runs:
+            runs[r["run_id"]] = r
+    order = list(runs)
+    here = order.index(run["run_id"]) if run.get("run_id") in runs else len(order)
+    ok_runs: dict[str, bool] = {}
+    out: dict[str, dict] = {}
+    blocked: set[str] = set()
+    for r in reversed(mine):
+        drec, _ = dispatch_record(root, str(r.get("dispatch_id") or ""))
+        if drec is None:
+            continue
+        rid = str(drec.get("run_id") or "")
+        if rid not in runs or order.index(rid) >= here:
+            continue
+        kind = str(drec.get("worker_kind") or "claude")
+        if kind in out or kind in blocked:
+            continue
+        if rid not in ok_runs:
+            er = runs[rid]
+            ok_runs[rid] = (_signed_ok(root, er)
+                            and not _reuse_ineligible(root, ctx.task_id, crit.index, run, er))
+        if not ok_runs[rid]:
+            continue
+        if _fault(ctx, r, crit, ctx.ledger.intro(r["id"])):
+            blocked.add(kind)
+            continue
+        if not _counts(r, ctx, crit):
+            continue
+        out[kind] = {"row": r, "run_id": rid}
+    return out
+
+
+def reuse_plan(root: Path, task_id: str, run: dict) -> dict[int, dict[str, dict]]:
+    """{ac: {seat: {'verdict_id', 'run_id', 'outcome', 'kind'}}} — for each criterion `run` covers,
+    the seats an earlier counted vote fills (`reusable_votes`), plus under key '*' every reusable
+    vote that is not green. The judge plans from this; the ledger re-derives it at apply."""
+    ctx = _task_ctx(root, task_id)
+    if ctx is None or not run.get("seat_kinds"):
+        return {}
+    crits = {c.index: c for c in human_criteria(ctx.text)}
+    plan: dict[int, dict[str, dict]] = {}
+    seat_kinds = run.get("seat_kinds") or {}
+    for ac in run.get("acs") or []:
+        crit = crits.get(ac)
+        if crit is None:
+            continue
+        pool = reusable_votes(ctx, crit, run)
+        per = {}
+        for seat, kind in seat_kinds.items():
+            if kind in pool:
+                row = pool[kind]["row"]
+                per[seat] = {"verdict_id": row["id"], "run_id": pool[kind]["run_id"],
+                             "outcome": row["outcome"], "kind": kind}
+        per["*"] = {k: {"verdict_id": v["row"]["id"], "run_id": v["run_id"],
+                        "outcome": v["row"]["outcome"]}
+                    for k, v in pool.items() if v["row"]["outcome"] != GREEN}
+        plan[ac] = per
+    return plan
+
+
+def panel_sources(ctx: _Ctx, crit, last: dict) -> list[dict]:
+    """Which run each counted seat of `last`'s panel came from — [] when nothing was reused."""
+    mine = [r for r, _i in ctx.ledger.entries() if r.get("task") == ctx.task_id
+            and r.get("ac") == crit.index and r.get("ac_digest") == criterion_digest(crit)]
+    return _panel_eval(ctx, crit, last, mine)[2]
+
+
 def _panel_state(ctx: _Ctx, crit, last: dict, mine: list[dict]) -> tuple[str, dict]:
+    fault, deg, _src = _panel_eval(ctx, crit, last, mine)
+    return fault, deg
+
+
+def _panel_eval(ctx: _Ctx, crit, last: dict, mine: list[dict]) -> tuple[str, dict, list[dict]]:
+    """(fault, degraded, sources): `_panel_core`, plus — when a seat was filled by a vote from an
+    earlier run (T-5486) — which run each counted seat came from ([] when nothing was reused)."""
+    sources: list[dict] = []
+    fault, deg = _panel_core(ctx, crit, last, mine, sources)
+    if not any(x.get("reused") for x in sources):
+        sources = []
+    return fault, deg, sources
+
+
+def _panel_core(ctx: _Ctx, crit, last: dict, mine: list[dict], sources: list[dict]) -> tuple[str, dict]:
     """(fault, degraded). '' unless `last` belongs to a run whose requirements are not all met: every required seat
     needs its own valid, completed green for this criterion, and the seats must span the run's
     required number of distinct vendors (a single-vendor panel cannot satisfy a three-vendor one).
@@ -3959,12 +4122,26 @@ def _panel_state(ctx: _Ctx, crit, last: dict, mine: list[dict]) -> tuple[str, di
     unavailable: list[tuple[str, str]] = []
     # T-4490: only a panel (rung 5) can close degraded, and only when the project has not opted out.
     degradable = (review_policy.rung_number(run.get("rung")) or 0) >= 5 and green_degraded_enabled(root)
+    # T-5486: votes from earlier runs that may fill a seat with no vote in this run. The ledger
+    # derives the pool; a caller never names a vote.
+    pool = reusable_votes(ctx, crit, run, mine)
+    seat_kinds = run.get("seat_kinds") or {}
+    own_kinds: set[str] = set()
+    reused_any = False
+    vendor_list: list[str] = []
     for s in run["seats"]:
         seat_rows = []
         for r in mine:
             rr, bb, _ = run_for_dispatch(root, str(r["dispatch_id"]))
             if rr is not None and rr["run_id"] == run["run_id"] and bb["seat"] == s["seat"]:
                 seat_rows.append((r, bb))
+        reused = None
+        if seat_rows:
+            own_kinds.add(str(seat_kinds.get(s["seat"]) or ""))
+        elif seat_kinds.get(s["seat"]) in pool:
+            reused = pool[seat_kinds[s["seat"]]]
+            seat_rows = [(reused["row"], None)]
+            reused_any = True
         if not seat_rows:
             msg = f"panel-incomplete: required seat {s['seat']!r} of run {run['run_id']} has no verdict"
             if not degradable:
@@ -3976,6 +4153,8 @@ def _panel_state(ctx: _Ctx, crit, last: dict, mine: list[dict]) -> tuple[str, di
             continue
         r, bb = seat_rows[-1]
         f = _fault(ctx, r, crit, led.intro(r["id"]))
+        src = {"seat": s["seat"], "kind": str(seat_kinds.get(s["seat"]) or ""), "verdict_id": r.get("id"),
+               "run_id": reused["run_id"] if reused else run["run_id"], "reused": bool(reused)}
         if f:
             return (f"panel-incomplete: seat {s['seat']!r} of run {run['run_id']} is unknown (its "
                     f"latest verdict is invalid) — {f[0]}: {f[1]}"), {}
@@ -3991,10 +4170,23 @@ def _panel_state(ctx: _Ctx, crit, last: dict, mine: list[dict]) -> tuple[str, di
             not_evaluated.append(f"{s['seat']} ({NOT_CHECKABLE}: {'; '.join(nc)})")
             continue
         if r.get("outcome") != GREEN:
+            if reused:
+                return (f"panel-incomplete: seat {s['seat']!r} of run {run['run_id']} reuses vote "
+                        f"{r.get('id')} from run {reused['run_id']}, which is {r.get('outcome')!r} — "
+                        f"a reused vote stands whatever its colour (T-5486)"), {}
             return f"panel-incomplete: seat {s['seat']!r} of run {run['run_id']} is {r.get('outcome')!r}", {}
         drec, _ = dispatch_record(root, str(r["dispatch_id"]))
         kind = str((drec or {}).get("worker_kind") or "claude")
-        if str((drec or {}).get("revision") or "") != run_rev:
+        # T-5486: a reused vote was cast at ITS run's pinned revision (eligibility proved nothing
+        # the task produced changed since); every other seat at this run's.
+        seat_rev = run_rev
+        if reused:
+            er, _eb, _ew = run_for_dispatch(root, str(r["dispatch_id"]))
+            seat_rev = str((er or {}).get("revision") or "")
+            if kind != seat_kinds.get(s["seat"]):
+                return (f"panel-unverified-vendor: reused vote {r.get('id')} was cast by worker kind "
+                        f"{kind!r}, not seat {s['seat']!r}'s {seat_kinds.get(s['seat'])!r}"), {}
+        if str((drec or {}).get("revision") or "") != seat_rev:
             return (f"panel-unverified-vendor: seat {s['seat']!r} of run {run['run_id']} was "
                     f"dispatched at revision {str((drec or {}).get('revision') or 'none')[:9]}, not the "
                     f"run's pinned {run_rev[:9]} — every seat uses the run's one binding"), {}
@@ -4007,8 +4199,25 @@ def _panel_state(ctx: _Ctx, crit, last: dict, mine: list[dict]) -> tuple[str, di
                     f"{BACKENDS} as committed (for a launchable kind) maps it to {v or 'nothing'!r} "
                     f"— a vendor is derived from the worker kind, never taken from free text"), {}
         vendors.add(v)
+        vendor_list.append(v)
         green_seats.append((s["seat"], v))
+        sources.append(src)
         evaluating += 1
+    if reused_any:
+        # T-5486: reuse never selects only the greens. Every kind's latest counted vote from an
+        # eligible earlier run stands unless this run's own seat of that kind replaced it.
+        stand = sorted((k, v) for k, v in pool.items()
+                       if k not in own_kinds and v["row"].get("outcome") != GREEN)
+        if stand:
+            k, v = stand[0]
+            return (f"panel-incomplete: run {run['run_id']} reuses earlier votes, and kind {k!r}'s "
+                    f"latest counted vote {v['row'].get('id')} from run {v['run_id']} is "
+                    f"{v['row'].get('outcome')!r} — a combined panel carries every reusable vote "
+                    f"(T-5486)"), {}
+        if len(vendor_list) != len(set(vendor_list)):
+            dup = sorted({x for x in vendor_list if vendor_list.count(x) > 1})
+            return (f"panel-unverified-vendor: the combined panel of run {run['run_id']} counts vendor "
+                    f"{', '.join(dup)} twice — reused and new seats are distinct vendors (T-5486)"), {}
     if unavailable:
         # T-4490: GREEN-DEGRADED. Conditions 1, 2 and 4; every refusal says which one failed.
         seats = ", ".join(s for s, _ in unavailable)
@@ -4503,16 +4712,18 @@ def apply(task_id: str, root: Path | None = None) -> dict:
             continue
         r, why = satisfying_verdict(ctx, c)
         if r:
-            hits.append((c, r, green_degraded_of(ctx, c, r), wide))
+            hits.append((c, r, green_degraded_of(ctx, c, r), wide, panel_sources(ctx, c, r)))
         elif why and not why.startswith(_NO_VERDICT):
             # T-5117: a verdict exists for this criterion but does not count (stale, invalid,
             # red, not evaluated). Say why; silence left 055 with an open box and no reason.
             result["not_applied"].append({"ac": c.index, "why": why})
-    for c, r, deg, wide in sorted(hits, key=lambda h: -h[0].start):
+    for c, r, deg, wide, src in sorted(hits, key=lambda h: -h[0].start):
         lines[c.start] = re.sub(r"\[ \]", "[x]", lines[c.start], count=1)
         lines.insert(c.end, _cite(r, root, deg, wide))
         result["ticked"].append({"ac": c.index, "verdict_id": r["id"], "reviewer": r["reviewer"],
                                  **({"green_degraded": deg} if deg else {}),
+                                 # T-5486: which run each counted seat came from, when any was reused
+                                 **({"panel_sources": src} if src else {}),
                                  **_widened_fields(wide, c)})
     result["ticked"].sort(key=lambda t: t["ac"])
     result["withdrawn"].sort(key=lambda t: t["ac"])

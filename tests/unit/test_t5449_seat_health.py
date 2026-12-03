@@ -23,7 +23,7 @@ from lib import review_seat_health as sh  # noqa: E402
 from lib import verdict_ledger as vl  # noqa: E402
 from lib.reviewer import judge_cli  # noqa: E402
 from t3580_judge_cli_test import (  # noqa: E402,F401
-    TASTE, TID, FakeWorker, _all_kinds, _judge, _mk_task, _produce, repo)
+    TASTE, TID, FakeWorker, _all_kinds, _git, _ident, _judge, _mk_task, _produce, repo)
 from test_t5448_format_correction import MangleWorker, bad_citation, drop_rule  # noqa: E402
 import _review_runtime as rt  # noqa: E402
 from _review_runtime import hermetic_review_env  # noqa: E402,F401  (autouse)
@@ -102,9 +102,26 @@ def _kinds_of(res):
     return [d["kind"] for d in res["dispatches"] if d.get("dispatch_id") and not d.get("correction_of")]
 
 
+_REWORK = itertools.count(1)
+
+
+def _rework(root):
+    """T-5486: a producer commit between judgements. Without one, a later run on an unchanged
+    task reuses the earlier counted votes and re-dispatches only the empty seat; these tests are
+    about seat health over independent runs, so each run reviews new work."""
+    (root / "rework.txt").write_text(f"rework {next(_REWORK)}\n")
+    _git(root, "add", "rework.txt")
+    _git(root, "commit", "-q", "-m", f"{TID}: rework", env=_ident("Builder Bot"))
+
+
+def _judge_fresh(root, **kw):
+    _rework(root)
+    return _judge(root, **kw)
+
+
 def _fail_opencode(root, times, exit_code=0):
     for _ in range(times):
-        _judge(root, dispatcher=KindWorker(absent={"opencode"}, exit_code=exit_code))
+        _judge_fresh(root, dispatcher=KindWorker(absent={"opencode"}, exit_code=exit_code))
 
 
 def test_three_failures_reseat_the_next_vendor(four, capsys):
@@ -116,7 +133,7 @@ def test_three_failures_reseat_the_next_vendor(four, capsys):
     assert h["state"] == "unavailable" and h["consecutive"] == 3 and h["since"]
     assert h["vendor"] == "opencode" and "no verdict" in h["reason"]
     w = KindWorker()
-    res = _judge(four, dispatcher=w)
+    res = _judge_fresh(four, dispatcher=w)
     assert _kinds_of(res) == ["claude", "codex", "vibe"]          # still three vendors
     assert res["seats"] == ["claude-code", "codex", "mistral-vibe"] and not res["degraded"]
     assert "opencode" in res["seat_health"] and res["outcomes"] == {1: "green"}
@@ -130,7 +147,7 @@ def test_three_failures_reseat_the_next_vendor(four, capsys):
 def test_red_amber_and_escalate_votes_never_mark_a_seat_unavailable(four):
     for out in ("red", "amber", "escalate", "red"):
         w = KindWorker(outcomes={"opencode": out})
-        res = _judge(four, dispatcher=w)
+        res = _judge_fresh(four, dispatcher=w)
         assert _kinds_of(res) == ["claude", "codex", "opencode"]
     h = _health(four, "opencode")
     assert h["state"] == "available" and h["consecutive"] == 0
@@ -138,7 +155,7 @@ def test_red_amber_and_escalate_votes_never_mark_a_seat_unavailable(four):
 
 def test_a_verdict_resets_the_count(four):
     _fail_opencode(four, 2)
-    _judge(four, dispatcher=KindWorker())                           # opencode votes green
+    _judge_fresh(four, dispatcher=KindWorker())                     # opencode votes green
     _fail_opencode(four, 2)
     h = _health(four, "opencode")
     assert h["state"] == "available" and h["consecutive"] == 2
@@ -153,7 +170,7 @@ def test_evidence_content_refusal_is_not_a_seat_failure(four):
 def test_no_other_vendor_left_is_degraded_and_the_criterion_stays_open(three):
     _fail_opencode(three, 3)
     assert _health(three, "opencode")["state"] == "unavailable"
-    res = _judge(three, dispatcher=KindWorker())
+    res = _judge_fresh(three, dispatcher=KindWorker())
     assert _kinds_of(res) == ["claude", "codex"]
     assert res["degraded"] == judge_cli.DEGRADED_SINGLE_VENDOR
     assert res["outcomes"].get(1) != "green"

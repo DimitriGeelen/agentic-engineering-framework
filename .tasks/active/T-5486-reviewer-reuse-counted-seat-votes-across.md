@@ -11,10 +11,10 @@ description: >
   blob and criterion digest, with the three-vendor and independence rules intact.
   Cost saver; review-integrity code.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [reviewer, cost]
 components: []
 related_tasks: []
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T13:38:27Z
-last_update: '2026-12-03T13:45:49Z'
+last_update: 2026-12-03T17:07:21Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,20 +92,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-4706 (2026-12-03) took 10 seat dispatches for one Human criterion. Run 1: claude-code green, codex green, antigravity not-evaluated (no shell, fixed by T-5485). Run 2 re-dispatched claude-code and codex (green again), opencode gave no verdict, a reassigned run again re-ran claude-code + codex (green) and mistral-vibe ended not-evaluated. Found by T-5485.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** the verdict ledger's panel check (`_panel_state` in `lib/verdict_ledger.py`) counts only votes cast inside one judge run, so a second run must pay every seat again even when nothing reviewed changed since the earlier seats voted at the same criterion text. Four of the ten dispatches bought nothing.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** let a counted vote from an earlier run stand in a later run's panel for the same criterion, only when nothing reviewed has changed and the vote still verifies as any ledger row does — without loosening what counts as a vote, as evidence or as independence.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `fw reviewer judge` plans only the seats a panel still needs and prints which earlier votes it reuses; the ledger accepts a combined panel only under the reuse rules and records which run each counted seat came from; a T-4706-like replay needs 1 dispatch instead of 3.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Reuse rule recorded under `## Decisions`: same task, criterion and digest; no producer commit after the earlier run's pinned revision; same registry blob; same or higher rung; vote verifies today; latest counted vote per seat kind (reds/ambers/escalates included); not-evaluated never reused; vendors distinct over the combined panel
+- [x] Ledger panel check accepts a combined panel only under that rule; the reuse source is derived by the ledger, never chosen by a caller
+- [x] Judge plans only the seats still needed and prints `reused vote V-… from run …`; apply records the source run of each counted seat
+- [x] Unit tests cover: unchanged task reuse closes with one new seat; new producer commit voids reuse; reused red blocks; not-evaluated never reused; vendor duplication refused; digest change voids reuse; T-4706-like replay needs 1 dispatch instead of 3
+- [x] Every tests/unit file matching *verdict*, *judge*, *seat*, *panel*, *t3852*, *t3986*, *t5448*, *t5449*, *t5456*, *t5485* runs green (counts reported: pytest 555 passed over 45 files incl. t5486; bats 85 ok, 0 not ok, 0 skip over 14 files)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -154,6 +157,10 @@ bvp_scores_proposed:
 -->
 
 ## Verification
+
+python3 -m pytest tests/unit/test_t5486_vote_reuse.py -q -p no:cacheprovider > /tmp/.t5486.out 2>&1 && grep -q passed /tmp/.t5486.out
+python3 -m pytest tests/unit/t3986_not_evaluated_test.py tests/unit/t3852_unavailable_seat_test.py tests/unit/test_t5449_seat_health.py tests/unit/test_t5456_reassign_exclusion.py tests/unit/test_t5485_no_shell_outcome_seats.py tests/unit/test_t5448_format_correction.py -q -p no:cacheprovider > /tmp/.t5486b.out 2>&1 && grep -q passed /tmp/.t5486b.out
+bin/fw vendor self --check --task T-5486
 
 <!-- T-4906: guidance is an HTML comment so GitHub does not render its `#` lines as
      headings; the completion gate strips HTML comments before running anything.
@@ -364,7 +371,19 @@ bvp_scores_proposed:
 
 ## Decisions
 
-<!-- Record decisions ONLY when choosing between alternatives.
+### 2026-12-03 — when an earlier run's vote may stand in a new run's panel
+- **Chose:** a rung-5 seat with no vote in run C is filled by the latest counted vote of the SAME worker kind from an earlier run E, only when ALL hold:
+  1. same task, same criterion, same criterion digest (rows are pre-filtered by the current digest);
+  2. both runs are seated panels (`seat_kinds` signed); E is registered before C; E covers the AC;
+  3. E pinned the same registry blob (sha256) as C; E's rung ≥ C's rung;
+  4. E's pinned revision is an ancestor of C's, and **no producer commit** for the task lies in E.revision..C.revision — a producer commit is exactly what `producers_checked` counts: the message references the task and not every path is under `.context/reviews/`;
+  5. the vote verifies today through `_fault` (signed dispatch, start, completion, committed row, reviewer/worker not a producer, strength, run, staleness against HEAD), and its dispatch revision equals E's pinned revision and its kind equals the seat's kind;
+  6. per kind, rows are read newest first: not-evaluated / not-checkable rows are passed over and never reused; an invalid row stops the search for that kind (an invalid latest vote never lets an older one through);
+  7. **reuse never selects only the greens:** once any seat is filled by reuse, every kind's latest counted eligible vote stands unless C's own seat of that kind replaced it; any red/amber/escalate among them refuses the panel. A reused non-green seat refuses it too;
+  8. vendors are derived from the kind as before and must be distinct over the combined panel; three-vendor and rung rules run unchanged on the combined panel.
+- **Enforced:** `lib/verdict_ledger.py` (`_reuse_ineligible`, `reusable_votes`, `_panel_core`). The ledger derives the pool itself at every `satisfying_verdict`/`apply`; the judge's plan (`reuse_plan`) is advisory and a lie in it changes nothing (tested). `apply` records `panel_sources` (seat, kind, verdict, run, reused) when any seat was reused. The judge skips seats reused for every judged criterion, prints `reused vote V-… from run …`, and dispatches nothing when a reusable vote is not green.
+- **Why not "same revision = exact HEAD":** every vote recording commits to `.context/reviews/` under the task id, so HEAD always moves between runs; exact-HEAD reuse would apply to no real case (T-4706 runs were at e3dd53b9e, 240596b49, 91e431546). Rule 4 is the equivalent integrity statement: nothing the task produced changed; unrelated framework commits are already covered by the existing staleness check against HEAD.
+- **Rejected:** reusing a green while re-dispatching a red seat by default (re-roll until green: vote shopping); a caller-supplied `--reuse V-…` (a caller would pick reviewers); treating task-file-only commits as non-producer (stricter is the safe side; they still void reuse).
      Skip for tasks with no meaningful choices.
      Format:
      ### [date] — [topic]
@@ -389,3 +408,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5486-reviewer-reuse-counted-seat-votes-across.md
 - **Context:** Initial task creation
+
+### 2026-12-03T17:07:21Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
