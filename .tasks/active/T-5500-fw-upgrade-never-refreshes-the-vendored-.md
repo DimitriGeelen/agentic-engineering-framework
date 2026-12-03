@@ -104,12 +104,12 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Cause recorded with evidence (include list, upgrade step 4b, vendor_preserve scope) under `## RCA`
-- [ ] `fw vendor` replaces a stale framework-shipped `.agentic-framework/CLAUDE.md` with the pointer stub (fixture test)
-- [ ] A consumer-edited copy (bytes not in the framework's git objects) is moved to a backup and reported, never silently overwritten; a path listed in `.fwvendor-preserve.yaml` is untouched (fixture tests)
-- [ ] `--dry-run` reports the action and writes nothing (fixture test)
-- [ ] Other docs under `.agentic-framework/` classified: refreshed by upgrade vs not, recorded under `## Decisions`
-- [ ] Existing upgrade/vendor bats suites stay green; `bin/fw vendor self --check --task T-5500` clean
+- [x] Cause recorded with evidence (include list, upgrade step 4b, vendor_preserve scope) under `## RCA`
+- [x] `fw vendor` replaces a stale framework-shipped `.agentic-framework/CLAUDE.md` with the pointer stub (fixture test)
+- [x] A consumer-edited copy (bytes not in the framework's git objects) is moved to a backup and reported, never silently overwritten; a path listed in `.fwvendor-preserve.yaml` is untouched (fixture tests)
+- [x] `--dry-run` reports the action and writes nothing (fixture test)
+- [x] Other docs under `.agentic-framework/` classified: refreshed by upgrade vs not, recorded under `## Decisions`
+- [x] Existing upgrade/vendor bats suites stay green; `bin/fw vendor self --check --task T-5500` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
