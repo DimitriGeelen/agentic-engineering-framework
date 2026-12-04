@@ -1,0 +1,174 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5021: GitHub contributions role chain, step 1: Requirements collector (for T-5006/T-5007)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T08:29:12Z
+# ============================================================================
+
+task_id: T-5021
+task_name: "GitHub contributions role chain, step 1: Requirements collector (for T-5006/T-5007)"
+workflow_type: specification
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-11-02T14:02:18Z
+completed: 2026-11-12T22:34:14Z
+duration_days: 10
+updates_count: 3
+first_commit: 2026-11-02T15:03:57+01:00
+last_commit: 2026-11-23T13:35:09+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  one task per role-chain step (T-5021 to T-5028) for the GitHub contributions arc, all in arc github-contributions (operator 2026-11-02); step 1 context and criteria. requirements step 1 — glossary (section 5). requirements step 1 — requirements R-1 to R-51 (section 6). requirements step 1 — conflicts C-1 to C-10 and Mehdi's points 1-8 (sections 7, 8). requirements step 1 — drawings D-1 to D-3 (render-checked), open questions, version 0.2. tick the three drafting criteria (sections 5-10 of the requirements document written; review criterion left open). step 1 review round 1 — codex red (11 findings), opencode amber (9 findings). step 1 round 1 — requirements restated (prevented/detected/residual), R-52..R-58, conflicts C-11..C-14, drawings D-2/D-3 corrected and re-rendered, open questions 10.23-10.29. step 1 round 1 — section 11 disposition (13 accepted, 2 rejected, 6 for the operator), residuals, GitHub facts checked; version 0.3. operator dialogue after round 1 — Q-5 background (non-collaborator account option), outside contributors use their own accounts via fork and PR (Mehdi's proposal). Q-5 decided — keep the personal repo, non-collaborator secondary account with a classic token per peer; organisation move deferred to its own task. Q-1 decided — direct posts limited to fixed-form verdicts plus an after-posting scan; free text via the relay. Q-2 decided — submitter's test and evidence, GitHub checks and own isolated test hosts before the merge; peers field-test only after the merge into bleeding-edge (revises A7). Q-3 decided — agents never push outside contributors' commits; audit alarms on any that did not arrive through an operator-merged PR. Q-4 decided — GitHub rule (green checks + AEF review check) plus an audit of every merge. Q-6 decided — a direct verdict changes an issue only with the same verdict over the sidecar; all round-1 operator questions answered. round 2 — glossary and requirements restated from operator answers 12.2-12.9 (20 restated, R-59..R-65 added, R-18 withdrawn). round 2 — conflicts, earlier requirements, open questions and residual risks updated from 12.x. round 2 — drawings D-1..D-3 redrawn (no pre-merge peer tests, AEF isolated test hosts, non-collaborator secondary account, sidecar-confirmed verdicts, branch rule + AEF review check, merge audit); all three render clean with mmdc; v0.4. step 1 review round 2 — codex amber (9), opencode amber (6). Q-7 decided — every outside PR with code gets the deeper tests on own isolated hosts; own-fix release gating cites the standing T-4020 ruling. round 3 — round-2 findings dispositioned (section 13: 11 accepted, 2 settled by 12.11/12.12, 0 rejected rows), sections 5-11 restated, D-2/D-3 re-rendered clean, sign-off list (section 14); v0.5 ready for the operator's sign-off. review criterion met (two review rounds dispositioned, third round within the card cap); operator approval criterion with sovereignty line. fix the review link (project route has no .md). release channels decided (pre-release weekly, stable monthly after 2 weeks in pre-release); Mehdi's proposal re-checked against the draft plan. draft plan for Mehdi (outside contributions) as Markdown, Word and PDF — release channels, first two PRs, arc and task table. roadmap for the github-contributions arc — phase 0 gets Mehdi started, then GitHub as source, issues in GitHub, quality floor, open up. sign-off log started — 10.35 (5-minute scan), 14.1 accepted as bounded, 14.2 accepted, 14.3 reopened to the threat modeler, 14.4 and 14.5 confirmed. sign-off 14.6 (accept + 1-hour revocation; answers 10.27), 14.7 (accept until org move), 14.8 (accept, two peers for a release). sign-off 14.9 (release question), 14.10 (others labelled waiting; pilot exit), 14.11 (5 min), 14.12 (priorities accepted). section 14 signed off by the operator (14.13 confirmed, 14.14 passed on; 14.3 reopened to the threat modeler); step 2 may start. recommendation GO for the operator's step-1 approval. partial-complete — awaiting the operator's step-1 approval. refresh ring20 role-chain.py to current (T-2353 operator-accept, T-2358 baseline revision) + its test; sha256 verified
+
+# Key outcomes
+outcomes:
+  - 'The requirements document has a Glossary, Requirements R-n (each with type, source, rationale, priority, verification method and at least one acceptance criterion), Conflicts, and Earlier requirements (Mehdi''s points 1-8 each kept, changed or dropped)'
+  - 'Every requirement saying something MUST be impossible names the adversary it holds against (stakeholders 2.7.a-e)'
+  - 'Drawings D-1 (context), D-2 (main flow including the refusal path) and D-3 (lifecycle of a contribution) are present as Mermaid blocks, each with a numbered caption and a textual equivalent'
+  - 'An independent review of the step-1 output is recorded, and its findings are dispositioned in the document (round 1: codex red, opencode amber → section 11; round 2: both amber → section 13; round 3 not re-reviewed, card cap of 2-3 rounds)'
+  - '[REVIEW] Step 1 output approved: the requirements and the sign-off list'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'roadmap for the github-contributions arc — phase 0 gets Mehdi started, then GitHub as source, issues in GitHub, quality floor, open up'
+    source: git-mined
+  - description: 'fix the review link (project route has no .md)'
+    source: git-mined
+  - description: 'Q-7 decided — every outside PR with code gets the deeper tests on own isolated hosts; own-fix release gating cites the standing T-4020 ruling'
+    source: git-mined
+  - description: 'Q-6 decided — a direct verdict changes an issue only with the same verdict over the sidecar; all round-1 operator questions answered'
+    source: git-mined
+  - description: 'Q-1 decided — direct posts limited to fixed-form verdicts plus an after-posting scan; free text via the relay'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.context/costs/reviews.jsonl'
+  - '.tasks/active/T-5021-github-contributions-role-chain-step-1-r.md'
+  - '.tasks/active/T-5022-github-contributions-role-chain-step-2-t.md'
+  - '.tasks/active/T-5023-github-contributions-role-chain-step-3-s.md'
+  - '.tasks/active/T-5024-github-contributions-role-chain-step-4-a.md'
+  - '.tasks/active/T-5025-github-contributions-role-chain-step-5-e.md'
+  - '.tasks/active/T-5026-github-contributions-role-chain-step-6-p.md'
+  - '.tasks/active/T-5027-github-contributions-role-chain-step-7-r.md'
+  - '.tasks/active/T-5028-github-contributions-role-chain-step-8-p.md'
+  - 'docs/reports/T-5006-draft-plan-for-mehdi.docx'
+  - 'docs/reports/T-5006-draft-plan-for-mehdi.md'
+  - 'docs/reports/T-5006-draft-plan-for-mehdi.pdf'
+  - 'docs/reports/T-5006-inputs/role-chain/12-role-chain.py.txt'
+  - 'docs/reports/T-5006-inputs/role-chain/17-test-role-chain-operator-accept.py.txt'
+  - 'docs/reports/T-5006-requirements.md'
+  - 'docs/reports/T-5006-roadmap.md'
+  - 'docs/reports/T-5021-review-codex.md'
+  - 'docs/reports/T-5021-review-opencode.md'
+  - 'docs/reports/T-5021-review-r2-codex.md'
+  - 'docs/reports/T-5021-review-r2-opencode.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-11-02T15:03:57'
+    action: 'T-5021: one task per role-chain step (T-5021 to T-5028) for the GitHub contributions arc, all in arc github-contributions (operator 2026-11-02); step 1 context and criteria'
+  - time: '2026-11-02T15:12:15'
+    action: 'T-5021: requirements step 1 — glossary (section 5)'
+  - time: '2026-11-02T15:14:23'
+    action: 'T-5021: requirements step 1 — requirements R-1 to R-51 (section 6)'
+  - time: '2026-11-02T15:15:40'
+    action: 'T-5021: requirements step 1 — conflicts C-1 to C-10 and Mehdi''s points 1-8 (sections 7, 8)'
+  - time: '2026-11-02T15:18:41'
+    action: 'T-5021: requirements step 1 — drawings D-1 to D-3 (render-checked), open questions, version 0.2'
+  - time: '2026-11-02T15:18:56'
+    action: 'T-5021: tick the three drafting criteria (sections 5-10 of the requirements document written; review criterion left open)'
+  - time: '2026-11-02T16:00:37'
+    action: 'T-5021: step 1 review round 1 — codex red (11 findings), opencode amber (9 findings)'
+  - time: '2026-11-02T16:08:59'
+    action: 'T-5021: step 1 round 1 — requirements restated (prevented/detected/residual), R-52..R-58, conflicts C-11..C-14, drawings D-2/D-3 corrected and re-rendered, open questions 10.23-10.29'
+  - time: '2026-11-02T16:11:22'
+    action: 'T-5021: step 1 round 1 — section 11 disposition (13 accepted, 2 rejected, 6 for the operator), residuals, GitHub facts checked; version 0.3'
+  - time: '2026-11-02T19:58:33'
+    action: 'T-5021: operator dialogue after round 1 — Q-5 background (non-collaborator account option), outside contributors use their own accounts via fork and PR (Mehdi''s proposal)'
+  - time: '2026-11-02T20:25:15'
+    action: 'T-5021: Q-5 decided — keep the personal repo, non-collaborator secondary account with a classic token per peer; organisation move deferred to its own task'
+  - time: '2026-11-02T20:29:09'
+    action: 'T-5021: Q-1 decided — direct posts limited to fixed-form verdicts plus an after-posting scan; free text via the relay'
+  - time: '2026-11-02T20:39:00'
+    action: 'T-5021: Q-2 decided — submitter''s test and evidence, GitHub checks and own isolated test hosts before the merge; peers field-test only after the merge into bleeding-edge (revises A7)'
+  - time: '2026-11-02T20:41:44'
+    action: 'T-5021: Q-3 decided — agents never push outside contributors'' commits; audit alarms on any that did not arrive through an operator-merged PR'
+  - time: '2026-11-02T20:51:06'
+    action: 'T-5021: Q-4 decided — GitHub rule (green checks + AEF review check) plus an audit of every merge'
+  - time: '2026-11-02T20:54:26'
+    action: 'T-5021: Q-6 decided — a direct verdict changes an issue only with the same verdict over the sidecar; all round-1 operator questions answered'
+  - time: '2026-11-02T21:00:53'
+    action: 'T-5021: round 2 — glossary and requirements restated from operator answers 12.2-12.9 (20 restated, R-59..R-65 added, R-18 withdrawn)'
+  - time: '2026-11-02T21:01:58'
+    action: 'T-5021: round 2 — conflicts, earlier requirements, open questions and residual risks updated from 12.x'
+  - time: '2026-11-02T21:03:47'
+    action: 'T-5021: round 2 — drawings D-1..D-3 redrawn (no pre-merge peer tests, AEF isolated test hosts, non-collaborator secondary account, sidecar-confirmed verdicts, branch rule + AEF review check, merge audit); all three render clean with mmdc; v0.4'
+  - time: '2026-11-02T21:40:10'
+    action: 'T-5021: step 1 review round 2 — codex amber (9), opencode amber (6)'
+  - time: '2026-11-02T21:57:23'
+    action: 'T-5021: Q-7 decided — every outside PR with code gets the deeper tests on own isolated hosts; own-fix release gating cites the standing T-4020 ruling'
+  - time: '2026-11-02T22:06:25'
+    action: 'T-5021: round 3 — round-2 findings dispositioned (section 13: 11 accepted, 2 settled by 12.11/12.12, 0 rejected rows), sections 5-11 restated, D-2/D-3 re-rendered clean, sign-off list (section 14); v0.5 ready for the operator''s sign-off'
+  - time: '2026-11-02T22:08:48'
+    action: 'T-5021: review criterion met (two review rounds dispositioned, third round within the card cap); operator approval criterion with sovereignty line'
+  - time: '2026-11-02T22:09:12'
+    action: 'T-5021: fix the review link (project route has no .md)'
+  - time: '2026-11-02T22:59:33'
+    action: 'T-5021: release channels decided (pre-release weekly, stable monthly after 2 weeks in pre-release); Mehdi''s proposal re-checked against the draft plan'
+  - time: '2026-11-03T08:43:14'
+    action: 'T-5021: draft plan for Mehdi (outside contributions) as Markdown, Word and PDF — release channels, first two PRs, arc and task table'
+  - time: '2026-11-03T08:45:09'
+    action: 'T-5021: roadmap for the github-contributions arc — phase 0 gets Mehdi started, then GitHub as source, issues in GitHub, quality floor, open up'
+  - time: '2026-11-12T22:46:55'
+    action: 'T-5021: sign-off log started — 10.35 (5-minute scan), 14.1 accepted as bounded, 14.2 accepted, 14.3 reopened to the threat modeler, 14.4 and 14.5 confirmed'
+  - time: '2026-11-12T22:57:39'
+    action: 'T-5021: sign-off 14.6 (accept + 1-hour revocation; answers 10.27), 14.7 (accept until org move), 14.8 (accept, two peers for a release)'
+  - time: '2026-11-12T23:05:16'
+    action: 'T-5021: sign-off 14.9 (release question), 14.10 (others labelled waiting; pilot exit), 14.11 (5 min), 14.12 (priorities accepted)'
+  - time: '2026-11-12T23:24:32'
+    action: 'T-5021: section 14 signed off by the operator (14.13 confirmed, 14.14 passed on; 14.3 reopened to the threat modeler); step 2 may start'
+  - time: '2026-11-12T23:32:10'
+    action: 'T-5021: recommendation GO for the operator''s step-1 approval'
+  - time: '2026-11-12T23:34:14'
+    action: 'T-5021: partial-complete — awaiting the operator''s step-1 approval'
+  - time: '2026-11-23T13:35:09'
+    action: 'T-5021: refresh ring20 role-chain.py to current (T-2353 operator-accept, T-2358 baseline revision) + its test; sha256 verified'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 34 commit(s), 14911 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [role-chain, security]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 14911
+  commits: 35
+  files_changed: 23
+  lines_added: 5618
+  lines_removed: 534
+  footprint_refreshed_at: '2026-12-04T08:29:22Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5021-github-contributions-role-chain-step-1-r.md
+generated_by: context-agent-hybrid

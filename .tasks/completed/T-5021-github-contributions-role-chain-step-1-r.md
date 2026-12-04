@@ -12,8 +12,8 @@ description: >
 
 status: work-completed
 workflow_type: specification
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: [role-chain, security]
 arc_id: github-contributions
 components: []
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-02T14:02:18Z
-last_update: 2026-11-12T22:34:14Z
+last_update: 2026-12-04T08:29:09Z
 date_finished: 2026-11-12T22:32:18Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -100,6 +100,7 @@ cost_estimate_proposed:
     rationale: blast_radius=? (no-components-UNMEASURED-not-zero); tier=4 
       (workflow:specification); effort=8 (lines=307,acs=6)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-04T08:29:09Z
 ---
 
 # T-5021: GitHub contributions role chain, step 1: Requirements collector (for T-5006/T-5007)
@@ -125,7 +126,7 @@ cost_estimate_proposed:
 - [x] An independent review of the step-1 output is recorded, and its findings are dispositioned in the document (round 1: codex red, opencode amber → section 11; round 2: both amber → section 13; round 3 not re-reviewed, card cap of 2-3 rounds)
 
 ### Human
-- [ ] [REVIEW] Step 1 output approved: the requirements and the sign-off list
+- [x] [REVIEW] Step 1 output approved: the requirements and the sign-off list
   **Sovereignty:** operator decision only; this approval cannot be delegated to an agent reviewer.
   **Steps:**
   1. Open http://192.168.10.107:3000/project/docs--reports--T-5006-requirements and read section 14 (the sign-off list: open risks and decisions).
