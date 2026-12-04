@@ -2,12 +2,14 @@
 id: T-5510
 name: "fw fabric scan --help runs the scan instead of printing help"
 description: >
-  Ring20 (2026-12-04, T-2931): 'fw fabric scan --help' did not print help; it ran the scan and created 354 fabric cards. A --help flag must never mutate. Fix: print usage and exit 0; check sibling fabric verbs for the same gap.
+  Ring20 (2026-12-04, T-2931): 'fw fabric scan --help' did not print help; it ran
+  the scan and created 354 fabric cards. A --help flag must never mutate. Fix: print
+  usage and exit 0; check sibling fabric verbs for the same gap.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug]
 components: []
 related_tasks: []
@@ -38,8 +40,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:01:29Z
-last_update: 2026-12-04T11:01:29Z
-date_finished: null
+last_update: '2026-12-04T11:02:36Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +52,24 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T11:02:36Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 1
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=1 
+      (body/components:component-fabric-incidental)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5510: fw fabric scan --help runs the scan instead of printing help
@@ -57,20 +77,21 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Peer ring20 reported (2026-12-04, their T-2931) that `fw fabric scan --help` did not print help: it ran the scan and created 354 fabric cards in their project.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `agents/fabric/fabric.sh` routes on the verb only and hands every remaining argument to the verb's function. None of the shell verbs (`scan`, `register`, `drift`, `validate`, `search`, ...) parse `-h`/`--help`; `do_scan` ignores its arguments entirely and starts writing cards, and every verb calls `ensure_fabric_dirs` (mkdir) before looking at arguments. `lint` (cardlint.py) treats `--help` as an ignored flag and runs.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** `fw fabric <verb> --help` and `-h` print that verb's usage and exit 0 without touching the filesystem, for every fabric verb.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** asking for help can never mutate a project; a regression test pins help-is-inert for every verb.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `fw fabric scan --help` and `-h` print usage, exit 0 and create no file in a fixture project
+- [ ] Every other `fw fabric` verb with `--help`/`-h` prints usage, exits 0 and leaves the fixture tree unchanged
+- [ ] Bats regression test covers --help and -h for every verb, comparing the fixture tree before/after
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +278,9 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 bats tests/unit/t5510_fabric_help_inert.bats > /tmp/.t5510.out 2>&1 && ! grep -q "^not ok" /tmp/.t5510.out
+test "$(grep -c '# skip' /tmp/.t5510.out)" -eq 0
+bin/fw vendor self --check --task T-5510
 
 ## RCA
 
@@ -273,6 +297,13 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** `fw fabric scan --help` ran the scan (ring20: 354 cards written) instead of printing help.
+
+**Root cause:** `agents/fabric/fabric.sh` dispatched on the verb alone and passed the rest of the arguments to the verb's `do_*` function. Only the top-level `fw fabric --help` was handled. No shell verb parsed `-h`/`--help`: `do_scan` ignores its arguments and starts writing; `register` treated `--help` as a path; `search` searched for it; `drift` read only `--summary`. Every shell verb also called `ensure_fabric_dirs` (`mkdir -p .fabric/components`) before reading any argument. Measured on the pre-fix script in a scratch project: all 13 shell verbs changed the tree on `--help`, `scan` also wrote cards, and only `enrich` (argparse) printed real help. `lint` ran the linter instead of printing help, but it wrote nothing.
+
+**Why structurally allowed:** help handling was a convention each verb was supposed to follow, with no shared check in the dispatcher and no test asking "is help inert?". Existing fabric tests only ran verbs with real arguments.
+
+**Prevention:** the dispatcher now looks for a help flag before any verb runs. `tests/unit/t5510_fabric_help_inert.bats` runs `--help` and `-h` on every verb listed in `VERBS` against a populated fixture, compares fingerprints of the tree before and after, and includes a control proving that the fixture does get written by a real scan. A new verb is covered once it is added to `VERBS`. Learning: help flags must be handled at dispatch, before any side effect, and not left to each handler.
 
 ## Evolution
 
@@ -354,3 +385,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5510-fw-fabric-scan---help-runs-the-scan-inst.md
 - **Context:** Initial task creation
+
+### 2026-12-04T11:02:33Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

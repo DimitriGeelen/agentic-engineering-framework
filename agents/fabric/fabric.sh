@@ -83,6 +83,45 @@ show_usage() {
     echo "  stats                Component count, edge count, coverage"
 }
 
+# verb_usage VERB — one verb's usage (T-5510). Returns 1 for an unknown verb.
+verb_usage() {
+    local u
+    case "$1" in
+        register)     u="register <file-or-dir> [--yes]   Create component card(s) for a file or directory" ;;
+        scan)         u="scan                             Batch-create skeleton cards for every unregistered file matching .fabric/watch-patterns.yaml, then auto-enrich them (WRITES cards)" ;;
+        search)       u="search <keyword>                 Search components by tags, name, purpose" ;;
+        get)          u="get <component>                  Show full component card" ;;
+        deps)         u="deps <file-path>                 Dependencies: what it uses + what uses it" ;;
+        impact)       u="impact <file-path>               Full transitive downstream chain" ;;
+        blast-radius) u="blast-radius [ref]               Downstream impact of a commit (default: HEAD)" ;;
+        ui)           u="ui <route>                       Interactive elements on a route" ;;
+        drift)        u="drift [--summary]                Detect unregistered/orphaned/stale components" ;;
+        validate)     u="validate [id]                    Deep-validate component edges" ;;
+        lint)         u="lint [--strict] [subsystems.yaml] Lint subsystem capability cards" ;;
+        overview)     u="overview                         Compact subsystem summary" ;;
+        subsystem)    u="subsystem <id>                   Drill into one subsystem" ;;
+        stats)        u="stats                            Component count, edge count, coverage" ;;
+        *) return 1 ;;
+    esac
+    echo "Usage: fw fabric $u"
+}
+
+# T-5510: a help flag anywhere after the verb prints that verb's usage and exits 0
+# BEFORE the verb runs. The verbs below take their arguments positionally and none
+# of them parsed -h/--help, so `fw fabric scan --help` ran the scan (ring20: 354
+# cards written) and every verb created .fabric/components/ first. `enrich` is
+# argparse-based and answers --help itself without side effects, so it passes through.
+if [ $# -ge 2 ] && [ "$1" != "enrich" ]; then
+    for _arg in "${@:2}"; do
+        case "$_arg" in
+            -h|--help)
+                if verb_usage "$1"; then exit 0; fi
+                break
+                ;;
+        esac
+    done
+fi
+
 # Route to subcommand
 case "${1:-}" in
     register)
