@@ -10,10 +10,10 @@ description: >
   reverse it (git checkout / git revert of the patch) and re-run the upgrade. Wording
   only; the refusal stays.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:18:50Z
-last_update: '2026-12-04T11:31:14Z'
+last_update: 2026-12-04T12:38:51Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -91,20 +91,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** aef-greenfield-test reported (2026-12-04) that `fw upgrade` refused (T-3850) on exactly the three vendored files their local HANDOVER_PUSH patch had edited. The new release now carries that change itself (T-5507). The refusal offered only two ways out: keep the files (preserve manifest) or lose them (`--allow-delete-locals`). They found a third by hand: reverse their own patch, then re-run.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The refusal text never mentions that a local edit to a framework file may be a patch that upstream now includes. That covers the `lib/vendor_preserve.py` real-run and dry-run verdicts and the `fw upgrade` pre-write REFUSED block in `lib/upgrade.sh`. When upstream already has the patch, the right move is to reverse it, not to keep it or force past it.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Add a hint line to the refusal, shown when at least one listed file is a local EDIT of a framework file: if these files carry a local patch that upstream now includes, reverse it (git checkout / git revert of the patch) and re-run. Wording only; the refusal and its exit code stay.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A consumer whose upgrade refuses on edited framework files sees reverse-the-patch beside keep and lose. A refusal caused only by local-only files does not show it.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `fw upgrade` refusal on a locally edited vendored framework file prints the reverse-the-patch hint (git checkout / git revert) and still refuses with nothing written
+- [ ] `fw vendor` real-run refusal on an edited framework file prints the same hint and still exits non-zero
+- [ ] A refusal caused only by local-only files does not print the hint
+- [ ] Existing refusal tests (t3850, t4278) stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -388,3 +390,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5516-fw-upgrade-local-edit-refusal-hint-to-re.md
 - **Context:** Initial task creation
+
+### 2026-12-04T12:38:51Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

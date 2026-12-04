@@ -2053,15 +2053,24 @@ do_upgrade() {
     # 0-4 had written: ring20 got the new CLAUDE.md governance over the old code.
     # Ask for the same verdict here, before the first write. Same flags as step 4b.
     if [ "$dry_run" != true ] && [ -d "$target_dir/.agentic-framework" ]; then
-        local _pre_vendor_rc=0
-        # `|| rc=` not a bare PIPESTATUS read: bin/fw runs with errexit+pipefail.
-        do_vendor --target "$target_dir" --source "$FRAMEWORK_ROOT" --precheck ${_vendor_extra[@]+"${_vendor_extra[@]}"} 2>&1 \
-            | sed 's/^/  /' || _pre_vendor_rc=${PIPESTATUS[0]}
+        local _pre_vendor_rc=0 _pre_vendor_out
+        # Capture, then print: `|| rc=` keeps errexit+pipefail from exiting bin/fw,
+        # and T-5516 reads the output for edited framework files below.
+        _pre_vendor_out=$(do_vendor --target "$target_dir" --source "$FRAMEWORK_ROOT" --precheck ${_vendor_extra[@]+"${_vendor_extra[@]}"} 2>&1) \
+            || _pre_vendor_rc=$?
+        [ -n "$_pre_vendor_out" ] && printf '%s\n' "$_pre_vendor_out" | sed 's/^/  /'
         if [ "$_pre_vendor_rc" -ne 0 ]; then
             echo -e "${RED}REFUSED${NC}  The vendor step would refuse (local files under .agentic-framework/, T-3850)," >&2
             echo -e "          so the upgrade refused before any step wrote: nothing was changed." >&2
             echo -e "          Keep them: list them in .fwvendor-preserve.yaml, then re-run fw upgrade." >&2
             echo -e "          Lose them: re-run with ${BOLD}--allow-delete-locals${NC} (logged Tier-2; copies kept)." >&2
+            # T-5516: an edited framework file may be a local patch this release now
+            # carries (aef-greenfield-test, T-5507): then neither keep nor lose it.
+            if [[ "$_pre_vendor_out" == *"edited locally"* ]]; then
+                echo -e "          Reverse it: if the edited files carry a local patch that this release now" >&2
+                echo -e "          includes, undo the patch (git checkout -- <file>, or git revert <patch commit>)," >&2
+                echo -e "          then re-run fw upgrade." >&2
+            fi
             return 1
         fi
     fi

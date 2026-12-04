@@ -449,6 +449,12 @@ def cmd_pre(a):
               file=sys.stderr)
         print("    Lose them:  re-run with --allow-delete-locals (logged Tier-2; a copy is kept "
               "in .context/working/vendor-backup/).", file=sys.stderr)
+        if any("edited locally" in why for _, why in at_risk):
+            # T-5516: a local patch to a framework file that upstream now carries
+            # is neither kept nor lost; it is reversed (aef-greenfield-test, T-5507).
+            print("    Reverse it: if the edited files carry a local patch that upstream now "
+                  "includes, undo the patch (git checkout -- <file>, or git revert <patch "
+                  "commit>), then re-run.", file=sys.stderr)
         return REFUSE
 
     to_backup = keep + in_file_hits + [r for r, _ in at_risk]
