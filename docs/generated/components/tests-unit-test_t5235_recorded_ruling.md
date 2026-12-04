@@ -6,7 +6,8 @@
 
 ## What It Does
 
-832 T-676 AC1: a ruling question whose body merely lists once-refused commands
+T-5482: a notification alone is act-outcome-observable (reviewer-judged) since the split; the
+login keeps this fixture act-in-the-world, the class a ruling lifts.
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-unit-test_t5235_recorded_ruling.yaml`*

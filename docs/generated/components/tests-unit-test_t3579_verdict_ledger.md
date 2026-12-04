@@ -6,6 +6,9 @@
 
 ## What It Does
 
+T-5482: a publish alone is act-outcome-observable (reviewer-judged) since the split; the
+login keeps this fixture act-in-the-world (both families hit -> operator-only).
+
 ---
 *Auto-generated from Component Fabric. Card: `tests-unit-test_t3579_verdict_ledger.yaml`*
 *Last verified: 2026-09-30*
