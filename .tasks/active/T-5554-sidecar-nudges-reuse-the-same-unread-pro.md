@@ -1,8 +1,14 @@
 ---
 id: T-5554
-name: "Sidecar nudges reuse the same unread project inbox, so a nudge cannot reach a recipient who is not reading it"
+name: "Sidecar nudges reuse the same unread project inbox, so a nudge cannot reach
+  a recipient who is not reading it"
 description: >
-  010 T-3903 IW-2 (msg 4c2fe62d): lib/sidecar/retry.py (around 300-318) sends each nudge to the same project inbox as the original; five nudges to 150 sat on the same unread inbox on the wrong hub. Verify, then send nudges by another route when the first has no proven reader (e.g. the peer's learned hub address, a live session inject where presence exists, or escalation to the operator list per T-5504), and record which route each nudge used.
+  010 T-3903 IW-2 (msg 4c2fe62d): lib/sidecar/retry.py (around 300-318) sends each
+  nudge to the same project inbox as the original; five nudges to 150 sat on the same
+  unread inbox on the wrong hub. Verify, then send nudges by another route when the
+  first has no proven reader (e.g. the peer's learned hub address, a live session
+  inject where presence exists, or escalation to the operator list per T-5504), and
+  record which route each nudge used.
 
 status: captured
 workflow_type: build
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T23:27:50Z
-last_update: 2026-12-04T23:27:50Z
-date_finished: null
+last_update: '2026-12-04T23:30:33Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-04T23:30:33Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5554: Sidecar nudges reuse the same unread project inbox, so a nudge cannot reach a recipient who is not reading it

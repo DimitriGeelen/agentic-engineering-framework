@@ -1,8 +1,19 @@
 ---
 id: T-5553
-name: "Python sidecar reads carry no reader identity, so a hub cannot tell a real reader from a peek; send says 'delivered' with no proven reader"
+name: "Python sidecar reads carry no reader identity, so a hub cannot tell a real
+  reader from a peek; send says 'delivered' with no proven reader"
 description: >
-  010 T-3903 IW-2 (msg 4c2fe62d, 2026-12-05): 'termlink hub inbox consumers <topic> --json' shows a proven reader (agent, strength proven, key_fp, last_ms) only where the reader proves itself (the Rust W1 sidecar). Inboxes read by our Python sidecar show '(unnamed)', strength claimed, 'no reader named', identical to an unread inbox somebody peeked at; watcher.py passes no identity. Hub fetch counters are useless (848K fetches on an unread rail). Verify in lib/sidecar/watcher.py first, then: (1) Python sidecar reads name and prove the reader; (2) fw sidecar send checks for a proven consumer within a window and otherwise reports 'accepted, no proven reader', never 'delivered'; (3) undelivered state is surfaced to the sender (join with T-5504's no-silent-dead-letter list). inbox:* only; dm:* has no equivalent (see T-5544). Coordinate with T-5548 (refuse unknown numbered ids).
+  010 T-3903 IW-2 (msg 4c2fe62d, 2026-12-05): 'termlink hub inbox consumers <topic>
+  --json' shows a proven reader (agent, strength proven, key_fp, last_ms) only where
+  the reader proves itself (the Rust W1 sidecar). Inboxes read by our Python sidecar
+  show '(unnamed)', strength claimed, 'no reader named', identical to an unread inbox
+  somebody peeked at; watcher.py passes no identity. Hub fetch counters are useless
+  (848K fetches on an unread rail). Verify in lib/sidecar/watcher.py first, then:
+  (1) Python sidecar reads name and prove the reader; (2) fw sidecar send checks for
+  a proven consumer within a window and otherwise reports 'accepted, no proven reader',
+  never 'delivered'; (3) undelivered state is surfaced to the sender (join with T-5504's
+  no-silent-dead-letter list). inbox:* only; dm:* has no equivalent (see T-5544).
+  Coordinate with T-5548 (refuse unknown numbered ids).
 
 status: captured
 workflow_type: build
@@ -38,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T23:27:49Z
-last_update: 2026-12-04T23:27:49Z
-date_finished: null
+last_update: '2026-12-04T23:30:33Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +61,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-04T23:30:33Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5553: Python sidecar reads carry no reader identity, so a hub cannot tell a real reader from a peek; send says 'delivered' with no proven reader
