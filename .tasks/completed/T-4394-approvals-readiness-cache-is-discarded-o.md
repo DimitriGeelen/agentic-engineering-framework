@@ -12,8 +12,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: []
 components: [web/shared.py]
 related_tasks: []
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-10-19T14:21:49Z
-last_update: '2026-10-22T07:45:35Z'
+last_update: 2026-12-04T13:58:18Z
 date_finished: 2026-10-19T15:44:54Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,6 +93,7 @@ bvp_scores_proposed:
       F-RECALL=2 (body:lightly-promoted); F-AUTONOMY=0 (no-signal); F3=0 
       (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-04T13:58:18Z
 ---
 
 # T-4394: /approvals readiness cache is discarded on every commit by any worker (_readiness_stamp includes .git/logs/HEAD), so /approvals stays ~10-17 s in a busy repo
@@ -150,7 +151,7 @@ parsing ~5.6 s) are secondary scope, only if time allows.
        Conversion: this AC should be moved to ### Agent and
        `bin/fw reviewer T-XXX 2>&1 | grep -q "Overall:.*PASS"` added to ## Verification.
 -->
-- [ ] [REVIEW] /approvals looks and groups exactly as before: the Decisions / Waiting / Arc closure / BVP proposals / Verifications sections hold the same tasks with the same reasons, and a reload after an unrelated commit no longer pays the cold readiness cost
+- [x] [REVIEW] /approvals looks and groups exactly as before: the Decisions / Waiting / Arc closure / BVP proposals / Verifications sections hold the same tasks with the same reasons, and a reload after an unrelated commit no longer pays the cold readiness cost
   **Restated:** 2026-12-04, accepting V-20261203-bb64dafb; was: [REVIEW] /approvals looks and groups exactly as before
   **Steps:**
   1. `cd /opt/999-Agentic-Engineering-Framework && bin/fw watchtower url` and open `<url>/approvals`
@@ -173,6 +174,7 @@ parsing ~5.6 s) are secondary scope, only if time allows.
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+  **Reviewer verdict:** green V-20261204-907ef3c2 — reviewer-judge-t-4394-r3-25946c592480:antigravity (rung rung-3-termlink-single-reviewer), digest 68be5123bbcd; dispatch judge-t-4394-r3-25946c592480; mention mark (MM-c3a17648); evidence: .context/reviews/evidence/T-4394/AC1-judge-t-4394-r3-25946c592480.md, .context/reviews/evidence/T-4394/01-approvals-judge-t-4394-r3-25946c592480.png; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 
