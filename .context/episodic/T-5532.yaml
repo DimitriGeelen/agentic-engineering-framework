@@ -1,0 +1,168 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5532: Fabric cards: 9 edges use id/relationship keys instead of target/type; add a shape check
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T18:09:13Z
+# ============================================================================
+
+task_id: T-5532
+task_name: "Fabric cards: 9 edges use id/relationship keys instead of target/type; add a shape check"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T16:24:56Z
+completed: 2026-12-04T18:08:16Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T17:25:05+01:00
+last_commit: 2026-12-04T19:04:38+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — 9 fabric card edges use id/relationship (ontology agent). scope corrected — 82 string edges confirmed (91 total). normalise 91 malformed fabric edges to {target, type}; add edge-shape check
+
+# Key outcomes
+outcomes:
+  - 'All `depends_on`/`depended_by` edges in `.fabric/components/*.yaml` are mappings with `target` and `type` (0 malformed)'
+  - 'The writer(s) that produced string or id/relationship edges are found and fixed (or documented as hand edits if none)'
+  - 'A fabric drift check reports edges not shaped `{target, type}`, with a fixture test that goes red on a bad card and green on a good one'
+  - 'Existing fabric tests still pass'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.agentic-framework/agents/fabric/lib/drift.sh'
+  - '.agentic-framework/agents/fabric/lib/edge_shape.py'
+  - '.fabric/components/agents-audit-self-audit.yaml'
+  - '.fabric/components/agents-context-audit-task-tools.yaml'
+  - '.fabric/components/agents-context-block-plan-mode.yaml'
+  - '.fabric/components/agents-context-block-task-tools.yaml'
+  - '.fabric/components/agents-context-check-tier0.yaml'
+  - '.fabric/components/agents-fabric-lib-edge_shape.yaml'
+  - '.fabric/components/agents-onboarding-test-test-onboarding.yaml'
+  - '.fabric/components/bin-fw.yaml'
+  - '.fabric/components/bin-watchtower.yaml'
+  - '.fabric/components/lib-ask.yaml'
+  - '.fabric/components/lib-first-run.yaml'
+  - '.fabric/components/lib-inception.yaml'
+  - '.fabric/components/lib-pickup.yaml'
+  - '.fabric/components/lib-preflight.yaml'
+  - '.fabric/components/lib-task-audit.yaml'
+  - '.fabric/components/tests-integration-audit_blocks_review_and_decide.yaml'
+  - '.fabric/components/tests-integration-cron_install.yaml'
+  - '.fabric/components/tests-integration-fw_pickup.yaml'
+  - '.fabric/components/tests-lint-inception-decision-exact-match.yaml'
+  - '.fabric/components/tests-lint-no-bare-fw-in-gate-scripts.yaml'
+  - '.fabric/components/tests-playwright-test_approvals.yaml'
+  - '.fabric/components/tests-playwright-test_config.yaml'
+  - '.fabric/components/tests-playwright-test_core.yaml'
+  - '.fabric/components/tests-playwright-test_costs.yaml'
+  - '.fabric/components/tests-playwright-test_cron.yaml'
+  - '.fabric/components/tests-playwright-test_directives.yaml'
+  - '.fabric/components/tests-playwright-test_discoveries.yaml'
+  - '.fabric/components/tests-playwright-test_discovery.yaml'
+  - '.fabric/components/tests-playwright-test_docs.yaml'
+  - '.fabric/components/tests-playwright-test_enforcement.yaml'
+  - '.fabric/components/tests-playwright-test_fabric.yaml'
+  - '.fabric/components/tests-playwright-test_graduation.yaml'
+  - '.fabric/components/tests-playwright-test_health.yaml'
+  - '.fabric/components/tests-playwright-test_inception.yaml'
+  - '.fabric/components/tests-playwright-test_interactions.yaml'
+  - '.fabric/components/tests-playwright-test_metrics.yaml'
+  - '.fabric/components/tests-playwright-test_navigation.yaml'
+  - '.fabric/components/tests-playwright-test_patterns.yaml'
+  - '.fabric/components/tests-playwright-test_quality.yaml'
+  - '.fabric/components/tests-playwright-test_review.yaml'
+  - '.fabric/components/tests-playwright-test_risks.yaml'
+  - '.fabric/components/tests-playwright-test_search.yaml'
+  - '.fabric/components/tests-playwright-test_session_api.yaml'
+  - '.fabric/components/tests-playwright-test_sessions.yaml'
+  - '.fabric/components/tests-playwright-test_settings.yaml'
+  - '.fabric/components/tests-playwright-test_smoke.yaml'
+  - '.fabric/components/tests-playwright-test_tasks.yaml'
+  - '.fabric/components/tests-playwright-test_terminal.yaml'
+  - '.fabric/components/tests-playwright-test_timeline.yaml'
+  - '.fabric/components/tests-spikes-taskcreate-hook-probe.yaml'
+  - '.fabric/components/tests-unit-audit_scan.yaml'
+  - '.fabric/components/tests-unit-audit_task_tools.yaml'
+  - '.fabric/components/tests-unit-block_task_tools.yaml'
+  - '.fabric/components/tests-unit-lib_task_audit.yaml'
+  - '.fabric/components/web-app.yaml'
+  - '.fabric/components/web-blueprints-api.yaml'
+  - '.fabric/components/web-blueprints-approvals.yaml'
+  - '.fabric/components/web-blueprints-config.yaml'
+  - '.fabric/components/web-blueprints-core.yaml'
+  - '.fabric/components/web-blueprints-costs.yaml'
+  - '.fabric/components/web-blueprints-cron.yaml'
+  - '.fabric/components/web-blueprints-discoveries.yaml'
+  - '.fabric/components/web-blueprints-discovery.yaml'
+  - '.fabric/components/web-blueprints-docs.yaml'
+  - '.fabric/components/web-blueprints-enforcement.yaml'
+  - '.fabric/components/web-blueprints-fabric.yaml'
+  - '.fabric/components/web-blueprints-inception.yaml'
+  - '.fabric/components/web-blueprints-metrics.yaml'
+  - '.fabric/components/web-blueprints-quality.yaml'
+  - '.fabric/components/web-blueprints-review.yaml'
+  - '.fabric/components/web-blueprints-risks.yaml'
+  - '.fabric/components/web-blueprints-sessions.yaml'
+  - '.fabric/components/web-blueprints-settings.yaml'
+  - '.fabric/components/web-blueprints-tasks.yaml'
+  - '.fabric/components/web-blueprints-terminal.yaml'
+  - '.fabric/components/web-blueprints-timeline.yaml'
+  - '.fabric/components/web-embeddings.yaml'
+  - '.fabric/components/web-templates-discoveries.yaml'
+  - '.tasks/active/T-5532-fabric-cards-9-edges-use-idrelationship-.md'
+  - 'agents/audit/audit.sh'
+  - 'agents/fabric/lib/drift.sh'
+  - 'agents/fabric/lib/edge_shape.py'
+  - 'tests/unit/t5532_fabric_edge_shape.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T17:25:05'
+    action: 'T-5532: filed — 9 fabric card edges use id/relationship (ontology agent)'
+  - time: '2026-12-04T17:27:17'
+    action: 'T-5532: scope corrected — 82 string edges confirmed (91 total)'
+  - time: '2026-12-04T19:04:38'
+    action: 'T-5532: normalise 91 malformed fabric edges to {target, type}; add edge-shape check'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 103 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 103
+  commits: 4
+  files_changed: 89
+  lines_added: 1423
+  lines_removed: 121
+  footprint_refreshed_at: '2026-12-04T18:09:25Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5532-fabric-cards-9-edges-use-idrelationship-.md
+generated_by: context-agent-hybrid
