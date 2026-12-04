@@ -384,7 +384,7 @@ bin/fw vendor self --check --task T-5526
 ### 2026-12-04 — hits are reported as the classifier sees them
 - **Chose:** list the risk hits of the whole restated criterion, including the `**Restated:** … was: <old title>` line that accept writes.
 - **Why:** that line is classified today (it is not in `GENERATED_ANNOTATION_RE`), so dropping a keyword from the title does not stop it firing. Printing the hits the classifier actually sees means the printed record line is the one `mention record` accepts.
-- **Follow-up, not fixed here (one bug = one task):** the `**Restated:**` note is a framework annotation and arguably should be excluded from `producer_text`, like reviewer verdict notes are (T-3853). Changing the classifier is out of this task's scope.
+- **Follow-up, not fixed here (one bug = one task):** filed as T-5528. The `**Restated:**` note is a framework annotation and arguably should be excluded from `producer_text`, like reviewer verdict notes are. Changing the classifier is out of this task's scope.
 
 ## Decision
 
