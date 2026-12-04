@@ -1,10 +1,19 @@
 ---
 id: T-5538
-name: "Re-pin designer to 0.55.0-be.1 (first bleeding-edge designer cut) and regenerate published shas"
+name: "Re-pin designer to 0.55.0-be.1 (first bleeding-edge designer cut) and regenerate
+  published shas"
 description: >
-  832 (msg baacef6f, 2026-12-04): designer-v0.55.0-be.1 on 832's origin, commit 71d47ec8b; artifact dist/aef-workflow-designer-0.55.0-be.1.html sha256 cf2f7352803ef78a315e7686f8422ac6603e18eeaf1f4187c3a5206e817ac0ce (1517430 bytes); kit SHA256SUMS sha256 e612db25e06d42f4fa839baae908351456e568acac1a107279e5835e222d998c (kit not calibrated, be cut); MANIFEST channel be, supersedes 0.54.0. Operator policy: bleeding-edge follows every designer cut (T-5454); an AEF stable release ships only a stable designer. Re-pin policy/designer-pin.yaml as the last re-pin did (T-5451, be-cut handling T-5454), verify the artifact and kit hashes against what 832 sent, regenerate policy/designer-published-shas.tsv (T-5475), and confirm the pin check no longer reads BEHIND. Unchanged per 832: validator, endpoints, refusal mapping.
+  832 (msg baacef6f, 2026-12-04): designer-v0.55.0-be.1 on 832's origin, commit 71d47ec8b;
+  artifact dist/aef-workflow-designer-0.55.0-be.1.html sha256 cf2f7352803ef78a315e7686f8422ac6603e18eeaf1f4187c3a5206e817ac0ce
+  (1517430 bytes); kit SHA256SUMS sha256 e612db25e06d42f4fa839baae908351456e568acac1a107279e5835e222d998c
+  (kit not calibrated, be cut); MANIFEST channel be, supersedes 0.54.0. Operator policy:
+  bleeding-edge follows every designer cut (T-5454); an AEF stable release ships only
+  a stable designer. Re-pin policy/designer-pin.yaml as the last re-pin did (T-5451,
+  be-cut handling T-5454), verify the artifact and kit hashes against what 832 sent,
+  regenerate policy/designer-published-shas.tsv (T-5475), and confirm the pin check
+  no longer reads BEHIND. Unchanged per 832: validator, endpoints, refusal mapping.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T17:57:05Z
-last_update: 2026-12-04T17:57:05Z
-date_finished: null
+last_update: '2026-12-04T17:57:52Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T17:57:52Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5538: Re-pin designer to 0.55.0-be.1 (first bleeding-edge designer cut) and regenerate published shas
@@ -57,20 +83,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 832 (msg baacef6f, 2026-12-04) cut designer-v0.55.0-be.1, the first bleeding-edge designer cut (commit 71d47ec8b). Artifact dist/aef-workflow-designer-0.55.0-be.1.html sha256 cf2f7352…0ac0ce, 1517430 B; kit SHA256SUMS sha256 e612db25…d998c; MANIFEST channel be, supersedes 0.54.0. Validator, endpoints and refusal mapping unchanged per 832.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** We pin 0.54.0, so the pin check reads BEHIND. Operator policy (T-5454): bleeding-edge follows every designer cut, be cuts included.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Re-pin to 0.55.0-be.1 via pull-at-tag the same way as T-5451, with the be-cut handling of T-5454, and regenerate policy/designer-published-shas.tsv (T-5475).
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** policy/designer-pin.yaml (and vendored copy) name 0.55.0-be.1 with hashes that match both 832's announce and the MANIFEST at the tag; the published-shas table lists the new build; the pin check is no longer BEHIND. If any hash differs from the announce, nothing is pinned and the mismatch is recorded.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Artifact sha256 at tag designer-v0.55.0-be.1 is cf2f7352…0ac0ce (1517430 B) and kit SHA256SUMS sha256 is e612db25…d998c, as 832 announced (else STOP, record, no pin)
+- [ ] policy/designer-pin.yaml names 0.55.0-be.1 and `bin/fw designer sync --from-tag designer-v0.55.0-be.1` installs without a mismatch; vendored copies in sync
+- [ ] policy/designer-published-shas.tsv regenerated and lists 0.55.0-be.1 with sha cf2f7352…
+- [ ] The pin check no longer reads BEHIND; designer/upgrade-prune tests pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +285,14 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+grep -q '^version: "0.55.0-be.1"' policy/designer-pin.yaml && grep -q 'cf2f7352803ef78a315e7686f8422ac6603e18eeaf1f4187c3a5206e817ac0ce' policy/designer-pin.yaml && grep -q 'e612db25e06d42f4fa839baae908351456e568acac1a107279e5835e222d998c' policy/designer-pin.yaml
+test "$(sha256sum vendor/designer/aef-workflow-designer-0.55.0-be.1.html | cut -d' ' -f1)" = cf2f7352803ef78a315e7686f8422ac6603e18eeaf1f4187c3a5206e817ac0ce
+test "$(sha256sum vendor/designer/validate-workflow-0.55.0-be.1.py | cut -d' ' -f1)" = 68dad58456356f0b40bd2a17b47d0dc6aa2740f73e22d52e5a896a5de0939535
+grep -qP '^designer\t0\.55\.0-be\.1\tcf2f7352803ef78a315e7686f8422ac6603e18eeaf1f4187c3a5206e817ac0ce$' policy/designer-published-shas.tsv && tools/designer-published-shas.sh --check
+timeout 900 bats tests/unit/designer_sync_from_tag.bats tests/unit/designer_sync_sha256.bats tests/unit/t4836_validator_delivery.bats tests/unit/doctor_designer_pin_drift.bats tests/unit/t5398_designer_status_refusal_map.bats tests/unit/t5454_designer_be_cuts.bats tests/unit/t5475_upgrade_prunes_published_designer.bats > /tmp/.t5538 2>&1 && ! grep -q "^not ok" /tmp/.t5538
+test "$(grep -c '# skip' /tmp/.t5538)" -eq 0
+python3 -m pytest tests/unit/test_t5189_validator_refusal_mapping.py -q > /tmp/.t5538p 2>&1 && grep -q passed /tmp/.t5538p
+bin/fw vendor self --check --task T-5538
 
 ## RCA
 
@@ -354,3 +390,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5538-re-pin-designer-to-0550-be1-first-bleedi.md
 - **Context:** Initial task creation
+
+### 2026-12-04T17:57:50Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

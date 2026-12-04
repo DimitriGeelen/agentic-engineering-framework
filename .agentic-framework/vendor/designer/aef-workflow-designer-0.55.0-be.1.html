@@ -532,6 +532,9 @@ font-family: 'Outfit';
   }
 
   /* ============ Canvas ============ */
+  /* T-1537: the canvas's place in main's grid; it holds the canvas and the advisory dock (which does not scroll) */
+  .canvas-frame { position: relative; display: grid; min-width: 0; min-height: 0; }
+  .canvas-frame > .canvas-wrap { min-width: 0; min-height: 0; }
   .canvas-wrap {
     position: relative;
     background:
@@ -749,6 +752,12 @@ font-family: 'Outfit';
   .node-shape { transition: stroke-width 0.1s ease; }
   .node-label { fill: var(--text); font-family: var(--sans); font-size: 11px; font-weight: 500; pointer-events: none; }
   .node-label-sub { fill: var(--text-faint); font-family: var(--mono); font-size: 9px; pointer-events: none; }
+  /* T-1544 (Greenfield's owner, msg 93cb6848): a name drawn OUTSIDE its shape — under an event or a gateway (data-nl),
+     and the id below it — takes the mouse for its element: it sits in the node's group, so a click selects the element,
+     a drag moves it, a double-click opens its details. With pointer-events none a click there fell through to the lane
+     ("I cannot change labels"). The whole text box, not only the glyphs, where the browser can (bounding-box). Names
+     inside a task's box stay none: the box under them takes the click already. */
+  .node-label[data-nl], .node-id-badge[data-nl] { pointer-events: auto; pointer-events: bounding-box; cursor: pointer; }
   /* T-1369: a document's [state]: brighter and larger than a sub-label, it is what makes the document a trigger (sweep) */
   .data-state-label { fill: var(--text-dim); font-family: var(--mono); font-size: 10px; pointer-events: none; }
   .note-text { fill: var(--text); font-family: var(--sans); font-size: 11px; pointer-events: none; }   /* T-1447 */
@@ -1882,6 +1891,11 @@ font-family: 'Outfit';
     </aside>
 
     <!-- ============ Canvas ============ -->
+    <!-- T-1537: the frame holds the canvas (the scroll container) and, beside it, the advisory dock. The dock's
+         cards were inside the canvas, pinned to its view while the space kept for them scrolled away: scrolled down,
+         the top of the map lay under them (T-1535 review). Now the canvas keeps a top border as high as the dock (outside
+         its scroll area) and the cards sit over that border, in the frame, which does not scroll. -->
+    <div class="canvas-frame">
     <div class="canvas-wrap">
       <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -1949,6 +1963,7 @@ font-family: 'Outfit';
       <div class="canvas-overlay" id="status">
         Mode: <span class="status-mode" id="status-mode">select</span><span id="status-selection"></span><span class="status-kind" id="status-kind" hidden></span>
       </div>
+    </div>
       <!-- T-310: shown when the imported map drew nodes outside their DECLARED lane
            and they were moved back into it. Reuses the clean-nudge chrome so advisory
            feedback keeps one house style; distinct id so the two can never clobber
@@ -1970,6 +1985,13 @@ font-family: 'Outfit';
         <span class="clean-nudge-msg" id="authority-summary-msg"></span>
         <button class="dock-more" type="button" hidden></button>
         <button class="clean-nudge-x" id="authority-summary-dismiss" type="button" title="Dismiss">✕</button>
+      </div>
+      <!-- T-1535: a phase row the last edit could not make follow its steps says so here (a toast covered controls at
+           1024, reviewer V-20261129-326dbbde). Same dock: the canvas shrinks under it, so it covers no step. -->
+      <div class="clean-nudge" id="phase-follow-notice" style="display:none">
+        <span class="clean-nudge-msg" id="phase-follow-msg"></span>
+        <button class="dock-more" type="button" hidden></button>
+        <button class="clean-nudge-x" id="phase-follow-dismiss" type="button" title="Dismiss">✕</button>
       </div>
     </div>
 
@@ -3741,7 +3763,8 @@ function applyCanvasZoom() {
 function setZoom(f, anchorX, anchorY) {
   const wr = canvasWrap.getBoundingClientRect();
   const ax = anchorX != null ? anchorX : wr.left + canvasWrap.clientWidth / 2;
-  const ay = anchorY != null ? anchorY : wr.top + canvasWrap.clientHeight / 2;
+  // T-1537: the scroll area starts below the dock's border strip (clientTop)
+  const ay = anchorY != null ? anchorY : wr.top + canvasWrap.clientTop + canvasWrap.clientHeight / 2;
   const pt = clientToSvg(ax, ay);
   zoomFactor = f == null ? null : Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, f));
   _zoomFromOpen = false;   // T-1256: a zoom the person chose stays across opens
@@ -3749,7 +3772,7 @@ function setZoom(f, anchorX, anchorY) {
   if (zoomFactor != null) {
     const vb = svg.viewBox.baseVal;
     canvasWrap.scrollLeft = (pt.x - vb.x) * zoomFactor - (ax - wr.left);
-    canvasWrap.scrollTop = (pt.y - vb.y) * zoomFactor - (ay - wr.top);
+    canvasWrap.scrollTop = (pt.y - vb.y) * zoomFactor - (ay - wr.top - canvasWrap.clientTop);
   }
   syncOverlayPin();
 }
@@ -3791,9 +3814,11 @@ function syncOverlayPin() {
   const dx = canvasWrap.scrollLeft, dy = canvasWrap.scrollTop;
   const o = document.querySelector('.canvas-overlay');
   if (o) o.style.transform = (dx || dy) ? `translate(${dx}px, ${dy}px)` : '';
-  for (const id of ['clean-nudge', 'lane-fix-notice', 'authority-summary']) {   // T-310: advisories pin (T-1092: three)
+  // T-1537: the advisory dock no longer pins: its cards are in .canvas-frame, which does not scroll (T-310 pinned them
+  // while they lived inside the scrolling canvas). A stale transform from before is cleared.
+  for (const id of ['clean-nudge', 'lane-fix-notice', 'authority-summary', 'phase-follow-notice']) {
     const n = $(id);
-    if (n) n.style.transform = (dx || dy) ? `translate(calc(-50% + ${dx}px), ${dy}px)` : '';
+    if (n && n.style.transform) n.style.transform = '';
   }
 }
 // T-1091: sticky lane labels. Zoomed in and scrolled right, the lane header strip (in #g-pool, under the nodes)
@@ -11251,6 +11276,15 @@ function undoTidy() {
       if (lane) lane.height = lh.height;
     }
   }
+  // T-1534 (Greenfield msg cc100dca): Clean layout's record also holds the phases' shapes from before. Put them back,
+  // and forget the pool bottom seen since: the pool this undo grows back is a restore, not an edit, so the render that
+  // follows only records it (as on a re-parse after a history undo) and stretches nothing.
+  const ph = lastTidy.phases;
+  if (ph && state.procKept === ph.pk) {
+    ph.pk.di = ph.di; ph.pk.poolBand = ph.poolBand; ph.pk._poolSeenBottom = null;
+    _phasesChanged(ph.pk);
+  }
+  { const pfn = $('phase-follow-notice'); if (pfn) pfn.style.display = 'none'; }   // T-1535: it spoke of the undone Clean
   lastTidy = null;
   renderAll();
   return true;
@@ -11543,6 +11577,11 @@ function compactLanesFit() {
 
 function cleanLayout() {
   const phaseBefore = phaseMembership();   // T-1514: the phases' steps before the layout moves them
+  // T-1534: the phases' shapes as they were, for the in-place undo (undoTidy): it puts back positions and lane heights,
+  // and must put back what the layout did to the phases too (T-1514's follow), and not let the pool it grows back count
+  // as an edit that stretches them (T-1513).
+  const pk0 = state.procKept;
+  const phaseKeep = pk0 && (pk0.categories || []).length ? { pk: pk0, di: (pk0.di || []).slice(), poolBand: pk0.poolBand } : null;   // the follows replace entries in place, so a copy
   const beforeY = new Map(state.nodes.map(n => [n.id, n.y]));
   const beforeH = new Map(state.lanes.map(l => [l.id, l.height]));
   for (const l of state.lanes) {
@@ -11568,7 +11607,7 @@ function cleanLayout() {
     if (l.height !== beforeH.get(l.id)) laneHeights.push({ id: l.id, height: beforeH.get(l.id) });
   }
   if (positions.length || laneHeights.length) {
-    lastTidy = { laneId: null, positions, laneHeights };
+    lastTidy = { laneId: null, positions, laneHeights, phases: phaseKeep };
   } else {
     lastTidy = null; // nothing changed — don't leave a stale per-lane record from the inner calls
   }
@@ -11758,7 +11797,7 @@ function maybeShowLaneFixNotice() {
 function syncAdvisoryDock() {
   const wrap = document.querySelector('.canvas-wrap');
   if (!wrap) return;
-  const all = [$('lane-fix-notice'), $('clean-nudge'), $('authority-summary')].filter(Boolean);
+  const all = [$('lane-fix-notice'), $('clean-nudge'), $('authority-summary'), $('phase-follow-notice')].filter(Boolean);
   const shown = all.filter(e => e.style.display !== 'none');
   // T-1384: on a narrow canvas a notice with more than one part shows its first part and a control naming how many
   // parts it hides; the person can open it (and close it again). A wide canvas shows every part, as before.
@@ -11790,16 +11829,24 @@ function syncAdvisoryDock() {
   // T-1518: in Focus mode the floating bar (Fit, Exit focus; top 10px, ~29px tall) holds the top right, so the dock
   // starts below it instead of under it
   let y = focusMode ? 48 : 12;
+  const tops = [];
   for (const e of shown) {
-    const top = y + 'px';
-    if (e.style.top !== top) e.style.top = top;
+    tops.push(y);
     y += e.offsetHeight - 1;   // T-1384: rows share their 1px border (was + 8, a gap per box)
   }
   if (shown.length) y += 9;    // the card's bottom edge and the same 8px breathing room as before
-  const pad = shown.length ? y + 'px' : '';
-  if (wrap.style.paddingTop !== pad) wrap.style.paddingTop = pad;
+  // T-1537: the space is a transparent top BORDER of the wrap, not padding. The wrap is the scroll container, and padding
+  // scrolls with the content while the cards stayed pinned to the view: scrolled down, the top of the map lay under the
+  // dock (T-1535 review). A border is outside the scroll area, so the visible canvas always starts below the dock. The
+  // cards live in .canvas-frame beside the wrap (inside it, overflow would clip them in the border), over that strip.
+  const res = shown.length ? y : 0;
+  shown.forEach((e, i) => { const top = tops[i] + 'px'; if (e.style.top !== top) e.style.top = top; });
+  const pad = shown.length ? `${res}px solid transparent` : '';
+  if (wrap.style.borderTop !== pad) wrap.style.borderTop = pad;
   _dockObserver?.takeRecords();   // our own writes above must not re-run this (the observer watches these attributes)
 }
+// T-1537: the height the dock reserves above the canvas (0 when no card shows), for code and harnesses
+function dockReserved() { const w = document.querySelector('.canvas-wrap'); return w ? w.clientTop : 0; }
 const DOCK_NARROW_PX = 700;   // T-1384: canvas width under which the dock collapses long notices to their first part
 let _dockObserver = null;
 document.addEventListener('click', ev => {
@@ -12746,6 +12793,7 @@ $('clean-nudge-apply').onclick = () => {
 };
 $('clean-nudge-dismiss').onclick = () => { $('clean-nudge').style.display = 'none'; };
 // T-1092: dismissed for THIS map only (keyed by its identity); loading another map shows it again.
+$('phase-follow-dismiss').onclick = () => { $('phase-follow-notice').style.display = 'none'; };   // T-1535
 $('authority-summary-dismiss').onclick = () => { _authSummaryDismissed = authSummaryKey(); $('authority-summary').style.display = 'none'; };
 // T-310: dismissing the lane-fix notice returns the Clean nudge to the top slot.
 $('lane-fix-dismiss').onclick = () => {
@@ -12757,7 +12805,7 @@ $('lane-fix-dismiss').onclick = () => {
 {
   const mo = new MutationObserver(() => syncAdvisoryDock());
   _dockObserver = mo;   // T-1384: syncAdvisoryDock drops the records its own writes caused
-  for (const id of ['lane-fix-notice', 'clean-nudge', 'lane-fix-msg', 'authority-summary', 'authority-summary-msg']) {
+  for (const id of ['lane-fix-notice', 'clean-nudge', 'lane-fix-msg', 'authority-summary', 'authority-summary-msg', 'phase-follow-notice', 'phase-follow-msg']) {
     const e = $(id);
     if (e) mo.observe(e, { attributes: true, attributeFilter: ['style', 'class'], childList: true, characterData: true, subtree: true });
   }
@@ -15492,7 +15540,7 @@ const BPMN_EXPORTER = 'aef-workflow-designer';
 //
 // KEEP IN STEP WITH ./VERSION. Not by remembering — tools/_t808-version-parity.sh is
 // wired into release-designer.sh ahead of every write to dist/.
-const APP_VERSION = '0.54.0';
+const APP_VERSION = '0.55.0-be.1';
 
 // A comment is the document's doc block only if it LEADS the document — appears
 // before any element child — and is not our own trailer. Position is the rule AEF's
@@ -16959,6 +17007,9 @@ function _phasesFollowPool(pk, poolBottom) {
 }
 function renderPhases() {
   const g = $('g-phases'); if (!g) return;
+  // T-1535: the phase-follow notice speaks of one map's last edit; once that map's phase data is gone, so is the notice
+  const pfn = $('phase-follow-notice');
+  if (pfn && pfn.style.display !== 'none' && pfn._pk !== (state && state.procKept)) pfn.style.display = 'none';
   g.innerHTML = '';
   const pk = state && state.procKept;
   if (!pk || !(pk.categories || []).length) return;
@@ -17312,6 +17363,11 @@ function phaseBoundaryMove(leftId, rightId, x) {
 //   under 20 px, is left as it was, and so is a phase with no steps (and the edges it shares).
 // Only `dc:Bounds` x/width of the group shapes change, inside the edit's own undo step. Called only by the edits, never
 // by a render, so a map nobody edits is not changed.
+// T-1535 (Greenfield msg cc100dca, operator's option 1): two phases with a gap of at most PHASE_GAP_JOIN px between them
+// move as one edge (authored rows have such gaps: Greenfield's 'Fase in Salesforce', 6 px); the gap keeps its width. And a
+// row that is left as it was says so (a notice naming the row and why), unless it was already so before the edit.
+const PHASE_GAP_JOIN = 10;
+let _phasesStuck = [];   // T-1535: the rows the last edit left as they were (what the notice said), for tests
 function phaseMembership() {
   const pk = phaseKept(); if (!pk || !(pk.categories || []).length || !state) return null;
   const rows = phasesParse(pk); if (!rows.length) return null;
@@ -17341,8 +17397,11 @@ function _phasesFollowSteps(before, dragged) {
     return xml.slice(0, m.index) + tag + xml.slice(m.index + m[0].length);
   };
   let changed = false;
-  for (const r of phasesParse(pk)) {
+  const stuck = [];   // T-1535: rows left as they were by this edit, with why
+  const rowsNow = phasesParse(pk);
+  for (const r of rowsNow) {
     const was = before.byRow.get(r.id); if (!was) continue;
+    const rowName = (r.name || '').trim() || `phase row ${rowsNow.indexOf(r) + 1}`;
     const P = r.phases;   // sorted by x
     // old extremes: the phase's steps before the edit, where they were; new: its steps after, where they are
     const ext = P.map(() => ({ oldL: Infinity, oldR: -Infinity, newL: Infinity, newR: -Infinity, n: 0, o: 0 }));
@@ -17359,18 +17418,38 @@ function _phasesFollowSteps(before, dragged) {
     }
     // the steps must still be in phase order (only phases that hold steps are compared)
     const held = P.map((p, i) => i).filter(i => ext[i].n);
-    if (held.some((i, k) => k > 0 && ext[held[k - 1]].newR > ext[i].newL)) continue;
+    if (held.some((i, k) => k > 0 && ext[held[k - 1]].newR > ext[i].newL)) {
+      const heldO = P.map((p, i) => i).filter(i => ext[i].o);
+      if (!heldO.some((i, k) => k > 0 && ext[heldO[k - 1]].oldR > ext[i].oldL)) stuck.push(`"${rowName}" did not follow: a step of one phase now overlaps a step of the next, so no boundary fits between them`);
+      continue;
+    }
     const L = P.map(p => p.x), R = P.map(p => p.x + p.w);
+    let noRoom = false;
+    // the gap between phase i-1 and phase i: within TOL they touch (T-1514); up to PHASE_GAP_JOIN they are joined (T-1535)
+    const gapAt = i => P[i].x - (P[i - 1].x + P[i - 1].w);
+    const joined = i => i > 0 && i < P.length && gapAt(i) >= -TOL && gapAt(i) <= PHASE_GAP_JOIN;
     for (let i = 0; i < P.length; i++) {
       const e = ext[i]; if (!e.n || !e.o) continue;
-      const sharedL = i > 0 && Math.abs(P[i - 1].x + P[i - 1].w - P[i].x) <= TOL;
-      const sharedR = i < P.length - 1 && Math.abs(P[i].x + P[i].w - P[i + 1].x) <= TOL;
+      const sharedL = joined(i);
+      const sharedR = joined(i + 1);
       if (sharedL) {
         const a = ext[i - 1];
         if (a.n && a.o) {
-          const g0 = e.oldL - a.oldR, t = g0 > 0.5 ? (P[i].x - a.oldR) / g0 : 0.5;
-          const at = a.newR + Math.min(1, Math.max(0, t)) * (e.newL - a.newR);
-          L[i] = at; R[i - 1] = at;
+          const g = gapAt(i), touch = Math.abs(g) <= TOL;
+          // a touching edge keeps its place relative to the steps' gap (T-1514); a joined pair places the left phase's
+          // right edge so, and the right phase starts the same gap after it
+          if (touch) {
+            const g0 = e.oldL - a.oldR, t = g0 > 0.5 ? (P[i].x - a.oldR) / g0 : 0.5;
+            const at = a.newR + Math.min(1, Math.max(0, t)) * (e.newL - a.newR);
+            L[i] = at; R[i - 1] = at;
+          } else {
+            // the gap (width g) keeps its relative place in the room the steps leave around it; no room: the row stays
+            const room0 = e.oldL - a.oldR - g, room = e.newL - a.newR - g;
+            const t = room0 > 0.5 ? (P[i - 1].x + P[i - 1].w - a.oldR) / room0 : 0.5;
+            const at = a.newR + Math.min(1, Math.max(0, t)) * Math.max(0, room);
+            R[i - 1] = at; L[i] = at + g;
+            if (room < -0.05) noRoom = true;
+          }
         }
       }
       else if (P[i].x > rect.left + TOL) {   // at the pool's left edge (or the lane headers) it stays there
@@ -17378,12 +17457,18 @@ function _phasesFollowSteps(before, dragged) {
       }
       if (!sharedR && P[i].x + P[i].w < rect.right - TOL) R[i] = Math.min(rect.right, e.newR + (P[i].x + P[i].w - e.oldR));
     }
-    let ok = true;
+    let narrow = false, overlap = false;
     for (let i = 0; i < P.length; i++) {
-      if (R[i] - L[i] < 20) ok = false;
-      if (i > 0 && L[i] < R[i - 1] - 0.05) ok = false;
+      if (R[i] - L[i] < 20) narrow = true;
+      if (i > 0 && L[i] < R[i - 1] - 0.05) overlap = true;
     }
-    if (!ok) continue;
+    if (narrow || overlap || noRoom) {
+      // T-1535: say so, unless the row was already so before the edit (nothing this edit did)
+      const was0 = P.some((p, i) => p.w < 20 || (i > 0 && p.x < P[i - 1].x + P[i - 1].w - TOL));
+      if (!was0) stuck.push(`"${rowName}" did not follow: ` + (noRoom ? 'the gap between two of its phases no longer fits between their steps'
+        : overlap ? 'following would make two of its phases overlap' : 'following would leave a phase narrower than 20 px'));
+      continue;
+    }
     for (let i = 0; i < P.length; i++) {
       if (Math.abs(L[i] - P[i].x) < 0.05 && Math.abs(R[i] - (P[i].x + P[i].w)) < 0.05) continue;
       const k = (pk.di || []).findIndex(d => d.ref === P[i].id); if (k < 0) continue;
@@ -17393,7 +17478,28 @@ function _phasesFollowSteps(before, dragged) {
     }
   }
   if (changed) { _phasesChanged(pk); if (typeof scheduleAutosave === 'function') scheduleAutosave(); }
+  _phasesStuck = stuck;
+  _phaseFollowNotice(stuck);
   return changed;
+}
+// T-1535: the dock card for the rows the last edit left as they were (one part per row); an edit after which every row
+// followed takes it away, so it always speaks of the last edit. Dismissed with its ✕.
+function _phaseFollowNotice(stuck) {
+  const el = $('phase-follow-notice'), msg = $('phase-follow-msg');
+  if (!el || !msg) return;
+  if (!stuck.length) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+  delete el.dataset.expanded;
+  msg.textContent = '';
+  stuck.forEach((s, i) => {
+    const line = document.createElement('span');
+    line.className = 'notice-part';
+    if (i) { const sep = document.createElement('span'); sep.className = 'notice-sep'; sep.textContent = '; '; line.appendChild(sep); }
+    line.appendChild(document.createTextNode((i ? 'Phase row ' : '⚠ Phase row ') + s
+      + (i === stuck.length - 1 ? '. Its boundaries stay where they were: drag them if they should move.' : '')));
+    msg.appendChild(line);
+  });
+  el._pk = phaseKept();   // the map's phase data it speaks of: an undo, another map or an import replaces it (renderPhases)
+  el.style.display = '';
 }
 let phaseBoundaryDrag = null;   // { left, right, from } while a boundary is dragged
 function _phaseBoundaryPreview(x) {
