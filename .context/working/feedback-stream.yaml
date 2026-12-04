@@ -61710,3 +61710,57 @@ scan_id: R-be0285f1
 task_id: T-5523
 payload:
   task_file: .tasks/active/T-5523-auditblocksreviewanddecidebats-fw-incept.md
+---
+kind: scan_emitted
+timestamp: '2026-12-04T12:55:54Z'
+scan_id: R-bc86d8b0
+task_id: T-5522
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-04T12:55:54Z'
+scan_id: R-bc86d8b0
+task_id: T-5522
+payload:
+  task_file: .tasks/active/T-5522-arc-close---demo-url-a-watchtower-file-l.md
+---
+kind: scan_emitted
+timestamp: '2026-12-04T13:09:26Z'
+scan_id: R-98719ad6
+task_id: T-2240
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-04T13:09:26Z'
+scan_id: R-98719ad6
+task_id: T-2240
+payload:
+  task_file: .tasks/active/T-2240-wire-fw-vendor-self---dry-run-into-pre-p.md
+---
+kind: scan_emitted
+timestamp: '2026-12-04T13:09:40Z'
+scan_id: R-7be6bd45
+task_id: T-5524
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-04T13:09:40Z'
+scan_id: R-7be6bd45
+task_id: T-5524
+payload:
+  task_file: .tasks/active/T-5524-sidecar-dm-stale-warns-on-host-shared-dm.md
