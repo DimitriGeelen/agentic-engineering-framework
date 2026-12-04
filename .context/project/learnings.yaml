@@ -5377,3 +5377,9 @@ X'` returning empty group."
   task: T-5517
   date: 2026-12-04
   context: Added via context agent
+- id: L-737
+  learning: "Before handing an arc close to the operator, run the close gate's demo check on the exact demo value the form will submit (path and arc-id/task-id rule), not just look at the page. Twice on 2026-12-04 the operator's submit was the first validation (T-5522, T-5545)"
+  source: P-001
+  task: T-5545
+  date: 2026-12-04
+  context: Added via context agent
