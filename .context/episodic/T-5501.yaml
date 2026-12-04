@@ -1,0 +1,90 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5501: Sidecar receiver in a vendored consumer resolves the project root as .agentic-framework (adapter2._project_root uses parents[2]), so sidecar status is unreadable
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T08:29:21Z
+# ============================================================================
+
+task_id: T-5501
+task_name: "Sidecar receiver in a vendored consumer resolves the project root as .agentic-framework (adapter2._project_root uses parents[2]), so sidecar status is unreadable"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-04T08:06:56Z
+completed: 2026-12-04T08:28:56Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T09:07:18+01:00
+last_commit: 2026-12-04T09:28:51+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — vendored sidecar receiver resolves project root as .agentic-framework (010 msg bfd17557). adapter2 resolves the consumer project root via receiver._root(), not parents[2]. site sweep, RCA, decisions and test evidence
+
+# Key outcomes
+outcomes:
+  - 'Vendored fixture (PROJECT_ROOT=<proj>, no CLAUDE_PROJECT_DIR, no TERMLINK_SIDECAR_SOCKET) reproduces the empty socket before the fix and returns the configured socket after it'
+  - '`adapter2._project_root()` order: CLAUDE_PROJECT_DIR, then `receiver._root()` (PROJECT_ROOT, cwd walk to `.framework.yaml`, vendored `.agentic-framework` stripped, framework root); CLAUDE_PROJECT_DIR still wins'
+  - 'Every `Path(__file__).resolve().parents[N]` in lib/sidecar/*.py is listed with a verdict (project root → fixed; framework root → stays)'
+  - 'Regression tests cover vendored fixture, CLAUDE_PROJECT_DIR precedence, framework-repo unchanged; selected existing sidecar/adapter2/main_session tests and `bin/fw test invariants` pass'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-04 — reuse receiver._root() rather than a new file-walk'
+    chose: 'after CLAUDE_PROJECT_DIR, delegate to `receiver._root()` (PROJECT_ROOT → cwd ancestor with `.framework.yaml` → vendored `.agentic-framework` parent → framework root), imported lazily.'
+    rationale: 'the brief asked to reuse an existing helper over adding a third variant. The receiver and watcher already read `.framework.yaml` through `receiver._root()` (watcher.py:88), so adapter2 now reads the same file the receiver does. The lazy import keeps the hook path (CLAUDE_PROJECT_DIR always set) at zero extra cost.'
+    alternatives_rejected: ['a new walk-up-from-`__file__` in adapter2. It would differ from receiver/outbox in having no cwd step, which is a third resolution order.']
+  - decision: '2026-12-04 — test evidence'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/sidecar/adapter2.py'
+  - '.tasks/active/T-5501-sidecar-receiver-in-a-vendored-consumer-.md'
+  - 'lib/sidecar/adapter2.py'
+  - 'tests/unit/test_t5501_adapter2_vendored_root.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T09:07:18'
+    action: 'T-5501: filed — vendored sidecar receiver resolves project root as .agentic-framework (010 msg bfd17557)'
+  - time: '2026-12-04T09:13:23'
+    action: 'T-5501: adapter2 resolves the consumer project root via receiver._root(), not parents[2]'
+  - time: '2026-12-04T09:28:51'
+    action: 'T-5501: site sweep, RCA, decisions and test evidence'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 22 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [sidecar, bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 22
+  commits: 4
+  files_changed: 6
+  lines_added: 666
+  lines_removed: 23
+  footprint_refreshed_at: '2026-12-04T08:29:29Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5501-sidecar-receiver-in-a-vendored-consumer-.md
+generated_by: context-agent-hybrid
