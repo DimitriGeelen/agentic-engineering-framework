@@ -61800,3 +61800,39 @@ scan_id: R-f53bbac6
 task_id: T-5516
 payload:
   task_file: .tasks/active/T-5516-fw-upgrade-local-edit-refusal-hint-to-re.md
+---
+kind: scan_emitted
+timestamp: '2026-12-04T13:12:28Z'
+scan_id: R-77ed4e38
+task_id: T-5525
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-04T13:12:28Z'
+scan_id: R-77ed4e38
+task_id: T-5525
+payload:
+  task_file: .tasks/active/T-5525-approvals-contrast-pending-badge-text-an.md
+---
+kind: scan_emitted
+timestamp: '2026-12-04T13:13:29Z'
+scan_id: R-d9d1ab2f
+task_id: T-5509
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-04T13:13:29Z'
+scan_id: R-d9d1ab2f
+task_id: T-5509
+payload:
+  task_file: .tasks/active/T-5509-runme-notices-no-receipt-wait-so-a-notic.md

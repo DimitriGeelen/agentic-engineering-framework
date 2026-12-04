@@ -1,0 +1,88 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5509: runme notices: no receipt wait, so a notice to a session without receiver does not log CONFIRM_FAILED
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T13:13:46Z
+# ============================================================================
+
+task_id: T-5509
+task_name: "runme notices: no receipt wait, so a notice to a session without receiver does not log CONFIRM_FAILED"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T10:47:00Z
+completed: 2026-12-04T13:13:11Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T11:47:05+01:00
+last_commit: 2026-12-04T14:13:09+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — runme notices log CONFIRM_FAILED (010 test six residue). a notice from a sender with no live receiver records CONFIRM_NOT_EXPECTED, not CONFIRM_FAILED. ACs ticked with test evidence
+
+# Key outcomes
+outcomes:
+  - 'A unit test reproduces the bug: `_confirm` on a notice envelope whose sender has no live receiver records CONFIRM_FAILED before the fix'
+  - 'After the fix that case records CONFIRM_NOT_EXPECTED (with a reason), never CONFIRM_FAILED'
+  - 'A non-notice message with no live sender receiver still records CONFIRM_FAILED; a notice with a live sender still posts the receipt (CONFIRM_SENT)'
+  - 'Nearby sidecar tests that call `_confirm` / hooks stay green (30 files: 400 passed; the 18 T-4205 tripwire teardown errors in test_sidecar_waiting_t3782/test_sidecar_watcher_t3684 reproduce identically on the commit before this fix and pass file-by-file (63/63); the 2 live-agent e2e failures in tests/integration/t3693_sidecar_e2e_test.py do not use notices)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/sidecar/hooks.py'
+  - '.agentic-framework/lib/sidecar/receiver.py'
+  - '.tasks/active/T-5509-runme-notices-no-receipt-wait-so-a-notic.md'
+  - 'lib/sidecar/hooks.py'
+  - 'lib/sidecar/receiver.py'
+  - 'tests/unit/test_t5509_notice_confirm.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T11:47:05'
+    action: 'T-5509: filed — runme notices log CONFIRM_FAILED (010 test six residue)'
+  - time: '2026-12-04T13:51:53'
+    action: 'T-5509: a notice from a sender with no live receiver records CONFIRM_NOT_EXPECTED, not CONFIRM_FAILED'
+  - time: '2026-12-04T14:13:09'
+    action: 'T-5509: ACs ticked with test evidence'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 146 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 146
+  commits: 4
+  files_changed: 9
+  lines_added: 615
+  lines_removed: 21
+  footprint_refreshed_at: '2026-12-04T13:13:56Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5509-runme-notices-no-receipt-wait-so-a-notic.md
+generated_by: context-agent-hybrid
