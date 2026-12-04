@@ -15,7 +15,7 @@ def _task(tid, wt, name, body, status="started-work"):
 REC = "## Recommendation\n\n**Recommendation:** GO\n\n**Rationale:** because.\n\n"
 DECIDED = "## Decision\n\n**Decision**: GO\n\n**Date**: 2026-10-12T11:11:33Z\n"
 UNDECIDED = "## Decision\n\n**Decision**: [GO / NO-GO / DEFER]\n"
-READY = "## Acceptance Criteria\n\n### Agent\n- [x] done\n\n### Human\n- [ ] [REVIEW] Publish the release to production and confirm it is live\n  **Steps:**\n  1. look\n  **Expected:** fine\n  **If not:** tell\n"
+READY = "## Acceptance Criteria\n\n### Agent\n- [x] done\n\n### Human\n- [ ] [REVIEW] Operator: enter your API key on the production dashboard and confirm it is live\n  **Steps:**\n  1. look\n  **Expected:** fine\n  **If not:** tell\n"
 WAITING = READY.replace("- [x] done", "- [ ] not done")
 
 
