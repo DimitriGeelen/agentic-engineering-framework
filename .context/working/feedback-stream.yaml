@@ -62142,3 +62142,21 @@ scan_id: R-1217c980
 task_id: T-5543
 payload:
   task_file: .tasks/active/T-5543-one-reviewer-seat-reads-evidence-images-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-04T21:36:52Z'
+scan_id: R-0d1ee4fc
+task_id: T-5544
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-04T21:36:52Z'
+scan_id: R-0d1ee4fc
+task_id: T-5544
+payload:
+  task_file: .tasks/active/T-5544-peer-dm-to-aef-sat-13-days-unread-on-dm3.md

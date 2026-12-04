@@ -13,12 +13,12 @@ description: >
   on such rails while doing it. Related: T-5524 (host-shared rails), T-4252, T-4892
   (SIDECAR_DM_ADDRESS_KEYS).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug]
-components: []
+components: [lib/sidecar/dm.py, lib/sidecar_cli.py, tests/unit/test_sidecar_dm_unacted_t4880.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -47,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T21:14:06Z
-last_update: '2026-12-04T21:14:34Z'
-date_finished:
+last_update: 2026-12-04T21:36:41Z
+date_finished: 2026-12-04T21:36:41Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -95,11 +95,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Root cause confirmed against the live rail (read-only) and written in `## RCA`
-- [ ] A fixture test reproduces the miss: a bare `<topic> <offset>` line in dm-handled hides the post; it fails before the fix
-- [ ] Fix in `lib/sidecar/dm.py`: `_handled()` counts only lines with a non-empty `# note`; the alerts hint names the note; existing sidecar dm tests stay green
-- [ ] Other posts on our rails that alerts lists, or that a bare line hides, are listed in the task (read-only sweep)
-- [ ] Vendored copy synced (`bin/fw vendor self --check --task T-5544` clean)
+- [x] Root cause confirmed against the live rail (read-only) and written in `## RCA`
+- [x] A fixture test reproduces the miss: a bare `<topic> <offset>` line in dm-handled hides the post; it fails before the fix
+- [x] Fix in `lib/sidecar/dm.py`: `_handled()` counts only lines with a non-empty `# note`; the alerts hint names the note; existing sidecar dm tests stay green
+- [x] Other posts on our rails that alerts lists, or that a bare line hides, are listed in the task (read-only sweep)
+- [x] Vendored copy synced (`bin/fw vendor self --check --task T-5544` clean)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -408,3 +408,16 @@ The last three were already listed by alerts before this change. They are unansw
 
 ### 2026-12-04T21:14:33Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-04T21:36:41Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-0d1ee4fc
+- **Timestamp:** 2026-12-04T21:36:52Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
