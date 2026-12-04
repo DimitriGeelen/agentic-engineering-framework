@@ -565,7 +565,8 @@ def cmd_alerts(args) -> int:
             print(_framed(r["first_line"]))
     if not args.json and any(r["route"] == "dm" for r in rows):
         print(f"  dm mail stays listed until this project posts on that rail; if it was "
-              f"answered another way, add '<topic> <offset>' to {dm.HANDLED_FILE}")
+              f"answered another way, add '<topic> <offset>  # <how it was handled>' to "
+              f"{dm.HANDLED_FILE} (a line without the note hides nothing, T-5544)")
     if not args.json:
         for line in lock["lines"]:
             print(line)

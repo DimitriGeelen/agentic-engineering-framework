@@ -1,10 +1,19 @@
 ---
 id: T-5544
-name: "Peer DM to AEF sat 13 days unread on dm:3bba15e681b3a078:9219671e28054458 (no reader on our side)"
+name: "Peer DM to AEF sat 13 days unread on dm:3bba15e681b3a078:9219671e28054458 (no
+  reader on our side)"
 description: >
-  010 (msg 79fb52c8, 2026-12-04) forwarded a framework bug report 150-skills-manager posted 2026-11-21 on dm topic dm:3bba15e681b3a078:9219671e28054458 offset 4 (.107-local). Nothing on our side read that rail; 010's unacted-mail sweep found it 13 days later. Find which identity 3bba15e681b3a078 is (our project key, a legacy host key, another session on .107), why our receiver / fw sidecar inbox / alerts never list that rail, and close the gap so a DM addressed to any identity this project answers for is surfaced (or the sender is told it is undeliverable). Check for other unread posts on such rails while doing it. Related: T-5524 (host-shared rails), T-4252, T-4892 (SIDECAR_DM_ADDRESS_KEYS).
+  010 (msg 79fb52c8, 2026-12-04) forwarded a framework bug report 150-skills-manager
+  posted 2026-11-21 on dm topic dm:3bba15e681b3a078:9219671e28054458 offset 4 (.107-local).
+  Nothing on our side read that rail; 010's unacted-mail sweep found it 13 days later.
+  Find which identity 3bba15e681b3a078 is (our project key, a legacy host key, another
+  session on .107), why our receiver / fw sidecar inbox / alerts never list that rail,
+  and close the gap so a DM addressed to any identity this project answers for is
+  surfaced (or the sender is told it is undeliverable). Check for other unread posts
+  on such rails while doing it. Related: T-5524 (host-shared rails), T-4252, T-4892
+  (SIDECAR_DM_ADDRESS_KEYS).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T21:14:06Z
-last_update: 2026-12-04T21:14:06Z
-date_finished: null
+last_update: '2026-12-04T21:14:34Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T21:14:34Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5544: Peer DM to AEF sat 13 days unread on dm:3bba15e681b3a078:9219671e28054458 (no reader on our side)
@@ -57,20 +83,23 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 010-termlink (msg 79fb52c8, 2026-12-04) forwarded a bug report that 150-skills-manager posted on 2026-11-21 on `dm:3bba15e681b3a078:9219671e28054458` offset 4. Nothing on our side surfaced it; 010's own unacted-mail sweep found it 13 days later. `3bba15e681b3a078` is an older AEF agent key, already listed in our `SIDECAR_DM_ADDRESS_KEYS`. Our own retry ladder posted consults to 150 on the same rail (inbox.yaml: 11-12 retry attempts, rung 5).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** First hypothesis (our retry re-posts count as "answers") was wrong: the rail holds no post of ours. Measured: the report was read and fixed (T-5373, closed 2026-11-23, cites this rail), and `fw sidecar alerts` did list it on 2026-11-25. That day commit 4537fa90e (T-5416) added the bare line `dm:3bba15e681b3a078:9219671e28054458 4` to `.context/sidecar/dm-handled`, with no note, and nobody replied on the rail. `lib/sidecar/dm.py:_handled()` accepts a bare `<topic> <offset>` line, so one unexplained line silences a peer's mail for good, and the sender is never told.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** a `dm-handled` line hides a post only when it says how the post was handled. A bare line no longer hides anything.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** the 150 post (and any other post hidden by a bare line) shows in `fw sidecar alerts` again until someone answers on the rail or records how it was handled. The alerts hint names the note format.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Root cause confirmed against the live rail (read-only) and written in `## RCA`
+- [ ] A fixture test reproduces the miss: a bare `<topic> <offset>` line in dm-handled hides the post; it fails before the fix
+- [ ] Fix in `lib/sidecar/dm.py`: `_handled()` counts only lines with a non-empty `# note`; the alerts hint names the note; existing sidecar dm tests stay green
+- [ ] Other posts on our rails that alerts lists, or that a bare line hides, are listed in the task (read-only sweep)
+- [ ] Vendored copy synced (`bin/fw vendor self --check --task T-5544` clean)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +286,9 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5544_dm_handled_needs_note.py tests/unit/test_sidecar_dm_unacted_t4880.py tests/unit/test_t4892_host_shared_keys.py -q -p no:cacheprovider > /tmp/.t5544-v.out 2>&1 && grep -q passed /tmp/.t5544-v.out
+grep -q "def unexplained_handled" lib/sidecar/dm.py && grep -q "how it was handled" lib/sidecar_cli.py
+bin/fw vendor self --check --task T-5544
 
 ## RCA
 
@@ -273,6 +305,25 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** 150-skills-manager's bug report (C-010, their T-489) on `dm:3bba15e681b3a078:9219671e28054458` offset 4, posted 2026-11-21, got no reply on the rail. 010's unacted-mail sweep found it 13 days later.
+
+**Root cause:** The post was read and acted on, but the sender was never told, and the post was then silenced. Measured read-only on the live rail and in git:
+- `3bba15e681b3a078` is an older AEF agent key. It has been in `SIDECAR_DM_ADDRESS_KEYS` since T-4880, so `dm.unacted()` (behind `fw sidecar alerts`) covers the rail. The rail holds 5 envelopes: offset 0 (metadata) and 1-2 from ring20-management, offset 3 (a 010 "delivered" receipt) and offset 4 (150's report, sender 9219…, no `from_project`). None is ours.
+- T-5373 fixed the bug on 2026-11-23 and names this rail as its source. Nobody posted a reply on the rail.
+- On 2026-11-25, commit 4537fa90e (T-5416, the orphan-inbox cleanup) added the bare line `dm:3bba15e681b3a078:9219671e28054458 4` to `.context/sidecar/dm-handled`, with no note. `_handled()` accepted any `<topic> <offset>` line, so from then on alerts did not list the post.
+
+**Why structurally allowed:** The escape hatch (T-4880) has the same shape as TermLink's: one `<topic> <offset>` line, no reason needed. One unexplained line silences a peer's mail for good, so no later reader can tell whether the sender was answered.
+
+**Prevention:** `_handled()` now counts a line only when it carries a non-empty `# note` saying how the post was handled. A bare line hides nothing, so the post shows in alerts again. `dm.unexplained_handled()` names bare lines. The alerts hint names the note format. Pinned by `tests/unit/test_t5544_dm_handled_needs_note.py`.
+
+**Sweep (2026-12-04, read-only):** with the fix, `dm.unacted()` lists 4 posts on our rails. `unexplained_handled()` finds exactly one bare line, the 150 post.
+- `dm:3bba15e681b3a078:9219671e28054458@4`: 150 C-010. Fixed by T-5373; **150 still needs a reply on the rail** (not sent: workers send no sidecar messages).
+- `dm:9219671e28054458:d1993c2c3ec44c94@153`: ring20-management, about 632 h old.
+- `dm:d1993c2c3ec44c94:d1993c2c3ec44c94@22`: 050-email-archive, about 156 h old.
+- `dm:9219671e28054458:d1993c2c3ec44c94@155`: 050-email-archive URGENT (operator's behalf), about 139 h old.
+
+The last three were already listed by alerts before this change. They are unanswered mail, not hidden mail.
 
 ## Evolution
 
@@ -354,3 +405,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5544-peer-dm-to-aef-sat-13-days-unread-on-dm3.md
 - **Context:** Initial task creation
+
+### 2026-12-04T21:14:33Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

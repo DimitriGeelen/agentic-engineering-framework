@@ -155,7 +155,8 @@ def test_handled_file_parse(tmp_path):
     f = tmp_path / dm.HANDLED_FILE
     f.parent.mkdir(parents=True)
     f.write_text(f"# comment\n{AGENT_RAIL} 136  # T-4714\n{SELF_RAIL} 20\nbad line\n")
-    assert dm._handled(tmp_path) == {(AGENT_RAIL, 136), (SELF_RAIL, 20)}
+    # T-5544: the bare SELF_RAIL line carries no note, so it hides nothing.
+    assert dm._handled(tmp_path) == {(AGENT_RAIL, 136)}
 
 
 def test_address_keys_reads_config(monkeypatch):

@@ -424,7 +424,9 @@ def stale(min_age_hours: float = 24, *, key: str | None = None,
 # Cursors, receipts and "delivered" notices say nothing about that.
 
 #: Rails a co-resident project answered on another route can be marked handled
-#: here, one `<topic> <offset>` per line (TermLink's escape hatch, same shape).
+#: here, one `<topic> <offset>  # <how it was handled>` per line (TermLink's
+#: escape hatch, plus a required note). T-5544: a BARE line hides nothing. 150's
+#: report was silenced by one (commit 4537fa90e) and the sender was never told.
 HANDLED_FILE = ".context/sidecar/dm-handled"
 
 UNACTED_THRESHOLD_HOURS = 24
@@ -455,19 +457,31 @@ def address_keys() -> set[str]:
     return keys
 
 
-def _handled(root=None) -> set[tuple[str, int]]:
+def _handled_entries(root=None) -> list[tuple[str, int, str]]:
+    """`(topic, offset, note)` for every `<topic> <offset>` line in HANDLED_FILE."""
     from . import receiver
     path = (root or receiver._root()) / HANDLED_FILE
-    out = set()
+    out = []
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
     except OSError:
         return out
     for line in lines:
-        parts = line.split("#", 1)[0].split()
+        head, _, note = line.partition("#")
+        parts = head.split()
         if len(parts) >= 2 and parts[1].isdigit():
-            out.add((parts[0], int(parts[1])))
+            out.append((parts[0], int(parts[1]), note.strip()))
     return out
+
+
+def _handled(root=None) -> set[tuple[str, int]]:
+    """Posts marked handled WITH a note saying how (T-5544). A bare line is ignored."""
+    return {(t, o) for t, o, note in _handled_entries(root) if note}
+
+
+def unexplained_handled(root=None) -> list[tuple[str, int]]:
+    """Bare HANDLED_FILE lines: they hide nothing, so their posts are listed again."""
+    return [(t, o) for t, o, note in _handled_entries(root) if not note]
 
 
 def _is_mail(env: dict) -> bool:
