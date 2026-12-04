@@ -264,33 +264,73 @@ def seat_copy_path(name: str, task: str, root, dispatch_id: str | None = None) -
     return f"{REPORT_DIR}/{task}/{name}"
 
 
+def seat_tmp_copy_path(img: str, seat_dir, attached: list[dict] | None) -> str | None:
+    """T-5543: the brief-listed path of an image a seat cites through its OWN copy outside the
+    export — codex crops the attached screenshots with PIL in its $TMPDIR (`$WDIR/tmp`) and then
+    cites `../tmp/review-evidence/<name>` (relative to its cwd `$WDIR/tree`). The copy resolves to
+    the attached image (attached-images.json) whose file name is the copy's, when exactly one
+    attached image has that name, and — while the copy still exists — only when its bytes are that
+    image's (same sha256). None for anything else: no manifest, a path outside the dispatch dir
+    or inside its tree (read as before), a symlink out, a name shared or unknown, other bytes."""
+    if not seat_dir or not attached or not img or not _is_image(img):
+        return None
+    d = Path(os.path.normpath(os.path.abspath(str(seat_dir))))
+    raw = Path(img.strip().strip("`"))
+    cand = Path(os.path.normpath(str(raw if raw.is_absolute() else d / "tree" / raw)))
+    try:
+        rel = cand.relative_to(d)
+    except ValueError:
+        return None
+    if not rel.parts or rel.parts[0] == "tree":
+        return None
+    hits = [a for a in attached if isinstance(a, dict) and a.get("path")
+            and Path(str(a["path"])).name == cand.name]
+    if len(hits) != 1:
+        return None
+    a = hits[0]
+    if os.path.lexists(cand):
+        try:
+            real = cand.resolve(strict=True)
+            real.relative_to(d.resolve())
+            if not real.is_file() or hashlib.sha256(real.read_bytes()).hexdigest() != a.get("sha256"):
+                return None
+        except (OSError, ValueError):
+            return None
+    return str(a["path"])
+
+
 def _resolve_image(img: str, spec: str, lm, *, task: str = "", root=None,
-                   dispatch_id: str | None = None) -> str:
+                   dispatch_id: str | None = None, seat_dir=None,
+                   attached: list[dict] | None = None) -> str:
     """T-5357: the path an Evidence image is read from — a bare file name resolves through an
     agreeing Location's path; T-5375: a bare name whose Location is bare too (or absent) resolves
     to the seat's copy in the task's evidence directory when it is there (seat_copy_path);
-    anything else is itself."""
+    T-5543: a seat's own copy outside its export resolves to the attached image it copies
+    (seat_tmp_copy_path); anything else is itself."""
     if "/" in img:
-        return img
+        return seat_tmp_copy_path(img, seat_dir, attached) or img
     if _location_agrees(img, spec, lm) and Path(lm.group(1)).name == img and lm.group(1) != img:
         return lm.group(1)
     return seat_copy_path(img, task, root, dispatch_id) or img
 
 
 def cited_image_path(evidence: str, location: str, *, task: str = "", root=None,
-                     dispatch_id: str | None = None) -> str | None:
+                     dispatch_id: str | None = None, seat_dir=None,
+                     attached: list[dict] | None = None) -> str | None:
     """T-5360: the resolved path an `image:` Evidence (with its Location) cites; None if malformed."""
     em = _IMG_EVIDENCE_RE.match(str(evidence).strip())
     if not em:
         return None
     return _resolve_image(em.group(1), em.group(2).strip(), _IMG_LOC_RE.match(str(location).strip()),
-                          task=task, root=root, dispatch_id=dispatch_id)
+                          task=task, root=root, dispatch_id=dispatch_id, seat_dir=seat_dir,
+                          attached=attached)
 
 
 def check_image(evidence: str, location: str, root: Path, revision: str, *, task: str,
                 extra_roots: list[Path] | None = None, views: dict | None = None,
                 views_known: bool = False, write_crops: bool = True,
-                cited: list[str] | None = None, dispatch_id: str | None = None) -> dict:
+                cited: list[str] | None = None, dispatch_id: str | None = None,
+                seat_dir=None, attached: list[dict] | None = None) -> dict:
     """An `image:` Evidence paired with its Location: image exists; region inside it (and crop
     written) or selector named; location names the same image and region; seat viewed it."""
     em = _IMG_EVIDENCE_RE.match(evidence.strip())
@@ -302,13 +342,15 @@ def check_image(evidence: str, location: str, root: Path, revision: str, *, task
     res["image"] = img
     lm = _IMG_LOC_RE.match(location.strip())
     res["location_agrees"] = _location_agrees(img, spec, lm)
-    resolved = _resolve_image(img, spec, lm, task=task, root=root, dispatch_id=dispatch_id)
+    resolved = _resolve_image(img, spec, lm, task=task, root=root, dispatch_id=dispatch_id,
+                              seat_dir=seat_dir, attached=attached)
     if resolved != img:
         # T-5357: a bare file name in Evidence is read through the agreeing Location's path
         # (same file name, same region/selector); reads, crops and the seat-viewed check use it.
         # T-5375: or, with a bare Location, from the seat's copy in the task's evidence dir.
         res["cited_name"] = img
-        res["resolved_via"] = ("seat-copy" if resolved == seat_copy_path(img, task, root, dispatch_id)
+        res["resolved_via"] = ("seat-tmp-copy" if resolved == seat_tmp_copy_path(img, seat_dir, attached)
+                               else "seat-copy" if resolved == seat_copy_path(img, task, root, dispatch_id)
                                else "location")
         img = resolved
         res["image"] = img
@@ -824,6 +866,11 @@ def check_vote(parsed_vote: dict, root, revision: str, seat_record=None, *, task
             extra.append(d / "tree")
     views = seat_viewed_images(seat_record) if seat_record else None
     did = dispatch_id_of(seat_record)
+    seat_dir = None
+    if seat_record:
+        _sr = Path(seat_record)
+        seat_dir = _sr if _sr.is_dir() else _sr.parent
+    attached = attached_images(seat_record) if seat_record else None   # T-5543
     out: dict = {"checker": CHECKER, "revision": revision, "criteria": {}}
     if seat_record:
         out["seat_record"] = str(seat_record)
@@ -870,7 +917,7 @@ def check_vote(parsed_vote: dict, root, revision: str, seat_record=None, *, task
         ev, loc = list(c.get("evidence") or []), list(c.get("location") or [])
         for i, e in enumerate(ev):
             p = cited_image_path(e, str(loc[i]) if i < len(loc) else "", task=task, root=root,
-                                 dispatch_id=did)
+                                 dispatch_id=did, seat_dir=seat_dir, attached=attached)
             if p is not None and _norm_path(p) not in {_norm_path(x) for x in cited_images}:
                 cited_images.append(p)
     for ac, c in crits.items():
@@ -897,7 +944,8 @@ def check_vote(parsed_vote: dict, root, revision: str, seat_record=None, *, task
                     items.append(check_image(e, l_, root, revision, task=task, extra_roots=extra,
                                              views=views, views_known=bool(seat_record),
                                              write_crops=write_crops, cited=cited_images,
-                                             dispatch_id=did))
+                                             dispatch_id=did, seat_dir=seat_dir,
+                                             attached=attached))
                 else:
                     items.append({"kind": "unknown", "evidence": e[:200], "result": "malformed"})
             except Exception as exc:  # noqa: BLE001 — one item's fault never sinks the check

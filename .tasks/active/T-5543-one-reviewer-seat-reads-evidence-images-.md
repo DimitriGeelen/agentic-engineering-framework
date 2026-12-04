@@ -9,7 +9,7 @@ description: >
   seat kind (codex?) rewrites or guesses the path (cwd, sandbox copy, prompt wording)
   and make it open the listed files; add a test with a stub seat.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -43,7 +43,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T18:23:41Z
-last_update: '2026-12-04T18:30:54Z'
+last_update: 2026-12-04T21:12:10Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -90,20 +90,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 2026-12-04, T-2026/T-5525 review runs: one reviewer seat keeps citing images as `../tmp/review-evidence/<name>.png`, while its brief lists them under `.context/reviews/evidence/<task>/...`. The vote checker marks every such item `image_exists: false` (12 verdict rows, 9 interim refusals), so the vote is not-checkable.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The seat does not open the listed path; it opens (or names) a copy whose location is derived from its own cwd or a sandbox copy step, so the cited path is relative to somewhere other than the project root. To be confirmed by reading the seat launcher for the kind that produced those rows.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The seat opens and cites the evidence files at the paths the brief lists (project-root relative), so its votes are checkable.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** No more wasted dispatches from that seat; a stub-seat test pins that the image paths the seat receives/cites resolve under the project root.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] The seat kind and code path that produces `../tmp/review-evidence/...` paths are identified and named in `## RCA`
+- [x] A test with a stub seat reproduces the wrong path before the fix and passes after it
+- [x] The seat receives/cites evidence images at the paths listed in its brief (project-root relative)
+- [ ] Tests that import the changed files pass; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -290,8 +292,19 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5543_seat_tmp_copy.py tests/unit/test_t5375_bare_seat_image.py tests/unit/test_t5309_seat_image_proof.py tests/unit/test_t5293_vote_checker.py -q -p no:cacheprovider > /tmp/.t5543 2>&1 && grep -q passed /tmp/.t5543
+grep -q "never a copy or crop you made" lib/verdict_format.py
+bin/fw vendor self --check --task T-5543
 
 ## RCA
+
+**Symptom:** A codex reviewer seat's image Evidence cites `../tmp/review-evidence/<name>.png`; the vote checker grades every such item `image_exists: false` ("not in revision … or the working tree"), so the vote is not-checkable (12 verdict rows since 2026-11-12, all `:codex`, latest T-2026/T-5525).
+
+**Root cause:** The seat kind is **codex** (`codex exec`, cwd `$WDIR/tree`, `TMPDIR=$WDIR/tmp`). The runtime does copy and attach the brief-listed images correctly (`lib/review_seat_evidence.py`, `attached-images.json`). The model then copies them with a python one-liner into `$TMPDIR/review-evidence/` (to crop with PIL, since writing into the fingerprinted export is not allowed) and cites the copies relative to its cwd. Nothing in the brief said the cited `<file>` must be the listed path, and the checker (`lib/vote_checker.py`) resolved only revision / working tree / the seat's `tree` — never a copy elsewhere in the dispatch dir, which is also gone or outside `tree` when the ledger checks the vote.
+
+**Why structurally allowed:** The checker's earlier path-resolution fixes (T-5357 bare names, T-5375 per-seat copies) each covered one seat's citation shape; a copy outside the export had no case, and no test used a codex-shaped record with a `$TMPDIR` copy.
+
+**Prevention:** (1) The verdict brief rule now says `<file>` is the path exactly as the brief lists it, never a copy or crop (`lib/verdict_format.py`). (2) `seat_tmp_copy_path` maps a copy inside the dispatch dir (outside `tree`) back to the attached image with the same file name, only when exactly one attached image has that name and, while the copy exists, only when its sha256 is that image's. (3) `tests/unit/test_t5543_seat_tmp_copy.py` — a stub codex seat fixture — pins the case plus its refusals (other bytes, no manifest, path outside the dispatch dir).
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -387,3 +400,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5543-one-reviewer-seat-reads-evidence-images-.md
 - **Context:** Initial task creation
+
+### 2026-12-04T21:12:10Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

@@ -411,7 +411,10 @@ def brief_lines(task_id: str, acs: list[int], *, printed: bool) -> list[str]:
         "Evidence, Location, Rule and Conclusion. A vote that is not green also has Guidance.",
         "- Evidence is a verbatim quote in double quotes (copied, not paraphrased), or for an "
         "image `image: <file> region x,y,w,h` (pixels: left, top, width, height) or "
-        "`image: <file> selector <css>`. For a command that printed nothing, write "
+        "`image: <file> selector <css>`. `<file>` is the image's path exactly as this brief "
+        "lists it (e.g. `.context/...`), never a copy or crop you made (under $TMPDIR or "
+        "elsewhere): the checker reads only the listed files, and your coordinates are pixels "
+        "of the listed image (T-5543). For a command that printed nothing, write "
         f"`Evidence: {NO_OUTPUT}` with `Location: command: <the command>` (only with a command).",
         "- Location says where that evidence is: `<path>:<line>` (or `<path>:<from>-<to>`), "
         "`<image file> region x,y,w,h`, `<image file> selector <css>`, or `command: <cmd>` "
