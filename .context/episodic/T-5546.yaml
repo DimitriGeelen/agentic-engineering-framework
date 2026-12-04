@@ -1,0 +1,83 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5546: Review round cap counts rounds that were only not-evaluated (evidence gaps), pushing tooling failures to the operator
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T21:53:05Z
+# ============================================================================
+
+task_id: T-5546
+task_name: "Review round cap counts rounds that were only not-evaluated (evidence gaps), pushing tooling failures to the operator"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T21:38:17Z
+completed: 2026-12-04T21:50:37Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T22:46:38+01:00
+last_commit: 2026-12-04T22:46:38+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  review round cap counts only rounds where a seat voted; not-evaluated rounds are reported, not counted
+
+# Key outcomes
+outcomes:
+  - 'A round whose seats all returned not-evaluated (or not-checkable) does not count toward `without_green`, and does not reset it; a regression test reproduces the T-2026 shape (4 not-evaluated + 1 red rounds) and shows it is not capped'
+  - 'Rounds with at least one amber/red/escalate still count, and a green still ends the count (existing T-5502 tests stay green)'
+  - '`fw reviewer judge` output names the uncounted (not-evaluated) rounds when a criterion is dispatched despite them'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.tasks/active/T-5546-review-round-cap-counts-rounds-that-were.md'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t5502_review_round_cap.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T22:46:38'
+    action: 'T-5546: review round cap counts only rounds where a seat voted; not-evaluated rounds are reported, not counted'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 12 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 12
+  commits: 2
+  files_changed: 9
+  lines_added: 319
+  lines_removed: 35
+  footprint_refreshed_at: '2026-12-04T21:53:28Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5546-review-round-cap-counts-rounds-that-were.md
+generated_by: context-agent-hybrid
