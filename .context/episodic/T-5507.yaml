@@ -1,0 +1,90 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5507: Project setting HANDOVER_PUSH=0: every handover, including the framework's own automatic ones, skips the push (aef-greenfield-test T-494)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T09:55:38Z
+# ============================================================================
+
+task_id: T-5507
+task_name: "Project setting HANDOVER_PUSH=0: every handover, including the framework's own automatic ones, skips the push (aef-greenfield-test T-494)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-04T09:39:12Z
+completed: 2026-12-04T09:55:10Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T10:39:39+01:00
+last_commit: 2026-12-04T10:51:31+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — project setting to stop automatic handover pushes (aef-greenfield-test msg c8200ee9). HANDOVER_PUSH=0 also stops checkpoint's detached push retry; callers pinned; CLAUDE.md names the setting
+
+# Key outcomes
+outcomes:
+  - 'checkpoint.sh''s detached push retry (T-4004) runs only when HANDOVER_PUSH is not 0; with 0 its note says the commit stays local, with no `fw push` advice'
+  - 'pre-compact.sh, checkpoint.sh and bin/claude-fw reach a push only through handover.sh `_push_to_remotes` or the guarded retry (pinned by a bats test)'
+  - 'CLAUDE.md §Session End Protocol names HANDOVER_PUSH for projects that push by their own route'
+  - 't5051 + new t5507 bats green; handover tests, invariants and range suite run, reds reported'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-04 — do not apply the peer patch; keep T-5051''s no-bypass-log choice'
+    chose: 'keep T-5051''s `_push_to_remotes` check (prints "Push skipped: HANDOVER_PUSH=0 for this project — committed locally only", no `git push` advice, no bypass-log entry); fix only the checkpoint retry and the claude-fw note.'
+    rationale: 'the patch duplicates an existing check written against a pre-T-5051 file. T-5051 decided that a standing project setting is configuration, not a bypass, so it is not written to the gate-bypass log on every handover.'
+    alternatives_rejected: ['logging every opted-out handover as a Tier-2 bypass (as the brief and patch propose). It would add one noise entry per handover for a setting the operator chose once. Revisit only if the operator wants that audit trail.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/checkpoint.sh'
+  - '.agentic-framework/bin/claude-fw'
+  - '.tasks/active/T-5507-project-setting-handoverpush0-every-hand.md'
+  - 'CLAUDE.md'
+  - 'agents/context/checkpoint.sh'
+  - 'bin/claude-fw'
+  - 'tests/unit/t5507_handover_push_callers.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T10:39:39'
+    action: 'T-5507: filed — project setting to stop automatic handover pushes (aef-greenfield-test msg c8200ee9)'
+  - time: '2026-12-04T10:51:31'
+    action: 'T-5507: HANDOVER_PUSH=0 also stops checkpoint''s detached push retry; callers pinned; CLAUDE.md names the setting'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 15 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [handover, consumer]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 15
+  commits: 3
+  files_changed: 10
+  lines_added: 700
+  lines_removed: 20
+  footprint_refreshed_at: '2026-12-04T09:55:48Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5507-project-setting-handoverpush0-every-hand.md
+generated_by: context-agent-hybrid

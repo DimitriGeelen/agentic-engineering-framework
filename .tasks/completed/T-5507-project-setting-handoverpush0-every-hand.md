@@ -15,12 +15,12 @@ description: >
   Also: the notice must not say 'Push before ending the session: git push' when the
   project opted out; mention the setting in CLAUDE.md §Session End Protocol.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [handover, consumer]
-components: []
+components: [agents/context/checkpoint.sh, bin/claude-fw]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -49,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T09:39:12Z
-last_update: 2026-12-04T09:51:31Z
-date_finished:
+last_update: 2026-12-04T09:55:10Z
+date_finished: 2026-12-04T09:55:10Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -100,7 +100,7 @@ bvp_scores_proposed:
 - [x] checkpoint.sh's detached push retry (T-4004) runs only when HANDOVER_PUSH is not 0; with 0 its note says the commit stays local, with no `fw push` advice
 - [x] pre-compact.sh, checkpoint.sh and bin/claude-fw reach a push only through handover.sh `_push_to_remotes` or the guarded retry (pinned by a bats test)
 - [x] CLAUDE.md §Session End Protocol names HANDOVER_PUSH for projects that push by their own route
-- [ ] t5051 + new t5507 bats green; handover tests, invariants and range suite run, reds reported
+- [x] t5051 + new t5507 bats green; handover tests, invariants and range suite run, reds reported
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -409,3 +409,16 @@ bin/fw vendor self --check --task T-5507
 
 ### 2026-12-04T09:39:48Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-04T09:55:10Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-b2ee618d
+- **Timestamp:** 2026-12-04T09:55:21Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
