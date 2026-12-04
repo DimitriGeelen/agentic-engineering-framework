@@ -756,17 +756,52 @@ def _fragment_parent(path: str) -> str:
     return parent if parent and parent != path else ""
 
 
-def _in_progress_arcs(root: Path) -> list[str]:
+def _arc_record(f: Path) -> dict | None:
     import yaml
-    out = []
-    for f in sorted((root / ".context" / "arcs").glob("*.yaml")):
-        try:
-            data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
-        except Exception:  # noqa: BLE001
+    try:
+        data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+    except Exception:  # noqa: BLE001
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _in_progress_arcs(root: Path) -> list[str]:
+    return [f.stem for f in sorted((root / ".context" / "arcs").glob("*.yaml"))
+            if str((_arc_record(f) or {}).get("status") or "") == "in-progress"]
+
+
+_ARC_PAGE_RE = re.compile(r"^/arcs/([\w-]+)((?:/[\w-]+)*)$")
+
+
+def _named_arc_states(root: Path, pages: list[str]) -> tuple[list[str], list[str], dict[str, str]]:
+    """T-5542: arc pages a criterion names literally (`/arcs/<real-slug>/close`) whose arc is not
+    in progress (T-5517 named an arc closed the same day). Returns (templates, notes, labels): the
+    page's placeholder form, so an in-progress arc in the needed state is captured too, a note
+    saying the named arc is not in progress, and a label for its page. Read-only."""
+    templates: list[str] = []
+    notes: list[str] = []
+    labels: dict[str, str] = {}
+    for pg in pages:
+        m = _ARC_PAGE_RE.match(pg)
+        if not m or not (root / ".context" / "arcs" / f"{m.group(1)}.yaml").is_file():
             continue
-        if isinstance(data, dict) and str(data.get("status") or "") == "in-progress":
-            out.append(f.stem)
-    return out
+        slug = m.group(1)
+        rec = _arc_record(root / ".context" / "arcs" / f"{slug}.yaml") or {}
+        status = str(rec.get("status") or "").strip() or "unknown"
+        if status == "in-progress":
+            continue
+        at = rec.get("closed_at")
+        if hasattr(at, "strftime"):   # YAML reads an ISO timestamp as a datetime
+            at = at.strftime("%Y-%m-%dT%H:%M:%SZ")
+        since = f" (since {at})" if at else ""
+        labels[pg] = f"arc {slug}, {status}{since}, not in progress"
+        templates.append(f"/arcs/<slug>{m.group(2)}")
+        note = (f"state changed: arc {slug} that the criterion names is {status}{since}, not in "
+                f"progress, so its pages show a {status} arc, not the state the steps describe; "
+                "judge that state on the in-progress arc pages labelled above, if any")
+        if note not in notes:
+            notes.append(note)
+    return list(dict.fromkeys(templates)), notes, labels
 
 
 def _arc_close_recommendation(base_url: str, slug: str) -> bool | None:
@@ -1030,7 +1065,13 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
     text = "\n".join(_named_text(c) for c in screened)
     templates = list(dict.fromkeys(t for c in screened
                                    for t in evidence_need.route_templates(_named_text(c))))
+    # T-5542: a named arc page whose arc is not in progress is kept, labelled and said; its
+    # placeholder form is resolved too, so an in-progress arc in the needed state is captured.
+    arc_templates, arc_notes, arc_labels = _named_arc_states(root, ev["pages"])
+    ev["labels"].update(arc_labels)
+    templates = list(dict.fromkeys(templates + arc_templates))
     resolved, notes = _resolve_templates(root, base, task_id, templates, text)
+    notes = notes + arc_notes
     for pg, label in resolved:
         if pg not in ev["pages"]:
             ev["pages"].append(pg)
@@ -1186,6 +1227,10 @@ def plan_lines(ev: dict) -> list[str]:
                    + (f"; over the cap, NOT captured: " + ", ".join(f"`{k}`" for k in ev["dropped"])
                       + ". Return `not-evaluated` for what depends on them." if ev.get("dropped") else ""))
     for n in ev.get("state_notes") or []:
+        if n.startswith("state changed:"):   # T-5542: the replacement pages are in the plan
+            out.append(f"**{n[0].upper() + n[1:]}.** Where no such page is listed, return "
+                       "`not-evaluated` for what depends on it, quoting this line.")
+            continue
         out.append(f"**{n[0].upper() + n[1:]}.** Do not guess what the page would show: return "
                    "`not-evaluated` for what depends on it, quoting this line.")
     return out

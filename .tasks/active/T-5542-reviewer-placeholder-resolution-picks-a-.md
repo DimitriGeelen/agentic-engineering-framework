@@ -2,9 +2,13 @@
 id: T-5542
 name: "Reviewer placeholder resolution picks a closed arc for /arcs/<slug> captures"
 description: >
-  Reviewer on T-5517 AC#1 (2026-12-04, amber): the 'arc without a close recommendation' capture resolved to onboarding-shape-detection, which the operator closed today, so the close page showed a closed arc. Placeholder resolution (T-5513) must pick only in-progress arcs (and say in the brief when no arc in the needed state exists). Then re-judge T-5517.
+  Reviewer on T-5517 AC#1 (2026-12-04, amber): the 'arc without a close recommendation'
+  capture resolved to onboarding-shape-detection, which the operator closed today,
+  so the close page showed a closed arc. Placeholder resolution (T-5513) must pick
+  only in-progress arcs (and say in the brief when no arc in the needed state exists).
+  Then re-judge T-5517.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +42,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T18:23:40Z
-last_update: 2026-12-04T18:23:40Z
-date_finished: null
+last_update: '2026-12-04T18:24:17Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +54,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T18:24:17Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5542: Reviewer placeholder resolution picks a closed arc for /arcs/<slug> captures
@@ -57,20 +78,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The reviewer on T-5517 AC#1 (run judge-t-5517-r5, 2026-12-04 18:19Z, amber) was shown `/arcs/onboarding-shape-detection/close` and `/arcs/onboarding-shape-detection`. That arc was closed at 12:38Z by T-5518, so both pages showed a closed arc, not the "no close recommendation" state the criterion asks about (evidence: `.context/dispatch/judge-t-5517-r5-claude-code-058980503550/brief.md`, Pages line).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The capture planner in `lib/reviewer/judge_cli.py` captured the arc pages the criterion's Steps name literally, without checking the arc's state, and did not add an in-progress arc in the needed state for the criterion's `/arcs/<slug>` placeholders. The brief said nothing about the arc being closed, so the reviewer had to find that out from the YAML.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The reviewer is only handed arc pages in the state the criterion asks about, and is told plainly when a named arc is not in progress or no arc in the needed state exists.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** For a criterion naming a closed arc's page, the brief says that arc is closed and the plan adds an in-progress arc in the needed state (with and/or without a close recommendation) when one exists; when none exists the brief says so. Placeholder resolution never picks a closed or draft arc.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A fixture test reproduces the T-5517 case (criterion names `/arcs/<closed-arc>/close` and `/arcs/<closed-arc>` literally, as T-5517's Steps do; that arc is closed) and fails on the code before the fix
+- [x] With the fix, the planner's notes name the closed arc as not in progress, and the resolved pages are in-progress arcs only (with/without close recommendation when the criterion talks about it)
+- [x] When no in-progress arc exists, the notes say no arc in the needed state exists and no closed arc is substituted
+- [x] Existing judge_cli placeholder tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +280,8 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5542_closed_arc_pages.py tests/unit/test_t5513_capture_plan.py tests/unit/t4960_judge_capture_notes_test.py
+bin/fw vendor self --check --task T-5542
 
 ## RCA
 
@@ -273,6 +298,14 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** The T-5517 judge run (18:19Z) captured `/arcs/onboarding-shape-detection/close` and `/arcs/onboarding-shape-detection`, both showing an arc closed at 12:38Z. The brief did not mention it, and the reviewer had to find `status: closed` in the YAML.
+
+**Root cause:** The description blamed placeholder resolution, but reproducing it showed something else. T-5517's criterion has no `<slug>` placeholder; its Steps name the arc literally. `_resolve_arcs` already picks only in-progress arcs. The planner captured literally named arc pages without checking the arc's state, so a criterion written while the arc was open kept pointing at it after it closed.
+
+**Why structurally allowed:** T-5513 checked state only for placeholder routes. A literal page was trusted to be in the state the criterion was written for. Arc state changes during the day, and no test covered a named arc that had changed state.
+
+**Prevention:** `_named_arc_states` reads the state of every arc page the criterion names. When the arc is not in progress, it labels the page, adds a "state changed" note to the brief, and resolves the page's placeholder form to in-progress arcs in the needed state. When none exists, the brief says "state not present". This is pinned by `tests/unit/test_t5542_closed_arc_pages.py`.
 
 ## Evolution
 
@@ -354,3 +387,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5542-reviewer-placeholder-resolution-picks-a-.md
 - **Context:** Initial task creation
+
+### 2026-12-04T18:24:15Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
