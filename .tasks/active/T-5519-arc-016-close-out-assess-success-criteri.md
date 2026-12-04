@@ -365,8 +365,8 @@ cost_estimate_proposed:
 **Evidence:**
 - `bats tests/integration/readme_five_minute_by_hand.bats` on 2026-12-04: 4/4 ok (extractable block; no promised gate that cannot fire; plain edit not refused; commit gate refuses with a live remedy).
 - SC-1 (no step promises an impossible refusal): **met**, test 2 above.
-- SC-2 (scenario runs the commands extracted from README.md): **partly**: the block is extracted only for text checks; behavioural tests run separately written commands. Owner: T-5520.
-- SC-3 (proven red by mutation of a step): **partly**: only a wording mutation is recorded (L-530). Owner: T-5520.
+- SC-2 (scenario runs the commands extracted from README.md): **met** (T-5520, 2026-12-04): the persona test now executes all 7 extracted README steps in a scrubbed env; all did what the README says.
+- SC-3 (proven red by mutation of a step): **met** (T-5520): on a README copy, removing `cd my-project` fails at STEP 2 and misspelling `fw work-on` fails at STEP 4, each named.
 - SC-4 (blocks cleared or remedied, others recorded): **met**: T-2816, T-2817 fixed; T-2815 on arc-017; OBS-171 recorded.
 - SC-5 (live by-hand run captured as demo_evidence): **not met**: demo_evidence is null. Owner: T-5521.
 - Arc now names its close task: `close_task: T-5519` in .context/arcs/readme-first-run.yaml.
