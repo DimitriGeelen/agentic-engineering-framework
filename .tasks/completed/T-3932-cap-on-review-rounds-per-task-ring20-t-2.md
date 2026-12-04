@@ -6,10 +6,10 @@ description: >
   the refusal ledger (T-3555) is unbuilt. Explore where a cap would live (verdict
   ledger vs fw reviewer judge) and whether it is wanted.
 
-status: captured
+status: work-completed
 workflow_type: inception
 owner: agent
-horizon: later
+horizon: null
 tags: []
 components: []
 related_tasks: []
@@ -17,8 +17,8 @@ step_entered_at: '2026-11-18T22:21:42Z'
 revisit_at: 2026-11-25
 waiting_on: operator
 created: 2026-10-06T09:48:00Z
-last_update: 2026-11-18T22:21:42Z
-date_finished:
+last_update: 2026-12-04T08:22:37Z
+date_finished: 2026-12-04T08:22:37Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -109,15 +109,15 @@ AEF has no cap on how many review rounds one criterion gets. ring20's orchestrat
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
-- [ ] Recommendation written with rationale
+- [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -170,7 +170,11 @@ AEF has no cap on how many review rounds one criterion gets. ring20's orchestrat
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: GO
+
+**Rationale**: The ledger shows criteria reviewed 12–13 times (T-4475, T-5136, T-5236), and every rung-5 round costs three seat dispatches. Build: `fw reviewer judge` counts the rounds already recorded for the criterion's CURRENT digest; at the cap (config key, default 5 non-green rounds) it dispatches nothing new. It reports "round cap reached" and puts the criterion on the operator's list with the verdict history (who voted what, and the guidance each gave). Editing the criterion (a new digest) starts a new count, so a real restatement is never blocked. A green vote ends the count. The earlier dependency on T-3555 is gone: the verdict ledger already records every round. Revisited 2026-12-03 (revisit date 2026-11-25 had passed).
+
+**Date**: 2026-12-04T08:22:34Z
 
 ## Updates
 
@@ -180,3 +184,42 @@ AEF has no cap on how many review rounds one criterion gets. ring20's orchestrat
 ### 2026-11-18T22:21:42Z — inception-wait [inception-lifecycle]
 - **Change:** waiting_on: agent → operator
 - **Revisit:** 2026-11-25
+
+### 2026-12-04T08:22:34Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** The ledger shows criteria reviewed 12–13 times (T-4475, T-5136, T-5236), and every rung-5 round costs three seat dispatches. Build: `fw reviewer judge` counts the rounds already recorded for the criterion's CURRENT digest; at the cap (config key, default 5 non-green rounds) it dispatches nothing new. It reports "round cap reached" and puts the criterion on the operator's list with the verdict history (who voted what, and the guidance each gave). Editing the criterion (a new digest) starts a new count, so a real restatement is never blocked. A green vote ends the count. The earlier dependency on T-3555 is gone: the verdict ledger already records every round. Revisited 2026-12-03 (revisit date 2026-11-25 had passed).
+
+### 2026-12-04T08:22:35Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: later → now (auto-sync)
+- **Reason:** Inception decision in progress
+
+### 2026-12-04T08:22:37Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-a6ad2280
+- **Timestamp:** 2026-12-04T08:22:39Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-847a4a51
+- **Timestamp:** 2026-12-04T08:22:39Z
+- **Overall:** CONFIRMED
+- **Claims:** 5
+
+| Claim | Type | Status |
+|-------|------|--------|
+| `T-4475` | task | ✓ pass |
+| `T-5136` | task | ✓ pass |
+| `T-5236` | task | ✓ pass |
+| `T-3555` | task | ✓ pass |
+| `T-3580` | task | ✓ pass |
