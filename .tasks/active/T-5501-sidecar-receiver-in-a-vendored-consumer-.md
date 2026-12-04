@@ -105,10 +105,10 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Vendored fixture (PROJECT_ROOT=<proj>, no CLAUDE_PROJECT_DIR, no TERMLINK_SIDECAR_SOCKET) reproduces the empty socket before the fix and returns the configured socket after it
-- [ ] `adapter2._project_root()` order: CLAUDE_PROJECT_DIR, then `receiver._root()` (PROJECT_ROOT, cwd walk to `.framework.yaml`, vendored `.agentic-framework` stripped, framework root); CLAUDE_PROJECT_DIR still wins
-- [ ] Every `Path(__file__).resolve().parents[N]` in lib/sidecar/*.py is listed with a verdict (project root → fixed; framework root → stays)
-- [ ] Regression tests cover vendored fixture, CLAUDE_PROJECT_DIR precedence, framework-repo unchanged; selected existing sidecar/adapter2/main_session tests and `bin/fw test invariants` pass
+- [x] Vendored fixture (PROJECT_ROOT=<proj>, no CLAUDE_PROJECT_DIR, no TERMLINK_SIDECAR_SOCKET) reproduces the empty socket before the fix and returns the configured socket after it
+- [x] `adapter2._project_root()` order: CLAUDE_PROJECT_DIR, then `receiver._root()` (PROJECT_ROOT, cwd walk to `.framework.yaml`, vendored `.agentic-framework` stripped, framework root); CLAUDE_PROJECT_DIR still wins
+- [x] Every `Path(__file__).resolve().parents[N]` in lib/sidecar/*.py is listed with a verdict (project root → fixed; framework root → stays)
+- [x] Regression tests cover vendored fixture, CLAUDE_PROJECT_DIR precedence, framework-repo unchanged; selected existing sidecar/adapter2/main_session tests and `bin/fw test invariants` pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -399,6 +399,15 @@ bin/fw vendor self --check --task T-5501
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-04 — reuse receiver._root() rather than a new file-walk
+- **Chose:** after CLAUDE_PROJECT_DIR, delegate to `receiver._root()` (PROJECT_ROOT → cwd ancestor with `.framework.yaml` → vendored `.agentic-framework` parent → framework root), imported lazily.
+- **Why:** the brief asked to reuse an existing helper over adding a third variant. The receiver and watcher already read `.framework.yaml` through `receiver._root()` (watcher.py:88), so adapter2 now reads the same file the receiver does. The lazy import keeps the hook path (CLAUDE_PROJECT_DIR always set) at zero extra cost.
+- **Rejected:** a new walk-up-from-`__file__` in adapter2. It would differ from receiver/outbox in having no cwd step, which is a third resolution order.
+
+### 2026-12-04 — test evidence
+- New test: 5 passed (3 of them fail on the old code). Sidecar-related pytest files (95, selected by importing adapter2/main_session/lib.sidecar): 1107 passed. `unit_suite_range.py` over `@{upstream}..HEAD`: 19/19 files green. `bin/fw test invariants`: green after the commit (the only red before it was the then-untracked new test file).
+- `tests/integration/t3693_sidecar_e2e_test.py` (two real Claude sessions) failed twice. Not caused by this change: B's receiver stored and injected the message (INJECT_ATTEMPT ok, HANDED_OVER), and B's PTY shows its Claude Code auto-mode classifier blocked B's `fw sidecar send` reply as "unsanctioned communication". That is a harness permission issue in the e2e scratch sessions.
 
 ## Decision
 
