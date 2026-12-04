@@ -127,7 +127,8 @@ Split into structural slices (filed slices below). This task's body covers the u
 - [x] Slice 4 (smoke + reviewer): live smoke — touch a `lib/*.sh`, attempt `git push origin master`, verify the hook blocks with the canonical message. Restore the lib/ change. Reviewer scan: `bin/fw reviewer T-2240` → Overall PASS
 
 ### Human
-- [ ] [REVIEW] Pre-push block message reads cleanly to the framework dev — message names the bypass mechanisms (`FW_SKIP_SELF_VENDOR_CHECK=1`, `git push --no-verify`) and the fix command (`bin/fw vendor self && git add .agentic-framework/lib/`) without jargon overload.
+- [ ] [REVIEW] Pre-push block message reads cleanly to the framework dev — message names the bypass mechanisms (`FW_SKIP_SELF_VENDOR_CHECK=1`, `git push --no-verify`) and the fix command (`bin/fw vendor self && git add .agentic-framework/ && git commit ...`) without jargon overload.
+  **Restated:** 2026-12-04, accepting V-20261204-9f360b20; was: [REVIEW] Pre-push block message reads cleanly to the framework dev — message names the bypass mechanisms (`FW_SKIP_SELF_VENDOR_CHECK=1`, `git push --no-verify`) and the fix command (`bin/fw vendor self && git add .agentic-framework/lib/`) without jargon overload.
   **Steps:**
   1. Read the block-message text as printed by the hook when self-vendor drift is detected.
   2. Check: does the dev understand within 5 seconds what to do?
@@ -273,10 +274,11 @@ rev_out=$(bin/fw reviewer T-2240 2>&1); echo "$rev_out" | grep -qE "Overall:.*(P
 
 ## Reviewer Verdict (v1.5)
 
-- **Scan ID:** R-a803adb7
-- **Timestamp:** 2026-09-28T05:19:50Z
+- **Scan ID:** R-51c857ce
+- **Timestamp:** 2026-12-03T06:17:51Z
 - **Catalogue:** v1.3-seed
 - **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
 - **Needs Human:** no
 - **Findings:** none
 ### 2026-06-07T19:52:22Z — status-update [task-update-agent]
