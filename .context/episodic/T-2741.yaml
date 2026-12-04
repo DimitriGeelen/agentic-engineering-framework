@@ -1,0 +1,322 @@
+# ============================================================================
+# EPISODIC MEMORY - T-2741: arc_detail close-arc button reintroduced a hardcoded semantic hex
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T14:13:16Z
+# ============================================================================
+
+task_id: T-2741
+task_name: "arc_detail close-arc button reintroduced a hardcoded semantic hex"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-08-02T22:26:00Z
+completed: 2026-09-29T08:24:27Z
+duration_days: 58
+updates_count: 1
+first_commit: 2026-08-03T00:34:50+02:00
+last_commit: 2026-12-04T15:12:03+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  close-arc CTA re-themes with the palette again (OBS-134). verification line 3 hit SIGPIPE at 146KB — file redirect, not echo|grep (OBS-137). partial-complete — agent ACs green, cross-palette legibility to operator. vendor self — ship the palette-aware close-arc CTA to consumers. reviewer verdict. reviewer verdict (codex seat codex, recorded by the runtime). reviewer verdict (antigravity seat antigravity, recorded by the runtime)
+
+# Key outcomes
+outcomes:
+  - '`web/templates/arc_detail.html` close-arc CTA carries no hardcoded hex — background and text colour both come from `--wt-*` tokens'
+  - '`tests/unit/test_arcs_pages_tokens.py` passes in full (6/6), including `test_only_neutral_fallback_hexes_remain`'
+  - 'The four Arcs templates still compile (`test_templates_still_compile` green)'
+  - '`/arcs/<slug>` renders HTTP 200 with the close CTA present in the live Watchtower'
+  - '[REVIEW] The close-arc CTA still reads as a button you would press, across palettes: on http://192.168.10.107:3000/arcs/readme-first-run, at the close block, cycling the six palettes in light and dark at http://192.168.10.107:3000/settings/appearance, the label stays legible on its fill and it reads as the primary action, not a link or badge.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-08-03 — which token replaces `#065f46`'
+    chose: '`background: var(--wt-accent); color: var(--wt-accent-ink);`'
+    rationale: 'accent/ink is the only *pair* in the token system, and the only one whose contrast has been deliberately tuned per palette — `foundations.css:31` carries the T-2006 note darkening linen''s terracotta specifically to get ink-on-accent from 3.83 to 4.60 for WCAG AA. A filled button with a text label is exactly what that pair is for. Semantically it is also right: this is the primary action of the page, and `arc_close.html:46` already renders the positive `.verdict-GO` off `--pico-primary` (which `foundations.css:127` maps to `--wt-accent`) rather than off success-green. - **Measured, not assumed** (WCAG 2.x relative-luminance, computed this task):'
+    alternatives_rejected: ['`background: var(--wt-success); color: white;` — the literal sibling convention (`.badge-ok`, `.badge-warn`, `.verdict-NO-GO` all use it) and the smaller diff. Rejected on the measurement above: 2.54:1 is below AA at any text size. That is tolerable on a 10px badge where the colour is the signal and the word is a label; it is not tolerable on the CTA, where the word *is* the affordance. Taking it would have satisfied the guard while making the button *harder* to read than the hardcoded `#065f46` it replaced (7.68:1 → 2.54:1) — a green test masking a real regression, which is the exact failure mode this task exists to clean up. - **Left open for the operator:** whether accent *reads* as "close this arc" now that it is no longer green. That is the `[REVIEW]` Human AC; if the answer is no, the fix is a per-palette success/ink pair, not a return to the hex.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/web/templates/arc_detail.html'
+  - '.context/inbox.yaml'
+  - '.context/project/decisions.yaml'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-2741/01-arcs-readme-first-run-palette-slate-mode-light-0_4200_1280_350-crop.png'
+  - '.context/reviews/evidence/T-2741/01-arcs-readme-first-run-palette-slate-mode-light-30_4395_1000_130-crop.png'
+  - '.context/reviews/evidence/T-2741/01-arcs-readme-first-run-palette-slate-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/01-arcs-readme-first-run-palette-slate-mode-light-judge-t-2741-r3-823189b8e66e-40_4447_163_40-crop.png'
+  - '.context/reviews/evidence/T-2741/01-arcs-readme-first-run-palette-slate-mode-light-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/01-arcs-readme-first-run-palette-slate-mode-light-judge-t-2741-r3-9281ab2706de-40_4447_163_40-crop.png'
+  - '.context/reviews/evidence/T-2741/01-arcs-readme-first-run-palette-slate-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/01-arcs-readme-first-run-palette-slate-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/02-settings-appearance-palette-slate-mode-light-0_0_1280_1442-crop.png'
+  - '.context/reviews/evidence/T-2741/02-settings-appearance-palette-slate-mode-light-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-2741/02-settings-appearance-palette-slate-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/02-settings-appearance-palette-slate-mode-light-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/02-settings-appearance-palette-slate-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/02-settings-appearance-palette-slate-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/03-arcs-palette-slate-mode-light-0_0_1280_2856-crop.png'
+  - '.context/reviews/evidence/T-2741/03-arcs-palette-slate-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/03-arcs-palette-slate-mode-light-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/03-arcs-palette-slate-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/03-arcs-palette-slate-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/04-arcs-readme-first-run-palette-slate-mode-dark-0_4200_1280_350-crop.png'
+  - '.context/reviews/evidence/T-2741/04-arcs-readme-first-run-palette-slate-mode-dark-30_4395_1000_130-crop.png'
+  - '.context/reviews/evidence/T-2741/04-arcs-readme-first-run-palette-slate-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/04-arcs-readme-first-run-palette-slate-mode-dark-judge-t-2741-r3-823189b8e66e-40_4447_163_40-crop.png'
+  - '.context/reviews/evidence/T-2741/04-arcs-readme-first-run-palette-slate-mode-dark-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/04-arcs-readme-first-run-palette-slate-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/04-arcs-readme-first-run-palette-slate-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/05-settings-appearance-palette-slate-mode-dark-0_0_1280_1442-crop.png'
+  - '.context/reviews/evidence/T-2741/05-settings-appearance-palette-slate-mode-dark-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-2741/05-settings-appearance-palette-slate-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/05-settings-appearance-palette-slate-mode-dark-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/05-settings-appearance-palette-slate-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/05-settings-appearance-palette-slate-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/06-arcs-palette-slate-mode-dark-0_0_1280_2856-crop.png'
+  - '.context/reviews/evidence/T-2741/06-arcs-palette-slate-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/06-arcs-palette-slate-mode-dark-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/06-arcs-palette-slate-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/06-arcs-palette-slate-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/07-arcs-readme-first-run-palette-linen-mode-light-0_4200_1280_350-crop.png'
+  - '.context/reviews/evidence/T-2741/07-arcs-readme-first-run-palette-linen-mode-light-30_4395_1000_130-crop.png'
+  - '.context/reviews/evidence/T-2741/07-arcs-readme-first-run-palette-linen-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/07-arcs-readme-first-run-palette-linen-mode-light-judge-t-2741-r3-823189b8e66e-40_4447_163_40-crop.png'
+  - '.context/reviews/evidence/T-2741/07-arcs-readme-first-run-palette-linen-mode-light-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/07-arcs-readme-first-run-palette-linen-mode-light-judge-t-2741-r3-9281ab2706de-40_4447_163_40-crop.png'
+  - '.context/reviews/evidence/T-2741/07-arcs-readme-first-run-palette-linen-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/07-arcs-readme-first-run-palette-linen-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/08-settings-appearance-palette-linen-mode-light-0_0_1280_1442-crop.png'
+  - '.context/reviews/evidence/T-2741/08-settings-appearance-palette-linen-mode-light-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-2741/08-settings-appearance-palette-linen-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/08-settings-appearance-palette-linen-mode-light-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/08-settings-appearance-palette-linen-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/08-settings-appearance-palette-linen-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/09-arcs-palette-linen-mode-light-0_0_1280_2856-crop.png'
+  - '.context/reviews/evidence/T-2741/09-arcs-palette-linen-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/09-arcs-palette-linen-mode-light-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/09-arcs-palette-linen-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/09-arcs-palette-linen-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/10-arcs-readme-first-run-palette-linen-mode-dark-0_4200_1280_350-crop.png'
+  - '.context/reviews/evidence/T-2741/10-arcs-readme-first-run-palette-linen-mode-dark-30_4395_1000_130-crop.png'
+  - '.context/reviews/evidence/T-2741/10-arcs-readme-first-run-palette-linen-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/10-arcs-readme-first-run-palette-linen-mode-dark-judge-t-2741-r3-823189b8e66e-40_4447_163_40-crop.png'
+  - '.context/reviews/evidence/T-2741/10-arcs-readme-first-run-palette-linen-mode-dark-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/10-arcs-readme-first-run-palette-linen-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/10-arcs-readme-first-run-palette-linen-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/11-settings-appearance-palette-linen-mode-dark-0_0_1280_1442-crop.png'
+  - '.context/reviews/evidence/T-2741/11-settings-appearance-palette-linen-mode-dark-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-2741/11-settings-appearance-palette-linen-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/11-settings-appearance-palette-linen-mode-dark-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/11-settings-appearance-palette-linen-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/11-settings-appearance-palette-linen-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/12-arcs-palette-linen-mode-dark-0_0_1280_2856-crop.png'
+  - '.context/reviews/evidence/T-2741/12-arcs-palette-linen-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/12-arcs-palette-linen-mode-dark-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/12-arcs-palette-linen-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/12-arcs-palette-linen-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/13-arcs-readme-first-run-palette-stone-mode-light-0_4200_1280_350-crop.png'
+  - '.context/reviews/evidence/T-2741/13-arcs-readme-first-run-palette-stone-mode-light-30_4395_1000_130-crop.png'
+  - '.context/reviews/evidence/T-2741/13-arcs-readme-first-run-palette-stone-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/13-arcs-readme-first-run-palette-stone-mode-light-judge-t-2741-r3-823189b8e66e-40_4447_163_40-crop.png'
+  - '.context/reviews/evidence/T-2741/13-arcs-readme-first-run-palette-stone-mode-light-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/13-arcs-readme-first-run-palette-stone-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/13-arcs-readme-first-run-palette-stone-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/14-settings-appearance-palette-stone-mode-light-0_0_1280_1442-crop.png'
+  - '.context/reviews/evidence/T-2741/14-settings-appearance-palette-stone-mode-light-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-2741/14-settings-appearance-palette-stone-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/14-settings-appearance-palette-stone-mode-light-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/14-settings-appearance-palette-stone-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/14-settings-appearance-palette-stone-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/15-arcs-palette-stone-mode-light-0_0_1280_2856-crop.png'
+  - '.context/reviews/evidence/T-2741/15-arcs-palette-stone-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/15-arcs-palette-stone-mode-light-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/15-arcs-palette-stone-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/15-arcs-palette-stone-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/16-arcs-readme-first-run-palette-stone-mode-dark-0_4200_1280_350-crop.png'
+  - '.context/reviews/evidence/T-2741/16-arcs-readme-first-run-palette-stone-mode-dark-30_4395_1000_130-crop.png'
+  - '.context/reviews/evidence/T-2741/16-arcs-readme-first-run-palette-stone-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/16-arcs-readme-first-run-palette-stone-mode-dark-judge-t-2741-r3-823189b8e66e-40_4447_163_40-crop.png'
+  - '.context/reviews/evidence/T-2741/16-arcs-readme-first-run-palette-stone-mode-dark-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/16-arcs-readme-first-run-palette-stone-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/16-arcs-readme-first-run-palette-stone-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/17-settings-appearance-palette-stone-mode-dark-0_0_1280_1442-crop.png'
+  - '.context/reviews/evidence/T-2741/17-settings-appearance-palette-stone-mode-dark-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-2741/17-settings-appearance-palette-stone-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/17-settings-appearance-palette-stone-mode-dark-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/17-settings-appearance-palette-stone-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/17-settings-appearance-palette-stone-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/18-arcs-palette-stone-mode-dark-0_0_1280_2856-crop.png'
+  - '.context/reviews/evidence/T-2741/18-arcs-palette-stone-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/18-arcs-palette-stone-mode-dark-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/18-arcs-palette-stone-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/18-arcs-palette-stone-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/19-arcs-readme-first-run-palette-paper-mode-light-0_4200_1280_350-crop.png'
+  - '.context/reviews/evidence/T-2741/19-arcs-readme-first-run-palette-paper-mode-light-30_4395_1000_130-crop.png'
+  - '.context/reviews/evidence/T-2741/19-arcs-readme-first-run-palette-paper-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/19-arcs-readme-first-run-palette-paper-mode-light-judge-t-2741-r3-823189b8e66e-40_4447_163_40-crop.png'
+  - '.context/reviews/evidence/T-2741/19-arcs-readme-first-run-palette-paper-mode-light-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/19-arcs-readme-first-run-palette-paper-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/19-arcs-readme-first-run-palette-paper-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/20-settings-appearance-palette-paper-mode-light-0_0_1280_1442-crop.png'
+  - '.context/reviews/evidence/T-2741/20-settings-appearance-palette-paper-mode-light-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-2741/20-settings-appearance-palette-paper-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/20-settings-appearance-palette-paper-mode-light-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/20-settings-appearance-palette-paper-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/20-settings-appearance-palette-paper-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/21-arcs-palette-paper-mode-light-0_0_1280_2856-crop.png'
+  - '.context/reviews/evidence/T-2741/21-arcs-palette-paper-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/21-arcs-palette-paper-mode-light-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/21-arcs-palette-paper-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/21-arcs-palette-paper-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/22-arcs-readme-first-run-palette-paper-mode-dark-0_4200_1280_350-crop.png'
+  - '.context/reviews/evidence/T-2741/22-arcs-readme-first-run-palette-paper-mode-dark-30_4395_1000_130-crop.png'
+  - '.context/reviews/evidence/T-2741/22-arcs-readme-first-run-palette-paper-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/22-arcs-readme-first-run-palette-paper-mode-dark-judge-t-2741-r3-823189b8e66e-40_4447_163_40-crop.png'
+  - '.context/reviews/evidence/T-2741/22-arcs-readme-first-run-palette-paper-mode-dark-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/22-arcs-readme-first-run-palette-paper-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/22-arcs-readme-first-run-palette-paper-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/23-settings-appearance-palette-paper-mode-dark-0_0_1280_1442-crop.png'
+  - '.context/reviews/evidence/T-2741/23-settings-appearance-palette-paper-mode-dark-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-2741/23-settings-appearance-palette-paper-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/23-settings-appearance-palette-paper-mode-dark-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/23-settings-appearance-palette-paper-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/23-settings-appearance-palette-paper-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/24-arcs-palette-paper-mode-dark-0_0_1280_2856-crop.png'
+  - '.context/reviews/evidence/T-2741/24-arcs-palette-paper-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/24-arcs-palette-paper-mode-dark-judge-t-2741-r3-823189b8e66e.png'
+  - '.context/reviews/evidence/T-2741/24-arcs-palette-paper-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/24-arcs-palette-paper-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/25-arcs-readme-first-run-palette-bone-mode-light-30_4395_1000_130-crop.png'
+  - '.context/reviews/evidence/T-2741/25-arcs-readme-first-run-palette-bone-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/25-arcs-readme-first-run-palette-bone-mode-light-judge-t-2741-r3-9281ab2706de-40_4447_163_40-crop.png'
+  - '.context/reviews/evidence/T-2741/25-arcs-readme-first-run-palette-bone-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/25-arcs-readme-first-run-palette-bone-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/26-settings-appearance-palette-bone-mode-light-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-2741/26-settings-appearance-palette-bone-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/26-settings-appearance-palette-bone-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/26-settings-appearance-palette-bone-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/27-arcs-palette-bone-mode-light-0_0_1280_2856-crop.png'
+  - '.context/reviews/evidence/T-2741/27-arcs-palette-bone-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/27-arcs-palette-bone-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/27-arcs-palette-bone-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/28-arcs-readme-first-run-palette-bone-mode-dark-30_4395_1000_130-crop.png'
+  - '.context/reviews/evidence/T-2741/28-arcs-readme-first-run-palette-bone-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/28-arcs-readme-first-run-palette-bone-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/28-arcs-readme-first-run-palette-bone-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/29-settings-appearance-palette-bone-mode-dark-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-2741/29-settings-appearance-palette-bone-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/29-settings-appearance-palette-bone-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/29-settings-appearance-palette-bone-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/30-arcs-palette-bone-mode-dark-0_0_1280_2856-crop.png'
+  - '.context/reviews/evidence/T-2741/30-arcs-palette-bone-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/30-arcs-palette-bone-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/30-arcs-palette-bone-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/31-arcs-readme-first-run-palette-console-mode-light-30_4395_1000_130-crop.png'
+  - '.context/reviews/evidence/T-2741/31-arcs-readme-first-run-palette-console-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/31-arcs-readme-first-run-palette-console-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/31-arcs-readme-first-run-palette-console-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/32-settings-appearance-palette-console-mode-light-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-2741/32-settings-appearance-palette-console-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/32-settings-appearance-palette-console-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/32-settings-appearance-palette-console-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/33-arcs-palette-console-mode-light-0_0_1280_2856-crop.png'
+  - '.context/reviews/evidence/T-2741/33-arcs-palette-console-mode-light-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/33-arcs-palette-console-mode-light-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/33-arcs-palette-console-mode-light-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/34-arcs-readme-first-run-palette-console-mode-dark-30_4395_1000_130-crop.png'
+  - '.context/reviews/evidence/T-2741/34-arcs-readme-first-run-palette-console-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/34-arcs-readme-first-run-palette-console-mode-dark-judge-t-2741-r3-9281ab2706de-40_4447_163_40-crop.png'
+  - '.context/reviews/evidence/T-2741/34-arcs-readme-first-run-palette-console-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/34-arcs-readme-first-run-palette-console-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/35-settings-appearance-palette-console-mode-dark-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-2741/35-settings-appearance-palette-console-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/35-settings-appearance-palette-console-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/35-settings-appearance-palette-console-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/36-arcs-palette-console-mode-dark-0_0_1280_2856-crop.png'
+  - '.context/reviews/evidence/T-2741/36-arcs-palette-console-mode-dark-judge-t-2741-r3-6663bbeee7e9.png'
+  - '.context/reviews/evidence/T-2741/36-arcs-palette-console-mode-dark-judge-t-2741-r3-9281ab2706de.png'
+  - '.context/reviews/evidence/T-2741/36-arcs-palette-console-mode-dark-judge-t-2741-r3-9cfbc1ebd26c.png'
+  - '.context/reviews/evidence/T-2741/AC1-judge-t-2741-r3-6663bbeee7e9.md'
+  - '.context/reviews/evidence/T-2741/AC1-judge-t-2741-r3-76cf843f689b.md'
+  - '.context/reviews/evidence/T-2741/AC1-judge-t-2741-r3-823189b8e66e.md'
+  - '.context/reviews/evidence/T-2741/AC1-judge-t-2741-r3-9281ab2706de.md'
+  - '.context/reviews/evidence/T-2741/AC1-judge-t-2741-r3-9cfbc1ebd26c.md'
+  - '.context/reviews/evidence/T-2741/AC1-judge-t-2741-r3-f544e227510c.md'
+  - '.context/reviews/evidence/T-2741/AC1-judge-t-2741-r3-fcfb93b2ae13.md'
+  - '.context/reviews/evidence/T-2741/close-arc-bone-light-judge-t-2741-r3-f544e227510c.png'
+  - '.context/reviews/evidence/T-2741/close-arc-console-light-judge-t-2741-r3-f544e227510c.png'
+  - '.context/reviews/evidence/T-2741/grid-judge-t-2741-r3-f544e227510c-0_0_1400_840-crop.png'
+  - '.context/reviews/evidence/T-2741/grid-judge-t-2741-r3-f544e227510c-40_770_163_42-crop.png'
+  - '.context/reviews/evidence/T-2741/grid-judge-t-2741-r3-f544e227510c.png'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/refusals-interim.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.tasks/active/T-2741-arcdetail-close-arc-button-reintroduced-.md'
+  - 'web/templates/arc_detail.html'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-08-03T00:34:50'
+    action: 'T-2741: close-arc CTA re-themes with the palette again (OBS-134)'
+  - time: '2026-08-03T00:36:10'
+    action: 'T-2741: verification line 3 hit SIGPIPE at 146KB — file redirect, not echo|grep (OBS-137)'
+  - time: '2026-08-03T00:37:29'
+    action: 'T-2741: partial-complete — agent ACs green, cross-palette legibility to operator'
+  - time: '2026-08-03T00:38:01'
+    action: 'T-2741: vendor self — ship the palette-aware close-arc CTA to consumers'
+  - time: '2026-12-03T20:14:24'
+    action: 'T-2741: reviewer verdict'
+  - time: '2026-12-04T14:50:58'
+    action: 'T-2741: reviewer verdict'
+  - time: '2026-12-04T14:53:52'
+    action: 'T-2741: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-04T14:57:49'
+    action: 'T-2741: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+  - time: '2026-12-04T15:03:08'
+    action: 'T-2741: reviewer verdict'
+  - time: '2026-12-04T15:06:51'
+    action: 'T-2741: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-04T15:12:03'
+    action: 'T-2741: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 11 commit(s), 82678 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 82678
+  commits: 12
+  files_changed: 222
+  lines_added: 1620
+  lines_removed: 14
+  footprint_refreshed_at: '2026-12-04T14:13:26Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-2741-arcdetail-close-arc-button-reintroduced-.md
+generated_by: context-agent-hybrid

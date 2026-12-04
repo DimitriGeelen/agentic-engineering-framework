@@ -6,8 +6,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: []
 components: [web/templates/arc_detail.html]
 related_tasks: []
@@ -22,7 +22,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-08-02T22:26:00Z
-last_update: '2026-09-29T08:24:27Z'
+last_update: 2026-12-04T14:12:57Z
 date_finished: 2026-08-02T22:36:11Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -88,6 +88,7 @@ bvp_scores_proposed:
       (body:lightly-promoted); F-AUTONOMY=0 (no-signal); F3=0 (no-signal); F1=0 
       (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-04T14:12:57Z
 ---
 
 # T-2741: arc_detail close-arc button reintroduced a hardcoded semantic hex
@@ -144,7 +145,7 @@ added the absence-of-failure guard, which made the red visible.
        `bin/fw reviewer T-XXX 2>&1 | grep -q "Overall:.*PASS"` added to ## Verification.
 -->
 
-- [ ] [REVIEW] The close-arc CTA still reads as a button you would press, across palettes: on http://192.168.10.107:3000/arcs/readme-first-run, at the close block, cycling the six palettes in light and dark at http://192.168.10.107:3000/settings/appearance, the label stays legible on its fill and it reads as the primary action, not a link or badge.
+- [x] [REVIEW] The close-arc CTA still reads as a button you would press, across palettes: on http://192.168.10.107:3000/arcs/readme-first-run, at the close block, cycling the six palettes in light and dark at http://192.168.10.107:3000/settings/appearance, the label stays legible on its fill and it reads as the primary action, not a link or badge.
   **Restated:** 2026-12-04, accepting V-20261203-320630a7; was: [REVIEW] The close-arc CTA still reads as a button you'd press, across palettes
   **Steps:**
   1. Open http://192.168.10.107:3001/arcs/watchtower-redesign
@@ -157,6 +158,7 @@ added the absence-of-failure guard, which made the red visible.
   already an Agent AC below. What is left is cross-palette legibility and whether the
   control still reads as primary — taste, and the operator is the audience. T-2027 left
   the same judgement open as its own Human AC.
+  **Reviewer verdict:** green V-20261204-35c709e8 — reviewer-judge-t-2741-r3-6663bbeee7e9:antigravity (rung rung-3-termlink-single-reviewer), digest 1e552e50d697; dispatch judge-t-2741-r3-6663bbeee7e9; mention mark (MM-678dbaea); evidence: .context/reviews/evidence/T-2741/AC1-judge-t-2741-r3-6663bbeee7e9.md, .context/reviews/evidence/T-2741/01-arcs-readme-first-run-palette-slate-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/02-settings-appearance-palette-slate-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/03-arcs-palette-slate-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/04-arcs-readme-first-run-palette-slate-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/05-settings-appearance-palette-slate-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/06-arcs-palette-slate-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/07-arcs-readme-first-run-palette-linen-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/08-settings-appearance-palette-linen-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/09-arcs-palette-linen-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/10-arcs-readme-first-run-palette-linen-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/11-settings-appearance-palette-linen-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/12-arcs-palette-linen-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/13-arcs-readme-first-run-palette-stone-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/14-settings-appearance-palette-stone-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/15-arcs-palette-stone-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/16-arcs-readme-first-run-palette-stone-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/17-settings-appearance-palette-stone-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/18-arcs-palette-stone-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/19-arcs-readme-first-run-palette-paper-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/20-settings-appearance-palette-paper-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/21-arcs-palette-paper-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/22-arcs-readme-first-run-palette-paper-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/23-settings-appearance-palette-paper-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/24-arcs-palette-paper-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/25-arcs-readme-first-run-palette-bone-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/26-settings-appearance-palette-bone-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/27-arcs-palette-bone-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/28-arcs-readme-first-run-palette-bone-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/29-settings-appearance-palette-bone-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/30-arcs-palette-bone-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/31-arcs-readme-first-run-palette-console-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/32-settings-appearance-palette-console-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/33-arcs-palette-console-mode-light-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/34-arcs-readme-first-run-palette-console-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/35-settings-appearance-palette-console-mode-dark-judge-t-2741-r3-6663bbeee7e9.png, .context/reviews/evidence/T-2741/36-arcs-palette-console-mode-dark-judge-t-2741-r3-6663bbeee7e9.png; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 
@@ -219,7 +221,8 @@ cta=$(grep -A2 "close-arc-button" web/templates/arc_detail.html); echo "$cta" | 
 # deterministically (3/3). L-387's capture-first rule only removes SIGPIPE while
 # the capture fits the pipe buffer. Redirect to a file instead; this also keeps
 # curl's own exit code as part of the verdict rather than discarding it. OBS-137.
-curl -sf "$(bin/fw watchtower url)/arcs/watchtower-redesign" -o /tmp/.t2741-arc.html && grep -q "Close this arc" /tmp/.t2741-arc.html
+# 2026-12-04: was /arcs/watchtower-redesign; since T-5517 an arc without a close recommendation shows no close button, so the check uses readme-first-run (the arc the restated criterion names)
+curl -sf "$(bin/fw watchtower url)/arcs/readme-first-run" -o /tmp/.t2741-arc.html && grep -q "Close this arc" /tmp/.t2741-arc.html
 
 ## RCA
 
