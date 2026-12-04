@@ -1,0 +1,86 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5529: Reviewer evidence planner: capture only the pages a criterion judges, not the palette switcher and linked list pages per palette
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T16:39:42Z
+# ============================================================================
+
+task_id: T-5529
+task_name: "Reviewer evidence planner: capture only the pages a criterion judges, not the palette switcher and linked list pages per palette"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T14:01:19Z
+completed: 2026-12-04T16:38:58Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T15:01:24+01:00
+last_commit: 2026-12-04T17:38:56+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — evidence planner spends the capture cap on incidental pages per palette. judge capture plan — pages only mentioned as where a setting is changed or navigated from are captured once; their captures drop before any judged-page variant. agent ACs ticked — reproduction green, 1157 reviewer tests, range 32/32
+
+# Key outcomes
+outcomes:
+  - 'A regression test reproduces T-2741''s plan (judged arc page + /settings/appearance + /arcs, 6 palettes x 2 modes, cap 24): it fails on the old planner (8 of 12 arc variants kept) and passes on the new one, where all 12 arc-page variants are kept and each incidental page is captured once'
+  - 'A route whose every mention sits in a clause that changes a setting there ("cycle/switch/change/select ... at <route>") or navigates from it ("navigate from <route>", "from <route>"), or a parent list page that the criterion never names itself (`/arcs` of `/arcs/x`), is planned as a single capture; a page that is also named as judged stays judged'
+  - 'When the judged pages'' captures fill the cap, the incidental captures are dropped before any variant of a judged page; when every page is incidental, or no palette fan-out applies, the plan is unchanged'
+  - 'Existing capture-plan tests (`tests/unit/test_t5513_capture_plan.py`, `tests/unit/t4960_judge_capture_notes_test.py`) still pass'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.tasks/active/T-5529-reviewer-evidence-planner-capture-only-t.md'
+  - 'lib/reviewer/judge_cli.py'
+  - 'tests/unit/test_t5529_incidental_pages.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T15:01:24'
+    action: 'T-5529: filed — evidence planner spends the capture cap on incidental pages per palette'
+  - time: '2026-12-04T17:36:09'
+    action: 'T-5529: judge capture plan — pages only mentioned as where a setting is changed or navigated from are captured once; their captures drop before any judged-page variant'
+  - time: '2026-12-04T17:38:56'
+    action: 'T-5529: agent ACs ticked — reproduction green, 1157 reviewer tests, range 32/32'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 157 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 157
+  commits: 4
+  files_changed: 7
+  lines_added: 753
+  lines_removed: 31
+  footprint_refreshed_at: '2026-12-04T16:40:14Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5529-reviewer-evidence-planner-capture-only-t.md
+generated_by: context-agent-hybrid
