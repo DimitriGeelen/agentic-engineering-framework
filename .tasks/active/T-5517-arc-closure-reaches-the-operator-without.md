@@ -1,10 +1,25 @@
 ---
 id: T-5517
-name: "Arc closure reaches the operator without a close recommendation: completeness gate before any arc handoff"
+name: "Arc closure reaches the operator without a close recommendation: completeness
+  gate before any arc handoff"
 description: >
-  Operator, 2026-12-04: an arc close page showed 'No close recommendation yet ... You can still close; you would be deciding without the agent's judgement' -- the same structural mistake already fixed for inceptions (T-2204/T-5226) and reviews (T-2421). Measured: /approvals Arc Closure lists onboarding-shape-detection (anchor T-2718 has no Recommendation) and readme-first-run (T-2719 holds only GO, not a close verdict) to the operator. Fix: (1) a close-ready arc with no CLOSE/KEEP-OPEN recommendation on its close task is AGENT work, not the operator's: it leaves /approvals and fw operator pending and goes to an agent list (fw audit WARN, handover 'agent owes a close recommendation for arc X'); (2) every arc handoff path (fw task review on the anchor/close task, arc close links the agent prints, the /arcs/<slug> close button) refuses or hides until the recommendation exists, like emit_review's inception refusal; (3) the /arcs/<slug>/close page for such an arc says it is not ready for the operator's decision instead of offering a close without judgement (operator override stays reachable but not offered as the path). Then the agent writes close recommendations for the two arcs (separate step).
+  Operator, 2026-12-04: an arc close page showed 'No close recommendation yet ...
+  You can still close; you would be deciding without the agent's judgement' -- the
+  same structural mistake already fixed for inceptions (T-2204/T-5226) and reviews
+  (T-2421). Measured: /approvals Arc Closure lists onboarding-shape-detection (anchor
+  T-2718 has no Recommendation) and readme-first-run (T-2719 holds only GO, not a
+  close verdict) to the operator. Fix: (1) a close-ready arc with no CLOSE/KEEP-OPEN
+  recommendation on its close task is AGENT work, not the operator's: it leaves /approvals
+  and fw operator pending and goes to an agent list (fw audit WARN, handover 'agent
+  owes a close recommendation for arc X'); (2) every arc handoff path (fw task review
+  on the anchor/close task, arc close links the agent prints, the /arcs/<slug> close
+  button) refuses or hides until the recommendation exists, like emit_review's inception
+  refusal; (3) the /arcs/<slug>/close page for such an arc says it is not ready for
+  the operator's decision instead of offering a close without judgement (operator
+  override stays reachable but not offered as the path). Then the agent writes close
+  recommendations for the two arcs (separate step).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +53,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:58:51Z
-last_update: 2026-12-04T11:58:51Z
-date_finished: null
+last_update: '2026-12-04T12:00:37Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +65,34 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T12:00:27Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
+cost_estimate_proposed:
+  - ts: '2026-12-04T12:00:37Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=306,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5517: Arc closure reaches the operator without a close recommendation: completeness gate before any arc handoff
@@ -57,20 +100,24 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Operator, 2026-12-04: an arc close page showed "No close recommendation yet ... You can still close; you would be deciding without the agent's judgement". /approvals Arc Closure listed onboarding-shape-detection (anchor T-2718, no Recommendation) and readme-first-run (T-2719, only a start-of-arc GO). Gap G-141.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Inceptions (T-2204/T-5226) and partial-complete reviews (T-2421) refuse the handoff until the agent's recommendation exists. Arcs have no such completeness gate: T-2986 deliberately put recommendation-less close-ready arcs on the operator's queue, so unfinished agent work is shown as an operator decision.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** One decision point ("does this arc have a CLOSE/KEEP-OPEN recommendation on its close task, else anchor?"), and every operator surface and agent handoff of an arc uses it; arcs without one become visible agent work instead.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** /approvals, `fw operator pending` and arc handoffs show only arcs with a close recommendation; the close page says the arc is not ready for the operator's decision; `fw audit` and the handover list arcs where the agent owes a close recommendation.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] One decision point in a lib module (`lib/arc_close_recommendation.py`), used by web/blueprints/arcs.py `_anchor_recommendation` and by the CLI/audit paths; tested for none / GO-only / CLOSE / KEEP-OPEN
+- [ ] /approvals Arc Closure (`_load_close_ready_arcs`) no longer returns close-ready arcs without a close recommendation; a separate loader lists them as agent work
+- [ ] `fw operator pending` lists no arc without a close recommendation
+- [ ] /arcs/<slug> close button and /arcs/<slug>/close say the arc is not ready for the operator's decision when no close recommendation exists, and do not offer "close anyway" as the path (override form stays reachable)
+- [ ] `fw task review` on an arc's close/anchor task and printed arc-close links refuse with a message naming what to write, when the arc has no close recommendation
+- [ ] `fw audit` WARNs "arc X is close-ready but has no close recommendation (agent owes it on T-YYY)" and the handover lists the same
+- [ ] Selected tests, `bin/fw test invariants`, and the unit-suite range run reported
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -354,3 +401,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5517-arc-closure-reaches-the-operator-without.md
 - **Context:** Initial task creation
+
+### 2026-12-04T12:00:23Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
