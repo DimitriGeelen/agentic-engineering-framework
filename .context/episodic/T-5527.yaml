@@ -1,0 +1,86 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5527: runme: a second run of the same script reuses the run id and overwrites run.log, losing the first run's record
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T13:24:47Z
+# ============================================================================
+
+task_id: T-5527
+task_name: "runme: a second run of the same script reuses the run id and overwrites run.log, losing the first run's record"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T13:07:09Z
+completed: 2026-12-04T13:23:35Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T14:07:20+01:00
+last_commit: 2026-12-04T14:20:19+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — runme re-run reuses id and overwrites run.log. runme — each execution gets its own run id (<build>.<exec>); watch names the run and the previous run's log
+
+# Key outcomes
+outcomes:
+  - 'Reproduction test: two executions of one generated runme produce distinct `id=` values on their START/EXIT markers, each prefixed by the build id (tests/unit/t5527_runme_per_run_id.bats)'
+  - 'Sidecar notices carry the per-execution id, not the bare build id'
+  - '`runme watch` names the run id it reports and points to `run.log.1` when an earlier run exists'
+  - 'Existing runme suites (t3675, t3741, t3878, t4464, t4871, t4905, t4914, t5276, t5452) stay green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/runme.sh'
+  - '.tasks/active/T-5527-runme-a-second-run-of-the-same-script-re.md'
+  - 'lib/runme.sh'
+  - 'tests/unit/t5276_runme_watch_own_run.bats'
+  - 'tests/unit/t5452_runme_sidecar_notice.bats'
+  - 'tests/unit/t5527_runme_per_run_id.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T14:07:20'
+    action: 'T-5527: filed — runme re-run reuses id and overwrites run.log'
+  - time: '2026-12-04T14:20:19'
+    action: 'T-5527: runme — each execution gets its own run id (<build>.<exec>); watch names the run and the previous run''s log'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 16 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 16
+  commits: 3
+  files_changed: 9
+  lines_added: 654
+  lines_removed: 40
+  footprint_refreshed_at: '2026-12-04T13:24:55Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5527-runme-a-second-run-of-the-same-script-re.md
+generated_by: context-agent-hybrid

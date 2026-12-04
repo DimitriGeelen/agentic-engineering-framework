@@ -10,12 +10,12 @@ description: >
   its own id, run.log is appended per run (or per-run log files with run.log pointing
   at the latest), and runme watch / notices name which run they report.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug]
-components: []
+components: [lib/runme.sh]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -44,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T13:07:09Z
-last_update: '2026-12-04T13:13:22Z'
-date_finished:
+last_update: 2026-12-04T13:23:35Z
+date_finished: 2026-12-04T13:23:35Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -92,10 +92,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Reproduction test: two executions of one generated runme produce distinct `id=` values on their START/EXIT markers, each prefixed by the build id (tests/unit/t5527_runme_per_run_id.bats)
-- [ ] Sidecar notices carry the per-execution id, not the bare build id
-- [ ] `runme watch` names the run id it reports and points to `run.log.1` when an earlier run exists
-- [ ] Existing runme suites (t3675, t3741, t3878, t4464, t4871, t4905, t4914, t5276, t5452) stay green
+- [x] Reproduction test: two executions of one generated runme produce distinct `id=` values on their START/EXIT markers, each prefixed by the build id (tests/unit/t5527_runme_per_run_id.bats)
+- [x] Sidecar notices carry the per-execution id, not the bare build id
+- [x] `runme watch` names the run id it reports and points to `run.log.1` when an earlier run exists
+- [x] Existing runme suites (t3675, t3741, t3878, t4464, t4871, t4905, t4914, t5276, t5452) stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -282,6 +282,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5527_runme_per_run_id.bats > /tmp/.t5527a 2>&1 && ! grep -q "^not ok" /tmp/.t5527a
+test "$(grep -c '# skip' /tmp/.t5527a)" -eq 0
+timeout 400 bats tests/unit/t5276_runme_watch_own_run.bats tests/unit/t5452_runme_sidecar_notice.bats tests/unit/t4914_runme_keep_finished_log.bats > /tmp/.t5527b 2>&1 && ! grep -q "^not ok" /tmp/.t5527b
+bash -n lib/runme.sh
+bin/fw vendor self --check --task T-5527
 
 ## RCA
 
@@ -298,6 +303,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** The operator ran mention-marks-1204/runme.sh twice. Run 1 (rc=0) and run 2 (rc=2) carried the same id in their notices and logs. The watch and notices named only `run.log`, which held run 2, so run 1's record looked lost.
+
+**Root cause:** T-5276 introduced a run id to tie the watch to one *build* of a runme. `fw runme new` created that id once and wrote it into the script as a literal. The design assumed one build means one run, but nothing stops the operator from running the same script again, and T-4914 had already made re-runs a supported case (run.log rotates to run.log.1). So the id identified the build but was named and used as if it identified the run.
+
+**Why structurally allowed:** The T-5276 tests rebuild with `new` between runs. The T-4914 tests run one build twice but only check log contents, never the ids. No test ran one build twice and compared the two runs' ids.
+
+**Prevention:** `tests/unit/t5527_runme_per_run_id.bats` covers that case. It runs one build twice and requires different ids that share the build-id prefix, in both the logs and the notices. It also requires the watch to name its run and to point at run.log.1. The id is now `<build>.<exec>` and is created when the script runs.
 
 ## Evolution
 
@@ -383,3 +396,16 @@ bvp_scores_proposed:
 ### 2026-12-04T13:13:20Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-04T13:23:35Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-d839a1dc
+- **Timestamp:** 2026-12-04T13:24:32Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
