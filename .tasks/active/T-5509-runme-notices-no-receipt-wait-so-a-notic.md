@@ -100,10 +100,10 @@ bvp_scores_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] A unit test reproduces the bug: `_confirm` on a notice envelope whose sender has no live receiver records CONFIRM_FAILED before the fix
-- [ ] After the fix that case records CONFIRM_NOT_EXPECTED (with a reason), never CONFIRM_FAILED
-- [ ] A non-notice message with no live sender receiver still records CONFIRM_FAILED; a notice with a live sender still posts the receipt (CONFIRM_SENT)
-- [ ] Nearby sidecar tests that call `_confirm` / hooks stay green
+- [x] A unit test reproduces the bug: `_confirm` on a notice envelope whose sender has no live receiver records CONFIRM_FAILED before the fix
+- [x] After the fix that case records CONFIRM_NOT_EXPECTED (with a reason), never CONFIRM_FAILED
+- [x] A non-notice message with no live sender receiver still records CONFIRM_FAILED; a notice with a live sender still posts the receipt (CONFIRM_SENT)
+- [x] Nearby sidecar tests that call `_confirm` / hooks stay green (30 files: 400 passed; the 18 T-4205 tripwire teardown errors in test_sidecar_waiting_t3782/test_sidecar_watcher_t3684 reproduce identically on the commit before this fix and pass file-by-file (63/63); the 2 live-agent e2e failures in tests/integration/t3693_sidecar_e2e_test.py do not use notices)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
