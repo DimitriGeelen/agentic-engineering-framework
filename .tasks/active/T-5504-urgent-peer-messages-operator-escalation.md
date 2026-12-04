@@ -1,8 +1,18 @@
 ---
 id: T-5504
-name: "Urgent peer messages: operator escalation after 15 min unread, who may mark urgent (3/sender/day cap), handling when busy, no silent dead-letter, same for incoming (T-4012 GO, IW-3..IW-7)"
+name: "Urgent peer messages: operator escalation after 15 min unread, who may mark
+  urgent (3/sender/day cap), handling when busy, no silent dead-letter, same for incoming
+  (T-4012 GO, IW-3..IW-7)"
 description: >
-  T-4012 GO (operator 2026-12-04) accepted the proposed answers to IW-3..IW-7 as written in the task: (3) one ntfy push plus an operator-list line after 15 min unread; (4) an agent marks urgent only for an outage/alarm, a security issue or work the operator waits on, naming which; at most 3 urgent per sender per day, further ones sent normal with a warning; urgent listed in the audit; (5) injected even when busy, surfaces at the end of the current tool call, answered before new work, never aborts a running command; (6) never dead-letters silently; at the end of its ladder it goes on the operator list until acknowledged or dropped by the operator; (7) incoming urgent mail follows the same rules. Builds after the ladder task.
+  T-4012 GO (operator 2026-12-04) accepted the proposed answers to IW-3..IW-7 as written
+  in the task: (3) one ntfy push plus an operator-list line after 15 min unread; (4)
+  an agent marks urgent only for an outage/alarm, a security issue or work the operator
+  waits on, naming which; at most 3 urgent per sender per day, further ones sent normal
+  with a warning; urgent listed in the audit; (5) injected even when busy, surfaces
+  at the end of the current tool call, answered before new work, never aborts a running
+  command; (6) never dead-letters silently; at the end of its ladder it goes on the
+  operator list until acknowledged or dropped by the operator; (7) incoming urgent
+  mail follows the same rules. Builds after the ladder task.
 
 status: captured
 workflow_type: build
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T08:26:05Z
-last_update: 2026-12-04T08:26:05Z
-date_finished: null
+last_update: '2026-12-04T08:30:25Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-04T08:30:25Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5504: Urgent peer messages: operator escalation after 15 min unread, who may mark urgent (3/sender/day cap), handling when busy, no silent dead-letter, same for incoming (T-4012 GO, IW-3..IW-7)

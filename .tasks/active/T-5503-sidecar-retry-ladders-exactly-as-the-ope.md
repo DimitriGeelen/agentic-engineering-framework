@@ -1,8 +1,14 @@
 ---
 id: T-5503
-name: "Sidecar retry ladders exactly as the operator dictated: normal extended to quarter and year; new urgent ladder (T-4012 GO)"
+name: "Sidecar retry ladders exactly as the operator dictated: normal extended to
+  quarter and year; new urgent ladder (T-4012 GO)"
 description: >
-  T-4012 GO (operator 2026-12-04; the schedules dictated verbatim on 2026-10-09 in docs/reports/T-4012-urgent-ladder.md). Normal: 2x1 min, 2x5 min, 2x15 min, 2x1 h, 2x4 h, 2x1 d, 2x1 w, 2x1 mo, 2x1 quarter, 2x1 year (today lib/sidecar/retry.py stops after 2x1 mo). Urgent: 1,2,3,4,5,10,15,30,45 min, 1-4 h, 8,12,16,20 h, 1-7 d, 2-4 weeks, 2-3 months, 2-4 quarters, then the second year. Tests pin both schedules against the report's text.
+  T-4012 GO (operator 2026-12-04; the schedules dictated verbatim on 2026-10-09 in
+  docs/reports/T-4012-urgent-ladder.md). Normal: 2x1 min, 2x5 min, 2x15 min, 2x1 h,
+  2x4 h, 2x1 d, 2x1 w, 2x1 mo, 2x1 quarter, 2x1 year (today lib/sidecar/retry.py stops
+  after 2x1 mo). Urgent: 1,2,3,4,5,10,15,30,45 min, 1-4 h, 8,12,16,20 h, 1-7 d, 2-4
+  weeks, 2-3 months, 2-4 quarters, then the second year. Tests pin both schedules
+  against the report's text.
 
 status: captured
 workflow_type: build
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T08:26:05Z
-last_update: 2026-12-04T08:26:05Z
-date_finished: null
+last_update: '2026-12-04T08:30:25Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-04T08:30:25Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5503: Sidecar retry ladders exactly as the operator dictated: normal extended to quarter and year; new urgent ladder (T-4012 GO)

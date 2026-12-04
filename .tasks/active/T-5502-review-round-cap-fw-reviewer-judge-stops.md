@@ -1,8 +1,16 @@
 ---
 id: T-5502
-name: "Review-round cap: fw reviewer judge stops after N non-green rounds per criterion digest and escalates to the operator with the history (T-3932 GO)"
+name: "Review-round cap: fw reviewer judge stops after N non-green rounds per criterion
+  digest and escalates to the operator with the history (T-3932 GO)"
 description: >
-  T-3932 GO (operator 2026-12-04). The verdict ledger shows criteria judged 12-13 times (T-4475, T-5136, T-5236). Build: judge counts the rounds already recorded for the criterion's CURRENT digest; at the cap (config key, default 5 non-green rounds, in BOTH lib/config.sh and web/blueprints/config.py) it dispatches nothing new, reports 'round cap reached' and lists the criterion for the operator with the verdict history (who voted what, the guidance each gave). A new digest (real restatement) restarts the count; a green ends it. With T-5486 vote reuse, count runs (rounds), not seat dispatches.
+  T-3932 GO (operator 2026-12-04). The verdict ledger shows criteria judged 12-13
+  times (T-4475, T-5136, T-5236). Build: judge counts the rounds already recorded
+  for the criterion's CURRENT digest; at the cap (config key, default 5 non-green
+  rounds, in BOTH lib/config.sh and web/blueprints/config.py) it dispatches nothing
+  new, reports 'round cap reached' and lists the criterion for the operator with the
+  verdict history (who voted what, the guidance each gave). A new digest (real restatement)
+  restarts the count; a green ends it. With T-5486 vote reuse, count runs (rounds),
+  not seat dispatches.
 
 status: captured
 workflow_type: build
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T08:23:03Z
-last_update: 2026-12-04T08:23:03Z
-date_finished: null
+last_update: '2026-12-04T08:30:25Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-04T08:30:25Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5502: Review-round cap: fw reviewer judge stops after N non-green rounds per criterion digest and escalates to the operator with the history (T-3932 GO)
