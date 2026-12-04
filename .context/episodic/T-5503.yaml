@@ -1,0 +1,109 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5503: Sidecar retry ladders exactly as the operator dictated: normal extended to quarter and year; new urgent ladder (T-4012 GO)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T09:52:37Z
+# ============================================================================
+
+task_id: T-5503
+task_name: "Sidecar retry ladders exactly as the operator dictated: normal extended to quarter and year; new urgent ladder (T-4012 GO)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-04T08:26:05Z
+completed: 2026-12-04T09:52:00Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T10:47:10+01:00
+last_commit: 2026-12-04T10:47:10+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  retry ladders as the operator dictated — normal adds 2x1 quarter and 2x1 year; urgent ladder built
+
+# Key outcomes
+outcomes:
+  - 'Normal ladder in lib/retry_ladder.py is 2x1 min, 2x5 min, 2x15 min, 2x1 h, 2x4 h, 2x1 d, 2x1 w, 2x1 mo, 2x1 quarter, 2x1 year (MAX_ATTEMPTS 20)'
+  - 'Urgent ladder retries at the dictated offsets from the first send (33 retries, the last at the second year); `urgent=True` no longer raises'
+  - 'The sidecar sweep and delivery use the urgent ladder for a message flagged urgent and the normal ladder otherwise; urgent rows carry `ladder: urgent`'
+  - 'An in-flight urgent row counted on the normal ladder migrates to the urgent position at its elapsed offset without moving backwards; normal rows keep their attempt count'
+  - 'Tests pin every rung of both ladders against the report''s text, plus the migration; the selected sidecar/retry tests and `bin/fw test invariants` pass'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-04 — units: month, quarter, year'
+    chose: 'month = 30 d (as T-3434 already had), quarter = 3 months = 90 d, year = 365 d.'
+    rationale: 'keeps the existing month rung unchanged; the quarter is 3 of the same months, as the operator''s urgent row "2, 3 months … 2, 3, 4 quarters" implies.'
+    alternatives_rejected: ['calendar months/quarters, which the ladder''s fixed-gap design cannot express.']
+  - decision: '2026-12-04 — "one" in the urgent minute row; "second year"'
+    chose: 'the urgent offsets are retry times from the first send. "One" is a retry at +1 min, and "second year" is one retry two years (730 d) after the first send. That gives 33 retries and 34 attempts.'
+    rationale: 'the report says "attempt times from the first send", and "second year" follows "four quarters", which is one year. These are the two points the report marks as open; these readings stay closest to its text.'
+    alternatives_rejected: ['treating the +1 min as the first send itself (that would drop a dictated rung); "second year" as a second series of yearly retries (nothing in the text repeats it).']
+  - decision: '2026-12-04 — counting convention of the normal ladder'
+    chose: 'keep T-3434''s convention, where the producer''s first send is attempt 1 and fills the first slot of rung 0. Only the 2×1 quarter and 2×1 year rungs were added (MAX_ATTEMPTS 16 → 20).'
+    rationale: 'every in-flight row keeps its attempt count and its next rung, so nothing moves backwards. D-600 used the same words with the same counting.'
+    alternatives_rejected: ['re-counting so that 2×1 min are both retries. That would shift every in-flight row back one slot.']
+  - decision: '2026-12-04 — migrating in-flight urgent rows; escalation points on the urgent ladder'
+    chose: 'rows carry `ladder: urgent` from now on. An urgent message whose row has no such field was counted on the normal ladder. It is placed at the first urgent offset later than the elapsed time its normal attempt count had reached. The nudge and operator points stay at the same times as on the normal ladder (+15 min, +1 day: urgent rungs 7 and 18).'
+    rationale: 'reading a normal count directly on the urgent ladder would send a two-day-old message back to hourly retries. The urgent escalation rules belong to T-5504, so this task changes only the schedule.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.agentic-framework/lib/retry_ladder.py'
+  - '.agentic-framework/lib/sidecar/delivery.py'
+  - '.agentic-framework/lib/sidecar/outbox.py'
+  - '.agentic-framework/lib/sidecar/retry.py'
+  - '.tasks/active/T-5503-sidecar-retry-ladders-exactly-as-the-ope.md'
+  - 'agents/audit/audit.sh'
+  - 'docs/architecture/sidecar-roundtrip-and-telemetry.md'
+  - 'lib/retry_ladder.py'
+  - 'lib/sidecar/delivery.py'
+  - 'lib/sidecar/outbox.py'
+  - 'lib/sidecar/retry.py'
+  - 'tests/unit/test_retry_ladder.py'
+  - 'tests/unit/test_retry_ladder_t5503.py'
+  - 'tests/unit/test_sidecar_delivery.py'
+  - 'tests/unit/test_sidecar_sweep.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T10:47:10'
+    action: 'T-5503: retry ladders as the operator dictated — normal adds 2x1 quarter and 2x1 year; urgent ladder built'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 85 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [sidecar]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 85
+  commits: 2
+  files_changed: 19
+  lines_added: 989
+  lines_removed: 253
+  footprint_refreshed_at: '2026-12-04T09:52:50Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5503-sidecar-retry-ladders-exactly-as-the-ope.md
+generated_by: context-agent-hybrid

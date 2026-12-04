@@ -10,12 +10,12 @@ description: >
   weeks, 2-3 months, 2-4 quarters, then the second year. Tests pin both schedules
   against the report's text.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [sidecar]
-components: []
+components: [agents/audit/audit.sh, lib/retry_ladder.py, lib/sidecar/delivery.py, lib/sidecar/outbox.py, lib/sidecar/retry.py, tests/unit/test_retry_ladder.py, tests/unit/test_sidecar_delivery.py, tests/unit/test_sidecar_sweep.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -44,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T08:26:05Z
-last_update: 2026-12-04T09:34:35Z
-date_finished:
+last_update: 2026-12-04T09:52:00Z
+date_finished: 2026-12-04T09:52:00Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -103,11 +103,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Normal ladder in lib/retry_ladder.py is 2x1 min, 2x5 min, 2x15 min, 2x1 h, 2x4 h, 2x1 d, 2x1 w, 2x1 mo, 2x1 quarter, 2x1 year (MAX_ATTEMPTS 20)
-- [ ] Urgent ladder retries at the dictated offsets from the first send (33 retries, the last at the second year); `urgent=True` no longer raises
-- [ ] The sidecar sweep and delivery use the urgent ladder for a message flagged urgent and the normal ladder otherwise; urgent rows carry `ladder: urgent`
-- [ ] An in-flight urgent row counted on the normal ladder migrates to the urgent position at its elapsed offset without moving backwards; normal rows keep their attempt count
-- [ ] Tests pin every rung of both ladders against the report's text, plus the migration; the selected sidecar/retry tests and `bin/fw test invariants` pass
+- [x] Normal ladder in lib/retry_ladder.py is 2x1 min, 2x5 min, 2x15 min, 2x1 h, 2x4 h, 2x1 d, 2x1 w, 2x1 mo, 2x1 quarter, 2x1 year (MAX_ATTEMPTS 20)
+- [x] Urgent ladder retries at the dictated offsets from the first send (33 retries, the last at the second year); `urgent=True` no longer raises
+- [x] The sidecar sweep and delivery use the urgent ladder for a message flagged urgent and the normal ladder otherwise; urgent rows carry `ladder: urgent`
+- [x] An in-flight urgent row counted on the normal ladder migrates to the urgent position at its elapsed offset without moving backwards; normal rows keep their attempt count
+- [x] Tests pin every rung of both ladders against the report's text, plus the migration; the selected sidecar/retry tests and `bin/fw test invariants` pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -417,3 +417,16 @@ bin/fw vendor self --check --task T-5503
 
 ### 2026-12-04T09:34:35Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-04T09:52:00Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-2ed4a90b
+- **Timestamp:** 2026-12-04T09:52:16Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
