@@ -85,8 +85,8 @@ _wait_for() {   # <pattern> <file>
     rid=$(cat "$D/fmt/run.id")
     [ -n "$rid" ]
     bash "$D/fmt/runme.sh" >/dev/null 2>&1; sleep 0.4
-    grep -qE "^[0-9:]{8} RUNME START fmt [0-9TZ:-]+ user=.* id=$rid\$" "$D/fmt/run.log"
-    grep -qE "^[0-9:]{8} RUNME EXIT 0 id=$rid\$" "$D/fmt/run.log"
+    grep -qE "^[0-9:]{8} RUNME START fmt [0-9TZ:-]+ user=.* id=$rid\.[0-9TZ]+-[0-9]+\$" "$D/fmt/run.log"   # T-5527: <build id>.<exec id>
+    grep -qE "^[0-9:]{8} RUNME EXIT 0 id=$rid\.[0-9TZ]+-[0-9]+\$" "$D/fmt/run.log"
     [ "$(grep -o 'RUNME EXIT [0-9]*' "$D/fmt/run.log" | awk '{print $3}')" = 0 ]
 }
 

@@ -76,8 +76,8 @@ _wait_for() {   # file pattern count
     run bash "$D/runme.sh"
     [ "$status" -eq 0 ]
     _wait_for "$REC" "runme exit"
-    grep -q "^sidecar send --to main-peer --notice --body runme start name=ok id=$RID rc=- log=$D/run.log next: read the log; arm the FINISH watch (.*runme watch ok)" "$REC"
-    grep -q "^sidecar send --to main-peer --notice --body runme exit name=ok id=$RID rc=0 log=$D/run.log next: read the log and report the result to the operator" "$REC"
+    grep -q "^sidecar send --to main-peer --notice --body runme start name=ok id=$RID\.[0-9TZ-]* rc=- log=$D/run.log next: read the log; arm the FINISH watch (.*runme watch ok)" "$REC"
+    grep -q "^sidecar send --to main-peer --notice --body runme exit name=ok id=$RID\.[0-9TZ-]* rc=0 log=$D/run.log next: read the log and report the result to the operator" "$REC"
     [ "$(wc -l < "$REC")" -eq 2 ]
     _wait_for "$D/notices.log" "exit to=main-peer rc=0"
 }

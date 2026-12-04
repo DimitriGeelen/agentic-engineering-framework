@@ -14,7 +14,9 @@
 #   fw runme path <name>
 #   run id (T-5276): `new` writes <name>/run.id and the script ends its START, EXIT and STOPPED
 #       lines with ` id=<run id>`; watch and pending accept only lines carrying that id, so a
-#       previous run's log or an inner runme's EXIT cannot stand in for this run
+#       previous run's log or an inner runme's EXIT cannot stand in for this run.
+#       T-5527: each EXECUTION extends it to <run id>.<exec id>, so two runs of one build
+#       are told apart in run.log / run.log.1 and in their notices; watch names the run.
 #   fw runme pending   (session start: WATCH LOST / RUN IN FLIGHT / RUN ENDED WITHOUT RECORD, T-3878)
 #   fw runme job new|dry-run|list|retire ...   the job queue (T-4491): jobs are job.json data, never sourced
 #   fw runme queue     the operator's ONE fixed command: menu of pending jobs, plan shown, y/N, run
@@ -145,6 +147,9 @@ runme_new() {
         echo '    rm -rf "$LOCKD"; mkdir "$LOCKD" 2>/dev/null || { echo "runme '"$name"': lost the race for $LOCKD; see $LOG" >&2; exit 75; }'
         echo 'fi'
         echo 'echo $$ > "$LOCKD/pid"'
+        # T-5527: the build id alone was shared by every execution of this script (the
+        # operator's two runs of mention-marks-1204 carried one id). Each run extends it.
+        echo "RID='$rid'.\"\$(date -u +%Y%m%dT%H%M%SZ)-\$\$\""
         # T-4914: a re-run after a finished run used to empty the log of the run that did
         # the work (ring20-dashboard T-2585). Keep the last three runs; run.log stays one
         # run, so watch and pending read it as before.
@@ -158,10 +163,11 @@ runme_new() {
         echo '_ev() { printf '"'"'{"name":"%s","event":"%s","step":"%s","rc":"%s","signal":"%s","ts":"%s"}\n'"'"' \'
         echo '        "'"$name"'" "$1" "${2:-}" "${3:-}" "${4:-}" "$(date -u +%FT%TZ)" >> "$EVENTS" 2>/dev/null || true; }'
         _runme_notify_block "$name" "$rid" "$dir"
+        echo '_N_ID="$RID"'
         echo 'exec > >(while IFS= read -r l; do printf "%s %s\n" "$(date +%T)" "$l"; done | tee -a "$LOG") 2>&1'
-        echo 'echo "RUNME START '"$name"' $(date -u +%FT%TZ) user=$(id -un) host=$(hostname) id='"$rid"'"; _ev start; _notify start'
+        echo 'echo "RUNME START '"$name"' $(date -u +%FT%TZ) user=$(id -un) host=$(hostname) id=$RID"; _ev start; _notify start'
         echo '_stopped=""'
-        echo 'trap '"'"'rc=$?; [ -n "$_stopped" ] || { echo "RUNME EXIT $rc id='"$rid"'"; _ev exit "" "$rc"; _notify exit "$rc"; }; rm -rf "$LOCKD"; sleep 0.3'"'"' EXIT'
+        echo 'trap '"'"'rc=$?; [ -n "$_stopped" ] || { echo "RUNME EXIT $rc id=$RID"; _ev exit "" "$rc"; _notify exit "$rc"; }; rm -rf "$LOCKD"; sleep 0.3'"'"' EXIT'
         # T-3741: a Ctrl-C, kill or closed terminal is STOPPED, not "ended without record".
         # The signal reaches the whole foreground group, so the tee that writes run.log is
         # already dead: echoing into it raises SIGPIPE and the script would die unrecorded.
@@ -169,7 +175,7 @@ runme_new() {
         local sig code
         for sig in INT:130 TERM:143 HUP:129; do
             code="${sig#*:}"; sig="${sig%%:*}"
-            echo "trap '_stopped=1; trap \"\" PIPE; _ev stopped \"\" $code $sig; _notify stopped $code $sig; printf \"%s RUNME STOPPED $sig id=$rid\\n%s RUNME EXIT $code id=$rid\\n\" \"\$(date +%T)\" \"\$(date +%T)\" >> \"\$LOG\" 2>/dev/null; exit $code' $sig"
+            echo "trap '_stopped=1; trap \"\" PIPE; _ev stopped \"\" $code $sig; _notify stopped $code $sig; printf \"%s RUNME STOPPED $sig id=\$RID\\n%s RUNME EXIT $code id=\$RID\\n\" \"\$(date +%T)\" \"\$(date +%T)\" >> \"\$LOG\" 2>/dev/null; exit $code' $sig"
         done
         # T-4905: all steps run in ONE subshell. A step that sets its own EXIT trap (the
         # mount/umount cleanup idiom) used to replace the EXIT trap above, so the run
@@ -219,7 +225,8 @@ _runme_marks() {
     [ -f "$log" ] || return 1
     if [ -s "$1/run.id" ]; then rid=$(head -n 1 "$1/run.id" | tr -cd 'A-Za-z0-9._-'); fi
     if [ -n "$rid" ]; then
-        grep -E "RUNME $2 .*id=$rid\$" "$log" 2>/dev/null
+        # T-5527: a run's id is <build id>.<exec id>; a pre-T-5527 script wrote the bare build id
+        grep -E "RUNME $2 .*id=$rid(\.[A-Za-z0-9_-]+)?\$" "$log" 2>/dev/null
     else
         grep "RUNME $2" "$log" 2>/dev/null
     fi
@@ -278,10 +285,16 @@ runme_watch() {
     # killed the watcher with 1 before it reported a clean run's exit 0.
     local rc sig; rc=$(_runme_marks "$dir" EXIT | grep -o "RUNME EXIT [0-9]*" | tail -1 | awk '{print $3}' || true)
     sig=$(_runme_marks "$dir" STOPPED | grep -o "RUNME STOPPED [A-Z]*" | tail -1 | awk '{print $3}' || true)
+    # T-5527: name the run reported, and the previous run's log when there is one
+    local runid; runid=$(_runme_marks "$dir" START | tail -1 | sed -n 's/.* id=\([A-Za-z0-9._-]*\)$/\1/p' || true)
+    local which="${runid:+ run=$runid}"
     if [ -n "$sig" ]; then
-        echo "runme watch: $name was STOPPED by SIG$sig before it finished (exit ${rc:-?})"
+        echo "runme watch: $name was STOPPED by SIG$sig before it finished (exit ${rc:-?})$which"
     else
-        echo "runme watch: $name finished (exit ${rc:-?})"
+        echo "runme watch: $name finished (exit ${rc:-?})$which"
+    fi
+    if [ -s "$log.1" ]; then
+        echo "runme watch: an earlier run of $name is kept in $log.1 (older: $log.2, $log.3)"
     fi
     echo "next: read the result above (log: $log) and report it to the operator"
     return "${rc:-1}"

@@ -1,13 +1,19 @@
 ---
 id: T-5527
-name: "runme: a second run of the same script reuses the run id and overwrites run.log, losing the first run's record"
+name: "runme: a second run of the same script reuses the run id and overwrites run.log,
+  losing the first run's record"
 description: >
-  2026-12-04: the operator ran mention-marks-1204/runme.sh twice ~10 s apart. Run 1 recorded two marks (rc=0); run 2 was refused (rc=2). Both notices carry the same id (20261204T130330Z-2269995-31063) and run.log holds only run 2, so the successful run's evidence survives only in the agent's watch output. Fix: each execution gets its own id, run.log is appended per run (or per-run log files with run.log pointing at the latest), and runme watch / notices name which run they report.
+  2026-12-04: the operator ran mention-marks-1204/runme.sh twice ~10 s apart. Run
+  1 recorded two marks (rc=0); run 2 was refused (rc=2). Both notices carry the same
+  id (20261204T130330Z-2269995-31063) and run.log holds only run 2, so the successful
+  run's evidence survives only in the agent's watch output. Fix: each execution gets
+  its own id, run.log is appended per run (or per-run log files with run.log pointing
+  at the latest), and runme watch / notices name which run they report.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug]
 components: []
 related_tasks: []
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T13:07:09Z
-last_update: 2026-12-04T13:07:09Z
-date_finished: null
+last_update: '2026-12-04T13:13:22Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T13:13:22Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5527: runme: a second run of the same script reuses the run id and overwrites run.log, losing the first run's record
@@ -57,20 +80,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** On 2026-12-04 the operator ran `.context/runme/mention-marks-1204/runme.sh` twice, about 10 s apart. Run 1 recorded two marks (rc=0); run 2 was refused (rc=2). Both sidecar notices and both logs carry the same id, `20261204T130330Z-2269995-31063`, so nothing tells the two runs apart.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `fw runme new` (lib/runme.sh) creates the run id when it builds the script and bakes it into the script as a literal. Every execution of that script therefore stamps the same id on its START/EXIT markers and notices. The T-4914 rotation does keep run 1 in `run.log.1`, but nothing points there: `runme watch` and the notices name only `run.log` and an id that both runs share, so the first run's record looks lost.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Each execution gets its own id. The id is still tied to the build, so the T-5276 rule (watch only this build's markers) keeps working. `runme watch` and the notices name the run they report, and the watch points to the earlier run's log when one exists.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Two runs of the same script carry different ids (`<build-id>.<exec-id>`) in run.log, run.log.1 and their notices. The watch output names the run id it reports and lists `run.log.1` as the previous run. The T-5276 stale-build and nested-runme protections behave as before.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Reproduction test: two executions of one generated runme produce distinct `id=` values on their START/EXIT markers, each prefixed by the build id (tests/unit/t5527_runme_per_run_id.bats)
+- [ ] Sidecar notices carry the per-execution id, not the bare build id
+- [ ] `runme watch` names the run id it reports and points to `run.log.1` when an earlier run exists
+- [ ] Existing runme suites (t3675, t3741, t3878, t4464, t4871, t4905, t4914, t5276, t5452) stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -354,3 +379,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5527-runme-a-second-run-of-the-same-script-re.md
 - **Context:** Initial task creation
+
+### 2026-12-04T13:13:20Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
