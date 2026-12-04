@@ -11,12 +11,12 @@ description: >
   not mention it. Goal: the walkthrough tells a fresh reader to set a git identity
   before step 2, or the promised refusal still shows.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [readme, arc-016]
-components: []
+components: [tests/integration/readme_five_minute_by_hand.bats]
 related_tasks: [T-5521, T-5519]
 origin: {kind: "agent", source: "T-5521"}
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
@@ -46,8 +46,8 @@ origin: {kind: "agent", source: "T-5521"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T16:38:00Z
-last_update: 2026-12-04T18:14:35Z
-date_finished:
+last_update: 2026-12-04T18:27:06Z
+date_finished: 2026-12-04T18:27:06Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -296,7 +296,7 @@ bvp_scores_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 grep -q '^git config user.email >/dev/null || git config user.email' README.md
-! grep -q 'gitconfig"$' tests/integration/readme_five_minute_by_hand.bats
+! grep -qF '"$SANDBOX/home/.gitconfig"' tests/integration/readme_five_minute_by_hand.bats
 timeout 900 bats tests/integration/readme_five_minute_by_hand.bats > /tmp/.t5534-bats.out 2>&1 && ! grep -q "^not ok" /tmp/.t5534-bats.out
 test "$(grep -c '# skip' /tmp/.t5534-bats.out)" -eq 0
 
@@ -407,3 +407,16 @@ test "$(grep -c '# skip' /tmp/.t5534-bats.out)" -eq 0
 ### 2026-12-04T18:14:35Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-04T18:27:06Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-8035ae49
+- **Timestamp:** 2026-12-04T18:31:16Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

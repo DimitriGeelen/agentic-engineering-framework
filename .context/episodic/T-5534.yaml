@@ -1,0 +1,81 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5534: README five-minute step 2 fails on a fresh machine with git's identity error, not the task gate
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T18:31:31Z
+# ============================================================================
+
+task_id: T-5534
+task_name: "README five-minute step 2 fails on a fresh machine with git's identity error, not the task gate"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T16:38:00Z
+completed: 2026-12-04T18:27:06Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T19:20:30+01:00
+last_commit: 2026-12-04T19:20:30+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  five-minute step 2 sets a git identity only when git has none; by-hand scenario drops its .gitconfig seed
+
+# Key outcomes
+outcomes:
+  - 'README five-minute step 2 sets `user.name` / `user.email` in the repo only when git has none (an existing identity is left alone)'
+  - 'readme_five_minute_by_hand.bats SC-2 no longer writes `$HOME/.gitconfig`, asserts the identity steps exit 0, and still sees "No task reference found"'
+  - 'A bats case proves the identity lines keep an existing identity unchanged'
+  - 'The SC-3 mutation tests no longer pin step numbers that this change shifts'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5534-readme-five-minute-step-2-fails-on-a-fre.md'
+  - 'README.md'
+  - 'tests/integration/readme_five_minute_by_hand.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T19:20:30'
+    action: 'T-5534: five-minute step 2 sets a git identity only when git has none; by-hand scenario drops its .gitconfig seed'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 109 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [readme, arc-016]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 109
+  commits: 2
+  files_changed: 6
+  lines_added: 186
+  lines_removed: 24
+  footprint_refreshed_at: '2026-12-04T18:31:39Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5534-readme-five-minute-step-2-fails-on-a-fre.md
+generated_by: context-agent-hybrid
