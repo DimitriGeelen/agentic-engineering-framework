@@ -1,0 +1,84 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5514: Anti-pattern catalogue misses 4 scanner ids; add scanner-vs-catalogue parity test
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T11:45:09Z
+# ============================================================================
+
+task_id: T-5514
+task_name: "Anti-pattern catalogue misses 4 scanner ids; add scanner-vs-catalogue parity test"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T11:16:41Z
+completed: 2026-12-04T11:44:40Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T12:16:58+01:00
+last_commit: 2026-12-04T12:44:30+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — anti-pattern catalogue misses 4 scanner ids (ring20). catalogue the 4 scanned anti-patterns with no entry + scanner/catalogue parity test
+
+# Key outcomes
+outcomes:
+  - 'policy/anti-patterns.yaml has entries for ac-evidence-untick, ac-negative-evidence, worktree-handoff-durability, write-set-underdeclared, in the existing schema (id, name, detection_confidence, lie_severity, detector_ref, description, examples)'
+  - 'Unit test asserts every SCANNED_PATTERN_IDS id has a catalogue entry and every detector_ref resolves; it fails on the pre-fix catalogue'
+  - 'Vendored copy .agentic-framework/policy/anti-patterns.yaml is in sync (`bin/fw vendor self --check --task T-5514` clean)'
+  - 'Reviewer/catalogue tests, `bin/fw test invariants` and the range unit-suite run are green (or reds reported as not caused by this change)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/policy/anti-patterns.yaml'
+  - '.tasks/active/T-5514-anti-pattern-catalogue-misses-4-scanner-.md'
+  - 'policy/anti-patterns.yaml'
+  - 'tests/unit/test_anti_pattern_catalogue_parity.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T12:16:58'
+    action: 'T-5514: filed — anti-pattern catalogue misses 4 scanner ids (ring20)'
+  - time: '2026-12-04T12:44:30'
+    action: 'T-5514: catalogue the 4 scanned anti-patterns with no entry + scanner/catalogue parity test'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 27 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 27
+  commits: 3
+  files_changed: 7
+  lines_added: 801
+  lines_removed: 13
+  footprint_refreshed_at: '2026-12-04T11:45:22Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5514-anti-pattern-catalogue-misses-4-scanner-.md
+generated_by: context-agent-hybrid
