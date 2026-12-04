@@ -26,6 +26,12 @@ setup() {
     mkdir -p "$HOME"
     source "$FRAMEWORK_ROOT/lib/colors.sh"
     source "$FRAMEWORK_ROOT/lib/upgrade.sh"
+    # T-5530: do_vendor lives in bin/fw, not lib/upgrade.sh. A real (non-dry) run
+    # calls it for the T-4278 pre-write vendor verdict; undefined, it exits 127 and
+    # (since T-5516 captures the exit code instead of losing it in a pipe) the
+    # upgrade refuses before step 1. This file tests the CLAUDE.md step, so stand
+    # in a vendor step with nothing local to refuse (same stub as t2095/t2241).
+    do_vendor() { return 0; }
 
     PROJ="$TEST_TEMP_DIR/proj"
     mkdir -p "$PROJ/.agentic-framework/lib/templates"

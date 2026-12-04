@@ -1,10 +1,18 @@
 ---
 id: T-5530
-name: "t4232 CLAUDE.md governance upgrade tests red (2 of 8) after today's upgrade changes"
+name: "t4232 CLAUDE.md governance upgrade tests red (2 of 8) after today's upgrade
+  changes"
 description: >
-  Found 2026-12-04 before be.97, quiet system: tests/unit/t4232_claudemd_governance_consumer_edits.bats test 2 (real run refuses: output lacks 'CONSUMER-RULE: run runme.sh') and test 4 (consumer line moved into a project-owned region: upgrade exits non-zero) fail. Suspects in today's range: T-5516 (refusal wording in lib/upgrade.sh / lib/vendor_preserve.py), T-5507 (CLAUDE.md template sentence), T-5527 (runme). Find which commit broke it (run the test at the commits before/after each suspect, using git show into a scratch copy, never checking out in the main tree), then fix the cause, not the test, unless the test pins wording that legitimately changed.
+  Found 2026-12-04 before be.97, quiet system: tests/unit/t4232_claudemd_governance_consumer_edits.bats
+  test 2 (real run refuses: output lacks 'CONSUMER-RULE: run runme.sh') and test 4
+  (consumer line moved into a project-owned region: upgrade exits non-zero) fail.
+  Suspects in today's range: T-5516 (refusal wording in lib/upgrade.sh / lib/vendor_preserve.py),
+  T-5507 (CLAUDE.md template sentence), T-5527 (runme). Find which commit broke it
+  (run the test at the commits before/after each suspect, using git show into a scratch
+  copy, never checking out in the main tree), then fix the cause, not the test, unless
+  the test pins wording that legitimately changed.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T16:07:42Z
-last_update: 2026-12-04T16:07:42Z
-date_finished: null
+last_update: '2026-12-04T16:08:10Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T16:08:10Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5530: t4232 CLAUDE.md governance upgrade tests red (2 of 8) after today's upgrade changes
@@ -57,20 +82,21 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Found 2026-12-04 before be.97 on a quiet system: tests/unit/t4232_claudemd_governance_consumer_edits.bats tests 2 and 4 fail (2 of 8). Test 2: the real-run refusal output lacks 'CONSUMER-RULE: run runme.sh'. Test 4: when a consumer line has moved into a project-owned region, upgrade exits non-zero.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** One of today's commits changed the CLAUDE.md governance upgrade path. Suspects: T-5516 (refusal wording in lib/upgrade.sh / lib/vendor_preserve.py), T-5507 (CLAUDE.md template sentence), T-5527 (runme).
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Find the breaking commit by running the test against scratch copies of commits before and after each suspect, then fix the cause narrowly.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** All 8 t4232 tests are green again, and the consumer-edit protection works as it did before.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Breaking commit identified by bisecting in a scratch copy (named in RCA)
+- [ ] tests/unit/t4232_claudemd_governance_consumer_edits.bats is 8/8 green
+- [ ] Tests that call the changed files still pass, and `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +283,8 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t4232_claudemd_governance_consumer_edits.bats > /tmp/.t5530v 2>&1 && ! grep -q "^not ok" /tmp/.t5530v
+test "$(grep -c '# skip' /tmp/.t5530v)" -eq 0
 
 ## RCA
 
@@ -273,6 +301,13 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** t4232 tests 2 and 4 (the real, non-dry runs) failed. Test 2's refusal did not name the consumer line, and test 4's upgrade exited 1.
+
+**Root cause:** T-5516 (0ddafd306). The T-4278 pre-write vendor precheck in `do_upgrade` changed from `do_vendor … | sed || rc=${PIPESTATUS[0]}` to `out=$(do_vendor …) || rc=$?`. The test sources only `lib/upgrade.sh`, and `do_vendor` is defined in `bin/fw`, so in the test it is undefined and exits 127. Before T-5516 the pipe (no pipefail in bats) lost that 127, so the precheck silently passed. After T-5516 the 127 is caught, and the upgrade refuses with the T-3850 "local files" message before step 1 runs. Bisected by sourcing `git show <c>:lib/upgrade.sh` from each side of 0ddafd306: before it, RC=0; at it, RC=1. T-5507 and T-5527 are not involved. The production change is correct, because in production bin/fw defines do_vendor and a failing precheck should refuse.
+
+**Why structurally allowed:** The test depended on a function its harness never loaded, and an exit-code-losing pipe hid that. So the T-4278 precheck had never run in this file, and nothing flagged it.
+
+**Prevention:** The test now stubs `do_vendor` explicitly, with a comment saying why (the same stub as t2095/t2241/t2266). Any other test that runs a real `do_upgrade` with only lib/upgrade.sh sourced will now go red loudly, not pass silently.
 
 ## Evolution
 
@@ -354,3 +389,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5530-t4232-claudemd-governance-upgrade-tests-.md
 - **Context:** Initial task creation
+
+### 2026-12-04T16:08:08Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
