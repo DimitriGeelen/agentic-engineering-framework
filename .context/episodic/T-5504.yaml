@@ -1,0 +1,135 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5504: Urgent peer messages: operator escalation after 15 min unread, who may mark urgent (3/sender/day cap), handling when busy, no silent dead-letter, same for incoming (T-4012 GO, IW-3..IW-7)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T11:34:08Z
+# ============================================================================
+
+task_id: T-5504
+task_name: "Urgent peer messages: operator escalation after 15 min unread, who may mark urgent (3/sender/day cap), handling when busy, no silent dead-letter, same for incoming (T-4012 GO, IW-3..IW-7)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-04T08:26:05Z
+completed: 2026-12-04T11:33:31Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T12:22:16+01:00
+last_commit: 2026-12-04T12:33:26+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  urgent peer messages — 15-min operator push, reason class + 3/day cap, busy-session surface, no silent dead-letter, same rules inbound (T-4012 IW-3..IW-7). Agent ACs ticked — 1891 py + 1020 bats selected green, range runner 40 files 0 reds
+
+# Key outcomes
+outcomes:
+  - 'Rule 3: an urgent waiting item (either direction) unread for 15 min gets exactly one push through the existing waiting.escalate / fw_notify path (no second push when the at-once no-recipient push already went), and is listed in `fw operator pending`'
+  - 'Rule 4: `fw sidecar send --urgent` is refused without `--urgent-reason outage|security|operator-waiting`; the 4th urgent send by one sender in a UTC day is sent normal with a warning; every urgent send decision is recorded under .context/sidecar/urgent/ and listed by `fw audit`'
+  - 'Rule 5: an urgent message the injector typed into a busy session is surfaced by the PostToolUse hook at the end of the current tool call (only in the session that holds the claim; marked shown; finalizer spawned); the injector never sends an interrupt key'
+  - 'Rule 6: every dead-letter of either ladder is recorded and listed in `fw operator pending` until `fw sidecar dead-letter ack|drop` (operator-only, agents --dry-run only, ledger guarded like recorded rulings)'
+  - 'Rule 7: incoming urgent mail is capped at 3 per sender per UTC day at receiver store time (later ones stored as normal, recorded), keeps its reason class, and is pushed after 15 min unread like outbound'
+  - 'Tests: one per rule plus the cap boundary (3rd urgent, 4th downgraded) and the dead-letter to operator list path; selected sidecar/retry/operator_pending/notify tests, `bin/fw test invariants` and the range runner run'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-04 — urgent without a reason class'
+    chose: 'refuse the send (exit 2, nothing written or posted) and name the three classes.'
+    rationale: 'IW-4 says an agent may mark urgent *only* with a named class; refusing makes the sender decide, and nothing is lost (it re-sends, urgent with a class or normal).'
+    alternatives_rejected: ['silently sending normal — the sender would believe it sent urgent.']
+  - decision: '2026-12-04 — incoming urgent with no reason class (IW-7)'
+    chose: 'keep it urgent, record its class as `unclassified`, apply the daily cap, list it in the audit.'
+    rationale: 'installs older than T-5504 cannot send a class; downgrading them would demote exactly the operator-requested alarm (2026-10-09) this work started from. The cap still bounds the noise.'
+    alternatives_rejected: ['downgrading unclassified incoming urgent to normal.']
+  - decision: '2026-12-04 — "one push" vs the existing no-recipient push'
+    chose: 'an urgent item gets one push: at 15 min unread (level `urgent-unread`), or the existing at-once no-recipient push counts as it (recorded `covered-by-warn`); the 4 h warn push is skipped after the urgent push, the overdue push stays.'
+    rationale: 'IW-3 says one push; the T-3782 at-once push for an urgent message with no recipient is kept (not weakened), so it must count as that one.'
+  - decision: '2026-12-04 — where a busy session sees the message (IW-5)'
+    chose: 'the injector still types the doorbell line into the busy session (T-5459/T-5487 behaviour untouched) and also marks the message; the already-registered PostToolUse hook (`sidecar-adapter2 post-tool`) surfaces the body as additionalContext at the end of the current tool call, only in the session holding the claim. No new settings.json hook.'
+    rationale: 'a typed line only queues; without a PostToolUse surface the body waited for the next prompt. Reusing the registered hook needs no `fw upgrade` of settings; a glob keeps the no-urgent path python-free.'
+  - decision: '2026-12-04 — dead-letters on the operator list (IW-6)'
+    chose: 'forward-looking register (`.context/sidecar/urgent/dead-letters.jsonl`, written by retry `_close` on every UNKNOWN close), closed only by operator `fw sidecar dead-letter ack|drop`; closures ledger guarded like recorded rulings.'
+    alternatives_rejected: ['deriving from historical UNKNOWN rows — would put every past dead-letter on the operator list at once.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.agentic-framework/agents/context/check-human-ac-tick.py'
+  - '.agentic-framework/agents/context/sidecar-adapter2.sh'
+  - '.agentic-framework/lib/operator_pending.py'
+  - '.agentic-framework/lib/shell_write_scan.py'
+  - '.agentic-framework/lib/sidecar/direct.py'
+  - '.agentic-framework/lib/sidecar/hooks.py'
+  - '.agentic-framework/lib/sidecar/inbox.py'
+  - '.agentic-framework/lib/sidecar/inject.py'
+  - '.agentic-framework/lib/sidecar/outbox.py'
+  - '.agentic-framework/lib/sidecar/receiver.py'
+  - '.agentic-framework/lib/sidecar/retry.py'
+  - '.agentic-framework/lib/sidecar/termlink_transport.py'
+  - '.agentic-framework/lib/sidecar/urgent.py'
+  - '.agentic-framework/lib/sidecar/waiting.py'
+  - '.agentic-framework/lib/sidecar/watcher.py'
+  - '.agentic-framework/lib/sidecar_cli.py'
+  - '.fabric/components/lib-sidecar-urgent.yaml'
+  - '.tasks/active/T-5504-urgent-peer-messages-operator-escalation.md'
+  - 'agents/audit/audit.sh'
+  - 'agents/context/check-human-ac-tick.py'
+  - 'agents/context/sidecar-adapter2.sh'
+  - 'lib/operator_pending.py'
+  - 'lib/shell_write_scan.py'
+  - 'lib/sidecar/direct.py'
+  - 'lib/sidecar/hooks.py'
+  - 'lib/sidecar/inbox.py'
+  - 'lib/sidecar/inject.py'
+  - 'lib/sidecar/outbox.py'
+  - 'lib/sidecar/receiver.py'
+  - 'lib/sidecar/retry.py'
+  - 'lib/sidecar/termlink_transport.py'
+  - 'lib/sidecar/urgent.py'
+  - 'lib/sidecar/waiting.py'
+  - 'lib/sidecar/watcher.py'
+  - 'lib/sidecar_cli.py'
+  - 'tests/unit/test_sidecar_urgent_rules_t5504.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T12:22:16'
+    action: 'T-5504: urgent peer messages — 15-min operator push, reason class + 3/day cap, busy-session surface, no silent dead-letter, same rules inbound (T-4012 IW-3..IW-7)'
+  - time: '2026-12-04T12:33:26'
+    action: 'T-5504: Agent ACs ticked — 1891 py + 1020 bats selected green, range runner 40 files 0 reds'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 187 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [sidecar]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 187
+  commits: 3
+  files_changed: 40
+  lines_added: 1955
+  lines_removed: 52
+  footprint_refreshed_at: '2026-12-04T11:34:23Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5504-urgent-peer-messages-operator-escalation.md
+generated_by: context-agent-hybrid
