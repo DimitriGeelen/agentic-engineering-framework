@@ -505,16 +505,32 @@ def _capture_playwright(base_url: str, pages: list[str], outdir: Path) -> tuple[
             for i, p in enumerate(pages):
                 console.clear()
                 try:
-                    resp = page.goto(base_url.rstrip("/") + p, timeout=30000)
+                    path, palette, mode = split_key(p)
+                    resp = page.goto(base_url.rstrip("/") + path, timeout=30000)
                     if resp is None or resp.status >= 400:
                         errs.append(f"{p}: HTTP {getattr(resp, 'status', '?')}")
                         continue
+                    if palette:
+                        # T-5513: the way /settings/appearance previews a palette
+                        # (web/templates/appearance.html): attributes on <html>, nothing saved.
+                        page.evaluate("([pal, mode]) => { const d = document.documentElement;"
+                                      " d.setAttribute('data-wt-palette', pal);"
+                                      " if (mode) d.setAttribute('data-theme', mode); }",
+                                      [palette, mode])
+                        page.wait_for_timeout(150)
                     f = outdir / _shot_name(i, p)
                     height = int(page.evaluate("() => document.documentElement.scrollHeight"))
                     tall = height > MAX_FULL_PAGE_PX
-                    page.screenshot(path=str(f), full_page=not tall)
+                    if tall:
+                        # T-5513: the first MAX_FULL_PAGE_PX of the page, not just the viewport
+                        # (T-4960 kept 900 px of an 81,749 px /approvals: no cards in sight).
+                        page.set_viewport_size({"width": 1280, "height": MAX_FULL_PAGE_PX})
+                        page.screenshot(path=str(f), full_page=False, timeout=60000)
+                        page.set_viewport_size({"width": 1280, "height": 900})
+                    else:
+                        page.screenshot(path=str(f), full_page=True)
                     shots.append(f)
-                    notes[p] = {"height": height, "viewport_only": tall,
+                    notes[p] = {"height": height, "clipped": tall,
                                 "console_errors": [c[:300] for c in console[:MAX_CONSOLE_ERRORS]],
                                 "console_error_count": len(console)}
                 except Exception as e:  # noqa: BLE001
@@ -618,10 +634,11 @@ def _note_lines(notes: dict) -> list[str]:
     """Brief lines for the capture notes: tall pages shown from the top, and console errors."""
     out: list[str] = []
     for p, n in notes.items():
-        if n.get("viewport_only"):
+        if n.get("clipped") or n.get("viewport_only"):
             out.append(f"- `{p}` is {n.get('height', '?'):,} px tall, over the {MAX_FULL_PAGE_PX:,} px "
-                       "full-page limit: its screenshot shows the top of the page only. Judge sections "
-                       "further down from the task's own visual evidence (fw ux shots crops) below.")
+                       f"full-page limit: its screenshot shows the first {MAX_FULL_PAGE_PX:,} px of the "
+                       "page only. Judge sections further down from the task's own visual evidence "
+                       "(fw ux shots crops) below.")
         errs = n.get("console_errors") or []
         count = n.get("console_error_count", len(errs))
         if count:
@@ -651,6 +668,225 @@ def _bare_get_refusals(base_url: str, pages: list[str]) -> dict[str, str]:
         if 400 <= code < 500:
             out[p] = f"HTTP {code}"
     return out
+
+
+# ── T-5513: what to capture, beyond one default-palette shot per page ────────
+# Reviewer verdicts on T-2025/T-3078/T-3843 (2026-12-04) came back amber or not-evaluated on thin
+# evidence: one palette, the top of a tall page, unstyled fragment routes, `/arcs/<slug>/close`
+# never resolved (its tail `/close` captured as a page instead), and no word that the state the
+# criterion asks about (a pending Tier 0 card) did not exist. The plan below is general: palette
+# fan-out when a criterion mentions palettes, fragment routes left out, placeholder routes resolved
+# to real instances, absent state named, and a cap on the number of captures.
+
+PALETTES = ("slate", "linen", "stone", "paper", "bone", "console")   # web/blueprints/settings.py
+MODES = ("light", "dark")
+MAX_CAPTURES_KEY = "REVIEWER_JUDGE_MAX_CAPTURES"
+MAX_CAPTURES_DEFAULT = 24
+_PALETTE_RE = re.compile(r"\bpalettes?\b", re.IGNORECASE)
+_DARK_RE = re.compile(r"\bdark\b", re.IGNORECASE)
+_KEY_RE = re.compile(r"^(.*?) \[palette=([a-z]+)(?: mode=([a-z]+))?\]$")
+
+
+def max_captures(root: Path) -> int:
+    """REVIEWER_JUDGE_MAX_CAPTURES (env FW_ > .framework.yaml > 24); 1-200, else the default."""
+    raw = _config_value(root, MAX_CAPTURES_KEY, str(MAX_CAPTURES_DEFAULT))
+    try:
+        n = int(str(raw).strip())
+    except ValueError:
+        return MAX_CAPTURES_DEFAULT
+    return n if 1 <= n <= 200 else MAX_CAPTURES_DEFAULT
+
+
+def wants_palettes(text: str) -> bool:
+    return bool(_PALETTE_RE.search(text or ""))
+
+
+def wants_modes(text: str) -> bool:
+    """Light AND dark are captured only when the criterion talks about dark mode."""
+    return bool(_DARK_RE.search(text or ""))
+
+
+def capture_key(path: str, palette: str = "", mode: str = "") -> str:
+    """The page key the ledger requires a screenshot for: the path, plus the appearance it was
+    captured in when not the default (`/approvals [palette=linen mode=dark]`)."""
+    if not palette:
+        return path
+    return f"{path} [palette={palette}" + (f" mode={mode}" if mode else "") + "]"
+
+
+def split_key(key: str) -> tuple[str, str, str]:
+    """(path, palette, mode) of a capture key; palette/mode '' for the default appearance."""
+    m = _KEY_RE.match(key)
+    return (m.group(1), m.group(2), m.group(3) or "") if m else (key, "", "")
+
+
+def _http_get(base_url: str, page: str, limit: int = 8192) -> tuple[int, str]:
+    """(status, first `limit` bytes as text) of a bare GET; (0, '') when it cannot be asked."""
+    import urllib.error
+    import urllib.request
+    try:
+        with urllib.request.urlopen(base_url.rstrip("/") + page, timeout=15) as r:
+            return r.status, r.read(limit).decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, ""
+    except Exception:  # noqa: BLE001
+        return 0, ""
+
+
+def _fragment_routes(base_url: str, pages: list[str]) -> dict[str, str]:
+    """{page: why} for pages that answer 2xx with an HTML fragment (no <html> document): an HTMX
+    partial (`/approvals-content`) renders unstyled on its own, and its content is captured inside
+    its parent page. Pages that cannot be asked are kept (never excluded on a guess)."""
+    out: dict[str, str] = {}
+    if not base_url:
+        return out
+    for p in pages:
+        code, head = _http_get(base_url, p)
+        low = head.lstrip().lower()
+        if 200 <= code < 300 and low and not low.startswith("<!doctype") and "<html" not in low[:4096]:
+            out[p] = "a fragment route: no <html> document, it renders unstyled on its own"
+    return out
+
+
+def _fragment_parent(path: str) -> str:
+    """The page a fragment route most likely renders inside: its first path segment without a
+    `-suffix` (`/approvals-content`, `/approvals/continuous-state` -> `/approvals`); '' if none."""
+    seg = path.split("?")[0].split("/")[1] if path.count("/") else ""
+    parent = "/" + seg.split("-")[0] if seg else ""
+    return parent if parent and parent != path else ""
+
+
+def _in_progress_arcs(root: Path) -> list[str]:
+    import yaml
+    out = []
+    for f in sorted((root / ".context" / "arcs").glob("*.yaml")):
+        try:
+            data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        except Exception:  # noqa: BLE001
+            continue
+        if isinstance(data, dict) and str(data.get("status") or "") == "in-progress":
+            out.append(f.stem)
+    return out
+
+
+def _arc_close_recommendation(base_url: str, slug: str) -> bool | None:
+    """Whether /arcs/<slug>/close shows a close recommendation (web/templates/arc_close.html):
+    True, False, or None when the page cannot be read. Read-only."""
+    code, html = _http_get(base_url, f"/arcs/{slug}/close", limit=400_000)
+    if not (200 <= code < 300) or not html:
+        return None
+    if "No close recommendation yet" in html:
+        return False
+    return True if "Agent Recommendation" in html else None
+
+
+_TASK_ROUTES = {"tasks", "task", "review", "inception"}
+_PLACEHOLDER_RE = re.compile(r"<[\w:]+>")
+
+
+def _resolve_arcs(root: Path, base_url: str, contrast: bool) -> tuple[list[tuple[str, str]], list[str]]:
+    arcs = _in_progress_arcs(root)
+    if not arcs:
+        return [], ["state not present: no in-progress arc in .context/arcs to open"]
+    if not contrast:
+        return [(arcs[0], f"arc {arcs[0]}")], []
+    if not base_url:
+        return [(arcs[0], f"arc {arcs[0]}")], [
+            "state not checked: no running Watchtower, so arcs with and without a close "
+            "recommendation could not be told apart; only one arc is captured"]
+    found: dict[bool, str] = {}
+    for slug in arcs:
+        has = _arc_close_recommendation(base_url, slug)
+        if has is not None and has not in found:
+            found[has] = slug
+        if len(found) == 2:
+            break
+    out, notes = [], []
+    for has, label in ((True, "with a close recommendation"), (False, "without a close recommendation")):
+        if has in found:
+            out.append((found[has], f"arc {found[has]}, {label}"))
+        else:
+            notes.append(f"state not present: no in-progress arc {label} "
+                         f"(checked {len(arcs)} arc(s) on /arcs/<slug>/close)")
+    return out, notes
+
+
+def _resolve_templates(root: Path, base_url: str, task_id: str, templates: list[str],
+                       text: str) -> tuple[list[tuple[str, str]], list[str]]:
+    """T-5513: [(page, label)] for each placeholder route, resolved to real instances of the
+    project, and notes for those that cannot be. Arcs: one in-progress arc, or one with and one
+    without a close recommendation when the criterion talks about the recommendation. Task routes:
+    the task under review. Anything else is named as not resolvable, never guessed."""
+    pages: list[tuple[str, str]] = []
+    notes: list[str] = []
+    arcs_cache: tuple | None = None
+    for t in templates:
+        seg = t.split("/")[1].lower()
+        if len(_PLACEHOLDER_RE.findall(t)) != 1:
+            notes.append(f"state not present: `{t}` has more than one placeholder; not resolved")
+            continue
+        if seg == "arcs":
+            if arcs_cache is None:
+                arcs_cache = _resolve_arcs(root, base_url, bool(re.search(r"recommendation", text, re.I)))
+                notes += arcs_cache[1]
+            pages += [(_PLACEHOLDER_RE.sub(slug, t), label) for slug, label in arcs_cache[0]]
+        elif seg in _TASK_ROUTES:
+            pages.append((_PLACEHOLDER_RE.sub(task_id, t), f"this task ({task_id})"))
+        else:
+            notes.append(f"state not present: `{t}` names a placeholder the judge cannot resolve "
+                         "to a real page; it is not captured")
+    return pages, notes
+
+
+def _pending_tier0(root: Path, need_origin: bool) -> int:
+    """Pending, unexpired Tier 0 approval cards /approvals would show (read-only)."""
+    import yaml
+    n = 0
+    now = datetime.now(timezone.utc).timestamp()
+    for f in (root / ".context" / "approvals").glob("pending-*.yaml"):
+        try:
+            data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+            ts = datetime.fromisoformat(str(data.get("timestamp") or "").replace("Z", "+00:00"))
+        except Exception:  # noqa: BLE001
+            continue
+        if data.get("status", "pending") != "pending" or now - ts.timestamp() > 3600:
+            continue
+        if need_origin and not ((data.get("origin") or {}).get("task")):
+            continue
+        n += 1
+    return n
+
+
+def _tier0_state(root: Path, text: str) -> str:
+    if not (re.search(r"\btier[ -]?0\b", text, re.I) and re.search(r"\b(card|pending)\b", text, re.I)):
+        return ""
+    need_origin = bool(re.search(r"\borigin\b", text, re.I))
+    if _pending_tier0(root, need_origin):
+        return ""
+    return ("state not present: /approvals shows no pending Tier 0 approval card"
+            + (" with an origin task" if need_origin else "")
+            + " (no unexpired .context/approvals/pending-*.yaml); the screenshots cannot show one")
+
+
+# (criterion text) -> '' or a "state not present: ..." note. Read-only probes only: the judge never
+# creates state (an approval, a ledger row) to make a page show something.
+STATE_PROBES: list[Callable[[Path, str], str]] = [_tier0_state]
+
+
+def _plan_captures(criteria: list[dict], pages: list[str], cap: int) -> dict:
+    """T-5513: {'keys', 'dropped'} — every page once (in the first palette when
+    a criterion mentions palettes), then the other palette/mode variants round-robin across pages
+    up to `cap`. Every page's first capture is required whatever the cap (T-4943); only the extra
+    variants are capped, and the ones left out are named."""
+    text = "\n".join(_named_text(c) for c in criteria)
+    variants: list[tuple[str, str]] = [("", "")]
+    if wants_palettes(text):
+        modes = MODES if wants_modes(text) else ("",)
+        variants = [(p, m) for p in PALETTES for m in modes]
+    first = [capture_key(pg, *variants[0]) for pg in pages]
+    extra = [capture_key(pg, *v) for v in variants[1:] for pg in pages]
+    room = max(0, cap - len(first))
+    return {"keys": first + extra[:room], "dropped": extra[room:]}
 
 
 NOT_DISPATCHED = "not dispatched: no screenshots for a render criterion"
@@ -686,6 +922,10 @@ def _unseeable(ev: dict, criteria: list[dict], *, dry_run: bool) -> dict[int, st
         why = "no page of this project's Watchtower is named by the criterion or rendered by the task's web/ changes"
         if ev.get("not_pages"):
             why += " (left out, not pages on their own: " + ", ".join(sorted(ev["not_pages"])) + ")"
+        if ev.get("fragments"):
+            why += " (left out, fragment routes: " + ", ".join(sorted(ev["fragments"])) + ")"
+        if ev.get("state_notes"):
+            why += " (" + "; ".join(ev["state_notes"]) + ")"
     elif not dry_run and not ev.get("shots"):
         why = f"screenshot capture failed: {ev.get('error') or 'no screenshot captured'}"
     return {c["ac_index"]: why for c in screened} if why else {}
@@ -717,17 +957,49 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
     partial capture is preserved rather than collapsed into a single pass/fail."""
     screened = [c for c in criteria if needs_screenshots(c)]   # T-5352: render OR page
     needed = bool(screened)
-    ev = {"needed": needed, "pages": [], "shots": [], "error": "", "captures": [], "partial": []}
+    ev = {"needed": needed, "pages": [], "shots": [], "error": "", "captures": [], "partial": [],
+          "labels": {}, "state_notes": [], "fragments": {}, "dropped": [], "cap": 0}
     if not needed:
         return ev
+    base = _watchtower_url(root)
     ev["pages"] = _pages_for(root, task_id, task_data["text"], screened)
+    named = {p for c in screened for p in _criterion_pages(root, _named_text(c))}
+    # T-5513: routes named with a placeholder (`/arcs/<slug>/close`) resolve to real instances,
+    # each labelled in the brief; what cannot be resolved is said, not guessed.
+    text = "\n".join(_named_text(c) for c in screened)
+    templates = list(dict.fromkeys(t for c in screened
+                                   for t in evidence_need.route_templates(_named_text(c))))
+    resolved, notes = _resolve_templates(root, base, task_id, templates, text)
+    for pg, label in resolved:
+        if pg not in ev["pages"]:
+            ev["pages"].append(pg)
+        ev["labels"][pg] = label
+        named.add(pg)
     # T-5151: a route found only as a changed blueprint's GET route (not named by the
     # criterion) that answers a bare GET with 4xx needs a query or a body (/ask, /ask/stream,
     # /search/load-conversation): it is not a page on its own. Requiring a screenshot of it made
     # every seat return not-evaluated on T-3786. Pages the criterion names stay required.
-    named = {p for c in screened for p in _criterion_pages(root, _named_text(c))}
-    ev["not_pages"] = _bare_get_refusals(_watchtower_url(root), [p for p in ev["pages"] if p not in named])
+    ev["not_pages"] = _bare_get_refusals(base, [p for p in ev["pages"] if p not in named])
     ev["pages"] = [p for p in ev["pages"] if p not in ev["not_pages"]]
+    # T-5513: a fragment route renders unstyled on its own (T-2025's /approvals-content); it is
+    # left out and its parent page captured in its place.
+    ev["fragments"] = _fragment_routes(base, ev["pages"])
+    for frag in list(ev["fragments"]):
+        parent = _fragment_parent(frag)
+        if parent and parent not in ev["pages"] and not _fragment_routes(base, [parent]):
+            ev["pages"].insert(ev["pages"].index(frag), parent)
+            ev["labels"][parent] = f"the page {frag} renders inside"
+    ev["pages"] = [p for p in ev["pages"] if p not in ev["fragments"]]
+    ev["state_notes"] = notes + [n for probe in STATE_PROBES for n in [probe(root, text)] if n]
+    ev["cap"] = max_captures(root)
+    plan = _plan_captures(screened, ev["pages"], ev["cap"])
+    ev["pages"], ev["dropped"] = plan["keys"], plan["dropped"]
+    for k in ev["pages"] + ev["dropped"]:
+        path, pal, mode = split_key(k)
+        bits = [b for b in (ev["labels"].get(path, ""), f"palette {pal}" if pal else "",
+                            f"{mode} mode" if mode else "") if b]
+        if ev["labels"].get(path) and k != path:
+            ev["labels"][k] = ", ".join(bits)
     ev["visual"] = _gather_visual(root, task_id, task_data)
     if dry_run:
         return ev
@@ -828,6 +1100,29 @@ OUTCOME_EVIDENCE_INSTRUCTION = (
     "Evidence. When the outcome cannot be observed read-only, or the command shows it absent, "
     "vote amber and name exactly what is missing. A criterion that turns out to need a login, a "
     "credential, a payment or an account at another service is not yours: escalate.")
+
+
+def plan_lines(ev: dict) -> list[str]:
+    """T-5513: the brief's (and the dry-run's) account of the capture plan: what each capture is,
+    the fragment routes left out, the variants over the cap, and page state that is not there."""
+    out: list[str] = []
+    labels = ev.get("labels") or {}
+    named = [k for k in ev.get("pages") or [] if labels.get(k)]
+    if named:
+        out.append("What each capture shows:")
+        out += [f"- `{k}`: {labels[k]}" for k in named]
+    if ev.get("fragments"):
+        out.append("Not captured on its own (its content is in the page it renders inside): "
+                   + ", ".join(f"`{p}` ({why})" for p, why in sorted(ev["fragments"].items())))
+    if ev.get("cap"):
+        out.append(f"Captures: {len(ev.get('pages') or [])} planned, cap {ev['cap']} "
+                   f"({MAX_CAPTURES_KEY})"
+                   + (f"; over the cap, NOT captured: " + ", ".join(f"`{k}`" for k in ev["dropped"])
+                      + ". Return `not-evaluated` for what depends on them." if ev.get("dropped") else ""))
+    for n in ev.get("state_notes") or []:
+        out.append(f"**{n[0].upper() + n[1:]}.** Do not guess what the page would show: return "
+                   "`not-evaluated` for what depends on it, quoting this line.")
+    return out
 
 
 def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reason: str = "",
@@ -958,6 +1253,7 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
             ]
         if ev["pages"]:
             lines.append("Pages: " + ", ".join(f"`{p}`" for p in ev["pages"]))
+        lines += plan_lines(ev)
         if ev.get("not_pages"):
             # T-5151: say what was left out and why, so a missing screenshot is not a surprise.
             lines.append("Not captured, not a page on its own (a changed blueprint's GET route that "
@@ -2062,6 +2358,8 @@ def _print_result(res: dict) -> None:
     if ev.get("needed"):
         print(f"Screenshots: {len(ev['shots'])} (pages: {', '.join(ev['pages']) or 'none'})"
               + (f"; capture: {ev['error']}" if ev["error"] else ""))
+        for line in plan_lines(ev):      # T-5513: the capture plan and its cap
+            print(f"  {line}")
     for u in res.get("reused") or []:
         print(f"  AC#{u['ac']} seat {u['seat']}: reused vote {u['verdict_id']} from run {u['run_id']} "
               f"({u['outcome']}) - not dispatched (T-5486)")

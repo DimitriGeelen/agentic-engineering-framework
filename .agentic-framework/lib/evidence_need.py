@@ -24,7 +24,8 @@ import re
 # Certificates widget shows 4 tiles ...") classifies taste or unclassified when its task does not
 # touch AEF's own web/ layout, so `render` stays False. `page` asks: does the criterion name a
 # route of the app?
-_PAGE_ROUTE_RE = re.compile(r"(?<![\w/.:~-])/([a-z][\w-]*)(?:/[\w-]+)*(?![\w/.-])", re.IGNORECASE)
+# T-5513: `WT/arcs` (the Watchtower-prefix form criteria use) names /arcs.
+_PAGE_ROUTE_RE = re.compile(r"(?:(?<=\bWT)|(?<![\w/.:~-]))/([a-z][\w-]*)(?:/[\w-]+)*(?![\w/.-])", re.IGNORECASE)
 _NOT_A_PAGE = {"tmp", "opt", "etc", "usr", "var", "root", "home", "dev", "proc", "bin", "srv", "mnt",
                "api"}
 
@@ -79,15 +80,35 @@ def names_page(text: str, origin: tuple[str, str | None] | None = None) -> bool:
         if re.match(r"/[a-z]", m.group(3) or "", re.IGNORECASE) and \
                 is_own_url(m.group(1), m.group(2) or "", origin):
             return True
-    return bool(page_routes(text))
+    return bool(page_routes(text) or route_templates(text))
 
 
 def page_routes(text: str) -> list[str]:
     """T-5493: the bare app routes `names_page` counts (`/approvals`, `<url>/cron`), in order. URLs
     are blanked first, so an outside URL's path is never read as one. The judge captures exactly
-    these, so a criterion `names_page` says names a page is never left with no page to capture."""
-    bare = _URL_RE.sub(" ", text)
+    these, so a criterion `names_page` says names a page is never left with no page to capture.
+    T-5513: a route with a placeholder (`/arcs/<slug>/close`) is a `route_templates` entry, not a
+    bare route: it is blanked here, so its tail (`/close`) is never read as a page of its own."""
+    bare = _TEMPLATE_RE.sub(" ", _URL_RE.sub(" ", text))
     return [m.group(0) for m in _PAGE_ROUTE_RE.finditer(bare) if m.group(1).lower() not in _NOT_A_PAGE]
+
+
+# T-5513: a route a criterion names with a placeholder segment (`WT/arcs/<slug>/close`,
+# `/tasks/<id>`). The judge resolves each to real instances of the project. `WT/` and `<url>/` are
+# the prefixes criteria write for the project's Watchtower; a file path (`.context/arcs/<slug>.yaml`)
+# is not a route.
+_TEMPLATE_RE = re.compile(r"(?:(?<=\bWT)|(?<=>)|(?<![\w/.:~<>-]))"
+                          r"(/[a-z][\w-]*(?:/(?:<[\w:]+>|[\w-]+))*/<[\w:]+>(?:/(?:<[\w:]+>|[\w-]+))*)"
+                          r"(?![\w/.<-])", re.IGNORECASE)
+
+
+def route_templates(text: str) -> list[str]:
+    """T-5513: routes with a placeholder segment the text names, in order, deduplicated."""
+    out: list[str] = []
+    for m in _TEMPLATE_RE.finditer(text):
+        if m.group(1).split("/")[1].lower() not in _NOT_A_PAGE and m.group(1) not in out:
+            out.append(m.group(1))
+    return out
 
 
 def needs_screenshots(c: dict) -> bool:

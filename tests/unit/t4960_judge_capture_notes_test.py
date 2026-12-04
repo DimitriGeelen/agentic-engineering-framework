@@ -26,6 +26,8 @@ def _setup(tmp_path, monkeypatch):
     (tmp_path / ".context/working/watchtower.url").write_text("http://127.0.0.1:3000\n")
     monkeypatch.setattr(judge_cli, "_pages_for", lambda *a, **k: list(PAGES))
     monkeypatch.setattr(judge_cli, "_gather_visual", lambda *a, **k: {})
+    # T-5513: the fragment probe would ask whatever listens on :3000; not this test's subject.
+    monkeypatch.setattr(judge_cli, "_http_get", lambda *a, **k: (0, ""))
 
 
 def _capturer(notes):
@@ -53,7 +55,7 @@ def test_tall_page_and_console_errors_reach_the_brief(tmp_path, monkeypatch):
                                     dry_run=False)
     assert ev["partial"] == [] and set(ev["notes"]) == set(PAGES)      # unplanned page dropped
     brief = judge_cli._build_brief("T-9", CRIT, evidence=ev)
-    assert "`/approvals` is 81,749 px tall" in brief and "top of the page only" in brief
+    assert "`/approvals` is 81,749 px tall" in brief and "first 16,000 px of the page only" in brief
     assert "`/approvals`: the browser reported no console or page errors." in brief
     assert "`/approvals/content`: the browser reported 1 console/page error(s):" in brief
     assert "  - console: boom" in brief
@@ -93,7 +95,7 @@ _REASON = _browser_unavailable_reason()
 
 
 @pytest.mark.skipif(_REASON is not None, reason=f"browser capture not exercised: {_REASON}")
-def test_real_capture_keeps_the_viewport_of_a_tall_page(tmp_path, monkeypatch):
+def test_real_capture_keeps_the_first_max_px_of_a_tall_page(tmp_path, monkeypatch):
     import http.server
     import threading
     site = tmp_path / "site"
@@ -113,9 +115,10 @@ def test_real_capture_keeps_the_viewport_of_a_tall_page(tmp_path, monkeypatch):
         srv.shutdown()
     assert err == "" and len(shots) == 2
     png = shots[0].read_bytes()
-    assert int.from_bytes(png[20:24], "big") == 900                    # viewport, not 30,000 px
+    # T-5513: the first MAX_FULL_PAGE_PX of the page (was the 900 px viewport), not 30,000 px
+    assert int.from_bytes(png[20:24], "big") == judge_cli.MAX_FULL_PAGE_PX
     notes = json.loads((out / judge_cli.CAPTURE_NOTES).read_text())
-    assert notes["/tall.html"]["viewport_only"] is True and notes["/tall.html"]["height"] >= 30000
+    assert notes["/tall.html"]["clipped"] is True and notes["/tall.html"]["height"] >= 30000
     assert any("boom" in e for e in notes["/tall.html"]["console_errors"])
-    assert notes["/short.html"] == {"height": notes["/short.html"]["height"], "viewport_only": False,
+    assert notes["/short.html"] == {"height": notes["/short.html"]["height"], "clipped": False,
                                     "console_errors": [], "console_error_count": 0}

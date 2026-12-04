@@ -11,7 +11,7 @@ description: >
   one per palette (slate, linen, stone, paper, bone, console; light and dark when
   asked) when the criterion mentions palettes; skip unstyled fragment routes.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:13:34Z
-last_update: '2026-12-04T11:16:04Z'
+last_update: 2026-12-04T11:31:35Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,20 +92,25 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5493 made `fw reviewer judge` screenshot the pages a criterion names. On 2026-12-04 four page checks came back amber or not-evaluated because the evidence was thin (latest rows in `.context/reviews/verdicts.jsonl`): T-2025 got one palette, top of page only, no Approve/Reject cards, badges or GO/NO-GO text, and fragment routes rendered unstyled; T-3078 needs `/approvals` with a pending Tier 0 card; T-3843 needs `/arcs/<slug>/close` and `/arcs/<slug>/review` for an arc with and one without a close recommendation.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The capturer (`lib/reviewer/judge_cli.py` `_capture_playwright`) shoots each page once, in the default palette, and keeps only the viewport above 16,000 px. Routes with placeholders (`<slug>`) are dropped, fragment routes (`/…/partial`, HTMX snippets) are captured bare and unstyled, and when the page state a criterion needs is absent the seat is not told, so it guesses or returns not-evaluated with no reason.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Evidence a seat can actually judge a page criterion on, built generally (not per task) and bounded in size.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Full-page captures; one capture per palette (and light/dark when asked) when the criterion mentions palettes; fragment routes skipped with a reason; placeholder routes resolved to real instances named in the brief; absent page state stated plainly in the brief ("state not present: …"); a configurable capture cap, reported in the judge output and `--dry-run`.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A criterion that mentions palettes gets one capture per palette (slate, linen, stone, paper, bone, console), and per light/dark mode when it says so; others get one capture in the default palette
+- [ ] Captures are full-page (the full_page flag is set), including tall pages up to the cap height
+- [ ] Fragment/partial routes are left out of the plan with a reason in the brief
+- [ ] A route with a placeholder (`<slug>`, `<id>`) resolves to real instances (arcs: one with and one without a close recommendation when the criterion contrasts them), and the brief names the instance of each capture
+- [ ] When state the criterion needs is absent (no pending Tier 0 card), the brief says "state not present: …"; nothing is written to any ledger to create it
+- [ ] The capture count is capped by a config key (registered, default sensible) and the plan + cap appear in `fw reviewer judge --dry-run` output
+- [ ] Unit tests with a stub capturer cover fan-out, full-page, fragment skip, placeholder resolution, absent-state note and cap; affected judge tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +297,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5513_capture_plan.py tests/unit/t4960_judge_capture_notes_test.py tests/unit/test_t5493_judge_screenshots_before_dispatch.py tests/unit/t4943_capture_every_required_page_test.py tests/unit/t4455_pages_for_test.py -q -p no:cacheprovider > /tmp/.t5513.out 2>&1 && grep -q passed /tmp/.t5513.out
+timeout 300 bats tests/lint/config-registry-parity.bats > /tmp/.t5513b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5513b.out
+bin/fw vendor self --check --task T-5513
+bin/fw watchtower current
 
 ## RCA
 
@@ -389,3 +398,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5513-reviewer-page-evidence-capture-each-pale.md
 - **Context:** Initial task creation
+
+### 2026-12-04T11:31:35Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
