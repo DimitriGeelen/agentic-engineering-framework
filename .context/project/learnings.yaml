@@ -5365,3 +5365,9 @@ X'` returning empty group."
   task: T-5501
   date: 2026-12-04
   context: Added via context agent
+- id: L-735
+  learning: "Redirect order: 'cmd < file 2>/dev/null' still prints the missing-file error, because bash applies redirections left to right; write 'cmd 2>/dev/null < file' or test -f first"
+  source: P-001
+  task: T-5515
+  date: 2026-12-04
+  context: Added via context agent
