@@ -1,0 +1,84 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5512: Inception-scope-trace block message: one paragraph under 8 lines (T-1984 reviewer amber)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T11:31:16Z
+# ============================================================================
+
+task_id: T-5512
+task_name: "Inception-scope-trace block message: one paragraph under 8 lines (T-1984 reviewer amber)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T11:13:33Z
+completed: 2026-12-04T11:29:57Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T12:19:53+01:00
+last_commit: 2026-12-04T12:19:53+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  inception-scope-trace block message is one paragraph under 8 lines, printed through format_block_message; both bypasses 'both accepted'; tests pin shape on real gate output
+
+# Key outcomes
+outcomes:
+  - '`format_block_message` returns one paragraph (no blank line) under 8 lines, even with 10 failures, naming the task id, each failing decision id, the referent shape and what reachable means for it, `--skip-inception-scope-trace`, `FW_SKIP_INCEPTION_SCOPE_TRACE=1`, "both accepted", and when to pick which'
+  - '`update-task.sh` check_inception_scope_trace prints its block message through `format_block_message` (the hand-written echo block is gone) and still exits non-zero'
+  - 'Tests pin it: pytest `tests/unit/test_inception_decisions_parser.py` and bats `tests/unit/update_task_inception_scope_gate.bats` assert line count < 8, no blank line, and each element on the real gate output; all selected suites green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/task-create/update-task.sh'
+  - '.agentic-framework/lib/inception_decisions.py'
+  - '.tasks/active/T-5512-inception-scope-trace-block-message-one-.md'
+  - 'agents/task-create/update-task.sh'
+  - 'lib/inception_decisions.py'
+  - 'tests/unit/test_inception_decisions_parser.py'
+  - 'tests/unit/update_task_inception_scope_gate.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T12:19:53'
+    action: 'T-5512: inception-scope-trace block message is one paragraph under 8 lines, printed through format_block_message; both bypasses ''both accepted''; tests pin shape on real gate output'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 16 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 16
+  commits: 2
+  files_changed: 10
+  lines_added: 321
+  lines_removed: 90
+  footprint_refreshed_at: '2026-12-04T11:31:30Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5512-inception-scope-trace-block-message-one-.md
+generated_by: context-agent-hybrid
