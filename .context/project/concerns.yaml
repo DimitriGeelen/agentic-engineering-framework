@@ -6201,3 +6201,16 @@ concerns:
   mitigated_by: T-5312
   created: 2026-11-21
   last_reviewed: '2026-11-21'
+- id: G-141
+  type: gap
+  title: "Arc closure reaches the operator without the agent's close recommendation"
+  description: "Operator, 2026-12-04: the arc close page shows 'No close recommendation yet ... You can still close; you would be deciding without the agent's judgement', and /approvals lists close-ready arcs whose close task has no CLOSE/KEEP-OPEN verdict (onboarding-shape-detection: none; readme-first-run: only a start-of-arc GO). Inceptions (T-2204, T-5226) and partial-complete reviews (T-2421) refuse the handoff until the agent's recommendation exists; arcs have no such completeness gate, so an unfinished advisory is presented as an operator decision. Same class, third surface."
+  spec_reference: "T-5517; CLAUDE.md §Presenting Work for Human Review, §Arc Completion Discipline; web/blueprints/approvals.py:_load_close_ready_arcs (T-2986 surfaces blocked arcs to the operator)"
+  severity: medium
+  trigger_fired: true
+  trigger_event: "2026-12-04: operator opened an arc close page and found no recommendation"
+  what_works_now: "The page says plainly that no close recommendation exists (T-4320, T-3843), so the gap is visible, not silent."
+  what_remains: "T-5517: move recommendation-less close-ready arcs to the agent's list, refuse/hide every arc handoff until a CLOSE/KEEP-OPEN recommendation exists, and stop offering a judgement-free close as the path. Then write the two missing recommendations."
+  status: watching
+  created: 2026-12-04
+  last_reviewed: 2026-12-04

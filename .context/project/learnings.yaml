@@ -5371,3 +5371,9 @@ X'` returning empty group."
   task: T-5515
   date: 2026-12-04
   context: Added via context agent
+- id: L-736
+  learning: "Before anything reaches the operator (inception, review, arc close, any decision page), check that the agent's own recommendation exists for it. A page saying 'no recommendation yet' in front of the operator is an agent failure on any surface; arcs had no completeness gate (G-141)"
+  source: P-001
+  task: T-5517
+  date: 2026-12-04
+  context: Added via context agent
