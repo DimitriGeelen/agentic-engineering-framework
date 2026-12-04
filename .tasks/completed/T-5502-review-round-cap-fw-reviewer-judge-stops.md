@@ -14,8 +14,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: [reviewer, cost]
 components: [lib/config.sh, lib/verdict_ledger.py, web/blueprints/config.py]
 related_tasks: []
@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T08:23:03Z
-last_update: 2026-12-04T10:04:11Z
+last_update: 2026-12-04T10:13:10Z
 date_finished: 2026-12-04T10:04:11Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -86,6 +86,7 @@ bvp_scores_proposed:
       (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
       (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-04T10:13:10Z
 ---
 
 # T-5502: Review-round cap: fw reviewer judge stops after N non-green rounds per criterion digest and escalates to the operator with the history (T-3932 GO)
@@ -121,7 +122,7 @@ criterion; `fw operator pending` lists it with the history. A restated criterion
 - [x] Unit tests cover: 5 non-green rounds → 0 dispatches + operator listing; changed digest → dispatches again; green ends the count; correction and reassigned runs count with their round
 
 ### Human
-- [ ] [REVIEW] The new REVIEW_ROUND_CAP setting reads clearly on the config page
+- [x] [REVIEW] The new REVIEW_ROUND_CAP setting reads clearly on the config page
   **Steps:**
   1. Open http://192.168.10.107:3000/config
   2. Search the page (Ctrl+F) for REVIEW_ROUND_CAP

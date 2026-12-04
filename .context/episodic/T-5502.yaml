@@ -1,0 +1,100 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5502: Review-round cap: fw reviewer judge stops after N non-green rounds per criterion digest and escalates to the operator with the history (T-3932 GO)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T10:14:47Z
+# ============================================================================
+
+task_id: T-5502
+task_name: "Review-round cap: fw reviewer judge stops after N non-green rounds per criterion digest and escalates to the operator with the history (T-3932 GO)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-04T08:23:03Z
+completed: 2026-12-04T10:04:11Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T10:45:37+01:00
+last_commit: 2026-12-04T11:06:16+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  review-round cap — judge stops after N non-green rounds per criterion digest. close — round cap shipped, partial-complete (operator check of the /config wording)
+
+# Key outcomes
+outcomes:
+  - '`REVIEW_ROUND_CAP` (default 5) is in `lib/config.sh` FW_CONFIG_REGISTRY and `web/blueprints/config.py`; `tests/lint/config-registry-parity.bats` green'
+  - 'Round counting lives in `lib/verdict_ledger.py`: rounds = distinct runs with a verdict row on the criterion''s current digest; a green on that digest ends the count; a reassigned run (T-3852) and a format-correction dispatch (T-5448) count with the round that started them; reused votes (T-5486) add no round'
+  - '`fw reviewer judge` dispatches nothing for a capped criterion and reports "round cap reached (N rounds without green)"; uncapped criteria in the same task still go out'
+  - '`fw operator pending` lists capped criteria with per-round seats, outcomes and guidance'
+  - 'Unit tests cover: 5 non-green rounds → 0 dispatches + operator listing; changed digest → dispatches again; green ends the count; correction and reassigned runs count with their round'
+  - '[REVIEW] The new REVIEW_ROUND_CAP setting reads clearly on the config page'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-04 — how a reassigned run is tied to its round'
+    chose: 'an optional signed `round_of` field on the run row (`register_run`), set by `judge_with_reassign` to the first run''s id. A round is identified by following `round_of` back to its first run.'
+    rationale: 'format corrections already share their run id (T-5448), and reused votes keep the run id they were cast in (T-5486). Only reassigned runs get a new run id, so this is the one link that was missing. Nothing that decides a vote reads the field.'
+    alternatives_rejected: ['grouping runs by time window (fragile); counting seat dispatches (the brief says to count rounds, not seats). - **Known limit:** runs recorded before this change carry no `round_of`, so an older reassignment chain counts as separate rounds. This makes old history count high, never low.']
+  - decision: '2026-12-04 — what makes a round green'
+    chose: 'a round is green when at least one seat voted green and no seat voted amber, red or escalate. The count is the number of non-green rounds after the last green round. Rows are read as recorded, without validation.'
+    rationale: 'this is a rule for when to stop dispatching, not a vote count. Validating every row would cost a lot of time on each judge call and would not change the decision.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/config.sh'
+  - '.agentic-framework/lib/operator_pending.py'
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.agentic-framework/web/blueprints/config.py'
+  - '.tasks/active/T-5502-review-round-cap-fw-reviewer-judge-stops.md'
+  - 'lib/config.sh'
+  - 'lib/operator_pending.py'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t5502_review_round_cap.py'
+  - 'web/blueprints/config.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T10:45:37'
+    action: 'T-5502: review-round cap — judge stops after N non-green rounds per criterion digest'
+  - time: '2026-12-04T11:06:16'
+    action: 'T-5502: close — round cap shipped, partial-complete (operator check of the /config wording)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 101 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [reviewer, cost]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 101
+  commits: 3
+  files_changed: 15
+  lines_added: 857
+  lines_removed: 38
+  footprint_refreshed_at: '2026-12-04T10:15:01Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5502-review-round-cap-fw-reviewer-judge-stops.md
+generated_by: context-agent-hybrid
