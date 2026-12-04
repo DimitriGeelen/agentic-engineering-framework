@@ -208,6 +208,57 @@ good→success / bad→danger; severity high→danger, med→warn, low→muted.
 python3 -m pytest tests/unit/test_approvals_content_tokens.py -q
 python3 -c "from web.app import app; app.jinja_env.get_template('_approvals_content.html')"
 
+## Visual Verification
+
+Evidence for the [REVIEW] criterion, added by T-5547 (criterion text unchanged). /approvals is far taller than the judge's full-page limit, so each element is a `fw ux shots` crop. Each state is a steps file at `.context/visual/T-2026/<state>.steps.yaml`: open http://192.168.10.107:3000/settings/appearance in a fresh browser session, click the mode and the palette (saved to that session's own preferences only), reload to confirm both are pressed, open http://192.168.10.107:3000/approvals and crop one element. Captured with `bin/fw ux shots T-2026 <state>=@.context/visual/T-2026/<state>.steps.yaml`; images are `.context/visual/T-2026/<state>@1024.png`, `@1440.png` and `@1920.png`. States are named `<element>-<palette>-<mode>`:
+
+- `filters-*`: the filter-button row above "Ready for you" (crop `div:has(> .ac-filter-btn)`).
+- `go-*`: the first verification card with a GO verdict pill (T-1843; crop `.approval-card:has(.verdict-badge[data-verdict="GO"])`).
+- `defer-*`: the first card with a DEFER verdict pill (inception T-5030 under Decisions).
+
+**State not present on the live page at capture time (2026-12-04), so not captured:** NO-GO and NO-REC verdict pills (no pending card carries either verdict, so the filter row also shows no NO-GO / NO-REC buttons); the arc-closure pills (the Arc Closure section was on the page earlier in the day with two CLOSE pills, and was gone when these shots ran: no arc is close-ready); the [HIGH]/[MED]/[LOW] severity tags (they appear only under Paused Dispatches, and there are none). Nothing was written to any ledger to create these states.
+
+Contrast notes are observations for the reviewer, not a verdict; the cells below grade layout only (ok / clipped / hidden / overlap / unreachable).
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| filters-slate-light | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
+| filters-slate-dark | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
+| filters-linen-light | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
+| filters-linen-dark | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row; All, GO and Rubber-stamp outline text is dim against the dark background |
+| filters-stone-light | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
+| filters-stone-dark | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row; All, GO and Rubber-stamp outline text is dim against the dark background |
+| filters-paper-light | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
+| filters-paper-dark | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row; All, GO and Rubber-stamp outline text is dim against the dark background |
+| filters-bone-light | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
+| filters-bone-dark | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row; All, GO and Rubber-stamp outline text is dim against the dark background |
+| filters-console-light | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
+| filters-console-dark | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
+| go-slate-light | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
+| go-slate-dark | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
+| go-linen-light | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
+| go-linen-dark | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
+| go-stone-light | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
+| go-stone-dark | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
+| go-paper-light | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
+| go-paper-dark | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
+| go-bone-light | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
+| go-bone-dark | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
+| go-console-light | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
+| go-console-dark | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
+| defer-slate-light | DEFER verdict pill | ok | ok | ok | dark text on amber |
+| defer-slate-dark | DEFER verdict pill | ok | ok | ok | dark text on amber |
+| defer-linen-light | DEFER verdict pill | ok | ok | ok | dark text on amber |
+| defer-linen-dark | DEFER verdict pill | ok | ok | ok | dark text on amber |
+| defer-stone-light | DEFER verdict pill | ok | ok | ok | dark text on amber |
+| defer-stone-dark | DEFER verdict pill | ok | ok | ok | dark text on amber |
+| defer-paper-light | DEFER verdict pill | ok | ok | ok | dark text on amber |
+| defer-paper-dark | DEFER verdict pill | ok | ok | ok | dark text on amber |
+| defer-bone-light | DEFER verdict pill | ok | ok | ok | dark text on amber |
+| defer-bone-dark | DEFER verdict pill | ok | ok | ok | dark text on amber |
+| defer-console-light | DEFER verdict pill | ok | ok | ok | dark text on amber |
+| defer-console-dark | DEFER verdict pill | ok | ok | ok | dark text on amber |
+
 ## RCA
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches

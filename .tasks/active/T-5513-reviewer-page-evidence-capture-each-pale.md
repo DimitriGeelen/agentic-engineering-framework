@@ -308,6 +308,15 @@ timeout 300 bats tests/lint/config-registry-parity.bats > /tmp/.t5513b.out 2>&1 
 bin/fw vendor self --check --task T-5513
 bin/fw watchtower current
 
+## Visual Verification
+
+Evidence for the render criterion (the REVIEWER_JUDGE_MAX_CAPTURES row on /config), added by T-5547. Captured with `bin/fw ux shots T-5513 config-max-captures=@.context/visual/T-5513/config-max-captures.steps.yaml`: a crop of http://192.168.10.107:3000/config from the `FW_REVIEW_PAID_BACKENDS` row to the `FW_REVIEW_SEAT_UNAVAILABLE_AFTER` row, so the new row is shown between its neighbours `FW_REVIEWER_JUDGE_DISPATCH_TIMEOUT` and `FW_REVIEWER_JUDGE_WEEKLY_SPEND_CEILING`. Images: `.context/visual/T-5513/config-max-captures@1024.png`, `.context/visual/T-5513/config-max-captures@1440.png`, `.context/visual/T-5513/config-max-captures@1920.png`.
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| config-max-captures | FW_REVIEWER_JUDGE_MAX_CAPTURES row (name, value 24, default 24, DEFAULT badge) | ok | ok | ok | same column layout and badge as the rows above and below |
+| config-max-captures | Row description | ok | ok | ok | one sentence; wraps to 3 lines at 1920 and 7 at 1024, as its neighbours' descriptions do |
+
 ## RCA
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches

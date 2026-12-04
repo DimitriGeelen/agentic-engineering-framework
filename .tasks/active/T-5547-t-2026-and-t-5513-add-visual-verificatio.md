@@ -1,10 +1,17 @@
 ---
 id: T-5547
-name: "T-2026 and T-5513: add Visual Verification with fw ux shots crops so the reviewer can judge them"
+name: "T-2026 and T-5513: add Visual Verification with fw ux shots crops so the reviewer
+  can judge them"
 description: >
-  Reviewer seats on T-2026 (/approvals content colours per palette) and T-5513 (judge evidence capture) returned not-evaluated: no '## Visual Verification' section with fw ux shots. Produce it for both: for T-2026, crops of the GO/DEFER/NO-GO/NO-REC pills, arc-closure pills, filter-button row and [HIGH]/[MED]/[LOW] tags on /approvals in slate, linen, stone, paper, bone, console (light and dark); for T-5513 the states its render criterion names. Agent work on the evidence only; do not change the criteria text.
+  Reviewer seats on T-2026 (/approvals content colours per palette) and T-5513 (judge
+  evidence capture) returned not-evaluated: no '## Visual Verification' section with
+  fw ux shots. Produce it for both: for T-2026, crops of the GO/DEFER/NO-GO/NO-REC
+  pills, arc-closure pills, filter-button row and [HIGH]/[MED]/[LOW] tags on /approvals
+  in slate, linen, stone, paper, bone, console (light and dark); for T-5513 the states
+  its render criterion names. Agent work on the evidence only; do not change the criteria
+  text.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T21:38:18Z
-last_update: 2026-12-04T21:38:18Z
-date_finished: null
+last_update: '2026-12-04T21:38:51Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T21:38:51Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5547: T-2026 and T-5513: add Visual Verification with fw ux shots crops so the reviewer can judge them
@@ -57,20 +81,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The reviewer seats on T-2026 (/approvals content colours per palette) and T-5513 (judge evidence capture; its render criterion is the REVIEWER_JUDGE_MAX_CAPTURES row on /config) returned not-evaluated (operator/peer report 2026-12-04). Neither task has a `## Visual Verification` section with `fw ux shots` evidence, and /approvals is far taller than the judge's full-page limit, so its own capture shows only the top of the page.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Without element-level shots in each palette, a reviewer cannot see the pills, filter row and severity tags it is asked to judge, so it can only return not-evaluated.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Give both tasks a Visual Verification checklist backed by `fw ux shots` crops: T-2026 per palette (slate, linen, stone, paper, bone, console) in light and dark, of the verdict pills, arc-closure pills, filter-button row and [HIGH]/[MED]/[LOW] tags; T-5513 of the config row its criterion names.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The next `fw reviewer judge` on T-2026 and T-5513 finds the evidence and can return a real verdict. Criteria text is unchanged.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] T-2026 has a `## Visual Verification` checklist whose states are crops of /approvals (verdict pills, arc-closure pills, filter-button row, severity tags) in each of slate, linen, stone, paper, bone, console, light and dark, each shot at every UX_SHOT_WIDTHS width by `fw ux shots`; elements absent from the live page are noted, not faked
+- [x] T-5513 has a `## Visual Verification` checklist with a `fw ux shots` crop of the REVIEWER_JUDGE_MAX_CAPTURES row on /config at every width
+- [x] Neither task's acceptance-criteria text changed (diff touches only the new section)
+- [x] `visual_checklist.check` reports no problems for either task
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +283,9 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+grep -q "^## Visual Verification" .tasks/active/T-2026-*.md && grep -q "^## Visual Verification" .tasks/active/T-5513-*.md
+python3 -c "import sys,glob;from pathlib import Path;sys.path.insert(0,'agents/context');import visual_checklist as v;bad=[p for t in ('T-2026','T-5513') for p in v.check(Path(glob.glob('.tasks/active/'+t+'-*.md')[0]),Path('.'),t,[1024,1440,1920])];print(bad);sys.exit(1 if bad else 0)"  # needs: fixture
+test "$(ls .context/visual/T-2026/*@1920.png | wc -l)" -eq 36 && test -f .context/visual/T-5513/config-max-captures@1024.png  # needs: fixture
 
 ## RCA
 
@@ -354,3 +383,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5547-t-2026-and-t-5513-add-visual-verificatio.md
 - **Context:** Initial task creation
+
+### 2026-12-04T21:38:49Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
