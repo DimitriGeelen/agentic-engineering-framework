@@ -131,7 +131,8 @@ unlike `fw task review` (T-2421), which refuses.
 - [x] Watchtower restarted and `bin/fw watchtower current` passes; vendored copy synced
 
 ### Human
-- [ ] [REVIEW] Close-recommendation card wording and placement read right on the arc close page
+- [ ] [REVIEW] Close-recommendation card reads right on the arc close page: with a recommendation, the Agent Recommendation card shows the verdict and a working link to its task above the §ACD prompt; without one, a bordered "No close recommendation yet" card names the task to write in, with "Not ready for your decision" and a collapsed override below it.
+  **Restated:** 2026-12-04, accepting V-20261204-4d99d010; was: [REVIEW] Close-recommendation card wording and placement read right on the arc close page
   **Steps:**
   1. `cd /opt/999-Agentic-Engineering-Framework && bin/fw watchtower url` — note the URL it prints (call it WT).
   2. Open `WT/arcs` and pick an in-progress arc whose anchor (or `close_task:`) task has a `## Recommendation`; open `WT/arcs/<slug>/close`.
