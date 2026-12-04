@@ -10,12 +10,12 @@ description: >
   reverse it (git checkout / git revert of the patch) and re-run the upgrade. Wording
   only; the refusal stays.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [lib/upgrade.sh]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -44,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:18:50Z
-last_update: 2026-12-04T12:38:51Z
-date_finished:
+last_update: 2026-12-04T13:05:37Z
+date_finished: 2026-12-04T13:05:37Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -103,10 +103,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `fw upgrade` refusal on a locally edited vendored framework file prints the reverse-the-patch hint (git checkout / git revert) and still refuses with nothing written
-- [ ] `fw vendor` real-run refusal on an edited framework file prints the same hint and still exits non-zero
-- [ ] A refusal caused only by local-only files does not print the hint
-- [ ] Existing refusal tests (t3850, t4278) stay green
+- [x] `fw upgrade` refusal on a locally edited vendored framework file prints the reverse-the-patch hint (git checkout / git revert) and still refuses with nothing written
+- [x] `fw vendor` real-run refusal on an edited framework file prints the same hint and still exits non-zero
+- [x] A refusal caused only by local-only files does not print the hint
+- [x] Existing refusal tests (t3850, t4278) stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,6 +293,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 bats tests/unit/t5516_refusal_reverse_patch_hint.bats > /tmp/.t5516.out 2>&1 && ! grep -q "^not ok" /tmp/.t5516.out
+test "$(grep -c '# skip' /tmp/.t5516.out)" -eq 0
+timeout 900 bats tests/unit/t3850_vendor_preserve_locals.bats tests/unit/t4278_upgrade_refusal_atomic.bats > /tmp/.t5516b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5516b.out
+bin/fw vendor self --check --task T-5516
 
 ## RCA
 
@@ -394,3 +398,16 @@ bvp_scores_proposed:
 ### 2026-12-04T12:38:51Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-04T13:05:37Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-f53bbac6
+- **Timestamp:** 2026-12-04T13:11:41Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

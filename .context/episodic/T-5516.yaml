@@ -1,0 +1,84 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5516: fw upgrade local-edit refusal: hint to reverse a local patch that upstream now carries
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T13:12:01Z
+# ============================================================================
+
+task_id: T-5516
+task_name: "fw upgrade local-edit refusal: hint to reverse a local patch that upstream now carries"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T11:18:50Z
+completed: 2026-12-04T13:05:37Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T13:42:36+01:00
+last_commit: 2026-12-04T13:42:36+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  T-3850 refusal names reverse-the-patch when a listed file is a local edit of a framework file
+
+# Key outcomes
+outcomes:
+  - '`fw upgrade` refusal on a locally edited vendored framework file prints the reverse-the-patch hint (git checkout / git revert) and still refuses with nothing written'
+  - '`fw vendor` real-run refusal on an edited framework file prints the same hint and still exits non-zero'
+  - 'A refusal caused only by local-only files does not print the hint'
+  - 'Existing refusal tests (t3850, t4278) stay green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/upgrade.sh'
+  - '.agentic-framework/lib/vendor_preserve.py'
+  - '.tasks/active/T-5516-fw-upgrade-local-edit-refusal-hint-to-re.md'
+  - 'lib/upgrade.sh'
+  - 'lib/vendor_preserve.py'
+  - 'tests/unit/t5516_refusal_reverse_patch_hint.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T13:42:36'
+    action: 'T-5516: T-3850 refusal names reverse-the-patch when a listed file is a local edit of a framework file'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 106 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 106
+  commits: 2
+  files_changed: 9
+  lines_added: 257
+  lines_removed: 26
+  footprint_refreshed_at: '2026-12-04T13:12:14Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5516-fw-upgrade-local-edit-refusal-hint-to-re.md
+generated_by: context-agent-hybrid

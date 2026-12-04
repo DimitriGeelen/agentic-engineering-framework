@@ -61782,3 +61782,21 @@ scan_id: R-597e0947
 task_id: T-2240
 payload:
   task_file: .tasks/active/T-2240-wire-fw-vendor-self---dry-run-into-pre-p.md
+---
+kind: scan_emitted
+timestamp: '2026-12-04T13:11:41Z'
+scan_id: R-f53bbac6
+task_id: T-5516
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-04T13:11:41Z'
+scan_id: R-f53bbac6
+task_id: T-5516
+payload:
+  task_file: .tasks/active/T-5516-fw-upgrade-local-edit-refusal-hint-to-re.md
