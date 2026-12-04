@@ -478,6 +478,17 @@ CAPTURE_NOTES = "capture-notes.json"
 MAX_CONSOLE_ERRORS = 20
 
 
+def _apply_appearance(page, palette: str, mode: str) -> None:
+    """T-5513: the way /settings/appearance previews a palette (web/templates/appearance.html):
+    attributes on <html>, nothing saved. No-op for the default appearance."""
+    if not palette:
+        return
+    page.evaluate("([pal, mode]) => { const d = document.documentElement;"
+                  " d.setAttribute('data-wt-palette', pal);"
+                  " if (mode) d.setAttribute('data-theme', mode); }", [palette, mode])
+    page.wait_for_timeout(150)
+
+
 def _capture_playwright(base_url: str, pages: list[str], outdir: Path) -> tuple[list[Path], str]:
     """Real capturer. Returns (paths, error); shots are named `_shot_name(i, page)` so each page's
     result can be told apart, and a partial failure comes back as 'partial: <page>: <why>; ...'.
@@ -510,14 +521,7 @@ def _capture_playwright(base_url: str, pages: list[str], outdir: Path) -> tuple[
                     if resp is None or resp.status >= 400:
                         errs.append(f"{p}: HTTP {getattr(resp, 'status', '?')}")
                         continue
-                    if palette:
-                        # T-5513: the way /settings/appearance previews a palette
-                        # (web/templates/appearance.html): attributes on <html>, nothing saved.
-                        page.evaluate("([pal, mode]) => { const d = document.documentElement;"
-                                      " d.setAttribute('data-wt-palette', pal);"
-                                      " if (mode) d.setAttribute('data-theme', mode); }",
-                                      [palette, mode])
-                        page.wait_for_timeout(150)
+                    _apply_appearance(page, palette, mode)
                     f = outdir / _shot_name(i, p)
                     height = int(page.evaluate("() => document.documentElement.scrollHeight"))
                     tall = height > MAX_FULL_PAGE_PX
@@ -546,6 +550,174 @@ def _capture_playwright(base_url: str, pages: list[str], outdir: Path) -> tuple[
 
 
 Capturer = Callable[[str, list[str], Path], "tuple[list[Path], str]"]
+
+
+# ── T-5541: element crops ────────────────────────────────────────────────────
+# T-2026 AC#1 named verdict pills, a filter-button row and severity tags on /approvals (~56,900
+# px); the page capture stops at MAX_FULL_PAGE_PX, so none of them was in range and the reviewer
+# returned not-evaluated. A criterion that names elements now also gets a crop of each one, where
+# it is on the page, per palette/mode key. Crops are extra evidence: not ledger-required pages.
+
+_ELEMENT_NOUN = r"(?:pills?|buttons?|tags?|badges?|chips?|labels?|tabs?|links?|cards?|row)"
+_ELEMENT_LIST_RE = re.compile(
+    r"(?<![\w-])((?:[a-z][\w-]*\s+)?" + _ELEMENT_NOUN + r"(?:\s+row)?)\s*\(([^()\n]*/[^()\n]*)\)",
+    re.IGNORECASE)
+_SELECTOR_RE = re.compile(r"`([.#][A-Za-z_][\w-]*(?:[.#][A-Za-z_][\w-]*)*)`")
+_HEX_RE = re.compile(r"^#[0-9a-fA-F]{3,8}$")
+_ARTICLES = {"the", "a", "an", "and", "or", "each", "every", "all"}
+MAX_CROP_HEIGHT = 860          # a group taller than this is cropped item by item
+CropCapturer = Callable[[str, list, Path, int], list]
+OVER_CAP = "over the cap (REVIEWER_JUDGE_MAX_CAPTURES), NOT cropped"
+NOT_FOUND = "not found on the page"
+
+
+def element_targets(text: str) -> list[dict]:
+    """T-5541: elements a criterion names, in text order: `{kind: 'text', name, alts}` for an
+    element noun followed by an (A/B/C) list ("verdict pills (GO/DEFER/NO-GO)"), and
+    `{kind: 'selector', name, selector}` for a backticked CSS class or id (never a hex colour)."""
+    found: list[tuple[int, dict]] = []
+    for m in _ELEMENT_LIST_RE.finditer(text or ""):
+        words = m.group(1).split()
+        if words and words[0].lower() in _ARTICLES:
+            words = words[1:]
+        alts = [a.strip() for a in m.group(2).split("/") if a.strip()]
+        if len(alts) >= 2 and all(len(a) <= 24 for a in alts):
+            found.append((m.start(), {"kind": "text", "name": " ".join(words), "alts": alts}))
+    for m in _SELECTOR_RE.finditer(text or ""):
+        if not _HEX_RE.match(m.group(1)):
+            found.append((m.start(), {"kind": "selector", "name": m.group(1), "selector": m.group(1)}))
+    out: list[dict] = []
+    for _, t in sorted(found, key=lambda x: x[0]):
+        if t["name"] not in [o["name"] for o in out]:
+            out.append(t)
+    return out
+
+
+def target_label(t: dict) -> str:
+    return f"{t['name']} ({'/'.join(t['alts'])})" if t["kind"] == "text" else f"`{t['name']}`"
+
+
+def _crop_name(i: int, key: str, t: dict, j: int | None = None) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", f"{key} {t['name']}".lower()).strip("-")
+    return f"crop-{i + 1:02d}-{slug}" + (f"-{j + 1}" if j is not None else "") + ".png"
+
+
+# Rects (page coordinates) of the elements to crop: the ancestor of a match, at most
+# MAX_CROP_HEIGHT tall, that holds the most alternatives (at least 2; the rest are named as not
+# found in it); else each alternative's first match on its own.
+_FIND_GROUP_JS = """([alts, maxh]) => {
+  const norm = s => s.replace(/^[\\[(]+|[\\])]+$/g, '').toUpperCase();
+  const esc = s => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');
+  const res = alts.map(a => new RegExp('^\\\\W*' + esc(norm(a)) + '(?![\\\\w-])', 'i'));
+  const first = alts.map(() => []);
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const v = n.nodeValue.trim();
+    if (!v || v.length > 40) continue;
+    const e = n.parentElement;
+    const t = e ? (e.textContent || '').trim() : '';
+    if (!t || t.length > 40 || !e.getClientRects().length) continue;
+    res.forEach((re, k) => { if (first[k].length < 50 && t.length <= alts[k].length + 14 && re.test(t)) first[k].push(e); });
+  }
+  const present = first.map((l, k) => l.length ? k : -1).filter(k => k >= 0);
+  const missing = alts.filter((a, k) => !first[k].length);
+  if (!present.length) return {rects: [], missing};
+  const rect = e => { const r = e.getBoundingClientRect();
+    return {x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height}; };
+  let best = null, bestIn = [];
+  for (const k0 of present) for (const start of first[k0]) {
+    let a = start.parentElement;
+    for (let d = 0; a && d < 8; d++, a = a.parentElement) {
+      if (a.getBoundingClientRect().height > maxh) break;
+      const inside = present.filter(k => first[k].some(e => a.contains(e)));
+      if (inside.length > bestIn.length) { best = a; bestIn = inside; }
+      if (inside.length === present.length) break;
+    }
+    if (bestIn.length === present.length) break;
+  }
+  if (best && bestIn.length >= Math.min(2, present.length))
+    return {rects: [rect(best)], missing, outside: present.filter(k => !bestIn.includes(k)).map(k => alts[k])};
+  return {rects: present.map(k => rect(first[k][0])), missing};
+}"""
+
+
+def _capture_crops_playwright(base_url: str, plan: list, outdir: Path, cap: int) -> list[dict]:
+    """Real crop capturer: [{key, target, paths, error}] for each (key, target) of `plan`. At most
+    `cap` crops are taken; a target not found on a page is not tried on that page's other keys."""
+    out = [{"key": k, "target": t["name"], "paths": [], "error": ""} for k, t in plan]
+    absent: set[tuple[str, str]] = set()
+    taken = 0
+    if not plan:
+        return out
+    if not base_url:
+        return [dict(o, error="no running Watchtower") for o in out]
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception as e:  # noqa: BLE001
+        return [dict(o, error=f"playwright unavailable: {e}") for o in out]
+    outdir.mkdir(parents=True, exist_ok=True)
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            page = browser.new_page(viewport={"width": 1280, "height": 900})
+            loaded = ""
+            for i, (key, t) in enumerate(plan):
+                if (split_key(key)[0], t["name"]) in absent:
+                    out[i]["error"] = NOT_FOUND
+                    continue
+                if taken >= cap:
+                    out[i]["error"] = OVER_CAP
+                    continue
+                try:
+                    if key != loaded:
+                        path, palette, mode = split_key(key)
+                        resp = page.goto(base_url.rstrip("/") + path, timeout=30000)
+                        if resp is None or resp.status >= 400:
+                            out[i]["error"] = f"HTTP {getattr(resp, 'status', '?')}"
+                            loaded = ""
+                            continue
+                        _apply_appearance(page, palette, mode)
+                        loaded = key
+                    if t["kind"] == "selector":
+                        loc = page.locator(t["selector"]).first
+                        if loc.count() == 0:
+                            out[i]["error"] = NOT_FOUND
+                            absent.add((split_key(key)[0], t["name"]))
+                            continue
+                        outside = []
+                        rects, missing = [loc.evaluate(
+                            "e => { const r = e.getBoundingClientRect(); return {x: r.x + scrollX,"
+                            " y: r.y + scrollY, width: r.width, height: r.height}; }")], []
+                    else:
+                        got = page.evaluate(_FIND_GROUP_JS, [t["alts"], MAX_CROP_HEIGHT])
+                        rects, missing = got.get("rects") or [], got.get("missing") or []
+                        outside = got.get("outside") or []
+                    if not rects:
+                        out[i]["error"] = NOT_FOUND
+                        absent.add((split_key(key)[0], t["name"]))
+                        continue
+                    taken += 1
+                    for j, r in enumerate(rects):
+                        # Scroll it to the top of the viewport and clip there: a full-page clip
+                        # of /approvals (57,000 px) took 31 s per crop.
+                        pad = 12
+                        top = float(page.evaluate("y => { window.scrollTo(0, y); return scrollY; }",
+                                                  max(0, r["y"] - pad)))
+                        x, y = max(0, r["x"] - pad), max(0.0, r["y"] - pad - top)
+                        clip = {"x": x, "y": y, "width": max(1, min(1280 - x, r["width"] + 2 * pad)),
+                                "height": max(1, min(900 - y, min(r["height"], MAX_CROP_HEIGHT) + 2 * pad))}
+                        f = outdir / _crop_name(i, key, t, j if len(rects) > 1 else None)
+                        page.screenshot(path=str(f), clip=clip, timeout=30000)
+                        out[i]["paths"].append(f)
+                    out[i]["error"] = "; ".join(
+                        ([f"{NOT_FOUND}: " + "/".join(missing)] if missing else [])
+                        + (["on the page but not in this crop: " + "/".join(outside)] if outside else []))
+                except Exception as e:  # noqa: BLE001
+                    out[i]["error"] = str(e)[:300]
+            browser.close()
+    except Exception as e:  # noqa: BLE001
+        return [dict(o, error=o["error"] or f"browser failure: {e}") for o in out]
+    return out
 
 
 _FRAMEWORK_ROOT = Path(__file__).resolve().parents[2]
@@ -1044,8 +1216,11 @@ def _oversized_evidence(root: Path, evidence: dict) -> list[tuple[str, int]]:
 
 
 def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[dict],
-                     capture: Capturer, *, dry_run: bool) -> dict:
+                     capture: Capturer, *, dry_run: bool, crop: CropCapturer | None = None) -> dict:
     """{'needed', 'pages', 'shots', 'error', 'captures', 'partial'}.
+
+    T-5541: `crop_plan`/`crops` are element crops (named by the criterion) per palette/mode key,
+    taken by `crop` when given; extra evidence, never a ledger-required page.
 
     `captures` is the per-page result the ledger will be given: {'page', 'ok', 'sha256', 'path',
     'error'}. A page with no verified screenshot is `ok: False` whatever else was captured, so a
@@ -1054,7 +1229,7 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
     needed = bool(screened)
     ev = {"needed": needed, "pages": [], "shots": [], "error": "", "captures": [], "partial": [],
           "labels": {}, "state_notes": [], "fragments": {}, "dropped": [], "cap": 0,
-          "incidental": {}}
+          "incidental": {}, "crop_plan": [], "crops": []}
     if not needed:
         return ev
     base = _watchtower_url(root)
@@ -1104,9 +1279,29 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
                             f"{mode} mode" if mode else "") if b]
         if ev["labels"].get(path) and k != path:
             ev["labels"][k] = ", ".join(bits)
+    # T-5541: elements the criterion names, cropped where they are (a tall page's capture stops at
+    # MAX_FULL_PAGE_PX), once per palette/mode key; incidental pages are not where they are judged.
+    # Page-major (each page's palette/mode keys together). The cap counts crops TAKEN: a target
+    # not found on a page is not tried on that page's other keys, so a wrong page costs nothing.
+    targets = element_targets(text)
+    paths = list(dict.fromkeys(split_key(k)[0] for k in ev["pages"]
+                               if split_key(k)[0] not in ev["incidental"]))
+    crop_plan = [(k, t) for p in paths for k in ev["pages"] if split_key(k)[0] == p
+                 for t in targets]
+    ev["crop_plan"] = crop_plan
     ev["visual"] = _gather_visual(root, task_id, task_data)
     if dry_run:
         return ev
+    if ev["crop_plan"] and crop is not None:
+        try:
+            got = crop(base, ev["crop_plan"], root / EVIDENCE_DIR / task_id, ev["cap"])
+        except Exception as e:  # noqa: BLE001
+            got = [{"key": k, "target": t["name"], "paths": [], "error": f"crop crashed: {e}"}
+                   for k, t in ev["crop_plan"]]
+        for (k, t), r in zip(ev["crop_plan"], got):
+            paths = [Path(x) for x in r.get("paths") or [] if Path(x).exists()]
+            ev["crops"].append({"key": k, "target": target_label(t), "error": r.get("error") or "",
+                                "paths": [str(x.resolve().relative_to(root.resolve())) for x in paths]})
     # T-4943: every required page is captured. A cap below the required set (6, from T-3580
     # round 3) recorded the rest as not captured, so the ledger refused every render green on
     # a plan larger than the cap and no reviewer could ever close it.
@@ -1206,6 +1401,44 @@ OUTCOME_EVIDENCE_INSTRUCTION = (
     "credential, a payment or an account at another service is not yours: escalate.")
 
 
+def _crop_lines(ev: dict) -> list[str]:
+    """T-5541: brief lines naming each element crop taken, each target not found on a page, and
+    the crops left out over the cap; on a dry run, what is planned."""
+    plan = ev.get("crop_plan") or []
+    if not plan:
+        return []
+    out = ["Element crops (T-5541): the criterion names these elements; each is cropped where it "
+           "is on the page, whatever the page height, in each palette/mode captured. Open each "
+           "with Read and cite it as --evidence:"]
+    pairs = list(dict.fromkeys((split_key(k)[0], target_label(t)) for k, t in plan))
+    if not ev.get("crops"):
+        for path, label in pairs:
+            n = sum(1 for k, t in plan if split_key(k)[0] == path and target_label(t) == label)
+            out.append(f"- planned: {label} on `{path}` ({n} palette/mode key(s))")
+        out.append(f"At most {ev.get('cap')} crops are taken ({MAX_CAPTURES_KEY}); a target not "
+                   "found on a page is not tried again on that page.")
+        return out
+    said: set[tuple[str, str]] = set()
+    over: list[str] = []
+    for c in ev["crops"]:
+        where = f"{c['target']} on `{c['key']}`"
+        for path in c["paths"]:
+            out.append(f"- `{path}`: {where}")
+        err = c["error"]
+        if err == OVER_CAP:
+            over.append(where)
+        elif err.startswith(NOT_FOUND) and not c["paths"]:
+            pair = (split_key(c["key"])[0], c["target"])
+            if pair not in said:
+                said.add(pair)
+                out.append(f"- {c['target']} on `{pair[0]}`: {NOT_FOUND}")
+        elif err:
+            out.append(f"- {where}: {err}" if c["paths"] else f"- {where}: NOT cropped ({err})")
+    if over:
+        out.append(f"Element crops {OVER_CAP}: " + ", ".join(over))
+    return out
+
+
 def plan_lines(ev: dict) -> list[str]:
     """T-5513: the brief's (and the dry-run's) account of the capture plan: what each capture is,
     the fragment routes left out, the variants over the cap, and page state that is not there."""
@@ -1226,6 +1459,7 @@ def plan_lines(ev: dict) -> list[str]:
                    f"({MAX_CAPTURES_KEY})"
                    + (f"; over the cap, NOT captured: " + ", ".join(f"`{k}`" for k in ev["dropped"])
                       + ". Return `not-evaluated` for what depends on them." if ev.get("dropped") else ""))
+    out += _crop_lines(ev)
     for n in ev.get("state_notes") or []:
         if n.startswith("state changed:"):   # T-5542: the replacement pages are in the plan
             out.append(f"**{n[0].upper() + n[1:]}.** Where no such page is listed, return "
@@ -1943,6 +2177,7 @@ def _plan_seats(root: Path, rung: int, kinds: set[str], kind_vendors: dict | Non
 
 def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: bool = False,
           dispatcher: Dispatcher | None = None, capture: Capturer | None = None,
+          crop: CropCapturer | None = None,
           now: datetime | None = None, worker_kinds: set[str] | None = None,
           kind_vendors: dict | None = None,
           exclude_kinds: set[str] | frozenset = frozenset(),
@@ -1997,8 +2232,10 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
     # Evidence is gathered here, before seats are planned, so the plan sees the final set.
     skipped = _no_checklist_render(task_data, judged)
     judged = [c for c in judged if c["ac_index"] not in skipped]
+    # T-5541: element crops come with the real capturer; a stub capturer (tests) brings its own.
     evidence = _gather_evidence(root, task_id, task_data, judged, capture or _capture_playwright,
-                                dry_run=dry_run)
+                                dry_run=dry_run,
+                                crop=crop or (_capture_crops_playwright if capture is None else None))
     unseen = _unseeable(evidence, judged, dry_run=dry_run)
     if unseen:
         skipped.update(unseen)

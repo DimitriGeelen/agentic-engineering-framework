@@ -10,7 +10,7 @@ description: >
   per palette/mode the criterion asks for) by selector or text, in addition to the
   page capture; name each crop in the brief. T-5513/T-5529 follow-up.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T18:23:40Z
-last_update: '2026-12-04T18:30:54Z'
+last_update: 2026-12-04T18:44:08Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -91,20 +91,24 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** On 2026-12-04 the reviewer returned not-evaluated on T-2026 AC#1. `/approvals` is about 56,900 px tall, and the judge's full-page capture stops at 16,000 px (`MAX_FULL_PAGE_PX`). The elements the criterion names (verdict pills GO/DEFER/NO-GO/NO-REC, the filter-button row, the [HIGH]/[MED]/[LOW] severity tags) are not in the captured range.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The capture planner in `lib/reviewer/judge_cli.py` only takes page screenshots. When a criterion names specific elements, those elements may sit below the capture limit, and nothing captures them where they are. The capture step has no element-level crop.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** When a criterion names elements, the judge also captures a crop of each element where it is on the page, once for each palette and mode the criterion asks for. Each crop is named in the brief.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** T-2026's brief lists crops of the verdict pills, filter buttons and severity tags in each palette, so the reviewer can judge them whatever the page height. Page captures and the ledger's required-page set are unchanged.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A fixture test reproduces the gap: a criterion naming "verdict pills (GO/DEFER/NO-GO)" and "severity tags ([HIGH]/[MED]/[LOW])" with palettes yields no element crop on the code before the fix
+- [x] Element targets are read from the criterion: element nouns with an `(A/B/C)` list become text targets, and backticked CSS selectors become selector targets. Hex colours and CSS variables are not selectors
+- [x] The plan holds one crop per target per palette/mode key of the planned pages, page-major (incidental pages excluded). At most REVIEWER_JUDGE_MAX_CAPTURES crops are *taken*: a target not found on a page is not tried on that page's other keys, and any over the cap are named
+- [x] The brief names each crop (target, page, palette), any target not found on the page, and any alternative outside the crop. The crops are not added to the ledger's required pages (`ev["captures"]` unchanged)
+- [x] The planner run on T-2026's open criterion lists the planned crops (verdict pills, filter-button row, severity tags), and a live run of the real crop capturer on `/approvals` produced the filter-button-row crop from below the 16,000 px capture limit. `fw reviewer judge T-2026 --dry-run` itself stops earlier, at the 5-round cap, before any planning
+- [x] Existing judge_cli tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -291,6 +295,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5541_element_crops.py tests/unit/test_t5542_closed_arc_pages.py tests/unit/test_t5513_capture_plan.py tests/unit/t4960_judge_capture_notes_test.py
+bin/fw vendor self --check --task T-5541
 
 ## RCA
 
@@ -307,6 +313,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** Five judge rounds on T-2026 AC#1 returned not-evaluated or rested on what was visible. Every `/approvals` screenshot stopped at 16,000 px of a page about 57,000 px tall, and the verdict pills, filter-button row and severity tags the criterion names were not in range.
+
+**Root cause:** The judge captures only whole pages. T-4960 and T-5513 capped tall pages at `MAX_FULL_PAGE_PX`, and the brief pointed the reviewer to the task's own `fw ux shots` crops. T-2026 has none, and nothing in the judge captured an element where it actually sits on the page.
+
+**Why structurally allowed:** The capture plan is page-keyed. A criterion's element names were never read as targets, so a page longer than the cap silently hid exactly what the criterion asks about. The brief's clip note said so, but nothing acted on it.
+
+**Prevention:** `element_targets` reads the named elements (noun plus `(A/B/C)` list, or a backticked selector). `_gather_evidence` plans a crop per element per palette/mode key, the real capturer scrolls to each element and clips it, and the brief names every crop, every element not found, and any crops over the cap. This is pinned by `tests/unit/test_t5541_element_crops.py`. The live run on `/approvals` took 8.5 s for 3 targets. A full-page clip took 31 s per crop, which is why the capturer clips in the viewport instead.
 
 ## Evolution
 
@@ -388,3 +402,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5541-reviewer-evidence-element-crops-for-tall.md
 - **Context:** Initial task creation
+
+### 2026-12-04T18:44:08Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
