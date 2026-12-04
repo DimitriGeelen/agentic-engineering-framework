@@ -5359,3 +5359,9 @@ X'` returning empty group."
   task: T-5488
   date: 2026-12-03
   context: Added via context agent
+- id: L-734
+  learning: "Never type a sidecar --in-reply-to id from memory or by pattern; copy it from the reply line the prompt hook prints, or look it up in .context/sidecar/receiver/events.jsonl. It happened twice (c5a5f4d2 on 2026-12-02, 24392705 on 2026-12-04), and each needed a correction message."
+  source: P-001
+  task: T-5501
+  date: 2026-12-04
+  context: Added via context agent
