@@ -1,0 +1,84 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5535: After the README installer, fw is not on PATH in a fresh login shell, so five-minute steps 3-4 fail
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T18:52:23Z
+# ============================================================================
+
+task_id: T-5535
+task_name: "After the README installer, fw is not on PATH in a fresh login shell, so five-minute steps 3-4 fail"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T16:38:01Z
+completed: 2026-12-04T18:46:44Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T19:44:00+01:00
+last_commit: 2026-12-04T19:44:00+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  README exports ~/.local/bin after install; installer banner prints the export before bare fw; by-hand scenario starts without it
+
+# Key outcomes
+outcomes:
+  - 'README five-minute block runs `export PATH="$HOME/.local/bin:$PATH"` right after step 1, before any bare `fw`'
+  - 'install.sh `print_completion_banner` prints that export line before `fw doctor` when `~/.local/bin` is not on PATH, and omits it when it is'
+  - 'readme_five_minute_by_hand.bats SC-2 starts with PATH lacking `~/.local/bin`, carries PATH between steps like one shell, and passes'
+  - 'A unit case pins the banner both ways'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5535-after-the-readme-installer-fw-is-not-on-.md'
+  - 'README.md'
+  - 'install.sh'
+  - 'tests/demo/arc016_capture.sh'
+  - 'tests/integration/readme_five_minute_by_hand.bats'
+  - 'tests/unit/t5535_install_banner_path.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T19:44:00'
+    action: 'T-5535: README exports ~/.local/bin after install; installer banner prints the export before bare fw; by-hand scenario starts without it'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 128 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [readme, arc-016]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 128
+  commits: 2
+  files_changed: 9
+  lines_added: 251
+  lines_removed: 29
+  footprint_refreshed_at: '2026-12-04T18:52:33Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5535-after-the-readme-installer-fw-is-not-on-.md
+generated_by: context-agent-hybrid
