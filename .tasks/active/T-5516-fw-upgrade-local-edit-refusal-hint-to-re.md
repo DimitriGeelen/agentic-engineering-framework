@@ -1,18 +1,14 @@
 ---
-id: T-5515
-name: "fw doctor prints 'watchtower.host: No such file' (redirect order in bin/fw)"
+id: T-5516
+name: "fw upgrade local-edit refusal: hint to reverse a local patch that upstream now carries"
 description: >
-  aef-greenfield-test (2026-12-04): fw doctor printed 'bin/fw: line 3495: .context/working/watchtower.host:
-  No such file or directory'. bin/fw:3495 runs tr < file 2>/dev/null; bash applies
-  the input redirect before the stderr redirect, so the missing-file error escapes.
-  Fix: put 2>/dev/null before the < (or test -f first); check bin/fw and lib for the
-  same pattern.
+  aef-greenfield-test (2026-12-04): fw upgrade refused (T-3850) on exactly the three files their local HANDOVER_PUSH patch had edited, which the new release supersedes (T-5507). The refusal offers only preserve or lose; they reversed the patch by hand. Add a hint line: if these files carry a local patch that upstream now includes, reverse it (git checkout / git revert of the patch) and re-run the upgrade. Wording only; the refusal stays.
 
-status: started-work
+status: captured
 workflow_type: build
 owner: agent
-horizon: now
-tags: [bug]
+horizon: next
+tags: []
 components: []
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
@@ -42,8 +38,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:18:50Z
-last_update: '2026-12-04T11:19:17Z'
-date_finished:
+last_update: 2026-12-04T11:18:50Z
+date_finished: null
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -54,43 +50,27 @@ date_finished:
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
-bvp_scores_proposed:
-  - ts: '2026-12-04T11:19:17Z'
-    estimator: bvp-estimator-v1-heuristic
-    scores:
-      D1: 1
-      D2: 0
-      D3: 0
-      D4: 0
-      F-RECALL: 0
-      F-AUTONOMY: 0
-      F3: 0
-      F1: 0
-      F2: 0
-    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
-      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
-      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
-    rubric_sha: e4a00f38e801
 ---
 
-# T-5515: fw doctor prints 'watchtower.host: No such file' (redirect order in bin/fw)
+# T-5516: fw upgrade local-edit refusal: hint to reverse a local patch that upstream now carries
 
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** aef-greenfield-test (sidecar msg 40b897af, 2026-12-04) saw `bin/fw: line 3495: .context/working/watchtower.host: No such file or directory` in the middle of `fw doctor` output after upgrading.
+**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
 
-**Problem / hypothesis:** bin/fw:3495 reads the file with `tr ... < file 2>/dev/null`. Bash applies redirections left to right, so the `<` fails before stderr is redirected and the error escapes. The file is absent whenever Watchtower has not been started since T-4239 added it.
+**Problem / hypothesis:** <what we think is wrong and why>
 
-**Goal:** doctor prints no shell error when watchtower.host is missing.
+**Goal:** <what we are trying to achieve>
 
-**Expected outcome:** missing file is silent (same INFO logic as before: nothing printed for an unknown host).
+**Expected outcome:** <what will be different when this is done>
 
 ## Acceptance Criteria
 
 ### Agent
-- [x] bin/fw reads watchtower.host with stderr redirected before the input redirect
-- [x] The doctor line's read of a missing watchtower.host prints nothing (shown by running the exact expression against a missing path)
+<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
+- [ ] [First criterion]
+- [ ] [Second criterion]
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -277,10 +257,6 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
-grep -q "tr -d '\[:space:\]' 2>/dev/null < \"\$PROJECT_ROOT/.context/working/watchtower.host\"" bin/fw
-out=$(bash -c 'PROJECT_ROOT=/nonexistent-t5515; x=$(tr -d "[:space:]" 2>/dev/null < "$PROJECT_ROOT/.context/working/watchtower.host"); echo "$x"' 2>&1); [ -z "$out" ]
-bash -n bin/fw
-bin/fw vendor self --check --task T-5515
 
 ## RCA
 
@@ -297,13 +273,6 @@ bin/fw vendor self --check --task T-5515
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
-**Symptom:** `fw doctor` printed `bin/fw: line 3495: .context/working/watchtower.host: No such file or directory` between two doctor lines in a consumer that had not started Watchtower since upgrading.
-
-**Root cause:** `tr ... < file 2>/dev/null`: bash performs redirections left to right, so the input redirect fails and reports on the still-unredirected stderr before `2>/dev/null` applies. Confirmed by running both orders against a missing path.
-
-**Why structurally allowed:** every host where it was written and tested had a watchtower.host (Watchtower runs here), so the missing-file path never ran; no doctor test runs against a project without it.
-
-**Prevention:** the fix puts `2>/dev/null` first. The same `< file 2>/dev/null` shape appears at about ten other sites (lib/arc.sh:345, lib/paths.sh:103, lib/runme.sh:204, agents/context/checkpoint.sh:121/148/269/500, ...); most read files known to exist, but they are noted here for a sweep rather than changed blind. Learning recorded.
 
 ## Evolution
 
@@ -383,8 +352,5 @@ bin/fw vendor self --check --task T-5515
 
 ### 2026-12-04T11:18:50Z — task-created [task-create-agent]
 - **Action:** Created task via task-create agent
-- **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5515-fw-doctor-prints-watchtowerhost-no-such-.md
+- **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5516-fw-upgrade-local-edit-refusal-hint-to-re.md
 - **Context:** Initial task creation
-
-### 2026-12-04T11:19:15Z — status-update [task-update-agent]
-- **Change:** status: captured → started-work

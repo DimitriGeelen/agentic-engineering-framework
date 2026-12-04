@@ -1,0 +1,80 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5515: fw doctor prints 'watchtower.host: No such file' (redirect order in bin/fw)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T11:20:58Z
+# ============================================================================
+
+task_id: T-5515
+task_name: "fw doctor prints 'watchtower.host: No such file' (redirect order in bin/fw)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T11:18:50Z
+completed: 2026-12-04T11:20:31Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T12:20:24+01:00
+last_commit: 2026-12-04T12:20:24+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  doctor's watchtower.host read no longer leaks 'No such file' (stderr redirect before input redirect)
+
+# Key outcomes
+outcomes:
+  - 'bin/fw reads watchtower.host with stderr redirected before the input redirect'
+  - 'The doctor line''s read of a missing watchtower.host prints nothing (shown by running the exact expression against a missing path)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/bin/fw'
+  - '.context/project/learnings.yaml'
+  - '.tasks/active/T-5515-fw-doctor-prints-watchtowerhost-no-such-.md'
+  - 'bin/fw'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T12:20:24'
+    action: 'T-5515: doctor''s watchtower.host read no longer leaks ''No such file'' (stderr redirect before input redirect)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 1 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1
+  commits: 2
+  files_changed: 8
+  lines_added: 870
+  lines_removed: 7
+  footprint_refreshed_at: '2026-12-04T11:21:23Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5515-fw-doctor-prints-watchtowerhost-no-such-.md
+generated_by: context-agent-hybrid
