@@ -2,7 +2,7 @@
 id: T-5532
 name: "Fabric cards: 9 edges use id/relationship keys instead of target/type; add a shape check"
 description: >
-  AEF-ontology-agent validator (2026-12-04, their T-062): 9 card edges (depends_on/depended_by) are objects with id/relationship instead of target/type (e.g. .fabric/components/bin-watchtower.yaml, agents-onboarding-test-test-onboarding.yaml, agents-context-block-plan-mode.yaml); 6681 edges use target/type. Normalise the 9, find the writer that produced that shape (if any) and fix it, and add a fabric drift/audit check that flags any edge not shaped {target, type}. They also reported 82 plain-string edges; none found at be.69 or HEAD by our count, examples requested.
+  AEF-ontology-agent validator (2026-12-04, their T-062): 9 card edges (depends_on/depended_by) are objects with id/relationship instead of target/type (e.g. .fabric/components/bin-watchtower.yaml, agents-onboarding-test-test-onboarding.yaml, agents-context-block-plan-mode.yaml); 6681 edges use target/type. Also 82 plain-string edges (e.g. agents-audit-self-audit.yaml depended_by: tests/integration/audit_blocks_review_and_decide.bats; confirmed at HEAD: 82; an earlier count of 0 used the wrong indentation). Normalise all 91 to {target, type}, find the writer(s) that produced the string and id/relationship shapes and fix them, and add a fabric drift/audit check that flags any edge not shaped {target, type}.
 
 status: captured
 workflow_type: build
