@@ -50,6 +50,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -319,9 +320,65 @@ def _propose_paid(root: Path, task_id: str, backend: str, why: str, estimate: fl
         used = rc._consumed()
         for p in rc.proposals().values():
             if (p.get("task") == task_id and p.get("backend") == backend and p["id"] not in used
-                    and p.get("why") == why):
+                    and p.get("why") == why and p.get("status") != "withdrawn"):
                 return p
         return rc.propose(task=task_id, backend=backend, why=why, est_cost=estimate, est_tokens=None)
+
+
+#: The `why` the judge writes on a paid proposal: "<task> AC#<n>[,<n>…]: rung …".
+_PROPOSAL_WHY = re.compile(r"^(T-\d+) AC#(\d+(?:,\d+)*): rung ")
+
+
+def withdraw_settled_proposals(root: Path) -> list[dict]:
+    """T-5549: withdraw every PENDING paid proposal the judge filed whose criteria have all closed
+    since: the task is completed, or each named Human criterion is ticked. A proposal nobody needs
+    must not sit in the operator's approval queue. Approved proposals are the operator's and are
+    left alone. Returns [{id, task, acs, reason}] for what was withdrawn."""
+    out: list[dict] = []
+    with _Env(root) as rc:
+        pending = [p for p in rc.proposals().values() if p.get("status") == "pending"]
+        for p in pending:
+            m = _PROPOSAL_WHY.match(str(p.get("why") or ""))
+            if not m or m.group(1) != p.get("task"):
+                continue
+            tid, acs = m.group(1), [int(x) for x in m.group(2).split(",")]
+            if sorted(root.glob(f".tasks/completed/{tid}-*.md")):
+                reason = f"{tid} is completed; AC#{m.group(2)} needs no paid seat (T-5549)"
+            else:
+                files = sorted(root.glob(f".tasks/active/{tid}-*.md"))
+                if not files:
+                    continue
+                crit = {c.index: c for c in human_criteria(files[0].read_text(errors="replace"))}
+                if not all(a in crit and crit[a].ticked for a in acs):
+                    continue
+                reason = f"{tid} AC#{m.group(2)} closed; it needs no paid seat (T-5549)"
+            try:
+                rc.withdraw(pid=p["id"], reason=reason)
+            except Exception:  # noqa: BLE001 - a proposal that changed state meanwhile is left as is
+                continue
+            out.append({"id": p["id"], "task": tid, "acs": acs, "reason": reason})
+    return out
+
+
+def _paid_seats(root: Path, plan: dict, rung: int, kinds: set[str], kind_vendors: dict | None,
+                exclude_kinds: set[str] | frozenset, evaluated_out: set[str] | frozenset,
+                other_excluded: set[str], revision: str) -> int:
+    """T-5549: how many of `plan`'s unfilled seats may be offered to a paid backend — only those no
+    internal kind could fill even if the kinds excluded for having said not-evaluated
+    (`evaluated_out`, from the reassignment ladder) sat again. Those kinds are healthy; their
+    seats left empty are the operator's next rung, not a spend request."""
+    if not plan["unfilled"]:
+        return 0
+    if not evaluated_out:
+        return len(plan["unfilled"])
+    try:
+        alt = _plan_seats(root, rung, kinds,
+                          _kind_vendors(root) if kind_vendors is None else dict(kind_vendors),
+                          exclude_kinds=(set(exclude_kinds) - set(evaluated_out)) | other_excluded,
+                          revision=revision)
+    except Exception:  # noqa: BLE001 - the plan above read the same registry; be conservative
+        return 0
+    return min(len(plan["unfilled"]), len(alt["unfilled"]))
 
 
 # ── rung (IW-7): lib/review_policy.py, the ONE implementation the ledger also enforces ────────
@@ -1787,6 +1844,43 @@ def _await_worker(fw: Path, did: str, root: Path, timeout: int) -> int:
     return r.returncode
 
 
+class WorkerCapFull(RuntimeError):
+    """T-5549: `fw termlink dispatch` refused the seat because TERMLINK_MAX_WORKERS workers are
+    already running. A full queue is temporary: the seat waits (bounded) and is then DEFERRED —
+    never treated as a backend that cannot be dispatched, never offered to a paid backend."""
+
+
+#: The refusal `_enforce_worker_cap` (agents/termlink/termlink.sh) prints.
+WORKER_CAP_REFUSAL = "concurrent TermLink workers already running"
+#: Seconds the judge waits for a free TermLink worker slot before deferring a seat (T-5549).
+#: A constant, not a config key: the judge holds the operator's session while it waits, and the
+#: deferral (judge again later) is the answer for a longer queue.
+WORKER_CAP_WAIT = 300
+WORKER_CAP_POLL = 20
+SEAT_DEFERRED_CAP = "seat deferred: worker cap"
+#: T-5549: a seat left empty only because every internal kind that could sit it already said
+#: not-evaluated (or not-checkable) for this criterion. The ladder's next rung is the operator,
+#: not a paid backend that would be judging the same evidence.
+SEAT_DEFERRED_EVALUATED = ("seat deferred: every internal kind that could sit it already said "
+                           "not-evaluated for this criterion; no paid seat — the operator decides")
+_sleep = time.sleep
+_monotonic = time.monotonic
+
+
+def _dispatch_waiting_for_slot(root: Path, **kw) -> str | None:
+    """`_dispatch_reviewer`, retried while the worker cap is full, for at most WORKER_CAP_WAIT
+    seconds; then WorkerCapFull propagates (the seat is deferred)."""
+    deadline = _monotonic() + WORKER_CAP_WAIT
+    while True:
+        try:
+            return _dispatch_reviewer(root=root, **kw)
+        except WorkerCapFull:
+            left = deadline - _monotonic()
+            if left <= 0:
+                raise
+            _sleep(min(WORKER_CAP_POLL, left))
+
+
 DISPATCH_TIMEOUT_KEY = "REVIEWER_JUDGE_DISPATCH_TIMEOUT"
 DISPATCH_TIMEOUT_DEFAULT = 120
 _DISPATCH_TIMEOUT_RANGE = (30, 3600)
@@ -1834,6 +1928,9 @@ def _dispatch_real(*, task_id: str, brief: str, root: Path, name: str, vendor: s
                            f"{DISPATCH_TIMEOUT_KEY} (fw config set {DISPATCH_TIMEOUT_KEY} <s>) if "
                            f"dispatching is slow on this host") from e
     m = re.search(r"Worker spawned:\s*(\S+)", r.stdout)
+    if r.returncode != 0 and WORKER_CAP_REFUSAL in (r.stderr or "") + (r.stdout or ""):
+        raise WorkerCapFull(re.sub(r"\x1b\[[0-9;]*m", "", (r.stderr or r.stdout).strip()
+                                   .splitlines()[0])[-300:])
     if r.returncode != 0 or not m:
         raise RuntimeError(f"dispatch failed (exit {r.returncode}): {(r.stderr or r.stdout)[-300:]}")
     did = m.group(1)
@@ -2182,7 +2279,7 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
           kind_vendors: dict | None = None,
           exclude_kinds: set[str] | frozenset = frozenset(),
           model_preflight: Callable[[list[dict]], list[dict]] | None = None,
-          round_of: str = "") -> dict:
+          round_of: str = "", evaluated_out: set[str] | frozenset = frozenset()) -> dict:
     """Run one judgement. Returns a result dict; never writes a verdict.
 
     `model_preflight` (T-4506): checks each seat's pinned model against what its harness lists
@@ -2190,7 +2287,10 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
     from the real dispatcher (`worker_kinds` is None); a caller injecting kinds injects this too.
 
     `round_of` (T-5502): the run id of the round this run continues (a reassigned run, T-3852). Such
-    a run belongs to a round already under way, so the round cap is not re-checked for it."""
+    a run belongs to a round already under way, so the round cap is not re-checked for it.
+
+    `evaluated_out` (T-5549): the subset of `exclude_kinds` excluded only because they already said
+    not-evaluated for this criterion. A seat left empty by them gets no paid proposal."""
     task_data = _load_task(task_id, root)
     if not task_data:
         return {"error": f"Task {task_id} not found", "code": 1}
@@ -2436,10 +2536,22 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
         try:
             # Round 6: the dispatch is bound to its run and seat AT REGISTRATION, before the
             # worker launches — the dispatcher registers run + seat with the signed dispatch.
-            did = _dispatch_reviewer(
-                task_id, briefs[seat], rung, False, root, dispatcher,
+            did = _dispatch_waiting_for_slot(
+                root, task_id=task_id, brief=briefs[seat], rung=rung, dry_run=False,
+                dispatcher=dispatcher,
                 name=f"judge-{task_id.lower()}-r{rung}" + (f"-{seat}" if rung >= 5 else ""),
                 vendor=s["kind"], revision=revision, run_id=run_id, seat=seat)
+        except WorkerCapFull as e:
+            # T-5549: no slot, not no backend. The seat and the rest of the panel wait for a
+            # later judge run; the criterion stays pending and nothing is offered to paid.
+            res["dispatches"].append({"seat": seat, "kind": s["kind"], "backend": s["backend"],
+                                      "status": SEAT_DEFERRED_CAP, "deferred": str(e), "results": [
+                {"ac": c["ac_index"], "outcome": UNKNOWN, "source": SEAT_DEFERRED_CAP}
+                for c in judged]})
+            res["deferred"] = (f"{SEAT_DEFERRED_CAP}: seat {seat} got no TermLink worker slot "
+                               f"within {WORKER_CAP_WAIT} s ({e}); the criterion stays "
+                               f"pending — judge again when a worker finishes")
+            break
         except Exception as e:  # noqa: BLE001
             res["dispatches"].append({"seat": seat, "error": str(e), "results": [
                 {"ac": c["ac_index"], "outcome": UNKNOWN, "source": "dispatch-failed"} for c in judged]})
@@ -2468,8 +2580,10 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
             break
 
     # Seats no internal backend can fill: offer them to a paid backend, and WAIT. Never dispatched.
-    stopped = any(d.get("error") or any(_stops(r) for r in d["results"])
+    stopped = any(d.get("error") or d.get("deferred") or any(_stops(r) for r in d["results"])
                   for d in res["dispatches"] if not d.get("corrected_by"))
+    paid_left = _paid_seats(root, plan, rung, kinds, kind_vendors, exclude_kinds, evaluated_out,
+                            blind | shellless, revision)
     for s in plan["unfilled"]:
         if stopped:
             break
@@ -2477,7 +2591,10 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
             continue
         entry = {"seat": s["seat"], "results": [
             {"ac": c["ac_index"], "outcome": UNKNOWN, "source": "not-dispatched"} for c in judged]}
-        if plan["paid"]:
+        if plan["paid"] and paid_left <= 0:
+            entry["status"] = SEAT_DEFERRED_EVALUATED
+        elif plan["paid"]:
+            paid_left -= 1
             backend = plan["paid"][0]
             # No run id in `why`: a re-run for the same seat reuses the open proposal.
             why = (f"{task_id} AC#{','.join(str(c['ac_index']) for c in judged)}: rung {rung} "
@@ -2606,7 +2723,17 @@ def judge_with_reassign(task_id: str, root: Path, **kw) -> dict:
     ledger row) — up to MAX_REASSIGN times. Whatever is still not evaluated after that is the
     operator's, with the reasons. A not-evaluated or unavailable seat never becomes amber or red
     on the way; a seat that left a ledger row is a verdict and is never reassigned here."""
+    # T-5549: before anything new is proposed, withdraw the paid proposals whose criteria have
+    # closed since they were filed (any task: the queue is the operator's, not this task's).
+    withdrawn: list[dict] = []
+    if not kw.get("dry_run"):
+        try:
+            withdrawn = withdraw_settled_proposals(root)
+        except Exception:  # noqa: BLE001 - the sweep must never stop a judgement
+            withdrawn = []
     res = judge(task_id, root, **kw)
+    if withdrawn:
+        res["withdrawn_proposals"] = withdrawn
     if kw.get("dry_run") or res.get("error") or not res.get("outcomes"):
         return res
     res["reassigned"] = []
@@ -2621,8 +2748,11 @@ def judge_with_reassign(task_id: str, root: Path, **kw) -> dict:
         # from an older run): an identical re-run would learn nothing, so it is not reassigned blind.
         for _ in range((MAX_UNAVAILABLE_REASSIGN if unavailable else MAX_REASSIGN) if excluded else 0):
             # T-5502: a reassigned run belongs to the round that started it (one round, not two).
+            # T-5549: kinds excluded only for saying not-evaluated are healthy — their empty
+            # seats are not offered to a paid backend; kinds that were unavailable may be.
             sub = judge(task_id, root, **{**kw, "criterion_n": ac, "exclude_kinds": set(excluded),
-                                          "round_of": res.get("run_id", "")})
+                                          "round_of": res.get("run_id", ""),
+                                          "evaluated_out": set(excluded) - set(unavailable)})
             step = {"ac": ac, "excluded": sorted(excluded), "run_id": sub.get("run_id", ""),
                     "outcome": (sub.get("outcomes") or {}).get(ac, UNKNOWN),
                     "why": sub.get("error") or (sub.get("why") or {}).get(ac, ""),
@@ -2748,6 +2878,10 @@ def _print_result(res: dict) -> None:
                         for k, v in sorted((st.get("not_checkable") or {}).items())))
     for ac, why in sorted((res.get("why") or {}).items()):
         print(f"  final AC#{ac}: {res['outcomes'][ac]} - {why}")
+    if res.get("deferred"):
+        print(f"  {res['deferred']}")
+    for w in res.get("withdrawn_proposals") or []:
+        print(f"  withdrew paid proposal {w['id']}: {w['reason']}")
     if res.get("no_seat_recorded"):
         print(f"ERROR: {res['no_seat_recorded']}", file=sys.stderr)
     for u in res.get("uncommitted") or []:

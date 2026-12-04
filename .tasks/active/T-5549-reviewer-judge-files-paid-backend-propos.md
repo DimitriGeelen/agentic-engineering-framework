@@ -14,7 +14,7 @@ description: >
   should be withdrawn automatically. Do not approve or withdraw the four by hand as
   an agent; list them for the operator.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T21:59:26Z
-last_update: '2026-12-04T22:01:18Z'
+last_update: 2026-12-04T23:24:17Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -95,20 +95,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** On 2026-12-04 `fw reviewer judge` filed four OpenRouter (paid) proposals — RP-98eb6ea3 and RP-5358b01c for T-3843, RP-9f102d2e and RP-5433e739 for T-5517, 2.0 each — saying "no internal backend can be dispatched", while the seat doctor showed all 5 review kinds available. At the time 3–5 build workers were running, so the TermLink worker cap (TERMLINK_MAX_WORKERS) was full.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The judge treats "no worker slot right now" the same as "no internal backend exists". A seat that could not get a slot falls into the unfilled/paid path in `lib/reviewer/judge_cli.py`, which files a paid proposal. A full queue is temporary; a paid proposal is a cost request to the operator. Separately, proposals filed for a criterion that later closed green stay open.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A full worker queue never becomes a paid proposal. The judge waits briefly for a slot, or marks the seat "deferred: worker cap" and leaves the criterion pending. Paid is proposed only when the internal kinds are genuinely unavailable. Open proposals for a criterion that has since closed green are withdrawn automatically.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Re-running the judge while the cap is full files no proposal and says the seat was deferred for the worker cap; tests pin both cases.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A regression test reproduces the bug: with internal kinds available but the worker cap full, the judge files no paid proposal (red before the fix, green after)
+- [ ] A cap-blocked seat is reported as deferred for the worker cap and its criterion stays pending (not unknown-as-final, not paid)
+- [ ] Paid proposals are still filed when no internal kind can fill a seat (existing behaviour kept, test green)
+- [ ] Open paid proposals for a criterion whose task criterion has since gone green are withdrawn automatically (tested on a fixture)
+- [ ] Existing reviewer judge tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -295,6 +298,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5549_no_paid_for_full_queue.py -q > /tmp/.t5549 2>&1 && grep -q "11 passed" /tmp/.t5549
+python3 -m pytest tests/unit/t3986_not_evaluated_test.py tests/unit/t3852_unavailable_seat_test.py -q > /tmp/.t5549b 2>&1 && grep -q passed /tmp/.t5549b
+timeout 300 bats tests/unit/t3586_review_cost.bats > /tmp/.t5549c 2>&1 && ! grep -q "^not ok" /tmp/.t5549c
+test "$(grep -c '# skip' /tmp/.t5549c)" -eq 0
+bin/fw vendor self --check --task T-5549
 
 ## RCA
 
@@ -311,6 +319,16 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** On 2026-12-04 four OpenRouter proposals (RP-98eb6ea3, RP-5358b01c for T-3843; RP-9f102d2e, RP-5433e739 for T-5517) said "no internal backend can be dispatched" while every internal review kind was healthy.
+
+**Root cause:** The ledgers show this was not the worker cap. In both cases, a rung-5 run's seats said `not-evaluated`. All of them did on T-3843; codex and antigravity did on T-5517. Each time the reason was missing screenshot evidence. `judge_with_reassign` (T-3986) then re-ran with those kinds excluded (runs `run-t-3843-1f640f8ea1` and `run-t-5517-71b746fbee`). With them and the vision-blind kinds excluded, `_plan_seats` padded the panel with placeholder seats (`seat-2`, `seat-3`). The unfilled-seat loop offered every unfilled seat to the paid backend, without asking why it was unfilled. "Excluded because it could not evaluate this evidence" was treated like "no internal backend exists". A paid seat would have been judging the same missing evidence. The worker-cap path the report suspected does not file proposals today: a cap refusal raised a generic dispatch error, which stopped the panel. But it also made the seat look like a failure rather than a wait, with no retry and no deferral.
+
+**Why structurally allowed:** The paid offer had one input, the unfilled seat list. It had no record of *why* each seat was unfilled. The reassignment ladder (fix, then upstream, then reassign, then operator) never said that its last rung is the operator and not a spend. No test covered a reassigned run with a paid backend in the registry.
+
+**Prevention:** `judge()` now takes `evaluated_out`, the kinds excluded only for saying not-evaluated. `_paid_seats` offers paid only for the seats that would stay empty even if those kinds sat again. The other seats read `SEAT_DEFERRED_EVALUATED`. A worker-cap refusal is now its own `WorkerCapFull`: the judge waits for a slot (bounded, `WORKER_CAP_WAIT` = 300 s), then defers the seat (`seat deferred: worker cap`) and leaves the criterion pending. Proposals whose criterion has since closed are withdrawn (`review_cost.withdraw`, a new `withdrawn` event) at the start of every judge run. `tests/unit/test_t5549_no_paid_for_full_queue.py` pins all three: 10 of its 11 tests are red on the pre-fix code, and the 11th is the control.
+
+**For the operator (not touched by the agent):** RP-98eb6ea3 and RP-5358b01c (T-3843, now completed) will be withdrawn automatically by the next `fw reviewer judge` run. RP-9f102d2e and RP-5433e739 (T-5517, AC#1 still open) stay pending; under this fix the judge would not have filed them. Approving or withdrawing them is your call.
 
 ## Evolution
 
@@ -392,3 +410,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5549-reviewer-judge-files-paid-backend-propos.md
 - **Context:** Initial task creation
+
+### 2026-12-04T23:24:17Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

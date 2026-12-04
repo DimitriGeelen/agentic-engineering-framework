@@ -406,9 +406,13 @@ def proposals() -> dict[str, dict]:
         pid, ev = r.get("id"), r.get("event")
         if ev == "proposed" and pid:
             out[pid] = {**r, "status": "pending"}
-        elif ev == "approved" and pid in out:
+        elif ev == "approved" and pid in out and out[pid]["status"] == "pending":
             out[pid].update(status="approved", approved_ts=r.get("ts"), approved_by=r.get("by"),
                             approval_reason=r.get("reason"))
+        elif ev == "withdrawn" and pid in out and out[pid]["status"] == "pending":
+            # T-5549: the need went away (its criterion closed) before anyone approved it.
+            out[pid].update(status="withdrawn", withdrawn_ts=r.get("ts"),
+                            withdrawn_reason=r.get("reason"))
     return out
 
 
@@ -441,6 +445,22 @@ def propose(*, task: str, backend: str, why: str, est_cost: float | None, est_to
     return rec
 
 
+def withdraw(*, pid: str, reason: str) -> dict:
+    """T-5549: withdraw a PENDING proposal whose need has gone (its criterion closed). Not an
+    approval decision, so not operator-only: it removes a request, it never grants spend. An
+    approved proposal is the operator's and is never withdrawn here."""
+    p = proposals().get(pid)
+    if p is None:
+        raise CostError(f"no proposal {pid!r}")
+    if p["status"] != "pending":
+        raise CostError(f"{pid} is {p['status']}, not pending — only a pending proposal is withdrawn")
+    if not reason.strip():
+        raise CostError("a withdrawal needs a reason")
+    rec = {"event": "withdrawn", "id": pid, "ts": _now(), "reason": reason}
+    _append(ledger("proposals.jsonl"), rec)
+    return rec
+
+
 def approve(*, pid: str, i_am_human: bool, reason: str) -> dict:
     if _is_agent() and not i_am_human:
         raise CostError("approving a paid proposal is an operator action — refused under "
@@ -451,6 +471,8 @@ def approve(*, pid: str, i_am_human: bool, reason: str) -> dict:
         raise CostError(f"no proposal {pid!r}")
     if p["status"] == "approved":
         raise CostError(f"{pid} is already approved")
+    if p["status"] == "withdrawn":
+        raise CostError(f"{pid} was withdrawn ({p.get('withdrawn_reason', '')}); nothing to approve")
     rec = {"event": "approved", "id": pid, "ts": _now(), "reason": reason,
            "by": ("human-override" if i_am_human else "agent") if _is_agent() else "human"}
     _append(ledger("proposals.jsonl"), rec)
