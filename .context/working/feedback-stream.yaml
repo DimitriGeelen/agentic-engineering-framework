@@ -61378,3 +61378,29 @@ task_id: T-4012
 payload:
   overall: UNVERIFIED
   claim_count: 0
+---
+kind: scan_emitted
+timestamp: '2026-12-04T08:26:54Z'
+scan_id: R-bfc0b298
+task_id: T-5007
+payload:
+  overall: CONCERN
+  finding_count: 2
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-04T08:26:54Z'
+scan_id: R-bfc0b298
+task_id: T-5007
+payload:
+  task_file: .tasks/active/T-5007-move-cross-project-pickup-requests-from-.md
+---
+kind: recommendation_claims_verdict
+timestamp: '2026-12-04T08:26:54Z'
+scan_id: RC-ea05f8d7
+task_id: T-5007
+payload:
+  overall: CONFIRMED
+  claim_count: 1

@@ -1,0 +1,102 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5007: Move cross-project pickup requests from the sidecar to GitHub issues
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T08:27:08Z
+# ============================================================================
+
+task_id: T-5007
+task_name: "Move cross-project pickup requests from the sidecar to GitHub issues"
+workflow_type: inception
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-11-02T07:57:21Z
+completed: 2026-12-04T08:26:52Z
+duration_days: 32
+updates_count: 4
+first_commit: 2026-11-02T08:58:57+01:00
+last_commit: 2026-12-04T09:26:55+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  inception — move cross-project pickups from the sidecar to GitHub issues (facts, open questions). IW-1 operator answer — bugs, enhancements and structural items move to GitHub; PRs follow their issue. IW-2 operator leans to per-peer GitHub bot accounts; open points recorded. IW-2 — AEF relay as the universal path, bot accounts optional, AEF asks the source project to check the fix. codex review (sound with fixes) and opencode review (unsound as specified, fixable); input to role-chain step 1. inception decision GO (via Watchtower)
+
+# Key outcomes
+outcomes:
+  - 'Problem statement validated'
+  - 'Assumptions tested'
+  - 'Recommendation written with rationale'
+  - '[REVIEW] Review exploration findings and approve go/no-go decision'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'codex review (sound with fixes) and opencode review (unsound as specified, fixable); input to role-chain step 1'
+    source: git-mined
+  - description: 'IW-2 — AEF relay as the universal path, bot accounts optional, AEF asks the source project to check the fix'
+    source: git-mined
+  - description: 'IW-1 operator answer — bugs, enhancements and structural items move to GitHub; PRs follow their issue'
+    source: git-mined
+  - description: 'inception — move cross-project pickups from the sidecar to GitHub issues (facts, open questions)'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.context/costs/reviews.jsonl'
+  - '.context/reviews/human-ac-ticks.jsonl'
+  - '.tasks/active/T-5007-move-cross-project-pickup-requests-from-.md'
+  - '.tasks/completed/T-5007-move-cross-project-pickup-requests-from-.md'
+  - 'docs/reports/T-5007-pickups-to-github.md'
+  - 'docs/reports/T-5007-review-codex.md'
+  - 'docs/reports/T-5007-review-opencode.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-11-02T08:58:57'
+    action: 'T-5007: inception — move cross-project pickups from the sidecar to GitHub issues (facts, open questions)'
+  - time: '2026-11-02T09:07:35'
+    action: 'T-5007: IW-1 operator answer — bugs, enhancements and structural items move to GitHub; PRs follow their issue'
+  - time: '2026-11-02T09:09:41'
+    action: 'T-5007: IW-2 operator leans to per-peer GitHub bot accounts; open points recorded'
+  - time: '2026-11-02T09:10:10'
+    action: 'T-5007: IW-2 — AEF relay as the universal path, bot accounts optional, AEF asks the source project to check the fix'
+  - time: '2026-11-02T09:46:55'
+    action: 'T-5007: codex review (sound with fixes) and opencode review (unsound as specified, fixable); input to role-chain step 1'
+  - time: '2026-12-04T09:26:55'
+    action: 'T-5007: inception decision GO (via Watchtower)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 7 commit(s), 46109 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 46109
+  commits: 8
+  files_changed: 13
+  lines_added: 515
+  lines_removed: 52
+  footprint_refreshed_at: '2026-12-04T08:27:13Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5007-move-cross-project-pickup-requests-from-.md
+generated_by: context-agent-hybrid
