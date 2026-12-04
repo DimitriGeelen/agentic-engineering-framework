@@ -9,12 +9,12 @@ description: >
   AEF sends that project one sidecar message naming the issue, the task and the be-tag
   or release. Builds after the relay task.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [github, sidecar]
-components: []
+components: [tests/unit/t5506_issues_source_notice_test.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -43,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T08:27:14Z
-last_update: 2026-12-04T10:57:15Z
-date_finished:
+last_update: 2026-12-04T11:11:23Z
+date_finished: 2026-12-04T11:11:23Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -103,10 +103,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `fw issues sync` records `source_project` on the intake row when the issue body carries the relay's "source project:" line (parsed through the constant T-5505's relay writes); rows without the line are unchanged
-- [ ] At the fixed and released stages AEF sends the source project one sidecar message naming issue number, task and be-tag/release; a ledger records each send so re-runs send nothing again
-- [ ] A source project with no known peer address is recorded as not delivered and listed, with no message sent
-- [ ] Tests cover: line parsed / absent; one message at fixed and one at released, none on re-run; unknown peer recorded not sent — GitHub and sidecar are stubbed
+- [x] `fw issues sync` records `source_project` on the intake row when the issue body carries the relay's "source project:" line (parsed through the constant T-5505's relay writes); rows without the line are unchanged
+- [x] At the fixed and released stages AEF sends the source project one sidecar message naming issue number, task and be-tag/release; a ledger records each send so re-runs send nothing again
+- [x] A source project with no known peer address is recorded as not delivered and listed, with no message sent
+- [x] Tests cover: line parsed / absent; one message at fixed and one at released, none on re-run; unknown peer recorded not sent — GitHub and sidecar are stubbed
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -407,3 +407,16 @@ bin/fw vendor self --check --task T-5506
 ### 2026-12-04T10:57:15Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-04T11:11:23Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-24d60e2f
+- **Timestamp:** 2026-12-04T11:12:33Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

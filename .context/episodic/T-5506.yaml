@@ -1,0 +1,93 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5506: Close the loop on relayed GitHub issues: when one reaches fixed-on-bleeding-edge or released, AEF tells the source project's agent to check (T-5007 GO)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T11:13:15Z
+# ============================================================================
+
+task_id: T-5506
+task_name: "Close the loop on relayed GitHub issues: when one reaches fixed-on-bleeding-edge or released, AEF tells the source project's agent to check (T-5007 GO)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-04T08:27:14Z
+completed: 2026-12-04T11:11:23Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T12:05:58+01:00
+last_commit: 2026-12-04T12:08:56+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  sync records a relayed issue's source project; at fixed (be-tag) and released AEF sends that project one sidecar notice per stage, unknown peers recorded not sent. fabric card for the source-notice tests
+
+# Key outcomes
+outcomes:
+  - '`fw issues sync` records `source_project` on the intake row when the issue body carries the relay''s "source project:" line (parsed through the constant T-5505''s relay writes); rows without the line are unchanged'
+  - 'At the fixed and released stages AEF sends the source project one sidecar message naming issue number, task and be-tag/release; a ledger records each send so re-runs send nothing again'
+  - 'A source project with no known peer address is recorded as not delivered and listed, with no message sent'
+  - 'Tests cover: line parsed / absent; one message at fixed and one at released, none on re-run; unknown peer recorded not sent — GitHub and sidecar are stubbed'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'sync records a relayed issue''s source project; at fixed (be-tag) and released AEF sends that project one sidecar notice per stage, unknown peers recorded not sent'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-04 — whose "source project:" line is trusted'
+    chose: 'Sync reads the line only on issues authored by the repo owner (the account the relay files under). The notifier also falls back to the relay''s own `relayed.jsonl` for the source.'
+    rationale: 'Issue bodies are untrusted. An outsider writing "source project: X" must not be able to make AEF message X.'
+    alternatives_rejected: ['Reading the line on every issue — it would let anyone on GitHub steer a sidecar message.']
+  - decision: '2026-12-04 — when the fixed notice goes out, and the "known peer" test'
+    chose: 'One scan (`notify_sources`) runs from sync, `fw issues release` and the lifecycle "closed" leg. It sends fixed only once a be-tag contains the fix commit (WAIT until then; sync retries every 2 h), and released with the release version. "Known peer" means the project has an entry in the sidecar peer directory (`.context/sidecar/peers.json`); anything else is recorded `no-peer` and listed by `fw issues source-notices`.'
+    rationale: 'The task wants the be-tag named, and the fix is usually closed before a be-tag is cut. The peer directory is the only address AEF has evidence for, so no address is guessed.'
+    alternatives_rejected: ['Sending at close with only a commit sha. Resolving the bare name through `addressing.resolve` — that accepts project-shaped names on this hub without evidence that anyone reads them.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/issues.py'
+  - '.fabric/components/tests-unit-t5506_issues_source_notice_test.yaml'
+  - '.tasks/active/T-5506-close-the-loop-on-relayed-github-issues-.md'
+  - 'lib/issues.py'
+  - 'tests/unit/t5506_issues_source_notice_test.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T12:05:58'
+    action: 'T-5506: sync records a relayed issue''s source project; at fixed (be-tag) and released AEF sends that project one sidecar notice per stage, unknown peers recorded not sent'
+  - time: '2026-12-04T12:08:56'
+    action: 'T-5506: fabric card for the source-notice tests'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 164 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [github, sidecar]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 164
+  commits: 4
+  files_changed: 12
+  lines_added: 2497
+  lines_removed: 28
+  footprint_refreshed_at: '2026-12-04T11:13:27Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5506-close-the-loop-on-relayed-github-issues-.md
+generated_by: context-agent-hybrid
