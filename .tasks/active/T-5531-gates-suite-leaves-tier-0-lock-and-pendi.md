@@ -1,10 +1,18 @@
 ---
 id: T-5531
-name: "Gates suite leaves Tier 0 lock and pending files in the live .context/working (T-3077 isolation test red)"
+name: "Gates suite leaves Tier 0 lock and pending files in the live .context/working
+  (T-3077 isolation test red)"
 description: >
-  Found 2026-12-04 before be.97, quiet system: tests/governance/test_t3077_approvals_surface_isolation.bats A1 fails: '.tier0-approval.lock' and '.tier0-approval.pending' appear in the live /opt/999.../.context/working during the gates suite run. The suite must run against a scratch PROJECT_ROOT and never touch the live approval surface (a stray pending hash can be approved by the operator by mistake). Find which test or hook path leaks (likely a test that runs check-tier0 without isolating PROJECT_ROOT, or the T-4953 read-refusal path), fix the isolation, and make sure the GRANTED file is still never written.
+  Found 2026-12-04 before be.97, quiet system: tests/governance/test_t3077_approvals_surface_isolation.bats
+  A1 fails: '.tier0-approval.lock' and '.tier0-approval.pending' appear in the live
+  /opt/999.../.context/working during the gates suite run. The suite must run against
+  a scratch PROJECT_ROOT and never touch the live approval surface (a stray pending
+  hash can be approved by the operator by mistake). Find which test or hook path leaks
+  (likely a test that runs check-tier0 without isolating PROJECT_ROOT, or the T-4953
+  read-refusal path), fix the isolation, and make sure the GRANTED file is still never
+  written.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T16:07:43Z
-last_update: 2026-12-04T16:07:43Z
-date_finished: null
+last_update: '2026-12-04T16:08:13Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T16:08:13Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5531: Gates suite leaves Tier 0 lock and pending files in the live .context/working (T-3077 isolation test red)
@@ -57,20 +82,21 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 2026-12-04, before be.97 on a quiet system: tests/governance/test_t3077_approvals_surface_isolation.bats A1 failed because `.tier0-approval.lock` and `.tier0-approval.pending` were seen in the live `.context/working` while the gates suite ran.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Some test or hook path in the gates suite runs check-tier0 (or a part of it, such as the lock or the T-4953 read-refusal path) against the live PROJECT_ROOT instead of the sandbox. A stray pending hash on the live surface can be approved by the operator by mistake.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The gates suite never creates, changes or deletes any Tier 0 approval file in the live project; the GRANTED file is still never written.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The T-3077 A1 guard is green on a clean live surface, with a fixture test that pins the leaking path.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] The leaking path is identified and reproduced in a test that runs against a fixture root, not the live repo
+- [x] After the fix, A1 is green on the live checkout while the live session's own `.tier0-approval.lock` is present, and still fails on any card or pending hash the suite files (fixture tests 5-9)
+- [x] The T-3077 GRANTED-file test stays green, and the Tier 0 tests in the gates suite still pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,8 +283,19 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5531_t3077_live_session_attribution.bats tests/unit/t4586_t3077_helpers_missing_dirs.bats > /tmp/.t5531-unit.out 2>&1 && ! grep -q "^not ok" /tmp/.t5531-unit.out
+test "$(grep -c '# skip' /tmp/.t5531-unit.out)" -eq 0
+timeout 600 bats tests/governance/test_t3077_approvals_surface_isolation.bats > /tmp/.t5531-a1.out 2>&1 && ! grep -q "^not ok" /tmp/.t5531-a1.out # needs: fixture
 
 ## RCA
+
+**Symptom:** T-3077 A1 failed with `.tier0-approval.lock` and `.tier0-approval.pending` listed as "observed during the run" in the live `.context/working`.
+
+**Root cause:** The gates suite did not leak. An strace of a full suite run (2026-12-04) showed no open, write or unlink of any live `.tier0-approval*` or `.context/approvals` file; every check-tier0 call in the suite already runs against the sandbox PROJECT_ROOT. The files came from the live harness's own check-tier0 hook. It leaves `.tier0-approval.lock` behind permanently after its first block (`exec 8>` on the flock file, never removed), and it files a pending hash and card on every block a live session hits. The A1 guard sampled "any `.tier0-approval*` present" without comparing to the pre-run baseline or checking who filed it, so the live session's own artefacts read as a suite leak. Reproduced here: with the live lock present (created by this worker's own blocked grep at 17:08), A1 failed listing only that lock.
+
+**Why structurally allowed:** The guard was written when the live surface was assumed quiet during a test run. Concurrent agent sessions (parent plus workers), each with a live Tier 0 hook, make that assumption false. A zero-byte flock file was also counted as "surface" although it holds no request or grant.
+
+**Prevention:** The guard now ignores the lock, counts only new or changed files against the baseline, and attributes a new card to a live session only when its recorded `origin.kind` is agent or human. Anything filed under bats records `kind: test` and still fails, as does any pending hash with no live card. `tests/unit/t5531_t3077_live_session_attribution.bats` pins each rule on a fixture root, both directions (9 tests).
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -354,3 +391,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5531-gates-suite-leaves-tier-0-lock-and-pendi.md
 - **Context:** Initial task creation
+
+### 2026-12-04T16:08:11Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
