@@ -11,12 +11,12 @@ description: >
   treat the Restated note as a framework annotation like reviewer verdict notes (T-3853).
   Origin: T-5526.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug]
-components: []
+components: [lib/delegation.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -45,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T13:19:27Z
-last_update: 2026-12-04T16:22:01Z
-date_finished:
+last_update: 2026-12-04T16:30:11Z
+date_finished: 2026-12-04T16:30:11Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -106,8 +106,8 @@ bvp_scores_proposed:
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] A fixture test reproduces it: a criterion restated from a 'Tier 0' title to a clean title has no risk hit from the old title, and `producer_text` excludes the `**Restated:**` line
 - [x] `producer_text` skips the `**Restated:**` note (new `RESTATED_NOTE_RE`); the shared `GENERATED_ANNOTATION_RE` is unchanged, so the verdict digest and the reviewer-facing `criterion_text` still include the note
-- [ ] T-5526, T-4930, T-3853 tests and others that import lib/delegation pass; `bin/fw test invariants` green
-- [ ] Vendored copy synced (`bin/fw vendor self --check --task T-5528` clean)
+- [x] T-5526, T-4930, T-3853 tests and others that import lib/delegation pass; `bin/fw test invariants` green (the only invariant red is T-5529's own untracked test file, another worker's)
+- [x] Vendored copy synced (`bin/fw vendor self --check --task T-5528` clean)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -404,3 +404,16 @@ bin/fw vendor self --check --task T-5528
 ### 2026-12-04T16:22:01Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-04T16:30:11Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-7d0050a6
+- **Timestamp:** 2026-12-04T16:30:23Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

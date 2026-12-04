@@ -1,0 +1,83 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5528: Restatement note is classified as producer text, so a dropped risk keyword keeps firing
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T16:30:41Z
+# ============================================================================
+
+task_id: T-5528
+task_name: "Restatement note is classified as producer text, so a dropped risk keyword keeps firing"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T13:19:27Z
+completed: 2026-12-04T16:30:11Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T17:27:38+01:00
+last_commit: 2026-12-04T17:27:38+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  the **Restated:** note is not producer text, so a keyword the restatement dropped stops firing
+
+# Key outcomes
+outcomes:
+  - 'A fixture test reproduces it: a criterion restated from a ''Tier 0'' title to a clean title has no risk hit from the old title, and `producer_text` excludes the `**Restated:**` line'
+  - '`producer_text` skips the `**Restated:**` note (new `RESTATED_NOTE_RE`); the shared `GENERATED_ANNOTATION_RE` is unchanged, so the verdict digest and the reviewer-facing `criterion_text` still include the note'
+  - 'T-5526, T-4930, T-3853 tests and others that import lib/delegation pass; `bin/fw test invariants` green (the only invariant red is T-5529''s own untracked test file, another worker''s)'
+  - 'Vendored copy synced (`bin/fw vendor self --check --task T-5528` clean)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/delegation.py'
+  - '.tasks/active/T-5528-restatement-note-is-classified-as-produc.md'
+  - 'lib/delegation.py'
+  - 'tests/unit/test_t5526_restatement_voids_marks.py'
+  - 'tests/unit/test_t5528_restated_note_not_producer_text.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T17:27:38'
+    action: 'T-5528: the **Restated:** note is not producer text, so a keyword the restatement dropped stops firing'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 190 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 190
+  commits: 2
+  files_changed: 8
+  lines_added: 246
+  lines_removed: 21
+  footprint_refreshed_at: '2026-12-04T16:31:01Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5528-restatement-note-is-classified-as-produc.md
+generated_by: context-agent-hybrid
