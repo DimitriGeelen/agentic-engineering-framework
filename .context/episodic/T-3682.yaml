@@ -1,0 +1,147 @@
+# ============================================================================
+# EPISODIC MEMORY - T-3682: Sidecar design-conformance audit: T-3396/T-3397 spec vs built slices — receive half (30s inject tick, Stop-hook ready flag, urgent bypass, liveness self-probe, always-on per-agent sidecar) never built; deferred by every slice, owned by none
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T08:21:30Z
+# ============================================================================
+
+task_id: T-3682
+task_name: "Sidecar design-conformance audit: T-3396/T-3397 spec vs built slices — receive half (30s inject tick, Stop-hook ready flag, urgent bypass, liveness self-probe, always-on per-agent sidecar) never built; deferred by every slice, owned by none"
+workflow_type: inception
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-10-01T22:51:19Z
+completed: 2026-12-04T08:21:13Z
+duration_days: 64
+updates_count: 6
+first_commit: 2026-10-02T00:53:38+02:00
+last_commit: 2026-12-04T09:21:15+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  sidecar design-conformance audit — 6 built / 2 partial / 7 not built; whole receive half (30s inject tick, ready flag, urgent bypass, liveness, per-agent sidecar) deferred by every slice, owned by none. file every unbuilt sidecar design requirement as an arc-011 slice (T-3684 S3 tick/ready/urgent/wake, T-3685 S-LIVE, T-3686 S5 blobs, T-3687 S6 telemetry, T-3688 S-XHOST, T-3689 S-CONSUMER, T-3690 S7) + T-3691 design-conformance gate; T-3561 keystone into arc-011; T-3683 records missing --arc flag. commit task records filed or moved today that were left uncommitted (T-3682, T-3692, T-3698..T-3715, T-3720, T-3721, T-3724; completed moves T-3693/3696/3717/3719/3725). real acceptance criteria in place of the template placeholders (decide was refused). inception decision NO-GO (via Watchtower)
+
+# Key outcomes
+outcomes:
+  - 'Audit written: docs/reports/T-3682-sidecar-design-conformance-audit.md (spec vs built slices, requirement by requirement, with five proposed conformance steps)'
+  - 'Recommendation written with evidence of which proposed steps have since shipped (T-3691, T-3693, T-5459, T-5473, T-5474, T-5487, T-5496)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # 1 decision(s) below are recorded in the register (.context/project/decisions.yaml) for this task but absent from the task file's Decisions section (T-4193).
+  - decision: 'D-700'
+    chose: 'Standing directive (operator 2026-10-02): AEF stays in regular contact with 010-termlink and 055-agentic-fleet-cockpit (the Agentic Fleet Cockpit app). Send each an update at every milestone that affects them (sidecar, upgrade, dispatch, cleanup, consumer install) and at session end; reply on their conversations rather than letting nudges escalate.'
+    rationale: 'Not specified'
+    id: 'D-700'
+    source: register
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.context/reviews/human-ac-ticks.jsonl'
+  - '.tasks/active/T-2309-watchtower-inceptiontdecide-returns-opaq.md'
+  - '.tasks/active/T-3302-structural-nothing-runs-testsunit-on-a-s.md'
+  - '.tasks/active/T-3561-d-645-slice-1-vertical-receiver-sidecar-.md'
+  - '.tasks/active/T-3580-t-3557-slice-3-fw-reviewer-judge---dispa.md'
+  - '.tasks/active/T-3600-dashboard-get--builds-the-full-approvals.md'
+  - '.tasks/active/T-3627-watchtower-wedged-graduation-re-reads-70.md'
+  - '.tasks/active/T-3649-rendermarkdownsafe-has-no-tables-extra-a.md'
+  - '.tasks/active/T-3651-fw-termlink-cleanup---help-still-execute.md'
+  - '.tasks/active/T-3682-sidecar-design-conformance-audit-t-3396t.md'
+  - '.tasks/active/T-3683-fw-task-create--fw-work-on--fw-task-upda.md'
+  - '.tasks/active/T-3684-arc-011-sidecar-s3-30s-inject-tick-confi.md'
+  - '.tasks/active/T-3685-arc-011-sidecar-s-live-always-on-per-age.md'
+  - '.tasks/active/T-3686-arc-011-sidecar-s5-binary-blobs-via-term.md'
+  - '.tasks/active/T-3687-arc-011-sidecar-s6-per-hop-telemetry-map.md'
+  - '.tasks/active/T-3688-arc-011-sidecar-s-xhost-one-delivery-pat.md'
+  - '.tasks/active/T-3689-arc-011-sidecar-s-consumer-every-vendore.md'
+  - '.tasks/active/T-3690-arc-011-sidecar-s7-retire-the-legacy-sid.md'
+  - '.tasks/active/T-3691-design-conformance-gate-a-god-designs-re.md'
+  - '.tasks/active/T-3692-dispatched-workers-cannot-read-the-proje.md'
+  - '.tasks/active/T-3694-design-conformance-gate-finish-t-3691-cl.md'
+  - '.tasks/active/T-3698-consumer-mcpjson-from-fw-init--fw-upgrad.md'
+  - '.tasks/active/T-3699-fw-task-create-clobbers-owner-when-the-t.md'
+  - '.tasks/active/T-3700-fw-hook-enable---name-registers-a-hook-w.md'
+  - '.tasks/active/T-3701-check-inception-schema-validates-the-pre.md'
+  - '.tasks/active/T-3702-fw-fabric-drift-scans-only-watch-pattern.md'
+  - '.tasks/active/T-3703-g-020-placeholder-grep-check-active-task.md'
+  - '.tasks/active/T-3704-fw-vendor--fw-update-rsync---delete-stri.md'
+  - '.tasks/active/T-3705-deriveversion-prefers-git-describe-when-.md'
+  - '.tasks/active/T-3706-doctorupstreamambiguous-warn-never-clear.md'
+  - '.tasks/active/T-3707-hook-crash-log-path-is-fixed-add-fwhookc.md'
+  - '.tasks/active/T-3708-agentshealingagentmd-workflow-omits-the-.md'
+  - '.tasks/active/T-3709-dispatch-route-cache-silently-picks-haik.md'
+  - '.tasks/active/T-3710-replace-the-remaining-sed-----d-comment-.md'
+  - '.tasks/active/T-3711-fw-upgrade-step-5-regenerates-claudesett.md'
+  - '.tasks/active/T-3712-fw-upgrade-step-5-reports-partial-missin.md'
+  - '.tasks/active/T-3713-agentsauditunit-suitesh-cds-to-framework.md'
+  - '.tasks/active/T-3714-upgrading-a-consumer-from-a-bleeding-edg.md'
+  - '.tasks/active/T-3715-after-fw-upgrade-a-restarted-claude-code.md'
+  - '.tasks/active/T-3720-fw-termlink-dispatch-launches-a-worker-w.md'
+  - '.tasks/active/T-3721-lint-test-helpers-that-git-commit-in-a-s.md'
+  - '.tasks/active/T-3724-t-3723-spike-measure-warm-vs-cold-review.md'
+  - '.tasks/completed/T-3561-d-645-slice-1-vertical-receiver-sidecar-.md'
+  - '.tasks/completed/T-3673-consumer-projects-never-get-the-sidecar-.md'
+  - '.tasks/completed/T-3674-t-3671-test-has-a-dead-negation--echo--g.md'
+  - '.tasks/completed/T-3675-standing-directive-operator-command-hand.md'
+  - '.tasks/completed/T-3676-cron-registry-add-if-missing-merge-t-367.md'
+  - '.tasks/completed/T-3677-vendor-git-visibility-check-counts-runti.md'
+  - '.tasks/completed/T-3679-fw-help-omits-the-new-runme-command-help.md'
+  - '.tasks/completed/T-3680-cron-seed-prints-added-before-its-parse-.md'
+  - '.tasks/completed/T-3682-sidecar-design-conformance-audit-t-3396t.md'
+  - '.tasks/completed/T-3691-design-conformance-gate-a-god-designs-re.md'
+  - '.tasks/completed/T-3693-arc-011-sidecar-s1-finish-t-3561-closed-.md'
+  - '.tasks/completed/T-3696-inception-decide-strips-real-agent-acs-a.md'
+  - '.tasks/completed/T-3717-sidecarauditrailbats-6-reds-after-the-in.md'
+  - '.tasks/completed/T-3719-four-single-unit-reds-onboardingcurricul.md'
+  - '.tasks/completed/T-3725-sidecar-receiver-token-contextsidecarrec.md'
+  - 'docs/reports/T-3682-sidecar-design-conformance-audit.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-10-02T00:53:38'
+    action: 'T-3682: sidecar design-conformance audit — 6 built / 2 partial / 7 not built; whole receive half (30s inject tick, ready flag, urgent bypass, liveness, per-agent sidecar) deferred by every slice, owned by none'
+  - time: '2026-10-02T01:05:25'
+    action: 'T-3682: file every unbuilt sidecar design requirement as an arc-011 slice (T-3684 S3 tick/ready/urgent/wake, T-3685 S-LIVE, T-3686 S5 blobs, T-3687 S6 telemetry, T-3688 S-XHOST, T-3689 S-CONSUMER, T-3690 S7) + T-3691 design-conformance gate; T-3561 keystone into arc-011; T-3683 records missing --arc flag'
+  - time: '2026-10-02T16:12:19'
+    action: 'T-3682: commit task records filed or moved today that were left uncommitted (T-3682, T-3692, T-3698..T-3715, T-3720, T-3721, T-3724; completed moves T-3693/3696/3717/3719/3725)'
+  - time: '2026-12-04T09:09:18'
+    action: 'T-3682: real acceptance criteria in place of the template placeholders (decide was refused)'
+  - time: '2026-12-04T09:21:15'
+    action: 'T-3682: inception decision NO-GO (via Watchtower)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 6 commit(s), 91289 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [sidecar, audit, design-conformance, arc-020]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 91289
+  commits: 7
+  files_changed: 61
+  lines_added: 12099
+  lines_removed: 142
+  footprint_refreshed_at: '2026-12-04T08:21:37Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-3682-sidecar-design-conformance-audit-t-3396t.md
+generated_by: context-agent-hybrid

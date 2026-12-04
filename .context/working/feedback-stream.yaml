@@ -61300,3 +61300,29 @@ scan_id: R-b6be3354
 task_id: T-2369
 payload:
   task_file: .tasks/active/T-2369-arc-012-continuous-mode-live-fire-runboo.md
+---
+kind: scan_emitted
+timestamp: '2026-12-04T08:21:14Z'
+scan_id: R-422e5875
+task_id: T-3682
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-04T08:21:14Z'
+scan_id: R-422e5875
+task_id: T-3682
+payload:
+  task_file: .tasks/active/T-3682-sidecar-design-conformance-audit-t-3396t.md
+---
+kind: recommendation_claims_verdict
+timestamp: '2026-12-04T08:21:14Z'
+scan_id: RC-495c3279
+task_id: T-3682
+payload:
+  overall: CONFIRMED
+  claim_count: 5
