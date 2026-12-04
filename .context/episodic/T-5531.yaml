@@ -1,0 +1,80 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5531: Gates suite leaves Tier 0 lock and pending files in the live .context/working (T-3077 isolation test red)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T16:26:14Z
+# ============================================================================
+
+task_id: T-5531
+task_name: "Gates suite leaves Tier 0 lock and pending files in the live .context/working (T-3077 isolation test red)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T16:07:43Z
+completed: 2026-12-04T16:25:36Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T17:15:11+01:00
+last_commit: 2026-12-04T17:15:11+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  T-3077 A1 guard stops blaming the gates suite for the live session's own Tier 0 artefacts
+
+# Key outcomes
+outcomes:
+  - 'The leaking path is identified and reproduced in a test that runs against a fixture root, not the live repo'
+  - 'After the fix, A1 is green on the live checkout while the live session''s own `.tier0-approval.lock` is present, and still fails on any card or pending hash the suite files (fixture tests 5-9)'
+  - 'The T-3077 GRANTED-file test stays green, and the Tier 0 tests in the gates suite still pass'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5531-gates-suite-leaves-tier-0-lock-and-pendi.md'
+  - 'tests/governance/test_t3077_approvals_surface_isolation.bats'
+  - 'tests/unit/t5531_t3077_live_session_attribution.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T17:15:11'
+    action: 'T-5531: T-3077 A1 guard stops blaming the gates suite for the live session''s own Tier 0 artefacts'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 17 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 17
+  commits: 3
+  files_changed: 7
+  lines_added: 1094
+  lines_removed: 25
+  footprint_refreshed_at: '2026-12-04T16:26:23Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5531-gates-suite-leaves-tier-0-lock-and-pendi.md
+generated_by: context-agent-hybrid
