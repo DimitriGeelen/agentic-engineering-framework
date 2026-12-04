@@ -11,12 +11,12 @@ description: >
   one per palette (slate, linen, stone, paper, bone, console; light and dark when
   asked) when the criterion mentions palettes; skip unstyled fragment routes.
 
-status: started-work
+status: work-completed
 workflow_type: build
-owner: agent
+owner: human
 horizon: now
 tags: []
-components: []
+components: [lib/config.sh, lib/evidence_need.py, web/blueprints/config.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -45,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:13:34Z
-last_update: 2026-12-04T11:31:35Z
-date_finished:
+last_update: 2026-12-04T12:07:34Z
+date_finished: 2026-12-04T12:07:34Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -104,15 +104,21 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A criterion that mentions palettes gets one capture per palette (slate, linen, stone, paper, bone, console), and per light/dark mode when it says so; others get one capture in the default palette
-- [ ] Captures are full-page (the full_page flag is set), including tall pages up to the cap height
-- [ ] Fragment/partial routes are left out of the plan with a reason in the brief
-- [ ] A route with a placeholder (`<slug>`, `<id>`) resolves to real instances (arcs: one with and one without a close recommendation when the criterion contrasts them), and the brief names the instance of each capture
-- [ ] When state the criterion needs is absent (no pending Tier 0 card), the brief says "state not present: …"; nothing is written to any ledger to create it
-- [ ] The capture count is capped by a config key (registered, default sensible) and the plan + cap appear in `fw reviewer judge --dry-run` output
-- [ ] Unit tests with a stub capturer cover fan-out, full-page, fragment skip, placeholder resolution, absent-state note and cap; affected judge tests stay green
+- [x] A criterion that mentions palettes gets one capture per palette (slate, linen, stone, paper, bone, console), and per light/dark mode when it says so; others get one capture in the default palette
+- [x] Captures are full-page (the full_page flag is set), including tall pages up to the cap height
+- [x] Fragment/partial routes are left out of the plan with a reason in the brief
+- [x] A route with a placeholder (`<slug>`, `<id>`) resolves to real instances (arcs: one with and one without a close recommendation when the criterion contrasts them), and the brief names the instance of each capture
+- [x] When state the criterion needs is absent (no pending Tier 0 card), the brief says "state not present: …"; nothing is written to any ledger to create it
+- [x] The capture count is capped by a config key (registered, default sensible) and the plan + cap appear in `fw reviewer judge --dry-run` output
+- [x] Unit tests with a stub capturer cover fan-out, full-page, fragment skip, placeholder resolution, absent-state note and cap; affected judge tests stay green
 
 ### Human
+- [ ] [REVIEW] The new REVIEWER_JUDGE_MAX_CAPTURES row on the config page reads like its neighbours
+  **Steps:**
+  1. Open http://192.168.10.107:3000/config
+  2. Find the row REVIEWER_JUDGE_MAX_CAPTURES (next to REVIEWER_JUDGE_DISPATCH_TIMEOUT)
+  **Expected:** The row shows default 24 and a one-line description in the same layout as the rows around it; no layout break.
+  **If not:** Note what looks wrong in this task's Updates; the row text is in web/blueprints/config.py.
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -370,6 +376,13 @@ bin/fw watchtower current
      for Human Review). If the artefact is complete and you still don't want to
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
+**Recommendation:** GO
+**Rationale:** The judge's page evidence now covers what the T-2025/T-3078/T-3843 reviewers said was missing. The only web/ change is one data row in the config list, so the one Human criterion is a quick look at that row.
+**Evidence:**
+- `bin/fw reviewer judge T-2025 --dry-run`: 12 captures (the appearance settings page and the approvals page, each in 6 palettes); the two approvals fragment routes (content, continuous-state) left out; cap 24 reported
+- T-3843 dry-run: the arc close and arc review placeholder routes resolved to arc-020; "state not present: no in-progress arc with a close recommendation" (all 25 arcs checked over HTTP: none has one)
+- T-3078 dry-run: "state not present: the approvals page shows no pending Tier 0 approval card with an origin task"
+- tests/unit/test_t5513_capture_plan.py 14 passed; 80 judge/evidence test files 1,360 passed after the t4960 hermetic fix; unit_suite_range 40/40 files green
 
 ## Decisions
 
@@ -401,3 +414,16 @@ bin/fw watchtower current
 
 ### 2026-12-04T11:31:35Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-04T12:07:34Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-1c1fc0ab
+- **Timestamp:** 2026-12-04T12:08:54Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
