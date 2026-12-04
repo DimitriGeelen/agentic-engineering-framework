@@ -13,12 +13,12 @@ description: >
   regenerate policy/designer-published-shas.tsv (T-5475), and confirm the pin check
   no longer reads BEHIND. Unchanged per 832: validator, endpoints, refusal mapping.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [policy/designer-pin.yaml, policy/designer-published-shas.tsv]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -47,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T17:57:05Z
-last_update: '2026-12-04T17:57:52Z'
-date_finished:
+last_update: 2026-12-04T18:10:08Z
+date_finished: 2026-12-04T18:10:08Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -95,10 +95,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Artifact sha256 at tag designer-v0.55.0-be.1 is cf2f7352…0ac0ce (1517430 B) and kit SHA256SUMS sha256 is e612db25…d998c, as 832 announced (else STOP, record, no pin)
-- [ ] policy/designer-pin.yaml names 0.55.0-be.1 and `bin/fw designer sync --from-tag designer-v0.55.0-be.1` installs without a mismatch; vendored copies in sync
-- [ ] policy/designer-published-shas.tsv regenerated and lists 0.55.0-be.1 with sha cf2f7352…
-- [ ] The pin check no longer reads BEHIND; designer/upgrade-prune tests pass
+- [x] Artifact sha256 at tag designer-v0.55.0-be.1 is cf2f7352…0ac0ce (1517430 B) and kit SHA256SUMS sha256 is e612db25…d998c, as 832 announced (else STOP, record, no pin)
+- [x] policy/designer-pin.yaml names 0.55.0-be.1 and `bin/fw designer sync --from-tag designer-v0.55.0-be.1` installs without a mismatch; vendored copies in sync
+- [x] policy/designer-published-shas.tsv regenerated and lists 0.55.0-be.1 with sha cf2f7352…
+- [x] The pin check no longer reads BEHIND; designer/upgrade-prune tests pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -386,6 +386,12 @@ bin/fw vendor self --check --task T-5538
 
 ## Updates
 
+### 2026-12-04 — hashes checked against the announce before pinning
+- Tag designer-v0.55.0-be.1 resolves to 71d47ec8b5057bd7328577d6cf122ea891242422. Artifact at the tag: sha256 cf2f7352…0ac0ce, 1517430 B. Kit SHA256SUMS: e612db25…d998c. MANIFEST: channel be, supersedes 0.54.0, kit_calibrated false. All match 832's message baacef6f.
+- The validator at the tag is byte-identical to 0.54.0 (68dad584…, 140288 B). Only the refusal mapping's path and version string moved; its codes did not change.
+- `fw designer check-currency`: OK, pin is current (newest released 0.55.0-be.1, be cut).
+- Tests: 8 designer bats files gave 52 ok and 1 red. The red was doctor_designer_pin_drift t5, a guard that the live pin is unmodified. It failed only because the run started before the pin commit; rerun after the commit: 5/5 ok. t5475: 9/9 ok. Refusal mapping pytest: 7 passed. Invariants: 173 ok, rc 0.
+
 ### 2026-12-04T17:57:05Z — task-created [task-create-agent]
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5538-re-pin-designer-to-0550-be1-first-bleedi.md
@@ -393,3 +399,16 @@ bin/fw vendor self --check --task T-5538
 
 ### 2026-12-04T17:57:50Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-04T18:10:08Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-818181e4
+- **Timestamp:** 2026-12-04T18:11:13Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
