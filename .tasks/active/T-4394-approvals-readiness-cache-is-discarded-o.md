@@ -150,7 +150,8 @@ parsing ~5.6 s) are secondary scope, only if time allows.
        Conversion: this AC should be moved to ### Agent and
        `bin/fw reviewer T-XXX 2>&1 | grep -q "Overall:.*PASS"` added to ## Verification.
 -->
-- [ ] [REVIEW] /approvals looks and groups exactly as before
+- [ ] [REVIEW] /approvals looks and groups exactly as before: the Decisions / Waiting / Arc closure / BVP proposals / Verifications sections hold the same tasks with the same reasons, and a reload after an unrelated commit no longer pays the cold readiness cost
+  **Restated:** 2026-12-04, accepting V-20261203-bb64dafb; was: [REVIEW] /approvals looks and groups exactly as before
   **Steps:**
   1. `cd /opt/999-Agentic-Engineering-Framework && bin/fw watchtower url` and open `<url>/approvals`
   2. Compare the Decisions / Ready / Waiting sections against what you saw before this change (same tasks in the same sections, same reasons)

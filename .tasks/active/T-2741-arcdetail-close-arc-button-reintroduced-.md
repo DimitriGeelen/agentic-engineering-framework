@@ -144,7 +144,8 @@ added the absence-of-failure guard, which made the red visible.
        `bin/fw reviewer T-XXX 2>&1 | grep -q "Overall:.*PASS"` added to ## Verification.
 -->
 
-- [ ] [REVIEW] The close-arc CTA still reads as a button you'd press, across palettes
+- [ ] [REVIEW] The close-arc CTA still reads as a button you would press, across palettes: on http://192.168.10.107:3000/arcs/readme-first-run, at the close block, cycling the six palettes in light and dark at http://192.168.10.107:3000/settings/appearance, the label stays legible on its fill and it reads as the primary action, not a link or badge.
+  **Restated:** 2026-12-04, accepting V-20261203-320630a7; was: [REVIEW] The close-arc CTA still reads as a button you'd press, across palettes
   **Steps:**
   1. Open http://192.168.10.107:3001/arcs/watchtower-redesign
   2. Scroll to the "When you can answer all three with evidence, close the arc:" block
