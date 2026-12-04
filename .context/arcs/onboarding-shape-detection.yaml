@@ -10,12 +10,13 @@ description: "T-2715 GO item 2. Fixes F-10 (re-reproduced 2026-08-02 under T-271
   (T-2703, currently RED, unwired)."
 status: in-progress
 anchor_task: T-2718
+close_task: T-5518
 headline_mechanic: "A developer runs fw init inside an existing .NET, Ruby, PHP, Make
   or Gradle project and watches it report what it actually found in the directory,
   state the project shape it inferred from that, and seed a task set they can start
   working immediately — instead of being handed a greenfield inception task that requires
   a decision the agent cannot record and that blocks every other edit"
-demo_evidence:
+demo_evidence: docs/reports/arc-015-demo-evidence.md
 created: 2026-08-02T00:34:15Z
 closed_at:
 decision:

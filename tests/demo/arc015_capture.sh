@@ -53,6 +53,7 @@ fresh_init() {   # fresh_init <dir> — real fw init, scrubbed env, returns its 
 declare -a ROWS=()
 human_owned_total=0
 missing_clause=0
+gate_missing=0
 
 for eco in dotnet ruby php make gradle; do
     proj="$WORK/$eco"          # fresh, never reused — see discipline 1
@@ -74,6 +75,7 @@ for eco in dotnet ruby php make gradle; do
         grep -qE '^owner: *human' "$f" && n_human=$((n_human + 1))
     done
     human_owned_total=$((human_owned_total + n_human))
+    grep -q 'check-onboarding-gate' "$proj/.claude/settings.json" 2>/dev/null || gate_missing=$((gate_missing + 1))
 
     ROWS+=("$eco|$found_line|$mode_line|$n_tasks|$n_human")
 done
@@ -162,12 +164,17 @@ suite_rc=$?
     echo "  fix is enumeration-based, so others should follow — but \"should\" is not"
     echo "  evidence, and this artefact contains none for them."
     echo "- It is a capture at one commit (\`$COMMIT\`). It says nothing about any later one."
-    echo "- **The consumers captured here are missing 7 enforcement hooks**, including"
-    echo "  \`check-onboarding-gate\` — see T-2911. That is not a defect in what this"
-    echo "  artefact demonstrates (\`fw init\`'s shape inference and seeding are unaffected),"
-    echo "  but it means these seeded projects are NOT running the gate that keeps the"
-    echo "  onboarding set clearable over time. arc-015's mechanic fires; arc-017's guard"
-    echo "  on it does not, in exactly the projects shown above."
+    # T-5518: measured per run, not asserted. This line used to say every seeded
+    # project lacked 7 hooks (true at bb003f458, fixed by T-2911) and kept saying so.
+    if [ "$gate_missing" -eq 0 ]; then
+        echo "- Every seeded project above has \`check-onboarding-gate\` wired in its"
+        echo "  \`.claude/settings.json\` (checked in this run), so the gate that keeps the"
+        echo "  onboarding set clearable is live in exactly these projects (T-2911)."
+    else
+        echo "- **$gate_missing of 5 seeded projects lack \`check-onboarding-gate\`** in"
+        echo "  \`.claude/settings.json\` (checked in this run): arc-015's mechanic fires, but"
+        echo "  arc-017's guard on it is not live there (see T-2911)."
+    fi
 } > "$OUT"
 
 echo "wrote $OUT"

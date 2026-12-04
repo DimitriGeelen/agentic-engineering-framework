@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| Captured at | `2026-08-10T19:58:08Z` |
-| Framework commit | `bb003f458` |
+| Captured at | `2026-12-04T12:24:22Z` |
+| Framework commit | `5a93e293d` |
 | Arc | arc-015 `onboarding-shape-detection` |
 
 ## The claim under demonstration
@@ -25,21 +25,21 @@ Each row below is a **fresh** directory containing real code of that ecosystem a
 
 | ecosystem | clause 1: evidence line | clause 2: shape verdict |
 |---|---|---|
-| `dotnet` | `·  found 1 existing item(s): MyApp` | `✓  6 onboarding tasks (existing project mode)` |
-| `ruby` | `·  found 2 existing item(s): Gemfile, app` | `✓  6 onboarding tasks (existing project mode)` |
-| `php` | `·  found 2 existing item(s): app, composer.json` | `✓  6 onboarding tasks (existing project mode)` |
-| `make` | `·  found 2 existing item(s): Makefile, main.c` | `✓  6 onboarding tasks (existing project mode)` |
-| `gradle` | `·  found 2 existing item(s): build.gradle, src` | `✓  6 onboarding tasks (existing project mode)` |
+| `dotnet` | `·  found 1 existing item(s): MyApp` | `✓  7 onboarding tasks (existing project mode)` |
+| `ruby` | `·  found 2 existing item(s): Gemfile, app` | `✓  7 onboarding tasks (existing project mode)` |
+| `php` | `·  found 2 existing item(s): app, composer.json` | `✓  7 onboarding tasks (existing project mode)` |
+| `make` | `·  found 2 existing item(s): Makefile, main.c` | `✓  7 onboarding tasks (existing project mode)` |
+| `gradle` | `·  found 2 existing item(s): build.gradle, src` | `✓  7 onboarding tasks (existing project mode)` |
 
 ## Clause 3 — is the seeded set actually startable?
 
 | ecosystem | tasks seeded | `owner: human` |
 |---|---|---|
-| `dotnet` | 6 | 0 |
-| `ruby` | 6 | 0 |
-| `php` | 6 | 0 |
-| `make` | 6 | 0 |
-| `gradle` | 6 | 0 |
+| `dotnet` | 7 | 0 |
+| `ruby` | 7 | 0 |
+| `php` | 7 | 0 |
+| `make` | 7 | 0 |
+| `gradle` | 7 | 0 |
 
 **Assertion: zero `owner: human` tasks across all five seeded sets.**
 
@@ -52,12 +52,12 @@ diagnose.
 ## The guard
 
 A demo shows the mechanic firing once. `tests/unit/init_project_shape_detection.bats` is what keeps it firing —
-12 legs, covering the four F-10 misclassifiers plus the right-reason cases.
+14 legs, covering the four F-10 misclassifiers plus the right-reason cases.
 
 ```
-ok 10 negative control: the empty fixture is NOT reported as existing
-ok 11 negative control: a project that IS recognised is NOT reported as greenfield
 ok 12 negative control: _shape_of fails loudly when the mode line cannot be found
+ok 13 T-4254: a directory holding only .context/ and .tasks/ is detected as greenfield
+ok 14 T-4254 control: real code beside .context/ is still an existing project
 exit: 0
 ```
 
@@ -68,10 +68,7 @@ exit: 0
 - It does not cover ecosystems outside the five the headline mechanic names. The
   fix is enumeration-based, so others should follow — but "should" is not
   evidence, and this artefact contains none for them.
-- It is a capture at one commit (`bb003f458`). It says nothing about any later one.
-- **The consumers captured here are missing 7 enforcement hooks**, including
-  `check-onboarding-gate` — see T-2911. That is not a defect in what this
-  artefact demonstrates (`fw init`'s shape inference and seeding are unaffected),
-  but it means these seeded projects are NOT running the gate that keeps the
-  onboarding set clearable over time. arc-015's mechanic fires; arc-017's guard
-  on it does not, in exactly the projects shown above.
+- It is a capture at one commit (`5a93e293d`). It says nothing about any later one.
+- Every seeded project above has `check-onboarding-gate` wired in its
+  `.claude/settings.json` (checked in this run), so the gate that keeps the
+  onboarding set clearable is live in exactly these projects (T-2911).
