@@ -10,7 +10,7 @@ description: >
   entries in the existing format, and a unit test that fails when any scanned id lacks
   a catalogue entry (so the next detector cannot ship undocumented).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:16:41Z
-last_update: '2026-12-04T11:31:14Z'
+last_update: 2026-12-04T11:31:39Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -91,20 +91,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Ring20 reported (2026-12-04, their T-2929/T-2103) that `lib/reviewer/static_scan.py` `SCANNED_PATTERN_IDS` lists ids that have no entry in `policy/anti-patterns.yaml`: ac-evidence-untick (T-2155), ac-negative-evidence (T-4902), worktree-handoff-durability (T-2825), write-set-underdeclared (T-2504). Their catalogue-vs-scanner check fails and they acknowledge by id.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Each of those detectors was added to the scanner (and its id set) without a catalogue entry, and no test ties the two lists together, so nothing failed.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Catalogue every scanned id, and make a missing entry fail a unit test.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `policy/anti-patterns.yaml` (and its vendored copy) has an entry for each of the 4 ids describing what the detector really catches; a unit test fails whenever a SCANNED_PATTERN_IDS id lacks a catalogue entry.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] policy/anti-patterns.yaml has entries for ac-evidence-untick, ac-negative-evidence, worktree-handoff-durability, write-set-underdeclared, in the existing schema (id, name, detection_confidence, lie_severity, detector_ref, description, examples)
+- [x] Unit test asserts every SCANNED_PATTERN_IDS id has a catalogue entry and every detector_ref resolves; it fails on the pre-fix catalogue
+- [x] Vendored copy .agentic-framework/policy/anti-patterns.yaml is in sync (`bin/fw vendor self --check --task T-5514` clean)
+- [x] Reviewer/catalogue tests, `bin/fw test invariants` and the range unit-suite run are green (or reds reported as not caused by this change)
+  - Evidence: 24 pytest files 447 pass / 1 red (`test_t5373_consumer_lib_shadow`, caused by `agents/audit/audit.sh:5212` committed in T-5504, not this task); 16 bats files 135 ok; invariants red only on this task's not-yet-committed test file (clears on commit); range run 18/18 passed.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -291,6 +294,9 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_anti_pattern_catalogue_parity.py tests/unit/test_reviewer_static_scan.py -q > /tmp/.t5514.out 2>&1 && grep -q passed /tmp/.t5514.out
+python3 -c "import yaml; yaml.safe_load(open('policy/anti-patterns.yaml')); yaml.safe_load(open('.agentic-framework/policy/anti-patterns.yaml'))"
+bin/fw vendor self --check --task T-5514
 
 ## RCA
 
@@ -307,6 +313,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** Ring20's catalogue-vs-scanner check failed on 4 ids that `lib/reviewer/static_scan.py` scans for but `policy/anti-patterns.yaml` does not describe (ac-evidence-untick, ac-negative-evidence, worktree-handoff-durability, write-set-underdeclared); they had to acknowledge each by id.
+
+**Root cause:** Four detectors (T-2155, T-4902, T-2504, T-2825) were added to the scanner and to `SCANNED_PATTERN_IDS` with their name, confidence and severity hard-coded on the `Finding`, and no catalogue entry was written. The scanner never reads a pattern's catalogue entry to emit its finding (it reads the catalogue only for `verdict_thresholds`; the auto-tick id set lives in code), so a missing entry changes no behaviour here and nothing noticed.
+
+**Why structurally allowed:** The two lists had no link. The only catalogue tests checked the four v1.0 seed ids and the enum values of existing entries; nothing asserted that a scanned id has an entry. The gap was visible only to a consumer that compares the two.
+
+**Prevention:** `tests/unit/test_anti_pattern_catalogue_parity.py` fails when any `SCANNED_PATTERN_IDS` id has no entry (verified failing on the pre-fix catalogue: lists exactly the 4 ids), when an entry's `detector_ref` does not resolve, or when the vendored copy lags the scanner. The next detector cannot ship undocumented without a red unit test.
 
 ## Evolution
 
@@ -388,3 +401,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5514-anti-pattern-catalogue-misses-4-scanner-.md
 - **Context:** Initial task creation
+
+### 2026-12-04T11:31:39Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

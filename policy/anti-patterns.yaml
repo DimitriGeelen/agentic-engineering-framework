@@ -581,6 +581,128 @@ patterns:
     examples_negative:
       - "AC: 'lib/x/foo.py exists' (checked) + Verification: 'test -f lib/x/foo.py'"
 
+  # T-5514: the four entries below catalogue detectors that shipped in the
+  # scanner (SCANNED_PATTERN_IDS) without an entry here. The parity test
+  # tests/unit/test_anti_pattern_catalogue_parity.py now fails on that gap.
+  - id: ac-evidence-untick
+    name: "Agent AC references existing artifact but checkbox unticked (T-2155)"
+    detection_confidence: heuristic
+    lie_severity: partial
+    detector_ref: "lib.reviewer.static_scan:detect_ac_evidence_untick"
+    description: >
+      An unticked `### Agent` acceptance criterion names a research artifact
+      (`docs/reports/T-NNNN-*.md`) that already exists with substantive
+      content: a `**Recommendation:**` line, a `## Recommendation` /
+      `### Recommendation` heading, or at least 1500 bytes. The work is done
+      but the box was never ticked, so gates that count `[x]` (P-010, the
+      inception-decide preflight) refuse a task whose deliverable exists.
+
+      Gates (all must hold per AC): under `### Agent`; unticked; not
+      `[REVIEWER]`-prefixed (T-1985 auto-tick owns those); names a
+      `docs/reports/T-NNNN-*.md` path; that file exists and is substantive;
+      no opt-out marker (`ac-evidence-untick-ok`, `meta: ac-evidence-pending`,
+      or "documents the untick pattern").
+
+      Origin: T-1761 — the decide flow refused an inception whose artifact
+      carried a complete GO recommendation, because the Agent AC pointing at
+      it was still `[ ]`. Opposite direction of AC-verify-mismatch (ticked AC,
+      path never verified). Progressive-ticking rule: CLAUDE.md T-1831 C-4.
+    examples_positive:
+      - "### Agent: '- [ ] Produce go/no-go in docs/reports/T-1761-auto-classify-heuristic.md' + that file exists with '**Recommendation:** GO'"
+    examples_negative:
+      - "Same AC ticked ([x])"
+      - "Same AC but the artifact does not exist yet, or is a < 1500-byte skeleton without a Recommendation"
+      - "'[REVIEWER] ...' AC (auto-tick territory)"
+      - "### Human AC naming the artifact"
+      - "AC carrying the `ac-evidence-untick-ok` opt-out marker"
+
+  - id: ac-negative-evidence
+    name: "[REVIEWER] criterion records negative evidence about itself (T-4902)"
+    # The detector emits detection_confidence "high" on its finding; the match is
+    # a fixed regex, which is "deterministic" on this catalogue's axis.
+    detection_confidence: deterministic
+    lie_severity: partial
+    detector_ref: "lib.reviewer.static_scan:detect_ac_negative_evidence"
+    description: >
+      A `[REVIEWER]`-prefixed acceptance criterion whose own body (the lines
+      under its checkbox: Steps / Expected / Evidence) records that it does
+      not hold: `NEGATIVE FINDING`, `NEGATIVE RESULT`, `NEGATIVE EVIDENCE`, or
+      an `Evidence` line containing FAIL / FAILS / FAILED / BROKEN /
+      DOES NOT HOLD. The auto-tick reads only the criterion's title line, so
+      without this finding a criterion naming a scanned check could be ticked
+      over its own recorded failure. The finding is attached to the
+      criterion's index, which refuses the auto-tick (condition 4) and leaves
+      the criterion to `fw reviewer judge`.
+
+      Origin: ring20-dashboard (their T-2585) — a criterion carried
+      "Evidence ... NEGATIVE FINDING: endpoints return 404" and the scan
+      still said PASS.
+    examples_positive:
+      - "[REVIEWER] no findings on `tautology` / body: '**Evidence:** NEGATIVE FINDING: endpoints return 404'"
+      - "[REVIEWER] endpoint check / body: '- Evidence: curl run FAILED with 404'"
+    examples_negative:
+      - "Plain (non-[REVIEWER]) criterion with the same negative evidence"
+      - "[REVIEWER] criterion whose Evidence line reports a pass"
+
+  - id: worktree-handoff-durability
+    name: "Handoff command uses ephemeral .claude/worktrees/ cwd for a verb that outlives the session (T-2825, G-075)"
+    detection_confidence: heuristic
+    lie_severity: partial
+    detector_ref: "lib.reviewer.static_scan:detect_worktree_handoff_durability"
+    description: >
+      A line in the task body chains a `cd` into a `.claude/worktrees/<name>`
+      path with `&&` to a verb the human runs later: `git push` /
+      `push origin`, `fw tier0 approve`, `fw task review(-batch)`,
+      `fw inception decide`, `fw arc close`, `fw arc approve-driver`.
+      Worktrees are ephemeral (`fw worktree remove` / `gc` can delete the
+      directory at any time), so the `cd` fails when the command is finally
+      run and the action silently never happens. Safe form: the durable
+      main-repo path plus an explicit branch ref
+      (CLAUDE.md §Copy-Pasteable Commands item 6).
+
+      Single-line match only — handoff commands are one `&&`-chained line by
+      rule. A worktree `cd` chained to a same-session verb (e.g. `fw work-on`)
+      does not fire.
+
+      Origin: T-2428 — a handoff `cd .../.claude/worktrees/livefire-t2389 &&
+      git push ...` failed days later; 6 commits sat unpushed for 5 weeks.
+      Static backstop for G-075.
+    examples_positive:
+      - "cd /opt/999-Agentic-Engineering-Framework/.claude/worktrees/livefire-t2389 && git push origin t2353-audit-emit-tasks"
+      - "cd /repo/.claude/worktrees/x && bin/fw task review T-1234"
+    examples_negative:
+      - "cd /opt/999-Agentic-Engineering-Framework && git push origin t2353-audit-emit-tasks"
+      - "cd /repo/.claude/worktrees/x && bin/fw work-on \"name\" --type build"
+
+  - id: write-set-underdeclared
+    name: "write_set: declared but body references path not covered by any glob"
+    detection_confidence: heuristic
+    lie_severity: partial
+    detector_ref: "lib.reviewer.static_scan:detect_write_set_underdeclared"
+    description: >
+      The task declares a non-empty `write_set:` in its frontmatter, but its
+      body names a file under a source/governance directory (lib/, agents/,
+      bin/, tests/, web/, policy/, .tasks/, .context/, scripts/, deploy/,
+      tools/, prompts/, docs/reports/) in a write context — on a line with a
+      mutation verb (writes, edits, creates, updates, modifies, adds, ...) or
+      inside a code fence — that no declared glob covers (fnmatch, plus
+      `dir/*` / `dir/**` prefix match). One finding per uncovered path.
+
+      Under-declaration is the dangerous direction for parallel dispatch:
+      two workers judged disjoint by `fw write-set check` can collide when a
+      set is incomplete. Over-declaration is safe and never flagged; a missing
+      or empty `write_set:` makes no claim and is not flagged. `## Verification`
+      and `## Reviewer Verdict` are skipped (read-only paths). False negatives
+      are preferred to false positives.
+
+      Origin: T-2324 IW-4 (GO 2026-06-26), built in T-2504.
+    examples_positive:
+      - "write_set: [\"lib/foo.py\"] + body 'Edit lib/bar.py to add the hook'"
+    examples_negative:
+      - "write_set: [\"lib/*\"] + body 'Edit lib/bar.py'"
+      - "No write_set: field + body 'Edit lib/bar.py'"
+      - "write_set: [\"lib/foo.py\"] + lib/bar.py named only in ## Verification"
+
 # Verdict thresholds (v1.0):
 #   any pattern with lie_severity in {complete, severe} fires → FAIL
 #   any pattern with lie_severity in {partial, narrow}        → CONCERN
