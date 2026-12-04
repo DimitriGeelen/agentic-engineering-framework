@@ -157,7 +157,8 @@ def test_sweep_advances_rungs_correctly_across_simulated_time(sc):
         seen_rungs.append(row["rung"])
 
     # Every rung visited, twice each, in order — the ladder D-600 ruled.
-    assert seen_rungs == [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7]
+    assert seen_rungs == [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7,
+                          8, 8, 9, 9]  # T-5503: quarter and year rungs
     assert outbox.latest_ack_state(cmid)["next_retry_at"] is None
 
     # One more sweep past the last rung: dead-letter.

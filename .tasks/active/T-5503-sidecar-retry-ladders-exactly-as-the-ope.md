@@ -10,7 +10,7 @@ description: >
   weeks, 2-3 months, 2-4 quarters, then the second year. Tests pin both schedules
   against the report's text.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T08:26:05Z
-last_update: '2026-12-04T08:30:49Z'
+last_update: 2026-12-04T09:34:35Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -91,20 +91,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** On 2026-10-09 the operator dictated both retry ladders verbatim (docs/reports/T-4012-urgent-ladder.md, Dialogue Log). T-4012 got a GO on 2026-12-04.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** lib/retry_ladder.py implements only the normal ladder up to 2x1 month (16 attempts, about 76 days). The quarter and year rungs are missing, and `urgent=True` raises NotImplementedError, so an urgent sidecar message is retried on the normal ladder: first nudge at +15 min, operator at +1 day.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Build both schedules exactly as dictated: normal extended with 2x1 quarter and 2x1 year; a new urgent ladder (1,2,3,4,5,10,15,30,45 min; 1,2,3,4,8,12,16,20 h; 1-7 d; 2,3,4 w; 2,3 mo; 2,3,4 quarters; second year). The sweep uses the urgent ladder for messages flagged urgent. The T-5504 rules (operator escalation, who may mark urgent, no silent dead-letter) are out of scope.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Normal messages get 20 attempts, ending with the year rung. Urgent messages are retried at the dictated offsets from the first send. In-flight rows keep their place: normal rows keep their attempt count, and urgent rows that were counted on the normal ladder map onto the urgent ladder at the elapsed time they had already reached, never earlier.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Normal ladder in lib/retry_ladder.py is 2x1 min, 2x5 min, 2x15 min, 2x1 h, 2x4 h, 2x1 d, 2x1 w, 2x1 mo, 2x1 quarter, 2x1 year (MAX_ATTEMPTS 20)
+- [ ] Urgent ladder retries at the dictated offsets from the first send (33 retries, the last at the second year); `urgent=True` no longer raises
+- [ ] The sidecar sweep and delivery use the urgent ladder for a message flagged urgent and the normal ladder otherwise; urgent rows carry `ladder: urgent`
+- [ ] An in-flight urgent row counted on the normal ladder migrates to the urgent position at its elapsed offset without moving backwards; normal rows keep their attempt count
+- [ ] Tests pin every rung of both ladders against the report's text, plus the migration; the selected sidecar/retry tests and `bin/fw test invariants` pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -291,6 +294,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_retry_ladder_t5503.py tests/unit/test_retry_ladder.py tests/unit/test_sidecar_sweep.py tests/unit/test_sidecar_delivery.py -q -p no:cacheprovider > /tmp/.t5503-v.out 2>&1 && grep -q passed /tmp/.t5503-v.out
+python3 -c "from lib import retry_ladder as r; assert r.MAX_ATTEMPTS == 20 and r.URGENT_MAX_ATTEMPTS == 34 and r.attempt_offsets(urgent=True)[1:] == r.URGENT_OFFSETS"
+bash -n agents/audit/audit.sh
+bin/fw vendor self --check --task T-5503
 
 ## RCA
 
@@ -372,6 +379,25 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-04 — units: month, quarter, year
+- **Chose:** month = 30 d (as T-3434 already had), quarter = 3 months = 90 d, year = 365 d.
+- **Why:** keeps the existing month rung unchanged; the quarter is 3 of the same months, as the operator's urgent row "2, 3 months … 2, 3, 4 quarters" implies.
+- **Rejected:** calendar months/quarters, which the ladder's fixed-gap design cannot express.
+
+### 2026-12-04 — "one" in the urgent minute row; "second year"
+- **Chose:** the urgent offsets are retry times from the first send. "One" is a retry at +1 min, and "second year" is one retry two years (730 d) after the first send. That gives 33 retries and 34 attempts.
+- **Why:** the report says "attempt times from the first send", and "second year" follows "four quarters", which is one year. These are the two points the report marks as open; these readings stay closest to its text.
+- **Rejected:** treating the +1 min as the first send itself (that would drop a dictated rung); "second year" as a second series of yearly retries (nothing in the text repeats it).
+
+### 2026-12-04 — counting convention of the normal ladder
+- **Chose:** keep T-3434's convention, where the producer's first send is attempt 1 and fills the first slot of rung 0. Only the 2×1 quarter and 2×1 year rungs were added (MAX_ATTEMPTS 16 → 20).
+- **Why:** every in-flight row keeps its attempt count and its next rung, so nothing moves backwards. D-600 used the same words with the same counting.
+- **Rejected:** re-counting so that 2×1 min are both retries. That would shift every in-flight row back one slot.
+
+### 2026-12-04 — migrating in-flight urgent rows; escalation points on the urgent ladder
+- **Chose:** rows carry `ladder: urgent` from now on. An urgent message whose row has no such field was counted on the normal ladder. It is placed at the first urgent offset later than the elapsed time its normal attempt count had reached. The nudge and operator points stay at the same times as on the normal ladder (+15 min, +1 day: urgent rungs 7 and 18).
+- **Why:** reading a normal count directly on the urgent ladder would send a two-day-old message back to hourly retries. The urgent escalation rules belong to T-5504, so this task changes only the schedule.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -388,3 +414,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5503-sidecar-retry-ladders-exactly-as-the-ope.md
 - **Context:** Initial task creation
+
+### 2026-12-04T09:34:35Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

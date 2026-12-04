@@ -143,14 +143,18 @@ def deliver(client_msg_id: str, transport, probe=always_ok_probe, *,
     # the following attempt comes due. Keeping the two on different clocks —
     # one backward-looking, one forward — is what lets a forensics reader
     # answer "where was it, and when is it next" from a single row.
-    rung = retry_ladder.rung_for(attempts - 1)
-    scheduled = retry_ladder.next_attempt(attempts, base)
+    # T-5503: a message flagged urgent runs on the urgent ladder, and its rows
+    # say so (`ladder: urgent`) so the sweep reads `attempts` on that ladder.
+    urgent = bool(msg.get("urgent"))
+    rung = retry_ladder.rung_for(attempts - 1, urgent=urgent)
+    scheduled = retry_ladder.next_attempt(attempts, base, urgent=urgent)
     next_retry_at = scheduled[1] if scheduled else None
 
     def _record(state: str, error: str | None = None) -> None:
         outbox.record_ack(client_msg_id, target, hub, state, deadline=deadline,
                           error=error, attempts=attempts,
-                          next_retry_at=next_retry_at, rung=rung)
+                          next_retry_at=next_retry_at, rung=rung,
+                          ladder=retry_ladder.URGENT if urgent else None)
 
     # T-3887: a row written before T-3855 carries a bare `to` with a REMOTE hub.
     # topic_for resolves a bare name in OUR namespace, so every retry posted it

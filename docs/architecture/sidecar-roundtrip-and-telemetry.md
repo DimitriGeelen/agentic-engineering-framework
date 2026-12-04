@@ -119,7 +119,9 @@ This is where the loop closes, and **this is where it is currently broken.**
 
 ### Leg 6 — the retry ladder (T-3434)
 
-Rungs: `2×1m, 2×5m, 2×15m, 2×1h, 2×4h, 2×1d, 2×1w, 2×1mo` — 16 attempts over ~76 days.
+Rungs: `2×1m, 2×5m, 2×15m, 2×1h, 2×4h, 2×1d, 2×1w, 2×1mo, 2×1q, 2×1y` — 20 attempts (T-3434; quarter and year rungs T-5503).
+
+Urgent messages (`--urgent`) run on the urgent ladder instead (T-5503): retries at 1, 2, 3, 4, 5, 10, 15, 30, 45 min; 1, 2, 3, 4, 8, 12, 16, 20 h; 1–7 d; 2, 3, 4 w; 2, 3 mo; 2, 3, 4 quarters; and two years after the first send — 34 attempts. Both schedules: `lib/retry_ladder.py`.
 
 | rung band | verb | effect |
 |---|---|---|

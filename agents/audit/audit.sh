@@ -5220,7 +5220,7 @@ check_sidecar_ledger() {
         # dead-letter needs a human to decide whether the message still matters.
         _bad=1
         warn "Sidecar: $_deadletters consult(s) dead-lettered — the retry ladder is exhausted (reason ladder-exhausted)" \
-             "fw sidecar status: dead_letters=$_deadletters of $_total message(s); 16 attempts over ~76 days reached nobody (D-600)" \
+             "fw sidecar status: dead_letters=$_deadletters of $_total message(s); every rung of the retry ladder (20 attempts, urgent 34) reached nobody (D-600, T-5503)" \
              "Run: bin/fw sidecar status --json — a dead-letter is terminal; re-sending means a NEW message, and the peer being unreachable that long is the finding"
     fi
     if [ "${_unknown:-0}" -gt "${_deadletters:-0}" ]; then

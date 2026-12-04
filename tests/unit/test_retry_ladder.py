@@ -1,8 +1,9 @@
 """T-3434 — the universal message retry ladder (D-600).
 
 Pure module, so these tests need no fixtures, no clock and no tmp_path.
-They pin every rung boundary, the two-class verb split, exhaustion, and the
-deliberate NotImplementedError on `urgent`.
+They pin every rung boundary, the two-class verb split and exhaustion.
+T-5503 extended the ladder with the quarter and year rungs and built the
+urgent ladder (tests/unit/test_retry_ladder_t5503.py pins that one).
 """
 
 from datetime import datetime, timedelta, timezone
@@ -14,8 +15,9 @@ from lib import retry_ladder as rl
 
 def test_ladder_is_the_schedule_d600_ruled():
     assert rl.LADDER == [(2, 60), (2, 300), (2, 900), (2, 3600),
-                         (2, 14400), (2, 86400), (2, 604800), (2, 2592000)]
-    assert rl.MAX_ATTEMPTS == 16
+                         (2, 14400), (2, 86400), (2, 604800), (2, 2592000),
+                         (2, 7776000), (2, 31536000)]
+    assert rl.MAX_ATTEMPTS == 20
 
 
 @pytest.mark.parametrize("attempts,rung", [
@@ -27,14 +29,16 @@ def test_ladder_is_the_schedule_d600_ruled():
     (10, 5), (11, 5),    # 2 x 1d
     (12, 6), (13, 6),    # 2 x 1w
     (14, 7), (15, 7),    # 2 x 1mo
+    (16, 8), (17, 8),    # 2 x 1 quarter (T-5503)
+    (18, 9), (19, 9),    # 2 x 1 year (T-5503)
 ])
 def test_every_rung_boundary(attempts, rung):
     assert rl.rung_for(attempts) == rung
 
 
 def test_exhaustion_is_one_attempt_past_the_last_rung():
-    assert rl.rung_for(15) == 7
-    assert rl.rung_for(16) is None
+    assert rl.rung_for(19) == 9
+    assert rl.rung_for(20) is None
     assert rl.rung_for(99) is None
 
 
@@ -42,14 +46,15 @@ def test_next_attempt_adds_that_rungs_delay_to_last_at():
     base = datetime(2026, 9, 22, 12, 0, 0, tzinfo=timezone.utc)
     for attempts, rung, seconds in [(1, 0, 60), (3, 1, 300), (5, 2, 900),
                                     (7, 3, 3600), (9, 4, 14400), (11, 5, 86400),
-                                    (13, 6, 604800), (15, 7, 2592000)]:
+                                    (13, 6, 604800), (15, 7, 2592000),
+                                    (17, 8, 7776000), (19, 9, 31536000)]:
         got_rung, due = rl.next_attempt(attempts, base.isoformat())
         assert got_rung == rung
         assert datetime.fromisoformat(due) == base + timedelta(seconds=seconds)
 
 
 def test_next_attempt_returns_none_when_exhausted():
-    assert rl.next_attempt(16, "2026-09-22T12:00:00+00:00") is None
+    assert rl.next_attempt(20, "2026-09-22T12:00:00+00:00") is None
 
 
 def test_next_attempt_reads_a_naive_timestamp_as_utc():
@@ -59,10 +64,10 @@ def test_next_attempt_reads_a_naive_timestamp_as_utc():
         2026, 9, 22, 12, 1, tzinfo=timezone.utc)
 
 
-def test_whole_ladder_spans_about_seventy_six_days():
+def test_whole_ladder_slot_sum():
+    # T-3434's 6,604,920s for the first eight rungs, plus 2 x 90d and 2 x 365d.
     span = sum(count * seconds for count, seconds in rl.LADDER)
-    assert span == 6_604_920
-    assert timedelta(days=76) < timedelta(seconds=span) < timedelta(days=77)
+    assert span == 6_604_920 + 2 * 7_776_000 + 2 * 31_536_000
 
 
 def test_is_due_compares_against_injected_now():
@@ -76,13 +81,14 @@ def test_is_due_compares_against_injected_now():
     (0, rl.REPOST), (1, rl.REPOST),
     (2, rl.NUDGE), (3, rl.NUDGE), (4, rl.NUDGE),
     (5, rl.OPERATOR), (6, rl.OPERATOR), (7, rl.OPERATOR),
-    (None, rl.DEADLETTER), (8, rl.DEADLETTER), (-1, rl.DEADLETTER),
+    (8, rl.OPERATOR), (9, rl.OPERATOR),
+    (None, rl.DEADLETTER), (10, rl.DEADLETTER), (-1, rl.DEADLETTER),
 ])
 def test_verb_for_posted_is_the_escalation_ladder(rung, verb):
     assert rl.verb_for(rung) == verb
 
 
-@pytest.mark.parametrize("rung", range(8))
+@pytest.mark.parametrize("rung", range(10))
 def test_unposted_reposts_on_every_rung(rung):
     # A message that never reached the hub has nothing to escalate about:
     # the recipient holds nothing, so re-post stays the verb (D-600).
@@ -105,16 +111,6 @@ def test_operator_surface_starts_at_the_1_day_rung():
     assert rl.verb_for(rl.OPERATOR_RUNG) == rl.OPERATOR
 
 
-def test_urgent_is_out_of_scope_and_says_where_the_design_lives():
-    for call in (lambda: rl.next_attempt(1, "2026-09-22T12:00:00+00:00", urgent=True),
-                 lambda: rl.rung_for(1, urgent=True),
-                 lambda: rl.verb_for(0, urgent=True)):
-        with pytest.raises(NotImplementedError) as exc:
-            call()
-        assert "separate conversation" in str(exc.value)
-        assert "T-3434-retry-ladder.md" in str(exc.value)
-
-
 def test_urgent_false_is_the_normal_path():
     assert rl.next_attempt(1, "2026-09-22T12:00:00+00:00", urgent=False) is not None
 
@@ -126,5 +122,5 @@ def test_negative_attempts_is_a_programming_error():
 
 def test_describe_names_every_rung_and_exhaustion():
     text = rl.describe()
-    assert text.count("rung ") == 8
-    assert "exhausted after attempt 16" in text
+    assert text.count("rung ") == 10
+    assert "exhausted after attempt 20" in text

@@ -231,11 +231,11 @@ def test_the_last_attempt_schedules_nothing(sidecar):
     cmid = _store(outbox)
     _sent, transport = _recording_transport()
 
-    delivery.deliver(cmid, transport, attempts=16)  # ladder exhausted after 16
+    delivery.deliver(cmid, transport, attempts=20)  # ladder exhausted after 20 (T-5503)
 
     row = outbox.latest_ack_state(cmid)
-    assert row["attempts"] == 16
-    # `rung` looks backward — attempt 16 was made on the last rung — while
+    assert row["attempts"] == 20
+    # `rung` looks backward — attempt 20 was made on the last rung — while
     # `next_retry_at` looks forward, and there is no forward left.
-    assert row["rung"] == 7
+    assert row["rung"] == 9
     assert row["next_retry_at"] is None

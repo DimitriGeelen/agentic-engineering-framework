@@ -29,8 +29,12 @@ the `attempts` / `rung` / `next_retry_at` row fields (T-3434, `outbox.record_ack
                             recipient's inbox from the 15-minute rung,
                             surface to the operator from the 1-day rung.
 
-    exhausted (16 attempts) -> dead-letter: state UNKNOWN, error
+    exhausted (20 attempts; urgent: 34) -> dead-letter: state UNKNOWN, error
                             `ladder-exhausted`, counted by the audit rail.
+
+**Which ladder** (T-5503). A message flagged urgent (`fw sidecar send
+--urgent`) runs on the urgent ladder; its rows carry `ladder: urgent`. Every
+other message runs on the normal ladder. Both are in lib/retry_ladder.py.
 
 **One hub read per sweep.** Reply detection walks *our own* inbox topic once
 and collects the conversation ids anyone has answered on; each due row then
@@ -53,7 +57,7 @@ import json
 import os
 import shutil
 import subprocess
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from .. import retry_ladder
 from . import delivery, inbox, outbox
@@ -138,20 +142,52 @@ def closed_ids() -> set[str]:
     return {cmid for cmid, row in latest_rows().items() if not is_open(row)}
 
 
-def ladder_position(row: dict) -> tuple[int, int | None, str | None]:
+def ladder_position(row: dict, *, urgent: bool = False
+                    ) -> tuple[int, int | None, str | None]:
     """`(attempts_so_far, next_rung, next_retry_at)`, legacy rows included.
 
     The row's own `rung` field is backward-looking — the rung its attempt was
     made ON — so the NEXT rung is derived here rather than read off the row.
     That keeps one definition of "where is this message going next" instead of
     two that can disagree.
+
+    `urgent` (T-5503) says the message is flagged urgent, so its position is
+    read on the urgent ladder. A row without `ladder: urgent` was counted on
+    the normal ladder (every urgent row before T-5503); its count is mapped
+    onto the urgent ladder at the time it had already reached
+    (`retry_ladder.urgent_attempts_from_normal`), never back to a finer rung.
     """
     attempts = row.get("attempts")
+    last_at = row.get("ts") or _now(None)
     if attempts is None:
         # Pre-T-3434 row: one attempt was made, at the row's own timestamp.
-        scheduled = retry_ladder.next_attempt(1, row.get("ts") or _now(None))
+        scheduled = retry_ladder.next_attempt(1, last_at, urgent=urgent)
         return 1, (scheduled[0] if scheduled else None), (scheduled[1] if scheduled else None)
-    return attempts, retry_ladder.rung_for(attempts), row.get("next_retry_at")
+    if urgent and row.get("ladder") != retry_ladder.URGENT:
+        mapped, wait = retry_ladder.urgent_attempts_from_normal(attempts)
+        rung = retry_ladder.rung_for(mapped, urgent=True)
+        if rung is None:
+            return mapped, None, None
+        due = retry_ladder._parse(last_at) + timedelta(seconds=wait)
+        return mapped, rung, due.isoformat()
+    rung = retry_ladder.rung_for(attempts, urgent=urgent)
+    due_at = row.get("next_retry_at")
+    if due_at is None and rung is not None and attempts >= 1:
+        # A row written when its ladder was exhausted (before T-5503 the normal
+        # ladder ended at attempt 16) has no due time. Schedule it from its own
+        # timestamp rather than firing the next rung at once.
+        scheduled = retry_ladder.next_attempt(attempts, last_at, urgent=urgent)
+        due_at = scheduled[1] if scheduled else None
+    return attempts, rung, due_at
+
+
+def _is_urgent(msg: dict | None) -> bool:
+    """T-5503: the existing per-message urgent flag selects the urgent ladder."""
+    return bool((msg or {}).get("urgent"))
+
+
+def _ladder_field(urgent: bool) -> str | None:
+    return retry_ladder.URGENT if urgent else None
 
 
 # ── the three escalation collaborators, all injectable ────────────────────────
@@ -366,13 +402,14 @@ def settle_sent(client_msg_id: str, reason: str, *,
     if not is_open(row):
         raise SettleRefusal(f"{client_msg_id}: not outstanding — the ladder already "
                             f"closed it ({row.get('state')}: {error or 'no annotation'})")
-    attempts, _rung, _due = ladder_position(row)
+    urgent = _is_urgent(msg)
+    attempts, _rung, _due = ladder_position(row, urgent=urgent)
     outbox.record_ack(client_msg_id, row.get("target"), row.get("hub"),
                       row.get("state"), deadline=row.get("deadline"),
                       error=f"{SETTLED}: {reason}", attempts=attempts,
                       next_retry_at=None,
-                      rung=retry_ladder.rung_for(max(attempts - 1, 0)),
-                      settled_by=me, reason=reason)
+                      rung=retry_ladder.rung_for(max(attempts - 1, 0), urgent=urgent),
+                      settled_by=me, reason=reason, ladder=_ladder_field(urgent))
     from . import waiting
     waiting._append(waiting.closures_path(), {
         "id": client_msg_id, "side": "outbound", "peer": msg.get("to"),
@@ -413,17 +450,19 @@ def sweep(*, now: str | datetime | None = None,
     handed_over = receipts.handed_over_ids()  # T-3908
 
     for cmid, row in sorted(rows.items()):
-        attempts, next_rung, due_at = ladder_position(row)
+        stored = _read_message(cmid)
+        urgent = _is_urgent(stored)
+        attempts, next_rung, due_at = ladder_position(row, urgent=urgent)
         posted = row.get("state") in (outbox.INJECTED_NOW, outbox.INJECTED_LATER)
 
         # T-4962: the live self-test (lib/sidecar/e2e.py) sends through the real
         # outbox on an `e2e-<run>` conversation. It is never a consult to chase:
         # 055 saw such leftovers reposted and escalated as "unanswered". Released,
         # not dead-lettered, so the audit rail does not count them as failures.
-        conversation = (_read_message(cmid) or {}).get("conversation_id") or ""
+        conversation = (stored or {}).get("conversation_id") or ""
         if conversation.startswith(E2E_PREFIX):
             _close(cmid, row, attempts, row.get("state"),
-                   f"{RELEASED}: e2e self-test {conversation}")
+                   f"{RELEASED}: e2e self-test {conversation}", urgent=urgent)
             report["released"] += 1
             report["actions"].append({"client_msg_id": cmid, "verb": RELEASED,
                                       "conversation_id": conversation})
@@ -432,7 +471,8 @@ def sweep(*, now: str | datetime | None = None,
         if cmid in replied:
             # Settled now, whether or not a rung is due: an answered consult
             # must never be nudged again.
-            _close(cmid, row, attempts, row.get("state"), f"{ANSWERED}: REPLIED {cmid}")
+            _close(cmid, row, attempts, row.get("state"), f"{ANSWERED}: REPLIED {cmid}",
+                   urgent=urgent)
             report["answered"] += 1
             report["actions"].append({"client_msg_id": cmid, "verb": ANSWERED,
                                       "via": "replied"})
@@ -440,14 +480,15 @@ def sweep(*, now: str | datetime | None = None,
 
         if posted and cmid in handed_over:
             # T-3908: the addressee was shown it. Nothing left to nudge about.
-            _close(cmid, row, attempts, row.get("state"), f"{READ}: HANDED_OVER {cmid}")
+            _close(cmid, row, attempts, row.get("state"), f"{READ}: HANDED_OVER {cmid}",
+                   urgent=urgent)
             report["read"] += 1
             report["actions"].append({"client_msg_id": cmid, "verb": READ,
                                       "via": "handed_over"})
             continue
 
-        if attempts >= retry_ladder.MAX_ATTEMPTS or next_rung is None:
-            _close(cmid, row, attempts, outbox.UNKNOWN, EXHAUSTED)
+        if attempts >= retry_ladder.max_attempts(urgent) or next_rung is None:
+            _close(cmid, row, attempts, outbox.UNKNOWN, EXHAUSTED, urgent=urgent)
             report["deadlettered"] += 1
             report["actions"].append({"client_msg_id": cmid, "verb": "deadletter",
                                       "reason": EXHAUSTED, "attempts": attempts})
@@ -461,7 +502,7 @@ def sweep(*, now: str | datetime | None = None,
         conversation = (msg or {}).get("conversation_id") or row.get("conversation_id")
         if posted and conversation and conversation in answered:
             _close(cmid, row, attempts, row.get("state"),
-                   f"{ANSWERED}: reply on {conversation}")
+                   f"{ANSWERED}: reply on {conversation}", urgent=urgent)
             report["answered"] += 1
             report["actions"].append({"client_msg_id": cmid, "verb": ANSWERED,
                                       "conversation_id": conversation})
@@ -471,7 +512,7 @@ def sweep(*, now: str | datetime | None = None,
             # Nothing to re-post and nothing to point at: the durable record
             # is gone, so the ladder cannot own this row any longer.
             _close(cmid, row, attempts, outbox.UNKNOWN,
-                   f"{UNRETRYABLE}: message file missing")
+                   f"{UNRETRYABLE}: message file missing", urgent=urgent)
             report["deadlettered"] += 1
             report["actions"].append({"client_msg_id": cmid, "verb": "deadletter",
                                       "reason": f"{UNRETRYABLE}: message file missing",
@@ -481,14 +522,15 @@ def sweep(*, now: str | datetime | None = None,
         stale = stale_own_hub_address(msg)
         if stale:
             # T-5428: the ladder would re-post or nudge an address nobody reads.
-            _close(cmid, row, attempts, outbox.UNKNOWN, f"{UNRETRYABLE}: {stale}")
+            _close(cmid, row, attempts, outbox.UNKNOWN, f"{UNRETRYABLE}: {stale}",
+                   urgent=urgent)
             report["deadlettered"] += 1
             report["actions"].append({"client_msg_id": cmid, "verb": "deadletter",
                                       "reason": f"{UNRETRYABLE}: {stale}",
                                       "attempts": attempts})
             continue
 
-        verb = retry_ladder.verb_for(next_rung, posted=posted)
+        verb = retry_ladder.verb_for(next_rung, posted=posted, urgent=urgent)
         action = {"client_msg_id": cmid, "verb": verb, "rung": next_rung,
                   "attempts": attempts + 1}
 
@@ -503,12 +545,14 @@ def sweep(*, now: str | datetime | None = None,
         elif verb == retry_ladder.NUDGE:
             outcome = nudge(msg, next_rung, attempts + 1, transport=transport)
             action["reason"] = outcome
-            _advance(cmid, row, attempts + 1, now_dt, f"escalated:nudge — {outcome}")
+            _advance(cmid, row, attempts + 1, now_dt, f"escalated:nudge — {outcome}",
+                     urgent=urgent)
             report["nudged"] += 1
         else:  # retry_ladder.OPERATOR
             outcome = operator_notice(msg, next_rung, attempts + 1)
             action["reason"] = outcome
-            _advance(cmid, row, attempts + 1, now_dt, f"escalated:operator — {outcome}")
+            _advance(cmid, row, attempts + 1, now_dt, f"escalated:operator — {outcome}",
+                     urgent=urgent)
             report["operator"] += 1
 
         report["actions"].append(action)
@@ -569,19 +613,22 @@ def _read_message(client_msg_id: str) -> dict | None:
 
 
 def _advance(cmid: str, row: dict, attempts: int, now_dt: datetime,
-             error: str) -> None:
+             error: str, *, urgent: bool = False) -> None:
     """Record an escalation: same ack state, one rung further along."""
-    scheduled = retry_ladder.next_attempt(attempts, now_dt)
+    scheduled = retry_ladder.next_attempt(attempts, now_dt, urgent=urgent)
     outbox.record_ack(cmid, row.get("target"), row.get("hub"), row.get("state"),
                       deadline=row.get("deadline"), error=error,
                       attempts=attempts,
                       next_retry_at=(scheduled[1] if scheduled else None),
-                      rung=retry_ladder.rung_for(attempts - 1))
+                      rung=retry_ladder.rung_for(attempts - 1, urgent=urgent),
+                      ladder=_ladder_field(urgent))
 
 
-def _close(cmid: str, row: dict, attempts: int, state: str, error: str) -> None:
+def _close(cmid: str, row: dict, attempts: int, state: str, error: str,
+           *, urgent: bool = False) -> None:
     """Record a closing row: the last rung reached, and no next retry."""
     outbox.record_ack(cmid, row.get("target"), row.get("hub"), state,
                       deadline=row.get("deadline"), error=error,
                       attempts=attempts, next_retry_at=None,
-                      rung=retry_ladder.rung_for(max(attempts - 1, 0)))
+                      rung=retry_ladder.rung_for(max(attempts - 1, 0), urgent=urgent),
+                      ladder=_ladder_field(urgent))
