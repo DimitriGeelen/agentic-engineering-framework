@@ -172,8 +172,10 @@ readme_prereq_apt_line() {
 #      It clones the COMMITTED branch, so uncommitted edits are not exercised.
 #   2. PATH is "$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin" — the state
 #      after the installer's own "add ~/.local/bin to PATH" advice is followed.
-#   3. $HOME/.gitconfig carries a user name and email: a person who commits
-#      has a git identity; that is not a README step.
+#   3. (Removed by T-5534.) The sandbox HOME has NO .gitconfig: a fresh
+#      reader has no git identity, and step 2's own `git config` lines must
+#      supply one, or the commit dies with git's identity error before the
+#      task gate runs.
 #   4. The working directory is a temp dir; `my-project` is created inside it.
 #   5. Teardown stops the Watchtower `fw serve` started (README leaves it up).
 # ─────────────────────────────────────────────────────────────────────────────
@@ -199,7 +201,7 @@ _by_hand_exec() {
     rm -f "$SANDBOX/step.cwd"
     env -i HOME="$SANDBOX/home" USER=reader LOGNAME=reader LANG=C.UTF-8 TERM=dumb \
         PATH="$SANDBOX/home/.local/bin:/usr/local/bin:/usr/bin:/bin" \
-        bash -c 'cd "$1" || exit 99; eval "$2"; rc=$?; pwd > "$3"; exit $rc' \
+        GIT_CONFIG_NOSYSTEM=1 bash -c 'cd "$1" || exit 99; eval "$2"; rc=$?; pwd > "$3"; exit $rc' \
         _ "$cwd" "$cmd" "$SANDBOX/step.cwd" > "$SANDBOX/step.out" 2>&1 < /dev/null
 }
 
@@ -216,7 +218,6 @@ run_readme_scenario() {
     local readme="$1" branch
     SANDBOX="$BATS_TEST_TMPDIR/by-hand"
     mkdir -p "$SANDBOX/home" "$SANDBOX/work"
-    printf '[user]\n\tname = Reader\n\temail = reader@example.com\n' > "$SANDBOX/home/.gitconfig"
     branch=$(git -C "$FW_ROOT" symbolic-ref --short HEAD 2>/dev/null) ||
         { echo "framework checkout is on a detached HEAD; install.sh --branch needs a branch" >&2; return 1; }
 
@@ -246,6 +247,10 @@ run_readme_scenario() {
                 [ "$rc" -eq 0 ] && [ "$cwd" = "$SANDBOX/work/my-project" ] ||
                     { _step_fail "$n" "$cmd" "cwd is $cwd"; return 1; }
                 seen+="cd " ;;
+            "git config user."*)
+                # T-5534: sets an identity only when git has none.
+                [ "$rc" -eq 0 ] || { _step_fail "$n" "$cmd" "exited $rc"; return 1; }
+                seen+="identity " ;;
             *"git commit -m"*)
                 [ "$rc" -ne 0 ] || { _step_fail "$n" "$cmd" "commit without a task was ACCEPTED"; return 1; }
                 grep -q "No task reference found" "$SANDBOX/step.out" ||
@@ -289,7 +294,7 @@ run_readme_scenario() {
                 return 1 ;;
         esac
     done
-    [ "$seen" = "install cd commit-refused work-on audit serve url " ] || {
+    [ "$seen" = "install cd identity identity commit-refused work-on audit serve url " ] || {
         echo "steps missing or out of order: got [$seen]" >&2; return 1; }
 }
 
@@ -326,9 +331,9 @@ _mutated_readme() {
     _stop_sandbox_watchtower
     echo "$output"
     [ "$status" -ne 0 ]
-    # Without the cd, the commit step runs outside the project and is not
-    # refused by the task gate: that is the step that must be named.
-    [[ "$output" == *'STEP 2 FAILED: echo "hello" > hello.txt && git add -A && git commit -m "no task yet"'* ]]
+    # Without the cd, the next step (the T-5534 identity line) runs outside
+    # any repository and fails: that is the step that must be named.
+    [[ "$output" =~ STEP\ [0-9]+\ FAILED:\ git\ config\ user\.name ]]
 }
 
 @test "SC-3 mutation: a WRONG command (fw work-on misspelt) turns the scenario red, naming the step" {
@@ -338,5 +343,29 @@ _mutated_readme() {
     _stop_sandbox_watchtower
     echo "$output"
     [ "$status" -ne 0 ]
-    [[ "$output" == *'STEP 4 FAILED: fw work-onn "Add authentication" --type build'* ]]
+    [[ "$output" =~ STEP\ [0-9]+\ FAILED:\ fw\ work-onn\ \"Add\ authentication\"\ --type\ build ]]
+}
+
+@test "T-5534: the README's identity lines set one only when git has none" {
+    local -a lines
+    mapfile -t lines < <(readme_steps "$README" | grep '^git config user\.')
+    [ "${#lines[@]}" -eq 2 ] || fail "expected 2 'git config user.*' steps, got ${#lines[@]}"
+    local repo="$BATS_TEST_TMPDIR/ident" home="$BATS_TEST_TMPDIR/ident-home" l
+    mkdir -p "$repo" "$home"; git -C "$repo" init -q
+    # No identity anywhere: the lines must supply one.
+    for l in "${lines[@]}"; do
+        env -i HOME="$home" PATH=/usr/bin:/bin GIT_CONFIG_NOSYSTEM=1 bash -c "cd '$repo' && $l" ||
+            fail "step failed with no identity: $l"
+    done
+    [ -n "$(git -C "$repo" config --local user.name)" ] || fail "no user.name was set"
+    [ -n "$(git -C "$repo" config --local user.email)" ] || fail "no user.email was set"
+    # An existing (global) identity is left alone: nothing written locally.
+    local repo2="$BATS_TEST_TMPDIR/ident2"; mkdir -p "$repo2"; git -C "$repo2" init -q
+    printf '[user]\n\tname = Kept\n\temail = kept@example.com\n' > "$home/.gitconfig"
+    for l in "${lines[@]}"; do
+        env -i HOME="$home" PATH=/usr/bin:/bin GIT_CONFIG_NOSYSTEM=1 bash -c "cd '$repo2' && $l" ||
+            fail "step failed with an identity present: $l"
+    done
+    [ -z "$(git -C "$repo2" config --local user.name)" ] || fail "existing identity was overridden locally"
+    [ "$(env -i HOME="$home" PATH=/usr/bin:/bin git -C "$repo2" config user.email)" = kept@example.com ]
 }

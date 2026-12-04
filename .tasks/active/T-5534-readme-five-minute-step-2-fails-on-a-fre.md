@@ -11,10 +11,10 @@ description: >
   not mention it. Goal: the walkthrough tells a fresh reader to set a git identity
   before step 2, or the promised refusal still shows.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [readme, arc-016]
 components: []
 related_tasks: [T-5521, T-5519]
@@ -46,7 +46,7 @@ origin: {kind: "agent", source: "T-5521"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T16:38:00Z
-last_update: '2026-12-04T16:45:53Z'
+last_update: 2026-12-04T18:14:35Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,20 +93,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5521's clean-container run (docs/reports/arc-016-demo-evidence.md, pass 3): on a fresh user with no git identity, README step 2's `git commit -m "no task yet"` exits 128 with git's "Author identity unknown"; the promised refusal "No task reference found in commit message" never appears.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** git checks the author identity before it runs the commit-msg hook, so the framework cannot put its gate first. The installer prints the `git config` fix, but the five-minute block omits it, and the bats scenario hid the gap by seeding `$HOME/.gitconfig` (its substitution 3).
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The walkthrough sets a git identity when (and only when) git has none, so the reader sees the gate the README promises.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Step 2 of the block carries the identity lines; the by-hand bats scenario runs with no `.gitconfig` and still sees the task-gate refusal.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] README five-minute step 2 sets `user.name` / `user.email` in the repo only when git has none (an existing identity is left alone)
+- [x] readme_five_minute_by_hand.bats SC-2 no longer writes `$HOME/.gitconfig`, asserts the identity steps exit 0, and still sees "No task reference found"
+- [x] A bats case proves the identity lines keep an existing identity unchanged
+- [x] The SC-3 mutation tests no longer pin step numbers that this change shifts
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,6 +295,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+grep -q '^git config user.email >/dev/null || git config user.email' README.md
+! grep -q 'gitconfig"$' tests/integration/readme_five_minute_by_hand.bats
+timeout 900 bats tests/integration/readme_five_minute_by_hand.bats > /tmp/.t5534-bats.out 2>&1 && ! grep -q "^not ok" /tmp/.t5534-bats.out
+test "$(grep -c '# skip' /tmp/.t5534-bats.out)" -eq 0
 
 ## RCA
 
@@ -309,6 +315,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** On a fresh user, README step 2's commit exits 128 with "Author identity unknown"; the task-gate refusal the README promises never shows.
+
+**Root cause:** git resolves the author identity before running the commit-msg hook, and the five-minute block assumed every reader already has an identity configured.
+
+**Why structurally allowed:** The by-hand bats scenario seeded `$HOME/.gitconfig` as a "not a README step" substitution, so it tested a reader who had already done the step the README left out.
+
+**Prevention:** The substitution is gone: SC-2 runs with no `.gitconfig` and `GIT_CONFIG_NOSYSTEM=1`, so dropping the identity lines turns it red at the commit step (probed: "STEP 3 FAILED"). A separate case proves the lines leave an existing identity alone.
 
 ## Evolution
 
@@ -390,3 +403,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5534-readme-five-minute-step-2-fails-on-a-fre.md
 - **Context:** Initial task creation
+
+### 2026-12-04T18:14:35Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

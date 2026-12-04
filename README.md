@@ -793,6 +793,10 @@ curl -fsSL https://raw.githubusercontent.com/DimitriGeelen/agentic-engineering-f
 
 # 2. Try to commit without a task — the gate refuses
 cd my-project
+#    git asks who you are before any hook runs; on a machine where git has
+#    no identity yet, set one for this repo (an existing one is left alone):
+git config user.name >/dev/null || git config user.name "Your Name"
+git config user.email >/dev/null || git config user.email "you@example.com"
 echo "hello" > hello.txt && git add -A && git commit -m "no task yet"
 #    Refused: "No task reference found in commit message".
 #    This one is git-level, so you see it whether you typed it yourself or
