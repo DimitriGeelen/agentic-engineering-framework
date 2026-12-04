@@ -4095,10 +4095,13 @@ def criterion_rounds(root: Path, task_id: str, ac: int, digest: str, *,
 
     Returns {"rounds": [...oldest first], "without_green": N}. Each round is {"round": run id,
     "runs": [run ids], "ts": first row's ts, "green": bool, "seats": [{seat, kind, outcome,
-    guidance, verdict_id, dispatch_id, run_id}]}. A round is green when a seat voted green and none
-    voted amber/red/escalate. `without_green` counts the non-green rounds after the last green one
-    (a green ends the count; a new digest has no rows, so it starts at 0). Rows are read as
-    recorded, never validated here: this is a stop rule, not a vote count."""
+    guidance, verdict_id, dispatch_id, run_id, counts}], "counted": bool}. A round is green when a
+    seat voted green and none voted amber/red/escalate. `without_green` counts the non-green rounds
+    after the last green one in which at least one seat's amber/red/escalate counts as a vote
+    (a green ends the count; a new digest has no rows, so it starts at 0). `not_evaluated` counts
+    the rounds after the last green in which no seat voted (all not-evaluated or not-checkable,
+    T-5546): they are not rounds against the criterion. Rows are read as recorded, never
+    validated here: this is a stop rule, not a vote count."""
     verdicts = _read(VERDICTS, root) if verdicts is None else verdicts
     runs = _read(RUNS, root) if runs is None else runs
     dispatches = _read(DISPATCHES, root) if dispatches is None else dispatches
@@ -4126,15 +4129,27 @@ def criterion_rounds(root: Path, task_id: str, ac: int, digest: str, *,
                              "outcome": str(v.get("outcome") or ""),
                              "guidance": str(v.get("guidance") or v.get("judgement") or "").strip(),
                              "verdict_id": str(v.get("id") or ""),
-                             "dispatch_id": str(v.get("dispatch_id") or ""), "run_id": rid})
+                             "dispatch_id": str(v.get("dispatch_id") or ""), "run_id": rid,
+                             "counts": _counts(v)})
     rounds = sorted(by_round.values(), key=lambda r: r["ts"])
     for r in rounds:
         outs = {x["outcome"] for x in r["seats"]}
         r["green"] = GREEN in outs and not (outs & set(_NON_GREEN))
-    n = 0
+        # T-5546: only a round in which a seat actually voted against the criterion counts toward
+        # the cap. A round whose every vote was not-evaluated or not-checkable (T-3986, T-5294) is
+        # an evidence or tooling gap on our side, not a reviewer's decision: it neither counts nor
+        # resets the count. (Context-free check: rows are read as recorded, as above.)
+        r["counted"] = r["green"] or any(x["outcome"] in _NON_GREEN and x["counts"]
+                                         for x in r["seats"])
+    n = skipped = 0
     for r in rounds:
-        n = 0 if r["green"] else n + 1
-    return {"rounds": rounds, "without_green": n}
+        if r["green"]:
+            n = skipped = 0
+        elif r["counted"]:
+            n += 1
+        else:
+            skipped += 1
+    return {"rounds": rounds, "without_green": n, "not_evaluated": skipped}
 
 
 def round_capped(root: Path, task_id: str, crits, *, cap: int | None = None) -> dict[int, dict]:
@@ -4149,8 +4164,30 @@ def round_capped(root: Path, task_id: str, crits, *, cap: int | None = None) -> 
                                dispatches=dispatches)
         if got["without_green"] >= cap:
             out[crit.index] = {"rounds": got["without_green"], "cap": cap, "digest": digest,
-                               "history": got["rounds"]}
+                               "history": [r for r in got["rounds"] if r.get("counted", True)]}
     return out
+
+
+def uncounted_rounds(root: Path, task_id: str, crits) -> dict[int, dict]:
+    """T-5546: {ac: {"not_evaluated": N, "rounds": M, "cap": cap}} for criteria below the cap whose
+    history since the last green holds rounds that did not count (no seat voted), so the judge
+    can say why it is still dispatching them."""
+    cap = round_cap(root)
+    verdicts, runs, dispatches = _read(VERDICTS, root), _read(RUNS, root), _read(DISPATCHES, root)
+    out = {}
+    for crit in crits:
+        got = criterion_rounds(root, task_id, crit.index, criterion_digest(crit),
+                               verdicts=verdicts, runs=runs, dispatches=dispatches)
+        if got["not_evaluated"] and got["without_green"] < cap:
+            out[crit.index] = {"not_evaluated": got["not_evaluated"],
+                               "rounds": got["without_green"], "cap": cap}
+    return out
+
+
+def uncounted_reason(info: dict) -> str:
+    return (f"still judged: {info['not_evaluated']} round(s) had no seat evaluate it "
+            f"(not-evaluated / not-checkable) and do not count toward the round cap "
+            f"({info['rounds']} of {info['cap']} counted rounds without green)")
 
 
 def round_cap_reason(n: int) -> str:

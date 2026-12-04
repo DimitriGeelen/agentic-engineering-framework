@@ -199,3 +199,45 @@ def test_cap_config_invalid_falls_back(repo, monkeypatch):
         assert vl.round_cap(repo) == 5
     monkeypatch.setenv("FW_REVIEW_ROUND_CAP", "7")
     assert vl.round_cap(repo) == 7
+
+
+# ── T-5546: rounds no seat evaluated do not count toward the cap ─────────────
+
+
+def test_t5546_not_evaluated_rounds_do_not_count():
+    # the T-2026 shape: 4 rounds where every seat returned not-evaluated, 1 red round
+    rows = [_v(f"run-{i}", f"d{i}", vl.NOT_EVALUATED, f"2026-12-0{i}T00:00:00Z") for i in range(1, 5)]
+    rows.append(_v("run-5", "d5", vl.RED, "2026-12-05T00:00:00Z"))
+    got = _count(rows)
+    assert got["without_green"] == 1 and got["not_evaluated"] == 4
+    assert [r["counted"] for r in got["rounds"]] == [False] * 4 + [True]
+
+
+def test_t5546_not_evaluated_round_does_not_reset_count():
+    rows = [_v("run-1", "d1", vl.AMBER, "2026-12-01T00:00:00Z"),
+            _v("run-2", "d2", vl.NOT_EVALUATED, "2026-12-02T00:00:00Z"),
+            _v("run-3", "d3", vl.RED, "2026-12-03T00:00:00Z")]
+    assert _count(rows)["without_green"] == 2
+
+
+def test_t5546_not_checkable_vote_does_not_count():
+    # a verdict/1 amber whose own check fails (T-5294) is no vote either
+    row = _v("run-1", "d1", vl.AMBER, "2026-12-01T00:00:00Z")
+    row.update(format="verdict/1", check={})
+    assert vl.not_checkable_reasons(row)
+    got = _count([row])
+    assert got["without_green"] == 0 and got["not_evaluated"] == 1
+
+
+def test_t5546_not_evaluated_rounds_never_cap_and_judge_says_why(repo, monkeypatch):
+    monkeypatch.delenv("FW_REVIEW_ROUND_CAP", raising=False)
+    _mk_task(repo, TASTE)
+    _produce(repo)
+    w = FakeWorker("not-evaluated")
+    for _ in range(6):
+        res = _judge(repo, dispatcher=w)
+        assert not res.get("round_capped"), res.get("round_capped")
+    assert len(w.calls) == 6
+    [unc] = res["uncounted_rounds"]
+    assert unc["ac"] == 1 and unc["not_evaluated"] >= 5 and unc["rounds"] == 0
+    assert "do not count toward the round cap" in unc["reason"]

@@ -1,10 +1,18 @@
 ---
 id: T-5546
-name: "Review round cap counts rounds that were only not-evaluated (evidence gaps), pushing tooling failures to the operator"
+name: "Review round cap counts rounds that were only not-evaluated (evidence gaps),
+  pushing tooling failures to the operator"
 description: >
-  2026-12-04, T-2026: REVIEWER round cap (T-5502, REVIEW_ROUND_CAP=5) reached and handed to the operator, but 4 of the 5 rounds were not-evaluated because our own evidence was missing (16,000 px cut, no element crops, no Visual Verification section); only one seat voted (red, on contrast since fixed by T-5525). T-3986: not-evaluated neither blocks nor counts. Fix: a round counts toward the cap only when at least one seat returned amber/red/escalate on the current criterion text and evidence; rounds where every vote was not-evaluated or not-checkable do not count, and the judge says why it is still trying. Re-open T-2026 for judging once the fix is in.
+  2026-12-04, T-2026: REVIEWER round cap (T-5502, REVIEW_ROUND_CAP=5) reached and
+  handed to the operator, but 4 of the 5 rounds were not-evaluated because our own
+  evidence was missing (16,000 px cut, no element crops, no Visual Verification section);
+  only one seat voted (red, on contrast since fixed by T-5525). T-3986: not-evaluated
+  neither blocks nor counts. Fix: a round counts toward the cap only when at least
+  one seat returned amber/red/escalate on the current criterion text and evidence;
+  rounds where every vote was not-evaluated or not-checkable do not count, and the
+  judge says why it is still trying. Re-open T-2026 for judging once the fix is in.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T21:38:17Z
-last_update: 2026-12-04T21:38:17Z
-date_finished: null
+last_update: '2026-12-04T21:38:49Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T21:38:49Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5546: Review round cap counts rounds that were only not-evaluated (evidence gaps), pushing tooling failures to the operator
@@ -57,20 +82,21 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 2026-12-04, T-2026: `fw reviewer judge` hit the review round cap (T-5502, REVIEW_ROUND_CAP=5) and handed the criterion to the operator. 4 of the 5 rounds were not-evaluated because our own evidence was missing (16,000 px cut, no element crops, no Visual Verification section); only one seat voted (red, on contrast since fixed by T-5525).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/verdict_ledger.py:criterion_rounds` counts every non-green round toward the cap, including rounds in which no seat evaluated anything (all not-evaluated / not-checkable). T-3986 says such rows neither block nor count, so the cap converts tooling/evidence failures into operator work.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A round counts toward the cap only when at least one seat returned amber/red/escalate; rounds where every vote was not-evaluated (or not-checkable) do not count, and the judge reports why it is still trying.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** T-2026-shaped histories (4 not-evaluated rounds + 1 red) are below the cap and get judged again; the judge output names the rounds it did not count.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A round whose seats all returned not-evaluated (or not-checkable) does not count toward `without_green`, and does not reset it; a regression test reproduces the T-2026 shape (4 not-evaluated + 1 red rounds) and shows it is not capped
+- [x] Rounds with at least one amber/red/escalate still count, and a green still ends the count (existing T-5502 tests stay green)
+- [x] `fw reviewer judge` output names the uncounted (not-evaluated) rounds when a criterion is dispatched despite them
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +283,8 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 900 python3 -m pytest tests/unit/test_t5502_review_round_cap.py -q > /tmp/.t5546-out 2>&1 && grep -q passed /tmp/.t5546-out
+bin/fw vendor self --check --task T-5546
 
 ## RCA
 
@@ -273,6 +301,13 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** T-2026 AC hit "round cap reached (5 rounds without green)" and went to the operator, though 4 of 5 rounds had no seat evaluate the criterion (our evidence was missing).
+
+**Root cause:** `criterion_rounds` (lib/verdict_ledger.py) marked a round non-green from raw outcomes and incremented `without_green` for every non-green round, so a round consisting only of not-evaluated / not-checkable rows counted as a round against the criterion. The T-3986/T-5294 rules (such rows neither block nor count) were applied to votes but not to the cap.
+
+**Why structurally allowed:** T-5502's tests covered amber rounds and a reassigned round that ended in amber; no test had a history of all-not-evaluated rounds, so "non-green" and "voted against" were never distinguished.
+
+**Prevention:** regression tests in tests/unit/test_t5502_review_round_cap.py (T-2026 shape, not-checkable vote, no reset, 6 not-evaluated judge rounds never cap); the judge now prints the uncounted rounds, so a long uncounted history is visible rather than silent.
 
 ## Evolution
 
@@ -354,3 +389,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5546-review-round-cap-counts-rounds-that-were.md
 - **Context:** Initial task creation
+
+### 2026-12-04T21:38:47Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

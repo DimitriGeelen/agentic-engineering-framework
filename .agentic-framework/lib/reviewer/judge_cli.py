@@ -2212,6 +2212,12 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
         crit_objs = [c for c in human_criteria(task_data.get("text") or "")
                      if c.index in {j["ac_index"] for j in judged}]
         capped = vl.round_capped(root, task_id, crit_objs)
+        # T-5546: rounds in which no seat evaluated the criterion do not count toward the cap;
+        # say so, so an operator reading a long history sees why it is still being dispatched.
+        unc = vl.uncounted_rounds(root, task_id, [c for c in crit_objs if c.index not in capped])
+        if unc:
+            res["uncounted_rounds"] = [{"ac": ac, **info, "reason": vl.uncounted_reason(info)}
+                                       for ac, info in sorted(unc.items())]
     if capped:
         res["round_capped"] = [{"ac": ac, "rounds": info["rounds"], "cap": info["cap"],
                                 "reason": vl.round_cap_reason(info["rounds"]),
@@ -2679,6 +2685,8 @@ def _print_result(res: dict) -> None:
     for o in res["operator_only"]:
         print(f"  operator-only (never dispatched): AC#{o['ac']} [{o['class']}]")
     for x in res.get("not_dispatched") or []:   # T-5493, T-5502
+        print(f"  AC#{x['ac']}: {x['reason']}")
+    for x in res.get("uncounted_rounds") or []:  # T-5546
         print(f"  AC#{x['ac']}: {x['reason']}")
     for x in res.get("round_capped") or []:     # T-5502
         print(f"    listed for the operator (fw operator pending); last rounds:")
