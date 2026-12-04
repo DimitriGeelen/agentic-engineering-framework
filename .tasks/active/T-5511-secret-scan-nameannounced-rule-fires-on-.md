@@ -1,13 +1,18 @@
 ---
 id: T-5511
-name: "Secret scan name:ANNOUNCED rule fires on fabric card file names containing key/keys"
+name: "Secret scan name:ANNOUNCED rule fires on fabric card file names containing
+  key/keys"
 description: >
-  Ring20 (2026-12-04): the secret scan's name:ANNOUNCED rule fires on fabric card FILE names such as scripts-check-apt-signing-keys.yaml; they had to allowlist two cards. Any consumer with scripts named *key* hits it. Fix: the rule must not treat a fabric card's file name (or a path naming a script) as an announced secret; keep real secret-name detection.
+  Ring20 (2026-12-04): the secret scan's name:ANNOUNCED rule fires on fabric card
+  FILE names such as scripts-check-apt-signing-keys.yaml; they had to allowlist two
+  cards. Any consumer with scripts named *key* hits it. Fix: the rule must not treat
+  a fabric card's file name (or a path naming a script) as an announced secret; keep
+  real secret-name detection.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug]
 components: []
 related_tasks: []
@@ -38,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:01:30Z
-last_update: 2026-12-04T11:01:30Z
-date_finished: null
+last_update: '2026-12-04T11:02:40Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +55,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T11:02:40Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5511: Secret scan name:ANNOUNCED rule fires on fabric card file names containing key/keys
@@ -57,20 +79,21 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Peer ring20 reported (2026-12-04) that the secret scan flagged `[name:ANNOUNCED]` on fabric cards such as `.fabric/components/scripts-check-apt-signing-keys.yaml`; they had to allowlist two cards. The cards hold no secret.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The name axis (`agents/git/lib/secret-scan.sh`, T-2897) classifies a file's BASENAME: qualifier `signing` + noun `key` at disjoint spans gives ANNOUNCED. A fabric card's name is, by construction, the path of the source file it describes (`scripts/check-apt-signing-keys.sh` → `scripts-check-apt-signing-keys.yaml`). The source file itself is exempt via the prose/source extension filter, but its card is `.yaml`, so the same words fire on the card. Any consumer with a script named like *signing-key* or *auth-token* hits this.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A fabric card's file name is not an announced secret; real announced names (e.g. `config/auth-token.json`) and DEFINITIVE names (`.pem`, `.fw-secret-key`) still fire, including under `.fabric/`.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `scan_names` and `scan_staged` are silent on fabric cards whose names merely echo a script path; every existing secret-scan test stays green; content scanning of card bodies is unchanged.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A tracked/staged `.fabric/components/scripts-check-apt-signing-keys.yaml` (ordinary card, no secret) is not flagged by `scan_names` or `scan_staged`
+- [x] True positives still fire: `config/auth-token.json`, `deploy/signing-key.yaml` (ANNOUNCED), and a DEFINITIVE name under `.fabric/components/` (a `.pem`)
+- [ ] Existing secret-scan bats suites stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +280,10 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5511_secret_scan_fabric_card_names.bats > /tmp/.t5511-a.out 2>&1 && ! grep -q "^not ok" /tmp/.t5511-a.out && test "$(grep -c '# skip' /tmp/.t5511-a.out)" -eq 0
+timeout 300 bats tests/unit/secret_scan_name_axis.bats tests/unit/secret_scan_span_rule.bats > /tmp/.t5511-b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5511-b.out && test "$(grep -c '# skip' /tmp/.t5511-b.out)" -eq 0
+bash -c 'source agents/git/lib/secret-scan.sh; test -z "$(_secret_name_classify scripts-check-apt-signing-keys.yaml .fabric/components/scripts-check-apt-signing-keys.yaml)" && test "$(_secret_name_classify signing-key.yaml deploy/signing-key.yaml)" = ANNOUNCED'
+bin/fw vendor self --check --task T-5511
 
 ## RCA
 
@@ -273,6 +300,13 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** ring20's secret scan reported `[name:ANNOUNCED] .fabric/components/scripts-check-apt-signing-keys.yaml` (and a second card); they allowlisted both. The cards contain no secret.
+
+**Root cause:** The name axis (T-2897) classifies only the BASENAME, with no knowledge of what kind of file it is beyond the extension. Fabric cards are named after the path of the source file they describe, so a script whose name contains a qualifier+noun pair (`signing` + `key`) is exempt as `.sh` but its card, a `.yaml`, carries the same words and classifies ANNOUNCED.
+
+**Why structurally allowed:** The exemption for "files that talk about credentials" was an extension list (prose/source). Every test fixture for ANNOUNCED false positives was a prose/source file or a card name with a single word (`lib-url-credentials.yaml`); no fixture paired a fabric card with a name holding a full qualifier+noun pair, and this repo's own scripts happen not to have such names, so the repo-is-clean test could not see it.
+
+**Prevention:** `tests/unit/t5511_secret_scan_fabric_card_names.bats` pins the card case at both entry points (`scan_names`, `scan_staged`, root and vendored), with firing controls for the same name outside `components/`, a nested directory, DEFINITIVE names under `.fabric/`, and the content axis on a card body.
 
 ## Evolution
 
@@ -354,3 +388,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5511-secret-scan-nameannounced-rule-fires-on-.md
 - **Context:** Initial task creation
+
+### 2026-12-04T11:02:37Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

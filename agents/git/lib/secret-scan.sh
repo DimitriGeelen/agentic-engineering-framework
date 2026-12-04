@@ -246,7 +246,7 @@ scan_staged() {
              | awk '{ b = $0; sub(/.*\//, "", b); print tolower(b) "\t" $0 }')
     while IFS=$'\t' read -r _lower _path; do
         [ -z "$_path" ] && continue
-        _secret_name_classify_var "$_lower"
+        _secret_name_classify_var "$_lower" "$_path"
         [ -z "$_SECRET_NAME_CLASS" ] && continue
         _base="${_path##*/}"
         _secret_scan_is_allowed "$_path:0:$_base" "$allow_re" && continue
@@ -450,9 +450,21 @@ _secret_name_is_prose_or_source() {
     return 1
 }
 
-# Classify one basename. Echoes the class, or nothing.
+# T-5511: true for a fabric component card — `.fabric/components/<name>.yaml`
+# at the root or under a vendored copy. Directly in components/, not deeper.
+_secret_name_is_fabric_card() {
+    # Order matters: `*` in a case pattern crosses `/`, so deeper paths first.
+    case "$1" in
+        .fabric/components/*/*|*/.fabric/components/*/*) return 1 ;;
+        .fabric/components/*.yaml|*/.fabric/components/*.yaml) return 0 ;;
+    esac
+    return 1
+}
+
+# Classify one basename ($1, lowercased); $2 = the full path, optional (T-5511).
+# Echoes the class, or nothing.
 _secret_name_classify() {
-    _secret_name_classify_var "$1"
+    _secret_name_classify_var "$1" "${2:-}"
     [ -n "$_SECRET_NAME_CLASS" ] && echo "$_SECRET_NAME_CLASS"
     return 0
 }
@@ -477,6 +489,15 @@ _secret_name_classify_var() {
             _SECRET_NAME_CLASS=DEFINITIVE; return ;;
     esac
     _secret_name_is_prose_or_source "$lower" && return
+    # T-5511: a fabric card's NAME is the path of the source file it describes
+    # (scripts/check-apt-signing-keys.sh → scripts-check-apt-signing-keys.yaml).
+    # The source file is exempt above by extension; its card is .yaml, so the
+    # same words re-fired as ANNOUNCED on the card (ring20 had to allowlist two).
+    # The card's name announces the script, not a secret. Only the ANNOUNCED
+    # heuristic is skipped — DEFINITIVE names above still fire under .fabric/,
+    # and the content axis still reads the card's body. Needs the path ($2);
+    # callers that pass only a basename keep the old behaviour.
+    _secret_name_is_fabric_card "${2:-}" && return
     if _secret_name_pair_disjoint "$lower"; then
         _SECRET_NAME_CLASS=ANNOUNCED
     fi
@@ -495,7 +516,7 @@ scan_names() {
         [ -z "$_path" ] && continue
         _base="${_path##*/}"
         _lower="$(printf '%s' "$_base" | tr '[:upper:]' '[:lower:]')"
-        _class="$(_secret_name_classify "$_lower")"
+        _class="$(_secret_name_classify "$_lower" "$_path")"
         [ -z "$_class" ] && continue
         if _secret_scan_is_allowed "$_path:0:$_base" "$allow_re"; then
             continue
