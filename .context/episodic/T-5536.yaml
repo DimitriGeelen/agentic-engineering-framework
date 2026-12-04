@@ -1,0 +1,86 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5536: README five-minute block promises fw audit '260+ checks across 26 sections'; a fresh project runs about 128
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T19:08:43Z
+# ============================================================================
+
+task_id: T-5536
+task_name: "README five-minute block promises fw audit '260+ checks across 26 sections'; a fresh project runs about 128"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T16:38:01Z
+completed: 2026-12-04T19:02:59Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T19:59:19+01:00
+last_commit: 2026-12-04T20:02:58+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  README describes fw audit without a fixed check count; bats forbids one; capture reports pass 1 and runs fallback passes only on failure. regenerate arc-016 demo evidence — README-only pass keeps 9 of 9 promises in a clean debian:trixie-slim container
+
+# Key outcomes
+outcomes:
+  - 'README no longer claims "260+ checks" or "26 sections" for `fw audit` in reader-facing lines (five-minute block, audit paragraph, maturity table, command table, layout tree); the "Self-governing" paragraph about the framework repo itself keeps its measured figure'
+  - 'readme_five_minute_by_hand.bats has a case failing on any `NNN+ checks` / `(NNN+` audit-count claim in README'
+  - 'arc016_capture.sh''s step-4a note reports the observed count without quoting a README number'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'README describes fw audit without a fixed check count; bats forbids one; capture reports pass 1 and runs fallback passes only on failure'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5536-readme-five-minute-block-promises-fw-aud.md'
+  - 'README.md'
+  - 'docs/reports/arc-016-demo-evidence.md'
+  - 'tests/demo/arc016_capture.sh'
+  - 'tests/demo/arc016_defects.txt'
+  - 'tests/integration/readme_five_minute_by_hand.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T19:59:19'
+    action: 'T-5536: README describes fw audit without a fixed check count; bats forbids one; capture reports pass 1 and runs fallback passes only on failure'
+  - time: '2026-12-04T20:02:58'
+    action: 'T-5536: regenerate arc-016 demo evidence — README-only pass keeps 9 of 9 promises in a clean debian:trixie-slim container'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 144 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [readme, arc-016]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 144
+  commits: 3
+  files_changed: 9
+  lines_added: 281
+  lines_removed: 102
+  footprint_refreshed_at: '2026-12-04T19:08:56Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5536-readme-five-minute-block-promises-fw-aud.md
+generated_by: context-agent-hybrid
