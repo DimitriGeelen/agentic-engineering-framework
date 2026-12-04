@@ -399,3 +399,15 @@ _mutated_readme() {
     [ "$status" -ne 0 ]
     [[ "$output" =~ STEP\ [0-9]+\ FAILED:\ fw\ work-on ]]
 }
+
+@test "T-5536: README promises no fixed audit check count a fresh project will not show" {
+    # A fresh project runs about half the framework repo's checks (T-5521 saw
+    # 128 against a promised 260+), and any fixed number drifts as checks are
+    # added. Describe what the audit covers instead.
+    local hits
+    hits=$(grep -nE '[0-9]{2,}\+? *(audit )?checks|\([0-9]{2,}\+|(check|audit).*[0-9]+ sections' "$README" |
+        grep -v 'audit emit-points' || true)
+    [ -z "$hits" ] || fail "README claims an audit check count: $hits"
+    # Control: the pattern does catch the old wording.
+    grep -qE '[0-9]{2,}\+? *(audit )?checks' <<<'fw audit                  # 260+ checks across 26 sections'
+}

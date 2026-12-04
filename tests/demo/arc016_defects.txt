@@ -1,4 +1,4 @@
-T-5533 — README §Prerequisites calls PyYAML optional, but the installer refuses without it, and the five-minute block names no prerequisites (pass 1, step 1 exit 1).
-T-5534 — On a fresh machine step 2 fails with git's "Author identity unknown" before the task gate runs, so the promised refusal never appears (pass 3, step 2b exit 128).
-T-5535 — After the installer, `fw` is not on PATH in the same login shell, so steps 3-4 give "fw: command not found" (pass 3); the installer's own closing lines also tell you to run bare `fw`.
-T-5536 — The block promises `fw audit` "260+ checks across 26 sections"; a fresh project counts far fewer (see the step 4a note).
+T-5533 (fixed) — README §Prerequisites called PyYAML optional, but the installer refuses without it, and the five-minute block named no prerequisites. Now: step 0 names the apt packages, read by this script for pass 1.
+T-5534 (fixed) — On a fresh machine step 2 failed with git's "Author identity unknown" before the task gate ran. Now: step 2 sets a repo identity only when git has none.
+T-5535 (fixed) — After the installer, `fw` was not on PATH in the same login shell, so steps 3-4 gave "fw: command not found". Now: the block exports ~/.local/bin after step 1 and the installer's banner prints that line before bare `fw`.
+T-5536 (fixed) — The block promised `fw audit` "260+ checks across 26 sections"; a fresh project counts far fewer. Now: the README gives no fixed count.

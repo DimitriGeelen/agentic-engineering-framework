@@ -169,15 +169,23 @@ PASS_ROWS[$1]="$(printf '%s\n' "${verdict[@]}")"
 P2_PKGS="python3-yaml"
 P3_PKGS="python3-yaml python3-flask python3-flask-socketio python3-markdown2"
 run_pass 1 ""
+# Passes 2-4 run only when pass 1 broke a promise: they show whether the
+# installer's own printed fixes get the reader through (T-5533..T-5536 made
+# pass 1 the target; a clean pass 1 needs no fallback).
+PASSES=(1); HINT2=n/a; HINT3=n/a; HINT4=n/a
+if [[ ${PASS_FAILS[1]} -ne 0 ]]; then
 run_pass 2 "$P2_PKGS"
 run_pass 3 "$P3_PKGS"
 # Pass 4: also apply the two shell fixes the installer printed after step 1.
 P4_FIXES="cd \$HOME/my-project && git config user.email 'you@example.com' && git config user.name 'Your Name' && cd \$HOME && export PATH=\"\$HOME/.local/bin:\$PATH\""
 run_pass 4 "$P3_PKGS" "$P4_FIXES"
+PASSES=(1 2 3 4)
 printed() { local f="$1" pkg; shift; for pkg in "$@"; do grep -q -- "$pkg" "$f" || return 1; done; }
 HINT2=no; printed "$TMP/out-1/1.out" $P2_PKGS && HINT2=yes
 HINT3=no; printed "$TMP/out-2/1.out" ${P3_PKGS#"$P2_PKGS "} && HINT3=yes
 HINT4=no; grep -q "git config user.email" "$TMP/out-3/1.out" && grep -q 'export PATH="\$HOME/.local/bin:\$PATH"' "$TMP/out-3/1.out" && HINT4=yes
+fi
+LAST="${PASSES[-1]}"
 first_task_ok() { ! grep -E '^(1|1p|2a|2i|2b|3)\|' <<<"${PASS_ROWS[$1]}" | grep -q '\*\*no\*\*'; }
 
 if [[ ${PASS_FAILS[1]} -eq 0 ]]; then
@@ -211,7 +219,11 @@ echo "- **Captured at:** $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "- **Commit:** \`$COMMIT\` ($SHORT, branch \`$BRANCH\`)"
 echo "- **Source of the framework bytes:** $([[ $SOURCE == github ]] && echo 'GitHub master, README step 1 verbatim' || echo "file:// clone of this repo at $SHORT (committed HEAD only)")"
 echo "- **Environment:** \`$IMAGE\` via $(basename "$ENGINE"), a fresh \`--rm\` container per pass. Walkthrough run by a plain non-root user \`reader\` in a login shell: empty HOME, no git identity, no \`CLAUDECODE\`, no agent."
+if [[ $LAST == 1 ]]; then
+echo "- **Installed before step 1:** \`ca-certificates $README_PKGS\` (the five-minute block's step 0), as root, standing in for the reader's \`sudo\`. Pass 1 kept every promise, so the fallback passes 2-4 (the installer's printed fixes) were not run."
+else
 echo "- **Installed before step 1:** pass 1 \`ca-certificates $README_PKGS\` (the five-minute block's step 0); pass 2 adds \`$P2_PKGS\` (printed by the installer on pass 1: $HINT2); pass 3 adds \`$P3_PKGS\` (printed by the installer on pass 2: $HINT3); pass 4 also runs the installer's printed git-identity and \`export PATH\` lines after step 1 (printed on pass 3: $HINT4). Installed as root, standing in for the reader's \`sudo\`."
+fi
 echo
 echo "## Verdict"
 echo
@@ -220,9 +232,11 @@ echo
 echo "| Pass | What the reader installed first | Steps that broke their promise |"
 echo "|---|---|---|"
 echo "| 1 | the README's step-0 packages only | ${PASS_FAILS[1]} of 9 |"
+if [[ $LAST != 1 ]]; then
 echo "| 2 | + the installer's \`[x]\` fix | ${PASS_FAILS[2]} of 9 |"
 echo "| 3 | + the installer's \`[!]\` Watchtower hint | ${PASS_FAILS[3]} of 9 |"
 echo "| 4 | + the installer's printed git-identity and PATH lines, run after step 1 | ${PASS_FAILS[4]} of 10 (incl. the fix row) |"
+fi
 echo
 echo "## What this environment does and does not prove"
 echo
@@ -232,7 +246,7 @@ echo
 echo "## Prerequisites as found (pass 1)"
 echo
 fence "$TMP/out-1/env.out"
-for n in 1 2 3 4; do
+for n in "${PASSES[@]}"; do
     echo
     echo "## Pass $n — steps"
     echo
@@ -242,23 +256,24 @@ echo
 echo "Step 1 as the README writes it: \`$README_STEP1\`."
 echo "Step 4b: \`fw serve\` was started in the background and given 30 s; \`Exit\` is its exit code if it returned (it daemonises Watchtower and returns), or \`running\` if it stayed in the foreground."
 echo
-AUD="$(grep -E '^(Pass|Warn|Fail): [0-9]+$' "$TMP/out-4/4a.out" 2>/dev/null | awk '{s+=$2} END{print s+0}')"
-echo "Step 4a: the README says \`fw audit\` runs \"260+ checks across 26 sections\"; on this fresh project the summary counted **$AUD** (Pass + Warn + Fail, pass 4)."
+AUD="$(grep -E '^(Pass|Warn|Fail): [0-9]+$' "$TMP/out-$LAST/4a.out" 2>/dev/null | awk '{s+=$2} END{print s+0}')"
+echo "Step 4a: on this fresh project the \`fw audit\` summary counted **$AUD** checks (Pass + Warn + Fail, last pass); the README gives no fixed count (T-5536)."
 echo
 echo "## Pass 1 — installer output"
 echo
 fence "$TMP/out-1/1.out" 60
 echo
-echo "## Pass 4 — full output per step"
-O="$TMP/out-4"
+echo "## Pass $LAST — full output per step"
+O="$TMP/out-$LAST"
 for id in 1 1f 1p 2a 2i 2b 3 4a 4b 4c chk; do
     echo
+    [[ -f "$O/$id.cmd" ]] || continue
     echo "### $id — \`$(head -1 "$O/$id.cmd" 2>/dev/null)\` (exit $(cat "$O/$id.rc" 2>/dev/null))"
     echo
     fence "$O/$id.out" 60
 done
 echo
-echo "## State on disk afterwards (pass 4)"
+echo "## State on disk afterwards (pass $LAST)"
 echo
 fence "$O/state.out"
 echo

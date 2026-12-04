@@ -811,7 +811,7 @@ echo "hello" > hello.txt && git add -A && git commit -m "no task yet"
 fw work-on "Add authentication" --type build
 
 # 4. Run a compliance audit + open the dashboard
-fw audit                  # 260+ checks across 26 sections
+fw audit                  # governance audit: tasks, git traceability, enforcement, memory
 fw serve                  # Watchtower dashboard
 fw watchtower url         # prints the URL to open
 ```
@@ -921,10 +921,11 @@ fw bvp --quadrant hv-lc          # high value, low cost — the actionable list
 fw bvp T-XXX                     # per-driver detail for one task
 ```
 
-Audit runs 260+ checks across 26 sections (structure, task compliance, git
-traceability, enforcement, learning capture, episodic completeness, gaps,
-graduation, fabric integrity, framework-mcp baseline, and more). Cron fires
-every 30 minutes; the pre-push hook fires on every push.
+Audit checks structure, task compliance, git traceability, enforcement,
+learning capture, episodic completeness, gaps, graduation, fabric integrity,
+the framework-mcp baseline, and more. How many checks run depends on what the
+project holds: a brand-new project has little for many of them to inspect.
+Cron fires every 30 minutes; the pre-push hook fires on every push.
 
 The Reviewer agent performs decorrelated review — an isolated static scan
 that flags anti-patterns the producing session cannot catch about itself
@@ -1098,7 +1099,7 @@ are actively iterating. The maturity table is honest in both directions.
 | Three-layer memory (working/project/episodic), handover, resume | shipped, stable |
 | Component Fabric, blast-radius, drift | shipped, stable |
 | Task system, arcs, inceptions, horizon | shipped, stable (10 arcs registered) |
-| BVP, weighted directives, audit (260+ checks), reviewer | shipped, stable |
+| BVP, weighted directives, audit, reviewer | shipped, stable |
 | TermLink integration, bus, dispatch, pickup | shipped, stable |
 | Watchtower dashboard | shipped (functional) |
 | Framework MCP server (read-only + agent-authority facade) | shipped this week (T-2265); 22 tools registered; HM-A demo and Watchtower migration in flight |
@@ -1159,7 +1160,7 @@ evidence.
 | `fw bvp --quadrant hv-lc` | high-value, low-cost shortlist |
 | `fw recall "<query>"` | semantic search across project memory |
 | `fw fabric blast-radius HEAD` | downstream impact of the current commit |
-| `fw audit` | run all 260+ checks |
+| `fw audit` | run the governance audit |
 | `fw reviewer T-XXX [--dispatch]` | decorrelated static-scan review |
 | `fw handover --commit` | end-of-session context handover |
 | `fw resume status` | post-compaction recovery |
@@ -1219,7 +1220,7 @@ interact with about 60 top-level commands and a dashboard.
 bin/fw                  CLI entry point
 bin/fw-shim             project-detecting router (~/.local/bin/fw)
 agents/                 20 subsystems
-  audit/                governance checks (260+, 26 sections)
+  audit/                governance checks
   context/              memory, focus, budget gates
   fabric/               component topology, blast-radius
   git/                  task-traced git operations + hooks

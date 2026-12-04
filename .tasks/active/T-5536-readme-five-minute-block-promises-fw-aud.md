@@ -8,10 +8,10 @@ description: >
   The figure is the framework repo's own count. Goal: the README states a number a
   fresh reader will actually see, or drops the number.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [readme, arc-016]
 components: []
 related_tasks: [T-5521, T-5519]
@@ -43,7 +43,7 @@ origin: {kind: "agent", source: "T-5521"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T16:38:01Z
-last_update: '2026-12-04T16:45:53Z'
+last_update: 2026-12-04T18:52:34Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -90,20 +90,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5521's clean-container run (docs/reports/arc-016-demo-evidence.md, step 4a note): the README says `fw audit` runs "260+ checks across 26 sections", but on a freshly installed project the summary counts about 128 (Pass + Warn + Fail).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** 260+ is the framework repo's own count. Many sections have nothing to inspect in a new project, so a reader sees about half the promised number, and any fixed number in the README drifts as checks are added.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The README describes the audit without a count a reader would not see, except where it explicitly describes the framework repo itself.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The five-minute block and the reader-facing audit descriptions name what the audit covers, not how many checks it runs. A test fails if a "NNN+ checks" claim comes back.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] README no longer claims "260+ checks" or "26 sections" for `fw audit` in reader-facing lines (five-minute block, audit paragraph, maturity table, command table, layout tree); the "Self-governing" paragraph about the framework repo itself keeps its measured figure
+- [x] readme_five_minute_by_hand.bats has a case failing on any `NNN+ checks` / `(NNN+` audit-count claim in README
+- [x] arc016_capture.sh's step-4a note reports the observed count without quoting a README number
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -290,6 +291,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+! grep -q '260+' README.md
+! grep -q '260+' tests/demo/arc016_capture.sh
+bash -n tests/demo/arc016_capture.sh
+timeout 1200 bats tests/integration/readme_five_minute_by_hand.bats > /tmp/.t5536-bats.out 2>&1 && ! grep -q "^not ok" /tmp/.t5536-bats.out
+test "$(grep -c '# skip' /tmp/.t5536-bats.out)" -eq 0
 
 ## RCA
 
@@ -306,6 +312,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** A reader running `fw audit` on a fresh project sees about 128 checks, where the README promised "260+ checks across 26 sections".
+
+**Root cause:** The README quoted the framework repo's own audit count as if it were a property of every project. Many checks have nothing to inspect in a new project, and the count changes as checks are added.
+
+**Why structurally allowed:** No test compared the README's number with what a fresh project produces, and the number was correct for the one project its author ran it on.
+
+**Prevention:** A bats case fails on any `NNN+ checks` / `(NNN+` / "N sections" audit-count claim in README (with a control proving it matches the old wording). The README now says the count depends on what the project holds. arc016_capture.sh reports the count it observes and quotes no README figure.
 
 ## Evolution
 
@@ -387,3 +400,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5536-readme-five-minute-block-promises-fw-aud.md
 - **Context:** Initial task creation
+
+### 2026-12-04T18:52:34Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
