@@ -39,11 +39,12 @@ def test_card_accents_use_tokens():
 
 def test_buttons_use_tokens():
     css = _style()
-    assert ".btn-approve {\n    background: var(--wt-success);" in css
-    assert "border: 1px solid var(--wt-danger);" in css  # .btn-reject
-    assert "color: var(--wt-danger);" in css
+    # T-5525: Approve fills and Reject text use the AA-safe *-text tokens
+    assert ".btn-approve {\n    background: var(--wt-success-text);" in css
+    assert "border: 1px solid var(--wt-danger-text);" in css  # .btn-reject
+    assert "color: var(--wt-danger-text);" in css
     # hover uses a token-based darken / tint, not a fixed hex
-    assert "color-mix(in srgb, var(--wt-success) 82%, #000)" in css
+    assert "color-mix(in srgb, var(--wt-success-text) 82%, #000)" in css
     assert "color-mix(in srgb, var(--wt-danger) 13%, transparent)" in css
     for gone in ("#10b981", "#059669", "#ef4444"):
         assert gone not in css, f"stale button hex {gone} present"
@@ -51,12 +52,12 @@ def test_buttons_use_tokens():
 
 def test_badges_use_tint_token_pattern():
     css = _style()
-    # status + confidence badges: tint bg + full-token text + tint border
-    assert "color-mix(in srgb, var(--wt-warn) 13%, transparent); color: var(--wt-warn)" in css
-    assert "color-mix(in srgb, var(--wt-success) 13%, transparent); color: var(--wt-success)" in css
-    assert "color-mix(in srgb, var(--wt-danger) 13%, transparent); color: var(--wt-danger)" in css
+    # status + confidence badges: tint bg + AA-safe *-text token text + tint border (T-5525)
+    assert "color-mix(in srgb, var(--wt-warn) 13%, transparent); color: var(--wt-warn-text)" in css
+    assert "color-mix(in srgb, var(--wt-success) 13%, transparent); color: var(--wt-success-text)" in css
+    assert "color-mix(in srgb, var(--wt-danger) 13%, transparent); color: var(--wt-danger-text)" in css
     assert "color-mix(in srgb, var(--wt-muted) 13%, transparent); color: var(--wt-muted)" in css
-    assert "color-mix(in srgb, var(--wt-info) 13%, transparent); color: var(--wt-info)" in css
+    assert "color-mix(in srgb, var(--wt-info) 13%, transparent); color: var(--wt-info-text)" in css
     # old ink hexes gone
     for gone in ("#b45309", "#047857", "#dc2626", "#1d4ed8", "#3b82f6"):
         assert gone not in css, f"stale badge ink/tint hex {gone} present"
@@ -64,11 +65,11 @@ def test_badges_use_tint_token_pattern():
 
 def test_stat_and_decision_colours_use_tokens():
     css = _style()
-    assert ".tier0-active .stat-value { color: var(--wt-warn)" in css
-    assert ".go-active .stat-value { color: var(--wt-info)" in css
-    assert ".ac-active .stat-value { color: var(--wt-accent)" in css
-    assert ".dec-go { color: var(--wt-success)" in css
-    assert ".dec-nogo { color: var(--wt-danger)" in css
+    assert ".tier0-active .stat-value { color: var(--wt-warn-text)" in css
+    assert ".go-active .stat-value { color: var(--wt-info-text)" in css
+    assert ".ac-active .stat-value { color: var(--wt-accent-text)" in css
+    assert ".dec-go { color: var(--wt-success-text)" in css
+    assert ".dec-nogo { color: var(--wt-danger-text)" in css
     assert ".dec-defer { color: var(--wt-muted)" in css
 
 

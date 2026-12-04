@@ -1,10 +1,17 @@
 ---
 id: T-5525
-name: "/approvals contrast: PENDING badge text and console-palette Approve/Reject/stat colours below 4.5:1"
+name: "/approvals contrast: PENDING badge text and console-palette Approve/Reject/stat
+  colours below 4.5:1"
 description: >
-  Reviewer panel on T-2025 AC#1 (2026-12-04, red, two vendors agree, 12 full-page captures, one per palette): PENDING badge text is 1.6-2.5:1 on its tint in all five palettes; console palette (light page): stat values cyan #67e8f9 1.45:1 and green #22c55e 2.28:1, Approve white-on-#22c55e 2.28:1, Reject #f87171 2.61:1. Approve/reject distinction itself is clear. Fix with semantic tokens (darker warning text token; console light-mode variants or dedicated safety colours for approve/reject), >=4.5:1 for text, measured in a test per palette; then re-judge T-2025.
+  Reviewer panel on T-2025 AC#1 (2026-12-04, red, two vendors agree, 12 full-page
+  captures, one per palette): PENDING badge text is 1.6-2.5:1 on its tint in all five
+  palettes; console palette (light page): stat values cyan #67e8f9 1.45:1 and green
+  #22c55e 2.28:1, Approve white-on-#22c55e 2.28:1, Reject #f87171 2.61:1. Approve/reject
+  distinction itself is clear. Fix with semantic tokens (darker warning text token;
+  console light-mode variants or dedicated safety colours for approve/reject), >=4.5:1
+  for text, measured in a test per palette; then re-judge T-2025.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T12:56:44Z
-last_update: 2026-12-04T12:56:44Z
-date_finished: null
+last_update: '2026-12-04T12:57:37Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T12:57:37Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5525: /approvals contrast: PENDING badge text and console-palette Approve/Reject/stat colours below 4.5:1
@@ -57,22 +81,32 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The reviewer panel on T-2025 AC#1 (2026-12-04, verdict red, two vendors agree, 12 full-page captures of /approvals, one per palette) measured text contrast on /approvals. PENDING badge text measured 1.6-2.5:1 on its tint in all five palettes. The console palette (light page) measured stat values in cyan #67e8f9 at 1.45:1 and green #22c55e at 2.28:1, the Approve button (white on #22c55e) at 2.28:1, and Reject #f87171 at 2.61:1.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The PENDING badge draws its text in `--wt-warn`, an amber chosen as a fill colour, and amber is too light to be text on a light page. The console palette defines its state tokens (`--wt-success/--wt-danger/--wt-info`) with dark-mode neon values, and those values are also used on its light page, where they are too pale for text or for white button labels.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Every text use of these state colours on /approvals reaches WCAG AA (4.5:1) in every palette, fixed in the semantic tokens (web/static/css/foundations.css), not with per-element overrides. Approve and Reject must stay clearly distinct.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A test computes contrast from the token values for the PENDING badge text on its tint and for the console approve/reject/stat colours, per palette, and requires >= 4.5:1. It fails on the old values and passes on the new ones. T-2025 can then be judged again.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A unit test computes WCAG contrast from the foundations.css tokens: PENDING badge text on its tint (on the page surface) and console-palette approve label, reject colour and stat colours, per palette, each >= 4.5:1; it fails against the pre-fix token values
+- [ ] The fix is made in the palette/semantic tokens in web/static/css/foundations.css (plus at most the badge rule using a semantic text token), with no per-element colour overrides
+- [ ] Approve (success hue) and Reject (danger hue) stay different hues in every palette, checked in the same test
+- [ ] Tests that import or read foundations.css / approvals.html stay green; vendored copies in sync; Watchtower restarted and current
 
 ### Human
+- [ ] [REVIEW] /approvals reads cleanly in every palette: PENDING badge, Approve/Reject buttons and stat numbers are easy to read, and Approve vs Reject is still unmistakable
+  **Steps:**
+  1. Open http://192.168.10.107:3000/settings/appearance and choose the slate palette (light mode).
+  2. Open http://192.168.10.107:3000/approvals and look at the PENDING badges, the Approve and Reject buttons and the coloured numbers in the summary bar.
+  3. Repeat steps 1-2 for linen, stone, paper, bone and console.
+  4. In console, also switch to dark mode once and check the page still has its green-on-dark look.
+  **Expected:** All of that text reads without effort in every palette; Approve is a solid green button with white text, Reject a red outlined button; console dark mode looks as before.
+  **If not:** Note the palette, the element and what is hard to read; the colour lives in the matching `--wt-*-text` token in web/static/css/foundations.css.
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -257,8 +291,21 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_approvals_state_contrast.py tests/unit/test_approvals_style_tokens.py tests/unit/test_palette_contrast.py -q > /tmp/.t5525-v1 2>&1 && grep -q passed /tmp/.t5525-v1
+python3 -m pytest tests/unit/test_approvals_content_tokens.py tests/unit/test_appearance_validation.py tests/unit/test_cockpit_inline_tokens.py tests/unit/test_cockpit_status_pills.py tests/unit/test_arcs_pages_tokens.py -q > /tmp/.t5525-v2 2>&1 && grep -q passed /tmp/.t5525-v2
+grep -q -- "--wt-warn-text" web/static/css/foundations.css && grep -q "color: var(--wt-warn-text)" web/templates/approvals.html
+bin/fw vendor self --check --task T-5525
+bin/fw watchtower current
 
 ## RCA
+
+**Symptom:** On /approvals the PENDING badge text was 1.6-2.7:1 on its tint in every palette, and in the console palette (light page) the Approve label, Reject text and stat numbers were 1.45-2.8:1 (reviewer panel on T-2025 AC#1, 2026-12-04).
+
+**Root cause:** The state tokens `--wt-success/warn/danger/info` were authored as fill colours (tints, borders, stripes) and then reused as text colours and as the fill under a white label. Mid-tone amber, emerald and the console neons are fine as fills and too light as text on a light surface. The console palette also kept its dark-page accent (#22c55e) on its light page.
+
+**Why structurally allowed:** The only contrast guard (tests/unit/test_palette_contrast.py, T-2007) checked one pair per palette, accent-ink on accent. Nothing checked a state colour used as text, so T-2025 re-pointed the page at the tokens with no contrast check, and the gap surfaced only at the render review.
+
+**Prevention:** tests/unit/test_approvals_state_contrast.py reads the actual approvals.html rules, resolves each colour from the light palette blocks and requires >= 4.5:1 per palette for every state text use on the page. foundations.css now separates fill tokens from `--wt-*-text` tokens and says which to use for text.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -329,6 +376,11 @@ date_finished: null
 
 ## Decisions
 
+### 2026-12-04 — separate text tokens instead of darkening the fill tokens
+- **Chose:** add `--wt-success-text/warn-text/danger-text/info-text/accent-text` per light palette (dark mode resets each to its base token), and darken only the console palette's light accent (#22c55e/#06140b restored in console dark).
+- **Why:** `--wt-warn` is also Pico's `<mark>` background with dark text over it, and the base tokens drive tints and borders across many pages; darkening them in place would have changed every page. Text tokens fix the text uses on /approvals and leave fills alone.
+- **Rejected:** darkening `--wt-*` in place (site-wide side effects, mark backgrounds too dark); per-element hex overrides in approvals.html (what T-2025 removed).
+
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:
@@ -354,3 +406,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5525-approvals-contrast-pending-badge-text-an.md
 - **Context:** Initial task creation
+
+### 2026-12-04T12:57:34Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
