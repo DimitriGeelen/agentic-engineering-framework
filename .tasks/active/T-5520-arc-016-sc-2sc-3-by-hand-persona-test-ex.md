@@ -112,36 +112,6 @@ cost_estimate_proposed:
 - **SC-2:** `tests/integration/readme_five_minute_by_hand.bats` test "SC-2: the README's five-minute steps, executed by hand…" (commit 41a28824f) runs all 7 commands extracted from README.md by `readme_steps()` under `env -i` + temp HOME, no CLAUDECODE/PROJECT_ROOT/FRAMEWORK_ROOT, asserting each outcome (install creates project + PATH fw; commit refused with "No task reference found"; work-on creates the task; audit ≤1; serve starts; url answers and is this project's own Watchtower by url file + pid + port owner). Only substitutions, listed in the file: curl→`install.sh --local` (no network), PATH incl. ~/.local/bin, a git identity in temp HOME. 7/7 ok, 0 skips, 3m48s.
 - **SC-3:** two mutation tests run the same scenario on a COPY of README.md: removing `cd my-project` → red, "STEP 2 FAILED: echo "hello" > hello.txt && git add -A && git commit … reason: refused, but not by the task gate"; misspelling `fw work-on` → red, "STEP 4 FAILED: fw work-onn …". Each asserts the mutation changed the extracted steps (no vacuous mutation). README.md untouched.
 
-### Human
-<!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
-     Remove this section if all criteria are agent-verifiable.
-     Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
-
-     ── Prefix routing (T-1811, T-1878): default to [REVIEWER] if Expected is grep-able ──
-     If your Expected clause is grep-able / file-exists / structural (a deterministic
-     shell check), prefer [REVIEWER] — that AC should be an Agent AC with the reviewer
-     command in `## Verification` instead of a Human AC here. Only keep [REVIEW] if
-     verification genuinely needs human taste (tone, feel, layout rhythm).
-     See CLAUDE.md §AC Classification Guidance for the conversion rule.
-
-     [REVIEW] example (genuine human judgment):
-       - [ ] [REVIEW] Dashboard renders correctly
-         **Steps:**
-         1. Open https://example.com/dashboard in browser
-         2. Verify all panels load within 2 seconds
-         3. Check browser console for errors
-         **Expected:** All panels visible, no console errors
-         **If not:** Screenshot the broken panel and note the console error
-
-     [REVIEWER] example (static-scan-verifiable — convert to Agent AC + Verification):
-       - [ ] [REVIEWER] Block message names both bypass mechanisms
-         **Steps:**
-         1. Run `bin/fw reviewer T-XXX`
-         **Expected:** Verdict: PASS; no findings on `block-message-completeness`
-         **If not:** Inspect hook block-message string and add missing mechanism
-       Conversion: this AC should be moved to ### Agent and
-       `bin/fw reviewer T-XXX 2>&1 | grep -q "Overall:.*PASS"` added to ## Verification.
--->
 
 <!--
   Render-touching build tasks (web/templates, web/static, web/blueprints, web/shared.py,
