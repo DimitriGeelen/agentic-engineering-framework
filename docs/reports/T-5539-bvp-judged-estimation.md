@@ -44,6 +44,49 @@ telemetry from the start, and read/propose exposure over MCP. Telemetry on the e
 being built now as a separate build task (needs no decision: it only records). The judged estimator,
 the rubric bundle and the MCP tools wait for the measurement below and the operator's go.
 
+### 2026-12-05 — operator: "go"
+
+After the agent laid out the plan (measure, pilot, count arcs, then bring a go/no-go), the operator
+answered "go". The agent took that as: proceed with the plan. It ran the two cheap measurements the
+same hour (below), wrote the recommendation, and handed the recorded decision to the operator on the
+inception page, since an agent cannot record an inception decision.
+
+## Measurement (2026-12-05, 950 active tasks, read with grep over frontmatter)
+
+| Question | Result |
+|---|---|
+| Tasks with a heuristic estimate | 949 |
+| Tasks with a confirmed score (`bvp_scores:`) | **1** |
+| Estimates with no signal on any of 9 drivers | 14% |
+| ... one signal | 6% |
+| ... two signals | 6% |
+| ... three or more | 74% |
+| Tasks with an arc (arc_id or arc: tag) | 263 (28%) |
+| Tasks with no arc | 687 (72%) |
+
+What it says:
+
+1. **There is no ground truth.** The ranking rests on estimates nobody has checked. "How wrong is the
+   estimator" cannot be answered from existing data, and telemetry alone would stay almost empty,
+   because confirmations do not happen. The first build slice must create ground truth.
+2. **The "everything scores the same" shape is real for about a fifth of tasks**, not for all. For the
+   other three quarters the heuristic does spread tasks out; whether that spread means value is
+   unverified.
+3. **Arcs cannot be the scoring context for most work.** 72% of tasks have none. Every task is judged
+   against the global drivers; a task with an arc is additionally judged against its arc's drivers.
+
+Method note: a script reading the task folder was refused by the Human-AC write guard (a script handed
+`.tasks/` is not inspected), so the counts come from `grep` and the framework's own read paths. The
+rank-correlation figures first planned (score vs text length) were not computed for that reason; the
+pilot's comparison with the operator's ordering answers the same question better.
+
+## Recommendation (summary; the task file holds the full text)
+
+GO, in three slices with a stop point after the first: (1) pilot: rubric bundle, judged estimator
+writing proposals only, about 30 tasks with three estimates each, operator ground truth on about 10;
+stop if it does not beat the heuristic. (2) roll out with telemetry and arc-scoped drivers where an
+arc exists. (3) MCP tools `bvp_estimate`, `bvp_explain`, `bvp_telemetry`, and the skill as a loader.
+
 ## Open questions (mirrored in the task)
 
 - IW-1: how much of today's ranking follows wording rather than value? (to measure)
