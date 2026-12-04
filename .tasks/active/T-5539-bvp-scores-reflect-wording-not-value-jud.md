@@ -6,7 +6,7 @@ description: >
   Inception: BVP scores reflect wording, not value: judged scores with rubrics and
   independent seats?
 
-status: captured
+status: started-work
 workflow_type: inception
 owner: human
 horizon: now
@@ -16,7 +16,7 @@ related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-11
 created: 2026-12-04T18:09:32Z
-last_update: '2026-12-04T18:15:48Z'
+last_update: 2026-12-04T23:33:09Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -99,6 +99,12 @@ bvp_scores_proposed:
   confidence: 0
   disposition: open
   rationale: ontology agent's question (msg 71fe3ea9). Their count (msg 85b0e0a4, their repo): open tasks 23 with arc_id / 15 without (40% without); completed 2 with / 27 without (93% without). They ask the framework to decide: arc required (with a rule for when), or a route for arc-less tasks and where their value is scored. Our own corpus count still to do.
+- **IW-5: Which BVP verbs are exposed over MCP, and where is the line?**
+  confidence: 2
+  disposition: open
+  rationale: operator 2026-12-05 ("we can also then start exposing this through our MCP"). Today bvp_rank is exposed and bvp_confirm is excluded (policy/capability-overlay/tool-set.yaml:64,154). Proposal: add bvp_estimate (proposal only), bvp_explain, bvp_telemetry; keep bvp_confirm excluded. Research doc: docs/reports/T-5539-bvp-judged-estimation.md (Dialogue Log).
+
+Operator direction 2026-12-05 (IW-2): the estimate should in the end be judged ("stochastic"), not deterministic, built as a skill that is refined over time, with telemetry from the start. Recorded verbatim in the research doc.
 
 ## Exploration Plan
 
@@ -191,3 +197,6 @@ AEF-ontology-agent (msg 6debc941, 2026-12-04): the estimator scores keyword and 
 
 <!-- Auto-populated by git mining at task completion.
      Manual entries optional during execution. -->
+
+### 2026-12-04T23:33:09Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
