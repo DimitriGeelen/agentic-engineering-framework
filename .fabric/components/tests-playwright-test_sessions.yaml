@@ -6,7 +6,8 @@ location: tests/playwright/test_sessions.py
 tags: []
 purpose: Playwright tests for Sessions page (T-983)
 depends_on:
-- web/blueprints/sessions.py
+- target: web/blueprints/sessions.py
+  type: tests
 - target: tests/playwright/target.py
   type: uses
 depended_by: []

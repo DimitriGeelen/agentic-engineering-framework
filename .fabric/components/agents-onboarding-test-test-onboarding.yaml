@@ -10,10 +10,10 @@ tags:
 purpose: 'End-to-end onboarding flow test with 8 checkpoints: scaffold, hooks, first task, task gate, first commit, audit,
   self-audit, handover. Validates that fw init produces a working project.'
 depends_on:
-- id: bin/fw
-  relationship: invokes
-- id: lib/init.sh
-  relationship: tests
+- target: bin/fw
+  type: invokes
+- target: lib/init.sh
+  type: tests
 - target: lib/paths.sh
   type: calls
 - target: agents/context/check-active-task.sh

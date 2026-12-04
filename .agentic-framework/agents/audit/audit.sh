@@ -5801,6 +5801,36 @@ check_fabric_underpopulated() {
 }
 check_fabric_underpopulated
 
+# T-5532. An edge that is not a {target, type} mapping (a plain string, or
+# id/relationship keys) is skipped by every fabric reader, so the card looks
+# connected while the graph is not. 91 such edges sat unflagged until an
+# outside validator found them. Same predicate as `fw fabric drift` section 5.
+# WARN, never FAIL; silent when the project has no .fabric/components/.
+check_fabric_edge_shape() {
+    local _cdir="$PROJECT_ROOT/.fabric/components"
+    [ -d "$_cdir" ] || return 0
+    local _scanner="$FRAMEWORK_ROOT/agents/fabric/lib/edge_shape.py"
+    [ -f "$_scanner" ] || return 0
+    local _raw _n _first
+    _raw=$(python3 "$_scanner" "$_cdir" --limit 3 2>/dev/null) || {
+        warn "Fabric edge shape unreadable" \
+             "the edge-shape scan did not run" \
+             "Run: python3 agents/fabric/lib/edge_shape.py .fabric/components"
+        return 0
+    }
+    _n=$(sed -n 's/^##MALFORMED_EDGES=\([0-9]*\)##$/\1/p' <<<"$_raw")
+    : "${_n:=0}"
+    if [ "$_n" -eq 0 ]; then
+        pass "Fabric: every card edge is a {target, type} mapping"
+        return 0
+    fi
+    _first=$({ grep -v '^##' <<<"$_raw" || true; } | head -1 | sed 's/^ *! //')
+    warn "Fabric: $_n malformed edge(s) (not {target, type})" \
+         "every fabric reader skips them${_first:+ — e.g. $_first}" \
+         "Run: python3 agents/fabric/lib/edge_shape.py .fabric/components --fix"
+}
+check_fabric_edge_shape
+
 # Design-conformance register (T-3691 items 3 + 5, T-3694)
 # Predicate: lib/design_register.py — the same module fw doctor, /approvals and the
 # update-task.sh close gate use. Registers are found via arc design_doc:/register_docs:

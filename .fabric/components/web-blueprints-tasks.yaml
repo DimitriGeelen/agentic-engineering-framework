@@ -48,7 +48,8 @@ depended_by:
   type: called_by
 - target: web/blueprints/review.py
   type: registered_by
-- tests/playwright/test_tasks.py
+- target: tests/playwright/test_tasks.py
+  type: tests_by
 - target: web/blueprints/cockpit.py
   type: called_by
 - target: web/blueprints/cockpit.py

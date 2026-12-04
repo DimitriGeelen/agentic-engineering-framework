@@ -52,5 +52,7 @@ depended_by:
   type: called_by
 - target: bin/fw
   type: called_by
-- tests/integration/audit_blocks_review_and_decide.bats
-- tests/unit/audit_scan.bats
+- target: tests/integration/audit_blocks_review_and_decide.bats
+  type: tests_by
+- target: tests/unit/audit_scan.bats
+  type: tests_by

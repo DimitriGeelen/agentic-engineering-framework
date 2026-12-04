@@ -6,7 +6,8 @@ location: tests/spikes/taskcreate-hook-probe.sh
 tags: []
 purpose: tests/spikes/taskcreate-hook-probe.sh (T-1115/T-1116)
 depends_on:
-- agents/context/block-task-tools.sh
+- target: agents/context/block-task-tools.sh
+  type: tests
 depended_by: []
 last_verified: 2026-04-11
 created_by: unknown

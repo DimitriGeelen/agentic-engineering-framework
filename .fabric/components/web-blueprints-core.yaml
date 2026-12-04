@@ -62,11 +62,16 @@ depended_by:
   type: called_by
 - target: web/blueprints/__init__.py
   type: registered_by
-- tests/playwright/test_core.py
-- tests/playwright/test_directives.py
-- tests/playwright/test_graduation.py
-- tests/playwright/test_interactions.py
-- tests/playwright/test_search.py
+- target: tests/playwright/test_core.py
+  type: tests_by
+- target: tests/playwright/test_directives.py
+  type: tests_by
+- target: tests/playwright/test_graduation.py
+  type: tests_by
+- target: tests/playwright/test_interactions.py
+  type: tests_by
+- target: tests/playwright/test_search.py
+  type: tests_by
 - target: tests/playwright/test_landing_arc_cards.py
   type: called_by
 - target: tests/unit/test_arc_membership_web_surfaces.py

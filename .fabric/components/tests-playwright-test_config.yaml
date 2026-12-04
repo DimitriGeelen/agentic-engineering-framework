@@ -6,7 +6,8 @@ location: tests/playwright/test_config.py
 tags: []
 purpose: Playwright tests for Config page (T-981)
 depends_on:
-- web/blueprints/config.py
+- target: web/blueprints/config.py
+  type: tests
 - target: tests/playwright/target.py
   type: uses
 depended_by: []

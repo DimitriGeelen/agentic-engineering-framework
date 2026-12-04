@@ -400,7 +400,6 @@ depended_by:
   type: called_by
 - target: tests/integration/fw_work_on.bats
   type: called_by
-- tests/integration/cron_install.bats
 - target: lib/release.sh
   type: called_by_by
 - target: agents/context/pl007-scanner.sh

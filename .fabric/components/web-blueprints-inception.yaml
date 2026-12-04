@@ -42,7 +42,8 @@ depended_by:
   type: called_by
 - target: web/blueprints/approvals.py
   type: registered_by
-- tests/playwright/test_inception.py
+- target: tests/playwright/test_inception.py
+  type: tests_by
 - target: web/blueprints/review.py
   type: called_by
 - target: web/blueprints/review.py

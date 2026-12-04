@@ -9,8 +9,8 @@ depends_on:
 - target: lib/paths.sh
   type: calls
 depended_by:
-- tests/spikes/taskcreate-hook-probe.sh
-- tests/unit/block_task_tools.bats
+- target: tests/spikes/taskcreate-hook-probe.sh
+  type: tests_by
 - target: tests/unit/block_task_tools.bats
   type: called_by
 - target: tests/unit/block_task_tools.bats

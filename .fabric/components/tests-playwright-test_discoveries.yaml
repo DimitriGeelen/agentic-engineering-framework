@@ -6,7 +6,8 @@ location: tests/playwright/test_discoveries.py
 tags: []
 purpose: Playwright tests for Discoveries dashboard (T-987)
 depends_on:
-- web/blueprints/discoveries.py
+- target: web/blueprints/discoveries.py
+  type: tests
 - target: tests/playwright/target.py
   type: uses
 depended_by: []

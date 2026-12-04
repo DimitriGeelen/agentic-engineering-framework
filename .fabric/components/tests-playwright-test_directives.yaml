@@ -6,7 +6,8 @@ location: tests/playwright/test_directives.py
 tags: []
 purpose: Playwright tests for Constitutional Directives page (T-990)
 depends_on:
-- web/blueprints/core.py
+- target: web/blueprints/core.py
+  type: tests
 - target: tests/playwright/target.py
   type: uses
 depended_by: []

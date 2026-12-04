@@ -14,7 +14,8 @@ depended_by:
   type: called_by
 - target: tests/unit/lib_pickup.bats
   type: called_by
-- tests/integration/fw_pickup.bats
+- target: tests/integration/fw_pickup.bats
+  type: tests_by
 - target: lib/pickup-channel-bridge.sh
   type: called_by_by
 - target: tests/unit/lib_pickup.bats

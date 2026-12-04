@@ -7,7 +7,6 @@ tags: []
 purpose: 'Invariant: inception decision writer uses exact match on "## Decision" Origin: T-1202/T-1200 — startswith(''## Decision'')
   matched both ## Decisions and ## Decision'
 depends_on:
-- lib/inception.sh
 - target: lib/inception.sh
   type: tests
 depended_by: []

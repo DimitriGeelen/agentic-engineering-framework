@@ -6,7 +6,8 @@ location: tests/playwright/test_settings.py
 tags: []
 purpose: Playwright tests for Settings page (T-987)
 depends_on:
-- web/blueprints/settings.py
+- target: web/blueprints/settings.py
+  type: tests
 - target: tests/playwright/target.py
   type: uses
 depended_by: []

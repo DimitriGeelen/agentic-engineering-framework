@@ -32,7 +32,8 @@ depended_by:
   type: used-by
 - target: web/templates/fabric_explorer.html
   type: rendered_by_by
-- tests/playwright/test_fabric.py
+- target: tests/playwright/test_fabric.py
+  type: tests_by
 - target: tests/playwright/test_api_fabric_source.py
   type: called_by
 - target: tests/playwright/test_fabric_detail.py

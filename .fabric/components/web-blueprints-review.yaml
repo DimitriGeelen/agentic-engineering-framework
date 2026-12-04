@@ -33,7 +33,8 @@ depended_by:
   type: used-by
 - target: web/templates/_review_error.html
   type: used-by_by
-- tests/playwright/test_review.py
+- target: tests/playwright/test_review.py
+  type: tests_by
 - target: tests/playwright/test_review_acs.py
   type: called_by
 - target: web/blueprints/__init__.py

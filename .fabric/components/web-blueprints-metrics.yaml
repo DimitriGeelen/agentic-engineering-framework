@@ -32,6 +32,7 @@ depended_by:
   type: called_by
 - target: web/blueprints/__init__.py
   type: registered_by
-- tests/playwright/test_metrics.py
+- target: tests/playwright/test_metrics.py
+  type: tests_by
 - target: web/blueprints/__init__.py
   type: uses_by

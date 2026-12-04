@@ -34,7 +34,8 @@ depended_by:
   type: registered_by
 - target: web/templates/config.html
   type: rendered_by
-- tests/playwright/test_config.py
+- target: tests/playwright/test_config.py
+  type: tests_by
 - target: tests/unit/handover_digest.bats
   type: tests_by
 - target: web/blueprints/__init__.py

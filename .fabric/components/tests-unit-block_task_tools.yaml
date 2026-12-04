@@ -6,7 +6,6 @@ location: tests/unit/block_task_tools.bats
 tags: []
 purpose: Unit tests for agents/context/block-task-tools.sh (T-1117)
 depends_on:
-- agents/context/block-task-tools.sh
 - target: agents/context/block-task-tools.sh
   type: calls
 - target: agents/context/block-task-tools.sh

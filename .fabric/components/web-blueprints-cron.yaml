@@ -27,7 +27,8 @@ depended_by:
   type: called_by
 - target: web/blueprints/__init__.py
   type: registered_by
-- tests/playwright/test_cron.py
+- target: tests/playwright/test_cron.py
+  type: tests_by
 - target: tests/playwright/test_api_cron_jobs.py
   type: called_by
 - target: web/blueprints/__init__.py

@@ -6,7 +6,8 @@ location: tests/playwright/test_inception.py
 tags: []
 purpose: Playwright tests for Inception pages (T-970)
 depends_on:
-- web/blueprints/inception.py
+- target: web/blueprints/inception.py
+  type: tests
 - target: web/blueprints/approvals.py
   type: calls
 - target: web/blueprints/approvals.py

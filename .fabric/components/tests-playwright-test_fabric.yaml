@@ -6,7 +6,8 @@ location: tests/playwright/test_fabric.py
 tags: []
 purpose: Playwright tests for Fabric pages (T-970)
 depends_on:
-- web/blueprints/fabric.py
+- target: web/blueprints/fabric.py
+  type: tests
 - target: tests/playwright/target.py
   type: uses
 depended_by: []

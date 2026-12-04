@@ -6,8 +6,10 @@ location: tests/integration/audit_blocks_review_and_decide.bats
 tags: []
 purpose: Integration tests for the placeholder audit chokepoint (T-1111/T-1113).
 depends_on:
-- agents/audit/self-audit.sh
-- lib/task-audit.sh
+- target: agents/audit/self-audit.sh
+  type: tests
+- target: lib/task-audit.sh
+  type: tests
 - target: bin/fw
   type: tests
 - target: bin/fw

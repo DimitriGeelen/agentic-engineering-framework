@@ -9,8 +9,8 @@ tags:
 - web
 purpose: Launcher script for Watchtower web dashboard. Starts Flask app on configured port with optional debug mode.
 depends_on:
-- id: web/app.py
-  relationship: launches
+- target: web/app.py
+  type: launches
 - target: lib/paths.sh
   type: calls
 - target: lib/config.sh

@@ -6,7 +6,6 @@ location: tests/unit/lib_task_audit.bats
 tags: []
 purpose: Unit tests for lib/task-audit.sh (T-1111/T-1113)
 depends_on:
-- lib/task-audit.sh
 - target: lib/task-audit.sh
   type: calls
 - target: lib/task-audit.sh

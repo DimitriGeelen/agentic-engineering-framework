@@ -29,8 +29,10 @@ depended_by:
   type: called_by
 - target: web/blueprints/__init__.py
   type: registered_by
-- tests/playwright/test_health.py
-- tests/playwright/test_session_api.py
+- target: tests/playwright/test_health.py
+  type: tests_by
+- target: tests/playwright/test_session_api.py
+  type: tests_by
 - target: tests/playwright/test_api_ask_stream.py
   type: called_by
 - target: tests/playwright/test_api_index.py

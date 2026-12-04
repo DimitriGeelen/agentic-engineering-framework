@@ -38,7 +38,8 @@ depended_by:
   type: called_by
 - target: web/blueprints/__init__.py
   type: registered_by
-- tests/playwright/test_terminal.py
+- target: tests/playwright/test_terminal.py
+  type: tests_by
 - target: tests/playwright/test_api_termlink.py
   type: called_by
 - target: web/blueprints/__init__.py

@@ -33,7 +33,8 @@ depended_by:
   type: registered_by
 - target: web/test_costs.py
   type: called_by
-- tests/playwright/test_costs.py
+- target: tests/playwright/test_costs.py
+  type: tests_by
 - target: lib/context_tokens.py
   type: called_by
 - target: web/blueprints/__init__.py

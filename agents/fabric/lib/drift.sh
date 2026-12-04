@@ -225,7 +225,29 @@ PYEOF
     fi
 
     echo ""
-    echo -e "${BOLD}Summary:${NC} unregistered: $unregistered, orphaned: $orphaned, stale: $stale, under-populated: $under_populated"
+
+    # 5. Malformed edges (T-5532). Every edge reader skips an edge that is not a
+    # {target, type} mapping, so a plain-string or id/relationship edge is
+    # silently invisible to traverse, impact, the stale pass above and the
+    # enricher. One predicate, edge_shape.py, shared with fw audit.
+    echo -e "${CYAN}Malformed edges:${NC}"
+    local malformed=0 _me_raw
+    _me_raw=$(python3 "$LIB_DIR/edge_shape.py" "$COMPONENTS_DIR" --limit 20 2>/dev/null || true)
+    if [ -n "$_me_raw" ]; then
+        local _me_lines
+        _me_lines=$({ printf '%s\n' "$_me_raw" | grep -v '^##MALFORMED_EDGES=' || true; })
+        [ -n "$_me_lines" ] && printf '%s\n' "$_me_lines"
+        malformed=$(printf '%s\n' "$_me_raw" | sed -n 's/^##MALFORMED_EDGES=\([0-9]*\)##$/\1/p')
+    fi
+    : "${malformed:=0}"
+    if [ "$malformed" -eq 0 ]; then
+        echo "  (none)"
+    else
+        echo "  Fix: python3 $LIB_DIR/edge_shape.py $COMPONENTS_DIR --fix"
+    fi
+
+    echo ""
+    echo -e "${BOLD}Summary:${NC} unregistered: $unregistered, orphaned: $orphaned, stale: $stale, under-populated: $under_populated, malformed-edges: $malformed"
 
     if [ "$summary_flag" = "--summary" ]; then
         echo "unregistered: $unregistered"
@@ -235,6 +257,7 @@ PYEOF
         echo "under-populated-todo-purpose: $up_todo"
         echo "under-populated-unknown-subsystem: $up_unknown"
         echo "under-populated-no-edges: $up_noedges"
+        echo "malformed-edges: $malformed"
     fi
 
     return 0

@@ -6,7 +6,8 @@ location: tests/unit/audit_scan.bats
 tags: []
 purpose: Unit tests for audit scan scripts (T-961)
 depends_on:
-- agents/audit/self-audit.sh
+- target: agents/audit/self-audit.sh
+  type: tests
 - target: agents/audit/active-task-scan.py
   type: calls
 - target: agents/audit/completed-task-scan.py

@@ -7,7 +7,6 @@ tags: []
 purpose: 'Invariant: gate scripts must not emit bare ''fw'' COMMANDS — use bin/fw, or the _emit_user_command/_fw_cmd helpers
   that resolve the right path per project. Origin: T-1146 GO / T-1203 — bare commands are not copy-pasteable and violate PL-007.'
 depends_on:
-- agents/context/check-tier0.sh
 - target: agents/task-create/update-task.sh
   type: tests
 - target: agents/context/check-tier0.sh

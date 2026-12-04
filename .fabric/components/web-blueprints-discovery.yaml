@@ -73,7 +73,8 @@ depended_by:
   type: imported_by_by
 - target: web/static/js/chat.js
   type: called_by
-- tests/playwright/test_patterns.py
+- target: tests/playwright/test_patterns.py
+  type: tests_by
 - target: web/blueprints/__init__.py
   type: uses_by
 last_verified: 2026-04-05

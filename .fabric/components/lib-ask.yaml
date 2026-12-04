@@ -9,8 +9,8 @@ tags:
 - interactive
 purpose: fw ask subcommand. Provides interactive question/answer prompts for framework configuration and user input collection.
 depends_on:
-- id: bin/fw
-  relationship: invoked-by
+- target: bin/fw
+  type: invoked-by
 - target: lib/paths.sh
   type: calls
 - target: lib/ask.py

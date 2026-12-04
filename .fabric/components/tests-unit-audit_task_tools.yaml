@@ -6,7 +6,6 @@ location: tests/unit/audit_task_tools.bats
 tags: []
 purpose: Unit tests for agents/context/audit-task-tools.sh (T-1118)
 depends_on:
-- agents/context/audit-task-tools.sh
 - target: agents/context/audit-task-tools.sh
   type: calls
 - target: agents/context/audit-task-tools.sh

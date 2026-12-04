@@ -6,7 +6,8 @@ location: tests/playwright/test_navigation.py
 tags: []
 purpose: Playwright tests for Watchtower navigation (T-1003)
 depends_on:
-- web/app.py
+- target: web/app.py
+  type: tests
 - target: tests/playwright/target.py
   type: uses
 depended_by: []

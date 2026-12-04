@@ -29,7 +29,6 @@ depended_by:
   type: used-by
 - target: agents/audit/audit.sh
   type: called-by
-- tests/lint/no-bare-fw-in-gate-scripts.bats
 - target: tests/lint/no-bare-fw-in-gate-scripts.bats
   type: tests_by
 - target: tests/unit/tier0_hash_normalization.bats

@@ -12,7 +12,6 @@ depends_on:
 depended_by:
 - target: agents/context/block-task-tools.sh
   type: complements
-- tests/unit/audit_task_tools.bats
 - target: tests/unit/audit_task_tools.bats
   type: called_by
 - target: tests/unit/audit_task_tools.bats

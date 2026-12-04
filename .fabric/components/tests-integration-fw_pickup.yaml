@@ -6,7 +6,8 @@ location: tests/integration/fw_pickup.bats
 tags: []
 purpose: Integration tests for fw pickup subcommand
 depends_on:
-- lib/pickup.sh
+- target: lib/pickup.sh
+  type: tests
 - target: bin/fw
   type: tests
 - target: bin/fw

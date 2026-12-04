@@ -6,7 +6,8 @@ location: tests/playwright/test_review.py
 tags: []
 purpose: Playwright tests for Review page (T-970, T-982)
 depends_on:
-- web/blueprints/review.py
+- target: web/blueprints/review.py
+  type: tests
 - target: tests/playwright/target.py
   type: uses
 depended_by: []

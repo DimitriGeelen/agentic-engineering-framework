@@ -6,7 +6,6 @@ location: tests/integration/cron_install.bats
 tags: []
 purpose: Integration tests for fw cron install + fw doctor cron drift check (T-1112/T-1114)
 depends_on:
-- bin/fw
 - target: bin/fw
   type: tests
 - target: bin/fw

@@ -10,8 +10,6 @@ tags:
 purpose: sqlite-vec semantic search — embeds framework knowledge files (874 docs) using all-MiniLM-L6-v2, provides semantic
   + hybrid (RRF) search
 depends_on:
-- web/search.py
-- web/shared.py
 - target: web/search_utils.py
   type: calls
 - target: web/shared.py

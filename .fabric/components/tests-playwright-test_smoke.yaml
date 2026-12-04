@@ -6,7 +6,8 @@ location: tests/playwright/test_smoke.py
 tags: []
 purpose: Playwright smoke tests — all major routes render (T-969)
 depends_on:
-- web/app.py
+- target: web/app.py
+  type: tests
 - target: tests/playwright/target.py
   type: uses
 - target: web/smoke_test.py

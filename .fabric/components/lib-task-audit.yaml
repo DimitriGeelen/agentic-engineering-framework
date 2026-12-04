@@ -12,8 +12,8 @@ depended_by:
   type: called_by
 - target: lib/inception.sh
   type: called_by
-- tests/integration/audit_blocks_review_and_decide.bats
-- tests/unit/lib_task_audit.bats
+- target: tests/integration/audit_blocks_review_and_decide.bats
+  type: tests_by
 - target: tests/unit/lib_task_audit.bats
   type: called_by
 - target: tests/unit/lib_task_audit.bats

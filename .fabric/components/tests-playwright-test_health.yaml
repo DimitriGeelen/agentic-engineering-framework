@@ -6,7 +6,8 @@ location: tests/playwright/test_health.py
 tags: []
 purpose: Playwright tests for /health endpoint (T-1008)
 depends_on:
-- web/blueprints/api.py
+- target: web/blueprints/api.py
+  type: tests
 - target: tests/playwright/target.py
   type: uses
 depended_by: []

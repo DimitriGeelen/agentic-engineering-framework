@@ -6,7 +6,8 @@ location: tests/playwright/test_tasks.py
 tags: []
 purpose: Playwright tests for Tasks pages (T-970)
 depends_on:
-- web/blueprints/tasks.py
+- target: web/blueprints/tasks.py
+  type: tests
 - target: tests/playwright/target.py
   type: uses
 depended_by: []

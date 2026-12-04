@@ -23,7 +23,8 @@ depended_by:
   type: called_by
 - target: web/blueprints/__init__.py
   type: registered_by
-- tests/playwright/test_docs.py
+- target: tests/playwright/test_docs.py
+  type: tests_by
 - target: tests/playwright/test_docs_detail.py
   type: called_by
 - target: web/shared.py

@@ -13,10 +13,10 @@ description: >
   shapes and fix them, and add a fabric drift/audit check that flags any edge not
   shaped {target, type}.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug]
 components: []
 related_tasks: []
@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T16:24:56Z
-last_update: '2026-12-04T16:30:53Z'
+last_update: 2026-12-04T17:56:14Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,20 +94,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The AEF-ontology-agent's validator (their T-062, 2026-12-04) found fabric card edges in `.fabric/components/*.yaml` that are not shaped `{target, type}`: 9 objects with `id`/`relationship` keys and 82 plain strings, against ~6681 well-formed edges.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Some writer (a register/enrich path or hand edits) emitted the alternate shapes, and no check flags an edge that is not `{target, type}`, so readers that expect `target` silently drop those edges.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Every card edge is `{target, type}`; the writer(s) that produced other shapes are fixed; a drift check flags any malformed edge.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Zero malformed edges at HEAD; `fw fabric drift` (and audit) reports a malformed edge when one is introduced, tested against a fixture.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] All `depends_on`/`depended_by` edges in `.fabric/components/*.yaml` are mappings with `target` and `type` (0 malformed)
+- [ ] The writer(s) that produced string or id/relationship edges are found and fixed (or documented as hand edits if none)
+- [ ] A fabric drift check reports edges not shaped `{target, type}`, with a fixture test that goes red on a bad card and green on a good one
+- [ ] Existing fabric tests still pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -294,6 +296,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+out=$(python3 agents/fabric/lib/edge_shape.py .fabric/components 2>&1); grep -q "##MALFORMED_EDGES=0##" <<<"$out"
+timeout 300 bats tests/unit/t5532_fabric_edge_shape.bats > /tmp/.t5532.out 2>&1 && ! grep -q "^not ok" /tmp/.t5532.out
+test "$(grep -c '# skip' /tmp/.t5532.out)" -eq 0
+bash -n agents/fabric/lib/drift.sh && bash -n agents/audit/audit.sh
+bin/fw vendor self --check --task T-5532
 
 ## RCA
 
@@ -310,6 +317,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** 91 card edges (82 plain strings, 9 `{id, relationship}` mappings) in `.fabric/components/` were not `{target, type}`; every fabric reader (traverse, query, drift's stale pass, enrich's reverse pass) skips non-dict / target-less edges, so those dependencies were silently invisible.
+
+**Root cause:** Hand-written card edits in one-off tasks (T-214, T-317/T-321/T-322 for the id/relationship shape; T-1026/T-1044/T-1225 for the string shape — e.g. `git show 6aeafc159` appends `- tests/...bats` strings). No live writer produces these shapes: `register.sh`'s template and `enrich.py` both emit `{target, type}`, so there was no code writer to fix.
+
+**Why structurally allowed:** No check had an opinion about edge *shape*: `fw fabric drift` and audit checked presence, orphan locations, stale targets and under-population, and every reader's `if not isinstance(dep, dict): continue` turned a malformed edge into silence rather than an error.
+
+**Prevention:** `agents/fabric/lib/edge_shape.py` is one shared predicate: `fw fabric drift` section 5 ("Malformed edges", `malformed-edges:` in `--summary`) and `fw audit` `check_fabric_edge_shape` (WARN) both report any edge not shaped `{target, type}`; `--fix` normalises. Pinned by `tests/unit/t5532_fabric_edge_shape.bats` against fixtures.
 
 ## Evolution
 
@@ -391,3 +406,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5532-fabric-cards-9-edges-use-idrelationship-.md
 - **Context:** Initial task creation
+
+### 2026-12-04T17:56:14Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

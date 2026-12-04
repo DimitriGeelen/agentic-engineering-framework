@@ -10,8 +10,8 @@ tags:
 purpose: Flask blueprint serving /discoveries route. Displays audit discovery findings with WARN/FAIL status from cron and
   manual audits.
 depends_on:
-- id: web/app.py
-  relationship: registered-by
+- target: web/app.py
+  type: registered-by
 - target: web/shared.py
   type: calls
 - target: web/templates/discoveries.html
@@ -28,7 +28,9 @@ depended_by:
   type: called_by
 - target: web/blueprints/__init__.py
   type: registered_by
-- tests/playwright/test_discoveries.py
-- tests/playwright/test_discovery.py
+- target: tests/playwright/test_discoveries.py
+  type: tests_by
+- target: tests/playwright/test_discovery.py
+  type: tests_by
 - target: web/blueprints/__init__.py
   type: uses_by

@@ -27,7 +27,6 @@ depended_by:
   type: called-by
 - target: tests/unit/lib_inception.bats
   type: called_by
-- tests/lint/inception-decision-exact-match.bats
 - target: docs/reports/T-1125-termlink-send-file-delivery-semantics.md
   type: produced-by_by
 - target: docs/reports/T-1129-termlink-session-learnings.md

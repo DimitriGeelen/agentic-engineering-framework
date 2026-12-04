@@ -6,7 +6,8 @@ location: tests/playwright/test_timeline.py
 tags: []
 purpose: Playwright tests for Timeline page (T-981)
 depends_on:
-- web/blueprints/timeline.py
+- target: web/blueprints/timeline.py
+  type: tests
 - target: tests/playwright/target.py
   type: uses
 depended_by: []

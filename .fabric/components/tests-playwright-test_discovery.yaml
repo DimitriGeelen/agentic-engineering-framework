@@ -6,7 +6,8 @@ location: tests/playwright/test_discovery.py
 tags: []
 purpose: Playwright tests for Discovery pages — learnings, decisions, gaps (T-986)
 depends_on:
-- web/blueprints/discoveries.py
+- target: web/blueprints/discoveries.py
+  type: tests
 - target: tests/playwright/target.py
   type: uses
 depended_by: []

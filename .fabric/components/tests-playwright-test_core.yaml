@@ -6,7 +6,8 @@ location: tests/playwright/test_core.py
 tags: []
 purpose: Playwright tests for Watchtower landing page (T-986)
 depends_on:
-- web/blueprints/core.py
+- target: web/blueprints/core.py
+  type: tests
 - target: tests/playwright/target.py
   type: uses
 depended_by: []
