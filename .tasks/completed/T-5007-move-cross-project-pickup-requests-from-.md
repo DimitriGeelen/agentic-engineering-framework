@@ -4,10 +4,10 @@ name: "Move cross-project pickup requests from the sidecar to GitHub issues"
 description: >
   Inception: Move cross-project pickup requests from the sidecar to GitHub issues
 
-status: started-work
+status: work-completed
 workflow_type: inception
 owner: human
-horizon: now
+horizon: null
 tags: []
 arc_id: github-contributions
 components: []
@@ -16,8 +16,8 @@ step_entered_at: '2026-11-18T22:21:48Z'
 revisit_at: 2026-11-25
 waiting_on: operator
 created: 2026-11-02T07:57:21Z
-last_update: 2026-11-18T22:21:48Z
-date_finished:
+last_update: 2026-12-04T08:26:52Z
+date_finished: 2026-12-04T08:26:52Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -116,15 +116,15 @@ Peer projects send work requests to AEF over the sidecar (`fw pickup`, peer mess
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
-- [ ] Recommendation written with rationale
+- [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -185,7 +185,15 @@ Raised by the operator on 2026-11-02 alongside T-5006. Not yet discussed: which 
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: GO
+
+**Rationale**: The operator's own answers from 2026-11-02 settle the questions (IW-1..IW-3). Structural requests (bugs, enhancements) move to GitHub issues; field reports, consults, notices and replies stay on the sidecar. Every peer can use the AEF relay: AEF files the issue under its own account, names the source project, and strips host detail with one shared fw cleaning function. The issue then enters through the existing `fw issues sync` intake, and AEF tells the source project's agent when it is ready to check. Per-peer bot accounts (the operator's leaning) need account ownership and token placement decided first, so they are a later, separate decision and not part of this GO. Revisited 2026-12-03 (revisit date 2026-11-25 had passed).
+
+Earlier note (2026-11-02, kept for history):
+
+Raised by the operator on 2026-11-02 alongside T-5006. Not yet discussed: which pickup traffic would move, what the sidecar keeps (live consults, notices), and whether peer projects can file GitHub issues. Needs the operator dialogue before GO or NO-GO.
+
+**Date**: 2026-12-04T08:26:52Z
 
 ## Updates
 
@@ -198,3 +206,44 @@ Raised by the operator on 2026-11-02 alongside T-5006. Not yet discussed: which 
 ### 2026-11-18T22:21:48Z — inception-wait [inception-lifecycle]
 - **Change:** waiting_on: agent → operator
 - **Revisit:** 2026-11-25
+
+### 2026-12-04T08:26:52Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** The operator's own answers from 2026-11-02 settle the questions (IW-1..IW-3). Structural requests (bugs, enhancements) move to GitHub issues; field reports, consults, notices and replies stay on the sidecar. Every peer can use the AEF relay: AEF files the issue under its own account, names the source project, and strips host detail with one shared fw cleaning function. The issue then enters through the existing `fw issues sync` intake, and AEF tells the source project's agent when it is ready to check. Per-peer bot accounts (the operator's leaning) need account ownership and token placement decided first, so they are a later, separate decision and not part of this GO. Revisited 2026-12-03 (revisit date 2026-11-25 had passed).
+
+Earlier note (2026-11-02, kept for history):
+
+Raised by the operator on 2026-11-02 alongside T-5006. Not yet discussed: which pickup traffic would move, what the sidecar keeps (live consults, notices), and whether peer projects can file GitHub issues. Needs the operator dialogue before GO or NO-GO.
+
+### 2026-12-04T08:26:52Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-bfc0b298
+- **Timestamp:** 2026-12-04T08:26:54Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 2
+
+**Verification-level findings:**
+
+  1. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-2
+     - evidence: `IW-2 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+  2. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-3
+     - evidence: `IW-3 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-ea05f8d7
+- **Timestamp:** 2026-12-04T08:26:54Z
+- **Overall:** CONFIRMED
+- **Claims:** 1
+
+| Claim | Type | Status |
+|-------|------|--------|
+| `T-5006` | task | ✓ pass |
