@@ -1,0 +1,87 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5549: Reviewer judge files paid-backend proposals when internal seats are only blocked by the worker cap
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T23:50:11Z
+# ============================================================================
+
+task_id: T-5549
+task_name: "Reviewer judge files paid-backend proposals when internal seats are only blocked by the worker cap"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T21:59:26Z
+completed: 2026-12-04T23:48:00Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T22:59:32+01:00
+last_commit: 2026-12-05T00:34:23+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — judge files paid proposals when seats are only blocked by the worker cap. judge proposes paid seats only for a genuine internal shortfall
+
+# Key outcomes
+outcomes:
+  - 'A regression test reproduces the 2026-12-04 shape (healthy internal kinds excluded by the reassignment after saying not-evaluated) and the worker-cap case: the judge files no paid proposal (red before the fix, green after)'
+  - 'A cap-blocked seat is reported as deferred for the worker cap and its criterion stays pending (not unknown-as-final, not paid)'
+  - 'Paid proposals are still filed when no internal kind can fill a seat (existing behaviour kept, test green)'
+  - 'Open paid proposals for a criterion whose task criterion has since gone green are withdrawn automatically (tested on a fixture)'
+  - 'Existing reviewer judge tests stay green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/review_cost.py'
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.tasks/active/T-5549-reviewer-judge-files-paid-backend-propos.md'
+  - 'lib/review_cost.py'
+  - 'lib/reviewer/judge_cli.py'
+  - 'tests/unit/test_t5549_no_paid_for_full_queue.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T22:59:32'
+    action: 'T-5549: filed — judge files paid proposals when seats are only blocked by the worker cap'
+  - time: '2026-12-05T00:34:23'
+    action: 'T-5549: judge proposes paid seats only for a genuine internal shortfall'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 108 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 108
+  commits: 3
+  files_changed: 9
+  lines_added: 1030
+  lines_removed: 36
+  footprint_refreshed_at: '2026-12-04T23:50:23Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5549-reviewer-judge-files-paid-backend-propos.md
+generated_by: context-agent-hybrid
