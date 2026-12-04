@@ -1539,12 +1539,16 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
           now: datetime | None = None, worker_kinds: set[str] | None = None,
           kind_vendors: dict | None = None,
           exclude_kinds: set[str] | frozenset = frozenset(),
-          model_preflight: Callable[[list[dict]], list[dict]] | None = None) -> dict:
+          model_preflight: Callable[[list[dict]], list[dict]] | None = None,
+          round_of: str = "") -> dict:
     """Run one judgement. Returns a result dict; never writes a verdict.
 
     `model_preflight` (T-4506): checks each seat's pinned model against what its harness lists
     (`lib/review_model_preflight.check`). It runs by default only when the dispatchable kinds come
-    from the real dispatcher (`worker_kinds` is None); a caller injecting kinds injects this too."""
+    from the real dispatcher (`worker_kinds` is None); a caller injecting kinds injects this too.
+
+    `round_of` (T-5502): the run id of the round this run continues (a reassigned run, T-3852). Such
+    a run belongs to a round already under way, so the round cap is not re-checked for it."""
     task_data = _load_task(task_id, root)
     if not task_data:
         return {"error": f"Task {task_id} not found", "code": 1}
@@ -1556,6 +1560,28 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
     if not judged:
         res.update(error=f"No REVIEWER_JUDGES criteria found for {task_id}", code=1)
         return res
+
+    # T-5502 (T-3932 GO): a criterion whose CURRENT text has had REVIEW_ROUND_CAP review rounds end
+    # without a green is not dispatched again; it is the operator's (fw operator pending lists it
+    # with the history). A restatement (new digest) restarts the count, a green ends it. This stops
+    # dispatches only: what counts as a vote is unchanged.
+    capped: dict[int, dict] = {}
+    if not round_of:
+        crit_objs = [c for c in human_criteria(task_data.get("text") or "")
+                     if c.index in {j["ac_index"] for j in judged}]
+        capped = vl.round_capped(root, task_id, crit_objs)
+    if capped:
+        res["round_capped"] = [{"ac": ac, "rounds": info["rounds"], "cap": info["cap"],
+                                "reason": vl.round_cap_reason(info["rounds"]),
+                                "history": info["history"]} for ac, info in sorted(capped.items())]
+        judged = [c for c in judged if c["ac_index"] not in capped]
+        res["not_dispatched"] = [{"ac": x["ac"], "reason": x["reason"]} for x in res["round_capped"]]
+        res["criteria"] = [c for c in res["criteria"] if c["ac"] not in capped]
+        if not judged:
+            res.update(code=1, error="nothing dispatched — " + "; ".join(
+                f"AC#{x['ac']}: {x['reason']}; the operator decides it (fw operator pending)"
+                for x in res["round_capped"]))
+            return res
 
     # T-5493: a criterion judged on screenshots goes out only with screenshots a seat can judge it
     # on. A render criterion with no Visual Verification checklist (the ledger refuses its green),
@@ -1572,8 +1598,8 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
         judged = [c for c in judged if c["ac_index"] not in unseen]
         evidence = _gather_evidence(root, task_id, task_data, judged, _never_capture, dry_run=True)
     if skipped:
-        res["not_dispatched"] = [{"ac": ac, "reason": f"{NOT_DISPATCHED} ({why})"}
-                                 for ac, why in sorted(skipped.items())]
+        res["not_dispatched"] = (res.get("not_dispatched") or []) + [
+            {"ac": ac, "reason": f"{NOT_DISPATCHED} ({why})"} for ac, why in sorted(skipped.items())]
         res["criteria"] = [c for c in res["criteria"] if c["ac"] not in skipped]
     if not judged:
         res.update(evidence=evidence, code=1, error="nothing dispatched — " + "; ".join(
@@ -1718,7 +1744,7 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
             inputs=imp["inputs"], reason=reason + (f"; {note}" if note else ""),
             degraded=degraded, rung_due=due, revision=revision,
             excluded_kinds=sorted(set(exclude_kinds) | blind | shellless) if rung >= 5 else None,
-            root=root)
+            round_of=round_of, root=root)
     except Exception as e:  # noqa: BLE001
         res.update(error=f"could not register the review run: {e}", code=1)
         return res
@@ -1944,7 +1970,9 @@ def judge_with_reassign(task_id: str, root: Path, **kw) -> dict:
         # No kind of THIS run said not-evaluated or unavailable (the ledger's not-evaluated came
         # from an older run): an identical re-run would learn nothing, so it is not reassigned blind.
         for _ in range((MAX_UNAVAILABLE_REASSIGN if unavailable else MAX_REASSIGN) if excluded else 0):
-            sub = judge(task_id, root, **{**kw, "criterion_n": ac, "exclude_kinds": set(excluded)})
+            # T-5502: a reassigned run belongs to the round that started it (one round, not two).
+            sub = judge(task_id, root, **{**kw, "criterion_n": ac, "exclude_kinds": set(excluded),
+                                          "round_of": res.get("run_id", "")})
             step = {"ac": ac, "excluded": sorted(excluded), "run_id": sub.get("run_id", ""),
                     "outcome": (sub.get("outcomes") or {}).get(ac, UNKNOWN),
                     "why": sub.get("error") or (sub.get("why") or {}).get(ac, ""),
@@ -1997,13 +2025,21 @@ def judge_with_reassign(task_id: str, root: Path, **kw) -> dict:
     return res
 
 
+# T-5502: one formatter, shared with fw operator pending (lib/operator_pending.py).
+round_history_lines = vl.round_history_lines
+
+
 def _print_result(res: dict) -> None:
     print(f"Task: {res['task_id']}")
     print(f"Criteria: {len(res['criteria'])} REVIEWER_JUDGES")
     for o in res["operator_only"]:
         print(f"  operator-only (never dispatched): AC#{o['ac']} [{o['class']}]")
-    for x in res.get("not_dispatched") or []:   # T-5493
+    for x in res.get("not_dispatched") or []:   # T-5493, T-5502
         print(f"  AC#{x['ac']}: {x['reason']}")
+    for x in res.get("round_capped") or []:     # T-5502
+        print(f"    listed for the operator (fw operator pending); last rounds:")
+        for line in round_history_lines(x["history"][-x["cap"]:]):
+            print(f"      {line}")
     print(f"Rung: {res['rung']} ({res['rung_reason']})")
     if res.get("vision_shortfall"):
         print(f"  {res['vision_shortfall']}")
@@ -2084,6 +2120,12 @@ def main(argv: list[str] | None = None, *, dispatcher: Dispatcher | None = None,
         print(res["error"], file=sys.stderr)
         for o in res["operator_only"]:
             print(f"operator-only (never dispatched): AC#{o['ac']} [{o['class']}]", file=sys.stderr)
+        for x in res.get("round_capped") or []:   # T-5502: the history the operator decides on
+            print(f"AC#{x['ac']} {x['reason']}; last rounds:", file=sys.stderr)
+            for line in round_history_lines(x["history"][-x["cap"]:]):
+                print(f"  {line}", file=sys.stderr)
+        if args.json:
+            print(json.dumps(res, indent=2, default=str))
         return res["code"]
     if args.json:
         print(json.dumps(res, indent=2, default=str))

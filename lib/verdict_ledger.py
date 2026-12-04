@@ -2210,7 +2210,7 @@ def register_run(run_id: str, task_id: str, *, acs: list[int], rung: str, seats:
                  inputs: dict | None = None, reason: str = "", degraded: str = "",
                  rung_due: int | None = None, brief_sha256: str = "", revision: str = "",
                  visual: dict | None = None, excluded_kinds: list[str] | None = None,
-                 root: Path | None = None) -> dict:
+                 round_of: str = "", root: Path | None = None) -> dict:
     """(judge, before dispatching) record a review run: the seats it requires, how many distinct
     vendors it demands, and for render criteria the pages that must have been seen with the
     capture result of each. Signed; a partial capture failure is kept, never discarded.
@@ -2238,7 +2238,11 @@ def register_run(run_id: str, task_id: str, *, acs: list[int], rung: str, seats:
     consecutive non-verdict outcomes are replaced by the next kind of a vendor not on the panel)
     and `excluded_kinds`, each of which a signed record must justify. The run signs the seat →
     worker-kind binding (`seat_kinds`) and the unavailable kinds it was planned around
-    (`seat_health`); a dispatch for a seat must run that seat's kind."""
+    (`seat_health`); a dispatch for a seat must run that seat's kind.
+
+    `round_of` (T-5502): the run id of the review ROUND this run belongs to — set by the judge on a
+    reassigned run (T-3852), which belongs to the round that started it (`criterion_rounds`). It is
+    bookkeeping for the round cap only; nothing that decides a vote reads it."""
     root = root or _root()
     if any(r.get("kind") == "run" and r.get("run_id") == run_id for r in _read(RUNS, root)):
         raise ValueError(f"run {run_id!r} is already registered")
@@ -2254,6 +2258,8 @@ def register_run(run_id: str, task_id: str, *, acs: list[int], rung: str, seats:
            "pages": {str(k): list(v) for k, v in (pages or {}).items()},
            "captures": [dict(c) for c in (captures or [])], "inputs": inputs or {},
            "reason": reason, "degraded": degraded, "ts": _now()}
+    if str(round_of or "").strip():
+        row["round_of"] = str(round_of).strip()
     if visual is not None:
         row["visual"] = {"widths": [int(w) for w in visual.get("widths") or []],
                          "problems": [str(p) for p in visual.get("problems") or []],
@@ -4040,6 +4046,151 @@ def reusable_votes(ctx: _Ctx, crit, run: dict, mine: list[dict] | None = None) -
         if not _counts(r, ctx, crit):
             continue
         out[kind] = {"row": r, "run_id": rid}
+    return out
+
+
+# ── review-round cap (T-5502, T-3932 GO) ─────────────────────────────────────
+#
+# A criterion judged 12-13 times on one text (T-4475, T-5136, T-5236) spent a panel per round and
+# reached no decision. After REVIEW_ROUND_CAP rounds on the criterion's CURRENT digest that ended
+# without a green, the judge dispatches nothing more for it and the operator gets it, with the
+# history. A round is a RUN (not a seat dispatch): a format-correction dispatch (T-5448) shares its
+# run id, a reassigned run (T-3852) names its round with `round_of`, and a reused vote (T-5486) keeps
+# the run id it was cast in, so neither adds a round. This only stops dispatches: nothing here
+# changes what counts as a vote or as evidence.
+
+ROUND_CAP_KEY = "REVIEW_ROUND_CAP"
+ROUND_CAP_DEFAULT = 5
+_NON_GREEN = (AMBER, RED, ESCALATE)
+
+
+def round_cap(root: Path) -> int:
+    """REVIEW_ROUND_CAP: an integer >= 1, else the default (5)."""
+    raw = review_policy.config_value(root, ROUND_CAP_KEY, str(ROUND_CAP_DEFAULT)).strip()
+    try:
+        n = int(raw)
+    except ValueError:
+        return ROUND_CAP_DEFAULT
+    return n if n >= 1 else ROUND_CAP_DEFAULT
+
+
+def _round_roots(runs: list[dict]) -> dict[str, str]:
+    """{run id: the run id of the round it belongs to}, following `round_of` (cycle-safe)."""
+    parent = {str(r.get("run_id")): str(r.get("round_of") or "") for r in runs
+              if r.get("kind") == "run" and r.get("run_id")}
+    out: dict[str, str] = {}
+    for rid in parent:
+        cur, seen = rid, {rid}
+        while parent.get(cur) and parent[cur] not in seen:
+            cur = parent[cur]
+            seen.add(cur)
+        out[rid] = cur
+    return out
+
+
+def criterion_rounds(root: Path, task_id: str, ac: int, digest: str, *,
+                     verdicts: list[dict] | None = None, runs: list[dict] | None = None,
+                     dispatches: list[dict] | None = None) -> dict:
+    """The review rounds recorded for Human AC#`ac` of `task_id` at criterion `digest`.
+
+    Returns {"rounds": [...oldest first], "without_green": N}. Each round is {"round": run id,
+    "runs": [run ids], "ts": first row's ts, "green": bool, "seats": [{seat, kind, outcome,
+    guidance, verdict_id, dispatch_id, run_id}]}. A round is green when a seat voted green and none
+    voted amber/red/escalate. `without_green` counts the non-green rounds after the last green one
+    (a green ends the count; a new digest has no rows, so it starts at 0). Rows are read as
+    recorded, never validated here: this is a stop rule, not a vote count."""
+    verdicts = _read(VERDICTS, root) if verdicts is None else verdicts
+    runs = _read(RUNS, root) if runs is None else runs
+    dispatches = _read(DISPATCHES, root) if dispatches is None else dispatches
+    roots = _round_roots(runs)
+    seat_of: dict[str, tuple[str, str]] = {}
+    for d in dispatches:
+        did = str(d.get("dispatch_id") or "")
+        if did and did not in seat_of:   # first registration wins, as in dispatch_record
+            seat_of[did] = (str(d.get("seat") or ""), str(d.get("worker_kind") or ""))
+    by_round: dict[str, dict] = {}
+    for v in verdicts:
+        if (v.get("task") != task_id or str(v.get("ac")) != str(ac)
+                or str(v.get("ac_digest") or "") != digest or not v.get("run_id")):
+            continue
+        rid = str(v["run_id"])
+        key = roots.get(rid, rid)
+        ts = str(v.get("ts") or "")
+        rnd = by_round.setdefault(key, {"round": key, "runs": [], "ts": ts, "seats": []})
+        if rid not in rnd["runs"]:
+            rnd["runs"].append(rid)
+        if ts and (not rnd["ts"] or ts < rnd["ts"]):
+            rnd["ts"] = ts
+        seat, kind = seat_of.get(str(v.get("dispatch_id") or ""), ("", ""))
+        rnd["seats"].append({"seat": seat or str(v.get("reviewer") or ""), "kind": kind,
+                             "outcome": str(v.get("outcome") or ""),
+                             "guidance": str(v.get("guidance") or v.get("judgement") or "").strip(),
+                             "verdict_id": str(v.get("id") or ""),
+                             "dispatch_id": str(v.get("dispatch_id") or ""), "run_id": rid})
+    rounds = sorted(by_round.values(), key=lambda r: r["ts"])
+    for r in rounds:
+        outs = {x["outcome"] for x in r["seats"]}
+        r["green"] = GREEN in outs and not (outs & set(_NON_GREEN))
+    n = 0
+    for r in rounds:
+        n = 0 if r["green"] else n + 1
+    return {"rounds": rounds, "without_green": n}
+
+
+def round_capped(root: Path, task_id: str, crits, *, cap: int | None = None) -> dict[int, dict]:
+    """{ac: {"rounds": N, "cap": cap, "digest": d, "history": [...]}} for the criteria
+    (lib.delegation Criterion objects) whose CURRENT digest has reached the round cap."""
+    cap = round_cap(root) if cap is None else cap
+    verdicts, runs, dispatches = _read(VERDICTS, root), _read(RUNS, root), _read(DISPATCHES, root)
+    out = {}
+    for crit in crits:
+        digest = criterion_digest(crit)
+        got = criterion_rounds(root, task_id, crit.index, digest, verdicts=verdicts, runs=runs,
+                               dispatches=dispatches)
+        if got["without_green"] >= cap:
+            out[crit.index] = {"rounds": got["without_green"], "cap": cap, "digest": digest,
+                               "history": got["rounds"]}
+    return out
+
+
+def round_cap_reason(n: int) -> str:
+    return f"round cap reached ({n} rounds without green)"
+
+
+def round_history_lines(rounds: list[dict], guidance_chars: int = 240) -> list[str]:
+    """T-5502: one line per round, then one per seat: seat (kind), outcome, the guidance it gave."""
+    out = []
+    for i, r in enumerate(rounds, 1):
+        extra = f" (+{len(r['runs']) - 1} reassigned run)" if len(r.get("runs") or []) > 1 else ""
+        out.append(f"round {i} {r['round']} {r['ts']}{extra}: {'green' if r.get('green') else 'no green'}")
+        for x in r["seats"]:
+            g = " ".join(x.get("guidance", "").split())
+            g = g if len(g) <= guidance_chars else g[:guidance_chars - 1] + "…"
+            out.append(f"  - {x['seat'] or '?'}{' (' + x['kind'] + ')' if x.get('kind') else ''}: "
+                       f"{x['outcome']}" + (f" — {g}" if g else ""))
+    return out
+
+
+_ACTIVE_TASK_RE = re.compile(r"^(T-\d+)")
+
+
+def capped_criteria(root: Path) -> list[dict]:
+    """Every open Human criterion of an active task at the round cap — the operator's list
+    (`fw operator pending`). One entry per criterion: task, ac, title, rounds, cap, history."""
+    verdict_tasks = {str(v.get("task")) for v in _read(VERDICTS, root)}
+    out = []
+    for p in sorted((root / ".tasks" / "active").glob("T-*.md")):
+        m = _ACTIVE_TASK_RE.match(p.name)
+        if not m or m.group(1) not in verdict_tasks:
+            continue
+        try:
+            text = p.read_text(encoding="utf-8", errors="replace")
+        except FileNotFoundError:   # closed by another worker since the listing
+            continue
+        crits = [c for c in human_criteria(text) if not c.ticked]
+        for ac, info in sorted(round_capped(root, m.group(1), crits).items()):
+            title = next((c.title for c in crits if c.index == ac), "")
+            out.append({"task": m.group(1), "ac": ac, "title": title.strip()[:120], **info})
     return out
 
 

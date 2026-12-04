@@ -284,6 +284,15 @@ def arc_unapproved_decisions() -> list[dict]:
     return out
 
 
+def round_capped_reviews() -> list[dict]:
+    """T-5502 (T-3932 GO): open Human criteria the reviewer judge stopped dispatching because
+    REVIEW_ROUND_CAP rounds on their current text ended without a green, with the history."""
+    sys.path.insert(0, str(FW))
+    os.environ.setdefault("PROJECT_ROOT", str(PROJECT))
+    from lib import verdict_ledger as vl  # noqa: E402
+    return vl.capped_criteria(PROJECT)
+
+
 def collect() -> dict:
     ready, waiting = partial_complete()
     try:
@@ -310,7 +319,11 @@ def collect() -> dict:
         arc_decisions = arc_unapproved_decisions()
     except Exception:  # same rule: a broken journal must not blank the list
         arc_decisions = []
-    return {"arc_decisions": arc_decisions, "arc_wake_limits": wake_limits, "hub_profiles": profiles, "outside_commits": outside, "issue_replies": replies, "inceptions": undecided_inceptions(),
+    try:
+        capped = round_capped_reviews()
+    except Exception:  # same rule: a broken ledger must not blank the list (audit FAILs it)
+        capped = []
+    return {"round_capped": capped, "arc_decisions": arc_decisions, "arc_wake_limits": wake_limits, "hub_profiles": profiles, "outside_commits": outside, "issue_replies": replies, "inceptions": undecided_inceptions(),
             "inception_questions": questions, "reviews": ready, "runmes": unrun_runmes(),
             "paid_proposals": pending_proposals(), "waiting_on_agent": len(waiting)}
 
@@ -383,6 +396,19 @@ def render(data: dict) -> str:
                          f"(by {d['by']}) — approve: {d['command']}")
         lines.append("")
         n += len(data["arc_decisions"])
+    if data.get("round_capped"):
+        sys.path.insert(0, str(FW))
+        from lib.verdict_ledger import round_history_lines  # noqa: E402
+        lines.append("## Review round cap reached (the judge stopped dispatching; you decide)")
+        for c in data["round_capped"]:
+            lines.append(f"- {c['task']} AC#{c['ac']} — {c['title']} — {c['rounds']} rounds without "
+                         f"green (cap {c['cap']}) — {link('/review/' + c['task'])}")
+            for line in round_history_lines(c["history"][-c["cap"]:], guidance_chars=200):
+                lines.append(f"    {line}")
+        lines.append("  (Restate the criterion, change the work, or tick/untick it yourself; a restated "
+                     "criterion starts a new count.)")
+        lines.append("")
+        n += len(data["round_capped"])
     if n == 0:
         lines.append("Nothing is waiting on the operator.")
     if data["waiting_on_agent"]:

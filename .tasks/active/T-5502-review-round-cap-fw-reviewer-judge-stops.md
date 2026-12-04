@@ -12,7 +12,7 @@ description: >
   restarts the count; a green ends it. With T-5486 vote reuse, count runs (rounds),
   not seat dispatches.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T08:23:03Z
-last_update: '2026-12-04T08:30:49Z'
+last_update: 2026-12-04T09:34:35Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,22 +93,41 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-3932 GO (operator 2026-12-04). The verdict ledger
+(`.context/reviews/verdicts.jsonl`) shows single criteria judged 12-13 times on one
+criterion text (T-4475, T-5136, T-5236), each run spending reviewer seats.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `fw reviewer judge` has no stopping rule: whenever a
+criterion is not green it dispatches again, so a criterion the reviewers keep
+returning amber/red on loops indefinitely, with cost and no decision.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** after N review rounds (runs) on the criterion's CURRENT digest ended without
+a green, the judge dispatches nothing more for it and hands it to the operator with
+the verdict history (seats, outcomes, guidance per round).
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `REVIEW_ROUND_CAP` (default 5) in config; the judge reports
+"round cap reached (N rounds without green)" and dispatches 0 seats for that
+criterion; `fw operator pending` lists it with the history. A restated criterion
+(new digest) or a green resets/ends the count; what counts as a vote is unchanged.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `REVIEW_ROUND_CAP` (default 5) is in `lib/config.sh` FW_CONFIG_REGISTRY and `web/blueprints/config.py`; `tests/lint/config-registry-parity.bats` green
+- [x] Round counting lives in `lib/verdict_ledger.py`: rounds = distinct runs with a verdict row on the criterion's current digest; a green on that digest ends the count; a reassigned run (T-3852) and a format-correction dispatch (T-5448) count with the round that started them; reused votes (T-5486) add no round
+- [x] `fw reviewer judge` dispatches nothing for a capped criterion and reports "round cap reached (N rounds without green)"; uncapped criteria in the same task still go out
+- [x] `fw operator pending` lists capped criteria with per-round seats, outcomes and guidance
+- [x] Unit tests cover: 5 non-green rounds → 0 dispatches + operator listing; changed digest → dispatches again; green ends the count; correction and reassigned runs count with their round
 
 ### Human
+- [ ] [REVIEW] The new REVIEW_ROUND_CAP setting reads clearly on the config page
+  **Steps:**
+  1. Open http://192.168.10.107:3000/config
+  2. Search the page (Ctrl+F) for REVIEW_ROUND_CAP
+  **Expected:** the row shows default 5 and a description that says what a round is, that a restated criterion restarts the count, and that the operator then decides
+  **If not:** note the wording that is unclear; the text lives in web/blueprints/config.py and lib/config.sh
+
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -293,6 +312,13 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5502_review_round_cap.py -q > /tmp/.t5502.out 2>&1 && grep -q "10 passed" /tmp/.t5502.out
+timeout 300 bats tests/lint/config-registry-parity.bats > /tmp/.t5502p.out 2>&1 && ! grep -q "^not ok" /tmp/.t5502p.out
+test "$(grep -c '# skip' /tmp/.t5502p.out)" -eq 0
+grep -q '"REVIEW_ROUND_CAP|5|' lib/config.sh && grep -q '("REVIEW_ROUND_CAP", "5"' web/blueprints/config.py
+python3 -c "import sys; sys.path.insert(0,'.'); from lib import verdict_ledger as vl; assert vl.ROUND_CAP_DEFAULT == 5 and callable(vl.capped_criteria)"
+bin/fw watchtower current
+bin/fw vendor self --check --task T-5502
 
 ## RCA
 
@@ -362,6 +388,12 @@ bvp_scores_proposed:
      for Human Review). If the artefact is complete and you still don't want to
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
+**Recommendation:** GO
+**Rationale:** The round cap works as T-3932 asked: after 5 review rounds on the same criterion text without a green, `fw reviewer judge` stops sending it to reviewers, and `fw operator pending` lists it with each round's seats, outcomes and guidance. What counts as a vote is unchanged. The one open check is whether the new setting's description on /config reads clearly.
+**Evidence:**
+- `tests/unit/test_t5502_review_round_cap.py`: 10 passed. Covered: uncapped criteria in the same task are still sent; 5 rounds → 0 dispatches plus the operator listing; a restated criterion is dispatched again; a green ends the count; correction and reassigned runs count with their round; a reused vote adds no round.
+- On live data, `fw operator pending` now lists T-5083 AC#1 (6 non-green rounds, all not-evaluated: no screenshots were captured).
+- Config parity bats green; `bin/fw watchtower current` exit 0; REVIEW_ROUND_CAP appears on http://192.168.10.107:3000/config
 
 ## Decisions
 
@@ -373,6 +405,15 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-12-04 — how a reassigned run is tied to its round
+- **Chose:** an optional signed `round_of` field on the run row (`register_run`), set by `judge_with_reassign` to the first run's id. A round is identified by following `round_of` back to its first run.
+- **Why:** format corrections already share their run id (T-5448), and reused votes keep the run id they were cast in (T-5486). Only reassigned runs get a new run id, so this is the one link that was missing. Nothing that decides a vote reads the field.
+- **Rejected:** grouping runs by time window (fragile); counting seat dispatches (the brief says to count rounds, not seats).
+- **Known limit:** runs recorded before this change carry no `round_of`, so an older reassignment chain counts as separate rounds. This makes old history count high, never low.
+
+### 2026-12-04 — what makes a round green
+- **Chose:** a round is green when at least one seat voted green and no seat voted amber, red or escalate. The count is the number of non-green rounds after the last green round. Rows are read as recorded, without validation.
+- **Why:** this is a rule for when to stop dispatching, not a vote count. Validating every row would cost a lot of time on each judge call and would not change the decision.
 
 ## Decision
 
@@ -390,3 +431,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5502-review-round-cap-fw-reviewer-judge-stops.md
 - **Context:** Initial task creation
+
+### 2026-12-04T09:34:35Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
