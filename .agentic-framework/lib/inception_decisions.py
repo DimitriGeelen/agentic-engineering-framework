@@ -356,22 +356,28 @@ def validate_unlocks_references(
 
 def format_block_message(failures: list[str], task_id: str = "") -> str:
     """
-    Format a user-readable block message listing all failing decisions/refs.
-    Kept under 8 lines per T-1984 Human AC.
+    The one wording of the inception-scope-trace close-gate block message.
+
+    update-task.sh check_inception_scope_trace prints exactly this (T-5512).
+    Contract, pinned by tests (T-1984 Human AC#1): one paragraph -- no blank
+    line -- and fewer than 8 lines however many decisions fail. Each failure
+    string already names its decision id and the referent shape it tried
+    (check_ships_in_reachable), so they all share one line.
     """
-    header = (
-        f"INCEPTION-SCOPE-TRACE gate (T-1984, G-066): inception task {task_id} "
-        f"has {len(failures)} unresolved decision(s):"
-    )
-    items = "\n".join(f"  - {f}" for f in failures)
-    footer = (
-        "To override (Tier-2 logged):\n"
-        "  Direct invocation:  --skip-inception-scope-trace \"rationale\"\n"
-        "  Indirect/git-hook:  FW_SKIP_INCEPTION_SCOPE_TRACE=1 <command>\n"
-        "When to pick which: use --skip flag when calling fw task update directly;\n"
-        "use env-var when the call goes through git commit or other wrappers."
-    )
-    return f"{header}\n{items}\n{footer}"
+    items = [" ".join(str(f).split()) for f in failures if str(f).strip()]
+    lines = [
+        f"INCEPTION-SCOPE-TRACE gate (T-1984, G-066): inception {task_id or '(unknown)'} "
+        f"cannot close; {len(items)} decision(s) have an unreachable ships_in: referent:",
+        "; ".join(items) + ".",
+        "Reachable means: a file path or path::test exists; a module.function symbol is "
+        "defined in lib/, agents/ or bin/; a T-XXX task is in .tasks/completed/; a "
+        "deferred:T-YYYY target is in .tasks/active/ or .tasks/completed/.",
+        "To override (Tier-2 logged, both accepted): pass --skip-inception-scope-trace "
+        "\"rationale\" when you call fw task update directly; set "
+        "FW_SKIP_INCEPTION_SCOPE_TRACE=1 <command> when the close runs through git commit "
+        "or another wrapper that would reject the flag.",
+    ]
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":

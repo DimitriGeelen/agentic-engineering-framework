@@ -1,10 +1,16 @@
 ---
 id: T-5512
-name: "Inception-scope-trace block message: one paragraph under 8 lines (T-1984 reviewer amber)"
+name: "Inception-scope-trace block message: one paragraph under 8 lines (T-1984 reviewer
+  amber)"
 description: >
-  Reviewer verdict on T-1984 AC#1 (2026-12-04, amber): the close-gate block message meets content clauses 1-4 but prints ~19 lines in 5 paragraphs, against the criterion's 'one paragraph, under 8 lines'. Collapse agents/task-create/update-task.sh:992-1012 into one paragraph under 8 lines, preferably by routing it through lib/inception_decisions.py:format_block_message (which the gate never calls), and reword 'both required per L-399' to 'both accepted'. Then T-1984 is re-judged.
+  Reviewer verdict on T-1984 AC#1 (2026-12-04, amber): the close-gate block message
+  meets content clauses 1-4 but prints ~19 lines in 5 paragraphs, against the criterion's
+  'one paragraph, under 8 lines'. Collapse agents/task-create/update-task.sh:992-1012
+  into one paragraph under 8 lines, preferably by routing it through lib/inception_decisions.py:format_block_message
+  (which the gate never calls), and reword 'both required per L-399' to 'both accepted'.
+  Then T-1984 is re-judged.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:13:33Z
-last_update: 2026-12-04T11:13:33Z
-date_finished: null
+last_update: '2026-12-04T11:14:20Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T11:14:20Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5512: Inception-scope-trace block message: one paragraph under 8 lines (T-1984 reviewer amber)
@@ -57,20 +80,21 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The independent reviewer judged T-1984 Human AC#1 amber on 2026-12-04: the inception-scope-trace close-gate block message carries the required content (decision id, referent shape, both bypasses, when to pick which) but prints about 19 lines in 5 paragraphs, against the criterion's "one paragraph, under 8 lines".
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `agents/task-create/update-task.sh` (check_inception_scope_trace) hand-writes its own multi-paragraph message and never calls `lib/inception_decisions.py:format_block_message`, which existed for exactly this and claimed "under 8 lines" while its test allowed 12. Two wordings drifted; the one users see is the long one, and it says "both required per L-399" where the criterion says both are accepted.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** One wording, produced by `format_block_message` and used by the gate: one paragraph, under 8 lines, naming the failing decision id(s), the referent shape tried, what reachable means, both bypasses as "both accepted", and when to pick which.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** When the gate fires, stderr shows one short paragraph; tests pin line count < 8, no blank line, and each required element on the real gate output, so the wording cannot grow back. T-1984 AC#1 can be re-judged.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `format_block_message` returns one paragraph (no blank line) under 8 lines, even with 10 failures, naming the task id, each failing decision id, the referent shape and what reachable means for it, `--skip-inception-scope-trace`, `FW_SKIP_INCEPTION_SCOPE_TRACE=1`, "both accepted", and when to pick which
+- [x] `update-task.sh` check_inception_scope_trace prints its block message through `format_block_message` (the hand-written echo block is gone) and still exits non-zero
+- [x] Tests pin it: pytest `tests/unit/test_inception_decisions_parser.py` and bats `tests/unit/update_task_inception_scope_gate.bats` assert line count < 8, no blank line, and each element on the real gate output; all selected suites green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +281,12 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_inception_decisions_parser.py -q > /tmp/.t5512-py.out 2>&1 && grep -q passed /tmp/.t5512-py.out
+timeout 600 bats tests/unit/update_task_inception_scope_gate.bats > /tmp/.t5512-bats.out 2>&1 && ! grep -q "^not ok" /tmp/.t5512-bats.out
+test "$(grep -c '# skip' /tmp/.t5512-bats.out)" -eq 0
+! grep -q "required per L-399" agents/task-create/update-task.sh
+grep -q "format_block_message" agents/task-create/update-task.sh
+bin/fw vendor self --check --task T-5512
 
 ## RCA
 
@@ -273,6 +303,13 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** The T-1984 close-gate block message printed about 19 lines in 5 paragraphs and said "both required per L-399"; the reviewer judged T-1984 AC#1 amber against "one paragraph, under 8 lines".
+
+**Root cause:** Two wordings existed. `lib/inception_decisions.py:format_block_message` was written to the criterion, but the gate in `update-task.sh` never called it and hand-wrote a longer message with echo lines, so the short wording was dead code and the live one drifted.
+
+**Why structurally allowed:** Tests pinned the dead function (with a 12-line bound against an 8-line criterion) and pinned only the presence of words in the gate output, never its shape; nothing tied the gate to the function.
+
+**Prevention:** The gate now prints `format_block_message` output, and the bats test asserts on the real gate stderr: fewer than 8 lines, no blank line, every required element, and no "required per L-399". The pytest bound is < 8 including a 10-failure case.
 
 ## Evolution
 
@@ -354,3 +391,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5512-inception-scope-trace-block-message-one-.md
 - **Context:** Initial task creation
+
+### 2026-12-04T11:14:14Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

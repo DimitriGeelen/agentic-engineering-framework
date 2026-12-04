@@ -313,6 +313,38 @@ EOF
     [[ "$output" == *"FW_SKIP_INCEPTION_SCOPE_TRACE"* ]]
 }
 
+@test "T-5512: gate block message is one paragraph under 8 lines with every required element" {
+    PROJECT="$(create_test_project)"
+    mkdir -p "$PROJECT/.tasks/completed"
+
+    DECISIONS="  - id: d1
+    text: 'Missing file'
+    ships_in: lib/missing.py
+  - id: d2
+    text: 'Unshipped task'
+    ships_in: T-4242"
+
+    TASK="$(make_inception_task "$PROJECT" T-997 "$DECISIONS")"
+    PROJECT_ROOT="$PROJECT" run "$FRAMEWORK_ROOT/agents/task-create/update-task.sh" T-997 --status work-completed
+    [ "$status" -ne 0 ]
+    # Isolate the block message: from the ERROR line to the end of output.
+    msg=$(printf '%s\n' "$output" | sed -n '/INCEPTION-SCOPE-TRACE gate/,$p')
+    [ -n "$msg" ]
+    n=$(printf '%s\n' "$msg" | wc -l)
+    [ "$n" -lt 8 ]
+    # One paragraph: no blank line inside it
+    [ "$(printf '%s\n' "$msg" | grep -c '^[[:space:]]*$')" -eq 0 ]
+    [[ "$msg" == *"'d1'"* ]]
+    [[ "$msg" == *"'d2'"* ]]
+    [[ "$msg" == *"file path"* ]]
+    [[ "$msg" == *"--skip-inception-scope-trace"* ]]
+    [[ "$msg" == *"FW_SKIP_INCEPTION_SCOPE_TRACE=1"* ]]
+    [[ "$msg" == *"both accepted"* ]]
+    [[ "$msg" == *"fw task update directly"* ]]
+    [[ "$msg" == *"git commit"* ]]
+    [[ "$msg" != *"required per L-399"* ]]
+}
+
 # ── non-inception tasks not affected ─────────────────────────────────────────
 
 @test "T-1984: build task without inception_decisions is not gated" {

@@ -374,12 +374,36 @@ class TestFormatBlockMessage:
         msg = format_block_message(["decision 'foo': missing"], "T-9999")
         assert "T-9999" in msg
 
-    def test_under_8_lines(self):
+    # T-5512: T-1984 Human AC#1 says "one paragraph, under 8 lines".
+    def test_under_8_lines_single_failure(self):
         msg = format_block_message(["single failure"], "T-9999")
-        # Should be well under 8 lines for a single failure
-        assert len(msg.splitlines()) <= 12  # generous bound; Human AC says "under 8 lines"
+        assert len(msg.splitlines()) < 8
+
+    def test_under_8_lines_many_failures(self):
+        fails = [f"decision 'd{i}': ships_in file path 'lib/m{i}.py' does not exist" for i in range(10)]
+        msg = format_block_message(fails, "T-9999")
+        assert len(msg.splitlines()) < 8
+        for i in range(10):
+            assert f"'d{i}'" in msg
+
+    def test_one_paragraph_no_blank_line(self):
+        msg = format_block_message(["a\n\nb", "c"], "T-9999")
+        assert all(line.strip() for line in msg.splitlines())
+        assert "\n\n" not in msg
+
+    def test_names_decision_and_referent_shape(self):
+        fail = "decision 'foo': ships_in file path 'lib/x.py' does not exist at /p/lib/x.py"
+        msg = format_block_message([fail], "T-9999")
+        assert "'foo'" in msg and "file path" in msg
+        for shape in ("file path", "path::test", "module.function", "T-XXX", "deferred:T-YYYY"):
+            assert shape in msg
+
+    def test_both_bypasses_accepted_not_required(self):
+        msg = format_block_message(["failure"], "T-9999")
+        assert "both accepted" in msg
+        assert "required" not in msg
 
     def test_lists_when_to_use_each(self):
         msg = format_block_message(["failure"], "T-9999")
-        assert "Direct invocation" in msg
-        assert "Indirect" in msg or "git" in msg.lower()
+        assert "fw task update directly" in msg
+        assert "git commit" in msg
