@@ -102,10 +102,15 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] The by-hand bats file has a scenario that runs every command line extracted from README.md's five-minute block (placeholders substituted explicitly and listed in the test) under `env -i` with a temp HOME and no CLAUDECODE/PROJECT_ROOT/FRAMEWORK_ROOT, asserting each step's expected outcome
-- [ ] A mutation test runs the same scenario against a copy of README.md with one step broken and asserts it fails, naming the step; README.md itself is not edited
-- [ ] The bats file passes with no skips, and `bin/fw test invariants` is green
-- [ ] Any real README/framework defect exposed is recorded here and filed as its own task (none papered over)
+- [x] The by-hand bats file has a scenario that runs every command line extracted from README.md's five-minute block (placeholders substituted explicitly and listed in the test) under `env -i` with a temp HOME and no CLAUDECODE/PROJECT_ROOT/FRAMEWORK_ROOT, asserting each step's expected outcome
+- [x] A mutation test runs the same scenario against a copy of README.md with one step broken and asserts it fails, naming the step; README.md itself is not edited
+- [x] The bats file passes with no skips, and `bin/fw test invariants` is green
+- [x] Any real README/framework defect exposed is recorded here and filed as its own task (none papered over) — none exposed: all 7 README steps did what they say on the first by-hand run (`fw audit` exits 1 = warnings on a fresh project, accepted as documented 0/1; 2 would fail the step)
+
+## Arc evidence (for arc-016; the parent updates the arc file)
+
+- **SC-2:** `tests/integration/readme_five_minute_by_hand.bats` test "SC-2: the README's five-minute steps, executed by hand…" (commit 41a28824f) runs all 7 commands extracted from README.md by `readme_steps()` under `env -i` + temp HOME, no CLAUDECODE/PROJECT_ROOT/FRAMEWORK_ROOT, asserting each outcome (install creates project + PATH fw; commit refused with "No task reference found"; work-on creates the task; audit ≤1; serve starts; url answers and is this project's own Watchtower by url file + pid + port owner). Only substitutions, listed in the file: curl→`install.sh --local` (no network), PATH incl. ~/.local/bin, a git identity in temp HOME. 7/7 ok, 0 skips, 3m48s.
+- **SC-3:** two mutation tests run the same scenario on a COPY of README.md: removing `cd my-project` → red, "STEP 2 FAILED: echo "hello" > hello.txt && git add -A && git commit … reason: refused, but not by the task gate"; misspelling `fw work-on` → red, "STEP 4 FAILED: fw work-onn …". Each asserts the mutation changed the extracted steps (no vacuous mutation). README.md untouched.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +297,9 @@ cost_estimate_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 1200 bats tests/integration/readme_five_minute_by_hand.bats > /tmp/.t5520.out 2>&1 && grep -q '^ok 7 ' /tmp/.t5520.out && ! grep -q '^not ok' /tmp/.t5520.out
+test "$(grep -c '# skip' /tmp/.t5520.out)" -eq 0
+git diff --quiet HEAD -- README.md
 
 ## RCA
 
