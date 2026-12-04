@@ -7,10 +7,10 @@ description: >
   Operator demanded 2026-10-02 a full check of the sidecar arc against its design.
   Findings in docs/reports/T-3682-sidecar-design-conformance-audit.md.
 
-status: started-work
+status: work-completed
 workflow_type: inception
 owner: agent
-horizon: now
+horizon: null
 tags: [sidecar, audit, design-conformance, arc-020]
 target_blast_radius: 0  # NO-GO: no build work follows; the conformance steps shipped under their own tasks
 voi_score: 0.1          # little left to learn: the audit's findings have been acted on
@@ -46,8 +46,8 @@ waiting_on: agent
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-10-01T22:51:19Z
-last_update: '2026-12-03T12:30:31Z'
-date_finished:
+last_update: 2026-12-04T08:21:13Z
+date_finished: 2026-12-04T08:21:13Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -367,13 +367,11 @@ The audit (docs/reports/T-3682-sidecar-design-conformance-audit.md, 2026-10-02) 
 
 ## Decision
 
-<!-- Filled at completion of inception tasks via:
-     fw inception decide T-XXX go|no-go|defer --rationale "..."
+**Decision**: NO-GO
 
-     For non-inception tasks this section is ignored. Kept in template
-     so `fw inception decide` (lib/inception.sh) finds the anchor heading
-     without auto-creating; T-1832 added auto-create as fallback for
-     legacy tasks lacking this section. -->
+**Rationale**: The audit (docs/reports/T-3682-sidecar-design-conformance-audit.md, 2026-10-02) proposed five conformance steps, and most have shipped since under their own tasks. The ready flag and idle inject became the receiver with turn_stopped readiness (T-3693), and idle wake works even when main is vacant (T-5459, T-5473, T-5474). Ack states are split (HUB_ACCEPTED vs delivered, in lib/sidecar/outbox.py and addressing.py). The structural counter exists: the spec-conformance register gate (T-3691). Keeping this inception open adds nothing; any requirement still unmet gets its own task when found. Revisited 2026-12-03 (revisit date 2026-11-25 had passed).
+
+**Date**: 2026-12-04T08:21:12Z
 
 ## Updates
 
@@ -391,3 +389,37 @@ The audit (docs/reports/T-3682-sidecar-design-conformance-audit.md, 2026-10-02) 
 ### 2026-11-18T22:21:41Z — inception-wait [inception-lifecycle]
 - **Change:** waiting_on: agent → agent
 - **Revisit:** 2026-11-25
+
+### 2026-12-04T08:21:12Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** NO-GO
+- **Rationale:** The audit (docs/reports/T-3682-sidecar-design-conformance-audit.md, 2026-10-02) proposed five conformance steps, and most have shipped since under their own tasks. The ready flag and idle inject became the receiver with turn_stopped readiness (T-3693), and idle wake works even when main is vacant (T-5459, T-5473, T-5474). Ack states are split (HUB_ACCEPTED vs delivered, in lib/sidecar/outbox.py and addressing.py). The structural counter exists: the spec-conformance register gate (T-3691). Keeping this inception open adds nothing; any requirement still unmet gets its own task when found. Revisited 2026-12-03 (revisit date 2026-11-25 had passed).
+
+### 2026-12-04T08:21:13Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: NO-GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-422e5875
+- **Timestamp:** 2026-12-04T08:21:14Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-495c3279
+- **Timestamp:** 2026-12-04T08:21:14Z
+- **Overall:** CONFIRMED
+- **Claims:** 5
+
+| Claim | Type | Status |
+|-------|------|--------|
+| `T-3693` | task | ✓ pass |
+| `T-5459` | task | ✓ pass |
+| `T-5473` | task | ✓ pass |
+| `T-5474` | task | ✓ pass |
+| `T-3691` | task | ✓ pass |
