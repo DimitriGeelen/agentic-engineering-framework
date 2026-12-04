@@ -1061,11 +1061,16 @@ def cmd_sync(a) -> int:
             if is_new:
                 counts["new"] += 1
             counts["classified"] += 1
-            lines.append(f"INTERNAL #{n} from {author}: ledger only, nothing posted")
+            src = relay_source(it.get("body") or "")  # T-5506: trusted only on the owner's issues
+            lines.append(f"INTERNAL #{n} from {author}: ledger only, nothing posted"
+                         + (f" (relayed for {src})" if src else ""))
             if not a.dry_run:
-                _append_row(ledger, {"issue": n, "stage": "+".join(missing), "class": "internal",
-                                     "type": "internal", "body_hash": h, "title": title[:120],
-                                     "author": author, "ts": _now()})
+                row = {"issue": n, "stage": "+".join(missing), "class": "internal",
+                       "type": "internal", "body_hash": h, "title": title[:120],
+                       "author": author, "ts": _now()}
+                if src:
+                    row["source_project"] = src
+                _append_row(ledger, row)
             continue
         if is_new:
             counts["new"] += 1
@@ -1113,6 +1118,10 @@ def cmd_sync(a) -> int:
         lines += _pr_process(rows, a.dry_run)
     except IssuesError as e:
         print(f"WARN: pull request process comments not processed: {e}", file=sys.stderr)
+    try:  # T-5506: tell a relayed issue's source project at fixed / released, once per stage
+        lines += notify_sources(a.dry_run)
+    except (IssuesError, OSError) as e:
+        print(f"WARN: source-project notices not processed: {e}", file=sys.stderr)
     for ln in lines:
         print(ln)
     tag = " (dry-run: nothing posted or written)" if a.dry_run else ""
@@ -2077,6 +2086,11 @@ def cmd_release(a) -> int:
         print(f"{outcome:9} #{n} ({tasks})")
     print(f"release {a.version}: {posted} posted, {closed} closed, {held} held, {failed} failed"
           + (" (dry-run: nothing posted or closed)" if a.dry_run else ""))
+    try:  # T-5506: tell relayed issues' source projects, once per stage
+        for ln in notify_sources(a.dry_run):
+            print(ln)
+    except (IssuesError, OSError) as e:
+        print(f"WARN: source-project notices not processed: {e}", file=sys.stderr)
     return 0
 
 
@@ -2225,6 +2239,7 @@ def cmd_status_labels(a) -> int:
 RELAY_STAGE = "relay"
 RELAY_KINDS = ("bug", "enhancement")
 RELAY_MARKER = "<!-- aef-relay:source={source} kind={kind} -->"
+RELAY_SOURCE_LINE = "source project: {source}"  # first body line; T-5506 sync reads it back
 RELAY_BODY_MAX = 60000  # GitHub refuses bodies over 65536 characters
 _SOURCE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 
@@ -2253,7 +2268,7 @@ def relay_issue(source: str, kind: str, title: str, body: str, repo_roots=()) ->
     for r in rem_t + rem_b:
         removed[r["kind"]] = removed.get(r["kind"], 0) + r["count"]
     removed_list = [{"kind": k, "count": removed[k]} for k in peer_report_clean.KINDS if k in removed]
-    full = (f"source project: {source}\n"
+    full = (RELAY_SOURCE_LINE.format(source=source) + "\n"
             f"kind: {kind}\n\n"
             f"{b.strip()}\n\n"
             f"---\n"
@@ -2340,6 +2355,152 @@ def cmd_relay(a) -> int:
     return 0
 
 
+# ── tell the source project (T-5506, T-5007 GO) ──────────────────────────────
+# A relayed issue names its source project on its first body line (RELAY_SOURCE_LINE, written by
+# relay_issue above). Sync records it on the intake row, and only for an issue filed under the
+# repo owner's account: that is the account the relay files under, so anyone else's issue saying
+# "source project: X" cannot make AEF message X. When such an issue reaches fixed-on-bleeding-edge
+# (with a be-tag containing the fix) or released, AEF sends that project ONE sidecar notice per
+# stage. Every outcome is a row in source-notices.jsonl: "sent" stops any repeat; "no-peer" (the
+# name is not in the sidecar peer directory, so no address is guessed) and "refused" are listed by
+# `fw issues source-notices` and retried on a later run without writing the same row twice.
+
+SOURCE_NOTICE_STAGES = ("fixed-on-bleeding-edge", "released")
+_SOURCE_LINE_RE = re.compile(
+    "^" + re.escape(RELAY_SOURCE_LINE).replace(re.escape("{source}"), "(" + _SOURCE_RE.pattern + ")")
+    + r"[ \t]*$")
+
+
+def relay_source(body: str) -> str:
+    """The project named on a relayed issue's first line, or "" when the line is absent."""
+    first = (body or "").lstrip("\ufeff").split("\n", 1)[0].rstrip("\r")
+    m = _SOURCE_LINE_RE.match(first)
+    return m.group(1) if m else ""
+
+
+def _source_notices() -> Path:
+    return _issues_dir() / "source-notices.jsonl"
+
+
+def _issue_source(n: int, rows: list) -> str:
+    """The source project recorded for issue n: the intake row, else the relay's own ledger."""
+    for r in rows:
+        if r.get("issue") == n and r.get("source_project"):
+            return str(r["source_project"])
+    for r in _read_rows(_relay_ledger()):
+        if r.get("issue") == n and r.get("source_project"):
+            return str(r["source_project"])
+    return ""
+
+
+def _peer_known(name: str) -> bool:
+    """True only when the sidecar peer directory holds an address for this project."""
+    try:
+        try:
+            from lib.sidecar import addressing
+        except ImportError:
+            from sidecar import addressing
+        return bool((addressing.peer(name) or {}).get("circuit"))
+    except Exception:  # an unreadable directory is "not known", never a guess
+        return False
+
+
+def _sidecar_send(to: str, body: str, conversation: str) -> tuple:
+    """Send one notice through `fw sidecar send`. Returns (sent, state)."""
+    fw = _project_root() / "bin" / "fw"
+    if not fw.exists():
+        fw = _project_root() / ".agentic-framework" / "bin" / "fw"
+    try:
+        p = _run([str(fw), "sidecar", "send", "--to", to, "--body", body, "--notice",
+                  "--conversation", conversation, "--json"], cwd=str(_project_root()), timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return False, f"error: {e}"[:200]
+    state = ""
+    for ln in (p.stdout or "").splitlines():
+        try:
+            state = str(json.loads(ln).get("state") or "")
+        except ValueError:
+            continue
+    # rc 0 delivered; rc 1 kept in the sidecar outbox and retried by the sidecar itself: either
+    # way the message exists and must not be written again. rc 2 is a refusal: nothing was sent.
+    return p.returncode in (0, 1), state or f"rc={p.returncode}"
+
+
+def _source_notice_text(n: int, stage: str, tasks: list, ref: str) -> str:
+    url = f"https://github.com/{_repo()}/issues/{n}"
+    what = (f"is fixed on bleeding-edge in {ref}" if stage == "fixed-on-bleeding-edge"
+            else f"is released in {ref}")
+    return (f"AEF: the issue relayed for your project, GitHub #{n} ({url}), {what} "
+            f"(task {', '.join(tasks) or 'unknown'}). Please upgrade to {ref} and check whether "
+            f"it works for you; reply on the sidecar or on the issue with what you find.")
+
+
+def notify_sources(dry_run: bool = False) -> list:
+    """Send each due source-project notice once; returns the lines to print."""
+    rows = _read_rows(_issues_dir() / "intake.jsonl")
+    notices = _read_rows(_source_notices())
+    out = []
+    due: dict = {}
+    for r in rows:
+        n = r.get("issue")
+        for st in str(r.get("stage", "")).split("+"):
+            if st in SOURCE_NOTICE_STAGES and isinstance(n, int) and (n, st) not in due:
+                due[(n, st)] = r
+    for (n, st), r in sorted(due.items()):
+        src = _issue_source(n, rows)
+        if not src:
+            continue
+        prior = [x for x in notices if x.get("issue") == n and x.get("stage") == st]
+        if any(x.get("status") == "sent" for x in prior):
+            continue
+        tasks = list(r.get("tasks") or [])
+        ref = (str(r.get("version") or "") if st == "released"
+               else _be_tag(str(r.get("commit") or "")))
+        if not ref:
+            out.append(f"WAIT   #{n} {st} for {src}: no be-tag contains {str(r.get('commit'))[:12]} yet")
+            continue
+        last = prior[-1].get("status") if prior else ""
+        if not _peer_known(src):
+            if last != "no-peer":
+                out.append(f"NO-PEER #{n} {st}: {src} has no known sidecar address; not sent, recorded")
+                if not dry_run:
+                    _append_row(_source_notices(), {"issue": n, "stage": st, "source_project": src,
+                                                    "tasks": tasks, "ref": ref, "status": "no-peer",
+                                                    "delivered": False, "ts": _now()})
+            continue
+        if dry_run:
+            out.append(f"would notify {src}: #{n} {st} ({ref})")
+            continue
+        sent, state = _sidecar_send(src, _source_notice_text(n, st, tasks, ref), f"github-issue-{n}")
+        status = "sent" if sent else "refused"
+        if status == "sent" or last != "refused":
+            _append_row(_source_notices(), {"issue": n, "stage": st, "source_project": src,
+                                            "tasks": tasks, "ref": ref, "status": status,
+                                            "delivered": sent, "state": state, "ts": _now()})
+        out.append(f"{'NOTIFIED' if sent else 'REFUSED'} {src}: #{n} {st} ({ref}) [{state}]")
+    return out
+
+
+def undelivered_source_notices() -> list:
+    """Latest row per (issue, stage) that is not sent: the list an operator acts on."""
+    latest: dict = {}
+    for x in _read_rows(_source_notices()):
+        latest[(x.get("issue"), x.get("stage"))] = x
+    return [x for x in latest.values() if x.get("status") != "sent"]
+
+
+def cmd_source_notices(a) -> int:
+    if a.send:
+        for ln in notify_sources(a.dry_run):
+            print(ln)
+    pending = undelivered_source_notices()
+    for x in pending:
+        print(f"not delivered: #{x.get('issue')} {x.get('stage')} -> {x.get('source_project')} "
+              f"({x.get('status')}, {x.get('ref')})")
+    print(f"source notices: {len(pending)} not delivered")
+    return 0
+
+
 def cmd_lifecycle(a) -> int:
     if os.environ.get("FW_ISSUES_LIFECYCLE", "1") == "0":
         return 0
@@ -2377,6 +2538,13 @@ def cmd_lifecycle(a) -> int:
             pass
         print(f"WARN: GitHub #{n} {stage} not posted ({str(e)[:160]}); recorded in lifecycle-pending.jsonl, "
               f"re-run `fw issues lifecycle {a.task_id} --event {a.event}` to retry", file=sys.stderr)
+        return 0
+    if stage == "fixed-on-bleeding-edge":  # T-5506: usually WAITs for a be-tag; sync sends it later
+        try:
+            for ln in notify_sources():
+                print(ln)
+        except (IssuesError, OSError) as e:
+            print(f"WARN: source-project notices not processed: {e}", file=sys.stderr)
     return 0
 
 
@@ -2418,6 +2586,10 @@ def main(argv=None) -> int:
     rl.add_argument("--root", help="project root (default PROJECT_ROOT or cwd)")
     rl.add_argument("--dry-run", action="store_true", help="list what would be posted and closed; post nothing")
     rl.set_defaults(fn=cmd_release)
+    sn = sub.add_parser("source-notices", help="list relayed issues whose source project was not told (T-5506)")
+    sn.add_argument("--send", action="store_true", help="first send any due notice (sync does this)")
+    sn.add_argument("--dry-run", action="store_true", help="with --send: list what would be sent")
+    sn.set_defaults(fn=cmd_source_notices)
     sw = sub.add_parser("sweep", help="close overdue please-confirm issues with a note (T-4340; also runs in sync)")
     sw.add_argument("--dry-run", action="store_true")
     sw.add_argument("--today", help="YYYY-MM-DD (default: today, UTC)")

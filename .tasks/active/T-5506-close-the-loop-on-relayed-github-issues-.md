@@ -9,10 +9,10 @@ description: >
   AEF sends that project one sidecar message naming the issue, the task and the be-tag
   or release. Builds after the relay task.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [github, sidecar]
 components: []
 related_tasks: []
@@ -43,7 +43,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T08:27:14Z
-last_update: '2026-12-04T08:30:49Z'
+last_update: 2026-12-04T10:57:15Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -91,20 +91,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5007 GO (operator 2026-12-04; operator addition 2026-11-02: "later an AEF agent can also inform the relevant project agent to check"). T-5505 built `fw issues relay`, which files a peer project's report as a GitHub issue carrying a "source project: <name>" line. T-5505's Decisions record that `fw issues sync` / `.context/issues/intake.jsonl` does not read that line yet.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Once a relayed issue is fixed on bleeding-edge or released, nobody tells the project that reported it, so its agent never re-checks and the field verdict that closes the issue never arrives.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The intake records the source project of a relayed issue, and when that issue reaches the fixed or released stage AEF sends the source project exactly one sidecar message per stage naming the issue, the task and the be-tag or release.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A relayed issue's reporter is told once at fixed and once at released; re-runs send nothing more; a project with no known peer address is recorded as not delivered and listed, never guessed.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `fw issues sync` records `source_project` on the intake row when the issue body carries the relay's "source project:" line (parsed through the constant T-5505's relay writes); rows without the line are unchanged
+- [ ] At the fixed and released stages AEF sends the source project one sidecar message naming issue number, task and be-tag/release; a ledger records each send so re-runs send nothing again
+- [ ] A source project with no known peer address is recorded as not delivered and listed, with no message sent
+- [ ] Tests cover: line parsed / absent; one message at fixed and one at released, none on re-run; unknown peer recorded not sent — GitHub and sidecar are stubbed
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -291,6 +293,9 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/t5506_issues_source_notice_test.py tests/unit/t5505_issues_relay_test.py tests/unit/t4078_issues_sync_test.py tests/unit/t4340_issues_release_test.py -q > /tmp/.t5506 2>&1 && grep -q passed /tmp/.t5506 && ! grep -q failed /tmp/.t5506
+python3 -c "import sys; sys.path.insert(0, 'lib'); import issues; assert issues.relay_source(issues.relay_issue('010-termlink', 'bug', 't', 'b')['body']) == '010-termlink'"
+bin/fw vendor self --check --task T-5506
 
 ## RCA
 
@@ -372,6 +377,16 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-04 — whose "source project:" line is trusted
+- **Chose:** Sync reads the line only on issues authored by the repo owner (the account the relay files under). The notifier also falls back to the relay's own `relayed.jsonl` for the source.
+- **Why:** Issue bodies are untrusted. An outsider writing "source project: X" must not be able to make AEF message X.
+- **Rejected:** Reading the line on every issue — it would let anyone on GitHub steer a sidecar message.
+
+### 2026-12-04 — when the fixed notice goes out, and the "known peer" test
+- **Chose:** One scan (`notify_sources`) runs from sync, `fw issues release` and the lifecycle "closed" leg. It sends fixed only once a be-tag contains the fix commit (WAIT until then; sync retries every 2 h), and released with the release version. "Known peer" means the project has an entry in the sidecar peer directory (`.context/sidecar/peers.json`); anything else is recorded `no-peer` and listed by `fw issues source-notices`.
+- **Why:** The task wants the be-tag named, and the fix is usually closed before a be-tag is cut. The peer directory is the only address AEF has evidence for, so no address is guessed.
+- **Rejected:** Sending at close with only a commit sha. Resolving the bare name through `addressing.resolve` — that accepts project-shaped names on this hub without evidence that anyone reads them.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -388,3 +403,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5506-close-the-loop-on-relayed-github-issues-.md
 - **Context:** Initial task creation
+
+### 2026-12-04T10:57:15Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
