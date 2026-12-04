@@ -6,10 +6,10 @@ description: >
   Inception: Urgent message ladder: how an urgent peer message is retried, escalated
   and surfaced (the D-600 compression T-3434 left out)
 
-status: started-work
+status: work-completed
 workflow_type: inception
 owner: human
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
@@ -17,8 +17,8 @@ step_entered_at: '2026-11-18T22:21:43Z'
 revisit_at: 2026-11-25
 waiting_on: operator
 created: 2026-10-09T07:30:43Z
-last_update: '2026-12-03T12:30:25Z'
-date_finished:
+last_update: 2026-12-04T08:25:43Z
+date_finished: 2026-12-04T08:25:43Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -142,15 +142,15 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
-- [ ] Recommendation written with rationale
+- [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -207,7 +207,11 @@ The rung timing is the operator's own, dictated verbatim on 2026-10-09 (IW-1). D
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: GO
+
+**Rationale**: The rung timing is the operator's own, dictated verbatim on 2026-10-09 (IW-1). Direct inject for urgent mail is already built (IW-2). What remains is one build: retry ladders exactly as dictated (normal extended to quarters and a year; a new urgent schedule) in lib/sidecar/retry.py. On top of that, the proposed rules for escalation to the operator after 15 min (IW-3), who may mark urgent plus a noise cap (IW-4), how an urgent message is handled when the agent is busy (IW-5), no silent dead-letter (IW-6) and the same rules for incoming mail (IW-7). Each proposal is written under its question; a GO accepts them, and any the operator wants different is changed before the build starts. Revisited 2026-12-03 (revisit date 2026-11-25 had passed).
+
+**Date**: 2026-12-04T08:25:42Z
 
 ## Updates
 
@@ -220,3 +224,43 @@ The rung timing is the operator's own, dictated verbatim on 2026-10-09 (IW-1). D
 ### 2026-11-18T22:21:43Z — inception-wait [inception-lifecycle]
 - **Change:** waiting_on: agent → operator
 - **Revisit:** 2026-11-25
+
+### 2026-12-04T08:25:42Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** The rung timing is the operator's own, dictated verbatim on 2026-10-09 (IW-1). Direct inject for urgent mail is already built (IW-2). What remains is one build: retry ladders exactly as dictated (normal extended to quarters and a year; a new urgent schedule) in lib/sidecar/retry.py. On top of that, the proposed rules for escalation to the operator after 15 min (IW-3), who may mark urgent plus a noise cap (IW-4), how an urgent message is handled when the agent is busy (IW-5), no silent dead-letter (IW-6) and the same rules for incoming mail (IW-7). Each proposal is written under its question; a GO accepts them, and any the operator wants different is changed before the build starts. Revisited 2026-12-03 (revisit date 2026-11-25 had passed).
+
+### 2026-12-04T08:25:43Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-740bf9d6
+- **Timestamp:** 2026-12-04T08:25:44Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 5
+
+**Verification-level findings:**
+
+  1. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-3
+     - evidence: `IW-3 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+  2. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-4
+     - evidence: `IW-4 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+  3. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-5
+     - evidence: `IW-5 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+  4. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-6
+     - evidence: `IW-6 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+  5. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-7
+     - evidence: `IW-7 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-0edf4ae5
+- **Timestamp:** 2026-12-04T08:25:44Z
+- **Overall:** UNVERIFIED
+- **Claims:** 0
+- No verifiable claims found in ## Recommendation
