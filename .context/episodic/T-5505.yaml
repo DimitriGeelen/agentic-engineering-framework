@@ -1,0 +1,94 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5505: AEF relay files a peer project's structural request (bug, enhancement) as a GitHub issue, source project named, host detail cleaned by one shared fw function (T-5007 GO)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T09:47:46Z
+# ============================================================================
+
+task_id: T-5505
+task_name: "AEF relay files a peer project's structural request (bug, enhancement) as a GitHub issue, source project named, host detail cleaned by one shared fw function (T-5007 GO)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-04T08:27:13Z
+completed: 2026-12-04T09:46:24Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T10:42:55+01:00
+last_commit: 2026-12-04T10:43:10+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  shared peer-report cleaner and fw issues relay (dry run by default, --post needs an operator approval of the exact text). fabric cards for the cleaner and its tests
+
+# Key outcomes
+outcomes:
+  - '`lib/peer_report_clean.py` provides `clean(text) -> (cleaned, removed)`. It removes hostnames, IPv4/IPv6 addresses, absolute paths outside the repo, user/account names, emails, and secret-shaped tokens. `removed` lists only kinds and counts, never the removed values. The module has no GitHub logic.'
+  - '`fw issues relay` refuses any kind other than bug or enhancement. It cleans the title and body and adds a `source project: <name>` line. By default it only prints the exact issue (dry run) and posts nothing.'
+  - '`fw issues relay --post` under agent control is refused unless an operator approval record (`fw issues approve REF --stage relay --digest D`, which is itself refused under agent control) matches the digest of the exact issue text. The same digest is never filed twice.'
+  - 'Unit tests cover each cleaning kind, that normal text is kept, the kind refusal, the dry-run output, and the agent-control refusal of `--post`. The gh call is stubbed and the tests never post.'
+  - 'Intake finding for T-5506 is recorded under Decisions: whether `fw issues sync` reads the source-project line.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'shared peer-report cleaner and fw issues relay (dry run by default, --post needs an operator approval of the exact text)'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-04 — gate for `--post`'
+    chose: 'Reuse the existing decision-comment gate in `lib/issues.py`. `fw issues approve` (refused under agent control, which counts CLAUDECODE, AI_AGENT, the entrypoint variable and the process ancestry, and which `--i-am-human` does not lift) gains `--stage relay --digest D`. Under agent control, `--post` needs a ref that matches an approval of that exact digest, and the digest covers repo, title, body and labels. One digest is filed only once (`.context/issues/relayed.jsonl`).'
+    rationale: 'The task asks for the existing outward-act pattern and nothing weaker. Keying the approval to the digest means the operator approves the exact text the dry run printed.'
+    alternatives_rejected: ['An approval per issue number, because the issue does not exist yet. The standing-permission key, because that is for decision comments and the ruling did not cover filing new issues.']
+  - decision: '2026-12-04 — intake finding (for T-5506)'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/issues.py'
+  - '.agentic-framework/lib/peer_report_clean.py'
+  - '.fabric/components/lib-peer_report_clean.yaml'
+  - '.fabric/components/tests-unit-t5505_issues_relay_test.yaml'
+  - '.tasks/active/T-5505-aef-relay-files-a-peer-projects-structur.md'
+  - 'lib/issues.py'
+  - 'lib/peer_report_clean.py'
+  - 'tests/unit/t5505_issues_relay_test.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T10:42:55'
+    action: 'T-5505: shared peer-report cleaner and fw issues relay (dry run by default, --post needs an operator approval of the exact text)'
+  - time: '2026-12-04T10:43:10'
+    action: 'T-5505: fabric cards for the cleaner and its tests'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 79 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [github, sidecar]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 79
+  commits: 3
+  files_changed: 11
+  lines_added: 1258
+  lines_removed: 20
+  footprint_refreshed_at: '2026-12-04T09:47:58Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5505-aef-relay-files-a-peer-projects-structur.md
+generated_by: context-agent-hybrid

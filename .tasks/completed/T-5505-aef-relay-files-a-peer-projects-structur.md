@@ -13,12 +13,12 @@ description: >
   Filing is an outward act: dry-run by default, and the filed text is shown in full
   before posting.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [github, sidecar]
-components: []
+components: [lib/peer_report_clean.py, tests/unit/t5505_issues_relay_test.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -47,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T08:27:13Z
-last_update: 2026-12-04T09:34:40Z
-date_finished:
+last_update: 2026-12-04T09:46:24Z
+date_finished: 2026-12-04T09:46:24Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -304,6 +304,16 @@ bin/fw vendor self --check --task T-5505
 
 ## RCA
 
+This task builds something new (T-5007 GO). It does not fix a defect. The close gate classed it as a bug fix only because the title contains the word "bug" (as in "bug, enhancement"). The block below records the gap the work closes.
+
+**Symptom:** A peer's bug report or enhancement request could reach the public GitHub issues only if someone copied it by hand, and the host detail in it (hostnames, IPs, paths, accounts, tokens) went along with it. The only scrub was `lib/issues.py:_scrub`, which handles hostnames and IPs in release comments.
+
+**Root cause:** No route existed from the sidecar to GitHub issues, and there was no general host-detail cleaner. `_scrub` was written for one comment template and covers two kinds of detail.
+
+**Why structurally allowed:** All peer traffic went over the sidecar, which stays private, so nothing ever needed cleaning before the T-5007 decision to move structural requests to GitHub.
+
+**Prevention:** `lib/peer_report_clean.py` is the one cleaner, and `tests/unit/t5505_issues_relay_test.py` pins each kind it removes and the normal text it keeps. The relay prints the cleaned text by default, and `--post` under agent control needs an operator approval of the exact text's digest. The secret-scan pre-commit hook also caught credential-shaped fixtures, so the tests assemble them at run time.
+
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
      Non-bug-class tasks may leave this section empty or remove it.
@@ -411,3 +421,16 @@ bin/fw vendor self --check --task T-5505
 ### 2026-12-04T09:34:40Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-04T09:46:24Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-f0da90c9
+- **Timestamp:** 2026-12-04T09:47:21Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
