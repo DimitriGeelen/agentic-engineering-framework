@@ -1,8 +1,17 @@
 ---
 id: T-5524
-name: "Sidecar dm-stale WARNs on host-shared DM rails this project may never drain (no way to clear)"
+name: "Sidecar dm-stale WARNs on host-shared DM rails this project may never drain
+  (no way to clear)"
 description: >
-  150-skills-manager (T-540, 2026-12-04, msg 9362e291): lib/sidecar/dm.py stale() (read by fw doctor and audit check_sidecar_ledger) counts every rail of the identity as this project's unread backlog, but pending() refuses on purpose to drain rails of a host-shared identity (T-4252), and fw sidecar inbox --mark-read accepts only inbox: topics. On their host the identity is shared by 4 sessions; 4 rails (620/65/3/2 unread, oldest 2026-05-01) are ring20's own correspondence. Result: a permanent WARN with no supported clear. Fix: stale() applies the same host-shared rule as pending() (skip, or report separately as shared, not as this project's backlog), one decision point for both; keep the WARN for rails this project does drain.
+  150-skills-manager (T-540, 2026-12-04, msg 9362e291): lib/sidecar/dm.py stale()
+  (read by fw doctor and audit check_sidecar_ledger) counts every rail of the identity
+  as this project's unread backlog, but pending() refuses on purpose to drain rails
+  of a host-shared identity (T-4252), and fw sidecar inbox --mark-read accepts only
+  inbox: topics. On their host the identity is shared by 4 sessions; 4 rails (620/65/3/2
+  unread, oldest 2026-05-01) are ring20's own correspondence. Result: a permanent
+  WARN with no supported clear. Fix: stale() applies the same host-shared rule as
+  pending() (skip, or report separately as shared, not as this project's backlog),
+  one decision point for both; keep the WARN for rails this project does drain.
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T12:43:18Z
-last_update: 2026-12-04T12:43:18Z
-date_finished: null
+last_update: '2026-12-04T12:45:32Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-04T12:45:32Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5524: Sidecar dm-stale WARNs on host-shared DM rails this project may never drain (no way to clear)
