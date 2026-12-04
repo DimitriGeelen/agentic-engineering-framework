@@ -6,6 +6,7 @@ description: "T-2715 GO item 3. IW-11 reproduced end-to-end: fw init then fw wor
   \ by-hand failure is structurally invisible to the agent-assisted test."
 status: in-progress
 anchor_task: T-2719
+close_task: T-5519
 headline_mechanic: "A person with no agent assisting follows the README's five-minute walkthrough end\
   \ to end and reaches a working first task without hitting a block they cannot clear,\
   \ and a persona test that runs the by-hand path separately from the agent-assisted\
