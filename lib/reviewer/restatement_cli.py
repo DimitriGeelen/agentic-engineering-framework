@@ -257,6 +257,25 @@ def _notify(root: Path, rec: dict) -> None:
         pass
 
 
+def _marks_after(root: Path, task: str, old_crit, new_text: str) -> dict:
+    """T-5526: the mention marks this restatement voids (they are digest-bound) and the risk
+    hits of the new text. Read-only: the operator re-records them; never raises."""
+    try:
+        from lib import mention_mark as mm
+        from lib.delegation import frontmatter
+        new = next((c for c in human_criteria(new_text) if c.index == old_crit.index), None)
+        wt = str(frontmatter(new_text).get("workflow_type") or "")
+        return mm.after_restatement(root, task, old_crit, new, wt)
+    except Exception as e:  # noqa: BLE001 - the restatement stands whatever this reports
+        return {"voided": [], "hits": [], "problem": f"{type(e).__name__}: {e}"}
+
+
+def _print_marks(res: dict) -> None:
+    from lib import mention_mark as mm
+    for ln in mm.restatement_report(res.get("marks") or {}, str(res["task"]), int(res["ac"])):
+        print(ln)
+
+
 def accept(root: Path, verdict_id: str, *, dry_run: bool = False, i_am_human: bool = False,
            text_override: str | None = None) -> dict:
     """`text_override` (T-4939): the operator's own wording. Reviewers often write their
@@ -274,13 +293,15 @@ def accept(root: Path, verdict_id: str, *, dry_run: bool = False, i_am_human: bo
            "decision": "accepted", "old_digest": row.get("ac_digest"),
            "old_title": crit.title.strip(), "new_title": new_lines[0].strip(),
            "proposed": proposal, "edited": text_override is not None, "ts": ts}
+    marks = _marks_after(root, row["task"], crit, "\n".join(out))
     if dry_run:
-        return {**rec, "dry_run": True, "before": crit.lines[0], "after": new_lines[:2]}
+        return {**rec, "dry_run": True, "before": crit.lines[0], "after": new_lines[:2],
+                "marks": marks}
     rec["by"] = _who(i_am_human, "accepting")
     _write_atomic(path, "\n".join(out))
     _append(root, rec)
     _notify(root, rec)
-    return {**rec, "file": str(path.relative_to(root))}
+    return {**rec, "file": str(path.relative_to(root)), "marks": marks}
 
 
 def reject(root: Path, verdict_id: str, reason: str, *, dry_run: bool = False,
@@ -345,8 +366,10 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  before: {res['before']}")
                 for ln in res["after"]:
                     print(f"  after:  {ln}")
+                _print_marks(res)
                 return 0
             print(f"Accepted {a.verdict_id}: {res['task']} AC {res['ac']} restated in {res['file']}")
+            _print_marks(res)
             print(f"Next: commit the task file, then re-run: {_fwc('reviewer judge ' + str(res['task']))}")
             return 0
         res = reject(root, a.verdict_id, a.reason, dry_run=a.dry_run, i_am_human=a.i_am_human)

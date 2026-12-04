@@ -240,6 +240,75 @@ def active_mark(root: Path, task_id: str, criterion, workflow_type: str = "",
     return None, "; ".join(why)
 
 
+def after_restatement(root: Path, task_id: str, old_crit, new_crit,
+                      workflow_type: str = "") -> dict:
+    """T-5526: what a restatement (`fw reviewer restatement accept`) does to the mention marks
+    of one criterion. Marks are digest-bound, so a new title voids every mark recorded for the
+    old text. Read-only; the operator re-records (no automatic carry-over of an operator act).
+
+    {"voided": [rows that applied to the OLD text (operator-recorded, old digest)],
+     "hits": [{"class", "keyword"}, … in the order `record` accepts them on the NEW text],
+     "lifts": marking every hit would make the new text reviewer-judged,
+     "remains": what still holds it when it would not, "operator_marked": bool,
+     "problem": a refusing ledger's reason}."""
+    from lib.delegation import (REVIEWER_JUDGES, _OPERATOR_MARK_RE,  # noqa: PLC0415
+                                classify, risk_hit)
+    res = {"voided": [], "hits": [], "lifts": False, "remains": "", "operator_marked": False,
+           "problem": ""}
+    if not (Path(root) / MARKS).is_file():
+        return res
+    rows, problem = load(root)
+    if problem:
+        res["problem"] = problem
+        return res
+    old_digest = _digest(old_crit)
+    res["voided"] = [r for r in rows if r["task"] == task_id and r["ac"] == old_crit.index
+                     and r["ac_digest"] == old_digest and r["by"] != "agent-override"]
+    if not res["voided"] or new_crit is None:
+        return res
+    res["operator_marked"] = bool(_OPERATOR_MARK_RE.match(new_crit.title))
+    rest = new_crit
+    rcls, hit = risk_hit(rest)
+    while hit and len(res["hits"]) < 20:
+        res["hits"].append({"class": rcls, "keyword": hit})
+        rest = without_hit(rest, hit)
+        rcls, hit = risk_hit(rest)
+    if res["hits"]:
+        cl = classify(rest, workflow_type=workflow_type)
+        res["lifts"] = cl.delegation_class == REVIEWER_JUDGES and not res["operator_marked"]
+        if not res["lifts"]:
+            res["remains"] = ("an [OPERATOR] criterion is never affected by a mention mark"
+                              if res["operator_marked"] else f"{cl.cls}: {cl.reason}")
+    return res
+
+
+def restatement_report(res: dict, task_id: str, ac: int, root=None) -> list[str]:
+    """T-5526: the lines `fw reviewer restatement accept` prints for `after_restatement`."""
+    if res.get("problem"):
+        return [f"Mention marks: not checked ({res['problem']})"]
+    if not res.get("voided"):
+        return []
+    ids = ", ".join(f"{r['id']} ({r['keyword']!r})" for r in res["voided"])
+    out = [f"Mention marks voided: {ids} was bound to the old text of {task_id} AC {ac}; "
+           f"a restated criterion needs its marks recorded again."]
+    if not res["hits"]:
+        out.append("The new text has no risk keyword hit, so no mark is needed.")
+        return out
+    hits = ", ".join(f"{h['keyword']!r} ({h['class']})" for h in res["hits"])
+    out.append(f"Risk hits in the new text: {hits}. Until each is marked the criterion is "
+               f"operator-only and fw reviewer judge will not dispatch it.")
+    if not res["lifts"]:
+        out.append(f"Marking them would NOT make it reviewer-judged ({res['remains']}).")
+        return out
+    out.append("If each is still only a mention, record (in this order), commit "
+               f"{MARKS}, then judge:")
+    for h in res["hits"]:
+        out.append("  mark: " + _fwc(f"reviewer mention record {task_id} --ac {ac} "
+                                     f"--keyword={json.dumps(h['keyword'])} "
+                                     f"--note \"<why it is a mention>\"", root))
+    return out
+
+
 def as_widening(r: dict) -> dict:
     """The row in the shape the widening consumers read (id, ruling, kind)."""
     return {**r, "kind": "mention", "ruling": f"mention only: {r['keyword']!r}"}
