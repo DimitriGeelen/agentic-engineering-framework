@@ -11,12 +11,12 @@ description: >
   console light-mode variants or dedicated safety colours for approve/reject), >=4.5:1
   for text, measured in a test per palette; then re-judge T-2025.
 
-status: started-work
+status: work-completed
 workflow_type: build
-owner: agent
+owner: human
 horizon: now
 tags: [bug, ui]
-components: []
+components: [tests/unit/test_approvals_state_contrast.py, tests/unit/test_approvals_style_tokens.py, web/static/css/foundations.css, web/templates/approvals.html]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -45,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T12:56:44Z
-last_update: '2026-12-04T12:57:37Z'
-date_finished:
+last_update: 2026-12-04T13:12:05Z
+date_finished: 2026-12-04T13:12:05Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -93,13 +93,13 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A unit test computes WCAG contrast from the foundations.css tokens: PENDING badge text on its tint (on the page surface) and console-palette approve label, reject colour and stat colours, per palette, each >= 4.5:1; it fails against the pre-fix token values
-- [ ] The fix is made in the palette/semantic tokens in web/static/css/foundations.css (plus at most the badge rule using a semantic text token), with no per-element colour overrides
-- [ ] Approve (success hue) and Reject (danger hue) stay different hues in every palette, checked in the same test
-- [ ] Tests that import or read foundations.css / approvals.html stay green; vendored copies in sync; Watchtower restarted and current
+- [x] A unit test computes WCAG contrast from the foundations.css tokens: PENDING badge text on its tint (on the page surface) and console-palette approve label, reject colour and stat colours, per palette, each >= 4.5:1; it fails against the pre-fix token values
+- [x] The fix is made in the palette/semantic tokens in web/static/css/foundations.css (plus at most the badge rule using a semantic text token), with no per-element colour overrides
+- [x] Approve (success hue) and Reject (danger hue) stay different hues in every palette, checked in the same test
+- [x] Tests that import or read foundations.css / approvals.html stay green; vendored copies in sync; Watchtower restarted and current
 
 ### Human
-- [ ] [REVIEW] /approvals reads cleanly in every palette: PENDING badge, Approve/Reject buttons and stat numbers are easy to read, and Approve vs Reject is still unmistakable
+- [ ] [REVIEW] The Approvals page reads cleanly in every palette: PENDING badge, Approve/Reject buttons and stat numbers are easy to read, and Approve vs Reject is still unmistakable
   **Steps:**
   1. Open http://192.168.10.107:3000/settings/appearance and choose the slate palette (light mode).
   2. Open http://192.168.10.107:3000/approvals and look at the PENDING badges, the Approve and Reject buttons and the coloured numbers in the summary bar.
@@ -297,6 +297,17 @@ grep -q -- "--wt-warn-text" web/static/css/foundations.css && grep -q "color: va
 bin/fw vendor self --check --task T-5525
 bin/fw watchtower current
 
+## Visual Verification
+
+Shots in `.context/visual/T-5525/` (`fw ux shots T-5525 summary=@… pending-card=@…`, live palette at capture time, 2026-12-04). Per-palette contrast is measured in tests/unit/test_approvals_state_contrast.py, because switching palette in a capture would change the operator's saved appearance setting.
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| pending-card | PENDING badge | ok | ok | ok | dark amber text on its tint |
+| pending-card | Approve button | ok | ok | ok | white on darker green |
+| pending-card | Reject button | ok | ok | ok | red outline and text |
+| summary | stat values | ok | ok | ok | |
+
 ## RCA
 
 **Symptom:** On /approvals the PENDING badge text was 1.6-2.7:1 on its tint in every palette, and in the console palette (light page) the Approve label, Reject text and stat numbers were 1.45-2.8:1 (reviewer panel on T-2025 AC#1, 2026-12-04).
@@ -346,6 +357,14 @@ bin/fw watchtower current
 -->
 
 ## Recommendation
+
+**Recommendation:** GO
+**Rationale:** Every state colour drawn as text on the Approvals page now clears WCAG AA 4.5:1 on its background in all six palettes (light mode), measured by a test that reads the real rules. The fix is in the palette tokens (new `--wt-*-text` tokens, console light accent darkened), not per-element overrides. Dark mode keeps its previous colours. Approve and Reject keep green and red hues. What remains is the visual check, and re-judging T-2025.
+**Evidence:**
+- tests/unit/test_approvals_state_contrast.py: 87 checks, 59 failed on the old values, all pass now (PENDING badge was 1.64-2.73:1 and is now 4.6:1 or higher; slate approve label was 2.54:1 and is now 5.48:1; console cyan stat was 1.45:1 and is now 5.36:1)
+- Older token tests updated and green; Playwright approvals/theme/appearance tests 9 passed; changed-range unit suite 40/40 files green; `fw test invariants` green
+- Live capture after the Watchtower restart: http://192.168.10.107:3000/approvals (PENDING badge readable, Approve solid green, Reject red outline). Cycle palettes at http://192.168.10.107:3000/settings/appearance
+- Not covered: the small AGENT origin badge and other pages that use `--wt-*` as text (the test covers the Approvals page only)
 
 <!-- T-2945: same shape as inception.md's block — the gate that reads it
      (audit_inception_recommendation, lib/task-audit.sh:117) is shared, so the
@@ -409,3 +428,16 @@ bin/fw watchtower current
 
 ### 2026-12-04T12:57:34Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-04T13:12:05Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-77ed4e38
+- **Timestamp:** 2026-12-04T13:12:28Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

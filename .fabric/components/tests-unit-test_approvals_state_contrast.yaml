@@ -1,0 +1,21 @@
+id: tests/unit/test_approvals_state_contrast.py
+name: test_approvals_state_contrast
+type: script
+subsystem: tests
+location: tests/unit/test_approvals_state_contrast.py
+tags: []
+
+purpose: "T-5525: /approvals state colours clear WCAG AA (4.5:1) as text, in every palette."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-04
+created_by: unknown
