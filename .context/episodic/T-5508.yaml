@@ -1,0 +1,79 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5508: T-5482 follow-up: t4095 operator-pending READY fixture uses a publish criterion, which is reviewer-judged since T-5482
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T10:00:24Z
+# ============================================================================
+
+task_id: T-5508
+task_name: "T-5482 follow-up: t4095 operator-pending READY fixture uses a publish criterion, which is reviewer-judged since T-5482"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T09:56:58Z
+completed: 2026-12-04T09:59:52Z
+duration_days: 0
+updates_count: 2
+first_commit: 2026-12-04T10:59:50+01:00
+last_commit: 2026-12-04T10:59:50+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  t4095 READY fixture names a secret-bound act (publish is reviewer-judged since T-5482)
+
+# Key outcomes
+outcomes:
+  - 'The READY fixture names a secret-bound act (operator-only after T-5482); no assertion changed'
+  - 't4095_operator_pending_test.py passes in full (3/3)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 't4095 READY fixture names a secret-bound act (publish is reviewer-judged since T-5482)'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5508-t-5482-follow-up-t4095-operator-pending-.md'
+  - 'tests/unit/t4095_operator_pending_test.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T10:59:50'
+    action: 'T-5508: t4095 READY fixture names a secret-bound act (publish is reviewer-judged since T-5482)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 2 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 2
+  commits: 2
+  files_changed: 5
+  lines_added: 476
+  lines_removed: 5
+  footprint_refreshed_at: '2026-12-04T10:00:40Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5508-t-5482-follow-up-t4095-operator-pending-.md
+generated_by: context-agent-hybrid

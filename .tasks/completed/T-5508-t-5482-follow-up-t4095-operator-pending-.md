@@ -4,10 +4,10 @@ name: "T-5482 follow-up: t4095 operator-pending READY fixture uses a publish cri
 description: >
   T-5482 follow-up: t4095 operator-pending READY fixture uses a publish criterion, which is reviewer-judged since T-5482
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
@@ -38,8 +38,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T09:56:58Z
-last_update: 2026-12-04T09:56:58Z
-date_finished: null
+last_update: 2026-12-04T09:59:52Z
+date_finished: 2026-12-04T09:59:52Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -359,3 +359,16 @@ timeout 600 python3 -m pytest -q -p no:cacheprovider tests/unit/t4095_operator_p
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5508-t-5482-follow-up-t4095-operator-pending-.md
 - **Context:** Initial task creation
+
+### 2026-12-04T09:59:52Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-6fc9587a
+- **Timestamp:** 2026-12-04T09:59:57Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
