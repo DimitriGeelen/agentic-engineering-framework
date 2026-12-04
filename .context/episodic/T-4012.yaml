@@ -1,0 +1,86 @@
+# ============================================================================
+# EPISODIC MEMORY - T-4012: Urgent message ladder: how an urgent peer message is retried, escalated and surfaced (the D-600 compression T-3434 left out)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T08:25:58Z
+# ============================================================================
+
+task_id: T-4012
+task_name: "Urgent message ladder: how an urgent peer message is retried, escalated and surfaced (the D-600 compression T-3434 left out)"
+workflow_type: inception
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-10-09T07:30:43Z
+completed: 2026-12-04T08:25:43Z
+duration_days: 56
+updates_count: 4
+first_commit: 2026-10-09T09:32:30+02:00
+last_commit: 2026-12-04T09:25:45+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  inception — urgent message ladder; research artifact with the 2026-10-09 OneDev case and seven open questions. dialogue — operator states both ladders (normal gains quarter + year rungs; urgent schedule); asked 010 to re-send the original pickup. inception decision GO (via Watchtower)
+
+# Key outcomes
+outcomes:
+  - 'Problem statement validated'
+  - 'Assumptions tested'
+  - 'Recommendation written with rationale'
+  - '[REVIEW] Review exploration findings and approve go/no-go decision'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.context/reviews/human-ac-ticks.jsonl'
+  - '.tasks/active/T-4012-urgent-message-ladder-how-an-urgent-peer.md'
+  - '.tasks/completed/T-4012-urgent-message-ladder-how-an-urgent-peer.md'
+  - 'docs/reports/T-4012-urgent-ladder.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-10-09T09:32:30'
+    action: 'T-4012: inception — urgent message ladder; research artifact with the 2026-10-09 OneDev case and seven open questions'
+  - time: '2026-10-09T09:43:06'
+    action: 'T-4012: dialogue — operator states both ladders (normal gains quarter + year rungs; urgent schedule); asked 010 to re-send the original pickup'
+  - time: '2026-12-04T09:25:45'
+    action: 'T-4012: inception decision GO (via Watchtower)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 80695 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 80695
+  commits: 4
+  files_changed: 6
+  lines_added: 429
+  lines_removed: 11
+  footprint_refreshed_at: '2026-12-04T08:26:05Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-4012-urgent-message-ladder-how-an-urgent-peer.md
+generated_by: context-agent-hybrid

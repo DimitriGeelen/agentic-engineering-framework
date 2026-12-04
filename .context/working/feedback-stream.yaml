@@ -61352,3 +61352,29 @@ task_id: T-3932
 payload:
   overall: CONFIRMED
   claim_count: 5
+---
+kind: scan_emitted
+timestamp: '2026-12-04T08:25:44Z'
+scan_id: R-740bf9d6
+task_id: T-4012
+payload:
+  overall: CONCERN
+  finding_count: 5
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-04T08:25:44Z'
+scan_id: R-740bf9d6
+task_id: T-4012
+payload:
+  task_file: .tasks/active/T-4012-urgent-message-ladder-how-an-urgent-peer.md
+---
+kind: recommendation_claims_verdict
+timestamp: '2026-12-04T08:25:44Z'
+scan_id: RC-0edf4ae5
+task_id: T-4012
+payload:
+  overall: UNVERIFIED
+  claim_count: 0
