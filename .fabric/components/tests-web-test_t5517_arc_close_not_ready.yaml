@@ -1,0 +1,21 @@
+id: tests/web/test_t5517_arc_close_not_ready.py
+name: test_t5517_arc_close_not_ready
+type: script
+subsystem: tests
+location: tests/web/test_t5517_arc_close_not_ready.py
+tags: []
+
+purpose: "T-5517 (G-141): an arc with no close recommendation is not offered to the operator as a close decision — the close page says it is not ready (override folded away) and the arc detail page shows no \"Close this arc\" button."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-04
+created_by: unknown

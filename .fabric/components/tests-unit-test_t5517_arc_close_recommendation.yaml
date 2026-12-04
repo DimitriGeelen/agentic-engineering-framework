@@ -1,0 +1,21 @@
+id: tests/unit/test_t5517_arc_close_recommendation.py
+name: test_t5517_arc_close_recommendation
+type: script
+subsystem: tests
+location: tests/unit/test_t5517_arc_close_recommendation.py
+tags: []
+
+purpose: "T-5517 (G-141): one decision point for \"does this arc have a close recommendation?\" and every operator surface / agent handoff honours it."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-04
+created_by: unknown
