@@ -1,10 +1,18 @@
 ---
 id: T-5526
-name: "Accepting a reviewer restatement silently voids the operator's mention marks on that criterion"
+name: "Accepting a reviewer restatement silently voids the operator's mention marks
+  on that criterion"
 description: >
-  2026-12-04: the operator accepted restatement V-20261204-9f360b20 on T-2240 AC#1; the text change voided mention mark MM-1e2c4538 (marks are digest-bound, by design), so the criterion went straight back to operator-only and the re-judge never dispatched. Two operator acts that should chain instead cancel each other, and nobody is told. Fix: restatement accept reports which marks it voids and which risk hits the new text has, and prints the exact mark lines for hits that are mentions in the new text (as fw reviewer mention candidates does); the operator still records them (no automatic carry-over of an operator act).
+  2026-12-04: the operator accepted restatement V-20261204-9f360b20 on T-2240 AC#1;
+  the text change voided mention mark MM-1e2c4538 (marks are digest-bound, by design),
+  so the criterion went straight back to operator-only and the re-judge never dispatched.
+  Two operator acts that should chain instead cancel each other, and nobody is told.
+  Fix: restatement accept reports which marks it voids and which risk hits the new
+  text has, and prints the exact mark lines for hits that are mentions in the new
+  text (as fw reviewer mention candidates does); the operator still records them (no
+  automatic carry-over of an operator act).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T13:03:00Z
-last_update: 2026-12-04T13:03:00Z
-date_finished: null
+last_update: '2026-12-04T13:13:20Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T13:13:20Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5526: Accepting a reviewer restatement silently voids the operator's mention marks on that criterion
@@ -57,22 +82,24 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 2026-12-04 the operator accepted reviewer restatement V-20261204-9f360b20 on T-2240 AC#1. The accept rewrote the criterion title, which voided mention mark MM-1e2c4538 (marks are bound to the criterion digest). The criterion went back to operator-only and the re-judge never dispatched. Nothing told the operator.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `fw reviewer restatement accept` rewrites the criterion text but never looks at the mention-marks ledger. Every mark bound to the old digest goes void without a word, and the operator cannot see that the new text needs its marks recorded again.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** When accept voids marks, say so. Say which risk hits the new text has. Print the exact `fw reviewer mention record` lines for those hits, the same lines `fw reviewer mention candidates` prints. Do not carry the marks over automatically: the operator still records them.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** After accepting a restatement on a marked criterion, the operator sees which marks went void and gets the record lines to copy, so the two operator acts chain instead of cancelling.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A fixture test reproduces the problem: a criterion with a valid mention mark, a restatement accepted on it, and the accept output names the voided mark id (red before the fix)
+- [x] Restatement accept reports each mark it voids (id and keyword) and the risk hits of the new text
+- [x] For each hit in the new text, accept prints the exact `fw reviewer mention record` line (same form as `fw reviewer mention candidates`), and writes nothing to the mention-marks ledger
+- [x] Accept on a criterion with no marks prints nothing new; existing restatement tests stay green
 
-### Human
+<!-- No Human criteria: every check is a deterministic test.
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -257,6 +284,9 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5526_restatement_voids_marks.py tests/unit/test_t4930_restatement.py tests/unit/test_t5480_mention_mark.py tests/unit/test_t5491_mention_mark_chain.py -q -p no:cacheprovider > /tmp/.t5526v 2>&1 && grep -q passed /tmp/.t5526v && ! grep -q failed /tmp/.t5526v
+grep -q "def after_restatement" lib/mention_mark.py && grep -q "_print_marks(res)" lib/reviewer/restatement_cli.py
+bin/fw vendor self --check --task T-5526
 
 ## RCA
 
@@ -273,6 +303,14 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** On T-2240 AC#1 the operator accepted restatement V-20261204-9f360b20. Mention mark MM-1e2c4538 stopped applying, the criterion went back to operator-only, and `fw reviewer judge` did not dispatch it. Nobody was told.
+
+**Root cause:** Two operator ledgers bind to the criterion digest: mention marks (T-5480) by design, and restatement accept changes the text the digest is computed from. `restatement_cli.accept` (T-4930) was written before mention marks existed and never read the mark ledger, so it had no way to report that it had voided one.
+
+**Why structurally allowed:** The two verbs were built in separate tasks and tested in isolation (test_t4930 has no mark ledger; test_t5480 never restates). Nothing tested the order "mark, then restate", and the void shows only later, as a `fw reviewer judge` that quietly skips the criterion.
+
+**Prevention:** `tests/unit/test_t5526_restatement_voids_marks.py` pins the sequence: accept on a marked criterion must name the voided mark and print a record line that `mention record` accepts. Accept now calls `mention_mark.after_restatement`, which reads the ledger, so a later change to how marks bind shows up in the accept output too.
 
 ## Evolution
 
@@ -338,6 +376,16 @@ date_finished: null
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-04 — report, do not carry marks over
+- **Chose:** accept reports the voided marks and prints the record lines; the operator records them.
+- **Why:** a mark is an operator act bound to text the operator read. The task description rules out automatic carry-over.
+- **Rejected:** re-binding marks to the new digest automatically (it would turn an operator act into a framework act).
+
+### 2026-12-04 — hits are reported as the classifier sees them
+- **Chose:** list the risk hits of the whole restated criterion, including the `**Restated:** … was: <old title>` line that accept writes.
+- **Why:** that line is classified today (it is not in `GENERATED_ANNOTATION_RE`), so dropping a keyword from the title does not stop it firing. Printing the hits the classifier actually sees means the printed record line is the one `mention record` accepts.
+- **Follow-up, not fixed here (one bug = one task):** the `**Restated:**` note is a framework annotation and arguably should be excluded from `producer_text`, like reviewer verdict notes are (T-3853). Changing the classifier is out of this task's scope.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -354,3 +402,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5526-accepting-a-reviewer-restatement-silentl.md
 - **Context:** Initial task creation
+
+### 2026-12-04T13:13:18Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
