@@ -140,7 +140,8 @@ def record_event(msg_id: str, event: str, **detail) -> None:
 
     This is the receiver-side record of what happened to a message it holds:
     STORED, INJECT_ATTEMPT, INJECT_BLOCKED, HANDED_OVER, CONFIRM_SENT,
-    CONFIRM_FAILED, REJECTED. HANDED_OVER is written ONLY by the prompt hook
+    CONFIRM_FAILED, CONFIRM_NOT_EXPECTED (a notice whose sender has no live
+    receiver — T-5509), REJECTED. HANDED_OVER is written ONLY by the prompt hook
     after it has emitted the message (lib/sidecar/hooks.py) — an injection
     attempt or a queue write never produces it.
     """

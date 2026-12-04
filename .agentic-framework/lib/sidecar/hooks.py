@@ -270,6 +270,14 @@ def _confirm(msg_id: str, envelope: dict, me: str) -> None:
         return
     entry = lifecycle.lookup(sender) if sender else None
     if not entry or not entry.get("live"):
+        if envelope.get("notice"):
+            # T-5509: a notice expects no receipt, and its usual sender (a runme
+            # script's one-shot `sidecar send --notice`) never registers a
+            # receiver. Nothing failed; record that no receipt was owed.
+            receiver.record_event(msg_id, "CONFIRM_NOT_EXPECTED",
+                                  reason=f"notice: no receipt expected, sender {sender!r} "
+                                         f"has no live receiver")
+            return
         receiver.record_event(msg_id, "CONFIRM_FAILED",
                               reason=f"no live receiver registered for sender {sender!r}")
         return

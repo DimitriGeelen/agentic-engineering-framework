@@ -8,10 +8,10 @@ description: >
   to return a receipt. Cosmetic noise that reads as a failure. Fix: runme notices
   expect no receipt, or the state reads no-receipt-expected instead of CONFIRM_FAILED.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -42,7 +42,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T10:47:00Z
-last_update: '2026-12-04T11:01:14Z'
+last_update: 2026-12-04T12:38:51Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -89,20 +89,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 010-termlink test six (be.95, 2026-12-04): idle-wake delivery passed end to end, but every runme notice logged CONFIRM_FAILED in the receiving session's receiver ledger.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** a runme script sends `fw sidecar send --notice` from a short-lived shell, so no live receiver is registered for the sender. When the receiving prompt hook hands the notice over, `lib/sidecar/hooks.py:_confirm` looks up the sender, finds no live receiver and records CONFIRM_FAILED, even though a notice expects no receipt.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** a notice from a sender with no live receiver records a non-failure state (no receipt expected) instead of CONFIRM_FAILED.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** runme notices no longer log a failure; real messages (non-notice) to a dead sender still log CONFIRM_FAILED; notices to a live sender still get their receipt.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A unit test reproduces the bug: `_confirm` on a notice envelope whose sender has no live receiver records CONFIRM_FAILED before the fix
+- [ ] After the fix that case records CONFIRM_NOT_EXPECTED (with a reason), never CONFIRM_FAILED
+- [ ] A non-notice message with no live sender receiver still records CONFIRM_FAILED; a notice with a live sender still posts the receipt (CONFIRM_SENT)
+- [ ] Nearby sidecar tests that call `_confirm` / hooks stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -289,6 +290,9 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5509_notice_confirm.py -q > /tmp/.t5509 2>&1 && grep -q "4 passed" /tmp/.t5509
+python3 -m pytest tests/unit/test_sidecar_receiver_t3693.py -q -k "confirm or prompt_hook" > /tmp/.t5509b 2>&1 && grep -q passed /tmp/.t5509b
+bin/fw vendor self --check --task T-5509
 
 ## RCA
 
@@ -305,6 +309,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** every runme notice logged CONFIRM_FAILED in the receiving session's receiver ledger (010 test six, be.95), although delivery worked.
+
+**Root cause:** `lib/sidecar/hooks.py:_confirm` treats every handed-over message the same: it looks up the sender's live receiver to post a HANDED_OVER receipt and records CONFIRM_FAILED when there is none. A notice (T-4348) expects no receipt, and the runme sender is a one-shot shell that never registers a receiver, so the lookup always fails for it.
+
+**Why structurally allowed:** T-4348 made notices terminal at RECEIVED on the sender side (`direct.py`, `waiting.py`) but did not carry the "no receipt owed" rule to the receiver-side confirm step; no test covered a notice from a receiver-less sender. T-5452 then made runme the first steady source of such notices.
+
+**Prevention:** `tests/unit/test_t5509_notice_confirm.py` pins the four cases (notice/no receiver, notice/dead entry, message/no receiver still fails, notice/live sender still gets its receipt).
 
 ## Evolution
 
@@ -386,3 +397,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5509-runme-notices-no-receipt-wait-so-a-notic.md
 - **Context:** Initial task creation
+
+### 2026-12-04T12:38:51Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
