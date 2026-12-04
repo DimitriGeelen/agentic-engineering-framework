@@ -1,0 +1,84 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5520: arc-016 SC-2/SC-3: by-hand persona test executes the README's extracted walkthrough and is proven red by mutation
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T12:35:48Z
+# ============================================================================
+
+task_id: T-5520
+task_name: "arc-016 SC-2/SC-3: by-hand persona test executes the README's extracted walkthrough and is proven red by mutation"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T12:14:32Z
+completed: 2026-12-04T12:31:33Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T13:29:03+01:00
+last_commit: 2026-12-04T13:31:32+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  by-hand persona executes the README five-minute block; mutation tests prove it goes red. ACs, SC-2/SC-3 evidence, verification. drop empty Human AC block (all criteria agent-verifiable)
+
+# Key outcomes
+outcomes:
+  - 'The by-hand bats file has a scenario that runs every command line extracted from README.md''s five-minute block (placeholders substituted explicitly and listed in the test) under `env -i` with a temp HOME and no CLAUDECODE/PROJECT_ROOT/FRAMEWORK_ROOT, asserting each step''s expected outcome'
+  - 'A mutation test runs the same scenario against a copy of README.md with one step broken and asserts it fails, naming the step; README.md itself is not edited'
+  - 'The bats file passes with no skips, and `bin/fw test invariants` is green'
+  - 'Any real README/framework defect exposed is recorded here and filed as its own task (none papered over) — none exposed: all 7 README steps did what they say on the first by-hand run (`fw audit` exits 1 = warnings on a fresh project, accepted as documented 0/1; 2 would fail the step)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5520-arc-016-sc-2sc-3-by-hand-persona-test-ex.md'
+  - 'tests/integration/readme_five_minute_by_hand.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T13:29:03'
+    action: 'T-5520: by-hand persona executes the README five-minute block; mutation tests prove it goes red'
+  - time: '2026-12-04T13:31:14'
+    action: 'T-5520: ACs, SC-2/SC-3 evidence, verification'
+  - time: '2026-12-04T13:31:32'
+    action: 'T-5520: drop empty Human AC block (all criteria agent-verifiable)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 17 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 17
+  commits: 4
+  files_changed: 5
+  lines_added: 394
+  lines_removed: 51
+  footprint_refreshed_at: '2026-12-04T12:35:57Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5520-arc-016-sc-2sc-3-by-hand-persona-test-ex.md
+generated_by: context-agent-hybrid

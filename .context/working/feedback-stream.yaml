@@ -61638,3 +61638,57 @@ scan_id: R-0a441776
 task_id: T-5514
 payload:
   task_file: .tasks/active/T-5514-anti-pattern-catalogue-misses-4-scanner-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-04T12:08:54Z'
+scan_id: R-1c1fc0ab
+task_id: T-5513
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-04T12:08:54Z'
+scan_id: R-1c1fc0ab
+task_id: T-5513
+payload:
+  task_file: .tasks/active/T-5513-reviewer-page-evidence-capture-each-pale.md
+---
+kind: scan_emitted
+timestamp: '2026-12-04T12:27:38Z'
+scan_id: R-b93bac04
+task_id: T-5517
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-04T12:27:38Z'
+scan_id: R-b93bac04
+task_id: T-5517
+payload:
+  task_file: .tasks/active/T-5517-arc-closure-reaches-the-operator-without.md
+---
+kind: scan_emitted
+timestamp: '2026-12-04T12:35:27Z'
+scan_id: R-74720826
+task_id: T-5520
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-04T12:35:27Z'
+scan_id: R-74720826
+task_id: T-5520
+payload:
+  task_file: .tasks/active/T-5520-arc-016-sc-2sc-3-by-hand-persona-test-ex.md
