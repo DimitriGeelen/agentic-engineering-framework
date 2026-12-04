@@ -19,12 +19,12 @@ description: >
   override stays reachable but not offered as the path). Then the agent writes close
   recommendations for the two arcs (separate step).
 
-status: started-work
+status: work-completed
 workflow_type: build
-owner: agent
+owner: human
 horizon: now
 tags: [bug]
-components: []
+components: [agents/audit/audit.sh, agents/handover/handover.sh, lib/arc_close_recommendation.py, lib/review.sh, tests/unit/approvals_close_ready_arcs.bats, tests/unit/test_t5517_arc_close_recommendation.py, tests/web/test_approvals_blocked_arcs.py, tests/web/test_t5517_arc_close_not_ready.py, web/blueprints/approvals.py, web/blueprints/arcs.py, web/templates/arc_close.html, web/templates/arc_detail.html]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -53,8 +53,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:58:51Z
-last_update: '2026-12-04T12:00:37Z'
-date_finished:
+last_update: 2026-12-04T12:27:21Z
+date_finished: 2026-12-04T12:27:21Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -111,13 +111,13 @@ cost_estimate_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] One decision point in a lib module (`lib/arc_close_recommendation.py`), used by web/blueprints/arcs.py `_anchor_recommendation` and by the CLI/audit paths; tested for none / GO-only / CLOSE / KEEP-OPEN
-- [ ] /approvals Arc Closure (`_load_close_ready_arcs`) no longer returns close-ready arcs without a close recommendation; a separate loader lists them as agent work
-- [ ] `fw operator pending` lists no arc without a close recommendation
-- [ ] /arcs/<slug> close button and /arcs/<slug>/close say the arc is not ready for the operator's decision when no close recommendation exists, and do not offer "close anyway" as the path (override form stays reachable)
-- [ ] `fw task review` on an arc's close/anchor task and printed arc-close links refuse with a message naming what to write, when the arc has no close recommendation
-- [ ] `fw audit` WARNs "arc X is close-ready but has no close recommendation (agent owes it on T-YYY)" and the handover lists the same
-- [ ] Selected tests, `bin/fw test invariants`, and the unit-suite range run reported
+- [x] One decision point in a lib module (`lib/arc_close_recommendation.py`), used by web/blueprints/arcs.py `_anchor_recommendation` and by the CLI/audit paths; tested for none / GO-only / CLOSE / KEEP-OPEN
+- [x] /approvals Arc Closure (`_load_close_ready_arcs`) no longer returns close-ready arcs without a close recommendation; a separate loader lists them as agent work
+- [x] `fw operator pending` lists no arc without a close recommendation
+- [x] /arcs/<slug> close button and /arcs/<slug>/close say the arc is not ready for the operator's decision when no close recommendation exists, and do not offer "close anyway" as the path (override form stays reachable)
+- [x] `fw task review` on an arc's close/anchor task and printed arc-close links refuse with a message naming what to write, when the arc has no close recommendation
+- [x] `fw audit` WARNs "arc X is close-ready but has no close recommendation (agent owes it on T-YYY)" and the handover lists the same
+- [x] Selected tests, `bin/fw test invariants`, and the unit-suite range run reported
 
 ### Human
 - [ ] [REVIEW] Arc pages no longer ask you to decide an arc the agent has not advised on
@@ -402,9 +402,9 @@ bin/fw vendor self --check --task T-5517
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
 **Recommendation:** GO
-**Rationale:** Arcs now have the same completeness gate as inceptions and task reviews: one decision point (`lib/arc_close_recommendation.py`, CLOSE or KEEP-OPEN on the close task, else the anchor) decides, and only arcs that pass reach you. Arcs that fail are listed as the agent's work (audit WARN, handover section), not dropped. What remains is the separate step the description names: the agent writes close recommendations for onboarding-shape-detection and readme-first-run, after which they reappear on /approvals.
+**Rationale:** Arcs now have the same completeness gate as inceptions and task reviews: one decision point (`lib/arc_close_recommendation.py`, CLOSE or KEEP-OPEN on the close task, else the anchor) decides, and only arcs that pass reach you. Arcs that fail are listed as the agent's work (audit WARN, handover section), not dropped. What remains is the separate step the description names: the agent writes close recommendations for onboarding-shape-detection and readme-first-run, after which they reappear on http://192.168.10.107:3000/approvals.
 **Evidence:**
-- /approvals: `_load_close_ready_arcs` returns [] on the live store; `_load_arcs_owing_close_recommendation` returns onboarding-shape-detection (T-2718) and readme-first-run (T-2719)
+- http://192.168.10.107:3000/approvals: `_load_close_ready_arcs` returns [] on the live store; `_load_arcs_owing_close_recommendation` returns onboarding-shape-detection (T-2718) and readme-first-run (T-2719)
 - `bin/fw task review T-2718` refuses with what to write and where; `fw arc review` already refused (T-3843)
 - `fw operator pending` moves a close-out task that owes a recommendation to "waiting on the agent"
 - Close page shows "Not ready for your decision" with the form folded as an override; arc detail shows no close button
@@ -440,3 +440,21 @@ bin/fw vendor self --check --task T-5517
 
 ### 2026-12-04T12:00:23Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-04T12:27:21Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-b93bac04
+- **Timestamp:** 2026-12-04T12:27:38Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — One decision point in a lib module (`lib/arc_close_recommendation.py`), used by web/blueprints/arcs.py `_anchor_recommendation` and by the CLI/audit paths; tested for none / GO-only / CLOSE / KEEP-OPE
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=web/blueprints/arcs.py in: One decision point in a lib module (`lib/arc_close_recommendation.py`), used by web/blueprints/arcs.py `_anchor_recommendation` and by the CLI/audit p`
