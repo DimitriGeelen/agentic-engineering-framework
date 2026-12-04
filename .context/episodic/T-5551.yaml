@@ -1,0 +1,78 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5551: Gitignore .context/peer-files/ so files received from peers can never be committed or pushed
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T22:09:30Z
+# ============================================================================
+
+task_id: T-5551
+task_name: "Gitignore .context/peer-files/ so files received from peers can never be committed or pushed"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T22:08:00Z
+completed: 2026-12-04T22:08:59Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T23:08:56+01:00
+last_commit: 2026-12-04T23:08:56+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  .context/peer-files/ is gitignored — files received from peers stay on this host
+
+# Key outcomes
+outcomes:
+  - '.gitignore ignores .context/peer-files/ (git check-ignore passes without the local exclude)'
+  - 'No file under .context/peer-files/ is tracked'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.gitignore'
+  - '.tasks/active/T-5551-gitignore-contextpeer-files-so-files-rec.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T23:08:56'
+    action: 'T-5551: .context/peer-files/ is gitignored — files received from peers stay on this host'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 0 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 0
+  commits: 2
+  files_changed: 5
+  lines_added: 502
+  lines_removed: 4
+  footprint_refreshed_at: '2026-12-04T22:09:41Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5551-gitignore-contextpeer-files-so-files-rec.md
+generated_by: context-agent-hybrid
