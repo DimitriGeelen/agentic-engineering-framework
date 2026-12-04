@@ -1,8 +1,14 @@
 ---
 id: T-5514
-name: "Anti-pattern catalogue misses 4 scanner ids; add scanner-vs-catalogue parity test"
+name: "Anti-pattern catalogue misses 4 scanner ids; add scanner-vs-catalogue parity
+  test"
 description: >
-  Ring20 (2026-12-04, their T-2929/T-2103): lib/reviewer/static_scan.py SCANNED_PATTERN_IDS has 21 ids; 4 have no entry in policy/anti-patterns.yaml: ac-evidence-untick, ac-negative-evidence (T-4902), worktree-handoff-durability, write-set-underdeclared (T-2504). Consumers' catalogue-vs-scanner checks fail and they ack by id. Fix: add the four catalogue entries in the existing format, and a unit test that fails when any scanned id lacks a catalogue entry (so the next detector cannot ship undocumented).
+  Ring20 (2026-12-04, their T-2929/T-2103): lib/reviewer/static_scan.py SCANNED_PATTERN_IDS
+  has 21 ids; 4 have no entry in policy/anti-patterns.yaml: ac-evidence-untick, ac-negative-evidence
+  (T-4902), worktree-handoff-durability, write-set-underdeclared (T-2504). Consumers'
+  catalogue-vs-scanner checks fail and they ack by id. Fix: add the four catalogue
+  entries in the existing format, and a unit test that fails when any scanned id lacks
+  a catalogue entry (so the next detector cannot ship undocumented).
 
 status: captured
 workflow_type: build
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:16:41Z
-last_update: 2026-12-04T11:16:41Z
-date_finished: null
+last_update: '2026-12-04T11:30:36Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-04T11:30:36Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5514: Anti-pattern catalogue misses 4 scanner ids; add scanner-vs-catalogue parity test
