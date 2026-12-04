@@ -1,0 +1,237 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5525: /approvals contrast: PENDING badge text and console-palette Approve/Reject/stat colours below 4.5:1
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T21:37:06Z
+# ============================================================================
+
+task_id: T-5525
+task_name: "/approvals contrast: PENDING badge text and console-palette Approve/Reject/stat colours below 4.5:1"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-04T12:56:44Z
+completed: 2026-12-04T13:15:28Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T14:05:41+01:00
+last_commit: 2026-12-04T22:32:45+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  /approvals state text clears WCAG AA in every palette — *-text tokens in foundations.css, console light accent darkened, contrast test per palette. partial-complete — agent ACs done, verification 5/5; [REVIEW] palette check on the Approvals page. reviewer verdict. reviewer verdict (codex seat codex, recorded by the runtime). reviewer verdict (antigravity seat antigravity, recorded by the runtime)
+
+# Key outcomes
+outcomes:
+  - 'A unit test computes WCAG contrast from the foundations.css tokens: PENDING badge text on its tint (on the page surface) and console-palette approve label, reject colour and stat colours, per palette, each >= 4.5:1; it fails against the pre-fix token values'
+  - 'The fix is made in the palette/semantic tokens in web/static/css/foundations.css (plus at most the badge rule using a semantic text token), with no per-element colour overrides'
+  - 'Approve (success hue) and Reject (danger hue) stay different hues in every palette, checked in the same test'
+  - 'Tests that import or read foundations.css / approvals.html stay green; vendored copies in sync; Watchtower restarted and current'
+  - '[REVIEW] The Approvals page reads cleanly in every palette: PENDING badge, Approve/Reject buttons and stat numbers are easy to read, and Approve vs Reject is still unmistakable'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-04 — separate text tokens instead of darkening the fill tokens'
+    chose: 'add `--wt-success-text/warn-text/danger-text/info-text/accent-text` per light palette (dark mode resets each to its base token), and darken only the console palette''s light accent (#22c55e/#06140b restored in console dark).'
+    rationale: '`--wt-warn` is also Pico''s `<mark>` background with dark text over it, and the base tokens drive tints and borders across many pages; darkening them in place would have changed every page. Text tokens fix the text uses on /approvals and leave fills alone.'
+    alternatives_rejected: ['darkening `--wt-*` in place (site-wide side effects, mark backgrounds too dark); per-element hex overrides in approvals.html (what T-2025 removed).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/web/static/css/foundations.css'
+  - '.agentic-framework/web/templates/approvals.html'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-5525/01-settings-appearance-palette-slate-mode-light-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-5525/01-settings-appearance-palette-slate-mode-light-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/01-settings-appearance-palette-slate-mode-light-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/01-settings-appearance-palette-slate-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/02-approvals-palette-slate-mode-light-40_441_1200_104-crop.png'
+  - '.context/reviews/evidence/T-5525/02-approvals-palette-slate-mode-light-judge-t-5525-r3-404c86db343d-40_440_1200_105-crop.png'
+  - '.context/reviews/evidence/T-5525/02-approvals-palette-slate-mode-light-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/02-approvals-palette-slate-mode-light-judge-t-5525-r3-eb15fe4ac0a3-40_440_1200_105-crop.png'
+  - '.context/reviews/evidence/T-5525/02-approvals-palette-slate-mode-light-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/02-approvals-palette-slate-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/03-settings-appearance-palette-slate-mode-dark-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-5525/03-settings-appearance-palette-slate-mode-dark-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/03-settings-appearance-palette-slate-mode-dark-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/03-settings-appearance-palette-slate-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/04-approvals-palette-slate-mode-dark-40_441_1200_104-crop.png'
+  - '.context/reviews/evidence/T-5525/04-approvals-palette-slate-mode-dark-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/04-approvals-palette-slate-mode-dark-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/04-approvals-palette-slate-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/05-settings-appearance-palette-linen-mode-light-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-5525/05-settings-appearance-palette-linen-mode-light-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/05-settings-appearance-palette-linen-mode-light-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/05-settings-appearance-palette-linen-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/06-approvals-palette-linen-mode-light-40_441_1200_104-crop.png'
+  - '.context/reviews/evidence/T-5525/06-approvals-palette-linen-mode-light-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/06-approvals-palette-linen-mode-light-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/06-approvals-palette-linen-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/07-settings-appearance-palette-linen-mode-dark-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-5525/07-settings-appearance-palette-linen-mode-dark-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/07-settings-appearance-palette-linen-mode-dark-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/07-settings-appearance-palette-linen-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/08-approvals-palette-linen-mode-dark-40_441_1200_104-crop.png'
+  - '.context/reviews/evidence/T-5525/08-approvals-palette-linen-mode-dark-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/08-approvals-palette-linen-mode-dark-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/08-approvals-palette-linen-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/09-settings-appearance-palette-stone-mode-light-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-5525/09-settings-appearance-palette-stone-mode-light-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/09-settings-appearance-palette-stone-mode-light-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/09-settings-appearance-palette-stone-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/10-approvals-palette-stone-mode-light-40_441_1200_104-crop.png'
+  - '.context/reviews/evidence/T-5525/10-approvals-palette-stone-mode-light-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/10-approvals-palette-stone-mode-light-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/10-approvals-palette-stone-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/11-settings-appearance-palette-stone-mode-dark-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-5525/11-settings-appearance-palette-stone-mode-dark-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/11-settings-appearance-palette-stone-mode-dark-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/11-settings-appearance-palette-stone-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/12-approvals-palette-stone-mode-dark-40_441_1200_104-crop.png'
+  - '.context/reviews/evidence/T-5525/12-approvals-palette-stone-mode-dark-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/12-approvals-palette-stone-mode-dark-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/12-approvals-palette-stone-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/13-settings-appearance-palette-paper-mode-light-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-5525/13-settings-appearance-palette-paper-mode-light-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/13-settings-appearance-palette-paper-mode-light-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/13-settings-appearance-palette-paper-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/14-approvals-palette-paper-mode-light-40_441_1200_104-crop.png'
+  - '.context/reviews/evidence/T-5525/14-approvals-palette-paper-mode-light-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/14-approvals-palette-paper-mode-light-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/14-approvals-palette-paper-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/15-settings-appearance-palette-paper-mode-dark-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-5525/15-settings-appearance-palette-paper-mode-dark-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/15-settings-appearance-palette-paper-mode-dark-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/15-settings-appearance-palette-paper-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/16-approvals-palette-paper-mode-dark-40_441_1200_104-crop.png'
+  - '.context/reviews/evidence/T-5525/16-approvals-palette-paper-mode-dark-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/16-approvals-palette-paper-mode-dark-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/16-approvals-palette-paper-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/17-settings-appearance-palette-bone-mode-light-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-5525/17-settings-appearance-palette-bone-mode-light-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/17-settings-appearance-palette-bone-mode-light-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/17-settings-appearance-palette-bone-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/18-approvals-palette-bone-mode-light-40_441_1200_104-crop.png'
+  - '.context/reviews/evidence/T-5525/18-approvals-palette-bone-mode-light-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/18-approvals-palette-bone-mode-light-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/18-approvals-palette-bone-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/19-settings-appearance-palette-bone-mode-dark-40_434_1200_295-crop.png'
+  - '.context/reviews/evidence/T-5525/19-settings-appearance-palette-bone-mode-dark-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/19-settings-appearance-palette-bone-mode-dark-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/19-settings-appearance-palette-bone-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/20-approvals-palette-bone-mode-dark-40_441_1200_104-crop.png'
+  - '.context/reviews/evidence/T-5525/20-approvals-palette-bone-mode-dark-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/20-approvals-palette-bone-mode-dark-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/20-approvals-palette-bone-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/21-settings-appearance-palette-console-mode-light-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/21-settings-appearance-palette-console-mode-light-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/21-settings-appearance-palette-console-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/22-approvals-palette-console-mode-light-judge-t-5525-r3-404c86db343d-1040_675_200_35-crop.png'
+  - '.context/reviews/evidence/T-5525/22-approvals-palette-console-mode-light-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/22-approvals-palette-console-mode-light-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/22-approvals-palette-console-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/23-settings-appearance-palette-console-mode-dark-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/23-settings-appearance-palette-console-mode-dark-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/23-settings-appearance-palette-console-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/24-approvals-palette-console-mode-dark-judge-t-5525-r3-404c86db343d-40_440_1200_105-crop.png'
+  - '.context/reviews/evidence/T-5525/24-approvals-palette-console-mode-dark-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/24-approvals-palette-console-mode-dark-judge-t-5525-r3-eb15fe4ac0a3-40_440_1200_105-crop.png'
+  - '.context/reviews/evidence/T-5525/24-approvals-palette-console-mode-dark-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/24-approvals-palette-console-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/AC1-judge-t-5525-r3-29c3e77766b5.md'
+  - '.context/reviews/evidence/T-5525/AC1-judge-t-5525-r3-2f600ef2c349.md'
+  - '.context/reviews/evidence/T-5525/AC1-judge-t-5525-r3-404c86db343d.md'
+  - '.context/reviews/evidence/T-5525/AC1-judge-t-5525-r3-a2d9febe6be5.md'
+  - '.context/reviews/evidence/T-5525/AC1-judge-t-5525-r3-ac0894cb969a.md'
+  - '.context/reviews/evidence/T-5525/AC1-judge-t-5525-r3-eb15fe4ac0a3.md'
+  - '.context/reviews/evidence/T-5525/AC1-judge-t-5525-r3-fix-6f9e343a36d7.md'
+  - '.context/reviews/evidence/T-5525/pending-card@1024-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/pending-card@1024-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/pending-card@1024-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/pending-card@1440-judge-t-5525-r3-404c86db343d-138_230_1164_35-crop.png'
+  - '.context/reviews/evidence/T-5525/pending-card@1440-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/pending-card@1440-judge-t-5525-r3-eb15fe4ac0a3-138_230_1164_36-crop.png'
+  - '.context/reviews/evidence/T-5525/pending-card@1440-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/pending-card@1440-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/pending-card@1920-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/pending-card@1920-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/pending-card@1920-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/summary@1024-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/summary@1024-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/summary@1024-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/summary@1440-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/summary@1440-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/summary@1440-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/evidence/T-5525/summary@1920-judge-t-5525-r3-404c86db343d.png'
+  - '.context/reviews/evidence/T-5525/summary@1920-judge-t-5525-r3-eb15fe4ac0a3.png'
+  - '.context/reviews/evidence/T-5525/summary@1920-judge-t-5525-r3-fix-6f9e343a36d7.png'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/refusals-interim.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.fabric/components/tests-unit-test_approvals_state_contrast.yaml'
+  - '.tasks/active/T-5525-approvals-contrast-pending-badge-text-an.md'
+  - 'tests/unit/test_approvals_state_contrast.py'
+  - 'tests/unit/test_approvals_style_tokens.py'
+  - 'web/static/css/foundations.css'
+  - 'web/templates/approvals.html'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T14:05:41'
+    action: 'T-5525: /approvals state text clears WCAG AA in every palette — *-text tokens in foundations.css, console light accent darkened, contrast test per palette'
+  - time: '2026-12-04T14:12:54'
+    action: 'T-5525: partial-complete — agent ACs done, verification 5/5; [REVIEW] palette check on the Approvals page'
+  - time: '2026-12-04T19:01:05'
+    action: 'T-5525: reviewer verdict'
+  - time: '2026-12-04T19:07:41'
+    action: 'T-5525: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-04T19:14:58'
+    action: 'T-5525: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+  - time: '2026-12-04T22:17:23'
+    action: 'T-5525: reviewer verdict'
+  - time: '2026-12-04T22:21:55'
+    action: 'T-5525: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-04T22:28:23'
+    action: 'T-5525: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+  - time: '2026-12-04T22:32:45'
+    action: 'T-5525: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 9 commit(s), 18 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, ui]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 18
+  commits: 10
+  files_changed: 141
+  lines_added: 1700
+  lines_removed: 78
+  footprint_refreshed_at: '2026-12-04T21:37:25Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5525-approvals-contrast-pending-badge-text-an.md
+generated_by: context-agent-hybrid

@@ -13,8 +13,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: [bug, ui]
 components: [tests/unit/test_approvals_state_contrast.py, 
       tests/unit/test_approvals_style_tokens.py, web/static/css/foundations.css, 
@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T12:56:44Z
-last_update: '2026-12-04T13:15:28Z'
+last_update: 2026-12-04T21:36:38Z
 date_finished: 2026-12-04T13:12:05Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -86,6 +86,7 @@ cost_estimate_proposed:
     rationale: blast_radius=5 (4-components-medium-blast); tier=2 
       (workflow:build); effort=8 (lines=366,acs=7)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-04T21:36:38Z
 ---
 
 # T-5525: /approvals contrast: PENDING badge text and console-palette Approve/Reject/stat colours below 4.5:1
@@ -111,7 +112,7 @@ cost_estimate_proposed:
 - [x] Tests that import or read foundations.css / approvals.html stay green; vendored copies in sync; Watchtower restarted and current
 
 ### Human
-- [ ] [REVIEW] The Approvals page reads cleanly in every palette: PENDING badge, Approve/Reject buttons and stat numbers are easy to read, and Approve vs Reject is still unmistakable
+- [x] [REVIEW] The Approvals page reads cleanly in every palette: PENDING badge, Approve/Reject buttons and stat numbers are easy to read, and Approve vs Reject is still unmistakable
   **Steps:**
   1. Open http://192.168.10.107:3000/settings/appearance and choose the slate palette (light mode).
   2. Open http://192.168.10.107:3000/approvals and look at the PENDING badges, the Approve and Reject buttons and the coloured numbers in the summary bar.
@@ -163,6 +164,7 @@ cost_estimate_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+  **Reviewer verdict:** green V-20261204-029c5adc — reviewer-judge-t-5525-r3-fix-6f9e343a36d7:antigravity (rung rung-3-termlink-single-reviewer), digest 7af8804959b2; dispatch judge-t-5525-r3-fix-6f9e343a36d7; evidence: .context/reviews/evidence/T-5525/AC1-judge-t-5525-r3-fix-6f9e343a36d7.md, .context/reviews/evidence/T-5525/01-settings-appearance-palette-slate-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/02-approvals-palette-slate-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/03-settings-appearance-palette-slate-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/04-approvals-palette-slate-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/05-settings-appearance-palette-linen-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/06-approvals-palette-linen-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/07-settings-appearance-palette-linen-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/08-approvals-palette-linen-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/09-settings-appearance-palette-stone-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/10-approvals-palette-stone-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/11-settings-appearance-palette-stone-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/12-approvals-palette-stone-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/13-settings-appearance-palette-paper-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/14-approvals-palette-paper-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/15-settings-appearance-palette-paper-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/16-approvals-palette-paper-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/17-settings-appearance-palette-bone-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/18-approvals-palette-bone-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/19-settings-appearance-palette-bone-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/20-approvals-palette-bone-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/21-settings-appearance-palette-console-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/22-approvals-palette-console-mode-light-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/23-settings-appearance-palette-console-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/24-approvals-palette-console-mode-dark-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/pending-card@1024-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/pending-card@1440-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/pending-card@1920-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/summary@1024-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/summary@1440-judge-t-5525-r3-fix-6f9e343a36d7.png, .context/reviews/evidence/T-5525/summary@1920-judge-t-5525-r3-fix-6f9e343a36d7.png; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 
