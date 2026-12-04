@@ -387,6 +387,13 @@ def task_touches_render_surface_cheap(
 #: Lines the framework writes UNDER a criterion (lib/verdict_ledger.py: `_cite`,
 #: `_route_to_operator`). Not the producer's text, so never classified (T-3853).
 GENERATED_ANNOTATION_RE = re.compile(r"^\s*\*\*Reviewer (verdict|escalation)\b")
+#: T-5528: the `**Restated:** …; was: <old title>` note `fw reviewer restatement accept` writes
+#: (lib/reviewer/restatement_cli.py `restated_lines`). It quotes the title the operator
+#: replaced, so classifying it kept a risk keyword the restatement removed firing. Skipped by
+#: `producer_text` ONLY: it is deliberately not in GENERATED_ANNOTATION_RE, which
+#: verdict_ledger.criterion_body shares, so the digest (and every verdict, ruling and mention
+#: mark bound to it) and the text the reviewer is shown both keep the note.
+RESTATED_NOTE_RE = re.compile(r"^\s*\*\*Restated:\*\*")
 #: T-4929: evidence written under a criterion, and the criterion's own fields that end it.
 EVIDENCE_START_RE = re.compile(r"^\s*\*\*Evidence\b", re.IGNORECASE)
 CRITERION_FIELD_RE = re.compile(r"^\s*\*\*(Steps|Expected|If\s+not|Why|Origin)\b", re.IGNORECASE)
@@ -443,7 +450,7 @@ class Criterion:
                 continue
             if in_evidence and CRITERION_FIELD_RE.match(ln):
                 in_evidence = False
-            if in_evidence or GENERATED_ANNOTATION_RE.match(ln):
+            if in_evidence or GENERATED_ANNOTATION_RE.match(ln) or RESTATED_NOTE_RE.match(ln):
                 continue
             out.append(ln)
         return "\n".join(out)

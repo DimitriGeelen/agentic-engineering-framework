@@ -11,10 +11,10 @@ description: >
   treat the Restated note as a framework annotation like reviewer verdict notes (T-3853).
   Origin: T-5526.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug]
 components: []
 related_tasks: []
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T13:19:27Z
-last_update: '2026-12-04T13:30:47Z'
+last_update: 2026-12-04T16:22:01Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,20 +92,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Found while building T-5526 (2026-12-04): `fw reviewer restatement accept` (lib/reviewer/restatement_cli.py `restated_lines`) writes a `**Restated:** <date>, accepting V-…; was: <old title>` line under the criterion. The T-5526 test `test_report_is_what_the_classifier_sees_on_the_restated_criterion` documents that the old title's 'Tier 0' still fires after a restatement removed it.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/delegation.py` `GENERATED_ANNOTATION_RE` only skips the reviewer verdict/escalation notes (T-3853). The Restated note is framework-written too, but it is kept in `producer_text`, so `risk_hit` reads the old title and a keyword the operator deleted keeps the criterion operator-only.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Classify the criterion by what its author now says: treat the `**Restated:**` note as a framework annotation, like the reviewer notes.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** After a restatement that drops a risk keyword, the criterion is no longer held by that keyword; no mention mark is needed for a word the operator removed. The digest (raw `lines`) is unchanged.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A fixture test reproduces it: a criterion restated from a 'Tier 0' title to a clean title has no risk hit from the old title, and `producer_text` excludes the `**Restated:**` line
+- [x] `producer_text` skips the `**Restated:**` note (new `RESTATED_NOTE_RE`); the shared `GENERATED_ANNOTATION_RE` is unchanged, so the verdict digest and the reviewer-facing `criterion_text` still include the note
+- [ ] T-5526, T-4930, T-3853 tests and others that import lib/delegation pass; `bin/fw test invariants` green
+- [ ] Vendored copy synced (`bin/fw vendor self --check --task T-5528` clean)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +294,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5528_restated_note_not_producer_text.py tests/unit/test_t5526_restatement_voids_marks.py tests/unit/test_t4930_restatement.py -q -p no:cacheprovider > /tmp/.t5528 2>&1 && grep -q passed /tmp/.t5528
+bin/fw vendor self --check --task T-5528
 
 ## RCA
 
@@ -308,6 +312,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** after `fw reviewer restatement accept` replaced a title containing 'Tier 0' with one that does not, `risk_hit` still returned ('tier0-or-bypass', 'Tier 0') and the criterion stayed operator-only.
+
+**Root cause:** `restated_lines` (lib/reviewer/restatement_cli.py) writes a `**Restated:** …; was: <old title>` line under the criterion. `Criterion.producer_text` drops only lines matching `GENERATED_ANNOTATION_RE`, which knew the reviewer verdict/escalation notes (T-3853) but not this newer framework note (T-4930), so the old title was classified as if the producer still wrote it.
+
+**Why structurally allowed:** the list of framework-written annotations lives in one regex in lib/delegation.py, while the writers live elsewhere (verdict_ledger, restatement_cli). T-4930 added a new writer without adding it to that list, and no test exercised classification of a restated criterion; T-5526's test even pinned the leaking behaviour as expected.
+
+**Prevention:** `tests/unit/test_t5528_restated_note_not_producer_text.py` builds the note with the real `restated_lines` and asserts it is excluded from `producer_text` and from `risk_hit`, while the digest and the reviewer-facing text still cover it. A first attempt widened the shared `GENERATED_ANNOTATION_RE`; that regex also feeds `verdict_ledger.criterion_body`, so it would have changed the digest of every restated criterion and voided verdicts, rulings and mention marks bound to it. The test pins that the digest keeps the note, and the new `RESTATED_NOTE_RE` comment says why it is kept separate.
 
 ## Evolution
 
@@ -389,3 +400,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5528-restatement-note-is-classified-as-produc.md
 - **Context:** Initial task creation
+
+### 2026-12-04T16:22:01Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

@@ -115,15 +115,17 @@ def test_report_matches_what_record_would_accept(proj):
 
 
 def test_report_is_what_the_classifier_sees_on_the_restated_criterion(proj, capsys):
-    """V-2 drops 'Tier 0' from the title, but accept's own `**Restated:** … was: <old>` line
-    still quotes it and the classifier reads that line, so the hit still fires. The report
-    says what the classifier sees, so the printed line is the one `record` accepts."""
+    """V-2 drops 'Tier 0' from the title. Accept's own `**Restated:** … was: <old>` line still
+    quotes it, but that line is framework text, not classified (T-5528), so no hit remains.
+    The report says what the classifier sees, so any printed line is one `record` accepts."""
     root, task = proj
     assert rc.main(["accept", "V-2"]) == 0
     out = capsys.readouterr().out
     assert "MM-1e2c4538" in out
     new = _crit(task.read_text(), 1)
     res = mm.after_restatement(root, TASK_ID, _crit(TASK, 1), new)
+    assert res["hits"] == []                       # T-5528: the old title no longer fires
+    assert "reviewer mention record" not in out
     for h in res["hits"]:
         assert f"--keyword={json.dumps(h['keyword'])}" in out
 
