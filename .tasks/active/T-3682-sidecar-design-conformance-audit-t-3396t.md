@@ -139,8 +139,8 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Audit written: docs/reports/T-3682-sidecar-design-conformance-audit.md (spec vs built slices, requirement by requirement, with five proposed conformance steps)
+- [x] Recommendation written with evidence of which proposed steps have since shipped (T-3691, T-3693, T-5459, T-5473, T-5474, T-5487, T-5496)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
