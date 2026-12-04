@@ -854,6 +854,11 @@ _ensure_handover_before_kill() {
     # installed copy of claude-fw has no lib/ next to it.
     hl="$(dirname "$fwbin")/../lib/handover-lock.sh"
     if [ -f "$hl" ] && sha=$( . "$hl" && fw_handover_landed "$root" "$started" ); then
+        # T-5507: a HANDOVER_PUSH=0 project (T-5051) pushes by its own route — no push advice.
+        if [ "$(cd "$root" && bash "$fwbin" config get HANDOVER_PUSH 2>/dev/null)" = 0 ]; then
+            echo "[terminator] Handover generated at $ts (commit $sha landed; HANDOVER_PUSH=0, project setting: not pushed, the commit stays local)" >> "$log" 2>/dev/null || true
+            return 0
+        fi
         echo "[terminator] Handover generated at $ts (commit $sha landed; push did not finish within ${FW_TERMINATOR_HANDOVER_TIMEOUT:-180}s — run 'fw push')" >> "$log" 2>/dev/null || true
         return 0
     fi

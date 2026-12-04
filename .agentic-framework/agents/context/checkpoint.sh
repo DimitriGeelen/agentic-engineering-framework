@@ -225,6 +225,18 @@ PYEOF
 # so at critical the handover never ran and the session was cut off instead. budget-gate
 # now calls `checkpoint.sh auto-handover <tokens>` on its block path. One implementation:
 # same lock, same cooldown, same log.
+# T-5507: HANDOVER_PUSH (T-5051) — 0 means this project pushes by its own route, so no
+# handover leg may push, the detached retry below included. Same values handover.sh's
+# _push_to_remotes treats as off.
+_handover_push_enabled() {
+    local _hp
+    _hp=$(fw_config HANDOVER_PUSH 1 2>/dev/null || echo 1)
+    case "$_hp" in
+        0|false|False|FALSE|no|off) return 1 ;;
+    esac
+    return 0
+}
+
 _auto_handover_at_critical() {
     local tokens="${1:-0}"
     # --- Auto-trigger handover at critical (T-136) ---
@@ -312,8 +324,12 @@ _auto_handover_at_critical() {
             # T-4004 (1409 Ask 7b): the push the timeout cut off is usually just waiting on
             # the audit lock (pre-push). Finish it detached instead of leaving the handover
             # commit unpushed until someone notices: it outlives this hook and the restart.
+            # T-5507: a project with HANDOVER_PUSH=0 (T-5051) pushes by its own route; the
+            # retry must not push for it, and the note must not tell anyone to push.
             local _ah_push_log="$CONTEXT_DIR/working/.handover-push-retry.log"
-            if command -v setsid >/dev/null 2>&1; then
+            if ! _handover_push_enabled; then
+                _ah_note=" (commit $_ah_sha landed; HANDOVER_PUSH=0, project setting: not pushed, the commit stays local — this project pushes through its own route)"
+            elif command -v setsid >/dev/null 2>&1; then
                 ( cd "${PROJECT_ROOT:-$(dirname "$CONTEXT_DIR")}" && \
                   setsid nohup bash -c 'echo "[$(date -u +%FT%TZ)] retrying handover push"; timeout 1800 "$1" push; echo "[$(date -u +%FT%TZ)] exit $?"' \
                       _ "${FW_BIN:-$FRAMEWORK_ROOT/bin/fw}" >> "$_ah_push_log" 2>&1 < /dev/null & ) 2>/dev/null || true

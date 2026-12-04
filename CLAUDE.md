@@ -1864,5 +1864,7 @@ TermLink is optional. Without it installed, `--termlink` prints a warning and fa
 5. If push fails: warn the user — unpushed commits are a data loss risk
 6. Run `fw metrics` to verify state
 
+A project whose data leaves the host only through its own push route sets `HANDOVER_PUSH=0` (`fw config set HANDOVER_PUSH 0`, or `FW_HANDOVER_PUSH=0`): every handover, the automatic ones included (PreCompact, budget stop, claude-fw restart), then commits locally and pushes nothing (T-5051, T-5507).
+
 **Do not end a session without generating a handover.**
 **Do not end a session with unpushed commits** — `fw handover --commit` pushes automatically (T-1144). If push fails (divergence, auth), flag it to the user before ending.

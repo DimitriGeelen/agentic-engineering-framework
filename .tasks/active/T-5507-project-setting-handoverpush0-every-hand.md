@@ -1,10 +1,21 @@
 ---
 id: T-5507
-name: "Project setting HANDOVER_PUSH=0: every handover, including the framework's own automatic ones, skips the push (aef-greenfield-test T-494)"
+name: "Project setting HANDOVER_PUSH=0: every handover, including the framework's
+  own automatic ones, skips the push (aef-greenfield-test T-494)"
 description: >
-  aef-greenfield-test msg c8200ee9 (2026-12-04, their T-494 / G-019, with a 28-line patch for reference). --no-push only works when typed; the handovers the framework starts itself (agents/context/pre-compact.sh line ~85 'handover.sh --commit', checkpoint.sh at the budget stop, bin/claude-fw at restart) always push. Their owner allows project data to leave the host only through his own filtered push script; automatic handovers pushed 58, 7 and 71 commits anyway. Build: a config key HANDOVER_PUSH (default 1 = push, as today, T-4196 unchanged), settable in .framework.yaml or FW_HANDOVER_PUSH. With 0, handover.sh sets NO_PUSH after argument parsing, so every caller follows it; announced and written to the gate-bypass log like --no-push, naming the source. Also: the notice must not say 'Push before ending the session: git push' when the project opted out; mention the setting in CLAUDE.md §Session End Protocol.
+  aef-greenfield-test msg c8200ee9 (2026-12-04, their T-494 / G-019, with a 28-line
+  patch for reference). --no-push only works when typed; the handovers the framework
+  starts itself (agents/context/pre-compact.sh line ~85 'handover.sh --commit', checkpoint.sh
+  at the budget stop, bin/claude-fw at restart) always push. Their owner allows project
+  data to leave the host only through his own filtered push script; automatic handovers
+  pushed 58, 7 and 71 commits anyway. Build: a config key HANDOVER_PUSH (default 1
+  = push, as today, T-4196 unchanged), settable in .framework.yaml or FW_HANDOVER_PUSH.
+  With 0, handover.sh sets NO_PUSH after argument parsing, so every caller follows
+  it; announced and written to the gate-bypass log like --no-push, naming the source.
+  Also: the notice must not say 'Push before ending the session: git push' when the
+  project opted out; mention the setting in CLAUDE.md §Session End Protocol.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T09:39:12Z
-last_update: 2026-12-04T09:39:12Z
-date_finished: null
+last_update: 2026-12-04T09:51:31Z
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +61,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T09:39:50Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 1
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=1 (body:episodic-only); F-AUTONOMY=0 (no-signal); 
+      F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5507: Project setting HANDOVER_PUSH=0: every handover, including the framework's own automatic ones, skips the push (aef-greenfield-test T-494)
@@ -57,20 +85,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** aef-greenfield-test msg c8200ee9 (2026-12-04, their T-494 / G-019) reports that automatic handovers (PreCompact hook, budget-stop checkpoint, claude-fw restart) pushed 58, 7 and 71 commits from a project whose owner allows data to leave only through his own push script, and sends a 28-line patch adding a HANDOVER_PUSH setting.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The setting already exists: T-5051 (2026-11-03, commit 38dbf51c8, field-tested WORKS in v1.8.16) added HANDOVER_PUSH to lib/config.sh, web/blueprints/config.py and handover.sh `_push_to_remotes`, the one push site on every `--commit` path. Their patch's context lines show a pre-T-5051 handover.sh, so their install is older than the fix. One real leak remains here: when checkpoint.sh's budget-stop handover outlives its 60 s timeout after the commit landed (T-4004), it starts a detached `fw push` retry that never reads HANDOVER_PUSH, and its notes advise running `fw push`. CLAUDE.md §Session End Protocol does not name the setting.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** With HANDOVER_PUSH=0 no handover path pushes, the detached retry included; projects that push by their own route can find the setting in CLAUDE.md.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** checkpoint.sh skips the detached retry and says the commit stays local when HANDOVER_PUSH=0; default 1 behaviour unchanged; CLAUDE.md names the setting; a bats test pins the three automatic callers and the retry guard.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] checkpoint.sh's detached push retry (T-4004) runs only when HANDOVER_PUSH is not 0; with 0 its note says the commit stays local, with no `fw push` advice
+- [x] pre-compact.sh, checkpoint.sh and bin/claude-fw reach a push only through handover.sh `_push_to_remotes` or the guarded retry (pinned by a bats test)
+- [x] CLAUDE.md §Session End Protocol names HANDOVER_PUSH for projects that push by their own route
+- [ ] t5051 + new t5507 bats green; handover tests, invariants and range suite run, reds reported
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +287,12 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n agents/context/checkpoint.sh && bash -n bin/claude-fw
+timeout 300 bats tests/unit/t5507_handover_push_callers.bats tests/unit/t5051_handover_push_optout.bats > /tmp/.t5507.out 2>&1 && ! grep -q "^not ok" /tmp/.t5507.out
+test "$(grep -c '# skip' /tmp/.t5507.out)" -eq 0
+grep -q 'HANDOVER_PUSH=0' CLAUDE.md
+python3 tools/bats-dead-negation-lint.py tests/unit/t5507_handover_push_callers.bats > /tmp/.t5507-lint.out 2>&1 && grep -q "clean" /tmp/.t5507-lint.out
+bin/fw vendor self --check --task T-5507
 
 ## RCA
 
@@ -273,6 +309,13 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** aef-greenfield-test's automatic handovers (PreCompact, budget stop, restart) pushed 58, 7 and 71 commits from a project whose owner allows data out only through his own push script.
+
+**Root cause:** Two parts. (1) The reporter runs a framework older than T-5051, which added HANDOVER_PUSH on 2026-11-03; T-5051 lives only on bleeding-edge and has not been released to master, the consumer install surface. (2) On bleeding-edge one path still pushed regardless of the setting: when checkpoint.sh's budget-stop handover outlived its 60 s timeout after the commit landed, the T-4004 detached retry ran `fw push` without reading HANDOVER_PUSH. Its note, and claude-fw's terminator log line, also told the reader to push.
+
+**Why structurally allowed:** T-5051 pinned "one push site in handover.sh" (t5051 test 5), which is true of handover.sh but not of its callers; the retry that checkpoint.sh added later (T-4004) was a second push site outside the file the pin looked at.
+
+**Prevention:** tests/unit/t5507_handover_push_callers.bats pins every automatic caller: pre-compact.sh and claude-fw contain no push of their own, and checkpoint.sh's only detached push sits behind `_handover_push_enabled`. A new push in either caller turns it red.
 
 ## Evolution
 
@@ -297,6 +340,11 @@ date_finished: null
      section exists but is empty/template-only. Use --skip-evolution to bypass
      (logged Tier-2). Non-arc tasks may leave this empty.
 -->
+
+### 2026-12-04 — the requested setting already existed
+- **What changed:** HANDOVER_PUSH was shipped by T-5051 (38dbf51c8) and is only on bleeding-edge (be.29+), not in any release; the reporter's handover.sh predates it.
+- **Plan impact:** no new key, no web/ change; scope narrowed to the one path T-5051 missed (checkpoint's detached retry) plus the caller pins and CLAUDE.md.
+- **Triggered:** reaching consumers needs the next master release.
 
 ## Recommendation
 
@@ -337,6 +385,10 @@ date_finished: null
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-12-04 — do not apply the peer patch; keep T-5051's no-bypass-log choice
+- **Chose:** keep T-5051's `_push_to_remotes` check (prints "Push skipped: HANDOVER_PUSH=0 for this project — committed locally only", no `git push` advice, no bypass-log entry); fix only the checkpoint retry and the claude-fw note.
+- **Why:** the patch duplicates an existing check written against a pre-T-5051 file. T-5051 decided that a standing project setting is configuration, not a bypass, so it is not written to the gate-bypass log on every handover.
+- **Rejected:** logging every opted-out handover as a Tier-2 bypass (as the brief and patch propose). It would add one noise entry per handover for a setting the operator chose once. Revisit only if the operator wants that audit trail.
 
 ## Decision
 
@@ -354,3 +406,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5507-project-setting-handoverpush0-every-hand.md
 - **Context:** Initial task creation
+
+### 2026-12-04T09:39:48Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
