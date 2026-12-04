@@ -13,7 +13,7 @@ description: >
   pending() (skip, or report separately as shared, not as this project's backlog),
   one decision point for both; keep the WARN for rails this project does drain.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T12:43:18Z
-last_update: '2026-12-04T12:46:00Z'
+last_update: 2026-12-04T12:57:32Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,20 +94,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager (their T-540, 2026-12-04, msg 9362e291) reports a permanent `dm-stale` WARN from `fw doctor` / audit `check_sidecar_ledger`. On their host the TermLink identity is shared by 4 sessions; the 4 stale rails (620/65/3/2 unread, oldest 2026-05-01) are another project's correspondence.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/sidecar/dm.py stale()` counts every rail of the identity as this project's backlog, but `pending()` deliberately refuses to drain rails of a host-shared identity (T-4252), and `fw sidecar inbox --mark-read` only accepts `inbox:` topics. So the WARN reports a backlog this project is forbidden to clear.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** `stale()` applies the same host-shared rule as `pending()`, through one decision point, and keeps the WARN for rails this project does drain.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** On a host-shared identity with no explicit key, `stale()` reports no rails as this project's backlog; with an own identity (or an explicit key) the WARN is unchanged.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A regression test with a fixture lister shows `stale()` returns no rails when the identity is host-shared and no key is given (red before the fix)
+- [x] `stale()` and `pending()` share one decision point for "this project may not drain the identity's rails"
+- [x] With an own (not host-shared) identity, or an explicit key, `stale()` still reports old unread rails (test)
+- [x] Existing sidecar dm tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -294,6 +296,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_sidecar_dm_stale_host_shared_t5524.py tests/unit/test_sidecar_dm.py tests/unit/test_sidecar_dm_host_shared_t4252.py tests/unit/test_sidecar_dm_transition_scope_t4531.py -q > /tmp/.t5524v 2>&1 && grep -q passed /tmp/.t5524v
+bin/fw vendor self --check --task T-5524
 
 ## RCA
 
@@ -310,6 +314,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** On a host whose TermLink identity is shared by several sessions, `fw doctor` and audit `check_sidecar_ledger` WARN `dm-stale` permanently (150-skills-manager: 4 rails, 620/65/3/2 unread, oldest 2026-05-01), and no supported command clears it.
+
+**Root cause:** `stale()` chose its rails with `rails_for_key(None)` (own key plus the T-4311 legacy host key), while `pending()` refuses to drain under a host-shared identity (T-4252) and drains only our own key (T-4531). The two functions answered "which rails are ours" separately, so the WARN counted rails the drain is forbidden to touch.
+
+**Why structurally allowed:** The T-4252 and T-4531 guards were written inline in `pending()` only; nothing tied the WARN's rail set to the drain's rail set, and the stale tests ran with an explicit own identity (`FW_SIDECAR_IDENTITY_FP`), never host-shared.
+
+**Prevention:** One decision point, `dm.drain_key()`, used by both `pending()` and `stale()`; `tests/unit/test_sidecar_dm_stale_host_shared_t5524.py` pins host-shared → no WARN, own identity / explicit key → WARN kept, transition host rails → no WARN.
 
 ## Evolution
 
@@ -391,3 +402,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5524-sidecar-dm-stale-warns-on-host-shared-dm.md
 - **Context:** Initial task creation
+
+### 2026-12-04T12:57:32Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
