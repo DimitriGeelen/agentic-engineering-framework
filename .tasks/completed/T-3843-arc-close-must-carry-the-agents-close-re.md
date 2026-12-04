@@ -19,8 +19,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: []
 components: [lib/arc.sh, tests/unit/arc_review_verb.bats, 
       web/blueprints/approvals.py, web/blueprints/arcs.py, 
@@ -53,7 +53,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-10-04T17:42:40Z
-last_update: '2026-10-05T18:00:30Z'
+last_update: 2026-12-04T16:19:02Z
 date_finished: 2026-10-04T18:15:11Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -102,6 +102,7 @@ bvp_scores_proposed:
       F-RECALL=2 (body:lightly-promoted); F-AUTONOMY=0 (no-signal); F3=0 
       (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-04T16:19:02Z
 ---
 
 # T-3843: Arc close must carry the agent's close recommendation (055 innovation T-454, operator-requested): arc YAML close_task names the close-out task whose ## Recommendation (CLOSE|KEEP-OPEN + Rationale + Evidence) feeds /arcs/<id>/close, anchor_task as fallback; fw arc review refuses without one (FW_ALLOW_EMPTY_RECOMMENDATION bypass); visible 'No close recommendation yet' card
@@ -131,7 +132,7 @@ unlike `fw task review` (T-2421), which refuses.
 - [x] Watchtower restarted and `bin/fw watchtower current` passes; vendored copy synced
 
 ### Human
-- [ ] [REVIEW] Close-recommendation card reads right on the arc close page: with a recommendation, the Agent Recommendation card shows the verdict and a working link to its task above the §ACD prompt; without one, a bordered "No close recommendation yet" card names the task to write in, with "Not ready for your decision" and a collapsed override below it.
+- [x] [REVIEW] Close-recommendation card reads right on the arc close page: with a recommendation, the Agent Recommendation card shows the verdict and a working link to its task above the §ACD prompt; without one, a bordered "No close recommendation yet" card names the task to write in, with "Not ready for your decision" and a collapsed override below it.
   **Restated:** 2026-12-04, accepting V-20261204-4d99d010; was: [REVIEW] Close-recommendation card wording and placement read right on the arc close page
   **Steps:**
   1. `cd /opt/999-Agentic-Engineering-Framework && bin/fw watchtower url` — note the URL it prints (call it WT).
@@ -169,6 +170,7 @@ unlike `fw task review` (T-2421), which refuses.
        Conversion: this AC should be moved to ### Agent and
        `bin/fw reviewer T-XXX 2>&1 | grep -q "Overall:.*PASS"` added to ## Verification.
 -->
+  **Reviewer verdict:** green V-20261204-2a2bd87f — reviewer-judge-t-3843-r5-antigravity-fix-391bad4490c1:antigravity (rung rung-5-panel:antigravity), digest c98568c6e951; dispatch judge-t-3843-r5-antigravity-fix-391bad4490c1; mention mark (MM-fecf1c18); evidence: .context/reviews/evidence/T-3843/AC1-judge-t-3843-r5-antigravity-fix-391bad4490c1.md, .context/reviews/evidence/T-3843/01-arcs-judge-t-3843-r5-antigravity-fix-391bad4490c1.png, .context/reviews/evidence/T-3843/02-approvals-judge-t-3843-r5-antigravity-fix-391bad4490c1.png, .context/reviews/evidence/T-3843/03-arcs-readme-first-run-close-judge-t-3843-r5-antigravity-fix-391bad4490c1.png, .context/reviews/evidence/T-3843/04-arcs-arc-020-close-judge-t-3843-r5-antigravity-fix-391bad4490c1.png, .context/reviews/evidence/T-3843/05-arcs-readme-first-run-review-judge-t-3843-r5-antigravity-fix-391bad4490c1.png, .context/reviews/evidence/T-3843/06-arcs-arc-020-review-judge-t-3843-r5-antigravity-fix-391bad4490c1.png; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 

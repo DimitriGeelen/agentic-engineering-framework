@@ -1,0 +1,193 @@
+# ============================================================================
+# EPISODIC MEMORY - T-3843: Arc close must carry the agent's close recommendation (055 innovation T-454, operator-requested): arc YAML close_task names the close-out task whose ## Recommendation (CLOSE|KEEP-OPEN + Rationale + Evidence) feeds /arcs/<id>/close, anchor_task as fallback; fw arc review refuses without one (FW_ALLOW_EMPTY_RECOMMENDATION bypass); visible 'No close recommendation yet' card
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T16:19:27Z
+# ============================================================================
+
+task_id: T-3843
+task_name: "Arc close must carry the agent's close recommendation (055 innovation T-454, operator-requested): arc YAML close_task names the close-out task whose ## Recommendation (CLOSE|KEEP-OPEN + Rationale + Evidence) feeds /arcs/<id>/close, anchor_task as fallback; fw arc review refuses without one (FW_ALLOW_EMPTY_RECOMMENDATION bypass); visible 'No close recommendation yet' card"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-10-04T17:42:40Z
+completed: 2026-10-05T18:00:30Z
+duration_days: 1
+updates_count: 2
+first_commit: 2026-10-04T20:12:51+02:00
+last_commit: 2026-12-04T17:18:25+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  arc close carries the close recommendation — close_task: before anchor_task, fw arc review refuses without one (FW_ALLOW_EMPTY_RECOMMENDATION bypass, logged), visible 'No close recommendation yet' card; ported from 055 T-454. vendor sync of the arc close recommendation → .agentic-framework/{lib/arc.sh,web/blueprints/{arcs,approvals}.py,web/templates/arc_{close,review}.html}. partial-complete — Agent ACs ticked, Recommendation GO, [REVIEW] handed to the operator. reviewer verdict. reviewer verdict (codex seat codex, recorded by the runtime). reviewer verdict (antigravity seat antigravity, recorded by the runtime). operator mention mark ('arc close' names the page); ledger committed
+
+# Key outcomes
+outcomes:
+  - 'Arc YAML accepts an optional `close_task: T-XXX`; `_anchor_recommendation` reads its `## Recommendation` first, falls back to `anchor_task`, and reports which source it used (`source` = close_task|anchor_task) plus the task the agent is expected to write in (`expected_task`)'
+  - '/arcs/<slug>/close and /arcs/<slug>/review label the card "from close-out task" or "from anchor task" accordingly'
+  - 'When neither task carries a substantive recommendation, both pages render a visible card (`data-testid="arc-rec-missing"`, "No close recommendation yet") naming the expected task and the format; the close form still renders and still submits'
+  - '`fw arc review <slug>` exits 1 and emits no URL when there is no substantive recommendation, naming the task (or telling the agent to set `close_task:`) and the CLOSE|KEEP-OPEN/Rationale/Evidence format; it reuses `audit_inception_recommendation` (lib/task-audit.sh) rather than a new parser'
+  - '`FW_ALLOW_EMPTY_RECOMMENDATION=1` lets `fw arc review` emit anyway, with a NOTE and a Tier-2 entry in `.context/working/.gate-bypass-log.yaml`, the same as the other legs of that bypass'
+  - 'The task-file lookup in arc_review is a glob loop, not `ls <glob> | head`, so a missing task cannot abort fw under `set -euo pipefail`'
+  - '`close_task:` is documented where arc YAML fields are (arc create template comment / `fw arc help`)'
+  - 'New tests (`tests/unit/t3843_arc_close_recommendation.bats`, `tests/web/test_t3843_arc_close_recommendation.py`), ported from 055''s test, run against a scratch project, fail before the change and pass after; `tests/unit/arc_review_verb.bats` updated for the new refusal and green'
+  - 'Watchtower restarted and `bin/fw watchtower current` passes; vendored copy synced'
+  - '[REVIEW] Close-recommendation card reads right on the arc close page: with a recommendation, the Agent Recommendation card shows the verdict and a working link to its task above the §ACD prompt; without one, a bordered "No close recommendation yet" card names the task to write in, with "Not ready for your decision" and a collapsed override below it.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/arc.sh'
+  - '.agentic-framework/web/blueprints/approvals.py'
+  - '.agentic-framework/web/blueprints/arcs.py'
+  - '.agentic-framework/web/templates/arc_close.html'
+  - '.agentic-framework/web/templates/arc_review.html'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-3843/01-arcs-28_650_860_1240-crop.png'
+  - '.context/reviews/evidence/T-3843/01-arcs-judge-t-3843-r5-antigravity-fix-391bad4490c1.png'
+  - '.context/reviews/evidence/T-3843/01-arcs-judge-t-3843-r5-claude-code-1bcd38ba2729-0_0_1280_2856-crop.png'
+  - '.context/reviews/evidence/T-3843/01-arcs-judge-t-3843-r5-claude-code-1bcd38ba2729.png'
+  - '.context/reviews/evidence/T-3843/01-arcs-judge-t-3843-r5-claude-code-2c22c614bae6.png'
+  - '.context/reviews/evidence/T-3843/01-arcs-judge-t-3843-r5-codex-f2f1c0e37896.png'
+  - '.context/reviews/evidence/T-3843/02-approvals-0_0_1280_16000-crop.png'
+  - '.context/reviews/evidence/T-3843/02-approvals-judge-t-3843-r5-antigravity-fix-391bad4490c1.png'
+  - '.context/reviews/evidence/T-3843/02-approvals-judge-t-3843-r5-claude-code-1bcd38ba2729-0_0_1280_16000-crop.png'
+  - '.context/reviews/evidence/T-3843/02-approvals-judge-t-3843-r5-claude-code-1bcd38ba2729.png'
+  - '.context/reviews/evidence/T-3843/02-approvals-judge-t-3843-r5-claude-code-2c22c614bae6.png'
+  - '.context/reviews/evidence/T-3843/02-approvals-judge-t-3843-r5-codex-f2f1c0e37896.png'
+  - '.context/reviews/evidence/T-3843/03-approvals-0_0_1280_900-crop.png'
+  - '.context/reviews/evidence/T-3843/03-approvals-0_0_800_200-crop.png'
+  - '.context/reviews/evidence/T-3843/03-approvals-judge-t-3843-r5-claude-code-df23ee310d30-0_0_1280_900-crop.png'
+  - '.context/reviews/evidence/T-3843/03-approvals-judge-t-3843-r5-claude-code-df23ee310d30.png'
+  - '.context/reviews/evidence/T-3843/03-arcs-readme-first-run-close-40_546_1190_682-crop.png'
+  - '.context/reviews/evidence/T-3843/03-arcs-readme-first-run-close-judge-t-3843-r5-antigravity-fix-391bad4490c1.png'
+  - '.context/reviews/evidence/T-3843/03-arcs-readme-first-run-close-judge-t-3843-r5-claude-code-1bcd38ba2729-40_1075_1200_165-crop.png'
+  - '.context/reviews/evidence/T-3843/03-arcs-readme-first-run-close-judge-t-3843-r5-claude-code-1bcd38ba2729-40_550_1200_510-crop.png'
+  - '.context/reviews/evidence/T-3843/03-arcs-readme-first-run-close-judge-t-3843-r5-claude-code-1bcd38ba2729.png'
+  - '.context/reviews/evidence/T-3843/03-arcs-readme-first-run-close-judge-t-3843-r5-claude-code-2c22c614bae6-40_550_1200_510-crop.png'
+  - '.context/reviews/evidence/T-3843/03-arcs-readme-first-run-close-judge-t-3843-r5-claude-code-2c22c614bae6.png'
+  - '.context/reviews/evidence/T-3843/03-arcs-readme-first-run-close-judge-t-3843-r5-codex-f2f1c0e37896.png'
+  - '.context/reviews/evidence/T-3843/04-approvals-content-0_0_1280_900-crop.png'
+  - '.context/reviews/evidence/T-3843/04-approvals-content-0_0_800_200-crop.png'
+  - '.context/reviews/evidence/T-3843/04-approvals-content-judge-t-3843-r5-claude-code-df23ee310d30-0_0_1280_900-crop.png'
+  - '.context/reviews/evidence/T-3843/04-approvals-content-judge-t-3843-r5-claude-code-df23ee310d30.png'
+  - '.context/reviews/evidence/T-3843/04-arcs-arc-020-close-40_535_1200_300-crop.png'
+  - '.context/reviews/evidence/T-3843/04-arcs-arc-020-close-judge-t-3843-r5-antigravity-fix-391bad4490c1.png'
+  - '.context/reviews/evidence/T-3843/04-arcs-arc-020-close-judge-t-3843-r5-claude-code-1bcd38ba2729-40_535_1200_140-crop.png'
+  - '.context/reviews/evidence/T-3843/04-arcs-arc-020-close-judge-t-3843-r5-claude-code-1bcd38ba2729-40_690_1200_145-crop.png'
+  - '.context/reviews/evidence/T-3843/04-arcs-arc-020-close-judge-t-3843-r5-claude-code-1bcd38ba2729.png'
+  - '.context/reviews/evidence/T-3843/04-arcs-arc-020-close-judge-t-3843-r5-claude-code-2c22c614bae6-40_535_1200_140-crop.png'
+  - '.context/reviews/evidence/T-3843/04-arcs-arc-020-close-judge-t-3843-r5-claude-code-2c22c614bae6-40_690_1200_145-crop.png'
+  - '.context/reviews/evidence/T-3843/04-arcs-arc-020-close-judge-t-3843-r5-claude-code-2c22c614bae6.png'
+  - '.context/reviews/evidence/T-3843/04-arcs-arc-020-close-judge-t-3843-r5-codex-f2f1c0e37896.png'
+  - '.context/reviews/evidence/T-3843/05-approvals-continuous-state-0_0_1280_900-crop.png'
+  - '.context/reviews/evidence/T-3843/05-approvals-continuous-state-0_0_800_200-crop.png'
+  - '.context/reviews/evidence/T-3843/05-approvals-continuous-state-judge-t-3843-r5-claude-code-df23ee310d30-0_0_1280_900-crop.png'
+  - '.context/reviews/evidence/T-3843/05-approvals-continuous-state-judge-t-3843-r5-claude-code-df23ee310d30.png'
+  - '.context/reviews/evidence/T-3843/05-arcs-readme-first-run-review-40_550_1200_580-crop.png'
+  - '.context/reviews/evidence/T-3843/05-arcs-readme-first-run-review-judge-t-3843-r5-antigravity-fix-391bad4490c1.png'
+  - '.context/reviews/evidence/T-3843/05-arcs-readme-first-run-review-judge-t-3843-r5-claude-code-1bcd38ba2729-40_550_1200_510-crop.png'
+  - '.context/reviews/evidence/T-3843/05-arcs-readme-first-run-review-judge-t-3843-r5-claude-code-1bcd38ba2729.png'
+  - '.context/reviews/evidence/T-3843/05-arcs-readme-first-run-review-judge-t-3843-r5-claude-code-2c22c614bae6.png'
+  - '.context/reviews/evidence/T-3843/05-arcs-readme-first-run-review-judge-t-3843-r5-codex-f2f1c0e37896.png'
+  - '.context/reviews/evidence/T-3843/06-arcs-0_0_800_200-crop.png'
+  - '.context/reviews/evidence/T-3843/06-arcs-0_0_892_2048-crop.png'
+  - '.context/reviews/evidence/T-3843/06-arcs-arc-020-review-40_535_1200_200-crop.png'
+  - '.context/reviews/evidence/T-3843/06-arcs-arc-020-review-judge-t-3843-r5-antigravity-fix-391bad4490c1.png'
+  - '.context/reviews/evidence/T-3843/06-arcs-arc-020-review-judge-t-3843-r5-claude-code-1bcd38ba2729-40_535_1200_85-crop.png'
+  - '.context/reviews/evidence/T-3843/06-arcs-arc-020-review-judge-t-3843-r5-claude-code-1bcd38ba2729.png'
+  - '.context/reviews/evidence/T-3843/06-arcs-arc-020-review-judge-t-3843-r5-claude-code-2c22c614bae6.png'
+  - '.context/reviews/evidence/T-3843/06-arcs-arc-020-review-judge-t-3843-r5-codex-f2f1c0e37896.png'
+  - '.context/reviews/evidence/T-3843/06-arcs-judge-t-3843-r5-claude-code-df23ee310d30-0_940_1280_1780-crop.png'
+  - '.context/reviews/evidence/T-3843/06-arcs-judge-t-3843-r5-claude-code-df23ee310d30.png'
+  - '.context/reviews/evidence/T-3843/AC1-judge-t-3843-r5-antigravity-9d863857c3d1.md'
+  - '.context/reviews/evidence/T-3843/AC1-judge-t-3843-r5-antigravity-aa88bee665a4.md'
+  - '.context/reviews/evidence/T-3843/AC1-judge-t-3843-r5-antigravity-fix-391bad4490c1.md'
+  - '.context/reviews/evidence/T-3843/AC1-judge-t-3843-r5-claude-code-1bcd38ba2729.md'
+  - '.context/reviews/evidence/T-3843/AC1-judge-t-3843-r5-claude-code-2c22c614bae6.md'
+  - '.context/reviews/evidence/T-3843/AC1-judge-t-3843-r5-claude-code-df23ee310d30.md'
+  - '.context/reviews/evidence/T-3843/AC1-judge-t-3843-r5-codex-3aaf99ee30c7.md'
+  - '.context/reviews/evidence/T-3843/AC1-judge-t-3843-r5-codex-f2f1c0e37896.md'
+  - '.context/reviews/mention-marks.jsonl'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/refusals-interim.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.tasks/active/T-3843-arc-close-must-carry-the-agents-close-re.md'
+  - 'lib/arc.sh'
+  - 'tests/unit/arc_review_verb.bats'
+  - 'tests/unit/t3843_arc_close_recommendation.bats'
+  - 'tests/web/test_t3843_arc_close_recommendation.py'
+  - 'web/blueprints/approvals.py'
+  - 'web/blueprints/arcs.py'
+  - 'web/templates/arc_close.html'
+  - 'web/templates/arc_review.html'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-10-04T20:12:51'
+    action: 'T-3843: arc close carries the close recommendation — close_task: before anchor_task, fw arc review refuses without one (FW_ALLOW_EMPTY_RECOMMENDATION bypass, logged), visible ''No close recommendation yet'' card; ported from 055 T-454'
+  - time: '2026-10-04T20:14:30'
+    action: 'T-3843: vendor sync of the arc close recommendation → .agentic-framework/{lib/arc.sh,web/blueprints/{arcs,approvals}.py,web/templates/arc_{close,review}.html}'
+  - time: '2026-10-04T20:15:49'
+    action: 'T-3843: partial-complete — Agent ACs ticked, Recommendation GO, [REVIEW] handed to the operator'
+  - time: '2026-12-04T12:24:39'
+    action: 'T-3843: reviewer verdict'
+  - time: '2026-12-04T12:25:34'
+    action: 'T-3843: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-04T12:28:03'
+    action: 'T-3843: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+  - time: '2026-12-04T14:09:38'
+    action: 'T-3843: reviewer verdict'
+  - time: '2026-12-04T17:05:40'
+    action: 'T-3843: operator mention mark (''arc close'' names the page); ledger committed'
+  - time: '2026-12-04T17:08:25'
+    action: 'T-3843: reviewer verdict'
+  - time: '2026-12-04T17:10:05'
+    action: 'T-3843: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-04T17:13:48'
+    action: 'T-3843: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+  - time: '2026-12-04T17:18:25'
+    action: 'T-3843: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 13 commit(s), 1457 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1457
+  commits: 14
+  files_changed: 90
+  lines_added: 1716
+  lines_removed: 74
+  footprint_refreshed_at: '2026-12-04T16:19:41Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-3843-arc-close-must-carry-the-agents-close-re.md
+generated_by: context-agent-hybrid
