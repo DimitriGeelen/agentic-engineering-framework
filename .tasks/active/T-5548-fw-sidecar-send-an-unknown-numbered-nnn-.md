@@ -14,7 +14,7 @@ description: >
   guess. Coordinate with 010's T-3903 IW-2 (sender learns at send time that nothing
   reads the topic) and our T-5544 (reading side).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T21:52:07Z
-last_update: '2026-12-04T22:01:18Z'
+last_update: 2026-12-04T23:24:15Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -95,20 +95,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 010-termlink T-3903 finding 1 (msg 344f2c28, 2026-12-04): every send to `150-skills-manager` before 21:15Z, when that peer was first learned, went to `inbox:<our hub>/150-skills-manager`. Nothing reads that topic, and `fw sidecar send` reported each one as sent (answers plus 5 nudges lost).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/sidecar/addressing.py resolve()` step 3 treats any bare name matching the `NNN-name` numbering as "project address on this hub" (`circuit.is_project_id` returns True on the regex alone). It does so without checking that such a project exists here. T-3855, T-5150 and T-5427 each closed one of these guesses; this numbered-id guess is the last one left.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** a numbered id that is not our own id, not a sibling project checkout on this host, and not in the peer directory is refused with an actionable message, never silently placed on this hub.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `fw sidecar send --to 150-skills-manager` with no peer entry refuses, posts nothing, and says how to learn the peer (`--hub <profile>`, `--to <hubid>/<project>`, or `--level project` if it really is a project on this hub). Known peers, our own id, sibling checkouts and an explicit `--level project` still resolve as before.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A regression test resolves an unknown numbered `NNN-name` (not ours, no sibling checkout, no peer entry) under `level=auto` and gets AddressError naming the peer directory and `--hub`/`--level project`
+- [x] The same test file shows that our own id, a sibling project checkout with `.framework.yaml`, a peer-directory entry, and an explicit `--level project` all still resolve
+- [x] Existing sidecar addressing tests (those that import addressing/circuit) all pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -295,6 +296,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q tests/unit/test_t5548_numbered_id_guess_refused.py tests/unit/test_t5150_nickname_refused.py tests/unit/test_sidecar_resolve_project_t4529.py > /tmp/.t5548.out 2>&1 && grep -q passed /tmp/.t5548.out
+bin/fw vendor self --check --task T-5548
 
 ## RCA
 
@@ -311,6 +314,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** sends to `150-skills-manager` (before its peer entry was learned) were reported sent but sat unread in `inbox:<our hub>/150-skills-manager`; the real recipient lives on another hub.
+
+**Root cause:** `resolve()` step 3 accepted `level=auto` when `circuit.is_project_id(name)` was true, and that function returns True on the `NNN-` regex alone. A numbered name with no peer entry was therefore given our own hub id, with nothing showing that such a project lives here.
+
+**Why structurally allowed:** the numbering convention was taken as evidence of location, though it only says a name is a project. Earlier fixes (T-3855, T-5150, T-5427) each closed one guess branch, and `tests/unit/test_t5150_nickname_refused.py` and `test_sidecar_resolve_project_t4529.py` pinned this branch as correct behaviour.
+
+**Prevention:** `tests/unit/test_t5548_numbered_id_guess_refused.py` pins the refusal, and the two older tests now require evidence (a sibling checkout) for a numbered id to resolve here. A numbered id now needs one of: our own id, a sibling checkout with `.framework.yaml`, a peer-directory entry, an explicit circuit or hub, or `--level project`.
 
 ## Evolution
 
@@ -392,3 +403,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5548-fw-sidecar-send-an-unknown-numbered-nnn-.md
 - **Context:** Initial task creation
+
+### 2026-12-04T23:24:15Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

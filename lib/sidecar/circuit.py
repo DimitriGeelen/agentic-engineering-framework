@@ -348,6 +348,14 @@ def is_project_id(name: str) -> bool:
         return True
     if _PROJECT_ID_RE.match(name):
         return True
+    return is_sibling_project(name)
+
+
+def is_sibling_project(name: str) -> bool:
+    """A framework project checkout named `name` beside ours on this host (T-5548:
+    the evidence that a numbered id really is a project on THIS hub)."""
+    if not name or "/" in name or name in (".", ".."):
+        return False
     sibling = outbox._root().parent / name
     return sibling.is_dir() and (sibling / ".framework.yaml").exists()
 

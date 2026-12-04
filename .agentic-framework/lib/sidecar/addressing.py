@@ -459,6 +459,20 @@ def resolve(to: str, *, hub: str | None = None, level: str = "auto",
             raise AddressError(
                 f"recipient {name!r} is not a project or peer; did you mean "
                 + " or ".join(nick) + f"? Send --to {nick[0]} (peer directory: {peers_path()})")
+    # T-5548 (010 T-3903 finding 1): the numbering alone is no evidence that a project
+    # lives on THIS hub. `150-skills-manager`, before its peer entry was learned, matched
+    # it and every send landed in inbox:<own>/150-skills-manager, reported sent, read by
+    # nobody. A numbered id resolves here only when it is us or a sibling checkout on
+    # this host; anything else must come from the peer directory or an explicit address.
+    if (level == "auto" and circuit._PROJECT_ID_RE.match(name)
+            and name != circuit.project_id() and not circuit.is_sibling_project(name)):
+        raise AddressError(
+            f"recipient {name!r} is a numbered project id, but not in the peer directory "
+            f"({peers_path()}) and not a project checkout on this host, so its hub is "
+            f"unknown; nothing posted. Learn the peer first (any message it sends us "
+            f"records its address there), or address it as --hub <profile> "
+            f"for the hub it lives on, --to <hubid>/{name}, or --level project if it "
+            f"really is a project on this hub" + _close_peers_hint(name))
     if level == "project" or (level == "auto" and circuit.is_project_id(name)):
         return out(f"{own}/{name}", hub_arg, "project address on this hub")
     if level == "agent":

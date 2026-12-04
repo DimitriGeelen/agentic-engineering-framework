@@ -36,10 +36,21 @@ def test_agent_names_are_not_projects(env, name):
     assert not circuit.is_project_id(name)
 
 
-def test_four_digit_project_resolves_on_our_hub(env):
+def test_four_digit_project_resolves_on_our_hub(env, tmp_path):
+    # T-5548: a checkout on this host is the evidence; the numbering alone is not.
+    sib = tmp_path / "0909-boot-into-timeshift-snapshots"
+    sib.mkdir()
+    (sib / ".framework.yaml").write_text("project: x\n")
     where = env.resolve("0909-boot-into-timeshift-snapshots", runner=_runner([]))
     assert where["circuit"] == f"{OWN}/0909-boot-into-timeshift-snapshots"
     assert where["hub"] is None
+
+
+def test_four_digit_project_with_no_evidence_is_refused(env):
+    """T-5548: no peer entry, no checkout here: its hub is unknown, nothing is posted."""
+    with pytest.raises(env.AddressError) as e:
+        env.resolve("0909-boot-into-timeshift-snapshots", runner=_runner([]))
+    assert "nothing posted" in str(e.value)
 
 
 def test_unnumbered_name_with_a_fetched_inbox_is_refused_at_auto(env):

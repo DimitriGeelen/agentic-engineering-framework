@@ -62,7 +62,9 @@ def test_a_sibling_checkout_named_like_the_nickname_is_still_refused(addr, monke
     assert "did you mean 010-termlink" in str(e.value)
 
 
-def test_a_numbered_project_id_keeps_its_meaning(addr):
+def test_a_numbered_project_id_keeps_its_meaning(addr, monkeypatch):
+    # T-5548: the numbering alone no longer places it on this hub; a checkout here does.
+    monkeypatch.setattr(addr.circuit, "is_sibling_project", lambda n: n == "055-agentic-fleet-cockpit")
     got = addr.resolve("055-agentic-fleet-cockpit")
     assert got["circuit"] == "h0/055-agentic-fleet-cockpit"
 
