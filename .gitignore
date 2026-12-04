@@ -213,3 +213,6 @@ docs/reports/T-3239-continuous-loop-demo/.livefire-run-copy.sh
 .context/audits/integration-suite/runs.log
 .context/audits/integration-suite/2*.yaml
 .context/working/mcp-egress-*.jsonl
+
+# T-5551: files received from peers (termlink file send) are reference input only and stay on this host.
+.context/peer-files/
