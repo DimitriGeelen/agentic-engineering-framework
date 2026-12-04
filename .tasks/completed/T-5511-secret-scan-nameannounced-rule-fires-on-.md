@@ -9,12 +9,12 @@ description: >
   a fabric card's file name (or a path naming a script) as an announced secret; keep
   real secret-name detection.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug]
-components: []
+components: [agents/git/lib/secret-scan.sh]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -43,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:01:30Z
-last_update: '2026-12-04T11:30:36Z'
-date_finished:
+last_update: 2026-12-04T11:38:22Z
+date_finished: 2026-12-04T11:38:22Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -103,7 +103,7 @@ cost_estimate_proposed:
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] A tracked/staged `.fabric/components/scripts-check-apt-signing-keys.yaml` (ordinary card, no secret) is not flagged by `scan_names` or `scan_staged`
 - [x] True positives still fire: `config/auth-token.json`, `deploy/signing-key.yaml` (ANNOUNCED), and a DEFINITIVE name under `.fabric/components/` (a `.pem`)
-- [ ] Existing secret-scan bats suites stay green
+- [x] Existing secret-scan bats suites stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -402,3 +402,21 @@ bin/fw vendor self --check --task T-5511
 ### 2026-12-04T11:02:37Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-04T11:38:22Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-8a2f23aa
+- **Timestamp:** 2026-12-04T11:41:19Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#2 (Agent)** — True positives still fire: `config/auth-token.json`, `deploy/signing-key.yaml` (ANNOUNCED), and a DEFINITIVE name under `.fabric/components/` (a `.pem`)
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=config/auth-token.json in: True positives still fire: `config/auth-token.json`, `deploy/signing-key.yaml` (ANNOUNCED), and a DEFINITIVE name under `.fabric/components/` (a `.pem`
