@@ -873,20 +873,80 @@ def _tier0_state(root: Path, text: str) -> str:
 STATE_PROBES: list[Callable[[Path, str], str]] = [_tier0_state]
 
 
-def _plan_captures(criteria: list[dict], pages: list[str], cap: int) -> dict:
+# T-5529: a page the criterion mentions only as where a setting is changed ("cycling the six
+# palettes ... at /settings/appearance") or as where to navigate from ("navigate from /") is not
+# what is judged. Words in the same clause, just before the mention.
+_SETTING_RE = re.compile(r"\b(cycl\w*|switch\w*|chang\w*|toggl\w*|select\w*|pick\w*|choos\w*|"
+                         r"set|setting|flip\w*)\b[^\n]*\b(at|in|on|via|using|from)\s*$", re.IGNORECASE)
+_NAV_RE = re.compile(r"\b(from|navigat\w*|via|through|reached|reach)\s*$", re.IGNORECASE)
+_CLAUSE_RE = re.compile(r"[\n;]|[.,!?:](?=\s)")
+_HOST_TAIL_RE = re.compile(r"(?:https?://[^\s/`'\"()<>]+|\bWT)$")
+
+
+def _mentions(text: str, path: str) -> list[str]:
+    """The clause text before each exact mention of `path` (`/arcs` in `/arcs/x` is not one),
+    with any scheme://host:port before the path removed."""
+    out = []
+    for m in re.finditer(re.escape(path) + r"(?![\w/<>-])", text):
+        before = text[:m.start()]
+        host = _HOST_TAIL_RE.search(before)
+        if host:
+            before = before[:host.start()]
+        elif before and before[-1] not in " \t\n`'\"(":
+            continue                                       # inside a longer path or word
+        cut = list(_CLAUSE_RE.finditer(before))
+        out.append(before[cut[-1].end():] if cut else before)
+    return out
+
+
+def _incidental_pages(text: str, pages: list[str]) -> dict[str, str]:
+    """T-5529: {page: why} for pages captured once, not per palette/mode: every mention of the
+    page sits in a clause that changes a setting there or navigates from it, or the page is never
+    mentioned and is the parent list page of another page in the plan (`/arcs` of `/arcs/x`).
+    Empty when that would leave no judged page (nothing changes then)."""
+    out: dict[str, str] = {}
+    for pg in pages:
+        clauses = _mentions(text, pg)
+        if clauses:
+            kinds = ["setting" if _SETTING_RE.search(c) else "nav" if _NAV_RE.search(c) else ""
+                     for c in clauses]
+            if all(kinds):
+                out[pg] = ("where a setting is changed" if "setting" in kinds
+                           else "a page navigated from")
+            continue
+        child = next((o for o in pages if o != pg and o.startswith(pg.rstrip("/") + "/")), "")
+        if child:
+            out[pg] = f"the page {child} is reached from"
+    return out if len(out) < len(pages) else {}
+
+
+def _plan_captures(criteria: list[dict], pages: list[str], cap: int,
+                   incidental: dict[str, str] | None = None) -> dict:
     """T-5513: {'keys', 'dropped'} — every page once (in the first palette when
     a criterion mentions palettes), then the other palette/mode variants round-robin across pages
     up to `cap`. Every page's first capture is required whatever the cap (T-4943); only the extra
-    variants are capped, and the ones left out are named."""
+    variants are capped, and the ones left out are named.
+
+    T-5529: an `incidental` page (where a setting is changed, a page navigated from) is captured
+    once and gets no variants; when the judged pages' captures do not fit the cap, the incidental
+    captures are dropped first, before any variant of a judged page."""
     text = "\n".join(_named_text(c) for c in criteria)
+    incidental = incidental or {}
     variants: list[tuple[str, str]] = [("", "")]
     if wants_palettes(text):
         modes = MODES if wants_modes(text) else ("",)
         variants = [(p, m) for p in PALETTES for m in modes]
-    first = [capture_key(pg, *variants[0]) for pg in pages]
-    extra = [capture_key(pg, *v) for v in variants[1:] for pg in pages]
+    judged = [pg for pg in pages if pg not in incidental]
+    first = [capture_key(pg, *variants[0]) for pg in judged]
+    once = [capture_key(pg, *variants[0]) for pg in pages if pg in incidental]
+    extra = [capture_key(pg, *v) for v in variants[1:] for pg in judged]
     room = max(0, cap - len(first))
-    return {"keys": first + extra[:room], "dropped": extra[room:]}
+    keep_extra = extra[:room]
+    room_once = max(0, room - len(extra))
+    keys = first + keep_extra + once[:room_once]
+    order = {k: i for i, k in enumerate(capture_key(pg, *variants[0]) for pg in pages)}
+    keys.sort(key=lambda k: order.get(k, len(order)))          # first captures in page order
+    return {"keys": keys, "dropped": extra[room:] + once[room_once:]}
 
 
 NOT_DISPATCHED = "not dispatched: no screenshots for a render criterion"
@@ -958,7 +1018,8 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
     screened = [c for c in criteria if needs_screenshots(c)]   # T-5352: render OR page
     needed = bool(screened)
     ev = {"needed": needed, "pages": [], "shots": [], "error": "", "captures": [], "partial": [],
-          "labels": {}, "state_notes": [], "fragments": {}, "dropped": [], "cap": 0}
+          "labels": {}, "state_notes": [], "fragments": {}, "dropped": [], "cap": 0,
+          "incidental": {}}
     if not needed:
         return ev
     base = _watchtower_url(root)
@@ -992,7 +1053,9 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
     ev["pages"] = [p for p in ev["pages"] if p not in ev["fragments"]]
     ev["state_notes"] = notes + [n for probe in STATE_PROBES for n in [probe(root, text)] if n]
     ev["cap"] = max_captures(root)
-    plan = _plan_captures(screened, ev["pages"], ev["cap"])
+    # T-5529: pages only mentioned as where a setting is changed or navigated from: once each.
+    ev["incidental"] = _incidental_pages(text, ev["pages"]) if wants_palettes(text) else {}
+    plan = _plan_captures(screened, ev["pages"], ev["cap"], ev["incidental"])
     ev["pages"], ev["dropped"] = plan["keys"], plan["dropped"]
     for k in ev["pages"] + ev["dropped"]:
         path, pal, mode = split_key(k)
@@ -1114,6 +1177,9 @@ def plan_lines(ev: dict) -> list[str]:
     if ev.get("fragments"):
         out.append("Not captured on its own (its content is in the page it renders inside): "
                    + ", ".join(f"`{p}` ({why})" for p, why in sorted(ev["fragments"].items())))
+    if ev.get("incidental"):
+        out.append("Captured once, not per palette (the criterion does not judge it): "
+                   + ", ".join(f"`{p}` ({why})" for p, why in ev["incidental"].items()))
     if ev.get("cap"):
         out.append(f"Captures: {len(ev.get('pages') or [])} planned, cap {ev['cap']} "
                    f"({MAX_CAPTURES_KEY})"

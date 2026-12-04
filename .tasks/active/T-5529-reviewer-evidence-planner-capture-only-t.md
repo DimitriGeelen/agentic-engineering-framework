@@ -12,10 +12,10 @@ description: >
   not a per-palette one; when the cap would drop variants of the judged page, drop
   the incidental pages first.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T14:01:19Z
-last_update: '2026-12-04T14:15:44Z'
+last_update: 2026-12-04T16:22:04Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,20 +93,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** On 2026-12-04 the judge was run on T-2741 (a criterion about one arc page's close button, checked across 6 palettes in light and dark). It planned 36 captures: the arc page, plus `/settings/appearance` (named only as the place to cycle palettes) and `/arcs` (named only as the place to navigate from), each of those also captured per palette. At the default cap of 24, the bone and console variants of the arc page were dropped and the run came back not-evaluated. This is a follow-up to T-5513.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `_plan_captures` in `lib/reviewer/judge_cli.py` fans every page out across every palette/mode variant, with no difference between the page being judged and pages the criterion only mentions as where to change a setting or where to navigate from. So the incidental pages use up the cap that the judged page's variants need.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Capture an incidental page (a settings page or a navigation page) once, and spend the palette/mode variants on the pages the criterion actually judges. If the cap still cuts variants, the incidental pages' variants go first.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** For a T-2741-shaped criterion, the plan has all 12 variants of the arc page and one capture each of `/settings/appearance` and `/arcs` (14 in total, under the cap), and the run no longer drops variants of the judged page.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A regression test reproduces T-2741's plan (judged arc page + /settings/appearance + /arcs, 6 palettes x 2 modes, cap 24): it fails on the old planner and passes on the new one, where all 12 arc-page variants are kept and each incidental page is captured once
+- [ ] A route mentioned as the place to change a setting (`/settings/...`, `/appearance`, or with wording such as "cycle/switch/change ... at") or as navigation ("navigate from", "from the list at", a list page that is the parent of a judged page) is planned as a single capture
+- [ ] When the variants of the judged pages are over the cap, the variants of incidental pages are dropped before any variant of a judged page; when every page is incidental, behaviour is unchanged
+- [ ] Existing capture-plan tests (`tests/unit/test_t5513_capture_plan.py`, `tests/unit/t4960_judge_capture_notes_test.py`) still pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,6 +295,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5529_incidental_pages.py tests/unit/test_t5513_capture_plan.py tests/unit/t4960_judge_capture_notes_test.py tests/unit/t4943_capture_every_required_page_test.py -q -p no:cacheprovider > /tmp/.t5529.out 2>&1 && grep -q passed /tmp/.t5529.out
+bin/fw vendor self --check --task T-5529
 
 ## RCA
 
@@ -309,6 +313,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** The T-2741 judge run planned 36 captures for one judged arc page. At the default cap of 24, the bone and console variants of that page were dropped and the run returned not-evaluated.
+
+**Root cause:** T-5513's `_plan_captures` fanned every page in the plan across every palette and mode variant. It had no notion of which page the criterion judges. `/settings/appearance` (where the palettes are cycled) and `/arcs` (the parent list page) took 2/3 of the variant budget.
+
+**Why structurally allowed:** T-5513's tests had only criteria where every page was a judged page. No test had a settings page or a navigation page next to the judged page, so the cap never competed with incidental pages in a test.
+
+**Prevention:** `tests/unit/test_t5529_incidental_pages.py` pins the T-2741 shape (12 variants kept, incidental pages captured once and dropped first under a tighter cap). The plan now names incidental pages in the brief ("Captured once, not per palette"), so a misclassification shows up in the dry-run.
 
 ## Evolution
 
@@ -390,3 +401,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5529-reviewer-evidence-planner-capture-only-t.md
 - **Context:** Initial task creation
+
+### 2026-12-04T16:22:04Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
