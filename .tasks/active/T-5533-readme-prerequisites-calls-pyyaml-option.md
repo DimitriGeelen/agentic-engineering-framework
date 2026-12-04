@@ -12,10 +12,10 @@ description: >
   the installer's own printed fix. Goal: README and installer agree, and the five-minute
   block names what to install first.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [readme, arc-016]
 components: []
 related_tasks: [T-5521, T-5519]
@@ -47,7 +47,7 @@ origin: {kind: "agent", source: "T-5521"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T16:38:00Z
-last_update: '2026-12-04T16:45:53Z'
+last_update: 2026-12-04T17:56:14Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,20 +94,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5521 ran the README five-minute walkthrough in a fresh debian:trixie-slim container (docs/reports/arc-016-demo-evidence.md, pass 1): with only README §Prerequisites installed, step 1 exits 1 with "PyYAML not installed (required by most fw commands)".
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** README §Prerequisites says PyYAML is optional, while install.sh `check_python_modules` refuses without it; the five-minute block names no prerequisites at all, and step 4 (`fw serve`) also needs the Watchtower stack (Flask, Flask-SocketIO, markdown2) that the installer only warns about.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** README and installer agree: PyYAML is required, the Watchtower stack is needed for `fw serve`, and the five-minute block names what to install before step 1.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A reader who installs what the five-minute block names passes step 1; a test fails if the README again calls PyYAML optional or the block's install line misses a package the installer requires.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] README §Prerequisites states PyYAML is required and names the Watchtower stack for `fw serve`; no README line calls PyYAML optional
+- [x] The five-minute block opens with a prerequisites line whose apt command lists every package install.sh requires (python3-yaml) and the Watchtower stack packages install.sh hints (from `WATCHTOWER_MODULES`)
+- [x] tests/integration/readme_five_minute_by_hand.bats has a case pinning both, and the suite stays green
+- [x] tests/demo/arc016_capture.sh pass 1 installs the packages read from the README's prerequisites line, not a hard-coded list
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -294,6 +296,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+! grep -qiE 'PyYAML is optional' README.md
+timeout 900 bats tests/integration/readme_five_minute_by_hand.bats > /tmp/.t5533-bats.out 2>&1 && ! grep -q "^not ok" /tmp/.t5533-bats.out
+test "$(grep -c '# skip' /tmp/.t5533-bats.out)" -eq 0
+bash -n tests/demo/arc016_capture.sh
 
 ## RCA
 
@@ -310,6 +316,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** On stock Debian with what README §Prerequisites lists, the five-minute step 1 exits 1 ("PyYAML not installed").
+
+**Root cause:** The installer made PyYAML a hard requirement (`check_python_modules` returns 1), but README §Prerequisites kept the older "PyYAML is optional" wording, and the five-minute block never named prerequisites at all.
+
+**Why structurally allowed:** The by-hand bats scenario ran on the developer host, where PyYAML and Flask are already installed, and nothing compared the README's prerequisite text with the module list install.sh checks.
+
+**Prevention:** New bats case reads the apt names from install.sh and fails when the five-minute block's step-0 line misses one, or when README calls PyYAML optional; arc016_capture.sh pass 1 now installs only what that README line names, so the container run tests the documented list.
 
 ## Evolution
 
@@ -391,3 +404,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5533-readme-prerequisites-calls-pyyaml-option.md
 - **Context:** Initial task creation
+
+### 2026-12-04T17:56:14Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

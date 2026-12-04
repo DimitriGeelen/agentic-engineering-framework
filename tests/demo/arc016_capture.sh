@@ -6,9 +6,10 @@
 # fresh stock container, and regenerates docs/reports/arc-016-demo-evidence.md.
 #
 # Environment: debian:trixie-slim (stock image), a plain non-root user `reader`
-# with an empty HOME and no git identity, no CLAUDECODE, no agent. The only
-# packages installed are the ones README §Prerequisites lists (bash, git,
-# python3) plus curl, which step 1 uses.
+# with an empty HOME and no git identity, no CLAUDECODE, no agent. Pass 1
+# installs exactly the packages the five-minute block's step 0 names (its
+# `sudo apt-get install -y ...` line, read from README.md at HEAD), plus
+# ca-certificates.
 #
 # ONE deliberate deviation from the README text: step 1 fetches install.sh and
 # the framework from a file:// clone of THIS repo at HEAD instead of from
@@ -38,6 +39,11 @@ mkdir -p "$TMP/out" "$TMP/work"
 # Committed HEAD only — the working tree's uncommitted edits never reach the run.
 git clone --quiet --no-local --branch "$BRANCH" --single-branch "$ROOT" "$TMP/src"
 git -C "$TMP/src" reset --quiet --hard "$COMMIT"
+
+# README step 0: the apt packages the five-minute block tells a Debian reader to install.
+README_PKGS="$(awk '/^## See it work in five minutes/{f=1} f&&/^```bash/{c=1;next} c&&/^```/{exit} c' "$TMP/src/README.md" |
+    sed -n 's/^#[[:space:]]*sudo apt-get install -y //p' | head -1)"
+[[ -n "$README_PKGS" ]] || { echo "arc016_capture: no '# sudo apt-get install -y' line in the README's five-minute block" >&2; exit 2; }
 
 # README step 1, as written, and the file:// form used for a HEAD run.
 README_STEP1='curl -fsSL https://raw.githubusercontent.com/DimitriGeelen/agentic-engineering-framework/master/install.sh | bash -s -- my-project --provider claude'
@@ -94,12 +100,12 @@ STEPS
 
 cat > "$TMP/work/setup.sh" <<'SETUP'
 #!/usr/bin/env bash
-# Runs as root BEFORE the reader starts: README §Prerequisites (bash, git,
-# python3) plus curl for step 1. Nothing else.
+# Runs as root BEFORE the reader starts: the README's step-0 packages
+# (README_PKGS) plus ca-certificates. Nothing else.
 set -e
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends ca-certificates curl git python3 > /dev/null
+apt-get install -y -qq --no-install-recommends ca-certificates $README_PKGS > /dev/null
 # Packages the reader installed because an earlier pass told them to (empty on pass 1).
 [ -n "$EXTRA_PKGS" ] && apt-get install -y -qq --no-install-recommends $EXTRA_PKGS > /dev/null
 useradd -m -s /bin/bash reader
@@ -117,7 +123,7 @@ SETUP
 declare -A PASS_FAILS PASS_ROWS
 run_pass() {  # run_pass <n> "<extra apt packages>"
 mkdir -p "$TMP/out-$1"
-"$ENGINE" run --rm -e EXTRA_PKGS="$2" -e READER_FIXES="${3:-}" -v "$TMP/src:/src:ro" -v "$TMP/out-$1:/out" -v "$TMP/work:/work:ro" \
+"$ENGINE" run --rm -e README_PKGS="$README_PKGS" -e EXTRA_PKGS="$2" -e READER_FIXES="${3:-}" -v "$TMP/src:/src:ro" -v "$TMP/out-$1:/out" -v "$TMP/work:/work:ro" \
     "$IMAGE" bash /work/setup.sh > "$TMP/container-$1.log" 2>&1 || {
     echo "arc016_capture: container run failed:" >&2; tail -20 "$TMP/container-$1.log" >&2; exit 1; }
 
@@ -197,7 +203,7 @@ echo "- **Captured at:** $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "- **Commit:** \`$COMMIT\` ($SHORT, branch \`$BRANCH\`)"
 echo "- **Source of the framework bytes:** $([[ $SOURCE == github ]] && echo 'GitHub master, README step 1 verbatim' || echo "file:// clone of this repo at $SHORT (committed HEAD only)")"
 echo "- **Environment:** \`$IMAGE\` via $(basename "$ENGINE"), a fresh \`--rm\` container per pass. Walkthrough run by a plain non-root user \`reader\` in a login shell: empty HOME, no git identity, no \`CLAUDECODE\`, no agent."
-echo "- **Installed before step 1:** pass 1 \`ca-certificates curl git python3\` (README §Prerequisites, plus curl which step 1 uses); pass 2 adds \`$P2_PKGS\` (printed by the installer on pass 1: $HINT2); pass 3 adds \`$P3_PKGS\` (printed by the installer on pass 2: $HINT3); pass 4 also runs the installer's printed git-identity and \`export PATH\` lines after step 1 (printed on pass 3: $HINT4). Installed as root, standing in for the reader's \`sudo\`."
+echo "- **Installed before step 1:** pass 1 \`ca-certificates $README_PKGS\` (the five-minute block's step 0); pass 2 adds \`$P2_PKGS\` (printed by the installer on pass 1: $HINT2); pass 3 adds \`$P3_PKGS\` (printed by the installer on pass 2: $HINT3); pass 4 also runs the installer's printed git-identity and \`export PATH\` lines after step 1 (printed on pass 3: $HINT4). Installed as root, standing in for the reader's \`sudo\`."
 echo
 echo "## Verdict"
 echo
@@ -205,7 +211,7 @@ echo "**$VERDICT.**"
 echo
 echo "| Pass | What the reader installed first | Steps that broke their promise |"
 echo "|---|---|---|"
-echo "| 1 | README §Prerequisites only | ${PASS_FAILS[1]} of 7 |"
+echo "| 1 | the README's step-0 packages only | ${PASS_FAILS[1]} of 7 |"
 echo "| 2 | + the installer's \`[x]\` fix | ${PASS_FAILS[2]} of 7 |"
 echo "| 3 | + the installer's \`[!]\` Watchtower hint | ${PASS_FAILS[3]} of 7 |"
 echo "| 4 | + the installer's printed git-identity and PATH lines, run after step 1 | ${PASS_FAILS[4]} of 8 (incl. the fix row) |"

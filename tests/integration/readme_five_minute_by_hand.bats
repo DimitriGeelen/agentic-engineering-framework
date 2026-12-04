@@ -33,6 +33,10 @@
 
 bats_require_minimum_version 1.5.0
 
+# This file loads no helper library, so `fail` was an undefined command (exit
+# 127): a failing assertion still went red, but its message was lost.
+declare -F fail >/dev/null || fail() { echo "$*" >&2; return 1; }
+
 setup() {
     FW_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     README="$FW_ROOT/README.md"
@@ -58,6 +62,30 @@ five_minute_block() {
     echo "$output" | grep -q 'install.sh'
     echo "$output" | grep -q 'fw work-on'
     echo "$output" | grep -q 'fw audit'
+}
+
+# The apt line the block's step 0 tells a Debian/Ubuntu reader to run.
+# tests/demo/arc016_capture.sh reads the same line for its README-only pass.
+readme_prereq_apt_line() {
+    five_minute_block | sed -n 's/^#[[:space:]]*\(sudo apt-get install -y .*\)$/\1/p' | head -1
+}
+
+@test "T-5533: the block names the installer's required and Watchtower packages; PyYAML is not called optional" {
+    run readme_prereq_apt_line
+    [ "$status" -eq 0 ]
+    [ -n "$output" ] || fail "five-minute block has no '# sudo apt-get install -y ...' prerequisites line"
+    local line="$output" entry apt
+    # Every apt name install.sh checks: the required PyYAML module and the
+    # Watchtower stack that step 4 (fw serve) needs. Read from install.sh so a
+    # new module there turns this red until the README names it.
+    local -a apts
+    mapfile -t apts < <(grep -oE '"[a-z_0-9]+\|[a-z0-9-]+\|python3-[a-z0-9-]+"' "$FW_ROOT/install.sh" |
+        tr -d '"' | cut -d'|' -f3 | sort -u)
+    [ "${#apts[@]}" -ge 4 ] || fail "could not read module list from install.sh (got ${#apts[@]})"
+    for apt in "${apts[@]}" curl git python3; do
+        [[ " $line " == *" $apt "* ]] || fail "prerequisites line lacks $apt: $line"
+    done
+    ! grep -qiE 'PyYAML (is )?optional' "$README" || fail "README still calls PyYAML optional"
 }
 
 @test "no step promises the by-hand reader a gate that cannot fire for them" {

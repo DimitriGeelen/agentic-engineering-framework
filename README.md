@@ -780,6 +780,12 @@ Every bypass is logged. Every approval is auditable.
 ## See it work in five minutes
 
 ```bash
+# 0. Prerequisites: bash 4.4+, git, curl, python3 with PyYAML (the installer
+#    refuses without it); the dashboard in step 4 also needs Flask,
+#    Flask-SocketIO and markdown2. On Debian/Ubuntu:
+#      sudo apt-get install -y curl git python3 python3-yaml python3-flask python3-flask-socketio python3-markdown2
+#    Elsewhere the installer prints the install command for your machine.
+
 # 1. Install AND initialise a project — one command, one step per project.
 #    Fetches framework bytes into ./my-project (not $HOME) and inits it.
 curl -fsSL https://raw.githubusercontent.com/DimitriGeelen/agentic-engineering-framework/master/install.sh \
@@ -1066,8 +1072,11 @@ The installer checks these:
 - **bash 4.4+** — macOS ships 3.2 by default; `brew install bash` gets a
   current version.
 - **git 2.20+**
-- **python3 3.8+** (PyYAML is optional; needed only for `fw serve` and a
-  small number of helper scripts).
+- **python3 3.8+** with **PyYAML** — required: most `fw` commands read YAML,
+  and the installer refuses without it.
+- **Flask, Flask-SocketIO and markdown2** — needed for `fw serve` (the
+  Watchtower dashboard); the installer warns, and prints the install command,
+  when they are missing.
 - **Node.js** is optional — recommended for TypeScript hooks; Python is the
   fallback.
 
