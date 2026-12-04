@@ -39,9 +39,13 @@ import yaml
 try:
     from lib.arc_membership import parse_arc_id_value
     from lib import gh_links
+    from lib import peer_report_clean
+    from lib.fw_command import user_command
 except ImportError:  # run as `python3 lib/issues.py` (lib/ is sys.path[0])
     from arc_membership import parse_arc_id_value
     import gh_links
+    import peer_report_clean
+    from fw_command import user_command
 
 DEFAULT_REPO = "DimitriGeelen/agentic-engineering-framework"
 FOOTER = ("*These status updates are automated, but Dimitri personally looks at every issue "
@@ -76,6 +80,11 @@ LABELS = {  # name -> (description, colour)
     "status:fixed-on-bleeding-edge": ("Fixed on bleeding-edge; not yet released", "0e8a16"),
     "status:available-for-testing": ("Fix is in a pre-release for testing", "1d76db"),
     "status:released": ("Released", "0e8a16"),
+    # T-5505: issues the AEF relay files for a peer project
+    "bug": ("Something isn't working", "d73a4a"),
+    "enhancement": ("New feature or request", "a2eeef"),
+    "relayed": ("Filed by the AEF relay for a peer project (source project named in the body)",
+                "bfdadc"),
 }
 STAGE_LABELS = {
     "received": ["status:received"], "classified": ["triaged"],
@@ -358,8 +367,20 @@ def cmd_approve(a) -> int:
                           "agent control (CLAUDECODE/AI_AGENT set, or a Claude process is an "
                           "ancestor); --i-am-human does not lift it. Hand it to the operator "
                           "(their own terminal / runme).")
+    if a.stage == RELAY_STAGE:
+        # T-5505: a relayed issue has no number yet; the approval names the exact text instead.
+        if not re.fullmatch(r"[0-9a-f]{64}", a.digest or ""):
+            raise IssuesError("--stage relay needs --digest <the 64-hex digest `fw issues relay` printed>")
+        rec = {"ref": a.ref, "stage": RELAY_STAGE, "digest": a.digest, "ts": _now(),
+               "reason": a.reason or "", "by": "human"}
+        _append_row(_issues_dir() / "approvals.jsonl", rec)
+        print(f"approval {a.ref} recorded for relay {a.digest[:12]}")
+        return 0
     if a.stage not in DECISION_STAGES:
-        raise IssuesError(f"--stage must be a decision stage: {', '.join(DECISION_STAGES)}")
+        raise IssuesError(f"--stage must be a decision stage: {', '.join(DECISION_STAGES)}, "
+                          f"or {RELAY_STAGE}")
+    if a.issue is None:
+        raise IssuesError(f"--stage {a.stage} needs --issue N")
     rec = {"ref": a.ref, "issue": a.issue, "stage": a.stage, "ts": _now(), "reason": a.reason or "",
            "by": "human"}
     _append_row(_issues_dir() / "approvals.jsonl", rec)
@@ -2194,6 +2215,131 @@ def cmd_status_labels(a) -> int:
     return 0
 
 
+# ── relay (T-5505, T-5007 GO) ────────────────────────────────────────────────
+# A peer project's structural request (bug, enhancement) is filed by AEF under its own account.
+# Field reports, consults, notices and replies stay on the sidecar (T-5007 IW-1), so any other
+# kind is refused. Filing is an outward act on a public repo: the default prints the exact issue
+# and posts nothing; --post needs an operator approval of that exact text (by digest), recorded
+# with `fw issues approve REF --stage relay --digest D`, which agents cannot run.
+
+RELAY_STAGE = "relay"
+RELAY_KINDS = ("bug", "enhancement")
+RELAY_MARKER = "<!-- aef-relay:source={source} kind={kind} -->"
+RELAY_BODY_MAX = 60000  # GitHub refuses bodies over 65536 characters
+_SOURCE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+
+
+def _relay_ledger() -> Path:
+    return _issues_dir() / "relayed.jsonl"
+
+
+def relay_issue(source: str, kind: str, title: str, body: str, repo_roots=()) -> dict:
+    """The exact issue the relay would file: cleaned title and body, labels, digest, and what
+    the clean removed (kinds and counts only). Pure: no GitHub, no ledger."""
+    if kind not in RELAY_KINDS:
+        raise IssuesError(f"--kind {kind!r} is not relayed to GitHub. Only {' and '.join(RELAY_KINDS)} "
+                          f"are; field reports, consults, notices and replies stay on the sidecar "
+                          f"(T-5007 IW-1).")
+    if not _SOURCE_RE.fullmatch(source or ""):
+        raise IssuesError("--from must be a project name: letters, digits, '.', '_' or '-', "
+                          "up to 64 characters")
+    t, rem_t = peer_report_clean.clean(" ".join((title or "").split()), repo_roots=repo_roots)
+    b, rem_b = peer_report_clean.clean((body or "").strip("\n"), repo_roots=repo_roots)
+    if not t.strip():
+        raise IssuesError("--title is empty")
+    if len(t) > 200:
+        t = t[:197].rstrip() + "..."
+    removed: dict = {}
+    for r in rem_t + rem_b:
+        removed[r["kind"]] = removed.get(r["kind"], 0) + r["count"]
+    removed_list = [{"kind": k, "count": removed[k]} for k in peer_report_clean.KINDS if k in removed]
+    full = (f"source project: {source}\n"
+            f"kind: {kind}\n\n"
+            f"{b.strip()}\n\n"
+            f"---\n"
+            f"*Filed by the AEF relay for the project `{source}`. Host detail was removed before "
+            f"filing ({peer_report_clean.summary(removed_list)}).*\n"
+            + RELAY_MARKER.format(source=source, kind=kind) + "\n")
+    if len(full) > RELAY_BODY_MAX:
+        raise IssuesError(f"the issue body is {len(full)} characters; GitHub's limit is 65536. "
+                          f"Shorten the report.")
+    labels = [kind, "relayed"]
+    digest = hashlib.sha256(json.dumps({"repo": _repo(), "title": t, "body": full, "labels": labels},
+                                       sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    return {"source": source, "kind": kind, "title": t, "body": full, "labels": labels,
+            "digest": digest, "removed": removed_list}
+
+
+def _relay_approval_ok(ref: str, digest: str) -> bool:
+    return any(r.get("ref") == ref and r.get("stage") == RELAY_STAGE and r.get("digest") == digest
+               and r.get("by") == "human" for r in _read_rows(_issues_dir() / "approvals.jsonl"))
+
+
+def _relay_filed(digest: str) -> dict | None:
+    return next((r for r in _read_rows(_relay_ledger()) if r.get("digest") == digest), None)
+
+
+def cmd_relay(a) -> int:
+    if a.body_file == "-":
+        body = sys.stdin.read()
+    else:
+        try:
+            body = Path(a.body_file).read_text(encoding="utf-8")
+        except OSError as e:
+            raise IssuesError(f"cannot read --body-file: {e.strerror}")
+    root = str(_project_root())
+    it = relay_issue(a.source, a.kind, a.title, body, repo_roots=[root])
+    ref = f"RELAY-{it['digest'][:12]}"
+    prior = _relay_filed(it["digest"])
+    if prior:
+        print(f"already filed as #{prior.get('issue')} ({prior.get('url', 'no url')}) — not filing again")
+        return 0
+
+    if not a.post:
+        print(f"DRY RUN: nothing posted. This is the exact issue `--post` would file on {_repo()}.")
+        print(f"title: {it['title']}")
+        print(f"labels: {', '.join(it['labels'])}")
+        print(f"removed: {peer_report_clean.summary(it['removed'])}")
+        print(f"digest: {it['digest']}")
+        print("----- body -----")
+        print(it["body"], end="")
+        print("----- end body -----")
+        print("To file it, the operator approves this exact text (agents cannot):")
+        print("  " + user_command(["issues", "approve", ref, "--stage", RELAY_STAGE,
+                                   "--digest", it["digest"]], root))
+        print(f"then the same relay command is run again with --post --approved-by-operator {ref}")
+        return 0
+
+    if not a.approved_by_operator:
+        raise IssuesError("--post files a public issue: it needs --approved-by-operator <ref>")
+    if _is_agent() and not _relay_approval_ok(a.approved_by_operator, it["digest"]):
+        raise IssuesError(f"--post under agent control: the ref {a.approved_by_operator!r} must be an "
+                          f"operator approval of this exact text (digest {it['digest'][:12]}), "
+                          f"recorded with `fw issues approve {ref} --stage relay --digest ...` by the "
+                          f"operator. Any change to the title or body changes the digest.")
+    _ensure_labels(it["labels"])
+    p = _gh(["issue", "create", "--repo", _repo(), "--title", it["title"], "--body-file", "-",
+             "--label", ",".join(it["labels"])], stdin=it["body"])
+    url = next((w for w in (p.stdout or "").split() if w.startswith("https://")), "") \
+        if p.returncode == 0 else ""
+    m = re.search(r"/issues/(\d+)", url)
+    if not m:
+        raise IssuesError(f"GitHub did not return an issue URL (rc={p.returncode}): "
+                          f"{(p.stderr or p.stdout or '').strip()[:300]}. Nothing was logged; check "
+                          f"the repo for the issue before retrying.", 3)
+    row = {"issue": int(m.group(1)), "url": url, "source_project": it["source"], "kind": it["kind"],
+           "digest": it["digest"], "approved_by": a.approved_by_operator, "removed": it["removed"],
+           "ts": _now()}
+    try:
+        _append_row(_relay_ledger(), row)
+    except OSError as e:
+        print(f"LOUD: issue FILED at {url} but the relay ledger write failed ({e}). Reconcile by "
+              f"appending this row to relayed.jsonl:\n{json.dumps(row)}", file=sys.stderr)
+        return 4
+    print(f"filed #{row['issue']} for {it['source']}: {url}")
+    return 0
+
+
 def cmd_lifecycle(a) -> int:
     if os.environ.get("FW_ISSUES_LIFECYCLE", "1") == "0":
         return 0
@@ -2276,10 +2422,11 @@ def main(argv=None) -> int:
     sw.add_argument("--dry-run", action="store_true")
     sw.add_argument("--today", help="YYYY-MM-DD (default: today, UTC)")
     sw.set_defaults(fn=cmd_sweep)
-    ap_ = sub.add_parser("approve", help="operator: record approval of a decision comment")
+    ap_ = sub.add_parser("approve", help="operator: record approval of a decision comment or a relay")
     ap_.add_argument("ref")
-    ap_.add_argument("--issue", type=int, required=True)
+    ap_.add_argument("--issue", type=int, help="the issue (decision stages)")
     ap_.add_argument("--stage", required=True)
+    ap_.add_argument("--digest", help="relay: the digest `fw issues relay` printed (T-5505)")
     ap_.add_argument("--reason")
     ap_.add_argument("--i-am-human", action="store_true")
     ap_.set_defaults(fn=cmd_approve)
@@ -2316,6 +2463,15 @@ def main(argv=None) -> int:
     fe.add_argument("issue", type=int, nargs="*", help="issue numbers (default: every confirm-close)")
     fe.add_argument("--dry-run", action="store_true", help="print the rows, write nothing")
     fe.set_defaults(fn=cmd_field_evidence)
+    ry = sub.add_parser("relay", help="file a peer project's bug or enhancement as a GitHub issue, host "
+                                      "detail removed; dry run unless --post (T-5505)")
+    ry.add_argument("--from", dest="source", required=True, help="the source project's name")
+    ry.add_argument("--kind", required=True, help="bug or enhancement; anything else stays on the sidecar")
+    ry.add_argument("--title", required=True)
+    ry.add_argument("--body-file", required=True, help="the report text ('-' for stdin)")
+    ry.add_argument("--post", action="store_true", help="file it for real (needs an operator approval)")
+    ry.add_argument("--approved-by-operator", metavar="REF")
+    ry.set_defaults(fn=cmd_relay)
     s = sub.add_parser("sync", help="ingest new/changed issues and submitter replies (cron)")
     s.add_argument("--dry-run", action="store_true", help="list what would change; post and write nothing")
     s.set_defaults(fn=cmd_sync)

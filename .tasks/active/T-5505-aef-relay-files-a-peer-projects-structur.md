@@ -13,10 +13,10 @@ description: >
   Filing is an outward act: dry-run by default, and the filed text is shown in full
   before posting.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [github, sidecar]
 components: []
 related_tasks: []
@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T08:27:13Z
-last_update: '2026-12-04T08:30:49Z'
+last_update: 2026-12-04T09:34:40Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,20 +94,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Inception T-5007 got a GO from the operator on 2026-12-04 (answers from 2026-11-02, IW-1..IW-3; see docs/reports/T-5007-pickups-to-github.md). Peer projects send bug reports and enhancement requests to AEF over the sidecar today. Those messages often contain host detail: hostnames, IP addresses, paths and account names.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Structural requests sent over the sidecar have no public, numbered thread and none of the lifecycle that GitHub issues get through `fw issues`. They cannot be copied to the public GitHub mirror as they are, because of the host detail in them. Nothing removes that detail yet. The only scrub so far, `lib/issues.py:_scrub`, covers hostnames and IPs and nothing else.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** One shared cleaning function (text in, text out, no GitHub logic) that a later per-peer bot path can reuse, and an `fw issues relay` verb that files a peer's bug or enhancement as a GitHub issue under AEF's account, naming the source project.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `fw issues relay --from <project> --kind bug|enhancement --title … --body-file …` prints the exact cleaned issue by default (dry run). Filing for real needs `--post` and, under agent control, an operator approval of that exact text, recorded with `fw issues approve`. Any other kind is refused.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `lib/peer_report_clean.py` provides `clean(text) -> (cleaned, removed)`. It removes hostnames, IPv4/IPv6 addresses, absolute paths outside the repo, user/account names, emails, and secret-shaped tokens. `removed` lists only kinds and counts, never the removed values. The module has no GitHub logic.
+- [x] `fw issues relay` refuses any kind other than bug or enhancement. It cleans the title and body and adds a `source project: <name>` line. By default it only prints the exact issue (dry run) and posts nothing.
+- [x] `fw issues relay --post` under agent control is refused unless an operator approval record (`fw issues approve REF --stage relay --digest D`, which is itself refused under agent control) matches the digest of the exact issue text. The same digest is never filed twice.
+- [x] Unit tests cover each cleaning kind, that normal text is kept, the kind refusal, the dry-run output, and the agent-control refusal of `--post`. The gh call is stubbed and the tests never post.
+- [x] Intake finding for T-5506 is recorded under Decisions: whether `fw issues sync` reads the source-project line.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -294,6 +297,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/t5505_issues_relay_test.py -q -p no:cacheprovider > /tmp/.t5505.out 2>&1 && grep -q passed /tmp/.t5505.out
+python3 -m pytest tests/unit/t4077_issues_comment_test.py tests/unit/t4108_issues_security_test.py tests/unit/t4078_issues_sync_test.py -q -p no:cacheprovider > /tmp/.t5505b.out 2>&1 && grep -q passed /tmp/.t5505b.out
+out=$(bin/fw issues relay --from peer --kind notice --title t --body-file /dev/null 2>&1); grep -q "stay on the sidecar" <<<"$out"
+bin/fw vendor self --check --task T-5505
 
 ## RCA
 
@@ -366,6 +373,15 @@ bvp_scores_proposed:
 
 ## Decisions
 
+### 2026-12-04 — gate for `--post`
+- **Chose:** Reuse the existing decision-comment gate in `lib/issues.py`. `fw issues approve` (refused under agent control, which counts CLAUDECODE, AI_AGENT, the entrypoint variable and the process ancestry, and which `--i-am-human` does not lift) gains `--stage relay --digest D`. Under agent control, `--post` needs a ref that matches an approval of that exact digest, and the digest covers repo, title, body and labels. One digest is filed only once (`.context/issues/relayed.jsonl`).
+- **Why:** The task asks for the existing outward-act pattern and nothing weaker. Keying the approval to the digest means the operator approves the exact text the dry run printed.
+- **Rejected:** An approval per issue number, because the issue does not exist yet. The standing-permission key, because that is for decision comments and the ruling did not cover filing new issues.
+
+### 2026-12-04 — intake finding (for T-5506)
+- `fw issues sync` (`lib/issues.py:cmd_sync`) does **not** read the `source project:` line or the `<!-- aef-relay:source=… kind=… -->` marker. Nothing in the intake knows about the relay.
+- A relayed issue is filed under AEF's own (owner) account, so sync puts it in its **INTERNAL** branch (`author == owner`). That branch writes one ledger row and posts no Received or Classified comment and no labels. T-5506 therefore has to read the source line there, or let `relayed.jsonl` (which records the issue number, source_project and kind) take a relayed issue out of the internal class. Otherwise the lifecycle comments and the tell-the-source-agent loop never start for a relayed issue.
+
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:
@@ -391,3 +407,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5505-aef-relay-files-a-peer-projects-structur.md
 - **Context:** Initial task creation
+
+### 2026-12-04T09:34:40Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
