@@ -1,0 +1,84 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5541: Reviewer evidence: element crops for tall pages (criteria naming page elements beyond the 16,000 px capture)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T19:16:29Z
+# ============================================================================
+
+task_id: T-5541
+task_name: "Reviewer evidence: element crops for tall pages (criteria naming page elements beyond the 16,000 px capture)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T18:23:40Z
+completed: 2026-12-04T19:15:49Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T20:15:47+01:00
+last_commit: 2026-12-04T20:15:47+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  judge crops the elements a criterion names, per palette/mode, where they are on the page
+
+# Key outcomes
+outcomes:
+  - 'A fixture test reproduces the gap: a criterion naming "verdict pills (GO/DEFER/NO-GO)" and "severity tags ([HIGH]/[MED]/[LOW])" with palettes yields no element crop on the code before the fix'
+  - 'Element targets are read from the criterion: element nouns with an `(A/B/C)` list become text targets, and backticked CSS selectors become selector targets. Hex colours and CSS variables are not selectors'
+  - 'The plan holds one crop per target per palette/mode key of the planned pages, page-major (incidental pages excluded). At most REVIEWER_JUDGE_MAX_CAPTURES crops are *taken*: a target not found on a page is not tried on that page''s other keys, and any over the cap are named'
+  - 'The brief names each crop (target, page, palette), any target not found on the page, and any alternative outside the crop. The crops are not added to the ledger''s required pages (`ev["captures"]` unchanged)'
+  - 'The planner run on T-2026''s open criterion lists the planned crops (verdict pills, filter-button row, severity tags), and a live run of the real crop capturer on `/approvals` produced the filter-button-row crop from below the 16,000 px capture limit. `fw reviewer judge T-2026 --dry-run` itself stops earlier, at the 5-round cap, before any planning'
+  - 'Existing judge_cli tests stay green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.tasks/active/T-5541-reviewer-evidence-element-crops-for-tall.md'
+  - 'lib/reviewer/judge_cli.py'
+  - 'tests/unit/test_t5541_element_crops.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T20:15:47'
+    action: 'T-5541: judge crops the elements a criterion names, per palette/mode, where they are on the page'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 52 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 52
+  commits: 2
+  files_changed: 7
+  lines_added: 738
+  lines_removed: 34
+  footprint_refreshed_at: '2026-12-04T19:16:42Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5541-reviewer-evidence-element-crops-for-tall.md
+generated_by: context-agent-hybrid
