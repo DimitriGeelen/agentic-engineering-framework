@@ -105,12 +105,12 @@ bvp_scores_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] Rule 3: an urgent waiting item (either direction) unread for 15 min gets exactly one push through the existing waiting.escalate / fw_notify path (no second push when the at-once no-recipient push already went), and is listed in `fw operator pending`
-- [ ] Rule 4: `fw sidecar send --urgent` is refused without `--urgent-reason outage|security|operator-waiting`; the 4th urgent send by one sender in a UTC day is sent normal with a warning; every urgent send decision is recorded under .context/sidecar/urgent/ and listed by `fw audit`
-- [ ] Rule 5: an urgent message the injector typed into a busy session is surfaced by the PostToolUse hook at the end of the current tool call (only in the session that holds the claim; marked shown; finalizer spawned); the injector never sends an interrupt key
-- [ ] Rule 6: every dead-letter of either ladder is recorded and listed in `fw operator pending` until `fw sidecar dead-letter ack|drop` (operator-only, agents --dry-run only, ledger guarded like recorded rulings)
-- [ ] Rule 7: incoming urgent mail is capped at 3 per sender per UTC day at receiver store time (later ones stored as normal, recorded), keeps its reason class, and is pushed after 15 min unread like outbound
-- [ ] Tests: one per rule plus the cap boundary (3rd urgent, 4th downgraded) and the dead-letter to operator list path; selected sidecar/retry/operator_pending/notify tests, `bin/fw test invariants` and the range runner run
+- [x] Rule 3: an urgent waiting item (either direction) unread for 15 min gets exactly one push through the existing waiting.escalate / fw_notify path (no second push when the at-once no-recipient push already went), and is listed in `fw operator pending`
+- [x] Rule 4: `fw sidecar send --urgent` is refused without `--urgent-reason outage|security|operator-waiting`; the 4th urgent send by one sender in a UTC day is sent normal with a warning; every urgent send decision is recorded under .context/sidecar/urgent/ and listed by `fw audit`
+- [x] Rule 5: an urgent message the injector typed into a busy session is surfaced by the PostToolUse hook at the end of the current tool call (only in the session that holds the claim; marked shown; finalizer spawned); the injector never sends an interrupt key
+- [x] Rule 6: every dead-letter of either ladder is recorded and listed in `fw operator pending` until `fw sidecar dead-letter ack|drop` (operator-only, agents --dry-run only, ledger guarded like recorded rulings)
+- [x] Rule 7: incoming urgent mail is capped at 3 per sender per UTC day at receiver store time (later ones stored as normal, recorded), keeps its reason class, and is pushed after 15 min unread like outbound
+- [x] Tests: one per rule plus the cap boundary (3rd urgent, 4th downgraded) and the dead-letter to operator list path; selected sidecar/retry/operator_pending/notify tests, `bin/fw test invariants` and the range runner run
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
