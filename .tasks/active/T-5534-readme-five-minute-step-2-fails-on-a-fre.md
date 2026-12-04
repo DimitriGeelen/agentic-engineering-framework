@@ -1,8 +1,15 @@
 ---
 id: T-5534
-name: "README five-minute step 2 fails on a fresh machine with git's identity error, not the task gate"
+name: "README five-minute step 2 fails on a fresh machine with git's identity error,
+  not the task gate"
 description: >
-  Found by T-5521 (docs/reports/arc-016-demo-evidence.md pass 3). On a fresh user with no git identity, README step 2 (git commit -m 'no task yet') exits 128 with git's 'Author identity unknown' before the commit-msg gate runs, so the promised refusal 'No task reference found in commit message' never appears. The installer prints the fix (git config user.email/user.name) but the five-minute block does not mention it. Goal: the walkthrough tells a fresh reader to set a git identity before step 2, or the promised refusal still shows.
+  Found by T-5521 (docs/reports/arc-016-demo-evidence.md pass 3). On a fresh user
+  with no git identity, README step 2 (git commit -m 'no task yet') exits 128 with
+  git's 'Author identity unknown' before the commit-msg gate runs, so the promised
+  refusal 'No task reference found in commit message' never appears. The installer
+  prints the fix (git config user.email/user.name) but the five-minute block does
+  not mention it. Goal: the walkthrough tells a fresh reader to set a git identity
+  before step 2, or the promised refusal still shows.
 
 status: captured
 workflow_type: build
@@ -39,8 +46,8 @@ origin: {kind: "agent", source: "T-5521"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T16:38:00Z
-last_update: 2026-12-04T16:38:00Z
-date_finished: null
+last_update: '2026-12-04T16:45:28Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +58,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-04T16:45:28Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5534: README five-minute step 2 fails on a fresh machine with git's identity error, not the task gate

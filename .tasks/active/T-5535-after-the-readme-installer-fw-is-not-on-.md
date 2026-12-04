@@ -1,8 +1,15 @@
 ---
 id: T-5535
-name: "After the README installer, fw is not on PATH in a fresh login shell, so five-minute steps 3-4 fail"
+name: "After the README installer, fw is not on PATH in a fresh login shell, so five-minute
+  steps 3-4 fail"
 description: >
-  Found by T-5521 (docs/reports/arc-016-demo-evidence.md pass 3). install.sh puts fw in ~/.local/bin; on stock Debian a login shell only adds ~/.local/bin to PATH if it existed at login, so in the same terminal 'fw work-on', 'fw audit', 'fw serve' and 'fw watchtower url' all give 'fw: command not found'. The installer warns and prints export PATH=..., but its closing lines then tell the reader to run bare 'fw doctor' / 'fw serve', and the README five-minute block assumes fw is on PATH. Goal: a reader following the block as written can run step 3 in the same terminal.
+  Found by T-5521 (docs/reports/arc-016-demo-evidence.md pass 3). install.sh puts
+  fw in ~/.local/bin; on stock Debian a login shell only adds ~/.local/bin to PATH
+  if it existed at login, so in the same terminal 'fw work-on', 'fw audit', 'fw serve'
+  and 'fw watchtower url' all give 'fw: command not found'. The installer warns and
+  prints export PATH=..., but its closing lines then tell the reader to run bare 'fw
+  doctor' / 'fw serve', and the README five-minute block assumes fw is on PATH. Goal:
+  a reader following the block as written can run step 3 in the same terminal.
 
 status: captured
 workflow_type: build
@@ -39,8 +46,8 @@ origin: {kind: "agent", source: "T-5521"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T16:38:01Z
-last_update: 2026-12-04T16:38:01Z
-date_finished: null
+last_update: '2026-12-04T16:45:28Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +58,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-04T16:45:28Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5535: After the README installer, fw is not on PATH in a fresh login shell, so five-minute steps 3-4 fail
