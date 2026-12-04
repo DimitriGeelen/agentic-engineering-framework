@@ -120,7 +120,8 @@ cost_estimate_proposed:
 - [x] Selected tests, `bin/fw test invariants`, and the unit-suite range run reported
 
 ### Human
-- [ ] [REVIEW] Arc pages no longer ask you to decide an arc the agent has not advised on
+- [ ] [REVIEW] Arc pages no longer ask you to decide an arc the agent has not advised on: /approvals Arc Closure lists only arcs with a CLOSE or KEEP-OPEN recommendation; for an in-progress arc without one (e.g. http://192.168.10.107:3000/arcs/arc-020/close) the close page says "Not ready for your decision" with the form folded under an override, and its detail page has no Close button.
+  **Restated:** 2026-12-04, accepting V-20261204-da67c36e; was: [REVIEW] Arc pages no longer ask you to decide an arc the agent has not advised on
   **Steps:**
   1. Open http://192.168.10.107:3000/approvals and look at the Arc Closure section
   2. Open http://192.168.10.107:3000/arcs/onboarding-shape-detection/close
