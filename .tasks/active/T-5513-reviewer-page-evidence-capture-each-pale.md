@@ -1,8 +1,15 @@
 ---
 id: T-5513
-name: "Reviewer page evidence: capture each palette and the content the criterion names, not only the top of the page"
+name: "Reviewer page evidence: capture each palette and the content the criterion
+  names, not only the top of the page"
 description: >
-  Reviewer verdict on T-2025 AC#1 (2026-12-04, amber): the judge's screenshots (T-5493) showed one palette, top of page only, with no Approve/Reject cards, badges or GO/NO-GO text. Page criteria that say 'across palettes' or name page elements cannot get green that way, so every page check in the operator queue (T-2025, T-2026, T-2741, T-4363, T-4394, T-5083) would come back amber. Capture full-page screenshots, and one per palette (slate, linen, stone, paper, bone, console; light and dark when asked) when the criterion mentions palettes; skip unstyled fragment routes.
+  Reviewer verdict on T-2025 AC#1 (2026-12-04, amber): the judge's screenshots (T-5493)
+  showed one palette, top of page only, with no Approve/Reject cards, badges or GO/NO-GO
+  text. Page criteria that say 'across palettes' or name page elements cannot get
+  green that way, so every page check in the operator queue (T-2025, T-2026, T-2741,
+  T-4363, T-4394, T-5083) would come back amber. Capture full-page screenshots, and
+  one per palette (slate, linen, stone, paper, bone, console; light and dark when
+  asked) when the criterion mentions palettes; skip unstyled fragment routes.
 
 status: captured
 workflow_type: build
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:13:34Z
-last_update: 2026-12-04T11:13:34Z
-date_finished: null
+last_update: '2026-12-04T11:15:34Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-04T11:15:34Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5513: Reviewer page evidence: capture each palette and the content the criterion names, not only the top of the page
