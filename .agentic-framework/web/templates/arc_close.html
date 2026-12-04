@@ -130,8 +130,17 @@
     It belongs in the <code>## Recommendation</code> section of
     {% if _target %}task <a href="/tasks/{{ _target }}">{{ _target }}</a>{% else %}the arc's close-out task (the agent sets <code>close_task: T-XXX</code> in the arc file){% endif %}:
     <code>**Recommendation:** CLOSE</code> (or KEEP-OPEN), <code>**Rationale:**</code>, <code>**Evidence:**</code> naming the demo.</p>
-    <p>You can still close; you would be deciding without the agent's judgement.</p>
 </section>
+{# T-5517 (G-141): without the agent's close recommendation this is not the operator's
+   decision yet. The form below stays reachable, folded away as an override. #}
+<section class="arc-close-not-ready" data-testid="arc-close-not-ready"
+         style="border-left: 4px solid var(--pico-del-color); padding: 0.6rem 0.9rem; margin: 0.8rem 0;">
+    <h2 style="margin-top: 0;">Not ready for your decision</h2>
+    <p>This arc waits on the agent, not on you. Come back when the close recommendation is written;
+    it will then appear on the approvals page.</p>
+</section>
+<details class="arc-close-override" data-testid="arc-close-override">
+<summary class="muted">Override: close without the agent's recommendation</summary>
 {% endif %}
 
 <div class="acd-prompt">
@@ -201,6 +210,9 @@
     <p id="submit-why" data-testid="submit-why" role="status" aria-live="polite"
        style="color: var(--pico-del-color); margin-top: 0.4rem;" hidden></p>
 </form>
+{% if not (recommendation and recommendation.present) %}
+</details>
+{% endif %}
 
 <script>
 /* T-1911: enable/disable Submit + Justification visibility based on demo_mode. */

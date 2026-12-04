@@ -120,6 +120,14 @@ cost_estimate_proposed:
 - [ ] Selected tests, `bin/fw test invariants`, and the unit-suite range run reported
 
 ### Human
+- [ ] [REVIEW] Arc pages no longer ask you to decide an arc the agent has not advised on
+  **Steps:**
+  1. Open http://192.168.10.107:3000/approvals and look at the Arc Closure section
+  2. Open http://192.168.10.107:3000/arcs/onboarding-shape-detection/close
+  3. Open http://192.168.10.107:3000/arcs/onboarding-shape-detection and scroll to the completion check
+  **Expected:** (1) onboarding-shape-detection and readme-first-run are not listed (they have no close recommendation yet); (2) the page says "Not ready for your decision" in plain words, no "You can still close" line, and the close form is folded under "Override: close without the agent's recommendation"; (3) no "Close this arc" button, a short note saying the agent has not written a close recommendation, naming the task. Wording reads plainly to you.
+  **If not:** note which page and which sentence, and reply on T-5517.
+
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -304,6 +312,19 @@ cost_estimate_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q tests/unit/test_t5517_arc_close_recommendation.py tests/web/test_t5517_arc_close_not_ready.py > /tmp/.t5517-v1 2>&1 && grep -q passed /tmp/.t5517-v1
+timeout 600 bats tests/unit/approvals_close_ready_arcs.bats > /tmp/.t5517-v2 2>&1 && ! grep -q "^not ok" /tmp/.t5517-v2
+test "$(grep -c '# skip' /tmp/.t5517-v2)" -eq 0
+bash -n lib/review.sh && bash -n agents/audit/audit.sh && bash -n agents/handover/handover.sh
+bin/fw watchtower current
+bin/fw vendor self --check --task T-5517
+
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| close-not-ready | Not ready notice + folded override | ok | ok | ok | /arcs/onboarding-shape-detection/close |
+| detail-not-ready | Not ready note in place of Close button | ok | ok | ok | /arcs/onboarding-shape-detection |
 
 ## RCA
 
@@ -320,6 +341,13 @@ cost_estimate_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** The operator opened an arc close page reading "No close recommendation yet ... You can still close; you would be deciding without the agent's judgement", reached from /approvals, which listed onboarding-shape-detection (T-2718: no Recommendation) and readme-first-run (T-2719: only a start-of-arc GO).
+
+**Root cause:** T-2986 deliberately surfaced close-ready arcs lacking an advisory on the operator queue (to stop a silent drop), and the close page offered closing without one. No surface asked "is this the operator's decision yet?" — the recommendation check existed (T-3843/T-4320) but only labelled the gap instead of routing the arc back to the agent.
+
+**Why structurally allowed:** The completeness gate was built per surface (inceptions T-2204/T-5226, task reviews T-2421, `fw arc review` T-3843) with no shared decision point, so /approvals, the arc detail button and `fw task review` on the close task each answered differently; arcs had no agent-work list, so "move it off the operator queue" had nowhere to go but silence.
+
+**Prevention:** One decision point (`lib/arc_close_recommendation.py`) used by every arc surface; /approvals and `fw operator pending` exclude arcs without one; `fw task review` on the close-out task refuses (`_arc_close_rec_gate`); the agent list is `fw audit` (arc-completion WARN) plus a handover section, so nothing is dropped silently. Pinned by tests/unit/test_t5517_arc_close_recommendation.py and tests/web/test_t5517_arc_close_not_ready.py.
 
 ## Evolution
 
@@ -373,6 +401,14 @@ cost_estimate_proposed:
      for Human Review). If the artefact is complete and you still don't want to
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
+**Recommendation:** GO
+**Rationale:** Arcs now have the same completeness gate as inceptions and task reviews: one decision point (`lib/arc_close_recommendation.py`, CLOSE or KEEP-OPEN on the close task, else the anchor) decides, and only arcs that pass reach you. Arcs that fail are listed as the agent's work (audit WARN, handover section), not dropped. What remains is the separate step the description names: the agent writes close recommendations for onboarding-shape-detection and readme-first-run, after which they reappear on /approvals.
+**Evidence:**
+- /approvals: `_load_close_ready_arcs` returns [] on the live store; `_load_arcs_owing_close_recommendation` returns onboarding-shape-detection (T-2718) and readme-first-run (T-2719)
+- `bin/fw task review T-2718` refuses with what to write and where; `fw arc review` already refused (T-3843)
+- `fw operator pending` moves a close-out task that owes a recommendation to "waiting on the agent"
+- Close page shows "Not ready for your decision" with the form folded as an override; arc detail shows no close button
+- Tests: 12 new (tests/unit/test_t5517_arc_close_recommendation.py, tests/web/test_t5517_arc_close_not_ready.py); updated T-2986 cases in tests/unit/approvals_close_ready_arcs.bats and tests/web/test_approvals_blocked_arcs.py
 
 ## Decisions
 

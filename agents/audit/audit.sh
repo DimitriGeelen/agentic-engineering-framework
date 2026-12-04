@@ -9868,6 +9868,26 @@ PY
     done
     # T-3507: the pre-loop membership index is scratch state for this section only.
     rm -f "$ARC_MEMBERSHIP_MAP"
+
+    # T-5517 (G-141): close-ready arcs (the /approvals predicate) with no CLOSE /
+    # KEEP-OPEN recommendation are kept off every operator surface, so they are the
+    # agent's work and are listed here. A failure to compute is a WARN, not silence.
+    _aco_out=$(PROJECT_ROOT="$PROJECT_ROOT" timeout 180 python3 "$FRAMEWORK_ROOT/lib/arc_close_recommendation.py" owed 2>&1)
+    _aco_rc=$?
+    if [ "$_aco_rc" -ne 0 ]; then
+        warn "Close-recommendation check for close-ready arcs could not run (exit $_aco_rc)" \
+             "$(printf '%s' "$_aco_out" | tail -1)" \
+             "Run: python3 lib/arc_close_recommendation.py owed"
+    elif [ -n "$_aco_out" ]; then
+        while IFS= read -r _aco_line; do
+            [ -n "$_aco_line" ] || continue
+            warn "$_aco_line" \
+                 "The arc is not shown to the operator (/approvals, fw operator pending) until the agent's close recommendation exists" \
+                 "Write **Recommendation:** CLOSE or KEEP-OPEN with Rationale and Evidence (the demo) in that task's ## Recommendation section"
+        done <<< "$_aco_out"
+    else
+        pass "Every close-ready arc has a close recommendation (T-5517)"
+    fi
 fi
 
 echo ""

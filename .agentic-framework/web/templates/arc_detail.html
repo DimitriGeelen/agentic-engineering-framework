@@ -582,6 +582,17 @@
 </div>
 {# T-2349 (T-2347a slice A1): Watchtower close form is the primary affordance;
    CLI moves into a collapsed fallback for headless contexts (§Arc Action Handoffs). #}
+{% if close_rec and not close_rec.present %}
+{# T-5517 (G-141): no close recommendation = not the operator's decision yet. #}
+<div class="close-arc-not-ready" data-testid="arc-close-not-ready"
+     style="border-left: 4px solid var(--pico-del-color); padding: 0.6rem 0.9rem; margin: 0.8rem 0;">
+    <p style="margin: 0;"><strong>Not ready for your decision.</strong>
+    The agent has not written a close recommendation for this arc yet.</p>
+    <p style="margin: 0.3rem 0 0 0;">{{ close_rec.missing_reason }}</p>
+    <p class="muted" style="margin: 0.3rem 0 0 0;"><small>Closing without it is still possible from the
+    <a href="/arcs/{{ arc_slug }}/close">close page</a>, as an override.</small></p>
+</div>
+{% else %}
 <p>When you can answer all three with evidence, close the arc:</p>
 <p>
     <a href="/arcs/{{ arc_slug }}/close" class="close-arc-button"
@@ -590,6 +601,7 @@
     </a>
     <span class="muted" style="margin-left: 0.6rem;">(guided form — demo evidence, decision, §ACD gates)</span>
 </p>
+{% endif %}
 <details class="close-arc-cli-fallback">
     <summary class="muted">CLI fallback (headless / no-Watchtower contexts)</summary>
 <pre><code>{{ fw_cmd('arc close ' ~ arc_id) }} \

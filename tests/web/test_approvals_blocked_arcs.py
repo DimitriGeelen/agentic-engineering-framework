@@ -33,9 +33,11 @@ def client():
 
 @pytest.fixture()
 def rows():
-    from web.blueprints.approvals import _load_close_ready_arcs
+    # T-5517: every close-ready arc, with or without a close recommendation. The
+    # operator queue (_load_close_ready_arcs) is the subset with blocked_reason == "".
+    from web.blueprints.approvals import _close_ready_arc_rows
 
-    return _load_close_ready_arcs()
+    return _close_ready_arc_rows()
 
 
 def _card(html, slug):
@@ -150,30 +152,50 @@ def test_ratio_alone_no_longer_admits_an_arc(fake_store):
     assert _slugs() == ["partial"]
 
 
+def test_arc_without_close_recommendation_moves_to_the_agent_list(fake_store, monkeypatch):
+    """T-5517: same predicate, other list. Nothing is dropped silently."""
+    import web.blueprints.approvals as ap
+    import web.blueprints.arcs as arcs
+
+    fake_store.update({"full": True, "partial": True})
+    monkeypatch.setattr(
+        arcs, "_anchor_recommendation",
+        lambda arc: ({"present": True, "verdict": "CLOSE", "anchor_id": "T-1"} if arc["slug"] == "full"
+                     else {"present": False, "verdict": "?", "expected_task": "T-1",
+                           "missing_reason": "T-1 has no close recommendation (CLOSE or KEEP-OPEN)"}),
+    )
+    assert _slugs() == ["full"]
+    owed = ap._load_arcs_owing_close_recommendation()
+    assert [r["slug"] for r in owed] == ["partial"]
+    assert owed[0]["anchor"] == "T-1" and "close recommendation" in owed[0]["blocked_reason"]
+
+
 def test_ratio_is_the_fallback_only_when_readiness_is_uncomputable(fake_store):
     """legs None: the 80% ratio decides, so the queue is never unbounded."""
     fake_store.update({"full": None, "partial": None})
     assert _slugs() == ["full"]
 
 
-def test_blocked_arc_renders_without_a_close_action(client, rows):
-    """The rendered card must not offer a decision that cannot be made."""
+def test_blocked_arc_is_not_on_the_operator_page(client, rows):
+    """T-5517 (G-141): an arc without a close recommendation is the agent's work.
+
+    T-2986 put it on /approvals as "Not yet reviewable"; the operator then met an arc
+    close with no advisory. It now leaves the page entirely and is listed by
+    _load_arcs_owing_close_recommendation (fw audit WARN, handover) instead.
+    """
+    from web.blueprints.approvals import _load_arcs_owing_close_recommendation, _load_close_ready_arcs
+
     blocked = [r for r in rows if r["blocked_reason"]]
+    queue = {r["slug"] for r in _load_close_ready_arcs()}
+    owed = {r["slug"] for r in _load_arcs_owing_close_recommendation()}
+    assert not (queue & owed)
+    assert {r["slug"] for r in blocked} == owed
     if not blocked:
         pytest.skip("no blocked arc in the live store — nothing to render")
     html = client.get("/approvals").get_data(as_text=True)
     for r in blocked:
-        card = _card(html, r["slug"])
-        assert card, f"{r['slug']} is in the loader output but not on the page"
-        assert f'/arcs/{r["slug"]}/close' not in card, (
-            f"{r['slug']} is blocked but its card still offers Approve / Override"
-        )
-        assert "Not yet reviewable" in card
-        if r["anchor"]:
-            assert r["anchor"] in card, (
-                "the card does not name the anchor task, so the operator cannot act "
-                "without reading approvals.py to find out why the arc is listed"
-            )
+        assert not _card(html, r["slug"]), f"{r['slug']} has no close recommendation but is on /approvals"
+        assert f'/arcs/{r["slug"]}/close' not in html
 
 
 def test_actionable_arc_still_renders_its_close_action(client, rows):

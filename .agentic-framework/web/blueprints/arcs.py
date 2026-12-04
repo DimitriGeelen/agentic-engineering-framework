@@ -603,14 +603,8 @@ _DEMO_HINT_RE = re.compile(
 )
 
 
-# Mirrors the grep in audit_inception_recommendation (lib/task-audit.sh).
-_REC_LINE_RE = re.compile(
-    r"^[ \t]*[-*]?[ \t]*\*\*Recommendation:\*\*[ \t]*\*{0,2}[A-Za-z]", re.MULTILINE
-)
-
-# T-4320: the verdicts that answer "is this arc done?" — GO / NO-GO / DEFER
-# answer a different question (whether to start it).
-_CLOSE_VERDICTS = ("CLOSE", "KEEP-OPEN")
+# T-5517: the close-verdict rule (CLOSE / KEEP-OPEN only, T-4320) and the
+# `**Recommendation:** <word>` substance test live in lib/arc_close_recommendation.py.
 
 
 def _anchor_recommendation(arc: dict[str, Any]) -> dict[str, Any]:
@@ -645,48 +639,21 @@ def _anchor_recommendation(arc: dict[str, Any]) -> dict[str, Any]:
         "expected_task": "",
         "ignored_task": "",
         "ignored_verdict": "",
+        "missing_reason": "",
     }
-
-    def _tid(key: str) -> str:
-        val = str(arc.get(key) or "").strip()
-        return "" if val in ("null", "~") else val
-
-    close_task = _tid("close_task")
-    anchor = _tid("anchor_task")
-    out["expected_task"] = close_task or anchor
-    from web.shared import extract_recommendation, render_markdown_safe
-    rec = None
-    for source, tid in (("close_task", close_task), ("anchor_task", anchor)):
-        if not tid:
-            continue
-        body = None
-        for sub in ("active", "completed"):
-            candidates = sorted((PROJECT_ROOT / ".tasks" / sub).glob(f"{tid}-*.md"))
-            if candidates:
-                try:
-                    body = candidates[0].read_text(encoding="utf-8")
-                except OSError:
-                    body = None
-                break
-        if not body:
-            continue
-        r = extract_recommendation(body)
-        # Same substance test as the CLI gate (audit_inception_recommendation,
-        # lib/task-audit.sh): a `**Recommendation:** <word>` line, so the page
-        # and `fw arc review` never disagree about whether one exists.
-        if r.get("raw") and _REC_LINE_RE.search(r["raw"]):
-            # T-4320: only CLOSE / KEEP-OPEN is a close verdict. An anchor
-            # inception's GO is the decision to START the arc; shown as the
-            # close recommendation it hid that none had been filed.
-            if r.get("verdict") not in _CLOSE_VERDICTS:
-                if not out["ignored_task"]:
-                    out["ignored_task"] = tid
-                    out["ignored_verdict"] = r.get("verdict") or "?"
-                continue
-            rec = r
-            out["anchor_id"] = tid
-            out["source"] = source
-            break
+    # T-5517 (G-141): the decision itself lives in lib/arc_close_recommendation.py, so
+    # the close page, /approvals, `fw task review` and the audit cannot disagree.
+    import sys as _sys
+    _lib = str(Path(__file__).resolve().parents[2] / "lib")
+    if _lib not in _sys.path:
+        _sys.path.insert(0, _lib)
+    import arc_close_recommendation as _acr
+    from web.shared import render_markdown_safe
+    d = _acr.close_recommendation(arc, PROJECT_ROOT)
+    for k in ("anchor_id", "source", "expected_task", "ignored_task", "ignored_verdict"):
+        out[k] = d[k]
+    out["missing_reason"] = _acr.missing_reason(arc, d)
+    rec = d["rec"] if d["present"] else None
     if rec is None:
         return out
     out["present"] = True
@@ -1075,6 +1042,9 @@ def arc_detail(arc_id: str):
         has_specialized_view=has_specialized_view,
         reports=reports,
         bvp_info=bvp_info,
+        # T-5517: the close button is offered only when the agent's close
+        # recommendation exists (lib/arc_close_recommendation.py).
+        close_rec=(_anchor_recommendation(arc) if arc.get("status") != "closed" else None),
     )
 
 

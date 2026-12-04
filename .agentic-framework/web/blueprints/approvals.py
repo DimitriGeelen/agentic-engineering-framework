@@ -793,7 +793,29 @@ def sidecar_drop():
 
 
 def _load_close_ready_arcs(threshold: float = 0.80) -> list[dict]:
-    """T-1961: arcs ready for closure review on /approvals.
+    """T-1961: arcs ready for the operator's close decision on /approvals.
+
+    T-5517 (G-141): only arcs WITH a close recommendation (CLOSE / KEEP-OPEN on the
+    close task, else the anchor; lib/arc_close_recommendation.py). A close-ready arc
+    without one is the agent's work, not the operator's: it moves to
+    ``_load_arcs_owing_close_recommendation`` (fw audit WARN, handover line) instead
+    of being shown here as a decision nobody has advised on. ``blocked_reason`` is
+    kept on the rows (always '') so existing readers do not break.
+    """
+    return [r for r in _close_ready_arc_rows(threshold) if not r["blocked_reason"]]
+
+
+def _load_arcs_owing_close_recommendation(threshold: float = 0.80) -> list[dict]:
+    """T-5517: close-ready arcs whose close task has no CLOSE / KEEP-OPEN recommendation.
+
+    Agent work. ``blocked_reason`` says what to write and where; ``anchor`` names the
+    task it belongs on. Read by `fw audit` and the handover, never by an operator page.
+    """
+    return [r for r in _close_ready_arc_rows(threshold) if r["blocked_reason"]]
+
+
+def _close_ready_arc_rows(threshold: float = 0.80) -> list[dict]:
+    """T-1961: every close-ready arc, with or without a close recommendation.
 
     Filters: status=='in-progress' AND completion_ratio >= threshold AND
     anchor-task `## Recommendation` block present. Returns one dict per
@@ -855,24 +877,9 @@ def _load_close_ready_arcs(threshold: float = 0.80) -> list[dict]:
         # T-3843: expected_task is the arc's close_task when set, else its anchor.
         anchor_id = (rec.get("anchor_id", "") or rec.get("expected_task", "")
                      or str(arc.get("anchor_task") or "").strip())
-        _rec_role = "close-out task" if str(arc.get("close_task") or "").strip() else "anchor"
-        blocked_reason = ""
-        if not rec.get("present") and rec.get("ignored_task"):
-            # T-4320: a GO / NO-GO / DEFER is about starting the arc, not closing it.
-            blocked_reason = (
-                f"{rec['ignored_task']} holds only Recommendation: {rec.get('ignored_verdict') or '?'} "
-                f"— not a close verdict (CLOSE or KEEP-OPEN). The agent sets close_task: on "
-                f"the arc and writes one there, with demo evidence."
-            )
-        elif not rec.get("present"):
-            blocked_reason = (
-                f"{_rec_role} {anchor_id or '(none set)'} has no Recommendation section — the agent "
-                f"advisory that closure review reads. Until it is written the arc cannot be "
-                f"judged, only counted."
-            ) if anchor_id else (
-                "no anchor_task is set on the arc, so there is nowhere for the closure "
-                "advisory to live."
-            )
+        # T-5517: the reason text comes from the one decision point.
+        blocked_reason = "" if rec.get("present") else (rec.get("missing_reason") or
+                                                         "no close recommendation (CLOSE or KEEP-OPEN)")
         out.append({
             "slug": str(arc.get("slug") or "").strip(),
             "id": str(arc.get("id") or "").strip(),

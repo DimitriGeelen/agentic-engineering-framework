@@ -17,6 +17,29 @@ declare -F _emit_user_command >/dev/null 2>&1 || source "$(dirname "${BASH_SOURC
 # Source watchtower helper for URL detection (T-1154: single source of truth)
 source "${FRAMEWORK_ROOT:-.}/lib/watchtower.sh"
 
+# T-5517 (G-141): refuse an arc handoff while the arc has no close recommendation.
+# Returns 1 (after printing what to write) when $1 is the close-out task (close_task:,
+# else a non-inception anchor_task:) of an in-progress arc whose close task carries no
+# **Recommendation:** CLOSE | KEEP-OPEN. The decision is lib/arc_close_recommendation.py,
+# the same one /approvals and the arc close page use. Same bypass as the other
+# recommendation gates: FW_ALLOW_EMPTY_RECOMMENDATION=1 (logged Tier-2).
+_arc_close_rec_gate() {
+    local task_id="$1" caller="${2:-emit_review}" _out
+    local _py="${FRAMEWORK_ROOT:-${PROJECT_ROOT:-.}}/lib/arc_close_recommendation.py"
+    [ -f "$_py" ] || return 0
+    if _out=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$_py" check-task "$task_id" 2>&1); then
+        return 0
+    fi
+    if [ "${FW_ALLOW_EMPTY_RECOMMENDATION:-}" = "1" ]; then
+        _log_empty_recommendation_bypass "$task_id" "${caller}:arc_close" ""
+        echo "NOTE: $task_id is an arc close-out task with no close recommendation — emitting anyway (FW_ALLOW_EMPTY_RECOMMENDATION=1, logged)." >&2
+        return 0
+    fi
+    printf '%s\n' "$_out" >&2
+    echo "  Bypass (logged Tier-2): cd $(_fw_quote_word "$PROJECT_ROOT") && FW_ALLOW_EMPTY_RECOMMENDATION=1 $(_fw_cmd) task review $task_id" >&2
+    return 1
+}
+
 # T-1657: G-062 mechanism #3 — arc-parent gate.
 # When `fw task review T-XXX` is invoked on a task that anchors an arc OR
 # carries an explicit arc-parent tag, print the three §Arc Completion Discipline
@@ -315,6 +338,10 @@ emit_review() {
 
     # T-1657: arc-parent gate — print three-question check before the URL.
     _arc_parent_gate "$task_id" "$task_file" || true
+
+    # T-5517 (G-141): the close-out task of an in-progress arc with no close
+    # recommendation is not an operator decision yet — refuse, like the inception gate.
+    _arc_close_rec_gate "$task_id" "emit_review" || return 1
 
     # Determine Watchtower URL via shared helper (T-1154: single chokepoint)
     #

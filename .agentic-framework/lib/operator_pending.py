@@ -173,6 +173,13 @@ def partial_complete() -> tuple[list[dict], list[dict]]:
     os.environ.setdefault("PROJECT_ROOT", str(PROJECT))
     from web.shared import READY, task_review_state  # noqa: E402
     ready, waiting = [], []
+    # T-5517 (G-141): the close-out task of an arc with no close recommendation is the
+    # agent's work (fw task review refuses it), so it is never listed as ready here.
+    try:
+        from lib.arc_close_recommendation import close_tasks_owing  # noqa: E402
+        owing = close_tasks_owing(PROJECT)
+    except Exception:  # a broken arc store must not blank the operator's list
+        owing = {}
     for p in _active_tasks():
         text = _read_task(p)
         if text is None:
@@ -187,6 +194,10 @@ def partial_complete() -> tuple[list[dict], list[dict]]:
             continue
         rec = {"id": fm.get("id", p.name[:6]), "name": fm.get("name", ""), "open_human": n,
                "path": f"/review/{fm.get('id')}", "reasons": list(reasons)}
+        if owing.get(str(fm.get("id", ""))):
+            rec["reasons"].append("arc close recommendation owed by the agent (T-5517)")
+            waiting.append(rec)
+            continue
         (ready if state == READY else waiting).append(rec)
     return ready, waiting
 

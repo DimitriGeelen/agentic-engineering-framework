@@ -74,7 +74,7 @@ importlib.reload(a)
 import web.blueprints.approvals as ap
 importlib.reload(ap)
 import json
-print(json.dumps(ap._load_close_ready_arcs()))
+print(json.dumps(getattr(ap, '${1:-_load_close_ready_arcs}')()))
 "
 }
 
@@ -88,7 +88,7 @@ print(json.dumps(ap._load_close_ready_arcs()))
     [[ "$out" == "[]" ]]
 }
 
-@test "arc with status=in-progress, ratio>=0.80, no rec → included with blocked_reason (T-2986)" {
+@test "arc with status=in-progress, ratio>=0.80, no rec → off /approvals, listed as agent work (T-5517)" {
     write_task T-9011 work-completed
     write_task T-9012 work-completed
     write_task T-9013 work-completed
@@ -98,10 +98,13 @@ print(json.dumps(ap._load_close_ready_arcs()))
     # T-2986: no longer dropped silently — surfaced as "finished but blocked",
     # with blocked_reason set and no verdict badge.
     write_arc no-rec arc-302 in-progress T-9011 T-9011 T-9012 T-9013 T-9014 T-9015
+    # T-5517 (G-141): no close recommendation → not the operator's decision; the
+    # arc leaves /approvals and appears on the agent's list instead.
     out=$(run_loader)
-    [[ "$out" != "[]" ]]
+    [[ "$out" == "[]" ]]
+    out=$(run_loader _load_arcs_owing_close_recommendation)
     [[ "$out" == *'"slug": "no-rec"'* ]]
-    [[ "$out" == *'"blocked_reason": "anchor T-9011'* ]]
+    [[ "$out" == *'"blocked_reason": "T-9011 has no close recommendation'* ]]
     [[ "$out" == *'"verdict": ""'* ]]
 }
 
@@ -138,7 +141,7 @@ print(json.dumps(ap._load_close_ready_arcs()))
     [[ "$out" == *'"verdict": "KEEP-OPEN"'* ]]
 }
 
-@test "anchor task with empty ## Recommendation body → included with blocked_reason (T-2986)" {
+@test "anchor task with empty ## Recommendation body → off /approvals, listed as agent work (T-5517)" {
     write_task T-9051 work-completed $'\n## Recommendation\n\n<!-- still drafting -->\n'
     write_task T-9052 work-completed
     write_task T-9053 work-completed
@@ -147,9 +150,12 @@ print(json.dumps(ap._load_close_ready_arcs()))
     # T-2986: an empty-body Recommendation is "not present" — the arc surfaces
     # as blocked (needs the advisory written) rather than vanishing from the queue.
     write_arc empty-rec arc-306 in-progress T-9051 T-9051 T-9052 T-9053 T-9054 T-9055
+    # T-5517 (G-141): no close recommendation → not the operator's decision; the
+    # arc leaves /approvals and appears on the agent's list instead.
     out=$(run_loader)
-    [[ "$out" != "[]" ]]
+    [[ "$out" == "[]" ]]
+    out=$(run_loader _load_arcs_owing_close_recommendation)
     [[ "$out" == *'"slug": "empty-rec"'* ]]
-    [[ "$out" == *'"blocked_reason": "anchor T-9051'* ]]
+    [[ "$out" == *'"blocked_reason": "T-9051 has no close recommendation'* ]]
     [[ "$out" == *'"verdict": ""'* ]]
 }

@@ -1714,6 +1714,33 @@ if [ -f "$FRAMEWORK_ROOT/lib/sidecar/waiting.py" ] && [ "${FW_HANDOVER_NO_SIDECA
     fi
 fi
 
+# T-5517 (G-141): close-ready arcs with no close recommendation are the agent's work,
+# not the operator's — they are kept off /approvals and `fw operator pending`, so they
+# must be listed here. Same predicate as /approvals (lib/arc_close_recommendation.py).
+if [ -f "$FRAMEWORK_ROOT/lib/arc_close_recommendation.py" ] && [ "${FW_HANDOVER_NO_ARC_CLOSE_OWED:-0}" != "1" ]; then
+    _aco_out=$(PROJECT_ROOT="$PROJECT_ROOT" timeout 120 python3 "$FRAMEWORK_ROOT/lib/arc_close_recommendation.py" owed 2>&1)
+    _aco_rc=$?
+    if [ "$_aco_rc" -ne 0 ] || [ -n "$_aco_out" ]; then
+        {
+            echo "## Arcs Owing a Close Recommendation (agent work)"
+            echo ""
+            if [ "$_aco_rc" -ne 0 ]; then
+                echo "**Could not be listed** (exit $_aco_rc) — run \`python3 lib/arc_close_recommendation.py owed\`:"
+                echo ""
+                echo '```'
+                printf '%s\n' "$_aco_out" | tail -5
+                echo '```'
+            else
+                echo "These arcs are close-ready but the operator is not shown them until the agent"
+                echo "writes **Recommendation:** CLOSE or KEEP-OPEN (with Rationale and Evidence) on the task named."
+                echo ""
+                printf '%s\n' "$_aco_out" | sed 's/^/- /'
+            fi
+            echo ""
+        } >> "$HANDOVER_FILE"
+    fi
+fi
+
 cat >> "$HANDOVER_FILE" << EOF
 ## Decisions Made This Session
 
