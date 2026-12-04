@@ -61326,3 +61326,29 @@ task_id: T-3682
 payload:
   overall: CONFIRMED
   claim_count: 5
+---
+kind: scan_emitted
+timestamp: '2026-12-04T08:22:39Z'
+scan_id: R-a6ad2280
+task_id: T-3932
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-04T08:22:39Z'
+scan_id: R-a6ad2280
+task_id: T-3932
+payload:
+  task_file: .tasks/active/T-3932-cap-on-review-rounds-per-task-ring20-t-2.md
+---
+kind: recommendation_claims_verdict
+timestamp: '2026-12-04T08:22:39Z'
+scan_id: RC-847a4a51
+task_id: T-3932
+payload:
+  overall: CONFIRMED
+  claim_count: 5
