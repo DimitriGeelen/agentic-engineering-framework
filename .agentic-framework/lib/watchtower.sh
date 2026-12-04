@@ -306,6 +306,22 @@ _watchtower_base_or_placeholder() {
     return 2
 }
 
+# _watchtower_own_ports
+#
+# T-5522: print, one per line, the ports this project's Watchtower is known to
+# use — the triple file first, then the configured PORT (default 3000). Lets a
+# caller recognise a URL that points at OUR Watchtower without probing the
+# network. Kept here because this file is the single source of port resolution.
+_watchtower_own_ports() {
+    local _triple="$PROJECT_ROOT/.context/working/watchtower.port" _p
+    if [ -f "$_triple" ]; then
+        _p=$(tr -d '[:space:]' < "$_triple" 2>/dev/null)
+        case "$_p" in ''|*[!0-9]*) ;; *) printf '%s\n' "$_p" ;; esac
+    fi
+    _p=$(fw_config "PORT" 3000 2>/dev/null || echo 3000)
+    case "$_p" in ''|*[!0-9]*) printf '3000\n' ;; *) printf '%s\n' "$_p" ;; esac
+}
+
 # _watchtower_port_listening PORT
 #
 # Returns 0 iff some process is listening on TCP PORT. Same `ss` idiom as

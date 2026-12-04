@@ -380,8 +380,51 @@ _arc_validate_demo_path() {
     return 0
 }
 
+# T-5522: if URL is this project's Watchtower `/file/<path>` page, print the
+# repo-relative path it serves and return 0; otherwise return 1. "This project's"
+# means the URL's port is one _watchtower_own_ports names (no network probe).
+# The page wraps the file in ~40KB of CSS, so the URL body is the wrong thing to
+# judge — the file it shows is the evidence.
+_arc_demo_url_local_path() {
+    local url="$1" rest hostport port path
+    case "$url" in
+        http://*)  rest="${url#http://}" ;;
+        https://*) rest="${url#https://}" ;;
+        *) return 1 ;;
+    esac
+    hostport="${rest%%/*}"
+    [ "$hostport" = "$rest" ] && return 1
+    path="/${rest#*/}"
+    path="${path%%#*}"; path="${path%%\?*}"
+    case "$path" in /file/?*) ;; *) return 1 ;; esac
+    case "$hostport" in
+        *:*) port="${hostport##*:}" ;;
+        *) case "$url" in https://*) port=443 ;; *) port=80 ;; esac ;;
+    esac
+    case "$port" in ''|*[!0-9]*) return 1 ;; esac
+    if ! declare -F _watchtower_own_ports >/dev/null 2>&1; then
+        # shellcheck source=lib/watchtower.sh
+        source "${FRAMEWORK_ROOT:-${PROJECT_ROOT:-.}}/lib/watchtower.sh" 2>/dev/null || return 1
+    fi
+    local own
+    own=$(_watchtower_own_ports)
+    grep -qx "$port" <<<"$own" || return 1
+    path="${path#/file/}"
+    # Percent-decoding, as Flask does before routing (%20 → space).
+    path=$(printf '%b' "${path//%/\\x}")
+    # Same refusals as the /file/ route: no traversal, no absolute path.
+    case "$path" in ''|/*|*..*) return 1 ;; esac
+    printf '%s\n' "$path"
+}
+
 _arc_validate_demo_url() {
-    local url="$1" arc_id="$2"
+    local url="$1" arc_id="$2" arc_yaml="${3:-}"
+    local local_path
+    if local_path=$(_arc_demo_url_local_path "$url"); then
+        echo "  --demo URL is this project's Watchtower /file/ page: validating ${local_path}" >&2
+        _arc_validate_demo_path "${PROJECT_ROOT:-.}/${local_path}" "$arc_id" "$arc_yaml"
+        return $?
+    fi
     if ! command -v curl >/dev/null 2>&1; then
         echo "Error: curl required to validate --demo URL." >&2
         return 1
@@ -392,10 +435,13 @@ _arc_validate_demo_url() {
         2*) ;;
         *) echo "Error: --demo URL '$url' returned HTTP $code (need 2xx)." >&2; return 1 ;;
     esac
+    # T-5522: search the whole page (up to 8MB), not a prefix. A here-string,
+    # not a pipe: grep -q exiting early must not SIGPIPE the producer (L-387).
     local body
-    body=$(curl -s -m 5 -L --max-filesize 65536 "$url" 2>/dev/null || true)
-    if ! printf '%s' "$body" | grep -qE "${arc_id}"; then
-        echo "Error: --demo URL '$url' body does not reference arc id '${arc_id}' in first 32KB." >&2
+    body=$(curl -s -m 10 -L --max-filesize 8388608 "$url" 2>/dev/null || true)
+    if ! grep -qE "${arc_id}" <<<"$body"; then
+        echo "Error: --demo URL '$url' body does not reference arc id '${arc_id}'." >&2
+        echo "  If the evidence is a file in this repo, pass its path instead (e.g. docs/reports/...)." >&2
         return 1
     fi
     return 0
@@ -966,7 +1012,7 @@ arc_close() {
         echo "Logged --demo none bypass to .context/audits/arc-bypass.jsonl"
     else
         case "$demo" in
-            http://*|https://*) _arc_validate_demo_url "$demo" "$id" || return 1 ;;
+            http://*|https://*) _arc_validate_demo_url "$demo" "$id" "$f" || return 1 ;;
             *)                  _arc_validate_demo_path "$demo" "$id" "$f" || return 1 ;;
         esac
     fi

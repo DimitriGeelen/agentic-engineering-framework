@@ -1,10 +1,18 @@
 ---
 id: T-5522
-name: "arc close --demo URL: a Watchtower /file/ link to a valid demo fails the 32KB arc-id check"
+name: "arc close --demo URL: a Watchtower /file/ link to a valid demo fails the 32KB
+  arc-id check"
 description: >
-  Operator, 2026-12-04, closing arc-015: '--demo URL http://.../file/docs/reports/arc-015-demo-evidence.md body does not reference arc id onboarding-shape-detection in first 32KB'. The file names the arc, but Watchtower's /file/ page wraps it in ~40KB of CSS, so the slug sits at byte 41002 (lib/arc.sh:398 reads 32KB). Fix: when the URL is this project's Watchtower /file/<path>, validate the underlying path (as _arc_validate_demo_path does); otherwise search the text content, not the first 32KB of HTML. Also the close form's suggested_demo (web/blueprints/arcs.py:615) should prefer a repo path over a URL.
+  Operator, 2026-12-04, closing arc-015: '--demo URL http://.../file/docs/reports/arc-015-demo-evidence.md
+  body does not reference arc id onboarding-shape-detection in first 32KB'. The file
+  names the arc, but Watchtower's /file/ page wraps it in ~40KB of CSS, so the slug
+  sits at byte 41002 (lib/arc.sh:398 reads 32KB). Fix: when the URL is this project's
+  Watchtower /file/<path>, validate the underlying path (as _arc_validate_demo_path
+  does); otherwise search the text content, not the first 32KB of HTML. Also the close
+  form's suggested_demo (web/blueprints/arcs.py:615) should prefer a repo path over
+  a URL.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T12:36:56Z
-last_update: 2026-12-04T12:36:56Z
-date_finished: null
+last_update: '2026-12-04T12:38:54Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T12:38:54Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5522: arc close --demo URL: a Watchtower /file/ link to a valid demo fails the 32KB arc-id check
@@ -57,20 +82,21 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Operator, 2026-12-04, closing arc-015 (onboarding-shape-detection) with `--demo http://<host>/file/docs/reports/arc-015-demo-evidence.md` got "body does not reference arc id onboarding-shape-detection in first 32KB". The file names the arc.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `_arc_validate_demo_url` (lib/arc.sh) fetches the URL with `curl --max-filesize 65536` and greps the raw HTML. Watchtower's `/file/` page wraps the file in ~40KB of CSS/markup, so the page can exceed the cap or the slug sits past where the check looks; the check judges the wrapper, not the evidence. The close form's `suggested_demo` (web/blueprints/arcs.py) takes the first docs/reports path OR URL in evidence text, so it can pre-fill the failing URL form.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** a Watchtower `/file/<path>` link to a valid demo passes, judged by the same rules as the repo path; other URLs are searched in full text, not a truncated prefix.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `--demo http://<this watchtower>/file/<repo path>` validates through `_arc_validate_demo_path` on the underlying file; the close form pre-fills a repo path whenever the evidence names one.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A `/file/<path>` URL on this project's Watchtower port is validated as the underlying repo path (passes when the file names the arc, fails when it does not, path traversal refused) — bats fixture test
+- [ ] Other URLs: the whole fetched body is searched (no 64KB cap that makes a large page fail); error text no longer claims "first 32KB"
+- [ ] Close form `suggested_demo` prefers a `docs/reports/` repo path over a URL when both appear — unit test
+- [ ] Existing arc demo tests (t3553) still pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +283,13 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5522_arc_demo_watchtower_file_url.bats > /tmp/.t5522v 2>&1 && ! grep -q "^not ok" /tmp/.t5522v
+test "$(grep -c '# skip' /tmp/.t5522v)" -eq 0
+timeout 300 bats tests/unit/t3553_arc_demo_check.bats > /tmp/.t5522v2 2>&1 && ! grep -q "^not ok" /tmp/.t5522v2
+python3 -m pytest -q tests/web/test_t5522_suggest_demo.py > /tmp/.t5522p 2>&1 && grep -q passed /tmp/.t5522p
+bash -n lib/arc.sh && bash -n lib/watchtower.sh
+bin/fw vendor self --check --task T-5522
+bin/fw watchtower current
 
 ## RCA
 
@@ -273,6 +306,14 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** `fw arc close onboarding-shape-detection --demo http://<host>:3000/file/docs/reports/arc-015-demo-evidence.md` refused: "body does not reference arc id ... in first 32KB", although the file names the arc.
+
+**Root cause:** `_arc_validate_demo_url` judged the fetched HTML page, capped by `curl --max-filesize 65536`. Watchtower's `/file/` page wraps the file in ~40KB of CSS, so the slug sits at byte ~41002 and the page can exceed the cap; the check measured the wrapper instead of the evidence. Separately, the close form pre-filled the first docs/reports path OR URL, so it could offer the URL form that fails.
+
+**Why structurally allowed:** the URL branch had no test at all (t3553 covers the path branch and deliberately makes no network call); it predates Watchtower serving repo files at /file/, and nothing linked the two.
+
+**Prevention:** `tests/unit/t5522_arc_demo_watchtower_file_url.bats` (fixture, no network) pins the /file/ → path mapping, its refusals (traversal, foreign port) and the full-body search; `tests/web/test_t5522_suggest_demo.py` pins the pre-fill preference.
 
 ## Evolution
 
@@ -354,3 +395,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5522-arc-close---demo-url-a-watchtower-file-l.md
 - **Context:** Initial task creation
+
+### 2026-12-04T12:38:52Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

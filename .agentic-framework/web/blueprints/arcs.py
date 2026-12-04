@@ -663,10 +663,22 @@ def _anchor_recommendation(arc: dict[str, Any]) -> dict[str, Any]:
     out["raw"] = rec.get("raw", "")
     out["rationale_html"] = render_markdown_safe(out["rationale"])
     out["evidence_html"] = render_markdown_safe(out["evidence"])
-    m = _DEMO_HINT_RE.search(out["evidence"])
-    if m:
-        out["suggested_demo"] = m.group(1).rstrip(".,;:!?)")
+    out["suggested_demo"] = _suggest_demo(out["evidence"])
     return out
+
+
+def _suggest_demo(evidence: "str | None") -> str:
+    """T-5522: first docs/reports/* repo path in the evidence, else the first URL.
+
+    A repo path is validated as the file itself; a URL is fetched and its page
+    body judged, and Watchtower's /file/ page wraps the file in ~40KB of markup.
+    So the path is preferred even when a URL appears earlier in the text.
+    """
+    hits = [m.group(1).rstrip(".,;:!?)") for m in _DEMO_HINT_RE.finditer(evidence or "")]
+    for h in hits:
+        if not h.startswith(("http://", "https://")):
+            return h
+    return hits[0] if hits else ""
 
 
 def _suggested_decision(rec: dict[str, Any]) -> str:
