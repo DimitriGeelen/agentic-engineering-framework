@@ -196,3 +196,94 @@ def test_the_check_bites_on_the_reported_values():
     assert contrast("#67e8f9", "#ffffff") < AA       # console cyan stat
     assert contrast("#f87171", "#ffffff") < AA       # console Reject
     assert contrast("#f59e0b", mix("#f59e0b", mix("#f59e0b", "#ffffff", 3), 13)) < AA  # slate PENDING
+
+
+# ---- T-5540: inline styles in _approvals_content.html -----------------------
+# The rules above cover approvals.html's <style> block. The page body
+# (_approvals_content.html) also colours buttons and badges inline, and the T-5525
+# reviewer found white text on var(--wt-success)/var(--wt-danger) there. Each inline
+# style attribute is split on its Jinja tags, so every {% if %} branch is measured
+# on its own: a fragment with a background and a colour is text on a fill; a
+# fragment with only a state colour is text on the surface.
+CONTENT = ROOT / "web" / "templates" / "_approvals_content.html"
+STATE_FAMILY = re.compile(r"--wt-(success|warn|danger|info|accent|muted)(-text)?$")
+_STYLE_ATTR = re.compile(r'style="(?P<s>[^"]*)"', re.DOTALL)
+_JINJA = re.compile(r"\{%.*?%\}|\{#.*?#\}", re.DOTALL)
+_BG = re.compile(r"(?<![-\w])background(?:-color)?:\s*([^;]+?)\s*(?:;|$)")
+_FG = re.compile(r"(?<![-\w])color:\s*([^;]+?)\s*(?:;|$)")
+_HEX = re.compile(r"#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?$")
+
+
+def _value(v: str, pal: dict[str, str]) -> str | None:
+    """A state-family token or literal colour resolved for pal; None when out of scope."""
+    v = v.strip()
+    if v == "white":
+        return "#ffffff"
+    if _HEX.fullmatch(v):
+        return "#" + "".join(c * 2 for c in v[1:]) if len(v) == 4 else v.lower()
+    m = re.fullmatch(r"var\((--wt-[a-z-]+)\)", v)
+    if m and STATE_FAMILY.search(m.group(1)):
+        return pal[m.group(1)]
+    return None
+
+
+def _inline_pairs(text: str) -> list[tuple[int, str, str | None]]:
+    """(line, fg, bg-or-None) for every fragment that sets a colour."""
+    out = []
+    for m in _STYLE_ATTR.finditer(text):
+        line = text.count("\n", 0, m.start()) + 1
+        for frag in _JINJA.split(m.group("s")):
+            fg = _FG.findall(frag)
+            if not fg:
+                continue
+            bg = _BG.findall(frag)
+            out.append((line, fg[-1], bg[-1] if bg else None))
+    return out
+
+
+def inline_failures(text: str, palette: str) -> list[str]:
+    pal = LIGHT[palette]
+    bad = []
+    for line, fg, bg in _inline_pairs(text):
+        f = _value(fg, pal)
+        if bg is None:
+            if f is None or not fg.startswith("var("):
+                continue  # pico/neutral text, or a literal with no state fill
+            b = pal["--wt-surface"]
+        else:
+            b = _value(bg, pal)
+            if f is None or b is None:
+                continue  # pico neutrals: not a state colour
+        r = contrast(f, b)
+        if r < AA:
+            bad.append(f"line {line}: {fg} on {bg or 'surface'} = {r:.2f}:1")
+    return bad
+
+
+CONTENT_TEXT = CONTENT.read_text(encoding="utf-8")
+
+
+def test_inline_scanner_sees_the_page():
+    """Guard against a scanner that silently measures nothing."""
+    pairs = _inline_pairs(CONTENT_TEXT)
+    fills = [p for p in pairs if p[2] is not None and _value(p[2], LIGHT["slate"])]
+    assert len(fills) >= 20, f"only {len(fills)} inline fill pairs found"
+
+
+@pytest.mark.parametrize("palette", PALETTES)
+def test_inline_state_colours_in_approvals_content(palette):
+    bad = inline_failures(CONTENT_TEXT, palette)
+    assert not bad, f"{palette}: " + "; ".join(bad)
+
+
+def test_inline_scanner_bites_on_the_reported_buttons():
+    """The T-5525 reviewer's lines, as they were: each must fail in console."""
+    old = (
+        '<button style="margin:0; background: var(--wt-success); color: white; padding: 0.2rem;">\n'
+        '<button style="margin:0; background: var(--wt-danger); color: white;">\n'
+        '<span style="{% if a %}background:var(--wt-success); color:#fff;{% else %}'
+        'background:var(--wt-danger); color:#fff;{% endif %}">\n'
+        '<button style="border-color:var(--wt-success); color:var(--wt-success);">\n'
+    )
+    bad = inline_failures(old, "console")
+    assert len(bad) == 5, bad

@@ -13,6 +13,10 @@ Mapping mirrors the cockpit verdict pills (T-2024): GO/CLOSE→success, DEFER→
 remain are #fff / #1a1a1a (contrast foregrounds) — HTML numeric entities (&#9888; etc.)
 are not colours and are excluded from the residual check.
 
+T-5540: state colours used as text, or as the fill under a white label, use the
+--wt-*-text tokens (T-5525) so they clear 4.5:1 on light palettes; the contrast itself
+is measured in tests/unit/test_approvals_state_contrast.py.
+
 Per-palette re-theming is proven in tests/playwright/test_approvals_content_tokens.py;
 the GO/NO-GO legibility (a sovereignty concern) is the Human [REVIEW] AC.
 """
@@ -36,9 +40,9 @@ def test_verdict_pills_use_tokens():
     # DEFER gets warn + dark text in all three blocks
     assert txt.count("background:var(--wt-warn); color:#1a1a1a;") >= 3
     # GO/CLOSE success, NO-GO danger, NO-REC info, muted fallback all present
-    assert "background:var(--wt-success); color:#fff;" in txt
-    assert "background:var(--wt-danger); color:#fff;" in txt
-    assert "background:var(--wt-info); color:#fff;" in txt
+    assert "background:var(--wt-success-text); color:#fff;" in txt
+    assert "background:var(--wt-danger-text); color:#fff;" in txt
+    assert "background:var(--wt-info-text); color:#fff;" in txt
     assert "background:var(--wt-muted); color:#fff;" in txt
     for gone in ("#1b5e20", "#e65100", "#b71c1c", "#0e7490", "#616161"):
         assert gone not in txt, f"stale verdict/filter hex {gone} present"
@@ -46,18 +50,18 @@ def test_verdict_pills_use_tokens():
 
 def test_reviewer_badges_use_tokens():
     txt = _txt()
-    assert "{% if _bad %}background:var(--wt-danger); color:#fff;{% else %}background:var(--wt-success); color:#fff;{% endif %}" in txt
+    assert "{% if _bad %}background:var(--wt-danger-text); color:#fff;{% else %}background:var(--wt-success-text); color:#fff;{% endif %}" in txt
     for gone in ("#7f1d1d", "#14532d"):
         assert gone not in txt, f"stale reviewer-badge hex {gone} present"
 
 
 def test_recommendation_and_severity_use_tokens():
     txt = _txt()
-    assert '<span style="color:var(--wt-success);">GO</span>' in txt
-    assert '<span style="color:var(--wt-danger);">NO-GO</span>' in txt
+    assert '<span style="color:var(--wt-success-text);">GO</span>' in txt
+    assert '<span style="color:var(--wt-danger-text);">NO-GO</span>' in txt
     assert '<span style="color:var(--wt-muted);">DEFER</span>' in txt
-    assert '<span style="color:var(--wt-danger);">[HIGH]</span>' in txt
-    assert '<span style="color:var(--wt-warn);">[MED]</span>' in txt
+    assert '<span style="color:var(--wt-danger-text);">[HIGH]</span>' in txt
+    assert '<span style="color:var(--wt-warn-text);">[MED]</span>' in txt
     for gone in ("#10b981", "#ef4444", "#6b7280", "#f59e0b"):
         assert gone not in txt, f"stale rec/severity hex {gone} present"
 
@@ -66,18 +70,18 @@ def test_fallback_box_and_filter_buttons_use_tokens():
     txt = _txt()
     # no-recommendation fallback box (tinted warn) + ink text
     assert "color-mix(in srgb, var(--wt-warn) 7%, transparent)" in txt
-    assert "color:var(--wt-warn); margin-bottom:0.3rem;" in txt
+    assert "color:var(--wt-warn-text); margin-bottom:0.3rem;" in txt
     # filter buttons: outline (border+text both token)
-    assert "border-color:var(--wt-success); color:var(--wt-success);" in txt
-    assert "border-color:var(--wt-warn); color:var(--wt-warn);" in txt
-    assert "border-color:var(--wt-info); color:var(--wt-info);" in txt
+    assert "border-color:var(--wt-success-text); color:var(--wt-success-text);" in txt
+    assert "border-color:var(--wt-warn-text); color:var(--wt-warn-text);" in txt
+    assert "border-color:var(--wt-info-text); color:var(--wt-info-text);" in txt
     for gone in ("#b45309", "#047857"):
         assert gone not in txt, f"stale filter/box hex {gone} present"
 
 
 def test_submit_buttons_use_success_token():
     txt = _txt()
-    assert txt.count("background:var(--wt-success); border-color:var(--wt-success); color:white;") >= 2
+    assert txt.count("background:var(--wt-success-text); border-color:var(--wt-success-text); color:white;") >= 2
 
 
 def test_no_residual_theme_hexes():

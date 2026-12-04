@@ -1,10 +1,16 @@
 ---
 id: T-5540
-name: "/approvals: remaining inline success/danger buttons below 4.5:1 (T-5525 reviewer amber)"
+name: "/approvals: remaining inline success/danger buttons below 4.5:1 (T-5525 reviewer
+  amber)"
 description: >
-  Reviewer on T-5525 AC#1 (2026-12-04, amber): BVP Driver Proposal Approve/Reject buttons at web/templates/_approvals_content.html:469 and :478 still use inline background var(--wt-success) with white text, as do lines 646 and 872. Use .btn-approve/.btn-reject (or the --wt-success-text / --wt-danger-text tokens T-5525 added) and extend tests/unit/test_approvals_state_contrast.py to scan inline state colours in _approvals_content.html so the next inline button cannot regress. Then re-judge T-5525 and T-2026.
+  Reviewer on T-5525 AC#1 (2026-12-04, amber): BVP Driver Proposal Approve/Reject
+  buttons at web/templates/_approvals_content.html:469 and :478 still use inline background
+  var(--wt-success) with white text, as do lines 646 and 872. Use .btn-approve/.btn-reject
+  (or the --wt-success-text / --wt-danger-text tokens T-5525 added) and extend tests/unit/test_approvals_state_contrast.py
+  to scan inline state colours in _approvals_content.html so the next inline button
+  cannot regress. Then re-judge T-5525 and T-2026.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T18:23:40Z
-last_update: 2026-12-04T18:23:40Z
-date_finished: null
+last_update: '2026-12-04T18:24:14Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T18:24:14Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5540: /approvals: remaining inline success/danger buttons below 4.5:1 (T-5525 reviewer amber)
@@ -57,22 +80,30 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The reviewer on T-5525 AC#1 (2026-12-04, amber) found that T-5525 fixed the state colours in the `<style>` block of `web/templates/approvals.html`, but `web/templates/_approvals_content.html` still has inline styles: the BVP driver proposal Approve/Reject buttons (lines 469, 478) and the Complete buttons (646, 872) are white text on `var(--wt-success)` / `var(--wt-danger)`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The base state tokens are fill colours; in light palettes white on them is below 4.5:1 (console Approve 2.28:1). The same inline pattern is used by the verdict, reviewer, evidence and origin badges, and by text-only state colours (`color:var(--wt-success)` on the filter buttons). The contrast test only reads the `<style>` rules of approvals.html, so inline styles were never measured.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Every inline state colour on /approvals clears 4.5:1 in every light palette, and the test measures inline styles too.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The inline fills and texts use the `--wt-*-text` tokens T-5525 added. `tests/unit/test_approvals_state_contrast.py` scans every inline `style` in `_approvals_content.html` and fails if a new inline state colour falls below 4.5:1.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] The contrast test scans every inline style in `web/templates/_approvals_content.html` (each Jinja branch separately) and fails on the pre-fix template
+- [ ] Every inline state colour pair (text on a state fill, or state text on the surface) clears 4.5:1 in all six light palettes; the existing T-5525 checks stay green
+- [ ] Tests that render or read the approvals templates pass
 
 ### Human
+- [ ] [REVIEW] The inline buttons and badges on the Approvals page read cleanly in every palette, and green vs red is still unmistakable
+  **Steps:**
+  1. Open http://192.168.10.107:3000/settings/appearance and choose the slate palette (light mode).
+  2. Open http://192.168.10.107:3000/approvals and look at: the GO / NO-GO / Reviewer / Evidence badges on inception and review cards, the green "Complete … Ready Task(s)" and "Complete Task" buttons, the GO / NO-GO / DEFER / NO-REC / Review / Rubber-stamp filter buttons, and (when present) the BVP driver proposal Approve / Reject buttons.
+  3. Repeat steps 1-2 for linen, stone, paper, bone and console.
+  **Expected:** All of that text reads without effort in every palette; green and red controls are still clearly green and red.
+  **If not:** Note the palette, the element and what is hard to read; its inline style is in web/templates/_approvals_content.html and its colour in the matching `--wt-*-text` token in web/static/css/foundations.css.
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -257,8 +288,20 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_approvals_state_contrast.py tests/unit/test_approvals_style_tokens.py tests/unit/test_approvals_content_tokens.py tests/unit/test_palette_contrast.py -q > /tmp/.t5540-v1 2>&1 && grep -q passed /tmp/.t5540-v1
+! grep -nE "background: ?var\(--wt-(success|danger|info)\); ?color: ?(white|#fff)" web/templates/_approvals_content.html
+bin/fw vendor self --check --task T-5540
+bin/fw watchtower current
 
 ## RCA
+
+**Symptom:** On /approvals the BVP driver proposal Approve/Reject buttons, the Complete buttons, the GO/NO-GO/Reviewer/Evidence badges and the state-coloured filter buttons and notes were 1.45-2.8:1 in the console palette and below 4.5:1 in others (T-5525 reviewer, AC#1 amber, 2026-12-04).
+
+**Root cause:** These colours are set inline in `web/templates/_approvals_content.html`, using the fill tokens `--wt-success/danger/info/warn` as text or under a white label. T-5525 added the `--wt-*-text` tokens and moved the `<style>` rules of approvals.html onto them, but did not touch the inline styles.
+
+**Why structurally allowed:** The T-5525 contrast test reads named rules from approvals.html's `<style>` block only; inline `style=""` attributes in the included partial were never measured, so the fix was only as wide as the rules the test knew about.
+
+**Prevention:** tests/unit/test_approvals_state_contrast.py now scans every inline style in `_approvals_content.html`, splits it on Jinja tags so each branch is measured on its own, and requires >= 4.5:1 per light palette for every state colour (text on a state fill, or state text on the surface). A guard test fails if the scanner finds fewer than 20 fill pairs, and a bite test pins that the reported pre-fix lines fail.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -326,6 +369,25 @@ date_finished: null
      for Human Review). If the artefact is complete and you still don't want to
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
+**Recommendation:** GO
+**Rationale:** All 36 inline state colours on /approvals that were below 4.5:1 now use the `--wt-*-text` tokens T-5525 added, and the contrast test measures inline styles too, so the next inline button cannot regress unseen. What remains is the operator's look at the page in each palette.
+**Evidence:**
+- tests/unit/test_approvals_state_contrast.py: 6/6 palettes red on the pre-fix template (36 failing pairs in console, e.g. Approve white on #22c55e 2.28:1), 95/95 green after the fix
+- Scanner guard: at least 20 inline fill pairs found; bite test: the reviewer's pre-fix lines fail in console
+- Screenshots at 1024/1440/1920 in `.context/visual/T-5540/` (driver proposal Approve/Reject, Complete Ready Tasks, verdict and reviewer badges), taken against the restarted Watchtower
+- Muted (`--wt-muted` + white) and warn (`--wt-warn` + #1a1a1a) fills already pass in every palette, so they are unchanged
+- Review link: http://192.168.10.107:3000/approvals
+
+## Visual Verification
+
+Shots in `.context/visual/T-5540/` (`fw ux shots T-5540 driver-proposal=@… filters=@… verdict-badges=@…`, live palette at capture time, 2026-12-04). Per-palette contrast is measured in tests/unit/test_approvals_state_contrast.py, because switching palette in a capture would change the operator's saved appearance setting.
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| driver-proposal | Approve button | ok | ok | ok | white on darker green |
+| driver-proposal | Reject button | ok | ok | ok | white on darker red |
+| filters | Complete Ready Tasks | ok | ok | ok | white on darker green |
+| verdict-badges | GO / reviewer badges | ok | ok | ok | |
 
 ## Decisions
 
@@ -354,3 +416,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5540-approvals-remaining-inline-successdanger.md
 - **Context:** Initial task creation
+
+### 2026-12-04T18:24:12Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
