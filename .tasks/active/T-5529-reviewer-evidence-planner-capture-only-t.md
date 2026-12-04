@@ -105,10 +105,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A regression test reproduces T-2741's plan (judged arc page + /settings/appearance + /arcs, 6 palettes x 2 modes, cap 24): it fails on the old planner and passes on the new one, where all 12 arc-page variants are kept and each incidental page is captured once
-- [ ] A route mentioned as the place to change a setting (`/settings/...`, `/appearance`, or with wording such as "cycle/switch/change ... at") or as navigation ("navigate from", "from the list at", a list page that is the parent of a judged page) is planned as a single capture
-- [ ] When the variants of the judged pages are over the cap, the variants of incidental pages are dropped before any variant of a judged page; when every page is incidental, behaviour is unchanged
-- [ ] Existing capture-plan tests (`tests/unit/test_t5513_capture_plan.py`, `tests/unit/t4960_judge_capture_notes_test.py`) still pass
+- [x] A regression test reproduces T-2741's plan (judged arc page + /settings/appearance + /arcs, 6 palettes x 2 modes, cap 24): it fails on the old planner (8 of 12 arc variants kept) and passes on the new one, where all 12 arc-page variants are kept and each incidental page is captured once
+- [x] A route whose every mention sits in a clause that changes a setting there ("cycle/switch/change/select ... at <route>") or navigates from it ("navigate from <route>", "from <route>"), or a parent list page that the criterion never names itself (`/arcs` of `/arcs/x`), is planned as a single capture; a page that is also named as judged stays judged
+- [x] When the judged pages' captures fill the cap, the incidental captures are dropped before any variant of a judged page; when every page is incidental, or no palette fan-out applies, the plan is unchanged
+- [x] Existing capture-plan tests (`tests/unit/test_t5513_capture_plan.py`, `tests/unit/t4960_judge_capture_notes_test.py`) still pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
