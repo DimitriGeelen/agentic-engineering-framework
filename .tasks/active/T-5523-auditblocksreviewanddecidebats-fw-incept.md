@@ -1,10 +1,18 @@
 ---
 id: T-5523
-name: "audit_blocks_review_and_decide.bats: 'fw inception decide blocks when placeholder present' fails (expected message absent)"
+name: "audit_blocks_review_and_decide.bats: 'fw inception decide blocks when placeholder
+  present' fails (expected message absent)"
 description: >
-  Found 2026-12-04 while verifying T-5517 (which did not touch the decide path): tests/integration/audit_blocks_review_and_decide.bats test 'fw inception decide: blocks when placeholder present (even with marker)' exits non-zero but its output lacks 'Placeholder content detected'. Hypothesis: a refusal earlier in do_inception_decide (T-5226 EXPLORING refusal, or the CLAUDECODE agent refusal) fires before the placeholder audit, so the test's fixture no longer reaches the check it pins. Confirm with the actual output, then either reorder (placeholder audit still reachable) or update the fixture so it tests the placeholder path; do not weaken the refusal.
+  Found 2026-12-04 while verifying T-5517 (which did not touch the decide path): tests/integration/audit_blocks_review_and_decide.bats
+  test 'fw inception decide: blocks when placeholder present (even with marker)' exits
+  non-zero but its output lacks 'Placeholder content detected'. Hypothesis: a refusal
+  earlier in do_inception_decide (T-5226 EXPLORING refusal, or the CLAUDECODE agent
+  refusal) fires before the placeholder audit, so the test's fixture no longer reaches
+  the check it pins. Confirm with the actual output, then either reorder (placeholder
+  audit still reachable) or update the fixture so it tests the placeholder path; do
+  not weaken the refusal.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T12:41:37Z
-last_update: 2026-12-04T12:41:37Z
-date_finished: null
+last_update: '2026-12-04T12:42:16Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T12:42:16Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5523: audit_blocks_review_and_decide.bats: 'fw inception decide blocks when placeholder present' fails (expected message absent)
@@ -57,20 +82,20 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Found 2026-12-04 while verifying T-5517: test 'fw inception decide: blocks when placeholder present (even with marker)' in tests/integration/audit_blocks_review_and_decide.bats exits non-zero but its output lacks 'Placeholder content detected'.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** An earlier refusal in do_inception_decide (CLAUDECODE agent refusal, or the T-5226 EXPLORING refusal) fires before the placeholder audit, so the fixture no longer reaches the check the test pins.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The test exercises the placeholder audit again, without weakening any refusal.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The bats file passes 4/4 under an agent session and outside one, and the decide test proves the placeholder audit fires.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Cause confirmed from the test's actual output (recorded in RCA)
+- [x] tests/integration/audit_blocks_review_and_decide.bats passes 4/4, and the decide test reaches the placeholder audit (asserts the message)
+- [x] No refusal in lib/inception.sh is weakened (no lib/ change, or reordering keeps every refusal)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,8 +282,20 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/integration/audit_blocks_review_and_decide.bats > /tmp/.t5523.out 2>&1 && ! grep -q "^not ok" /tmp/.t5523.out && grep -q "^ok 3 fw inception decide" /tmp/.t5523.out
+test "$(grep -c '# skip' /tmp/.t5523.out)" -eq 0
+env CLAUDECODE=1 timeout 300 bats tests/integration/audit_blocks_review_and_decide.bats > /tmp/.t5523b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5523b.out
+grep -q 'CLAUDECODE:-}" = "1" \] && \[ "$i_am_human" = false \]' lib/inception.sh
 
 ## RCA
+
+**Symptom:** under an agent session, test 3 of tests/integration/audit_blocks_review_and_decide.bats ("fw inception decide: blocks when placeholder present") exits non-zero, but its output does not contain "Placeholder content detected". The other three tests pass.
+
+**Root cause:** `do_inception_decide` (lib/inception.sh, ~line 623) refuses under `CLAUDECODE=1` (T-1259 agent guard) before the placeholder audit runs (~line 641). The bats run inherits `CLAUDECODE=1` from the Claude Code session, so the decide call exits 1 at the agent refusal and never reaches the audit the test pins. `fw task review` has no such guard, so tests 1, 2 and 4 were unaffected. Confirmed from the code order and by the fix: test 3 is red with CLAUDECODE set and green once setup unsets it. lib/ was not changed.
+
+**Why structurally allowed:** the fixture isolated PROJECT_ROOT/TASKS_DIR but not the caller-identity environment. The test was written (T-1111/T-1113) before the T-1259 guard existed, so it passed under a human shell or CI and failed only when an agent ran it. Asserting `status -ne 0` alone does not pin *which* refusal fired. The message assertion caught the drift; it was just never run under an agent.
+
+**Prevention:** setup now unsets CLAUDECODE, so the test behaves the same in both environments. Verification runs the file with `CLAUDECODE=1` forced, which keeps that pinned. Several sibling suites (inception_decide_atomicity.bats, arc_abandon.bats) already unset it.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -354,3 +391,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5523-auditblocksreviewanddecidebats-fw-incept.md
 - **Context:** Initial task creation
+
+### 2026-12-04T12:42:14Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

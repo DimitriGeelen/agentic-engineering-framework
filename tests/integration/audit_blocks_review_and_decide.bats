@@ -16,6 +16,10 @@ setup() {
     export CONTEXT_DIR="$PROJECT_ROOT/.context"
     export NO_COLOR=1
     unset _FW_PATHS_LOADED
+    # T-5523: run as a human would. Under an agent session CLAUDECODE=1 is
+    # inherited, and do_inception_decide's agent refusal (T-1259) fires before
+    # the placeholder audit this file pins, so the decide test never reached it.
+    unset CLAUDECODE
     mkdir -p "$PROJECT_ROOT/.tasks/active" "$PROJECT_ROOT/.context/working"
     # Pretend we're inside a project so fw resolves PROJECT_ROOT correctly
     touch "$PROJECT_ROOT/.framework.yaml"
