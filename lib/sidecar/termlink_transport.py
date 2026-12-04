@@ -120,6 +120,10 @@ def build_post_command(msg: dict, *, binary: str | None = None,
         # T-3684: urgency survives the hub fallback (R5) — the receiving
         # watcher injects it at once instead of waiting for readiness.
         argv[argv.index("--payload"):argv.index("--payload")] = ["--metadata", "urgent=1"]
+        if msg.get("urgent_reason"):
+            # T-5504: the reason class (outage | security | operator-waiting).
+            argv[argv.index("--payload"):argv.index("--payload")] = [
+                "--metadata", f"urgent_reason={msg['urgent_reason']}"]
     hub = msg.get("hub")
     if hub:
         argv += ["--hub", hub]

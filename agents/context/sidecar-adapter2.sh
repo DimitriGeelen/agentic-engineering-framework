@@ -20,8 +20,19 @@ FRAMEWORK_ROOT="${FRAMEWORK_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 PROJECT_ROOT="${PROJECT_ROOT:-${CLAUDE_PROJECT_DIR:-$FRAMEWORK_ROOT}}"
 export FRAMEWORK_ROOT PROJECT_ROOT
 
+HOOK_INPUT=""
+[ -t 0 ] || HOOK_INPUT="$(cat)"
+
 case "${1:-}" in
     pre-tool|post-tool|session-end)
-        python3 -S "$FRAMEWORK_ROOT/lib/sidecar/adapter2.py" "$1" || true ;;
+        printf '%s' "$HOOK_INPUT" | python3 -S "$FRAMEWORK_ROOT/lib/sidecar/adapter2.py" "$1" || true ;;
 esac
+
+# T-5504 (T-4012 IW-5): an URGENT peer message typed into this session while it was
+# busy surfaces at the end of the current tool call. The glob keeps the common path
+# (nothing marked) free of a python start; the hook's stdout is its additionalContext.
+if [ "${1:-}" = "post-tool" ] && [ -z "${FW_REVIEW_WORKER:-}" ] \
+   && compgen -G "$PROJECT_ROOT/.context/sidecar/receiver/messages/*.urgent-busy" >/dev/null 2>&1; then
+    printf '%s' "$HOOK_INPUT" | ( cd "$PROJECT_ROOT" && timeout 10 python3 "$FRAMEWORK_ROOT/lib/sidecar/hooks.py" post-tool ) 2>/dev/null || true
+fi
 exit 0

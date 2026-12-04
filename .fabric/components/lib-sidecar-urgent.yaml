@@ -1,0 +1,21 @@
+id: lib/sidecar/urgent.py
+name: urgent
+type: script
+subsystem: framework-core
+location: lib/sidecar/urgent.py
+tags: []
+
+purpose: "arc-011 sidecar — the rules around an URGENT message (T-5504, T-4012 GO IW-3..IW-7)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-04
+created_by: unknown

@@ -752,6 +752,14 @@ def _deliver_locked(trigger: str, runner) -> dict:
                               main_only=_main_only_note(why),
                               ok=ok, error=err or None,
                               urgent_bypass=(m in urgent and not target["ready"]) or None)
+    if ok and not target["ready"]:
+        # T-5504 (T-4012 IW-5): typed into a BUSY session. Claude Code queues the
+        # line; it never interrupts the running command (nothing here sends an
+        # interrupt key). The PostToolUse hook surfaces the message itself at the
+        # end of the current tool call, in this session only (hooks.post_tool).
+        from . import urgent as urgent_mod
+        for m in batch:
+            urgent_mod.mark_busy_inject(m)
     if ok:
         report["injected"] = batch
         report["reason"] = f"injected into {session} ({why})"

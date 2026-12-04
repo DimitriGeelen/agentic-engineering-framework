@@ -5198,6 +5198,34 @@ check_sidecar_ledger() {
     fi
 
     local _facts _rc _unknown _expired _stored _delivered _total _deadletters
+    # T-5504 (T-4012 IW-4): every urgent decision of the last 7 days, both directions,
+    # is listed; downgrades (sender over the 3/day cap) and open dead-letters WARN.
+    if [ -d "$PROJECT_ROOT/.context/sidecar/urgent" ]; then
+        _ur_json=$(cd "$FRAMEWORK_ROOT" && PROJECT_ROOT="$PROJECT_ROOT" python3 -m lib.sidecar.urgent audit --json 2>/dev/null)
+        if [ -z "$_ur_json" ]; then
+            warn "Sidecar urgent register unreadable" \
+                 "python3 -m lib.sidecar.urgent audit --json produced no output" \
+                 "Run it from $FRAMEWORK_ROOT with PROJECT_ROOT=$PROJECT_ROOT to see the error (T-5504)"
+        else
+            _ur_counts=$(python3 -c 'import json,sys; s=json.load(sys.stdin); o=s["outbound"]; i=s["inbound"]; print(len(o), sum(1 for r in o if r.get("downgraded")), len(i), sum(1 for r in i if r.get("downgraded")), len(s["open_dead_letters"]))' <<<"$_ur_json" 2>/dev/null)
+            read -r _ur_out _ur_outdg _ur_in _ur_indg _ur_dead <<<"${_ur_counts:-0 0 0 0 0}"
+            info "Sidecar urgent (7 d): $_ur_out sent ($_ur_outdg downgraded), $_ur_in received ($_ur_indg downgraded) — list: python3 -m lib.sidecar.urgent audit"
+            while IFS= read -r _ur_line; do
+                [ -n "$_ur_line" ] && info "  urgent: $_ur_line"
+            done < <(cd "$FRAMEWORK_ROOT" && PROJECT_ROOT="$PROJECT_ROOT" python3 -m lib.sidecar.urgent audit 2>/dev/null)
+            if [ "${_ur_outdg:-0}" -gt 0 ] || [ "${_ur_indg:-0}" -gt 0 ]; then
+                warn "Sidecar: urgent cap hit — $(( _ur_outdg + _ur_indg )) urgent message(s) sent/handled as normal" \
+                     "a sender passed 3 urgent per UTC day (T-4012 IW-4); noise, or a real incident" \
+                     "Read the urgent lines above; repeated hits from one sender are the finding (T-5504)"
+            fi
+            if [ "${_ur_dead:-0}" -gt 0 ]; then
+                warn "Sidecar: $_ur_dead dead-lettered message(s) not yet acknowledged by the operator" \
+                     "a retry ladder gave up on them (T-4012 IW-6); they stay on fw operator pending until ack or drop" \
+                     "Operator: bin/fw sidecar dead-letter list, then bin/fw sidecar dead-letter ack|drop <id> (T-5504)"
+            fi
+        fi
+    fi
+
     _facts=$(fw_sidecar_ledger_facts "$PROJECT_ROOT"); _rc=$?
     # No outbox — the ledger has nothing to report. Any DM or consult-inbox
     # WARN above has already been printed by this point, so returning here

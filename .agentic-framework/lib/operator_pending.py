@@ -293,6 +293,25 @@ def round_capped_reviews() -> list[dict]:
     return vl.capped_criteria(PROJECT)
 
 
+def _sidecar_urgent():
+    sys.path.insert(0, str(FW))
+    os.environ.setdefault("PROJECT_ROOT", str(PROJECT))
+    from lib.sidecar import urgent  # noqa: E402
+    return urgent
+
+
+def urgent_unread() -> list[dict]:
+    """T-5504 (T-4012 IW-3, IW-7): urgent peer messages, either direction, unread 15+ min."""
+    return [{k: i.get(k) for k in ("side", "id", "peer", "conversation_id", "age_s", "state")}
+            for i in _sidecar_urgent().unread_urgent()]
+
+
+def sidecar_dead_letters() -> list[dict]:
+    """T-5504 (T-4012 IW-6): messages either retry ladder gave up on, until the operator
+    acknowledges or drops them."""
+    return _sidecar_urgent().open_dead_letters()
+
+
 def collect() -> dict:
     ready, waiting = partial_complete()
     try:
@@ -323,7 +342,15 @@ def collect() -> dict:
         capped = round_capped_reviews()
     except Exception:  # same rule: a broken ledger must not blank the list (audit FAILs it)
         capped = []
-    return {"round_capped": capped, "arc_decisions": arc_decisions, "arc_wake_limits": wake_limits, "hub_profiles": profiles, "outside_commits": outside, "issue_replies": replies, "inceptions": undecided_inceptions(),
+    try:
+        urgent_rows = urgent_unread()
+    except Exception:  # same rule: a broken register must not blank the list
+        urgent_rows = []
+    try:
+        dead = sidecar_dead_letters()
+    except Exception:  # same rule
+        dead = []
+    return {"urgent_unread": urgent_rows, "dead_letters": dead, "round_capped": capped, "arc_decisions": arc_decisions, "arc_wake_limits": wake_limits, "hub_profiles": profiles, "outside_commits": outside, "issue_replies": replies, "inceptions": undecided_inceptions(),
             "inception_questions": questions, "reviews": ready, "runmes": unrun_runmes(),
             "paid_proposals": pending_proposals(), "waiting_on_agent": len(waiting)}
 
@@ -409,6 +436,25 @@ def render(data: dict) -> str:
                      "criterion starts a new count.)")
         lines.append("")
         n += len(data["round_capped"])
+    if data.get("urgent_unread"):
+        lines.append("## Urgent peer messages unread 15+ min (`fw sidecar waiting`)")
+        for u in data["urgent_unread"]:
+            lines.append(f"- {u['side']} {u['id']} — {'to' if u['side'] == 'outbound' else 'from'} "
+                         f"{u['peer']} — conversation {u.get('conversation_id') or '-'} — "
+                         f"{(u.get('age_s') or 0) // 60} min, {u.get('state')}")
+        lines.append("")
+        n += len(data["urgent_unread"])
+    if data.get("dead_letters"):
+        sys.path.insert(0, str(FW))
+        from lib.fw_command import user_command  # noqa: E402
+        lines.append("## Peer messages dead-lettered (a retry ladder gave up; ack or drop)")
+        for d in data["dead_letters"]:
+            cid = d.get("client_msg_id")
+            lines.append(f"- {cid} — to {d.get('to')} — conversation {d.get('conversation_id') or '-'} — "
+                         f"{d.get('ladder')} ladder, {d.get('attempts')} attempt(s), {d.get('reason')} — "
+                         f"{user_command(f'sidecar dead-letter ack {cid}', PROJECT)}")
+        lines.append("")
+        n += len(data["dead_letters"])
     if n == 0:
         lines.append("Nothing is waiting on the operator.")
     if data["waiting_on_agent"]:

@@ -476,6 +476,78 @@ def prompt(hook_input: dict, out=sys.stdout, spawn=True) -> list[str]:
     return surfaced
 
 
+def post_tool(hook_input: dict, out=sys.stdout, spawn=True) -> list[str]:
+    """T-5504 (T-4012 IW-5): surface an URGENT message the injector typed into this
+    session while it was busy, at the end of the current tool call.
+
+    The injector marks each such message (urgent.mark_busy_inject); the typed line
+    itself only queues in Claude Code and never interrupts the running command. Here,
+    on PostToolUse, the message body is added as context — but only in the session
+    that holds the injector's claim (T-3745), never in a headless worker, and never
+    a message already shown or answered (seen.withheld, the predicate the prompt hook
+    uses). Shown is marked and the finalizer is spawned exactly as for the prompt
+    hook, so HANDED_OVER still needs the transcript's evidence. Returns the ids
+    surfaced. Cheap when nothing is marked: one directory glob."""
+    if not _active():
+        return []
+    from . import urgent as urgent_mod
+    marked = urgent_mod.busy_markers()
+    if not marked:
+        return []
+    me = adapter.session_identity(hook_input)
+    if not me or me.get("headless"):
+        return []
+    pending = set(receiver.awaiting_handover())
+    from . import seen as seen_mod
+    mine = []
+    for mid in marked:
+        if mid not in pending:
+            urgent_mod.clear_busy_marker(mid)   # handed over or gone: nothing to surface
+            continue
+        if inject.is_claimed_for(mid, me):
+            mine.append(mid)
+    held = seen_mod.withheld(mine)
+    by_id = {}
+    for mid in mine:
+        msg = receiver.read_message(mid)
+        if msg and mid not in held:
+            by_id[mid] = msg
+        else:
+            urgent_mod.clear_busy_marker(mid)
+    if not by_id:
+        return []
+    surfacing = secrets.token_hex(16)
+    order = sorted(by_id, key=lambda i: (str(by_id[i].get("_stored_at") or ""), i))
+    messages, frame = _fit([by_id[i] for i in order], surfacing)
+    surfaced = [str(m.get("client_msg_id")) for m in messages]
+    head = ("URGENT peer message (T-5504): surfaced at the end of your current tool call. "
+            "Answer it before starting new work; do not abort what is running.")
+    out.write(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PostToolUse",
+        "additionalContext": head + "\n\n" + frame,
+    }}) + "\n")
+    out.flush()
+    try:
+        seen_mod.mark_shown([(i, by_id[i]) for i in surfaced], by="post-tool")
+    except Exception:
+        _log_error("post_tool_mark_shown")
+    for mid in surfaced:
+        urgent_mod.clear_busy_marker(mid)
+        try:
+            _surfacing_marker(mid).write_text(surfacing, encoding="utf-8")
+        except OSError:
+            pass
+    if spawn:
+        transcript = str(hook_input.get("transcript_path") or "")
+        subprocess.Popen(
+            [sys.executable, os.path.abspath(__file__), "finalize", transcript,
+             "--surfacing", surfacing, *surfaced],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            env=dict(os.environ, PROJECT_ROOT=str(receiver._root())),
+            start_new_session=True)
+    return surfaced
+
+
 def _record_withheld(msg_ids, session_id: str, answer: str, holder: str) -> None:
     """T-5014 (ring20 via 010, msg d9231506): the ledger says why a session held
     mail back — once per (message, session, verdict), not on every prompt."""
@@ -668,6 +740,9 @@ def main(argv=None) -> int:
         if which == "prompt":
             prompt(hook_input)
             return 0
+        if which == "post-tool":
+            post_tool(hook_input)
+            return 0
         if which == "session-start":
             session_start(hook_input)
             return 0
@@ -678,7 +753,7 @@ def main(argv=None) -> int:
                 token, rest = rest[1], rest[2:]
             finalize(argv[1] if len(argv) > 1 else "", rest, surfacing=token)
             return 0
-        print(f"usage: hooks.py stop|prompt|session-start (got {which!r})", file=sys.stderr)
+        print(f"usage: hooks.py stop|prompt|post-tool|session-start (got {which!r})", file=sys.stderr)
         return 0
     except Exception:
         _log_error(which)

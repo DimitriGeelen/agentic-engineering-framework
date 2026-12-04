@@ -95,7 +95,8 @@ def _now_iso() -> str:
 def write_message(from_id: str, to: str, body: str, conversation_id: str,
                    urgent: bool = False, hub: str | None = None,
                    in_reply_to: str | None = None, notice: bool = False,
-                   addressed_how: str | None = None) -> str:
+                   addressed_how: str | None = None,
+                   urgent_reason: str | None = None) -> str:
     """Write a message file, then its flag file. Returns client_msg_id.
 
     Ordering is the whole point: the message file is written to a temp path
@@ -121,6 +122,8 @@ def write_message(from_id: str, to: str, body: str, conversation_id: str,
         "body": body,
         "created_at": _now_iso(),
     }
+    if urgent and urgent_reason:
+        msg["urgent_reason"] = urgent_reason   # T-5504 (T-4012 IW-4)
     if in_reply_to:
         # T-3804: the id this answers, so the original sender's retry sweep
         # can settle it by id (transport carries it as in_reply_to_msg_id).

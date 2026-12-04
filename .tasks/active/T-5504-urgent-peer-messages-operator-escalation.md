@@ -14,10 +14,10 @@ description: >
   operator list until acknowledged or dropped by the operator; (7) incoming urgent
   mail follows the same rules. Builds after the ladder task.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [sidecar]
 components: []
 related_tasks: []
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T08:26:05Z
-last_update: '2026-12-04T08:30:49Z'
+last_update: 2026-12-04T10:57:14Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,21 +94,23 @@ bvp_scores_proposed:
 
 ## Context
 
-<!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-4012 (urgent ladder inception) got GO from the operator on 2026-12-04, accepting the proposed answers to IW-3..IW-7. T-5503 built the two retry ladders (lib/retry_ladder.py, lib/sidecar/retry.py). The behaviour around an urgent message is still missing: the first real case (2026-10-09, OneDev alarm to ring20) had to be bridged by hand. Design record: docs/reports/T-4012-urgent-ladder.md.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Urgent today only picks the faster ladder and lets the injector type into a busy session. Nothing tells the operator when an urgent message sits unread, any agent can mark anything urgent without a reason or limit, a busy session sees the doorbell line but not the message until its next prompt, and a message at the end of either ladder is dead-lettered with only an audit count, so it can drop out of view.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Build the five accepted rules: (3) urgent unread 15 min gives one ntfy push and a line in `fw operator pending`; (4) urgent only with a named reason class (outage/alarm, security, operator-waiting), at most 3 per sender per UTC day, more are sent normal with a warning, urgent sends listed in `fw audit`; (5) urgent is injected into a busy session and its body surfaces at the end of the current tool call, never aborting a running command; (6) a dead-lettered message stays on the operator list until the operator acknowledges or drops it; (7) incoming urgent mail follows the same rules.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** An urgent message cannot go unnoticed for more than 15 minutes, cannot be used as noise, reaches a busy agent at its next tool boundary, and no message leaves either ladder without the operator seeing it.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Rule 3: an urgent waiting item (either direction) unread for 15 min gets exactly one push through the existing waiting.escalate / fw_notify path (no second push when the at-once no-recipient push already went), and is listed in `fw operator pending`
+- [ ] Rule 4: `fw sidecar send --urgent` is refused without `--urgent-reason outage|security|operator-waiting`; the 4th urgent send by one sender in a UTC day is sent normal with a warning; every urgent send decision is recorded under .context/sidecar/urgent/ and listed by `fw audit`
+- [ ] Rule 5: an urgent message the injector typed into a busy session is surfaced by the PostToolUse hook at the end of the current tool call (only in the session that holds the claim; marked shown; finalizer spawned); the injector never sends an interrupt key
+- [ ] Rule 6: every dead-letter of either ladder is recorded and listed in `fw operator pending` until `fw sidecar dead-letter ack|drop` (operator-only, agents --dry-run only, ledger guarded like recorded rulings)
+- [ ] Rule 7: incoming urgent mail is capped at 3 per sender per UTC day at receiver store time (later ones stored as normal, recorded), keeps its reason class, and is pushed after 15 min unread like outbound
+- [ ] Tests: one per rule plus the cap boundary (3rd urgent, 4th downgraded) and the dead-letter to operator list path; selected sidecar/retry/operator_pending/notify tests, `bin/fw test invariants` and the range runner run
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -295,6 +297,12 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 python3 -m pytest tests/unit/test_sidecar_urgent_rules_t5504.py -q > /tmp/t5504-v.out 2>&1 && grep -q "14 passed" /tmp/t5504-v.out
+timeout 300 python3 -m pytest tests/unit/test_retry_ladder_t5503.py tests/unit/t4095_operator_pending_test.py -q > /tmp/t5504-v2.out 2>&1 && ! grep -q failed /tmp/t5504-v2.out
+python3 -c "import lib.sidecar.urgent, lib.sidecar.hooks, lib.sidecar_cli, lib.operator_pending"
+bash -n agents/audit/audit.sh && bash -n agents/context/sidecar-adapter2.sh
+bin/fw sidecar dead-letter list > /tmp/t5504-dl.out 2>&1
+bin/fw vendor self --check --task T-5504
 
 ## RCA
 
@@ -376,6 +384,28 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-04 — urgent without a reason class
+- **Chose:** refuse the send (exit 2, nothing written or posted) and name the three classes.
+- **Why:** IW-4 says an agent may mark urgent *only* with a named class; refusing makes the sender decide, and nothing is lost (it re-sends, urgent with a class or normal).
+- **Rejected:** silently sending normal — the sender would believe it sent urgent.
+
+### 2026-12-04 — incoming urgent with no reason class (IW-7)
+- **Chose:** keep it urgent, record its class as `unclassified`, apply the daily cap, list it in the audit.
+- **Why:** installs older than T-5504 cannot send a class; downgrading them would demote exactly the operator-requested alarm (2026-10-09) this work started from. The cap still bounds the noise.
+- **Rejected:** downgrading unclassified incoming urgent to normal.
+
+### 2026-12-04 — "one push" vs the existing no-recipient push
+- **Chose:** an urgent item gets one push: at 15 min unread (level `urgent-unread`), or the existing at-once no-recipient push counts as it (recorded `covered-by-warn`); the 4 h warn push is skipped after the urgent push, the overdue push stays.
+- **Why:** IW-3 says one push; the T-3782 at-once push for an urgent message with no recipient is kept (not weakened), so it must count as that one.
+
+### 2026-12-04 — where a busy session sees the message (IW-5)
+- **Chose:** the injector still types the doorbell line into the busy session (T-5459/T-5487 behaviour untouched) and also marks the message; the already-registered PostToolUse hook (`sidecar-adapter2 post-tool`) surfaces the body as additionalContext at the end of the current tool call, only in the session holding the claim. No new settings.json hook.
+- **Why:** a typed line only queues; without a PostToolUse surface the body waited for the next prompt. Reusing the registered hook needs no `fw upgrade` of settings; a glob keeps the no-urgent path python-free.
+
+### 2026-12-04 — dead-letters on the operator list (IW-6)
+- **Chose:** forward-looking register (`.context/sidecar/urgent/dead-letters.jsonl`, written by retry `_close` on every UNKNOWN close), closed only by operator `fw sidecar dead-letter ack|drop`; closures ledger guarded like recorded rulings.
+- **Rejected:** deriving from historical UNKNOWN rows — would put every past dead-letter on the operator list at once.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -392,3 +422,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5504-urgent-peer-messages-operator-escalation.md
 - **Context:** Initial task creation
+
+### 2026-12-04T10:57:14Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

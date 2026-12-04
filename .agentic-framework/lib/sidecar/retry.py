@@ -632,3 +632,15 @@ def _close(cmid: str, row: dict, attempts: int, state: str, error: str,
                       attempts=attempts, next_retry_at=None,
                       rung=retry_ladder.rung_for(max(attempts - 1, 0), urgent=urgent),
                       ladder=_ladder_field(urgent))
+    if state == outbox.UNKNOWN:
+        # T-5504 (T-4012 IW-6): no silent dead-letter. Whichever ladder gave up,
+        # the message goes on the operator's list until they ack or drop it.
+        from . import urgent as urgent_mod
+        msg = _read_message(cmid) or {}
+        try:
+            urgent_mod.record_dead_letter(
+                cmid, to=msg.get("to") or row.get("target"),
+                conversation_id=msg.get("conversation_id"), reason=error,
+                attempts=attempts, urgent=urgent)
+        except OSError:
+            pass

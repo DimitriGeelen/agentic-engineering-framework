@@ -193,6 +193,15 @@ def store_message(msg_id: str, envelope: dict) -> tuple[bool, str]:
     record = dict(envelope)
     record["_content_sha256"] = digest
     record["_stored_at"] = _now_iso()
+    if record.get("urgent"):
+        # T-5504 (T-4012 IW-7): incoming urgent mail follows the sender rules — at
+        # most DAILY_CAP per sender per UTC day; later ones are stored as normal.
+        # After the digest, so a retry of the same delivery stays idempotent.
+        try:
+            from . import urgent as urgent_mod
+            urgent_mod.gate_inbound(msg_id, record)
+        except OSError:
+            pass
     # A unique temp name per write: two deliveries of one id in flight at once
     # must never share a temp path (T-4059 — the shared path made the loser's
     # commit find no file and answer HTTP 400 for a stored message).

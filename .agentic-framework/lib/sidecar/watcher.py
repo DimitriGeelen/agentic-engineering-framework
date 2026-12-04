@@ -346,6 +346,8 @@ def ingest_hub(reader=None) -> dict:
         }
         if m.get("notice"):
             envelope["notice"] = True   # T-4348; absent otherwise, so old digests hold
+        if m.get("urgent") and m.get("urgent_reason"):
+            envelope["urgent_reason"] = m["urgent_reason"]   # T-5504; absent otherwise
         ok, err = receiver.store_message(mid, envelope)
         if not ok and err.startswith("conflict"):
             # Same id, DIFFERENT content: a second message, not a duplicate

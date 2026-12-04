@@ -15,6 +15,8 @@ it can run, and a verb it can be TOLD to run in a dispatch prompt.
     fw sidecar liveness | latency | tick      (T-3685 / T-3684)
     fw sidecar waiting [--json]               (T-3782: messages waiting for a recipient)
     fw sidecar recover <id> | drop <id> --reason "..."   (T-3782, operator only)
+    fw sidecar send --urgent --urgent-reason outage|security|operator-waiting   (T-5504)
+    fw sidecar dead-letter list | ack <id> [--note] | drop <id> --reason   (T-5504, operator only)
 
 Delivery is not reimplemented here — `send` calls slice 1's outbox, slice 2's
 deliver() and slice 3's transport and probe, so the ack ledger, the hub
@@ -36,6 +38,7 @@ from lib.sidecar import termlink_transport as transport, receiver, lifecycle, ad
 from lib.sidecar import latency as latency_mod, receipts, watcher  # noqa: E402
 from lib.sidecar import waiting as waiting_mod  # noqa: E402
 from lib.sidecar import identity  # noqa: E402
+from lib.sidecar import urgent as urgent_mod  # noqa: E402
 
 
 def cmd_whoami(args) -> int:
@@ -84,7 +87,9 @@ def _send_direct(args, entry: dict) -> int:
                       urgent=args.urgent,
                       in_reply_to=receipts.base_id(args.in_reply_to) if args.in_reply_to else None,
                       handover_deadline_s=args.handover_deadline,
-                      retries=args.retries, notice=args.notice)
+                      retries=args.retries, notice=args.notice,
+                      urgent_reason=getattr(args, "urgent_reason", None))
+    _record_urgent(args, row["client_msg_id"])
     ok = row["state"] == direct.RECEIVED
     payload = {"client_msg_id": row["client_msg_id"], "state": row["state"],
                "delivered": ok, "reason": row.get("error"), "path": "direct",
@@ -153,12 +158,46 @@ def cmd_send(args) -> int:
         print(f"send: REFUSED, nothing posted — {reason}", file=sys.stderr)
         return 2
     _warn_long_body(args)
+    if not _gate_urgent(args):
+        return 2
     rc = _cmd_send(args)
     if rc == 0:
         # REPLIED only for an answer that was actually delivered (RECEIVED by
         # a receiver, or accepted by the hub).
         _replied_receipt(args)
     return rc
+
+
+def _gate_urgent(args) -> bool:
+    """T-5504 (T-4012 IW-4): --urgent only with a named reason class, at most
+    urgent.DAILY_CAP per sender per UTC day; over the cap it is sent normal, with
+    a warning. Refused (False) before anything is written or posted."""
+    args._urgent_decision = None
+    if not getattr(args, "urgent", False):
+        return True
+    try:
+        decision = urgent_mod.gate_send(inbox.agent_id(), getattr(args, "urgent_reason", None))
+    except urgent_mod.UrgentRefusal as exc:
+        if args.json:
+            print(json.dumps({"verdict": "NOT delivered", "delivered": False, "state": "REFUSED",
+                              "reason": str(exc)}))
+        print(f"send: REFUSED, nothing posted — {exc}", file=sys.stderr)
+        return False
+    if decision["warning"]:
+        print(f"send: WARNING {decision['warning']}", file=sys.stderr)
+    args.urgent = decision["urgent"]
+    args.urgent_reason = decision["reason"]
+    args._urgent_decision = decision
+    return True
+
+
+def _record_urgent(args, client_msg_id) -> None:
+    decision = getattr(args, "_urgent_decision", None)
+    if decision:
+        try:
+            urgent_mod.record_send(inbox.agent_id(), args.to, client_msg_id, decision)
+        except OSError as exc:
+            print(f"send: WARNING urgent decision not recorded: {exc}", file=sys.stderr)
 
 
 def _explicit_circuit_ok(args, target: str, hub) -> bool:
@@ -226,7 +265,9 @@ def _cmd_send(args) -> int:
         conversation_id=args.conversation or f"consult-{args.to}",
         urgent=args.urgent, hub=hub,
         in_reply_to=receipts.base_id(args.in_reply_to) if args.in_reply_to else None,
-        notice=args.notice, addressed_how=str(where.get("how") or "") or None)
+        notice=args.notice, addressed_how=str(where.get("how") or "") or None,
+        urgent_reason=getattr(args, "urgent_reason", None))
+    _record_urgent(args, client_msg_id)
 
     result = delivery.deliver(client_msg_id, transport.termlink_transport,
                               transport.probe_hub)
@@ -1538,6 +1579,43 @@ def cmd_drop(args) -> int:
     return 0
 
 
+def cmd_dead_letter(args) -> int:
+    """T-5504 (T-4012 IW-6): messages a retry ladder gave up on stay listed until the
+    operator acknowledges or drops them. ack/drop are operator-only (agents may only
+    --dry-run; --i-am-human does not lift it, as for recorded rulings, T-5235)."""
+    if args.dl_verb == "list":
+        rows = urgent_mod.open_dead_letters()
+        if args.json:
+            print(json.dumps(rows, indent=2))
+            return 0
+        if not rows:
+            print("No open dead-letters.")
+            return 0
+        for r in rows:
+            print(f"{r.get('client_msg_id')}  to {_meta(r.get('to'))}  conversation "
+                  f"{_meta(r.get('conversation_id'))}  {r.get('ladder')} ladder, "
+                  f"{r.get('attempts')} attempt(s), {r.get('reason')}  since {r.get('ts', '')[:16]}")
+        return 0
+    verb = urgent_mod.ACK if args.dl_verb == "ack" else urgent_mod.DROP
+    note = args.note if verb == urgent_mod.ACK else args.reason
+    by = "watchtower" if getattr(args, "from_watchtower", False) else "operator"
+    try:
+        row = urgent_mod.close_dead_letter(args.id, verb, note=note or "", by=by,
+                                           dry_run=args.dry_run)
+    except urgent_mod.OperatorOnly as exc:
+        print(f"fw sidecar dead-letter {verb}: {exc}", file=sys.stderr)
+        return 2
+    except urgent_mod.UrgentRefusal as exc:
+        print(f"fw sidecar dead-letter {verb}: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(row, indent=2))
+        return 0
+    head = "dry-run, nothing written: would " if args.dry_run else ""
+    print(f"dead-letter: {head}{verb} {row['client_msg_id']}" + (f" ({row['note']})" if row.get("note") else ""))
+    return 0
+
+
 def cmd_recover_finalize(args) -> int:
     row = waiting_mod.finalize_recover(args.id, args.token)
     print(json.dumps(row))
@@ -1564,7 +1642,11 @@ def build_parser() -> argparse.ArgumentParser:
                       help="address form for a bare --to: project (durable role "
                            "address) or agent. Default auto — see circuit.is_project_id")
     send.add_argument("--urgent", action="store_true",
-                      help="direct path: inject even if the peer agent is busy (R5)")
+                      help="direct path: inject even if the peer agent is busy (R5). Needs "
+                           "--urgent-reason; at most 3 per sender per UTC day, more are sent "
+                           "normal with a warning (T-5504)")
+    send.add_argument("--urgent-reason", dest="urgent_reason", default=None,
+                      help="why it is urgent: outage (alarm), security, operator-waiting (T-5504)")
     send.add_argument("--in-reply-to", default=None,
                       help="client_msg_id this message answers (direct path: REPLIED)")
     send.add_argument("--notice", action="store_true",
@@ -1807,6 +1889,24 @@ def build_parser() -> argparse.ArgumentParser:
         op.add_argument("--i-am-human", action="store_true", dest="i_am_human")
         op.add_argument("--from-watchtower", action="store_true", dest="from_watchtower")
         op.set_defaults(func=func)
+
+    dl_ = sub.add_parser("dead-letter", help="messages a retry ladder gave up on, listed until "
+                         "the operator acknowledges or drops them (T-5504)")
+    dl_sub = dl_.add_subparsers(dest="dl_verb", required=True)
+    dl_list = dl_sub.add_parser("list", help="open dead-letters")
+    dl_list.add_argument("--json", action="store_true")
+    for name, hlp in (("ack", "operator: acknowledge a dead-letter (closes it)"),
+                      ("drop", "operator: drop a dead-letter, with a reason")):
+        p_ = dl_sub.add_parser(name, help=hlp)
+        p_.add_argument("id", help="client_msg_id (or a unique prefix of 8+ characters)")
+        if name == "drop":
+            p_.add_argument("--reason", required=True)
+        else:
+            p_.add_argument("--note", default="")
+        p_.add_argument("--dry-run", action="store_true", dest="dry_run")
+        p_.add_argument("--from-watchtower", action="store_true", dest="from_watchtower")
+        p_.add_argument("--json", action="store_true")
+    dl_.set_defaults(func=cmd_dead_letter)
 
     rfz_ = sub.add_parser("recover-finalize", help=argparse.SUPPRESS)
     rfz_.add_argument("id")

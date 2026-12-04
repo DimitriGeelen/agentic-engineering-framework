@@ -186,7 +186,7 @@ def send(entry: dict, *, from_id: str, to: str, body: str, conversation_id: str,
          urgent: bool = False, in_reply_to: str | None = None,
          handover_deadline_s: int = DEFAULT_HANDOVER_DEADLINE_S,
          retries: int = DEFAULT_RETRIES, token: str | None = None,
-         sleep=time.sleep, notice: bool = False) -> dict:
+         sleep=time.sleep, notice: bool = False, urgent_reason: str | None = None) -> dict:
     """Send one message to a registered receiver. Returns the final ledger row.
 
     `token` overrides the token read from the peer's token_file (tests use it
@@ -207,6 +207,9 @@ def send(entry: dict, *, from_id: str, to: str, body: str, conversation_id: str,
         # T-4348: no reply expected. Only present when set: an older receiver
         # stores it verbatim and surfaces the message as an ordinary consult.
         envelope["notice"] = True
+    if urgent and urgent_reason:
+        # T-5504 (T-4012 IW-4): the named reason class travels with the message.
+        envelope["urgent_reason"] = urgent_reason
     _mark_epoch()
     record(client_msg_id, SENT, by="sender", target=to, url=entry.get("url"),
            conversation_id=conversation_id, in_reply_to=in_reply_to,

@@ -65,6 +65,9 @@ WAITING = "WAITING_NO_RECIPIENT"
 DROPPED = "DROPPED"
 LEVEL_WARN = "warn"          # at SIDECAR_CONSULT_WARN_HOURS (urgent: at once)
 LEVEL_OVERDUE = "overdue"    # at max(24 h, 2 x the warn threshold)
+#: T-5504 (T-4012 IW-3): an urgent message unread for 15 min — one push, at most.
+LEVEL_URGENT = "urgent-unread"
+COVERED = "covered-by-warn"
 DEFAULT_WARN_HOURS = 4.0
 RECOVER_CONFIRM_S = float(os.environ.get("FW_SIDECAR_RECOVER_CONFIRM_S") or 600)
 #: The injector's "the agent is alive but busy" reasons. Every other reason it
@@ -389,7 +392,8 @@ def inbound_items(now: datetime | None = None) -> list[dict]:
         age = _age_s(stored, now)
         last = recovers.get(mid)
         # Once an operator has acted on it, it stays listed whatever its age.
-        if not (wev or rec or last or age >= thr):
+        # T-5504: an urgent message is listed once it is 15 min unread.
+        if not (wev or rec or last or age >= thr or _urgent_due(msg.get("urgent"), age)):
             continue
         state = ("recovering" if rec else
                  "recover-unconfirmed" if last and last.get("event") in ("RECOVER_UNCONFIRMED",
@@ -440,7 +444,7 @@ def outbound_items(now: datetime | None = None) -> list[dict]:
         wrow = next((r for r in hist if r.get("state") == WAITING), None)
         failed = st in (direct.UNDELIVERABLE, direct.REJECTED, direct.ESCALATED)
         age = _age_s(t0, now)
-        if not (wrow or failed or age >= thr):
+        if not (wrow or failed or age >= thr or _urgent_due(sent.get("urgent"), age)):
             continue
         out.append(_out_item(cid, sent.get("target"), row.get("conversation_id"),
                              bool(sent.get("urgent")), "direct", t0, age, wrow, st, levels))
@@ -479,7 +483,7 @@ def outbound_items(now: datetime | None = None) -> list[dict]:
                 continue
         wrow = got.get(WAITING)
         age = _age_s(t0, now)
-        if not (wrow or age >= thr):
+        if not (wrow or age >= thr or _urgent_due(msg.get("urgent"), age)):
             continue
         st = WAITING if wrow else (receipts.RECEIVED if receipts.RECEIVED in got else "SENT")
         out.append(_out_item(cid, msg.get("to"), msg.get("conversation_id"),
@@ -544,6 +548,11 @@ def open_items(now: datetime | None = None) -> list[dict]:
 
 # ── 2. escalation ───────────────────────────────────────────────────────────
 
+def _urgent_due(urgent, age_s: float) -> bool:
+    from .urgent import URGENT_UNREAD_S
+    return bool(urgent) and age_s >= URGENT_UNREAD_S
+
+
 def due_levels(item: dict) -> list[str]:
     age_h = item["age_s"] / 3600
     # Urgent: at once whenever nobody can take it — no live recipient on
@@ -556,6 +565,8 @@ def due_levels(item: dict) -> list[str]:
         due.append(LEVEL_WARN)
     if age_h >= overdue_hours():
         due.append(LEVEL_OVERDUE)
+    if _urgent_due(item["urgent"], item["age_s"]):
+        due.append(LEVEL_URGENT)
     return due
 
 
@@ -629,6 +640,17 @@ def _watchtower_url() -> str:
 def _push_text(item: dict, level: str) -> tuple[str, str]:
     proj = receiver._root().name
     hours = item["age_s"] / 3600
+    if level == LEVEL_URGENT:
+        # T-5504 (T-4012 IW-3): urgent and unread for 15 minutes.
+        mins = item["age_s"] / 60
+        if item["side"] == "inbound":
+            return (f"URGENT peer message unread {mins:.0f} min in {proj}",
+                    f"From {item['peer']}, conversation {item['conversation_id'] or '-'}, "
+                    f"state {item['state']}. Recover: fw sidecar recover {item['id']} | "
+                    f"drop: fw sidecar drop {item['id']} --reason ...")
+        return (f"URGENT message from {proj} unread {mins:.0f} min",
+                f"To {item['peer']}, conversation {item['conversation_id'] or '-'}, state "
+                f"{item['state']}. The recipient has not taken it; fw sidecar waiting lists it.")
     if item["side"] == "inbound":
         title = (f"{'URGENT ' if item['urgent'] else ''}Peer message waiting in {proj}"
                  + (" (overdue)" if level == LEVEL_OVERDUE else ""))
@@ -653,10 +675,27 @@ def escalate(now: datetime | None = None, notifier=None) -> list[dict]:
     clock = now or _now()
     rows = []
     url = _watchtower_url()
+    # T-5504: items whose urgent-unread level was a real push (not covered by warn).
+    urgent_pushed = {str(r.get("key")) for r in _read(escalations_path())
+                     if r.get("level") == LEVEL_URGENT and r.get("push") != COVERED}
     for item in open_items(now):
         for level in due_levels(item):
             if level in done.get(item["key"], []):
                 continue
+            if level == LEVEL_URGENT and (LEVEL_WARN in done.get(item["key"], [])
+                                          or LEVEL_WARN in due_levels(item)):
+                # T-5504 IW-3: ONE push for an urgent message. The warn push (at
+                # once for no recipient) is that push, sent or still being retried;
+                # record, don't add a second.
+                _append(escalations_path(), {"key": item["key"], "id": item["id"],
+                                             "side": item["side"], "level": level,
+                                             "peer": item["peer"], "urgent": True,
+                                             "age_s": item["age_s"], "push": COVERED,
+                                             "ts": _now().isoformat()})
+                done.setdefault(item["key"], []).append(level)
+                continue
+            if level == LEVEL_WARN and item["key"] in urgent_pushed:
+                continue  # T-5504: the urgent push already went; one push per urgent message
             failed_at = last_fail.get((item["key"], level))
             if failed_at and (clock - failed_at).total_seconds() < PUSH_RETRY_S:
                 continue
