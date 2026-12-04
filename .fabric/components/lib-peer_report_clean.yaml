@@ -1,0 +1,21 @@
+id: lib/peer_report_clean.py
+name: peer_report_clean
+type: script
+subsystem: framework-core
+location: lib/peer_report_clean.py
+tags: []
+
+purpose: "T-5505 (T-5007 GO): remove host detail from a peer project's report before it goes public."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-04
+created_by: unknown
