@@ -98,7 +98,7 @@ bvp_scores_proposed:
 - **IW-4: Is "a task scored against its arc's drivers" the place where independent seats judge with a rubric, and what happens to tasks with no arc?**
   confidence: 0
   disposition: open
-  rationale: ontology agent's question (msg 71fe3ea9).
+  rationale: ontology agent's question (msg 71fe3ea9). Their count (msg 85b0e0a4, their repo): open tasks 23 with arc_id / 15 without (40% without); completed 2 with / 27 without (93% without). They ask the framework to decide: arc required (with a rule for when), or a route for arc-less tasks and where their value is scored. Our own corpus count still to do.
 
 ## Exploration Plan
 
