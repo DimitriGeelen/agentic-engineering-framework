@@ -126,3 +126,189 @@ five_minute_block() {
     [[ "$output" != *"./agents/task-create/create-task.sh"* ]] || \
         fail "refusal names a framework-repo-only path: $output"
 }
+
+# ─────────────────────────────────────────────────────────────────────────────
+# T-5520 (arc-016 SC-2, SC-3): EXECUTE the five-minute block, not just read it.
+#
+# The tests above check the block's text and run commands written here. This
+# scenario runs the commands extracted from README.md itself, one by one, as a
+# person with no agent: `env -i`, a temp HOME, no CLAUDECODE, no inherited
+# PROJECT_ROOT / FRAMEWORK_ROOT. Every extracted step must match a known step
+# kind with an asserted outcome, so a new, removed or altered step goes red
+# and is named.
+#
+# SUBSTITUTIONS (the only places the README's bytes are not run as written):
+#   1. Step 1 `curl -fsSL <github>/install.sh | bash -s --` becomes
+#      `cat $FW_ROOT/install.sh | bash -s -- --local $FW_ROOT --branch <current>`.
+#      No network (see header); install.sh's own --local flag, same script.
+#      It clones the COMMITTED branch, so uncommitted edits are not exercised.
+#   2. PATH is "$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin" — the state
+#      after the installer's own "add ~/.local/bin to PATH" advice is followed.
+#   3. $HOME/.gitconfig carries a user name and email: a person who commits
+#      has a git identity; that is not a README step.
+#   4. The working directory is a temp dir; `my-project` is created inside it.
+#   5. Teardown stops the Watchtower `fw serve` started (README leaves it up).
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Print the block's commands one per line: continuations joined, comment
+# lines and trailing `# ...` comments dropped, blank lines dropped.
+readme_steps() {
+    local readme="$1"
+    awk '/^## See it work in five minutes/{f=1} f&&/^```bash/{c=1;next} c&&/^```/{exit} c' "$readme" |
+    awk '
+        /^[[:space:]]*#/ { next }
+        { sub(/[[:space:]]+#[[:space:]].*$/, "") }
+        /\\[[:space:]]*$/ { sub(/\\[[:space:]]*$/, ""); buf = buf $0; next }
+        { line = buf $0; buf = ""; gsub(/^[[:space:]]+|[[:space:]]+$/, "", line); gsub(/[[:space:]]+/, " ", line); if (line != "") print line }
+    '
+}
+
+# Run one step in the scrubbed environment from directory $1.
+# Writes combined output to $SANDBOX/step.out and the final cwd to
+# $SANDBOX/step.cwd; returns the step's exit status.
+_by_hand_exec() {
+    local cwd="$1" cmd="$2"
+    rm -f "$SANDBOX/step.cwd"
+    env -i HOME="$SANDBOX/home" USER=reader LOGNAME=reader LANG=C.UTF-8 TERM=dumb \
+        PATH="$SANDBOX/home/.local/bin:/usr/local/bin:/usr/bin:/bin" \
+        bash -c 'cd "$1" || exit 99; eval "$2"; rc=$?; pwd > "$3"; exit $rc' \
+        _ "$cwd" "$cmd" "$SANDBOX/step.cwd" > "$SANDBOX/step.out" 2>&1 < /dev/null
+}
+
+_step_fail() {
+    echo "STEP $1 FAILED: $2" >&2
+    echo "  reason: $3" >&2
+    tail -15 "$SANDBOX/step.out" 2>/dev/null | sed 's/^/  | /' >&2
+    return 1
+}
+
+# The scenario. $1 = path of the README to follow (the real one, or a mutated
+# copy). Exits non-zero naming the first step whose outcome is wrong.
+run_readme_scenario() {
+    local readme="$1" branch
+    SANDBOX="$BATS_TEST_TMPDIR/by-hand"
+    mkdir -p "$SANDBOX/home" "$SANDBOX/work"
+    printf '[user]\n\tname = Reader\n\temail = reader@example.com\n' > "$SANDBOX/home/.gitconfig"
+    branch=$(git -C "$FW_ROOT" symbolic-ref --short HEAD 2>/dev/null) ||
+        { echo "framework checkout is on a detached HEAD; install.sh --branch needs a branch" >&2; return 1; }
+
+    local -a steps
+    mapfile -t steps < <(readme_steps "$readme")
+    [ "${#steps[@]}" -gt 0 ] || { echo "no steps extracted from $readme" >&2; return 1; }
+
+    local cwd="$SANDBOX/work" n=0 cmd run rc seen="" url
+    for cmd in "${steps[@]}"; do
+        n=$((n + 1))
+        run="$cmd"
+        case "$cmd" in
+            "curl -fsSL https://raw.githubusercontent.com/"*"/install.sh | bash -s -- "*)
+                run="cat '$FW_ROOT/install.sh' | bash -s -- --local '$FW_ROOT' --branch '$branch' ${cmd#*bash -s -- }"
+                ;;
+        esac
+        rc=0; _by_hand_exec "$cwd" "$run" || rc=$?
+        [ -s "$SANDBOX/step.cwd" ] && cwd=$(cat "$SANDBOX/step.cwd")
+        echo "step $n rc=$rc: $cmd"
+        case "$cmd" in
+            *"/install.sh | bash -s -- my-project"*)
+                [ "$rc" -eq 0 ] || { _step_fail "$n" "$cmd" "installer exited $rc"; return 1; }
+                [ -d "$cwd/my-project/.tasks" ] || { _step_fail "$n" "$cmd" "no project at my-project/.tasks"; return 1; }
+                [ -x "$SANDBOX/home/.local/bin/fw" ] || { _step_fail "$n" "$cmd" "fw not installed on PATH"; return 1; }
+                seen+="install " ;;
+            "cd my-project")
+                [ "$rc" -eq 0 ] && [ "$cwd" = "$SANDBOX/work/my-project" ] ||
+                    { _step_fail "$n" "$cmd" "cwd is $cwd"; return 1; }
+                seen+="cd " ;;
+            *"git commit -m"*)
+                [ "$rc" -ne 0 ] || { _step_fail "$n" "$cmd" "commit without a task was ACCEPTED"; return 1; }
+                grep -q "No task reference found" "$SANDBOX/step.out" ||
+                    { _step_fail "$n" "$cmd" "refused, but not by the task gate"; return 1; }
+                seen+="commit-refused " ;;
+            "fw work-on "*)
+                [ "$rc" -eq 0 ] || { _step_fail "$n" "$cmd" "exited $rc"; return 1; }
+                grep -lq "Add authentication" "$cwd"/.tasks/active/T-*.md 2>/dev/null ||
+                    { _step_fail "$n" "$cmd" "no active task named 'Add authentication'"; return 1; }
+                seen+="work-on " ;;
+            "fw audit")
+                # 0 = pass, 1 = warnings; 2 = failures on a project one minute old.
+                [ "$rc" -le 1 ] || { _step_fail "$n" "$cmd" "audit exited $rc (failures)"; return 1; }
+                seen+="audit " ;;
+            "fw serve")
+                [ "$rc" -eq 0 ] || { _step_fail "$n" "$cmd" "exited $rc"; return 1; }
+                seen+="serve " ;;
+            "fw watchtower url")
+                [ "$rc" -eq 0 ] || { _step_fail "$n" "$cmd" "exited $rc"; return 1; }
+                url=$(grep -Eo 'https?://[^[:space:]]+' "$SANDBOX/step.out" | head -1)
+                [ -n "$url" ] || { _step_fail "$n" "$cmd" "printed no URL"; return 1; }
+                # Prove the URL is THIS project's server, not another project's
+                # Watchtower on the same port (CLAUDE.md §Watchtower Port: the
+                # 371-line false green). The url file and pid come from the
+                # sandbox project; the pid must be alive and own the port.
+                [ "$(cat "$cwd/.context/working/watchtower.url" 2>/dev/null)" = "$url" ] ||
+                    { _step_fail "$n" "$cmd" "URL $url is not the one fw serve recorded for this project"; return 1; }
+                local wpid port; wpid=$(cat "$cwd/.context/working/watchtower.pid" 2>/dev/null)
+                port=${url##*:}; port=${port%%/*}
+                [ -n "$wpid" ] && kill -0 "$wpid" 2>/dev/null ||
+                    { _step_fail "$n" "$cmd" "the Watchtower fw serve started is not running"; return 1; }
+                if command -v ss >/dev/null; then
+                    ss -Htlnp "sport = :$port" 2>/dev/null | grep -q "pid=$wpid," ||
+                        { _step_fail "$n" "$cmd" "port $port is not held by this project's Watchtower (pid $wpid)"; return 1; }
+                fi
+                curl -sf -o /dev/null --max-time 10 "$url" ||
+                    { _step_fail "$n" "$cmd" "URL $url does not answer"; return 1; }
+                seen+="url " ;;
+            *)
+                _step_fail "$n" "$cmd" "unknown step: no expected outcome is defined for it; add one here"
+                return 1 ;;
+        esac
+    done
+    [ "$seen" = "install cd commit-refused work-on audit serve url " ] || {
+        echo "steps missing or out of order: got [$seen]" >&2; return 1; }
+}
+
+_stop_sandbox_watchtower() {
+    [ -d "${SANDBOX:-/nonexistent}/work/my-project" ] || return 0
+    _by_hand_exec "$SANDBOX/work/my-project" "fw watchtower stop" || true
+}
+
+@test "SC-2: the README's five-minute steps, executed by hand, each do what they say" {
+    SANDBOX="$BATS_TEST_TMPDIR/by-hand"
+    run run_readme_scenario "$README"
+    _stop_sandbox_watchtower
+    echo "$output"
+    [ "$status" -eq 0 ]
+}
+
+# SC-3: the scenario above must go RED when the documented path regresses.
+# Each mutation edits a COPY of README.md (never the real one), checks the
+# mutation actually landed in the extracted steps, then runs the same
+# scenario and asserts it fails naming the broken step.
+_mutated_readme() {
+    local sed_expr="$1" copy="$BATS_TEST_TMPDIR/README.mutated.md"
+    sed "$sed_expr" "$README" > "$copy"
+    cmp -s "$README" "$copy" && fail "mutation '$sed_expr' changed nothing in the README copy"
+    [ "$(readme_steps "$README")" != "$(readme_steps "$copy")" ] ||
+        fail "mutation '$sed_expr' did not change the extracted steps"
+    echo "$copy"
+}
+
+@test "SC-3 mutation: a REMOVED step (cd my-project) turns the scenario red, naming the step" {
+    SANDBOX="$BATS_TEST_TMPDIR/by-hand"
+    local copy; copy=$(_mutated_readme '/^## See it work in five minutes/,/^```$/{/^cd my-project$/d}')
+    run run_readme_scenario "$copy"
+    _stop_sandbox_watchtower
+    echo "$output"
+    [ "$status" -ne 0 ]
+    # Without the cd, the commit step runs outside the project and is not
+    # refused by the task gate: that is the step that must be named.
+    [[ "$output" == *'STEP 2 FAILED: echo "hello" > hello.txt && git add -A && git commit -m "no task yet"'* ]]
+}
+
+@test "SC-3 mutation: a WRONG command (fw work-on misspelt) turns the scenario red, naming the step" {
+    SANDBOX="$BATS_TEST_TMPDIR/by-hand"
+    local copy; copy=$(_mutated_readme '/^## See it work in five minutes/,/^```$/{s/^fw work-on "Add/fw work-onn "Add/}')
+    run run_readme_scenario "$copy"
+    _stop_sandbox_watchtower
+    echo "$output"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *'STEP 4 FAILED: fw work-onn "Add authentication" --type build'* ]]
+}

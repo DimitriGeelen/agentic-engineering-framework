@@ -1,10 +1,16 @@
 ---
 id: T-5520
-name: "arc-016 SC-2/SC-3: by-hand persona test executes the README's extracted walkthrough and is proven red by mutation"
+name: "arc-016 SC-2/SC-3: by-hand persona test executes the README's extracted walkthrough
+  and is proven red by mutation"
 description: >
-  arc-016 close-out (T-5519): tests/integration/readme_five_minute_by_hand.bats extracts the README five-minute block only for text checks; its behavioural tests run separately written commands (SC-2 partly met), and the only mutation proof covers wording, not a broken step (SC-3 partly met). Make the scenario run the commands extracted from README.md in a scrubbed env, and add a mutation test: break one documented step (copy of the README with the step altered) and show the scenario goes red.
+  arc-016 close-out (T-5519): tests/integration/readme_five_minute_by_hand.bats extracts
+  the README five-minute block only for text checks; its behavioural tests run separately
+  written commands (SC-2 partly met), and the only mutation proof covers wording,
+  not a broken step (SC-3 partly met). Make the scenario run the commands extracted
+  from README.md in a scrubbed env, and add a mutation test: break one documented
+  step (copy of the README with the step altered) and show the scenario goes red.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T12:14:32Z
-last_update: 2026-12-04T12:14:32Z
-date_finished: null
+last_update: '2026-12-04T12:16:35Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T12:16:35Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5520: arc-016 SC-2/SC-3: by-hand persona test executes the README's extracted walkthrough and is proven red by mutation
@@ -57,20 +80,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5519 reviewed arc-016 (readme-first-run) for closure and recommended KEEP-OPEN: SC-2 and SC-3 in `.context/arcs/readme-first-run.yaml` are only partly met. `tests/integration/readme_five_minute_by_hand.bats` extracts the README's five-minute block, but only for text checks; its behavioural tests run commands written in the test, not the README's.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** A README step can break (wrong command, removed step) and every test stays green, because nothing executes the documented commands. The only mutation proof on record (T-2719, L-530) covers wording, not a broken step.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Execute the commands extracted from README.md's five-minute block, as a person with no agent (scrubbed env, temp HOME, no CLAUDECODE), in a fresh temp project, asserting each step's outcome; and prove by mutation (on a copy of README.md) that a broken step turns the scenario red and is named.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** SC-2 and SC-3 have direct evidence: one bats scenario runs the README's own steps, and a second test shows the same scenario goes red against a mutated README copy. Any real defect found is filed as its own task and left visible.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] The by-hand bats file has a scenario that runs every command line extracted from README.md's five-minute block (placeholders substituted explicitly and listed in the test) under `env -i` with a temp HOME and no CLAUDECODE/PROJECT_ROOT/FRAMEWORK_ROOT, asserting each step's expected outcome
+- [ ] A mutation test runs the same scenario against a copy of README.md with one step broken and asserts it fails, naming the step; README.md itself is not edited
+- [ ] The bats file passes with no skips, and `bin/fw test invariants` is green
+- [ ] Any real README/framework defect exposed is recorded here and filed as its own task (none papered over)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -354,3 +379,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5520-arc-016-sc-2sc-3-by-hand-persona-test-ex.md
 - **Context:** Initial task creation
+
+### 2026-12-04T12:16:32Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
