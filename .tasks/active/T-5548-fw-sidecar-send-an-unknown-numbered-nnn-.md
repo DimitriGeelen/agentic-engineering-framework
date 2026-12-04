@@ -1,8 +1,18 @@
 ---
 id: T-5548
-name: "fw sidecar send: an unknown numbered NNN-name recipient is guessed onto this hub and reported sent (mail lost)"
+name: "fw sidecar send: an unknown numbered NNN-name recipient is guessed onto this
+  hub and reported sent (mail lost)"
 description: >
-  010 T-3903 finding 1 (msg 344f2c28, 2026-12-04): lib/sidecar/addressing.py resolve() sends a numbered NNN-name id with no peers.json entry to 'project address on this hub' (around line 462) with no reader check, and send reports success. 150 was learned only at 21:15Z today, so every earlier send to 150 (answers plus 5 nudges) sat unread on inbox:cacc73ea32b121dd/150-skills-manager on .107. Same class as T-3855/T-5150/T-5427, which each closed one guess; this is the last numbered-id guess. Fix: for a numbered id not in the peer directory, either resolve it properly or refuse (as nickname ids are refused) with a message naming how to learn the peer; never a silent local guess. Coordinate with 010's T-3903 IW-2 (sender learns at send time that nothing reads the topic) and our T-5544 (reading side).
+  010 T-3903 finding 1 (msg 344f2c28, 2026-12-04): lib/sidecar/addressing.py resolve()
+  sends a numbered NNN-name id with no peers.json entry to 'project address on this
+  hub' (around line 462) with no reader check, and send reports success. 150 was learned
+  only at 21:15Z today, so every earlier send to 150 (answers plus 5 nudges) sat unread
+  on inbox:cacc73ea32b121dd/150-skills-manager on .107. Same class as T-3855/T-5150/T-5427,
+  which each closed one guess; this is the last numbered-id guess. Fix: for a numbered
+  id not in the peer directory, either resolve it properly or refuse (as nickname
+  ids are refused) with a message naming how to learn the peer; never a silent local
+  guess. Coordinate with 010's T-3903 IW-2 (sender learns at send time that nothing
+  reads the topic) and our T-5544 (reading side).
 
 status: captured
 workflow_type: build
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T21:52:07Z
-last_update: 2026-12-04T21:52:07Z
-date_finished: null
+last_update: '2026-12-04T22:00:36Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-04T22:00:36Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5548: fw sidecar send: an unknown numbered NNN-name recipient is guessed onto this hub and reported sent (mail lost)

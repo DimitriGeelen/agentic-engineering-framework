@@ -1,8 +1,18 @@
 ---
 id: T-5549
-name: "Reviewer judge files paid-backend proposals when internal seats are only blocked by the worker cap"
+name: "Reviewer judge files paid-backend proposals when internal seats are only blocked
+  by the worker cap"
 description: >
-  2026-12-04: four OpenRouter proposals (RP-98eb6ea3, RP-5358b01c for T-3843; RP-9f102d2e, RP-5433e739 for T-5517, estimate 2.0 each) were filed with 'no internal backend can be dispatched' while the seat doctor reports all 5 review kinds available; the cause was the TermLink worker cap (3-5 build workers running), so seats 2 and 3 got no slot. A full queue must never become a paid proposal: the judge should wait for a slot (bounded) or report 'seat deferred: worker cap' and leave the criterion pending, proposing paid only when the internal kinds are genuinely unavailable (seat health). Also: proposals filed for a criterion that later closed green (T-3843) should be withdrawn automatically. Do not approve or withdraw the four by hand as an agent; list them for the operator.
+  2026-12-04: four OpenRouter proposals (RP-98eb6ea3, RP-5358b01c for T-3843; RP-9f102d2e,
+  RP-5433e739 for T-5517, estimate 2.0 each) were filed with 'no internal backend
+  can be dispatched' while the seat doctor reports all 5 review kinds available; the
+  cause was the TermLink worker cap (3-5 build workers running), so seats 2 and 3
+  got no slot. A full queue must never become a paid proposal: the judge should wait
+  for a slot (bounded) or report 'seat deferred: worker cap' and leave the criterion
+  pending, proposing paid only when the internal kinds are genuinely unavailable (seat
+  health). Also: proposals filed for a criterion that later closed green (T-3843)
+  should be withdrawn automatically. Do not approve or withdraw the four by hand as
+  an agent; list them for the operator.
 
 status: captured
 workflow_type: build
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T21:59:26Z
-last_update: 2026-12-04T21:59:26Z
-date_finished: null
+last_update: '2026-12-04T22:00:36Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-04T22:00:36Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5549: Reviewer judge files paid-backend proposals when internal seats are only blocked by the worker cap
