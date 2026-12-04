@@ -12,12 +12,12 @@ description: >
   form's suggested_demo (web/blueprints/arcs.py:615) should prefer a repo path over
   a URL.
 
-status: started-work
+status: work-completed
 workflow_type: build
-owner: agent
+owner: human
 horizon: now
 tags: [bug]
-components: []
+components: [lib/arc.sh, lib/watchtower.sh, web/blueprints/arcs.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -46,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T12:36:56Z
-last_update: '2026-12-04T12:38:54Z'
-date_finished:
+last_update: 2026-12-04T12:55:38Z
+date_finished: 2026-12-04T12:55:38Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -93,12 +93,19 @@ bvp_scores_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] A `/file/<path>` URL on this project's Watchtower port is validated as the underlying repo path (passes when the file names the arc, fails when it does not, path traversal refused) — bats fixture test
-- [ ] Other URLs: the whole fetched body is searched (no 64KB cap that makes a large page fail); error text no longer claims "first 32KB"
-- [ ] Close form `suggested_demo` prefers a `docs/reports/` repo path over a URL when both appear — unit test
-- [ ] Existing arc demo tests (t3553) still pass
+- [x] A `/file/<path>` URL on this project's Watchtower port is validated as the underlying repo path (passes when the file names the arc, fails when it does not, path traversal refused) — bats fixture test
+- [x] Other URLs: the whole fetched body is searched (no 64KB cap that makes a large page fail); error text no longer claims "first 32KB"
+- [x] Close form `suggested_demo` prefers a `docs/reports/` repo path over a URL when both appear — unit test
+- [x] Existing arc demo tests (t3553) still pass
 
 ### Human
+- [ ] [REVIEW] At the next arc close, the close form's demo field is pre-filled with a repo path and the close goes through
+  **Steps:**
+  1. When an arc is next ready to close, open its close page from http://192.168.10.107:3000/arcs (pick the arc, then "Close")
+  2. Look at the pre-filled demo field (it is filled when the close recommendation's Evidence names a demo)
+  3. Submit the close with that value
+  **Expected:** the field shows a `docs/reports/...` path, not a Watchtower file-viewer URL, whenever the Evidence names both; the close is not refused with "does not reference arc id". A file-viewer URL typed by hand (e.g. http://192.168.10.107:3000/file/docs/reports/arc-015-demo-evidence.md) is also accepted.
+  **If not:** copy the exact error and the field value into a new task referencing T-5522.
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -368,6 +375,17 @@ bin/fw watchtower current
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
 
+**Recommendation:** GO
+
+**Rationale:** The operator's exact failing command now passes: `_arc_validate_demo_url http://192.168.10.107:3000/file/docs/reports/arc-015-demo-evidence.md onboarding-shape-detection` returned 0 ("validating docs/reports/arc-015-demo-evidence.md"), with no network fetch. A file-viewer URL on this project's Watchtower port is judged as the repo file, by the same rules as a typed path. Other URLs are searched in full. The close form prefers a repo path. The one remaining check is visual: the pre-fill at the next real arc close. No open arc pre-fills a demo today, so it cannot be looked at yet.
+
+**Evidence:**
+- tests/unit/t5522_arc_demo_watchtower_file_url.bats: 8/8 green; 6 of 8 fail on the pre-fix lib/arc.sh (repro)
+- tests/web/test_t5522_suggest_demo.py + nearby arc-close web/unit tests: 37 passed, 2 skipped
+- Related bats (arc + watchtower lib users, 341 ok): the 4 t3527 reds seen under `bats -j 8` do not reproduce when run alone, with or without this change (6/6)
+- unit_suite_range @{upstream}..HEAD: 40/40 files passed (157 cut by budget)
+- Watchtower restarted; `bin/fw watchtower current` exit 0
+
 ## Decisions
 
 <!-- Record decisions ONLY when choosing between alternatives.
@@ -398,3 +416,16 @@ bin/fw watchtower current
 
 ### 2026-12-04T12:38:52Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-04T12:55:38Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-bc86d8b0
+- **Timestamp:** 2026-12-04T12:55:54Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
