@@ -11,7 +11,7 @@ headline_mechanic: "A person with no agent assisting follows the README's five-m
   \ to end and reaches a working first task without hitting a block they cannot clear,\
   \ and a persona test that runs the by-hand path separately from the agent-assisted\
   \ one fails loudly if that ever stops being true"
-demo_evidence: null
+demo_evidence: docs/reports/arc-016-demo-evidence.md
 created: 2026-08-02T00:36:25Z
 closed_at: null
 decision: null
