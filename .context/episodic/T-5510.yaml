@@ -1,0 +1,81 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5510: fw fabric scan --help runs the scan instead of printing help
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T11:14:04Z
+# ============================================================================
+
+task_id: T-5510
+task_name: "fw fabric scan --help runs the scan instead of printing help"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T11:01:29Z
+completed: 2026-12-04T11:13:09Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T12:08:44+01:00
+last_commit: 2026-12-04T12:08:44+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  fw fabric <verb> --help/-h prints usage and exits before the verb runs
+
+# Key outcomes
+outcomes:
+  - '`fw fabric scan --help` and `-h` print usage, exit 0 and create no file in a fixture project'
+  - 'Every other `fw fabric` verb with `--help`/`-h` prints usage, exits 0 and leaves the fixture tree unchanged'
+  - 'Bats regression test covers --help and -h for every verb, comparing the fixture tree before/after'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/fabric/fabric.sh'
+  - '.tasks/active/T-5510-fw-fabric-scan---help-runs-the-scan-inst.md'
+  - 'agents/fabric/fabric.sh'
+  - 'tests/unit/t5510_fabric_help_inert.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T12:08:44'
+    action: 'T-5510: fw fabric <verb> --help/-h prints usage and exits before the verb runs'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 11 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 11
+  commits: 2
+  files_changed: 7
+  lines_added: 327
+  lines_removed: 19
+  footprint_refreshed_at: '2026-12-04T11:14:20Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5510-fw-fabric-scan---help-runs-the-scan-inst.md
+generated_by: context-agent-hybrid
