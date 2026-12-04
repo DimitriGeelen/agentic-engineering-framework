@@ -1,0 +1,111 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5492: fw doctor/audit and the BVP view show ranked tasks with no cost, split by reason (T-5489 GO, option A)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T08:05:54Z
+# ============================================================================
+
+task_id: T-5492
+task_name: "fw doctor/audit and the BVP view show ranked tasks with no cost, split by reason (T-5489 GO, option A)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-03T19:11:51Z
+completed: 2026-12-03T19:47:45Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-03T20:12:18+01:00
+last_commit: 2026-12-03T20:48:50+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — T-5489 GO option A build. doctor/audit and the BVP views show uncosted ranked tasks by reason. close — agent ACs done, partial-complete awaiting operator [REVIEW] of the /bvp Unmeasured block
+
+# Key outcomes
+outcomes:
+  - 'One classifier `lib/bvp_cost_health.py:uncosted_reason` returns `never-scored` (no confirmed and no proposed cost estimate), `blast-radius-unmeasured` (blast_radius null with the estimator''s `UNMEASURED-not-zero` evidence, old and new token), or `other`; the CLI ranking, doctor/audit and Watchtower use it'
+  - '`fw doctor` and the audit print one line for the ranked tasks (the `--include-proposed` ranking): OK when at most half lack a cost, WARN when most do, naming the split and the next step for each reason; silent when nothing is ranked; never FAIL'
+  - '`fw bvp` ranking prints an "UNMEASURED" group listing each uncosted ranked task with its reason; those rows keep QUAD ''-'' and every BVP/NORM value is unchanged'
+  - 'The Watchtower BVP page no longer places a task without a measured cost (no `default-medium` task points); such tasks appear in an "Unmeasured" table with the reason; costed points and all scores are unchanged'
+  - 'Unit tests with fixture tasks for each reason cover the classifier, the doctor/audit grading, the CLI group (no position, scores unchanged) and the Watchtower point collection'
+  - '[REVIEW] The "Unmeasured" block on the BVP page reads clearly and is in the right place'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-03 — Watchtower default-medium for task points'
+    chose: 'stop placing proposed-scored tasks with no measured cost at T-shirt M on the /bvp scatter; list them as Unmeasured.'
+    rationale: 'the AC "no task gets a cost it did not measure" (T-3068); a 4.0 position is a measured-looking cost nobody measured.'
+    alternatives_rejected: ['keeping default-medium beside the new block (the same task would be both placed and "unmeasured"). Arc points, `web/blueprints/tasks.py` and `web/blueprints/arcs.py` still use default-medium; out of scope here.']
+  - decision: '2026-12-03 — Ranking cost: skip the archive before parsing'
+    chose: '`collect_tasks(include_completed_dir=False)` in the default ranking.'
+    rationale: 'the doctor line reuses the ranking; parsing ~5,000 archived files it then discards took 19 s, now 5 s. Rows identical.'
+    alternatives_rejected: ['a separate, cheaper count in the doctor check (a second definition of "ranked", the OBS-546 class).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/bvp.sh'
+  - '.agentic-framework/lib/bvp_cost_health.py'
+  - '.agentic-framework/web/blueprints/bvp.py'
+  - '.agentic-framework/web/templates/bvp.html'
+  - '.context/visual/T-5492/unmeasured.capture.json'
+  - '.context/visual/T-5492/unmeasured@1024.png'
+  - '.context/visual/T-5492/unmeasured@1440.png'
+  - '.context/visual/T-5492/unmeasured@1920.png'
+  - '.fabric/components/tests-unit-test_t5492_bvp_uncosted.yaml'
+  - '.tasks/active/T-5492-fw-doctoraudit-and-the-bvp-view-show-ran.md'
+  - 'agents/audit/audit.sh'
+  - 'bin/fw'
+  - 'lib/bvp.sh'
+  - 'lib/bvp_cost_health.py'
+  - 'tests/unit/test_t5490_bvp_sweep_health.py'
+  - 'tests/unit/test_t5492_bvp_uncosted.py'
+  - 'web/blueprints/bvp.py'
+  - 'web/templates/bvp.html'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-03T20:12:18'
+    action: 'T-5492: filed — T-5489 GO option A build'
+  - time: '2026-12-03T20:45:16'
+    action: 'T-5492: doctor/audit and the BVP views show uncosted ranked tasks by reason'
+  - time: '2026-12-03T20:48:50'
+    action: 'T-5492: close — agent ACs done, partial-complete awaiting operator [REVIEW] of the /bvp Unmeasured block'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 35 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bvp, doctor]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 35
+  commits: 4
+  files_changed: 23
+  lines_added: 1410
+  lines_removed: 116
+  footprint_refreshed_at: '2026-12-04T08:06:11Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5492-fw-doctoraudit-and-the-bvp-view-show-ran.md
+generated_by: context-agent-hybrid

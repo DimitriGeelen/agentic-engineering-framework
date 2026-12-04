@@ -11,8 +11,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: [bvp, doctor]
 components: [agents/audit/audit.sh, bin/fw, lib/bvp.sh, lib/bvp_cost_health.py, tests/unit/test_t5490_bvp_sweep_health.py, tests/unit/test_t5492_bvp_uncosted.py, web/blueprints/bvp.py, web/templates/bvp.html]
 related_tasks: []
@@ -43,7 +43,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-03T19:11:51Z
-last_update: 2026-12-03T19:47:45Z
+last_update: 2026-12-04T08:05:25Z
 date_finished: 2026-12-03T19:47:45Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -83,6 +83,7 @@ bvp_scores_proposed:
       (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
       (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-04T08:05:25Z
 ---
 
 # T-5492: fw doctor/audit and the BVP view show ranked tasks with no cost, split by reason (T-5489 GO, option A)
@@ -120,7 +121,7 @@ by name and reason in `fw bvp` and on the BVP page instead of guessing why the q
 - [x] Unit tests with fixture tasks for each reason cover the classifier, the doctor/audit grading, the CLI group (no position, scores unchanged) and the Watchtower point collection
 
 ### Human
-- [ ] [REVIEW] The "Unmeasured" block on the BVP page reads clearly and is in the right place
+- [x] [REVIEW] The "Unmeasured" block on the BVP page reads clearly and is in the right place
   **Steps:**
   1. Open http://192.168.10.107:3000/bvp#bvp-unmeasured
   2. Read the "Unmeasured — no cost, so not placed on the scatter" block under the scatter: one line per reason with its count and next step, then the collapsed list.
