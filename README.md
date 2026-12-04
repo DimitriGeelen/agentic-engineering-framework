@@ -790,6 +790,9 @@ Every bypass is logged. Every approval is auditable.
 #    Fetches framework bytes into ./my-project (not $HOME) and inits it.
 curl -fsSL https://raw.githubusercontent.com/DimitriGeelen/agentic-engineering-framework/master/install.sh \
   | bash -s -- my-project --provider claude
+#    fw lands in ~/.local/bin. A shell opened before that directory existed
+#    does not have it on PATH, so add it here (and to ~/.bashrc to keep it):
+export PATH="$HOME/.local/bin:$PATH"
 
 # 2. Try to commit without a task — the gate refuses
 cd my-project

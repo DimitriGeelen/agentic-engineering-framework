@@ -170,8 +170,10 @@ readme_prereq_apt_line() {
 #      `cat $FW_ROOT/install.sh | bash -s -- --local $FW_ROOT --branch <current>`.
 #      No network (see header); install.sh's own --local flag, same script.
 #      It clones the COMMITTED branch, so uncommitted edits are not exercised.
-#   2. PATH is "$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin" — the state
-#      after the installer's own "add ~/.local/bin to PATH" advice is followed.
+#   2. (Removed by T-5535.) PATH starts as "/usr/local/bin:/usr/bin:/bin",
+#      WITHOUT ~/.local/bin, like a shell opened before the installer created
+#      it; the README's own `export PATH=...` step must put fw on PATH. PATH
+#      is carried from step to step, as one terminal would.
 #   3. (Removed by T-5534.) The sandbox HOME has NO .gitconfig: a fresh
 #      reader has no git identity, and step 2's own `git config` lines must
 #      supply one, or the commit dies with git's identity error before the
@@ -194,15 +196,18 @@ readme_steps() {
 }
 
 # Run one step in the scrubbed environment from directory $1.
-# Writes combined output to $SANDBOX/step.out and the final cwd to
-# $SANDBOX/step.cwd; returns the step's exit status.
+# Writes combined output to $SANDBOX/step.out, the final cwd to
+# $SANDBOX/step.cwd and the final PATH to $SANDBOX/step.path; returns the
+# step's exit status. PATH comes from $SANDBOX/step.path when a previous step
+# left one (T-5535: an `export PATH=` step must reach the next step).
 _by_hand_exec() {
-    local cwd="$1" cmd="$2"
+    local cwd="$1" cmd="$2" path="/usr/local/bin:/usr/bin:/bin"
+    [ -s "$SANDBOX/step.path" ] && path=$(cat "$SANDBOX/step.path")
     rm -f "$SANDBOX/step.cwd"
     env -i HOME="$SANDBOX/home" USER=reader LOGNAME=reader LANG=C.UTF-8 TERM=dumb \
-        PATH="$SANDBOX/home/.local/bin:/usr/local/bin:/usr/bin:/bin" \
-        GIT_CONFIG_NOSYSTEM=1 bash -c 'cd "$1" || exit 99; eval "$2"; rc=$?; pwd > "$3"; exit $rc' \
-        _ "$cwd" "$cmd" "$SANDBOX/step.cwd" > "$SANDBOX/step.out" 2>&1 < /dev/null
+        PATH="$path" \
+        GIT_CONFIG_NOSYSTEM=1 bash -c 'cd "$1" || exit 99; eval "$2"; rc=$?; pwd > "$3"; printf %s "$PATH" > "$4"; exit $rc' \
+        _ "$cwd" "$cmd" "$SANDBOX/step.cwd" "$SANDBOX/step.path" > "$SANDBOX/step.out" 2>&1 < /dev/null
 }
 
 _step_fail() {
@@ -218,6 +223,7 @@ run_readme_scenario() {
     local readme="$1" branch
     SANDBOX="$BATS_TEST_TMPDIR/by-hand"
     mkdir -p "$SANDBOX/home" "$SANDBOX/work"
+    rm -f "$SANDBOX/step.path"
     branch=$(git -C "$FW_ROOT" symbolic-ref --short HEAD 2>/dev/null) ||
         { echo "framework checkout is on a detached HEAD; install.sh --branch needs a branch" >&2; return 1; }
 
@@ -242,7 +248,15 @@ run_readme_scenario() {
                 [ "$rc" -eq 0 ] || { _step_fail "$n" "$cmd" "installer exited $rc"; return 1; }
                 [ -d "$cwd/my-project/.tasks" ] || { _step_fail "$n" "$cmd" "no project at my-project/.tasks"; return 1; }
                 [ -x "$SANDBOX/home/.local/bin/fw" ] || { _step_fail "$n" "$cmd" "fw not installed on PATH"; return 1; }
+                # T-5535: this shell has no ~/.local/bin on PATH, so the closing
+                # banner must show the export line before telling us to run fw.
+                sed -n '/Installation complete/,$p' "$SANDBOX/step.out" | grep -qF 'export PATH="$HOME/.local/bin:$PATH"' ||
+                    { _step_fail "$n" "$cmd" "closing banner does not print the export PATH line"; return 1; }
                 seen+="install " ;;
+            'export PATH="$HOME/.local/bin:$PATH"')
+                [ "$rc" -eq 0 ] && [ "$(PATH=$(cat "$SANDBOX/step.path") command -v fw)" = "$SANDBOX/home/.local/bin/fw" ] ||
+                    { _step_fail "$n" "$cmd" "fw is not on PATH after it"; return 1; }
+                seen+="path " ;;
             "cd my-project")
                 [ "$rc" -eq 0 ] && [ "$cwd" = "$SANDBOX/work/my-project" ] ||
                     { _step_fail "$n" "$cmd" "cwd is $cwd"; return 1; }
@@ -257,6 +271,12 @@ run_readme_scenario() {
                     { _step_fail "$n" "$cmd" "refused, but not by the task gate"; return 1; }
                 seen+="commit-refused " ;;
             "fw work-on "*)
+                # T-5535: the bare `fw` must be the one the installer put in
+                # ~/.local/bin. A host may carry an unrelated `fw` in /usr/bin
+                # (this one does), so "it ran" alone would not prove PATH.
+                local resolved; resolved=$(PATH=$(cat "$SANDBOX/step.path" 2>/dev/null) command -v fw || echo none)
+                [ "$resolved" = "$SANDBOX/home/.local/bin/fw" ] ||
+                    { _step_fail "$n" "$cmd" "bare fw resolves to $resolved, not the installed $SANDBOX/home/.local/bin/fw"; return 1; }
                 [ "$rc" -eq 0 ] || { _step_fail "$n" "$cmd" "exited $rc"; return 1; }
                 grep -lq "Add authentication" "$cwd"/.tasks/active/T-*.md 2>/dev/null ||
                     { _step_fail "$n" "$cmd" "no active task named 'Add authentication'"; return 1; }
@@ -294,7 +314,7 @@ run_readme_scenario() {
                 return 1 ;;
         esac
     done
-    [ "$seen" = "install cd identity identity commit-refused work-on audit serve url " ] || {
+    [ "$seen" = "install path cd identity identity commit-refused work-on audit serve url " ] || {
         echo "steps missing or out of order: got [$seen]" >&2; return 1; }
 }
 
@@ -368,4 +388,14 @@ _mutated_readme() {
     done
     [ -z "$(git -C "$repo2" config --local user.name)" ] || fail "existing identity was overridden locally"
     [ "$(env -i HOME="$home" PATH=/usr/bin:/bin git -C "$repo2" config user.email)" = kept@example.com ]
+}
+
+@test "SC-3 mutation (T-5535): without the export PATH step, the first bare fw fails, named" {
+    SANDBOX="$BATS_TEST_TMPDIR/by-hand"
+    local copy; copy=$(_mutated_readme '/^## See it work in five minutes/,/^```$/{/^export PATH=/d}')
+    run run_readme_scenario "$copy"
+    _stop_sandbox_watchtower
+    echo "$output"
+    [ "$status" -ne 0 ]
+    [[ "$output" =~ STEP\ [0-9]+\ FAILED:\ fw\ work-on ]]
 }

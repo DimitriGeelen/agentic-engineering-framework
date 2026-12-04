@@ -11,10 +11,10 @@ description: >
   doctor' / 'fw serve', and the README five-minute block assumes fw is on PATH. Goal:
   a reader following the block as written can run step 3 in the same terminal.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [readme, arc-016]
 components: []
 related_tasks: [T-5521, T-5519]
@@ -46,7 +46,7 @@ origin: {kind: "agent", source: "T-5521"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T16:38:01Z
-last_update: '2026-12-04T16:45:53Z'
+last_update: 2026-12-04T18:31:41Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,20 +93,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5521's clean-container run (docs/reports/arc-016-demo-evidence.md, pass 3): after the README's step 1, `fw work-on`, `fw audit`, `fw serve` and `fw watchtower url` all exit 127 ("fw: command not found") in the same terminal.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** install.sh puts `fw` in `~/.local/bin`. A login shell adds that directory to PATH only if it existed at login, so the current shell does not see it. The installer warns and prints `export PATH=...` mid-output, but its closing banner then says to run bare `fw doctor` / `fw serve`. The README block assumes `fw` is on PATH, and the bats scenario hid this by starting with `~/.local/bin` already on PATH (its substitution 2).
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A reader following the block as written can run step 3 in the same terminal.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The block has an `export PATH="$HOME/.local/bin:$PATH"` line right after the install. The installer's closing banner shows that line before its `fw` commands when `~/.local/bin` is not on PATH. The by-hand scenario starts without `~/.local/bin` on PATH and still passes.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] README five-minute block runs `export PATH="$HOME/.local/bin:$PATH"` right after step 1, before any bare `fw`
+- [x] install.sh `print_completion_banner` prints that export line before `fw doctor` when `~/.local/bin` is not on PATH, and omits it when it is
+- [x] readme_five_minute_by_hand.bats SC-2 starts with PATH lacking `~/.local/bin`, carries PATH between steps like one shell, and passes
+- [x] A unit case pins the banner both ways
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,6 +295,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' README.md
+timeout 300 bats tests/unit/t5535_install_banner_path.bats tests/unit/t4263_install_agent_restart_note.bats > /tmp/.t5535-unit.out 2>&1 && ! grep -q "^not ok" /tmp/.t5535-unit.out
+timeout 1200 bats tests/integration/readme_five_minute_by_hand.bats > /tmp/.t5535-bats.out 2>&1 && ! grep -q "^not ok" /tmp/.t5535-bats.out
+test "$(grep -c '# skip' /tmp/.t5535-bats.out)" -eq 0
+bash -n tests/demo/arc016_capture.sh
 
 ## RCA
 
@@ -309,6 +316,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** In the terminal that ran the installer, README steps 3-4 give "fw: command not found" (exit 127).
+
+**Root cause:** fw is installed into `~/.local/bin`. Debian's profile adds that directory to PATH only if it exists at login, so the current shell never sees it. The installer printed the export line once, mid-output, then ended with bare `fw` commands, and the README block assumed fw was on PATH.
+
+**Why structurally allowed:** The by-hand bats scenario started every step with `~/.local/bin` already on PATH (substitution 2), and each step ran in a fresh `bash -c`, so an `export` in the README could not have been tested anyway. This host also carries an unrelated `/usr/bin/fw`, so even a "fw ran" check would pass without the right PATH.
+
+**Prevention:** SC-2 now starts without `~/.local/bin`, carries PATH between steps like one terminal, and asserts the bare `fw` is the one installed in `~/.local/bin`. A mutation case removes the export line and must go red at `fw work-on`. The new t5535 unit test pins the banner's export line both ways (red against the old install.sh). arc016_capture.sh runs the new step.
 
 ## Evolution
 
@@ -390,3 +404,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5535-after-the-readme-installer-fw-is-not-on-.md
 - **Context:** Initial task creation
+
+### 2026-12-04T18:31:41Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

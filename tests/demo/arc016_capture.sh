@@ -71,7 +71,11 @@ run 1  '$STEP1'
 # Pass 4 only: the fixes the installer printed at the end of step 1.
 READER_FIXES="\$(cat /tmp/reader-fixes 2>/dev/null)"
 [ -n "\$READER_FIXES" ] && run 1f "\$READER_FIXES"
+# README step 1's PATH line (T-5535) and step 2's identity lines (T-5534).
+run 1p 'export PATH="\$HOME/.local/bin:\$PATH"'
+command -v fw > /out/1p.which 2>&1
 run 2a 'cd my-project'
+run 2i 'git config user.name >/dev/null || git config user.name "Your Name"; git config user.email >/dev/null || git config user.email "you@example.com"'
 run 2b 'echo "hello" > hello.txt && git add -A && git commit -m "no task yet"'
 run 3  'fw work-on "Add authentication" --type build'
 run 4a 'fw audit'
@@ -139,8 +143,12 @@ ok=1; [[ "$(rc 1)" == 0 && -f "$O/1.pwd" ]] && has 1 'my-project' && ok=0
 judge 1 "Fetches the framework into ./my-project and initialises it" $ok
 if [[ -f "$O/1f.cmd" ]]; then ok=1; [[ "$(rc 1f)" == 0 ]] && ok=0
   judge 1f "NOT A README STEP: the git-identity and PATH fixes the installer printed" $ok; fi
+ok=1; [[ "$(rc 1p)" == 0 ]] && grep -q '/.local/bin/fw$' "$O/1p.which" 2>/dev/null && ok=0
+judge 1p "fw is on PATH in this shell" $ok
 ok=1; [[ "$(rc 2a)" == 0 ]] && grep -q '/my-project$' "$O/2a.pwd" && ok=0
 judge 2a "The project directory exists" $ok
+ok=1; [[ "$(rc 2i)" == 0 ]] && ok=0
+judge 2i "git has an identity for this repo" $ok
 ok=1; [[ "$(rc 2b)" != 0 ]] && has 2b 'No task reference found in commit message' && ok=0
 judge 2b 'Commit refused: "No task reference found in commit message"' $ok
 ok=1; [[ "$(rc 3)" == 0 ]] && grep -q 'add-authentication' "$O/state.out" && ok=0
@@ -170,7 +178,7 @@ printed() { local f="$1" pkg; shift; for pkg in "$@"; do grep -q -- "$pkg" "$f" 
 HINT2=no; printed "$TMP/out-1/1.out" $P2_PKGS && HINT2=yes
 HINT3=no; printed "$TMP/out-2/1.out" ${P3_PKGS#"$P2_PKGS "} && HINT3=yes
 HINT4=no; grep -q "git config user.email" "$TMP/out-3/1.out" && grep -q 'export PATH="\$HOME/.local/bin:\$PATH"' "$TMP/out-3/1.out" && HINT4=yes
-first_task_ok() { ! grep -E '^(1|2a|2b|3)\|' <<<"${PASS_ROWS[$1]}" | grep -q '\*\*no\*\*'; }
+first_task_ok() { ! grep -E '^(1|1p|2a|2i|2b|3)\|' <<<"${PASS_ROWS[$1]}" | grep -q '\*\*no\*\*'; }
 
 if [[ ${PASS_FAILS[1]} -eq 0 ]]; then
     VERDICT="the walkthrough reached a working first task with no block the reader could not clear, exactly as written"
@@ -211,10 +219,10 @@ echo "**$VERDICT.**"
 echo
 echo "| Pass | What the reader installed first | Steps that broke their promise |"
 echo "|---|---|---|"
-echo "| 1 | the README's step-0 packages only | ${PASS_FAILS[1]} of 7 |"
-echo "| 2 | + the installer's \`[x]\` fix | ${PASS_FAILS[2]} of 7 |"
-echo "| 3 | + the installer's \`[!]\` Watchtower hint | ${PASS_FAILS[3]} of 7 |"
-echo "| 4 | + the installer's printed git-identity and PATH lines, run after step 1 | ${PASS_FAILS[4]} of 8 (incl. the fix row) |"
+echo "| 1 | the README's step-0 packages only | ${PASS_FAILS[1]} of 9 |"
+echo "| 2 | + the installer's \`[x]\` fix | ${PASS_FAILS[2]} of 9 |"
+echo "| 3 | + the installer's \`[!]\` Watchtower hint | ${PASS_FAILS[3]} of 9 |"
+echo "| 4 | + the installer's printed git-identity and PATH lines, run after step 1 | ${PASS_FAILS[4]} of 10 (incl. the fix row) |"
 echo
 echo "## What this environment does and does not prove"
 echo
@@ -243,7 +251,7 @@ fence "$TMP/out-1/1.out" 60
 echo
 echo "## Pass 4 — full output per step"
 O="$TMP/out-4"
-for id in 1 1f 2a 2b 3 4a 4b 4c chk; do
+for id in 1 1f 1p 2a 2i 2b 3 4a 4b 4c chk; do
     echo
     echo "### $id — \`$(head -1 "$O/$id.cmd" 2>/dev/null)\` (exit $(cat "$O/$id.rc" 2>/dev/null))"
     echo

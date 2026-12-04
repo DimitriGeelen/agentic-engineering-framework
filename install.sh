@@ -711,6 +711,12 @@ print_completion_banner() {
     if [[ -n "$TARGET_DIR" ]]; then
         echo "  Project ready: ${TARGET_DIR}"
         echo ""
+        # T-5535: ~/.local/bin is added to PATH at login only if it already
+        # existed then, so on a fresh machine THIS shell cannot find fw yet.
+        # Put the fix where the reader is looking, before the first bare fw.
+        if [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
+            echo "    export PATH=\"\$HOME/.local/bin:\$PATH\"   # fw is in ~/.local/bin; not on PATH in this shell yet"
+        fi
         echo "    cd ${TARGET_DIR}"
         echo "    fw doctor       # verify health"
         echo "    fw serve        # start the dashboard"
