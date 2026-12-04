@@ -1,10 +1,19 @@
 ---
 id: T-5501
-name: "Sidecar receiver in a vendored consumer resolves the project root as .agentic-framework (adapter2._project_root uses parents[2]), so sidecar status is unreadable"
+name: "Sidecar receiver in a vendored consumer resolves the project root as .agentic-framework
+  (adapter2._project_root uses parents[2]), so sidecar status is unreadable"
 description: >
-  010-termlink msg bfd17557 (2026-12-04): the fifth idle-wake test (be.93) passed the lease check (T-5496), then INJECT_BLOCKED 'main is vacant and its last holder cannot be woken (sidecar status unreadable (activity.sessions))'. main_session.sidecar_sessions() gets an empty socket from adapter2.socket_path(), which reads _project_root()/.framework.yaml. adapter2._project_root() = CLAUDE_PROJECT_DIR or Path(__file__).resolve().parents[2]. In a vendored consumer that is /opt/termlink/.agentic-framework, not the project. Hooks work because Claude Code sets CLAUDE_PROJECT_DIR; the receiver (watcher.py, cwd = project, env PROJECT_ROOT) does not have it. Repro by 010: env -u TERMLINK_SIDECAR_SOCKET PROJECT_ROOT=/opt/termlink python3 -c '…adapter2.socket_path()' prints empty.
+  010-termlink msg bfd17557 (2026-12-04): the fifth idle-wake test (be.93) passed
+  the lease check (T-5496), then INJECT_BLOCKED 'main is vacant and its last holder
+  cannot be woken (sidecar status unreadable (activity.sessions))'. main_session.sidecar_sessions()
+  gets an empty socket from adapter2.socket_path(), which reads _project_root()/.framework.yaml.
+  adapter2._project_root() = CLAUDE_PROJECT_DIR or Path(__file__).resolve().parents[2].
+  In a vendored consumer that is /opt/termlink/.agentic-framework, not the project.
+  Hooks work because Claude Code sets CLAUDE_PROJECT_DIR; the receiver (watcher.py,
+  cwd = project, env PROJECT_ROOT) does not have it. Repro by 010: env -u TERMLINK_SIDECAR_SOCKET
+  PROJECT_ROOT=/opt/termlink python3 -c '…adapter2.socket_path()' prints empty.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T08:06:56Z
-last_update: 2026-12-04T08:06:56Z
-date_finished: null
+last_update: '2026-12-04T08:07:30Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T08:07:30Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5501: Sidecar receiver in a vendored consumer resolves the project root as .agentic-framework (adapter2._project_root uses parents[2]), so sidecar status is unreadable
@@ -57,20 +83,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 010-termlink msg bfd17557 (2026-12-04): the fifth idle-wake test on be.93 passed the lease check (T-5496) and was then refused with INJECT_BLOCKED "main is vacant and its last holder cannot be woken (sidecar status unreadable (activity.sessions))". 010 reproduced it: `env -u TERMLINK_SIDECAR_SOCKET PROJECT_ROOT=/opt/termlink python3 -c '…adapter2.socket_path()'` prints an empty string.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `main_session.sidecar_sessions()` asks `adapter2.socket_path()` for the socket, which reads `_project_root()/.framework.yaml`. `adapter2._project_root()` is `CLAUDE_PROJECT_DIR` or `Path(__file__).parents[2]`. In a vendored consumer, parents[2] is `<project>/.agentic-framework`, which has no `.framework.yaml`. Hooks work because Claude Code sets `CLAUDE_PROJECT_DIR`; the receiver/watcher runs with `PROJECT_ROOT` only, so it gets "" and cannot read sidecar status.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** adapter2 resolves the consumer project root the same way the rest of the sidecar does (`receiver._root()`), after `CLAUDE_PROJECT_DIR`, and every other sidecar `parents[N]` that means a project root is found and fixed.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** in a vendored consumer, the receiver reads `TERMLINK_SIDECAR_SOCKET` from the project's `.framework.yaml`, sidecar status is readable, and the idle-wake path is no longer blocked by an empty socket.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Vendored fixture (PROJECT_ROOT=<proj>, no CLAUDE_PROJECT_DIR, no TERMLINK_SIDECAR_SOCKET) reproduces the empty socket before the fix and returns the configured socket after it
+- [ ] `adapter2._project_root()` order: CLAUDE_PROJECT_DIR, then `receiver._root()` (PROJECT_ROOT, cwd walk to `.framework.yaml`, vendored `.agentic-framework` stripped, framework root); CLAUDE_PROJECT_DIR still wins
+- [ ] Every `Path(__file__).resolve().parents[N]` in lib/sidecar/*.py is listed with a verdict (project root → fixed; framework root → stays)
+- [ ] Regression tests cover vendored fixture, CLAUDE_PROJECT_DIR precedence, framework-repo unchanged; selected existing sidecar/adapter2/main_session tests and `bin/fw test invariants` pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -258,7 +286,31 @@ date_finished: null
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+python3 -m pytest tests/unit/test_t5501_adapter2_vendored_root.py -q > /tmp/.t5501.out 2>&1 && grep -q "5 passed" /tmp/.t5501.out
+bin/fw vendor self --check --task T-5501
+
+## Site sweep (`Path(__file__).resolve().parents[N]` in lib/sidecar)
+
+| Site | Means | Verdict |
+|---|---|---|
+| `adapter2.py:_project_root` (parents[2]) | project root | **Fixed** — CLAUDE_PROJECT_DIR, then `receiver._root()` |
+| `receiver.py:_framework_root` (parents[2]) | framework root | Stays; `receiver._root()` already strips a vendored `.agentic-framework` |
+| `outbox.py:_framework_root` (parents[2]) | framework root | Stays; `outbox._root()` same logic as receiver |
+| `profile_notices.py:35` sys.path (parents[2]) | framework root (import path) | Stays |
+| `profile_notices.py:181` `lib/runme.sh` (parents[2]) | framework root (code) | Stays; PROJECT_ROOT already from `outbox._root()` |
+| `waiting.py:773` `bin/claude-fw` (parents[2]) | framework root (code) | Stays; project root already `receiver._root()` |
+| `waiting.py:797` `sidecar_cli.py` (parents[1]) | lib dir | Stays |
+| watcher.py / main_session.py | — | No `parents[N]`; watcher uses `receiver._root()` throughout |
+
 ## RCA
+
+**Symptom:** in a vendored consumer (010-termlink) the receiver's wake-the-last-holder path refused with "sidecar status unreadable (activity.sessions)": `adapter2.socket_path()` returned "".
+
+**Root cause:** `adapter2._project_root()` fell back to `Path(__file__).parents[2]`, which is the framework root, not the project root. The two coincide only in the framework repo. Vendored, it is `<project>/.agentic-framework`, which has no `.framework.yaml`, so the configured `TERMLINK_SIDECAR_SOCKET` was never read. adapter2 was written as a hook, where Claude Code always sets `CLAUDE_PROJECT_DIR`, and then reused by `main_session.sidecar_sessions()` inside the receiver, which only has `PROJECT_ROOT`. The rest of the sidecar already had the vendored-aware resolver (`receiver._root()`, T-3671); adapter2 had its own third variant.
+
+**Why structurally allowed:** every adapter2/main_session test ran in the framework repo, where parents[2] happens to be the project root, and none ran the module from a vendored path without CLAUDE_PROJECT_DIR. The fixture could not tell the two roots apart.
+
+**Prevention:** `tests/unit/test_t5501_adapter2_vendored_root.py` copies lib/sidecar under `<tmp>/proj/.agentic-framework` and runs the real module from there in a fresh interpreter (receiver env, no-env, cwd-inside, CLAUDE_PROJECT_DIR precedence, framework repo). Three of its five cases fail on the old code. adapter2 now delegates to the one shared resolver instead of keeping its own.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -354,3 +406,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5501-sidecar-receiver-in-a-vendored-consumer-.md
 - **Context:** Initial task creation
+
+### 2026-12-04T08:07:28Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

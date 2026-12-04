@@ -496,7 +496,16 @@ def hook_reports(hook: str, hook_input: dict) -> dict | None:
 # ── enablement, errors, entry point ─────────────────────────────────────────────
 
 def _project_root() -> Path:
-    return Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().parents[2])
+    """The CONSUMER project root. CLAUDE_PROJECT_DIR (set by Claude Code for hooks), else the
+    sidecar's shared resolver `receiver._root()`: PROJECT_ROOT, the nearest ancestor of cwd with
+    `.framework.yaml`, the vendored `.agentic-framework` dir's parent, the framework root (T-5501).
+    Never bare `parents[2]`: in a vendored consumer that is `<project>/.agentic-framework`, so the
+    receiver (PROJECT_ROOT, no CLAUDE_PROJECT_DIR) read no `.framework.yaml` and no socket."""
+    env = os.environ.get("CLAUDE_PROJECT_DIR")
+    if env:
+        return Path(env)
+    from . import receiver   # lazy: hooks always carry CLAUDE_PROJECT_DIR, so the hot path skips it
+    return receiver._root()
 
 
 def _config(key: str) -> str:
