@@ -9,10 +9,10 @@ description: >
   is null. Use a fresh container or scrubbed host account; record where it ran and
   the commit; set demo_evidence on .context/arcs/readme-first-run.yaml.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
@@ -43,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T12:14:32Z
-last_update: 2026-12-04T16:21:59Z
-date_finished:
+last_update: 2026-12-04T16:51:49Z
+date_finished: 2026-12-04T16:51:49Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -293,7 +293,7 @@ bvp_scores_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 bash -n tests/demo/arc016_capture.sh && test -x tests/demo/arc016_capture.sh
-bash tests/demo/arc016_capture.sh /tmp/arc016-verify.md > /tmp/.arc016.out 2>&1 && grep -q "$(git rev-parse HEAD)" /tmp/arc016-verify.md  # needs: fixture
+h=$(git rev-parse HEAD); bash tests/demo/arc016_capture.sh /tmp/arc016-verify.md > /tmp/.arc016.out 2>&1 && grep -q "$h" /tmp/arc016-verify.md  # needs: fixture
 grep -q '^\*\*the walkthrough ' /tmp/arc016-verify.md && grep -q '^| 4c |' /tmp/arc016-verify.md && grep -q 'T-5535' /tmp/arc016-verify.md  # needs: fixture
 grep -q '^\*\*the walkthrough ' docs/reports/arc-016-demo-evidence.md && grep -q '^| 2b |' docs/reports/arc-016-demo-evidence.md
 
@@ -401,3 +401,16 @@ grep -q '^\*\*the walkthrough ' docs/reports/arc-016-demo-evidence.md && grep -q
 
 ### 2026-12-04T16:21:59Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-04T16:51:49Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-b6b13bf3
+- **Timestamp:** 2026-12-04T16:58:25Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

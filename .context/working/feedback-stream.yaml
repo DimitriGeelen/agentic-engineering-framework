@@ -61944,3 +61944,21 @@ scan_id: R-3f74f86e
 task_id: T-5529
 payload:
   task_file: .tasks/active/T-5529-reviewer-evidence-planner-capture-only-t.md
+---
+kind: scan_emitted
+timestamp: '2026-12-04T16:58:25Z'
+scan_id: R-b6b13bf3
+task_id: T-5521
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-04T16:58:25Z'
+scan_id: R-b6b13bf3
+task_id: T-5521
+payload:
+  task_file: .tasks/active/T-5521-arc-016-sc-5-capture-a-live-by-hand-read.md

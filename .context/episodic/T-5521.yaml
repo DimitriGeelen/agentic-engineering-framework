@@ -1,0 +1,89 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5521: arc-016 SC-5: capture a live by-hand README walkthrough on a clean machine as the arc demo
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-04T16:58:42Z
+# ============================================================================
+
+task_id: T-5521
+task_name: "arc-016 SC-5: capture a live by-hand README walkthrough on a clean machine as the arc demo"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-04T12:14:32Z
+completed: 2026-12-04T16:51:49Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T17:44:49+01:00
+last_commit: 2026-12-04T17:44:49+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  arc-016 SC-5 — clean-container capture of the README five-minute walkthrough
+
+# Key outcomes
+outcomes:
+  - '`tests/demo/arc016_capture.sh` exists, is executable and regenerates `docs/reports/arc-016-demo-evidence.md`'
+  - 'The artefact names the commit it ran against, the environment, and what that environment does and does not prove'
+  - 'The artefact has one row per README five-minute step (command copied from README.md, exit code, promise kept yes/no) and an explicit verdict line'
+  - 'Every step that failed or misled has a filed task, named in the artefact (T-5533, T-5534, T-5535, T-5536)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-04 — environment and how far the reader goes'
+    chose: 'a stock `debian:trixie-slim` container, a plain non-root user, the framework fetched from a `file://` clone of committed HEAD (not GitHub master), and four passes: README prerequisites only, then each fix the installer itself printed on the previous pass.'
+    rationale: 'a container is the cleanest environment available here; HEAD is what arc-016 changed (master lags until release). Pass 1 alone showed only that step 1 refuses; the passes show the README fails as written and that every block can still be cleared using only what the framework prints.'
+    alternatives_rejected: ['a scrubbed host run (not a clean machine); stopping at pass 1 (would not answer whether the block is clearable); silently pre-installing PyYAML/git identity/PATH (would paper over the defects).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5521-arc-016-sc-5-capture-a-live-by-hand-read.md'
+  - '.tasks/active/T-5533-readme-prerequisites-calls-pyyaml-option.md'
+  - '.tasks/active/T-5534-readme-five-minute-step-2-fails-on-a-fre.md'
+  - '.tasks/active/T-5535-after-the-readme-installer-fw-is-not-on-.md'
+  - '.tasks/active/T-5536-readme-five-minute-block-promises-fw-aud.md'
+  - 'docs/reports/arc-016-demo-evidence.md'
+  - 'tests/demo/arc016_capture.sh'
+  - 'tests/demo/arc016_defects.txt'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T17:44:49'
+    action: 'T-5521: arc-016 SC-5 — clean-container capture of the README five-minute walkthrough'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 277 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 277
+  commits: 2
+  files_changed: 11
+  lines_added: 2177
+  lines_removed: 13
+  footprint_refreshed_at: '2026-12-04T16:58:59Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5521-arc-016-sc-5-capture-a-live-by-hand-read.md
+generated_by: context-agent-hybrid
