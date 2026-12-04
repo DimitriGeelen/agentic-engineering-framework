@@ -83,6 +83,23 @@ bvp_scores_proposed:
      FW_SKIP_DISPOSITION_GATE=1 (env-var, T-1890 producer/consumer parity).
 -->
 
+- **IW-1: How much of today's BVP ranking follows task wording rather than value?**
+  confidence: 1
+  disposition: open
+  rationale: ontology agent's finding (msg 6debc941): estimator scores keyword/path signals only; to be measured on the open-task corpus.
+- **IW-2: Should scores come from a judgement layer (written rubric per driver, scores with reasons, independent seats, only agreement counts, disagreement to the operator, only fw bvp confirm writes)?**
+  confidence: 1
+  disposition: open
+  rationale: ontology agent's proposal (msg 6debc941); compare with the reviewer-panel machinery we already run and its cost per task.
+- **IW-3: Does a project-driver layer belong between the project headline (objectives) and arcs, or are drivers arc-level only?**
+  confidence: 0
+  disposition: open
+  rationale: ontology agent's value chain (msg 71fe3ea9): headline -> project drivers -> arc headline_mechanic/supports -> arc scoped_drivers -> task scored against its arc's drivers. No project-driver layer is recorded today (only global D1-D4 + free drivers, and arc-scoped). Operator's call.
+- **IW-4: Is "a task scored against its arc's drivers" the place where independent seats judge with a rubric, and what happens to tasks with no arc?**
+  confidence: 0
+  disposition: open
+  rationale: ontology agent's question (msg 71fe3ea9).
+
 ## Exploration Plan
 
 <!-- How will we validate assumptions? Spikes, prototypes, research? Time-box each. -->
