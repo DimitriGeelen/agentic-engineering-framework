@@ -9,7 +9,7 @@ description: >
   is null. Use a fresh container or scrubbed host account; record where it ran and
   the commit; set demo_evidence on .context/arcs/readme-first-run.yaml.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -43,7 +43,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T12:14:32Z
-last_update: '2026-12-04T12:30:55Z'
+last_update: 2026-12-04T16:21:59Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -90,20 +90,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** arc-016 (readme-first-run) close-out, T-5519: success criterion SC-5 in `.context/arcs/readme-first-run.yaml` asks for a live, by-hand run of the README's five-minute walkthrough on a clean machine. The arc's `demo_evidence` is null today; T-5520 (completed) reworked the README walkthrough.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Nobody has shown that a reader with no agent and no framework knowledge can follow the README block as written and reach a working first task. Without that, the arc's headline claim is untested.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Run the README five-minute block exactly as written in the cleanest environment available (container first, scrubbed host second), and capture each step's command, output, exit code and whether it kept the README's promise.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A re-runnable script `tests/demo/arc016_capture.sh` that regenerates `docs/reports/arc-016-demo-evidence.md` (captured-at, commit, environment, per-step table, explicit verdict), which the parent can set as the arc's demo_evidence; any failing or misleading step has its own task.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `tests/demo/arc016_capture.sh` exists, is executable and regenerates `docs/reports/arc-016-demo-evidence.md`
+- [x] The artefact names the commit it ran against, the environment, and what that environment does and does not prove
+- [x] The artefact has one row per README five-minute step (command copied from README.md, exit code, promise kept yes/no) and an explicit verdict line
+- [x] Every step that failed or misled has a filed task, named in the artefact (T-5533, T-5534, T-5535, T-5536)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -290,6 +292,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n tests/demo/arc016_capture.sh && test -x tests/demo/arc016_capture.sh
+bash tests/demo/arc016_capture.sh /tmp/arc016-verify.md > /tmp/.arc016.out 2>&1 && grep -q "$(git rev-parse HEAD)" /tmp/arc016-verify.md  # needs: fixture
+grep -q '^\*\*the walkthrough ' /tmp/arc016-verify.md && grep -q '^| 4c |' /tmp/arc016-verify.md && grep -q 'T-5535' /tmp/arc016-verify.md  # needs: fixture
+grep -q '^\*\*the walkthrough ' docs/reports/arc-016-demo-evidence.md && grep -q '^| 2b |' docs/reports/arc-016-demo-evidence.md
 
 ## RCA
 
@@ -362,6 +368,11 @@ bvp_scores_proposed:
 
 ## Decisions
 
+### 2026-12-04 — environment and how far the reader goes
+- **Chose:** a stock `debian:trixie-slim` container, a plain non-root user, the framework fetched from a `file://` clone of committed HEAD (not GitHub master), and four passes: README prerequisites only, then each fix the installer itself printed on the previous pass.
+- **Why:** a container is the cleanest environment available here; HEAD is what arc-016 changed (master lags until release). Pass 1 alone showed only that step 1 refuses; the passes show the README fails as written and that every block can still be cleared using only what the framework prints.
+- **Rejected:** a scrubbed host run (not a clean machine); stopping at pass 1 (would not answer whether the block is clearable); silently pre-installing PyYAML/git identity/PATH (would paper over the defects).
+
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:
@@ -387,3 +398,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5521-arc-016-sc-5-capture-a-live-by-hand-read.md
 - **Context:** Initial task creation
+
+### 2026-12-04T16:21:59Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
