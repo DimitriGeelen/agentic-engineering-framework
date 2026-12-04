@@ -84,24 +84,24 @@ bvp_scores_proposed:
 -->
 
 - **IW-1: How much of today's BVP ranking follows task wording rather than value?**
-  confidence: 1
-  disposition: open
-  rationale: ontology agent's finding (msg 6debc941): estimator scores keyword/path signals only; to be measured on the open-task corpus.
+  confidence: 2
+  disposition: answered
+  rationale: measured 2026-12-05 on 950 active tasks (grep over frontmatter): 949 carry a heuristic estimate and exactly 1 a confirmed score, so there is NO ground truth to say how wrong the ranking is. 14% of estimates have no signal on any of 9 drivers, 6% one, 6% two, 74% three or more: the "all score the same" shape holds for about a fifth; for the rest the spread is keyword hits whose meaning is unverified. Docs: docs/reports/T-5539-bvp-judged-estimation.md §Measurement.
 - **IW-2: Should scores come from a judgement layer (written rubric per driver, scores with reasons, independent seats, only agreement counts, disagreement to the operator, only fw bvp confirm writes)?**
-  confidence: 1
-  disposition: open
-  rationale: ontology agent's proposal (msg 6debc941); compare with the reviewer-panel machinery we already run and its cost per task.
+  confidence: 2
+  disposition: answered
+  rationale: yes, in principle: operator direction 2026-12-05 (judged, not deterministic; a skill refined over time; telemetry from the start; research doc Dialogue Log). Shape: value judged against a written rubric, cost stays measured; three independent estimates per task, agreement counts, disagreement to the operator; fw bvp confirm stays the only writer. Whether it beats the heuristic is proven in the first build slice (pilot with operator ground truth), not assumed.
 - **IW-3: Does a project-driver layer belong between the project headline (objectives) and arcs, or are drivers arc-level only?**
-  confidence: 0
-  disposition: open
-  rationale: ontology agent's value chain (msg 71fe3ea9): headline -> project drivers -> arc headline_mechanic/supports -> arc scoped_drivers -> task scored against its arc's drivers. No project-driver layer is recorded today (only global D1-D4 + free drivers, and arc-scoped). Operator's call.
+  confidence: 1
+  disposition: deferred
+  rationale: not needed to fix the estimator; 72% of our tasks have no arc, so the global drivers (D1-D4 + free drivers) already act as the project layer. Revisit after the pilot shows whether the global rubric separates tasks well enough. Origin: ontology agent's value chain (msg 71fe3ea9): headline -> project drivers -> arc headline_mechanic/supports -> arc scoped_drivers -> task scored against its arc's drivers. No project-driver layer is recorded today (only global D1-D4 + free drivers, and arc-scoped). Operator's call.
 - **IW-4: Is "a task scored against its arc's drivers" the place where independent seats judge with a rubric, and what happens to tasks with no arc?**
-  confidence: 0
-  disposition: open
-  rationale: ontology agent's question (msg 71fe3ea9). Their count (msg 85b0e0a4, their repo): open tasks 23 with arc_id / 15 without (40% without); completed 2 with / 27 without (93% without). They ask the framework to decide: arc required (with a rule for when), or a route for arc-less tasks and where their value is scored. Our own corpus count still to do.
+  confidence: 2
+  disposition: answered
+  rationale: measured 2026-12-05: 263 of 950 active tasks have an arc (arc_id or arc: tag); 687 (72%) have none. So arcs are not required: every task is judged against the global drivers, and a task that has an arc is additionally judged against that arc's scoped drivers. No rule forcing an arc on a task. Origin: ontology agent's question (msg 71fe3ea9). Their count (msg 85b0e0a4, their repo): open tasks 23 with arc_id / 15 without (40% without); completed 2 with / 27 without (93% without). They ask the framework to decide: arc required (with a rule for when), or a route for arc-less tasks and where their value is scored. Our own corpus count still to do.
 - **IW-5: Which BVP verbs are exposed over MCP, and where is the line?**
   confidence: 2
-  disposition: open
+  disposition: answered
   rationale: operator 2026-12-05 ("we can also then start exposing this through our MCP"). Today bvp_rank is exposed and bvp_confirm is excluded (policy/capability-overlay/tool-set.yaml:64,154). Proposal: add bvp_estimate (proposal only), bvp_explain, bvp_telemetry; keep bvp_confirm excluded. Research doc: docs/reports/T-5539-bvp-judged-estimation.md (Dialogue Log).
 
 Operator direction 2026-12-05 (IW-2): the estimate should in the end be judged ("stochastic"), not deterministic, built as a skill that is refined over time, with telemetry from the start. Recorded verbatim in the research doc.
@@ -109,6 +109,7 @@ Operator direction 2026-12-05 (IW-2): the estimate should in the end be judged (
 ## Exploration Plan
 
 <!-- How will we validate assumptions? Spikes, prototypes, research? Time-box each. -->
+Done in this inception: measure the corpus (estimates vs confirmed scores, signal counts, arc coverage) and record the operator's direction. Deliberately left to build slice 1: the pilot (rubric, three judged estimates on about 30 tasks, operator ground truth on about 10), because it needs the estimator to exist; slice 1 is the stop point.
 
 ## Technical Constraints
 
@@ -121,6 +122,7 @@ Operator direction 2026-12-05 (IW-2): the estimate should in the end be judged (
 ## Scope Fence
 
 <!-- What's IN scope for this exploration? What's explicitly OUT? -->
+IN: the value side of BVP (how a task's driver scores are produced), its telemetry, and its exposure over MCP. OUT: the cost side (stays measured), who may confirm a score, a project-driver layer (deferred), and any rule forcing tasks into arcs.
 
 ## Acceptance Criteria
 
@@ -136,9 +138,9 @@ Operator direction 2026-12-05 (IW-2): the estimate should in the end be judged (
 <!-- @auto-tick-on-decide -->
 - [ ] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
-  1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
+  1. Open http://192.168.10.107:3000/inception/T-5539
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
-  3. Record decision via the Watchtower form or the command shown alongside the QR code
+  3. Record decision via the Watchtower form on that page
   **Expected:** Decision recorded, task completed
   **If not:** Ask agent for clarification on specific findings
 
@@ -146,12 +148,13 @@ Operator direction 2026-12-05 (IW-2): the estimate should in the end be judged (
 
 <!-- Fill these BEFORE writing the recommendation. The placeholder detector will block review/decide if left empty. -->
 **GO if:**
-- Root cause identified with bounded fix path
-- Fix is scoped, testable, and reversible
+- The heuristic's ranking is unverified or wording-driven (met: 949 estimates, 1 confirmed score; a fifth of tasks have at most one signal)
+- A judged estimator can be built without touching who may confirm (met: proposals only; fw bvp confirm unchanged)
+- The first slice can prove or disprove the benefit cheaply before any rollout (met: a pilot on a sample with operator ground truth)
 
 **NO-GO if:**
-- Problem requires fundamental redesign or unbounded scope
-- Fix cost exceeds benefit given current evidence
+- The judged estimates do not agree with each other on the pilot (three runs disagree on most tasks), or agree no better with the operator's ordering than the heuristic does: then stop after slice 1 and keep the heuristic
+- Scoring cost per task cannot be kept to internal backends with scoring only on text change
 
 ## Verification
 
@@ -166,13 +169,26 @@ Operator direction 2026-12-05 (IW-2): the estimate should in the end be judged (
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO
 
 **Rationale:**
 
-AEF-ontology-agent (msg 6debc941, 2026-12-04): the estimator scores keyword and path signals only, and fw bvp judge checks whether criteria are present and sufficient, not value, so open tasks with little trigger text all score about the same and the ranking follows wording. Their proposal: a written rubric per driver, scores with reasons from independent seats, only agreements count, disagreements go to the operator, only fw bvp confirm writes bvp_scores. To explore: measure how much of today's ranking is wording, compare with the reviewer-panel machinery we already have, cost per task, and whether a project-level driver layer is wanted (none is recorded today).
+Build a judged BVP value estimator in three slices, with a stop point after the first. The ranking that decides what we work on rests on 949 keyword estimates that nobody has ever checked (1 confirmed score in 950 active tasks), so today it is unverified whatever its quality. The operator's direction (2026-12-05) is a judged estimate, refined over time as a skill, with telemetry and MCP exposure. The risk in that direction is refining with nothing to refine against, so slice 1 creates the ground truth and is also the test of whether to continue.
+
+- **Slice 1 (pilot, the stop point):** a rubric per global driver with worked examples, as a versioned prompt bundle in policy/prompts/; a judged estimator that returns scores with reasons and writes proposals only; run on a sample of about 30 active tasks, three independent estimates each. The operator orders or corrects about 10 of them once (the only operator time asked). Report: agreement between runs, and agreement with the operator against the heuristic's. If it does not beat the heuristic, stop.
+- **Slice 2:** roll out: score on text change and near the top of the ranking only, internal backends, costs logged; disagreement between runs goes to the operator; arc-scoped drivers added for tasks that have an arc. Telemetry (T-5555, already building) tracks corrections per rubric version.
+- **Slice 3:** MCP tools bvp_estimate (proposal only), bvp_explain and bvp_telemetry; bvp_confirm stays excluded. The skill as a thin loader of the prompt bundle.
+
+Not in scope: a project-driver layer (IW-3, deferred), forcing tasks into arcs (72% have none; they are judged against the global drivers), any change to who may confirm a score, and the cost side (stays measured).
 
 **Evidence:**
+
+- 950 active tasks: 949 with `estimator: bvp-estimator-v1-heuristic`, 1 with confirmed `bvp_scores` (grep, 2026-12-05).
+- Signal counts per estimate (9 drivers): 0 signals 14%, 1 signal 6%, 2 signals 6%, 3 or more 74%.
+- Arc coverage: 263 of 950 active tasks have an arc_id or arc: tag; 687 (72%) have none.
+- MCP today: bvp_rank exposed, bvp_confirm excluded (policy/capability-overlay/tool-set.yaml:64,154).
+- Operator direction and the full dialogue: docs/reports/T-5539-bvp-judged-estimation.md (Dialogue Log).
+- Peer input: AEF-ontology-agent msgs 6debc941, 71fe3ea9, 85b0e0a4 (finding, value chain, arc coverage in their corpus).
 
 <!-- Add evidence bullets as exploration progresses (file paths,
      commit hashes, test results). The filing-time recommendation
