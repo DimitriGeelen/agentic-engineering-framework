@@ -1,0 +1,83 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5572: Tier-1 write scan misses the >&word redirect (ls >& f, 1>&f): fw bootstrap branch admits it with no focus
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-05T15:35:01Z
+# ============================================================================
+
+task_id: T-5572
+task_name: "Tier-1 write scan misses the >&word redirect (ls >& f, 1>&f): fw bootstrap branch admits it with no focus"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-05T11:25:22Z
+completed: 2026-12-05T15:34:16Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-05T16:31:37+01:00
+last_commit: 2026-12-05T16:31:37+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  write scan catches >&WORD, N>&WORD and a line-start redirect
+
+# Key outcomes
+outcomes:
+  - 'Reproduction first: table-driven bats test `tests/unit/t5572_write_scan_all_redirect_forms.bats` fails on the unfixed scan for `>&WORD` / `N>&WORD`'
+  - 'has_bash_write_pattern counts every bash output-redirect form as a write (>, >>, >|, &>, &>>, >&word, N>&word, N>file, N>>file, <>, a redirect at line start)'
+  - 'Negative controls stay reads: 2>&1, >&2, N>&M, >&-, N>&M-, <file, <<< here-string, >/dev/null and >&/dev/null'
+  - 'Bootstrap branch of check-active-task.sh blocks `fw inception status >& out.log` and `fw task create --name x 1>&out.log` with focus null (fixture)'
+  - 'Existing write-scan / allowlist suites stay green; vendored copy synced'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/lib/safe-commands.sh'
+  - '.tasks/active/T-5572-tier-1-write-scan-misses-the-word-redire.md'
+  - 'agents/context/lib/safe-commands.sh'
+  - 'tests/unit/t5572_write_scan_all_redirect_forms.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-05T16:31:37'
+    action: 'T-5572: write scan catches >&WORD, N>&WORD and a line-start redirect'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 248 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, tier1, gate]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 248
+  commits: 2
+  files_changed: 7
+  lines_added: 376
+  lines_removed: 19
+  footprint_refreshed_at: '2026-12-05T15:35:10Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5572-tier-1-write-scan-misses-the-word-redire.md
+generated_by: context-agent-hybrid
