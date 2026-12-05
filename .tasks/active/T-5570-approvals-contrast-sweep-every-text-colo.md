@@ -21,12 +21,12 @@ description: >
   every palette and mode, into T-2026's Visual Verification (from a fixture page state
   if the live page has none). Then the parent re-judges T-2026.
 
-status: started-work
+status: work-completed
 workflow_type: build
-owner: agent
+owner: human
 horizon: now
 tags: [bug, ui]
-components: []
+components: [tests/unit/test_approvals_content_tokens.py, tests/unit/test_approvals_state_contrast.py, tests/unit/test_approvals_style_tokens.py, web/static/css/foundations.css, web/templates/_approvals_content.html, web/templates/_origin_badge.html, web/templates/approvals.html]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -55,8 +55,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T11:17:54Z
-last_update: '2026-12-05T11:30:27Z'
-date_finished:
+last_update: 2026-12-05T11:30:58Z
+date_finished: 2026-12-05T11:30:58Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -164,7 +164,7 @@ cost_estimate_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
-- [ ] [REVIEW] /approvals pills, tags, filter row and stale-age label read clearly in every palette, light and dark
+- [ ] [REVIEW] Approvals page pills, tags, filter row and stale-age label read clearly in every palette, light and dark
   **Steps:**
   1. Open http://192.168.10.107:3000/approvals and toggle dark mode (moon button, top right); switch palettes under Settings / Appearance to look beyond the current one
   2. Look at the verdict pills (GO / NO-GO / NO-REC / DEFER / ?), the R:PASS / R:FAIL badges, the filter row above Human Acceptance Criteria (All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale) and the age label (e.g. "12d ⚠") on stale cards
@@ -414,7 +414,7 @@ Crops (`fw ux shots`, crop `#fixture`) of /approvals rendered from the real `_ap
 -->
 
 **Recommendation:** GO
-**Rationale:** The sweep measures every text/background pair on /approvals in all 12 palette/mode combinations and is green; on the pre-fix files it failed all 12. Every fix is a token change in foundations.css or a swap from a fill token to its text token in the template. What remains is a human look at the result; then the parent re-judges T-2026.
+**Rationale:** The sweep measures every text/background pair on the approvals page (http://192.168.10.107:3000/approvals) in all 12 palette/mode combinations and is green; on the pre-fix files it failed all 12. Every fix is a token change in foundations.css or a swap from a fill token to its text token in the template. What remains is a human look at the result; then the parent re-judges T-2026.
 **Evidence:**
 - `tests/unit/test_approvals_contrast_sweep.py`: 16 passed (12 palette/mode sweeps + 4 guards); on the pre-fix files: 12 failed
 - 120 colour cases measured against bg, surface, sunken panel and 4 container tints
@@ -460,3 +460,16 @@ Crops (`fw ux shots`, crop `#fixture`) of /approvals rendered from the real `_ap
 
 ### 2026-12-05T11:18:16Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-05T11:30:58Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-9678fb4c
+- **Timestamp:** 2026-12-05T11:31:27Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
