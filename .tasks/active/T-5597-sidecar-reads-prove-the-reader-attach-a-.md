@@ -1,18 +1,41 @@
 ---
 id: T-5597
-name: "Sidecar reads prove the reader: attach a signed read proof once TermLink's CLI can, and a key card per agent per hub"
+name: "Sidecar reads prove the reader: attach a signed read proof once TermLink's
+  CLI can, and a key card per agent per hub"
 description: >
-  UPDATE 2026-12-05 (010, msg 13aaa30a; their CLI flag is filed as their T-3916): ORDER OF WORK IS
-  per-project signing key FIRST, then a key card (operator, per agent per hub), then pass the proof.
-  A key card binds ONE agent name to one signing key and the hub refuses the same key on a second
-  card (termlink-hub key_card.rs:421). All Python-sidecar projects on this host read under the one
-  host-shared key, so only one could hold a card and a proof signed with it would vouch for that one
+  UPDATE 2026-12-05 (010, msg 13aaa30a; their CLI flag is filed as their T-3916):
+  ORDER OF WORK IS
+  per-project signing key FIRST, then a key card (operator, per agent per hub), then
+  pass the proof.
+  A key card binds ONE agent name to one signing key and the hub refuses the same
+  key on a second
+  card (termlink-hub key_card.rs:421). All Python-sidecar projects on this host read
+  under the one
+  host-shared key, so only one could hold a card and a proof signed with it would
+  vouch for that one
   name for all of them (the T-5524 sharing problem). A project needs its own key (TERMLINK_IDENTITY_FILE,
-  the route SIDECAR_RAIL_IDENTITY=1 already takes) before a card makes sense. Moving a project off the
-  host key changes which dm: rails address it (lib/sidecar/identity.py header warns of this), so this
-  is a migration: scope it as an inception before building (who moves, when, what happens to mail on
+  the route SIDECAR_RAIL_IDENTITY=1 already takes) before a card makes sense. Moving
+  a project off the
+  host key changes which dm: rails address it (lib/sidecar/identity.py header warns
+  of this), so this
+  is a migration: scope it as an inception before building (who moves, when, what
+  happens to mail on
   the old rails, how peers learn the new address). ORIGINAL:
-  010-termlink (msg ca22d214, 2026-12-05): a reader is 'proven' when channel.subscribe / channel.claim on an inbox topic carries params.read_proof {agent, instance, ts_ms, signer_pk, sig} signed by the key on that agent's KEY CARD on that hub (signed bytes: 'termlink-inbox-read/v1', hub id, topic, method, position, ts_ms, agent, instance; ts within 120 s). No read_proof gives '(unnamed) claimed: no reader named', which is what every project inbox read by our Python sidecar shows today (seen live on a remote hub, including a project on be.98). The termlink CLI our sidecar shells out to has NO flag to attach a read proof, so T-5553 could not build this half; 010 offered to add one (e.g. channel subscribe --read-proof-agent / --read-proof-instance signing with TERMLINK_IDENTITY_FILE) and was asked to on 2026-12-05. When it ships: (1) our watcher/receiver passes the proof on every inbox read; (2) the operator step 'termlink hub key-card put' per agent per hub is documented, shown by fw doctor when missing, and handed over as a runme; (3) until both exist, fw sidecar send keeps saying 'accepted, no proven reader' and that wording explains why. Depends on T-5590 (remote consumers query) and 010's CLI flag.
+  010-termlink (msg ca22d214, 2026-12-05): a reader is 'proven' when channel.subscribe
+  / channel.claim on an inbox topic carries params.read_proof {agent, instance, ts_ms,
+  signer_pk, sig} signed by the key on that agent's KEY CARD on that hub (signed bytes:
+  'termlink-inbox-read/v1', hub id, topic, method, position, ts_ms, agent, instance;
+  ts within 120 s). No read_proof gives '(unnamed) claimed: no reader named', which
+  is what every project inbox read by our Python sidecar shows today (seen live on
+  a remote hub, including a project on be.98). The termlink CLI our sidecar shells
+  out to has NO flag to attach a read proof, so T-5553 could not build this half;
+  010 offered to add one (e.g. channel subscribe --read-proof-agent / --read-proof-instance
+  signing with TERMLINK_IDENTITY_FILE) and was asked to on 2026-12-05. When it ships:
+  (1) our watcher/receiver passes the proof on every inbox read; (2) the operator
+  step 'termlink hub key-card put' per agent per hub is documented, shown by fw doctor
+  when missing, and handed over as a runme; (3) until both exist, fw sidecar send
+  keeps saying 'accepted, no proven reader' and that wording explains why. Depends
+  on T-5590 (remote consumers query) and 010's CLI flag.
 
 status: captured
 workflow_type: build
@@ -48,8 +71,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T20:58:29Z
-last_update: 2026-12-05T20:58:29Z
-date_finished: null
+last_update: '2026-12-05T21:00:29Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -60,6 +83,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-05T21:00:29Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5597: Sidecar reads prove the reader: attach a signed read proof once TermLink's CLI can, and a key card per agent per hub
