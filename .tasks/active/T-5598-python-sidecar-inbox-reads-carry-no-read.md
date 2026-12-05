@@ -1,8 +1,21 @@
 ---
 id: T-5598
-name: "Python sidecar inbox reads carry no reader identity: hub lists them (unnamed)/claimed, never proven"
+name: "Python sidecar inbox reads carry no reader identity: hub lists them (unnamed)/claimed,
+  never proven"
 description: >
-  Found under T-5590 (part B, 010 report 2026-12-05T20:55Z: readers of project inboxes on a remote hub listed as '(unnamed) claimed (no reader named)', incl. a be.98 project). Code facts: lib/sidecar/inbox.py default_reader runs 'termlink channel subscribe <topic> --json --cursor N --limit N [--hub]' with no identity; lib/sidecar/watcher.py:313 already reports READER_PROOF='anonymous'. T-5553 added only the send-side check and the anonymous label; it did not make reads name or prove themselves. termlink 0.12.13+528 'channel subscribe --help' offers no option to sign or name a READ (--with-signature/--verify concern the poster's signature). 'proven' = signed by the agent's card key; the only signer found is termlink's own Rust sidecar ('termlink sidecar start'). Needed from 010: the interface a non-Rust reader uses to make a signed/named read (a flag on channel subscribe, an RPC param, or 'ack' with card key), then wire it into default_reader. Until then every Python-sidecar recipient shows 'accepted, no proven reader' even with T-5590's remote query working.
+  Found under T-5590 (part B, 010 report 2026-12-05T20:55Z: readers of project inboxes
+  on a remote hub listed as '(unnamed) claimed (no reader named)', incl. a be.98 project).
+  Code facts: lib/sidecar/inbox.py default_reader runs 'termlink channel subscribe
+  <topic> --json --cursor N --limit N [--hub]' with no identity; lib/sidecar/watcher.py:313
+  already reports READER_PROOF='anonymous'. T-5553 added only the send-side check
+  and the anonymous label; it did not make reads name or prove themselves. termlink
+  0.12.13+528 'channel subscribe --help' offers no option to sign or name a READ (--with-signature/--verify
+  concern the poster's signature). 'proven' = signed by the agent's card key; the
+  only signer found is termlink's own Rust sidecar ('termlink sidecar start'). Needed
+  from 010: the interface a non-Rust reader uses to make a signed/named read (a flag
+  on channel subscribe, an RPC param, or 'ack' with card key), then wire it into default_reader.
+  Until then every Python-sidecar recipient shows 'accepted, no proven reader' even
+  with T-5590's remote query working.
 
 status: captured
 workflow_type: build
@@ -38,8 +51,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T20:59:55Z
-last_update: 2026-12-05T20:59:55Z
-date_finished: null
+last_update: '2026-12-05T21:15:26Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +63,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-05T21:15:26Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5598: Python sidecar inbox reads carry no reader identity: hub lists them (unnamed)/claimed, never proven
