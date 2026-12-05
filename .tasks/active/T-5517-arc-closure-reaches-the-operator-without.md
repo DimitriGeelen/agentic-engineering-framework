@@ -24,7 +24,14 @@ workflow_type: build
 owner: human
 horizon: now
 tags: [bug]
-components: [agents/audit/audit.sh, agents/handover/handover.sh, lib/arc_close_recommendation.py, lib/review.sh, tests/unit/approvals_close_ready_arcs.bats, tests/unit/test_t5517_arc_close_recommendation.py, tests/web/test_approvals_blocked_arcs.py, tests/web/test_t5517_arc_close_not_ready.py, web/blueprints/approvals.py, web/blueprints/arcs.py, web/templates/arc_close.html, web/templates/arc_detail.html]
+components: [agents/audit/audit.sh, agents/handover/handover.sh, 
+      lib/arc_close_recommendation.py, lib/review.sh, 
+      tests/unit/approvals_close_ready_arcs.bats, 
+      tests/unit/test_t5517_arc_close_recommendation.py, 
+      tests/web/test_approvals_blocked_arcs.py, 
+      tests/web/test_t5517_arc_close_not_ready.py, web/blueprints/approvals.py, 
+      web/blueprints/arcs.py, web/templates/arc_close.html, 
+      web/templates/arc_detail.html]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -53,7 +60,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:58:51Z
-last_update: 2026-12-04T12:27:21Z
+last_update: '2026-12-05T12:15:22Z'
 date_finished: 2026-12-04T12:27:21Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,6 +99,15 @@ cost_estimate_proposed:
     rationale: blast_radius=? 
       (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
       (workflow:build); effort=8 (lines=306,acs=4)
+    rubric_sha: e4a00f38e801
+  - ts: '2026-12-05T12:15:22Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 9
+      tier: 2
+      effort: 8
+    rationale: blast_radius=9 (12-components-cross-cutting); tier=2 
+      (workflow:build); effort=8 (lines=365,acs=10)
     rubric_sha: e4a00f38e801
 ---
 
