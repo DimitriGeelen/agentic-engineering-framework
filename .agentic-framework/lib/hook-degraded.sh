@@ -48,6 +48,9 @@ hook_degraded_tier0() {
     pat+="|DROP[[:space:]]+(TABLE|DATABASE|SCHEMA)|TRUNCATE[[:space:]]|mkfs|dd[[:space:]]+if=|tier0"
     pat+="|docker[[:space:]]+system|kubectl[[:space:]]+delete|find[[:space:]].*-delete|chmod[[:space:]].*[[:space:]]000"
     pat+="|${b}(pkill|killall)[[:space:]]|kill-se|${b}fw[[:space:]].*--force|${b}fw[[:space:]].*inception[[:space:]].*decide"
+    # T-5579: GitHub CLI and git credential commands are classified by lib/gh_command_risk.py;
+    # with python broken nothing can tell a read from a write, so every one is blocked.
+    pat+="|${b}gh[[:space:]]|credential"
     # The fast path also scans a dequoted copy (tier""0) and sends ANSI-C quoting
     # ($'...') to python unread; while degraded, both are blocked here.
     local dq; dq=$(printf '%s' "$input" | tr -d "\"'\\\\\$")

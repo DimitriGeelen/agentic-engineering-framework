@@ -145,7 +145,7 @@ T0_DEQUOTED=$(printf '%s' "$COMMAND" | tr -d "\"'\\\\\$")
 # commands (832: ~1 in 80,000), deterministic past the 64 KB pipe buffer (a padded
 # `git push --force` was allowed 50/50). Do not reintroduce a pipe into grep -q here.
 if [[ "$COMMAND" != *"\$'"* ]] && ! grep -qEi \
-    'git\s+(push|reset|clean|checkout|restore|branch)\s|git\s+-|git\s+commit\b[^;|&]*\s-[a-z]*n|(HOME|XDG_CONFIG_HOME|GIT_CONFIG[A-Z0-9_]*)=|hooksPath|include\.path|includeif|tier0|--no-v|rm\s+-|DROP\s|TRUNCATE\s|docker\s+system|kubectl\s+delete|find\s.*-delete|dd\s+if=|chmod\s.*\s000|mkfs|pkill\s|killall\s|kill-se|fw\s.*--force|fw\s.*inception\s.*decide' \
+    'git\s+(push|reset|clean|checkout|restore|branch)\s|git\s+-|git\s+commit\b[^;|&]*\s-[a-z]*n|(HOME|XDG_CONFIG_HOME|GIT_CONFIG[A-Z0-9_]*)=|hooksPath|include\.path|includeif|tier0|--no-v|rm\s+-|DROP\s|TRUNCATE\s|docker\s+system|kubectl\s+delete|find\s.*-delete|dd\s+if=|chmod\s.*\s000|mkfs|pkill\s|killall\s|kill-se|fw\s.*--force|fw\s.*inception\s.*decide|\bgh\s|credential' \
     <<<"$COMMAND"$'\n'"$T0_DEQUOTED"; then
     exit 0
 fi
@@ -505,12 +505,30 @@ def dequote(raw):
     raw = re.sub(re.escape(DOLLAR) + '(?=[' + SQ + DQ + '])', '', raw)
     return re.sub('[' + SQ + DQ + chr(92) * 2 + ']', '', raw)
 
+# T-5579: a GitHub CLI write, login change or token read is Tier 0 (outside contributors'
+# text can steer a session that runs with the operator's GitHub login). The decision is
+# lib/gh_command_risk.py: an allowlist of read forms, anything else refused. If the module
+# cannot be loaded, a command that runs gh or names credentials is refused (fail closed).
+GH_UNDECIDED = ('GITHUB CLI UNCHECKED: lib/gh_command_risk.py could not be loaded, so this '
+                'gh / credential command cannot be classified (fail closed, T-5579)')
+def github_risks(raw, dq):
+    try:
+        import os
+        sys.path.insert(0, os.environ.get('T0_FRAMEWORK_ROOT', '') + '/lib')
+        import gh_command_risk
+        return gh_command_risk.classify(raw)
+    except Exception:
+        if re.search(r'(?<![\w.-])gh(?![\w.-])|credential', dq):
+            return [GH_UNDECIDED]
+        return []
+
 def matches(raw):
     t = strip_comments(strip_quotes(raw))
     dq = dequote(raw)
     found = ([d for p, d in PATTERNS if re.search(p, t)]
              + [d for p, d in RAW_PATTERNS if re.search(p, raw)]
              + [d for p, d in DEQUOTED_PATTERNS if re.search(p, dq)])
+    found += github_risks(raw, dq)
     if not any(d.startswith('TIER 0 SELF-APPROVAL') for d in found):
         if (re.search(TIER0_WORD, dq) and not TIER0_READONLY.fullmatch(raw.strip())) \
                 or any(re.search(p, dq) for p in MODULE_USE) or module_executed(raw, dq):

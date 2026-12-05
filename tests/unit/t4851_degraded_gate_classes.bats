@@ -85,6 +85,8 @@ killall\\s	killall -KILL node
 kill-se	tmux kill-server
 fw\\s.*--force	fw task update T-1 --status work-completed --force
 fw\\s.*inception\\s.*decide	fw inception decide T-1 go --rationale x
+\\bgh\\s	gh pr merge 7 --admin
+credential	git credential fill
 EOF
 )"
 

@@ -1,0 +1,21 @@
+id: lib/gh_command_risk.py
+name: gh_command_risk
+type: script
+subsystem: framework-core
+location: lib/gh_command_risk.py
+tags: []
+
+purpose: "T-5579: is a typed command a GitHub write, a GitHub login change or a token read?"
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-05
+created_by: unknown

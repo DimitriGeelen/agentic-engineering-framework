@@ -1860,6 +1860,30 @@ _fw_watchdog() {
 # it sees and can signal only its own processes. Probed once per dispatch; where the host refuses
 # it, the seat launches as before and the run log and meta.json say so. FW_SEAT_PIDNS=off|on
 # forces either path (tests).
+# T-5579: review seats read text outside contributors wrote, and every seat with a shell runs as
+# this user. A seat gets no GitHub credential it can reach through gh or git: token variables
+# removed, an empty GitHub CLI config dir, git's credential helpers reset to none (a config entry
+# with an empty value clears the list, and environment config is read last), no credential or
+# ssh-agent prompt. _fw_seat_github_probe runs lib/seat_github_credential.py in exactly that
+# environment before the launch; any exit but 0 (a credential still answers, or the probe could
+# not decide) means the seat is NOT launched and stderr.log says why.
+_fw_seat_github_scrub() {
+    unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN GIT_ASKPASS SSH_ASKPASS \
+          SSH_AUTH_SOCK GIT_CONFIG_PARAMETERS
+    mkdir -p "$WDIR/gh-none" 2>/dev/null && chmod 700 "$WDIR/gh-none" 2>/dev/null
+    export GH_CONFIG_DIR="$WDIR/gh-none" GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
+    export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=
+}
+_fw_seat_github_probe() {   # $1 worker kind, $2 the directory the seat runs in
+    local out rc
+    out=$( _fw_seat_github_scrub; cd "$2" 2>/dev/null || exit 2
+           python3 "$FRAMEWORK_ROOT/lib/seat_github_credential.py" probe --kind "$1" \
+               --wdir "$WDIR" --project "$PROJECT_DIR" --cwd "$2" 2>&1 ); rc=$?
+    [ "$rc" -eq 0 ] && return 0
+    echo "FATAL: the $1 review seat is not launched — GitHub credential check failed (T-5579): ${out:-probe exited $rc}" >> "$WDIR/stderr.log"
+    return 1
+}
+
 SEAT_PIDNS=()
 _fw_seat_pidns() {
     local why="" cmd=(unshare --pid --fork --mount-proc --kill-child)
@@ -2142,6 +2166,8 @@ elif [ -n "$HARNESS" ]; then
     TREE="$WDIR/tree"
     if [ "$TASK_TYPE" != "review" ] || [ -z "$WORKER_BIN" ]; then
         echo "FATAL: $WORKER_KIND worker not launched (a harness kind runs only as a started review dispatch)" >> "$WDIR/stderr.log"
+    elif ! _fw_seat_github_probe "$WORKER_KIND" "$WDIR"; then
+        :   # T-5579: reason already in stderr.log; EXIT_CODE stays 1
     elif ! { mkdir -p "$TREE" && git -C "$PROJECT_DIR" archive --format=tar "${FW_REVIEW_REVISION:-HEAD}" -- . ':(exclude).context' | tar -x -C "$TREE"; }; then
         echo "FATAL: cannot export revision ${FW_REVIEW_REVISION:-HEAD} for the $WORKER_KIND worker" >> "$WDIR/stderr.log"
     else
@@ -2170,7 +2196,7 @@ elif [ -n "$HARNESS" ]; then
         # T-4999 (ring20): the run exports the LIVE PROJECT_ROOT/FRAMEWORK_ROOT for its own steps;
         # a seat inherited them, and an app honouring PROJECT_ROOT wrote the live project's operator
         # state from inside the export. The seat process gets the export instead (called in its subshell).
-        _fw_seat_env() { export PROJECT_ROOT="$TREE"; unset FRAMEWORK_ROOT; }
+        _fw_seat_env() { export PROJECT_ROOT="$TREE"; unset FRAMEWORK_ROOT; _fw_seat_github_scrub; }
         _tree_list() { ( cd "$TREE" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum 2>/dev/null ); }
         _tree_fp() { _tree_list | sha256sum | cut -d' ' -f1; }
         # T-4978: keep the per-file list too, so a voided seat names WHAT changed (ring20's opencode
@@ -2318,10 +2344,14 @@ else
     if [ -z "$WORKER_BIN" ]; then
         echo "FATAL: review worker binary not resolved to an absolute path" >> "$WDIR/stderr.log"
         CLAUDE_PID=""
+    elif [ "$TASK_TYPE" = "review" ] && ! _fw_seat_github_probe claude "$PROJECT_DIR"; then
+        CLAUDE_PID=""   # T-5579: reason already in stderr.log
     else
         # T-4775: name the binary that actually runs, and its version — a stale claude on the
         # constructed PATH was invisible after the fact.
         _fw_record_worker_bin "$WORKER_BIN"
+        # T-5579: a review worker runs with the GitHub credential scrub the probe just checked.
+        [ "$TASK_TYPE" = "review" ] && _fw_seat_github_scrub
         "$WORKER_BIN" -p "$(cat "$WDIR/prompt.md")" $MODEL_FLAG $SETTING_SOURCES_FLAG $TOOLS_FLAG $PERMISSION_MODE_FLAG $MCP_CONFIG_FLAG $STRICT_MCP_FLAG $ALLOWED_TOOLS_FLAG --output-format stream-json --verbose > "$WDIR/result.jsonl" 2>>"$WDIR/stderr.log" &
         CLAUDE_PID=$!
     fi

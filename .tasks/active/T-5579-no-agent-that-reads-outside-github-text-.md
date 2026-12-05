@@ -10,10 +10,10 @@ description: >
   private synthesis (.context/private/security/T-5006/synthesis.md, TH-6, gap 1).
   Do not describe exploit steps in this public file.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, security]
 components: []
 related_tasks: [T-5006, T-5577]
@@ -44,7 +44,7 @@ related_tasks: [T-5006, T-5577]
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T18:14:29Z
-last_update: '2026-12-05T18:30:49Z'
+last_update: 2026-12-05T19:24:00Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -91,20 +91,35 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5577 three-vendor review of the T-5006 outside-contributions threat
+model found that the model overstated one control: it said hooked sessions are "monitored (Tier 0)",
+but the Tier 0 gate had no rule for GitHub CLI commands at all, and no review seat had its GitHub
+credential removed. Detail and evidence are in the private synthesis (TH-6, gap 1 of the operator
+brief), not here.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Sessions that read issue and pull-request text written by outside
+contributors (intake, interactive sessions, review seats) run as the operator's user and can reach the
+operator's GitHub login. Text an outsider wrote can steer an agent; nothing between that agent and a
+GitHub write or a token read asked anyone first.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** (1) In a hooked session, a GitHub CLI command that writes to GitHub, changes its login, or
+prints a token is Tier 0 (operator approval), while reading GitHub stays free; a form the gate does not
+recognise is refused, not allowed. (2) A review seat starts with no GitHub login it can reach through
+the GitHub CLI or git, and a seat whose environment still yields a GitHub credential is not launched.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Agents keep reading GitHub, pushing their own commits (git push is not gh) and
+running their checks; a steered agent asking for a GitHub write or a token is stopped at Tier 0; a
+review seat finds no credential, and if one is found the seat refuses to start and says why.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A test on fixtures shows the gap on the pre-fix code: GitHub CLI write/token commands pass the Tier 0 hook; after the fix the same commands are blocked (Tier 0), including through quoting, `$( )`, env prefixes and `sudo`/`env`/`bash -c` wrappers
+- [ ] GitHub CLI reads (pr/issue/run view/list/diff/checks, `gh api` GET, `gh auth status` without a token flag) and non-gh commands that merely mention gh (grep, commit messages) are not blocked; a `gh` subcommand the classifier does not know is blocked (fail closed)
+- [ ] If the classifier module cannot be loaded, any command running `gh` is blocked (fail closed); the degraded (python-broken) hook blocks `gh` too, and the T-4851 drift guard has a row for the new fast-path keyword
+- [ ] Every review seat (claude review worker and harness kinds with a shell) runs with GitHub token variables removed, an empty GitHub CLI config directory and no git credential prompt or global credential helper; a pre-launch probe refuses the seat (worker not launched, reason in stderr.log) when a GitHub credential is still reachable or the probe cannot decide
+- [ ] Negative controls: `git push` of own commits, `fw` checks and gh reads are untouched; the existing tier0 and seat test suites stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -291,6 +306,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5579_gh_tier0.py tests/unit/test_t5579_seat_github_credential.py -q > /tmp/.t5579-py.out 2>&1 && grep -q passed /tmp/.t5579-py.out
+timeout 900 bats tests/unit/t4851_degraded_gate_classes.bats > /tmp/.t5579-bats.out 2>&1 && ! grep -q "^not ok" /tmp/.t5579-bats.out
+test "$(grep -c '# skip' /tmp/.t5579-bats.out)" -eq 0
+bash -n agents/termlink/termlink.sh && bash -n agents/context/check-tier0.sh && bash -n lib/hook-degraded.sh
+bin/fw vendor self --check --task T-5579
 
 ## RCA
 
@@ -307,6 +327,28 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** The T-5577 review found that agent sessions and review seats that read outside
+contributors' issue and pull-request text could run GitHub CLI write and token commands with the
+operator's login, with no gate, although the threat model listed those sessions as Tier 0 monitored.
+
+**Root cause:** Tier 0 is a list of destructive command shapes, written around git, rm, SQL and
+process control. The GitHub CLI was never added, so its write and token forms reached no pattern
+(the fast-path filter did not even route them to the matcher). Separately, review seats inherited
+the operator user's GitHub reach: the seat environment step reset only PROJECT_ROOT, and the repo's
+own git config names a credential store helper that any git in the project directory consults.
+
+**Why structurally allowed:** The threat model's control list was written from what Tier 0 is
+meant to do, not checked against the hook's pattern list, and nothing tests "a GitHub write is
+gated" or "a seat cannot reach a credential". A control that is described but absent looks the same
+as a present one until someone greps for it (the false-green class of T-2742).
+
+**Prevention:** (1) The gate is an allowlist of read forms (lib/gh_command_risk.py): a new or
+unknown gh subcommand is refused, so new GitHub CLI features cannot silently slip through; the
+module missing or python broken also refuses. (2) The T-4851 drift guard now has rows for the new
+fast-path keywords, so the degraded path cannot lose them. (3) Seats are probed for a reachable
+credential in their real launch environment before each launch; a regression fails the seat
+loudly instead of running it. (4) tests/unit/test_t5579_* pin both halves, including a run against
+the pre-fix hook that fails 38 of 38 write/token cases.
 
 ## Evolution
 
@@ -371,6 +413,15 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-12-05 — allowlist of gh read forms, not a denylist of write forms
+- **Chose:** Tier 0 refuses every gh command except a fixed set of read forms; unknown subcommands, aliases and extensions are refused.
+- **Why:** Fail closed. The GitHub CLI grows subcommands and users define aliases (`gh alias set x 'pr merge'`); a denylist would miss them silently.
+- **Rejected:** A denylist of known write verbs (open-ended, the T-3593 lesson); blocking every gh command (would stop agents reading GitHub, which the brief keeps free).
+
+### 2026-12-05 — credential FILES only refuse outside-contributor reviews
+- **Chose:** Every seat gets the env scrub and the gh/git probe; a readable credential file refuses a seat only when the reviewed task is tagged `outside-contributor` and the seat can run commands.
+- **Why:** A same-user process can always read the operator's files; refusing every Claude seat on that ground would stop all reviews on this host. Outside content is the threat this task closes, and OD-5 (B) already says outside PRs are reviewed only by seats that cannot run commands or reach GitHub.
+- **Rejected:** Refusing all shell seats whenever a credential file exists (stops ordinary reviews); a mount namespace hiding the files (larger change, host-dependent; a candidate follow-up).
 
 ## Decision
 
@@ -388,3 +439,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5579-no-agent-that-reads-outside-github-text-.md
 - **Context:** Initial task creation
+
+### 2026-12-05T19:24:00Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
