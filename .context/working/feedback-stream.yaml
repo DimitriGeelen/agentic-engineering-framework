@@ -62384,3 +62384,57 @@ scan_id: R-798d2c5b
 task_id: T-5560
 payload:
   task_file: .tasks/active/T-5560-fw-git-commit-keeps-only-the-last--m---m.md
+---
+kind: scan_emitted
+timestamp: '2026-12-05T00:25:39Z'
+scan_id: R-87f2bb6c
+task_id: T-5557
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-05T00:25:39Z'
+scan_id: R-87f2bb6c
+task_id: T-5557
+payload:
+  task_file: .tasks/active/T-5557-bvp-judged-estimator-slice-1-pilot-rubri.md
+---
+kind: scan_emitted
+timestamp: '2026-12-05T00:33:02Z'
+scan_id: R-2374f5fb
+task_id: T-5022
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-05T00:33:02Z'
+scan_id: R-2374f5fb
+task_id: T-5022
+payload:
+  task_file: .tasks/active/T-5022-github-contributions-role-chain-step-2-t.md
+---
+kind: scan_emitted
+timestamp: '2026-12-05T01:57:04Z'
+scan_id: R-6d14b6e6
+task_id: T-5553
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-05T01:57:04Z'
+scan_id: R-6d14b6e6
+task_id: T-5553
+payload:
+  task_file: .tasks/active/T-5553-python-sidecar-reads-carry-no-reader-ide.md

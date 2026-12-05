@@ -15,12 +15,12 @@ description: >
   no-silent-dead-letter list). inbox:* only; dm:* has no equivalent (see T-5544).
   Coordinate with T-5548 (refuse unknown numbered ids).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug]
-components: []
+components: [lib/sidecar/watcher.py, lib/sidecar_cli.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -49,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T23:27:49Z
-last_update: 2026-12-05T01:44:16Z
-date_finished:
+last_update: 2026-12-05T01:56:51Z
+date_finished: 2026-12-05T01:56:51Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -108,10 +108,12 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A fixture test reproduces the bug: with a hub whose consumers list has no proven/named reader, the send-time wording claims delivery (red before the fix)
-- [ ] Send-time wording: an inbox:* send with no proven/named reader in the window reports "accepted, no proven reader" (never "delivered"); with a proven reader it reports the reader; a hub that cannot be asked reports "unknown", never "delivered"
-- [ ] The watcher's hub drain reports how the hub sees it (`reader_proof: anonymous` plus why) — termlink 0.12.13's `channel subscribe` has no reader-identity option, so a signed read must come from termlink (tested with a fake reader)
-- [ ] Nearby sidecar tests, `bin/fw test invariants` and the range run are green or their reds are shown to predate this change
+- [x] A fixture test reproduces the bug: with a hub whose consumers list has no proven/named reader, the send-time wording claims delivery (red before the fix)
+- [x] Send-time wording: an inbox:* send with no proven/named reader in the window reports "accepted, no proven reader" (never "delivered"); with a proven reader it reports the reader; a hub that cannot be asked reports "unknown", never "delivered"
+- [x] The watcher's hub drain reports how the hub sees it (`reader_proof: anonymous` plus why) — termlink 0.12.13's `channel subscribe` has no reader-identity option, so a signed read must come from termlink (tested with a fake reader)
+- [x] Nearby sidecar tests, `bin/fw test invariants` and the range run are green or their reds are shown to predate this change
+
+**Test evidence (2026-12-05):** reproduction 8/10 red on HEAD's sidecar_cli, 10/10 green after. 49 sidecar_cli/watcher test files: 611 passed; reds were test_t5142 (wording change, fixture updated → 10/10), test_sidecar_receipts_t3684 (6, a leaked `rcpt-a` test receiver pid 2682773 started 2026-12-04 22:28 holds the agent; fails at `receiver start`, untouched here) and one test_sidecar_waiting_t3782 teardown error (36/36 alone). Invariants 173/173. Range run: 40 files, 0 red.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -419,3 +421,16 @@ bin/fw vendor self --check --task T-5553
 
 ### 2026-12-05T01:44:16Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-05T01:56:51Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-6d14b6e6
+- **Timestamp:** 2026-12-05T01:57:04Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

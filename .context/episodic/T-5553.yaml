@@ -1,0 +1,92 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5553: Python sidecar reads carry no reader identity, so a hub cannot tell a real reader from a peek; send says 'delivered' with no proven reader
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-05T01:57:21Z
+# ============================================================================
+
+task_id: T-5553
+task_name: "Python sidecar reads carry no reader identity, so a hub cannot tell a real reader from a peek; send says 'delivered' with no proven reader"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-04T23:27:49Z
+completed: 2026-12-05T01:56:51Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-05T02:53:57+01:00
+last_commit: 2026-12-05T02:53:57+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  send says delivered only with a proven inbox reader; watcher reports its drain as anonymous
+
+# Key outcomes
+outcomes:
+  - 'A fixture test reproduces the bug: with a hub whose consumers list has no proven/named reader, the send-time wording claims delivery (red before the fix)'
+  - 'Send-time wording: an inbox:* send with no proven/named reader in the window reports "accepted, no proven reader" (never "delivered"); with a proven reader it reports the reader; a hub that cannot be asked reports "unknown", never "delivered"'
+  - 'The watcher''s hub drain reports how the hub sees it (`reader_proof: anonymous` plus why) — termlink 0.12.13''s `channel subscribe` has no reader-identity option, so a signed read must come from termlink (tested with a fake reader)'
+  - 'Nearby sidecar tests, `bin/fw test invariants` and the range run are green or their reds are shown to predate this change'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-05 — JSON `delivered` field and exit code'
+    chose: '`--json` `delivered` is true only with a proven reader; a new `accepted` field says the hub took it; `reader: {state, detail}` carries the evidence; exit code stays 0 for an accepted post.'
+    rationale: 'the task forbids "delivered" without a proven reader, and exit 0 keeps scripts from re-sending (the T-5142 six-resend incident).'
+    alternatives_rejected: ['keeping `delivered` as the hub-accept boolean (says delivered with no reader); exit 1 on unproven (invites re-sends).']
+  - decision: '2026-12-05 — signed reads and the waiting register'
+    chose: 'the watcher reports its drain as `reader_proof: anonymous`; no read is faked into proof. Undelivered state reaches the sender through the existing waiting register (`fw sidecar waiting` already lists hub-path messages with no HANDED_OVER/REPLIED receipt past the warn threshold), which the send output now names.'
+    rationale: 'termlink 0.12.13 `channel subscribe` has no reader-identity option; `channel ack` would post into the recipient''s inbox. The fix for a signed read lives in termlink (gap homing, T-1333). waiting.py/retry.py are other workers'' files.'
+    alternatives_rejected: ['posting receipts to prove reads; editing waiting.py in this task.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/sidecar/watcher.py'
+  - '.agentic-framework/lib/sidecar_cli.py'
+  - '.tasks/active/T-5553-python-sidecar-reads-carry-no-reader-ide.md'
+  - 'lib/sidecar/watcher.py'
+  - 'lib/sidecar_cli.py'
+  - 'tests/unit/test_t5142_send_verdict.py'
+  - 'tests/unit/test_t5553_send_reader_proof.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-05T02:53:57'
+    action: 'T-5553: send says delivered only with a proven inbox reader; watcher reports its drain as anonymous'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 149 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 149
+  commits: 2
+  files_changed: 10
+  lines_added: 589
+  lines_removed: 41
+  footprint_refreshed_at: '2026-12-05T01:57:42Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5553-python-sidecar-reads-carry-no-reader-ide.md
+generated_by: context-agent-hybrid
