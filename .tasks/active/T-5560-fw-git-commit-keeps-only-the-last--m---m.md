@@ -13,7 +13,7 @@ description: >
   task ref only in the first; each spelling; the check still refuses a message with
   no task ref in any spelling.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T00:06:49Z
-last_update: '2026-12-05T00:15:58Z'
+last_update: 2026-12-05T00:20:54Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,20 +94,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Ring20 reported (their T-2935, msg 0b1cc91a, 2026-12-05, be.97) that `fw git commit -m "<task ref>: subject" -m "Co-Authored-By: ..." -- paths` is refused with "No task reference found".
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `agents/git/lib/commit.sh` handles `-m` with `message="$2"; shift 2`, so a second `-m` overwrites the first and the task reference is lost. `--message=X`, `--message X` and `-mX` are not parsed at all: they fall through to git untouched, so the task-reference check never sees them.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Parse every message spelling git accepts and join repeated messages as paragraphs, the way git does, so the task-reference check reads the whole message.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A commit with the task reference in the first of several `-m` succeeds with every paragraph kept; every spelling is checked; a message with no task reference is still refused in every spelling.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Repeated `-m` are joined with a blank line (git's paragraph join); a task reference in the first `-m` is found
+- [ ] `--message=X`, `--message X` and `-mX` are parsed as the message, not passed through to git
+- [ ] A message with no task reference is refused in every spelling
+- [ ] Regression test `tests/unit/t5560_commit_message_spellings.bats` green; nearby commit tests unchanged
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -391,3 +393,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5560-fw-git-commit-keeps-only-the-last--m---m.md
 - **Context:** Initial task creation
+
+### 2026-12-05T00:20:54Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

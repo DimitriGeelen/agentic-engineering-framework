@@ -60,9 +60,23 @@ do_commit() {
                 in_pathspec=true
                 shift
                 ;;
-            -m)
-                message="$2"
+            # T-5560: every spelling git accepts for a message is parsed HERE,
+            # so the task-reference check below reads the whole message, and a
+            # repeated message is appended as a new paragraph (blank line), the
+            # way git joins repeated -m. Before, `-m` overwrote (a second -m lost
+            # the subject's task reference) and --message=X / --message X / -mX
+            # fell through to git unseen by the check.
+            -m|--message)
+                message="${message:+$message$'\n\n'}$2"
                 shift 2
+                ;;
+            --message=*)
+                message="${message:+$message$'\n\n'}${1#--message=}"
+                shift
+                ;;
+            -m?*)
+                message="${message:+$message$'\n\n'}${1#-m}"
+                shift
                 ;;
             -t|--task)
                 task_id="$2"
@@ -252,7 +266,8 @@ Git Agent - Commit Command
 Usage: git.sh commit [options] [-- <pathspec>...]
 
 Options:
-  -m MESSAGE      Commit message (must include T-XXX)
+  -m MESSAGE      Commit message (must include T-XXX). Repeatable: joined as
+                  paragraphs, like git. Also --message=X, --message X, -mX
   -t, --task ID   Explicitly specify task (prepends to message)
   --bypass        Emergency bypass (prompts for reason, logs to bypass-log)
   --reason TEXT   Bypass reason (use with --bypass)
