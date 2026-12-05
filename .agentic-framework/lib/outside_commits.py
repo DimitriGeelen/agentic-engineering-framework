@@ -5,21 +5,26 @@ Every commit on the development branch after a recorded baseline whose author is
 internal identity (policy/internal-identities.yaml) is an OUTSIDE commit. It is accepted only
 when it arrived through a GitHub pull request that the operator merged:
 
-  - the commit's own subject ends in "(#N)" (a squash merge), or it is itself a
-    "Merge pull request #N" merge, or
-  - it is reachable from the second parent (and not the first) of a "Merge pull request #N"
-    merge commit in the range,
+  - GitHub places it in a pull request (its commit-to-PR association, the PR's merge commit,
+    or the PR's commit list), and that PR's merged_by.login is the operator's login.
+    A "(#N)" subject or a "Merge pull request #N" title is only a HINT of which PR to ask
+    about; on its own it proves nothing (T-5580).
 
-and `gh api repos/<owner>/<repo>/pulls/N` reports merged_by.login == the operator's login.
+  outside_commits.py audit [--json] [--branch bleeding-edge] [--push-range "A..B C..D"]
 
-  outside_commits.py audit [--json] [--branch bleeding-edge]
+With a push range (the flag, or FW_PUSH_RANGE exported by the pre-push hook) the commits the
+push sends are ALSO judged, by provenance and never by author e-mail (check_pushed, T-5580),
+and every "could not verify" becomes a FAIL: a push the check cannot decide is refused.
 
-Exit: 0 clean, 1 only WARN (could not verify — never counted as OK), 2 any FAIL,
-3 the check could not run (git error, bad policy). No policy file = not configured, exit 0.
+Exit: 0 clean, 1 only WARN (could not verify — never counted as OK; plain audit only), 2 any
+FAIL, 3 the check could not run (git error, bad policy, bad range). No policy file = not
+configured, exit 0.
 
 Env: FW_INTERNAL_IDENTITIES (policy path), FW_GH_BIN (gh binary, tests stub it),
+FW_AEF_ALLOWED_SIGNERS (default policy/aef-allowed-signers; absent = no signature path),
+FW_PUSH_RANGE (set by the pre-push hook),
 FW_GITHUB_REPO (owner/repo; default parsed from the github.com remote), PROJECT_ROOT.
-Stdlib only; gh is called only when outside commits exist.
+Stdlib only; gh is called only for outside commits (branch) and for pushed commits (push range).
 """
 from __future__ import annotations
 
@@ -98,25 +103,58 @@ def github_repo() -> str:
     return ""
 
 
+def _gh(args: list[str]) -> tuple[int | None, str, str]:
+    """(rc, stdout, stderr) of one gh call; rc None when gh could not be started."""
+    gh = os.environ.get("FW_GH_BIN", "gh")
+    try:
+        p = subprocess.run([gh, *args], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as e:
+        return None, "", f"gh unavailable: {e}"
+    return p.returncode, p.stdout, p.stderr
+
+
+def pr_info(repo: str, n: int, cache: dict) -> tuple[str | None, str, str]:
+    """(merged_by login, merge_commit_sha, "") from GitHub; login "" = not merged.
+    (None, "", reason) when unverified. T-5580: the merge sha is what binds a squash or
+    merge commit to the PR; a subject that merely names the PR proves nothing."""
+    if ("info", n) in cache:
+        return cache[("info", n)]
+    if not repo:
+        res: tuple = (None, "", "no github.com remote to ask")
+    else:
+        rc, out, err = _gh(["api", f"repos/{repo}/pulls/{n}", "--jq",
+                            '[(.merged_by.login // ""), (.merge_commit_sha // "")] | join(" ")'])
+        if rc == 0:
+            parts = out.split()
+            login = parts[0] if parts else ""
+            res = ("" if login in ("null", "") else login, parts[1] if len(parts) > 1 else "", "")
+        else:
+            res = (None, "", f"gh api failed: {(err or out).strip()[:120]}" if rc is not None else err)
+    cache[("info", n)] = res
+    return res
+
+
 def pr_merged_by(repo: str, n: int, cache: dict) -> tuple[str | None, str]:
     """(login, "") when gh answered (login may be "" = not merged), (None, reason) when unverified."""
-    if n in cache:
-        return cache[n]
+    who, _sha, why = pr_info(repo, n, cache)
+    return who, why
+
+
+def pr_commit_shas(repo: str, n: int, cache: dict) -> tuple[set | None, str]:
+    """T-5580: the commits GitHub lists in PR n (its head commits), or (None, reason)."""
+    if ("commits", n) in cache:
+        return cache[("commits", n)]
     if not repo:
         res: tuple = (None, "no github.com remote to ask")
     else:
-        gh = os.environ.get("FW_GH_BIN", "gh")
-        try:
-            p = subprocess.run([gh, "api", f"repos/{repo}/pulls/{n}", "--jq", ".merged_by.login // \"\""],
-                               capture_output=True, text=True, timeout=30)
-            if p.returncode == 0:
-                login = p.stdout.strip()
-                res = ("" if login in ("null", "") else login, "")
-            else:
-                res = (None, f"gh api failed: {(p.stderr or p.stdout).strip()[:120]}")
-        except (OSError, subprocess.SubprocessError) as e:
-            res = (None, f"gh unavailable: {e}")
-    cache[n] = res
+        rc, out, err = _gh(["api", "--paginate", f"repos/{repo}/pulls/{n}/commits", "--jq", ".[].sha"])
+        if rc == 0:
+            shas = set(out.split())
+            res = (shas, "") if all(re.fullmatch(r"[0-9a-f]{40,64}", x) for x in shas) else \
+                (None, f"unexpected gh answer: {out.strip()[:80]}")
+        else:
+            res = (None, f"gh api failed: {(err or out).strip()[:120]}" if rc is not None else err)
+    cache[("commits", n)] = res
     return res
 
 
@@ -126,19 +164,105 @@ def prs_containing(repo: str, sha: str) -> tuple[list[int] | None, str]:
     "Merge pull request #N" otherwise left a properly merged PR's commit unattributed."""
     if not repo:
         return None, "no github.com remote to ask"
-    gh = os.environ.get("FW_GH_BIN", "gh")
+    rc, out, err = _gh(["api", f"repos/{repo}/commits/{sha}/pulls", "--jq",
+                        '[.[] | select(.merged_at != null) | .number] | map(tostring) | join(" ")'])
+    if rc is None:
+        return None, err
+    if rc != 0:
+        return None, f"gh api failed: {(err or out).strip()[:120]}"
     try:
-        p = subprocess.run([gh, "api", f"repos/{repo}/commits/{sha}/pulls", "--jq",
-                            '[.[] | select(.merged_at != null) | .number] | map(tostring) | join(" ")'],
-                           capture_output=True, text=True, timeout=30)
-    except (OSError, subprocess.SubprocessError) as e:
-        return None, f"gh unavailable: {e}"
-    if p.returncode != 0:
-        return None, f"gh api failed: {(p.stderr or p.stdout).strip()[:120]}"
-    try:
-        return [int(x) for x in p.stdout.split()], ""
+        return [int(x) for x in out.split()], ""
     except ValueError:
-        return None, f"unexpected gh answer: {p.stdout.strip()[:80]}"
+        return None, f"unexpected gh answer: {out.strip()[:80]}"
+
+
+def commit_on_github(repo: str, sha: str) -> tuple[bool | None, str]:
+    """T-5580: does GitHub hold this commit object at all (any branch or PR ref)?
+    True / False ("No commit found", HTTP 422) / None (could not be decided)."""
+    if not repo:
+        return None, "no github.com remote to ask"
+    rc, out, err = _gh(["api", f"repos/{repo}/commits/{sha}", "--jq", ".sha"])
+    if rc is None:
+        return None, err
+    if rc == 0:
+        return (True, "") if out.strip() == sha else (None, f"unexpected gh answer: {out.strip()[:80]}")
+    text = (err or out)
+    if "HTTP 422" in text or "No commit found" in text:
+        return False, ""
+    return None, f"gh api failed: {text.strip()[:120]}"
+
+
+def verify_operator_pr(repo: str, sha: str, hints: list[int], login: str, cache: dict) -> dict:
+    """T-5580: is ``sha`` part of a PR the operator merged, AS GITHUB RECORDS IT?
+
+    Candidate PR numbers come from the subject / merge title (hints only) and from GitHub's
+    own commit-to-PR association. A candidate counts only when GitHub says the operator merged
+    it AND GitHub binds this commit to it (associated PR, the PR's merge commit, or one of the
+    PR's commits). Returns {"status": ok|fail|unverified|none, "pr": N|None, "reason": str}."""
+    key = ("contains", sha)
+    if key not in cache:
+        cache[key] = prs_containing(repo, sha)
+    containing, why_c = cache[key]
+    cands = list(dict.fromkeys(list(containing or []) + list(hints)))
+    if not cands:
+        if containing is None:
+            return {"status": "unverified", "pr": None, "reason": f"GitHub could not be asked: {why_c}"}
+        return {"status": "none", "pr": None, "reason": "not part of any merged PR"}
+    unverified = None
+    failed = None
+    for n in cands:
+        who, msha, why = pr_info(repo, n, cache)
+        if who is None:
+            unverified = unverified or (n, f"PR #{n} unverified ({why})")
+            continue
+        if not who:
+            failed = failed or (n, f"PR #{n} is not recorded as merged")
+            continue
+        if who != login:
+            failed = failed or (n, f"PR #{n} merged by {who}, not the operator")
+            continue
+        if (containing and n in containing) or msha == sha:
+            return {"status": "ok", "pr": n, "reason": ""}
+        shas, why = pr_commit_shas(repo, n, cache)
+        if shas is None:
+            unverified = unverified or (n, f"PR #{n} membership unverified ({why})")
+            continue
+        if sha in shas:
+            return {"status": "ok", "pr": n, "reason": ""}
+        failed = failed or (n, f"names PR #{n}, but GitHub does not place this commit in PR #{n}")
+    if unverified:
+        return {"status": "unverified", "pr": unverified[0], "reason": unverified[1]}
+    if failed is None:  # unreachable: every candidate either returns or records a reason
+        return {"status": "unverified", "pr": None, "reason": "no verdict reached"}
+    return {"status": "fail", "pr": failed[0], "reason": failed[1]}
+
+
+def _hints(c: dict) -> list[int]:
+    own = _SQUASH.search(c["subject"]) or (_MERGE_PR.match(c["subject"]) if len(c["parents"]) >= 2 else None)
+    return [int(own.group(1))] if own else []
+
+
+def _read_commits(rev_args: list[str]) -> list[dict]:
+    raw = _git("log", "--format=%H%x1f%P%x1f%ae%x1f%an%x1f%s%x1e", *rev_args)
+    commits = []
+    for rec in raw.split("\x1e"):
+        rec = rec.strip("\n")
+        if not rec:
+            continue
+        sha, parents, email, name, subj = rec.split("\x1f", 4)
+        commits.append({"sha": sha, "parents": parents.split(), "email": email, "name": name, "subject": subj})
+    return commits
+
+
+def _via_merge(commits: list[dict]) -> dict[str, int]:
+    """PR-number hints through "Merge pull request #N" merges (second-parent side only)."""
+    via: dict[str, int] = {}
+    for c in commits:
+        m = _MERGE_PR.match(c["subject"])
+        if m and len(c["parents"]) >= 2:
+            for s in _git("rev-list", f"{c['parents'][0]}..{c['parents'][1]}").split():
+                via.setdefault(s, int(m.group(1)))
+    return via
 
 
 def check(branch: str = "bleeding-edge") -> dict:
@@ -152,66 +276,33 @@ def check(branch: str = "bleeding-edge") -> dict:
     base = pol["baseline_commit"]
     if not _git("rev-parse", "--verify", "-q", f"{base}^{{commit}}", check=False).strip():
         raise CheckError(f"baseline_commit {base} is not a commit in this repository")
-    raw = _git("log", "--format=%H%x1f%P%x1f%ae%x1f%an%x1f%s%x1e", f"{base}..refs/heads/{branch}")
-    commits = []
-    for rec in raw.split("\x1e"):
-        rec = rec.strip("\n")
-        if not rec:
-            continue
-        sha, parents, email, name, subj = rec.split("\x1f", 4)
-        commits.append({"sha": sha, "parents": parents.split(), "email": email, "name": name, "subject": subj})
+    commits = _read_commits([f"{base}..refs/heads/{branch}"])
     globs = pol["internal_authors"]
     outside = [c for c in commits if not is_internal(c["email"], globs)]
     if not outside:
         return {"result": "ok", "alarms": [],
                 "summary": f"no outside commits since baseline {base[:9]} ({len(commits)} commit(s) checked)"}
 
-    # PR attribution through "Merge pull request #N" merges in range (second-parent side only).
-    via_merge: dict[str, int] = {}
-    for c in commits:
-        m = _MERGE_PR.match(c["subject"])
-        if m and len(c["parents"]) >= 2:
-            for s in _git("rev-list", f"{c['parents'][0]}..{c['parents'][1]}").split():
-                via_merge.setdefault(s, int(m.group(1)))
-
+    via_merge = _via_merge(commits)
     repo, cache, alarms = github_repo(), {}, []
     login = pol["operator_github_login"]
     for c in outside:
-        own = _SQUASH.search(c["subject"]) or (_MERGE_PR.match(c["subject"]) if len(c["parents"]) >= 2 else None)
-        pr = int(own.group(1)) if own else via_merge.get(c["sha"])
+        hints = _hints(c) or ([via_merge[c["sha"]]] if c["sha"] in via_merge else [])
         a = {"sha": c["sha"], "short": c["sha"][:9], "author": f"{c['name']} <{c['email']}>",
-             "subject": c["subject"], "pr": pr}
-        if pr is None:
-            # T-5155: no subject names a PR; ask GitHub which merged PRs contain the commit.
-            nums, why = prs_containing(repo, c["sha"])
-            if nums is None:
-                a.update(level="FAIL", reason=f"pushed directly, not through a PR "
-                                              f"(GitHub could not be asked: {why})")
-                alarms.append(a)
-                continue
-            mergers = {n: pr_merged_by(repo, n, cache)[0] for n in nums}
-            ok = [n for n, who in mergers.items() if who == login]
-            if ok:
-                continue
-            if not nums:
-                a.update(level="FAIL", reason="pushed directly, not through a PR")
-            else:
-                pr = nums[0]
-                a["pr"] = pr
-                who = mergers[pr]
-                a.update(level="WARN" if who is None else "FAIL",
-                         reason=(f"PR #{pr} unverified" if who is None
-                                 else f"PR #{pr} merged by {who or 'nobody'}, not the operator"))
+             "subject": c["subject"], "pr": hints[0] if hints else None}
+        v = verify_operator_pr(repo, c["sha"], hints, login, cache)
+        if v["status"] == "ok":
+            continue
+        a["pr"] = v["pr"] if v["pr"] is not None else a["pr"]
+        if v["status"] == "none":
+            a.update(level="FAIL", reason="pushed directly, not through a PR")
+        elif v["status"] == "unverified" and not hints and v["pr"] is None:
+            # T-5155: nothing names a PR and GitHub could not be asked: still FAIL.
+            a.update(level="FAIL", reason=f"pushed directly, not through a PR ({v['reason']})")
+        elif v["status"] == "unverified":
+            a.update(level="WARN", reason=v["reason"])
         else:
-            who, why = pr_merged_by(repo, pr, cache)
-            if who is None:
-                a.update(level="WARN", reason=f"PR #{pr} unverified ({why})")
-            elif who == login:
-                continue
-            elif not who:
-                a.update(level="FAIL", reason=f"PR #{pr} is not recorded as merged")
-            else:
-                a.update(level="FAIL", reason=f"PR #{pr} merged by {who}, not the operator")
+            a.update(level="FAIL", reason=v["reason"])
         alarms.append(a)
     nf = sum(1 for a in alarms if a["level"] == "FAIL")
     nw = len(alarms) - nf
@@ -219,6 +310,125 @@ def check(branch: str = "bleeding-edge") -> dict:
     summary = (f"{len(outside)} outside commit(s) since baseline {base[:9]}: "
                f"{nf} FAIL, {nw} unverified, {len(outside) - len(alarms)} operator-merged")
     return {"result": result, "alarms": alarms, "summary": summary}
+
+
+# ── T-5580: the commits a push actually sends, judged by provenance ──────────────────────
+# The pre-push hook exports FW_PUSH_RANGE ("A..B C..D", one per pushed branch). Each commit
+# in it that is not already on a trusted remote-tracking branch is judged WITHOUT its author
+# e-mail or subject text:
+#   - signed with a key in the committed AEF allowed-signers file      -> accepted
+#   - GitHub has never seen the commit object (made on this host)      -> accepted
+#   - GitHub holds it, and places it in a PR the operator merged       -> accepted
+#   - GitHub holds it otherwise (PR content, another branch)           -> FAIL
+#   - GitHub cannot be asked / answers unexpectedly                    -> FAIL (fail closed)
+# Residual (needs SI-6 signing, operator decision OD-1): content re-created as a NEW commit
+# (cherry-pick, re-typed patch) is a commit GitHub has never seen.
+
+_PR_MIRROR = re.compile(r"(^|/)(pr|pull|pulls|pull-requests|merge-requests|mr)([/-]|$)", re.I)
+
+
+def aef_signers_path() -> Path:
+    env = os.environ.get("FW_AEF_ALLOWED_SIGNERS")
+    return Path(env) if env else PROJECT / "policy" / "aef-allowed-signers"
+
+
+def aef_signed(sha: str) -> bool:
+    """SSH signature by a key in the committed allowed-signers file. GPG signatures are not
+    accepted: they verify against whatever keyring the host has, not a committed list."""
+    path = aef_signers_path()
+    if not path.is_file():
+        return False
+    raw = _git("cat-file", "commit", sha, check=False)
+    if "\ngpgsig -----BEGIN SSH SIGNATURE-----" not in raw.split("\n\n", 1)[0]:
+        return False
+    try:
+        p = subprocess.run(["git", "-C", str(PROJECT), "-c", f"gpg.ssh.allowedSignersFile={path}",
+                            "verify-commit", sha], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return p.returncode == 0
+
+
+def trusted_remote_refs(repo: str) -> list[str]:
+    """Remote-tracking branches whose commits are already published by us: remotes that are
+    the project's own GitHub repo or not on github.com at all. A fork's remote, and any ref
+    named like a pull-request mirror, is not trusted."""
+    refs = []
+    for r in _git("remote", check=False).split():
+        url = _git("remote", "get-url", r, check=False).strip()
+        m = re.search(r"github\.com[:/]([^/\s]+)/([^/\s]+?)(?:\.git)?/?$", url)
+        if m and f"{m.group(1)}/{m.group(2)}".lower() != repo.lower():
+            continue
+        for ref in _git("for-each-ref", "--format=%(refname)", f"refs/remotes/{r}/", check=False).split():
+            name = ref[len(f"refs/remotes/{r}/"):]
+            if name == "HEAD" or _PR_MIRROR.search(name):
+                continue
+            refs.append(ref)
+    return refs
+
+
+def pushed_commits(push_range: str, repo: str) -> list[dict]:
+    """Commits in each A..B of the push range, minus those on trusted remote branches.
+    Raises CheckError on a malformed range (fail closed: the push is refused)."""
+    exclude = [f"^{r}" for r in trusted_remote_refs(repo)]
+    seen: dict[str, dict] = {}
+    for rng in push_range.split():
+        parts = rng.split("..")
+        if len(parts) != 2 or not all(parts):
+            raise CheckError(f"push range {rng!r} is not A..B")
+        for end in parts:
+            if not _git("rev-parse", "--verify", "-q", f"{end}^{{commit}}", check=False).strip():
+                raise CheckError(f"push range {rng!r}: {end} is not a commit here")
+        for c in _read_commits([parts[1], f"^{parts[0]}", *exclude]):
+            seen.setdefault(c["sha"], c)
+    return list(seen.values())
+
+
+def check_pushed(push_range: str) -> dict:
+    """T-5580 verdict over the commits being pushed. Every alarm is FAIL. Raises CheckError."""
+    pol_path = policy_path()
+    if not pol_path.is_file():
+        return {"result": "not-configured", "summary": f"not configured (no {pol_path.name})", "alarms": []}
+    pol = load_policy(pol_path)
+    repo, login = github_repo(), pol["operator_github_login"]
+    commits = pushed_commits(push_range, repo)
+    if not commits:
+        return {"result": "ok", "alarms": [], "summary": "pushed: no commit new to the remote"}
+    from concurrent.futures import ThreadPoolExecutor
+    signed = {c["sha"] for c in commits if aef_signed(c["sha"])}
+    rest = [c for c in commits if c["sha"] not in signed]
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        known = dict(zip([c["sha"] for c in rest], ex.map(lambda c: commit_on_github(repo, c["sha"]), rest)))
+    via_merge = _via_merge(commits)
+    cache, alarms, local = {}, [], 0
+    for c in rest:
+        on_gh, why = known[c["sha"]]
+        a = {"sha": c["sha"], "short": c["sha"][:9], "author": f"{c['name']} <{c['email']}>",
+             "subject": c["subject"], "pr": None, "level": "FAIL"}
+        if on_gh is False:
+            local += 1
+            continue
+        if on_gh is None:
+            a["reason"] = (f"pushed commit unverifiable, GitHub could not be asked ({why}); "
+                           f"make `gh auth status` pass, then push again")
+            alarms.append(a)
+            continue
+        hints = _hints(c) or ([via_merge[c["sha"]]] if c["sha"] in via_merge else [])
+        v = verify_operator_pr(repo, c["sha"], hints, login, cache)
+        if v["status"] == "ok":
+            continue
+        a["pr"] = v["pr"]
+        if v["status"] == "unverified":
+            a["reason"] = f"pushed commit unverifiable: {v['reason']}; make `gh auth status` pass, then push again"
+        else:
+            a["reason"] = (f"pushed commit is already on GitHub but not in a PR the operator merged "
+                           f"({v['reason']}); if it is your own published branch, `git fetch` so the "
+                           f"remote-tracking ref is current and push again")
+        alarms.append(a)
+    summary = (f"pushed: {len(commits)} new commit(s) judged: {len(alarms)} FAIL, "
+               f"{len(signed)} AEF-signed, {local} made here, "
+               f"{len(rest) - local - len(alarms)} in an operator-merged PR")
+    return {"result": "fail" if alarms else "ok", "alarms": alarms, "summary": summary}
 
 
 def open_alarms(branch: str = "bleeding-edge") -> list[dict]:
@@ -231,17 +441,29 @@ def open_alarms(branch: str = "bleeding-edge") -> list[dict]:
 
 def main(argv: list[str]) -> int:
     if not argv or argv[0] != "audit":
-        print("usage: outside_commits.py audit [--json] [--branch NAME]", file=sys.stderr)
+        print("usage: outside_commits.py audit [--json] [--branch NAME] [--push-range 'A..B ...']",
+              file=sys.stderr)
         return 3
-    branch = "bleeding-edge"
-    if "--branch" in argv:
-        i = argv.index("--branch")
-        if i + 1 >= len(argv):
-            print("--branch needs a value", file=sys.stderr)
-            return 3
-        branch = argv[i + 1]
+    opts = {"--branch": "bleeding-edge", "--push-range": os.environ.get("FW_PUSH_RANGE", "")}
+    for flag in opts:
+        if flag in argv:
+            i = argv.index(flag)
+            if i + 1 >= len(argv):
+                print(f"{flag} needs a value", file=sys.stderr)
+                return 3
+            opts[flag] = argv[i + 1]
+    branch, push_range = opts["--branch"], opts["--push-range"].strip()
     try:
         data = check(branch)
+        if push_range:
+            pushed = check_pushed(push_range)
+            # T-5580: at pre-push an unverified alarm blocks — it is never a WARN.
+            for a in data["alarms"]:
+                if a["level"] == "WARN":
+                    a.update(level="FAIL", reason=a["reason"] + " (blocks the push: unverifiable)")
+            alarms = data["alarms"] + pushed["alarms"]
+            data = {"result": "fail" if alarms else data["result"], "alarms": alarms,
+                    "summary": f"{data['summary']}; {pushed['summary']}"}
     except CheckError as e:
         if "--json" in argv:
             print(json.dumps({"result": "error", "error": str(e)}))

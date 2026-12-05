@@ -9,10 +9,10 @@ description: >
   of the T-5006 threat model; detail in the private synthesis (.context/private/security/T-5006/synthesis.md,
   TH-11, TH-12, A-1, gap 2). Do not describe exploit steps in this public file.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, security]
 components: []
 related_tasks: [T-5006, T-5577]
@@ -43,7 +43,7 @@ related_tasks: [T-5006, T-5577]
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T18:14:29Z
-last_update: '2026-12-05T18:30:49Z'
+last_update: 2026-12-05T19:24:02Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -90,20 +90,32 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5577 three-vendor review of the T-5006 threat model (TH-11, TH-12, gap 2 of the
+operator brief) found that the outside-commit check run at pre-push (`lib/outside_commits.py`, via the structure
+audit) is weaker than it looks. Evidence and detail are in the private synthesis under `.context/private/`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The check looks at the local development branch instead of the commits a push actually
+sends; it decides "internal" from the author e-mail, which anyone can set; it accepts a PR number written in the
+commit subject without checking that the commit belongs to that PR; and when GitHub cannot be asked it only warns,
+which does not block a push.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** At pre-push, judge every commit being sent by provenance: a commit already on a trusted remote branch, a
+commit GitHub has never seen (made here), a commit with a valid AEF signature, or a commit GitHub itself places in a
+PR the operator merged. Never by e-mail or subject text. When the answer cannot be obtained, refuse the push.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A push carrying pull-request content that the operator did not merge is refused whatever its
+author e-mail or subject says; a push GitHub cannot be asked about is refused with what to do; the agents' own
+commits still push. The whole-branch audit no longer trusts subject text for PR membership.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] With a push range (`--push-range` or `FW_PUSH_RANGE` from the pre-push hook), the check judges exactly the commits being pushed that are not already on a trusted remote-tracking branch, and the author e-mail plays no part in the verdict (fixture test: internal-looking e-mail on PR content still FAILs)
+- [x] A PR number in a commit subject or merge title is only a hint: the commit counts as operator-merged only when GitHub confirms both the merger and the commit's membership in that PR (fixture test: subject naming an operator-merged PR the commit is not in FAILs, in branch and push mode)
+- [x] In push mode, any state the check cannot decide (GitHub unreachable, unexpected answer, bad range) refuses the push: exit 2 naming what to run (exit 3 for a bad range, which the audit grades FAIL), never a WARN
+- [x] Negative controls: a locally made commit GitHub has never seen pushes clean; a commit already on a trusted remote branch is not re-judged; a commit with a valid signature from the committed AEF allowed-signers file passes without asking GitHub; an empty push range is clean
+- [x] Existing T-5049/T-5155 tests still pass (fixtures updated only where subject-trust was the thing being tested)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -290,6 +302,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5049_outside_commits.bats > /tmp/.t5580.out 2>&1 && ! grep -q "^not ok" /tmp/.t5580.out
+test "$(grep -c '# skip' /tmp/.t5580.out)" -eq 0
+python3 -m pytest tests/unit/t5253_arc_decision_approval.py -q > /tmp/.t5580py.out 2>&1 && grep -q passed /tmp/.t5580py.out
+bin/fw vendor self --check --task T-5580
 
 ## RCA
 
@@ -306,6 +322,21 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** The T-5577 review showed the pre-push outside-commit check could pass commits it should have refused,
+and only warned (which does not block a push) when GitHub could not be asked.
+
+**Root cause:** `lib/outside_commits.py` (T-5049) was built as an after-the-fact alarm over the local development
+branch, and was later reached from pre-push through the structure audit without being re-shaped for that job. It
+classified commits by author e-mail (a value the author chooses), took the PR number from subject text as proof
+of membership, judged a local ref rather than the pushed commits, and kept the alarm's WARN for "unverified".
+
+**Why structurally allowed:** The tests covered honest inputs only (real outside e-mails, subjects that matched
+their PR); no fixture asked what happens when the claimed identity or PR number is false. The pre-push hook already
+exported the pushed ranges (`FW_PUSH_RANGE`) for another check, but nothing tied this check to them.
+
+**Prevention:** Fixture tests now pin the adversarial cases (internal-looking e-mail on PR content, subject naming
+a PR the commit is not in, GitHub unreachable at push time) next to the negative controls, so a regression to
+claim-based trust goes red. Push mode never reads the e-mail; every undecidable state is a FAIL.
 
 ## Evolution
 
@@ -370,6 +401,26 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-12-05 — what counts as "internal" for a pushed commit, before AEF signing exists
+- **Chose:** provenance in this order: valid SSH signature from the committed `policy/aef-allowed-signers` (file not
+  present yet, so the path is inert until the operator decides OD-1); else ask GitHub whether it holds the commit
+  object at all; never seen by GitHub = made on this host = allowed; held by GitHub = must be in a PR the operator
+  merged, by GitHub's own record; GitHub cannot answer = FAIL.
+- **Why:** an outside contributor's commits reach this repo through GitHub, so "GitHub has never seen it" is a
+  provenance fact the contributor cannot fake, unlike the e-mail. It keeps the agents' own pushes working without
+  a signing key the operator has not yet chosen.
+- **Rejected:** (a) signature-only: would block every push today (no AEF key exists; OD-1 is the operator's);
+  (b) keep the e-mail as a fallback: the very gap being closed; (c) a local "commits made here" ledger written by the
+  post-commit hook: hook code is outside this task's write-set (T-5579 works there), and a confused session could
+  write it anyway.
+- **Residual (stated, not fixed):** outside content re-created as a new commit (cherry-pick, re-typed patch) is a
+  commit GitHub has never seen and passes; only SI-6 signing with a key the session cannot use (OD-1) closes it.
+  Also: every push now needs a working `gh` on the pushing host (one API call per new commit).
+
+### 2026-12-05 — no new bypass
+- **Chose:** no bypass variable. A false refusal is cleared by `git fetch` (stale remote-tracking ref) or by making
+  `gh auth status` pass; the block message names both. `--no-verify` remains the existing Tier 0 route.
+- **Why:** every bypass of this check is a way to land outside code; none is needed for ordinary work.
 
 ## Decision
 
@@ -387,3 +438,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5580-outside-commit-check-judges-each-pushed-.md
 - **Context:** Initial task creation
+
+### 2026-12-05T19:24:02Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

@@ -3469,6 +3469,9 @@ fi
 # T-5049 (R-58): an outside contributor's commit on bleeding-edge must have arrived through a
 # GitHub PR the operator merged. Unknown author = outside (policy/internal-identities.yaml);
 # gh unavailable = WARN "unverified", never PASS. No policy file = not configured (consumers).
+# T-5580: PR membership is GitHub's word, never the subject's. At pre-push the hook's
+# FW_PUSH_RANGE (inherited by the prefetch) makes the check also judge every pushed commit by
+# provenance, not author e-mail, and turns every "unverified" into a FAIL: the push is refused.
 if [ -f "$FRAMEWORK_ROOT/lib/outside_commits.py" ]; then
     _audit_collect oc
     _oc_out=$_PF_OUT

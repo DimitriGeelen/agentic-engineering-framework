@@ -37,9 +37,20 @@ EOF
 #!/bin/bash
 echo "$*" >> "$TEST_TEMP_DIR/gh.calls"
 [ -n "$STUB_GH_FAIL" ] && { echo "gh: not authenticated" >&2; exit 4; }
-# T-5155: "which merged PRs contain this commit" answers its own list (default: none)
-case "$2" in */commits/*/pulls) echo "${STUB_COMMIT_PRS:-}"; exit 0 ;; esac
-echo "$STUB_MERGED_BY"
+path=""; for a in "$@"; do case "$a" in repos/*) path="$a"; break ;; esac; done
+case "$path" in
+    # T-5155: "which merged PRs contain this commit" answers its own list (default: none)
+    */commits/*/pulls) echo "${STUB_COMMIT_PRS:-}"; exit 0 ;;
+    # T-5580: the PR's own commit list (membership), default empty
+    */pulls/*/commits) for s in ${STUB_PR_COMMITS:-}; do echo "$s"; done; exit 0 ;;
+    # T-5580: does GitHub hold the commit object? only shas in STUB_GH_KNOWN
+    */commits/*) sha="${path##*/}"
+        [ -n "$STUB_GH_ODD" ] && { echo "gh: Server Error (HTTP 502)" >&2; exit 1; }
+        case " ${STUB_GH_KNOWN:-} " in *" $sha "*) echo "$sha"; exit 0 ;; esac
+        echo "gh: No commit found for SHA: $sha (HTTP 422)" >&2; exit 1 ;;
+esac
+# pulls/N: "<merged_by login> <merge_commit_sha>"
+echo "$STUB_MERGED_BY ${STUB_MERGE_SHA:-}"
 EOF
     chmod +x "$TEST_TEMP_DIR/gh"
     export FW_GH_BIN="$TEST_TEMP_DIR/gh"
@@ -79,6 +90,7 @@ _commit() {  # name email subject [file]
 
 @test "outside squash commit (#7) merged by the operator: exit 0" {
     _commit "Eve Outside" eve@outside.invalid "T-0004 (#3): fix thing (#7)"
+    export STUB_MERGE_SHA=$(git -C "$R" rev-parse HEAD)   # T-5580: GitHub binds it to #7
     run python3 "$CHECK" audit
     [ "$status" -eq 0 ]
     [[ "$output" != *"FAIL outside"* ]]
@@ -111,6 +123,7 @@ _commit() {  # name email subject [file]
 @test "merge-commit form with outside second parent and operator merger: exit 0" {
     git -C "$R" checkout -q -b contrib
     _commit "Eve Outside" eve@outside.invalid "T-0005 (#4): contributed change"
+    export STUB_PR_COMMITS=$(git -C "$R" rev-parse HEAD)  # T-5580: GitHub lists it in #8
     git -C "$R" checkout -q bleeding-edge
     _commit op op@internal.invalid "T-0006: meanwhile" g.txt
     git -C "$R" merge -q --no-ff contrib -m "Merge pull request #8 from x/y"
@@ -175,4 +188,151 @@ _commit() {  # name email subject [file]
     run python3 "$CHECK" audit
     [ "$status" -eq 2 ]
     [[ "$output" == *"pushed directly, not through a PR (GitHub could not be asked"* ]]
+}
+
+# ── T-5580: PR membership is verified, and pushed commits are judged by provenance ─────────
+
+@test "T-5580: subject naming an operator-merged PR the commit is not in: exit 2" {
+    _commit "Eve Outside" eve@outside.invalid "T-0007: harmless looking (#7)"
+    run python3 "$CHECK" audit
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"GitHub does not place this commit in PR #7"* ]]
+}
+
+@test "T-5580: merge titled for an operator-merged PR the second parent is not in: exit 2" {
+    git -C "$R" checkout -q -b contrib
+    _commit "Eve Outside" eve@outside.invalid "T-0005: contributed change"
+    git -C "$R" checkout -q bleeding-edge
+    git -C "$R" merge -q --no-ff contrib -m "Merge pull request #8 from x/y"
+    run python3 "$CHECK" audit
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"does not place this commit in PR #8"* ]]
+}
+
+_pushed() {  # push range from BASE to the tip of bleeding-edge
+    echo "$BASE..$(git -C "$R" rev-parse refs/heads/bleeding-edge)"
+}
+
+@test "T-5580: pushed PR content with an internal-looking e-mail: exit 2 (e-mail plays no part)" {
+    _commit worker "dispatch+w9@aef.local" "T-0008: looks internal"
+    sha=$(git -C "$R" rev-parse HEAD)
+    export STUB_GH_KNOWN="$sha" STUB_MERGED_BY=""      # GitHub holds it; no PR merged it
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"FAIL outside commit ${sha:0:9} by worker <dispatch+w9@aef.local>"* ]]
+    [[ "$output" == *"already on GitHub but not in a PR the operator merged"* ]]
+}
+
+@test "T-5580: pushed commit with a (#N) subject for an operator-merged PR it is not in: exit 2" {
+    _commit op op@internal.invalid "T-0009: tidy (#7)"
+    export STUB_GH_KNOWN="$(git -C "$R" rev-parse HEAD)"
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"does not place this commit in PR #7"* ]]
+}
+
+@test "T-5580: FW_PUSH_RANGE from the pre-push hook is honoured" {
+    _commit op op@internal.invalid "T-0008: looks internal"
+    export STUB_GH_KNOWN="$(git -C "$R" rev-parse HEAD)" STUB_MERGED_BY=""
+    FW_PUSH_RANGE="$(_pushed)" run python3 "$CHECK" audit
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"already on GitHub"* ]]
+}
+
+@test "T-5580: GitHub unreachable during a push: exit 2 (blocks), not a WARN" {
+    _commit op op@internal.invalid "T-0010: own work"
+    export STUB_GH_FAIL=1
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"unverifiable"* ]]
+    [[ "$output" == *"gh auth status"* ]]
+    [[ "$output" != *"WARN outside"* ]]
+}
+
+@test "T-5580: unexpected GitHub answer during a push: exit 2" {
+    _commit op op@internal.invalid "T-0010: own work"
+    export STUB_GH_ODD=1
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"unverifiable"* ]]
+}
+
+@test "T-5580: an unverified branch alarm blocks at push time (WARN becomes FAIL)" {
+    _commit "Eve Outside" eve@outside.invalid "T-0004: fix thing (#7)"
+    export STUB_GH_FAIL=1
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"blocks the push: unverifiable"* ]]
+}
+
+@test "T-5580: malformed push range: exit 3 (could not run, the audit FAILs)" {
+    run python3 "$CHECK" audit --push-range "nonsense"
+    [ "$status" -eq 3 ]
+    run python3 "$CHECK" audit --push-range "$BASE..0000000000000000000000000000000000000001"
+    [ "$status" -eq 3 ]
+}
+
+@test "T-5580 control: own commits GitHub has never seen push clean" {
+    _commit op op@internal.invalid "T-0011: own work"
+    _commit worker "dispatch+w1@aef.local" "T-0012: worker"
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"2 made here"* ]]
+}
+
+@test "T-5580 control: pushed commit in a PR the operator merged: exit 0" {
+    _commit op op@internal.invalid "T-0013: landed via PR"
+    sha=$(git -C "$R" rev-parse HEAD)
+    export STUB_GH_KNOWN="$sha" STUB_COMMIT_PRS=21
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"1 in an operator-merged PR"* ]]
+}
+
+@test "T-5580 control: commits on a trusted remote branch are not re-judged; fork and PR-mirror refs are" {
+    _commit op op@internal.invalid "T-0014: already published"
+    pub=$(git -C "$R" rev-parse HEAD)
+    git -C "$R" remote add origin https://github.com/owner/repo.git
+    git -C "$R" update-ref refs/remotes/origin/bleeding-edge "$pub"
+    export STUB_GH_KNOWN="$pub" STUB_MERGED_BY=""
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"no commit new to the remote"* ]]
+    git -C "$R" update-ref -d refs/remotes/origin/bleeding-edge
+    git -C "$R" update-ref refs/remotes/origin/pr/5 "$pub"
+    git -C "$R" remote add eve https://github.com/eve/repo.git
+    git -C "$R" update-ref refs/remotes/eve/feature "$pub"
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"already on GitHub"* ]]
+}
+
+@test "T-5580 control: empty push range is clean" {
+    head=$(git -C "$R" rev-parse HEAD)
+    run python3 "$CHECK" audit --push-range "$head..$head"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"no commit new to the remote"* ]]
+}
+
+@test "T-5580 control: signed by a key in the AEF allowed-signers file passes without asking GitHub" {
+    command -v ssh-keygen >/dev/null
+    ssh-keygen -q -t ed25519 -N "" -f "$TEST_TEMP_DIR/aef" >/dev/null
+    echo "aef@aef.local $(cat "$TEST_TEMP_DIR/aef.pub")" > "$TEST_TEMP_DIR/signers"
+    export FW_AEF_ALLOWED_SIGNERS="$TEST_TEMP_DIR/signers"
+    echo signed >> "$R/f.txt"; git -C "$R" add f.txt
+    git -C "$R" -c gpg.format=ssh -c user.signingkey="$TEST_TEMP_DIR/aef" commit -q -S -m "T-0015: signed"
+    sha=$(git -C "$R" rev-parse HEAD)
+    export STUB_GH_KNOWN="$sha" STUB_MERGED_BY=""      # even though GitHub holds it
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"1 AEF-signed"* ]]
+    ! grep -q "commits/$sha " "$TEST_TEMP_DIR/gh.calls" 2>/dev/null || false
+    # a key NOT in the file does not count
+    ssh-keygen -q -t ed25519 -N "" -f "$TEST_TEMP_DIR/other" >/dev/null
+    echo again >> "$R/f.txt"; git -C "$R" add f.txt
+    git -C "$R" -c gpg.format=ssh -c user.signingkey="$TEST_TEMP_DIR/other" commit -q -S -m "T-0016: other key"
+    export STUB_GH_KNOWN="$sha $(git -C "$R" rev-parse HEAD)"
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"1 AEF-signed"* ]]
 }
