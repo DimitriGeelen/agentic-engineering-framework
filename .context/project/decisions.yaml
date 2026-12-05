@@ -8025,3 +8025,24 @@ decisions:
     date: 2026-12-05
     task: T-2026
     rationale: "Operator 2026-12-05, verbatim: 'one more round for T-2026'. The fifth counted round failed only on stale screenshots ('no code change is shown to be needed'); T-5589 re-took all 324 shots"
+
+  - id: D-1146
+    decision: "provenance in this order: valid SSH signature from the committed `policy/aef-allowed-signers` (file not"
+    scope: project
+    date: 2026-12-05
+    task: T-5580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1147
+    decision: "no bypass variable. A false refusal is cleared by `git fetch` (stale remote-tracking ref) or by making"
+    scope: project
+    date: 2026-12-05
+    task: T-5580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1148
+    decision: "Outside pull requests (OD-1): agents never bring a pull request's code onto this host (no checkout, fetch of PR refs, download or apply); they may read a PR's description and diff as text only; only the isolated test host holds or runs PR code. Plus the stricter push check (T-5580). No session-held signing key; ending direct pushes stays available later"
+    scope: project
+    date: 2026-12-05
+    task: T-5577
+    rationale: "Operator 2026-12-05, answer '1' to decision 1 of the threat-model brief (options: 1 never bring PR code onto this host + stricter push check; 2 session-held signing key; 3 end direct pushes)"
