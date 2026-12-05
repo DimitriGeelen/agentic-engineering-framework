@@ -8060,3 +8060,24 @@ decisions:
     date: 2026-12-05
     task: T-5577
     rationale: "Operator 2026-12-05, answer '1' to decision 3 of the threat-model brief (options: 1 revoke now; 2 keep). GitHub is the source since T-5044; the job has no triggers and no purpose"
+
+  - id: D-1151
+    decision: "Tier 0 refuses every gh command except a fixed set of read forms; unknown subcommands, aliases and extensions are refused."
+    scope: project
+    date: 2026-12-05
+    task: T-5579
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1152
+    decision: "Every seat gets the env scrub and the gh/git probe; a readable credential file refuses a seat only when the reviewed task is tagged `outside-contributor` and the seat can run commands."
+    scope: project
+    date: 2026-12-05
+    task: T-5579
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1153
+    decision: "Outside pull requests (decision 4): the operator commits the anchor signers file (policy/grants-allowed-signers, public key only) so access grants count only from operator-signed commits (T-5031 ruling 'Signed commit'); a dedicated passphrase-protected signing key, never loaded into an agent without confirmation"
+    scope: project
+    date: 2026-12-05
+    task: T-5577
+    rationale: "Operator 2026-12-05, answer '1' to decision 4 of the threat-model brief (options: 1 commit the signing key now; 2 later). Until committed, a grant counts on a free-text trailer anyone can type (T-5588)"
