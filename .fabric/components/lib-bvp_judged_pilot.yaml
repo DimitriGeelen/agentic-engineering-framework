@@ -1,0 +1,21 @@
+id: lib/bvp_judged_pilot.py
+name: bvp_judged_pilot
+type: script
+subsystem: framework-core
+location: lib/bvp_judged_pilot.py
+tags: []
+
+purpose: "bvp_judged_pilot.py — the T-5557 pilot: ~30 tasks x 3 judged estimates, dry run."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-05
+created_by: unknown

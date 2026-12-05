@@ -1,10 +1,25 @@
 ---
 id: T-5557
-name: "BVP judged estimator, slice 1 (pilot): rubric bundle, judged estimates as proposals, 30-task sample, operator ground truth"
+name: "BVP judged estimator, slice 1 (pilot): rubric bundle, judged estimates as proposals,
+  30-task sample, operator ground truth"
 description: >
-  T-5539 GO (operator, 2026-12-05, commit 9834bc8fb), slice 1 and the STOP POINT. Build: (a) a rubric per global driver (D1-D4 and the active free drivers in policy/value-drivers.yaml) with worked examples of low/mid/high, as a versioned prompt bundle under policy/prompts/ (provider-neutral; its hash is the rubric_sha); (b) a judged estimator that, for one task, returns per-driver scores each with a one-line reason, and writes only bvp_scores_proposed (estimator id distinct from the heuristic), never bvp_scores; value only, cost stays measured; (c) a pilot runner: a sample of about 30 active tasks spread across signal counts and arc/no-arc, three independent estimates each on internal backends, costs logged per the review cost ruling; (d) a pilot report docs/reports/T-<this>-bvp-pilot.md: per-task agreement between the three runs, the heuristic's score beside them, and a sheet of about 10 tasks for the operator to order or correct once. After the operator's sheet: agreement of judged vs heuristic with the operator. Stop rule: if runs disagree on most tasks or agree with the operator no better than the heuristic, recommend stopping. Uses T-5555 telemetry for every estimate.
+  T-5539 GO (operator, 2026-12-05, commit 9834bc8fb), slice 1 and the STOP POINT.
+  Build: (a) a rubric per global driver (D1-D4 and the active free drivers in policy/value-drivers.yaml)
+  with worked examples of low/mid/high, as a versioned prompt bundle under policy/prompts/
+  (provider-neutral; its hash is the rubric_sha); (b) a judged estimator that, for
+  one task, returns per-driver scores each with a one-line reason, and writes only
+  bvp_scores_proposed (estimator id distinct from the heuristic), never bvp_scores;
+  value only, cost stays measured; (c) a pilot runner: a sample of about 30 active
+  tasks spread across signal counts and arc/no-arc, three independent estimates each
+  on internal backends, costs logged per the review cost ruling; (d) a pilot report
+  docs/reports/T-<this>-bvp-pilot.md: per-task agreement between the three runs, the
+  heuristic's score beside them, and a sheet of about 10 tasks for the operator to
+  order or correct once. After the operator's sheet: agreement of judged vs heuristic
+  with the operator. Stop rule: if runs disagree on most tasks or agree with the operator
+  no better than the heuristic, recommend stopping. Uses T-5555 telemetry for every
+  estimate.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +53,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T00:04:28Z
-last_update: 2026-12-05T00:04:28Z
-date_finished: null
+last_update: '2026-12-05T00:10:12Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +65,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-05T00:10:12Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 1
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=1 
+      (body/components:prompt-incidental); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5557: BVP judged estimator, slice 1 (pilot): rubric bundle, judged estimates as proposals, 30-task sample, operator ground truth
@@ -57,22 +89,34 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Inception T-5539 (GO by the operator, 2026-12-05) found that the BVP estimator `bvp-estimator-v1-heuristic` scores keyword and path signals only; 949 of 950 active tasks carry such an estimate and 1 carries a confirmed score. Peer finding from AEF-ontology-agent (msgs 6debc941, 71fe3ea9, 85b0e0a4); operator direction in docs/reports/T-5539-bvp-judged-estimation.md (Dialogue Log).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The ranking follows how a task is worded, not what it is worth, and there is no ground truth to tell. Hypothesis: a model judging the task text against a written rubric per driver gives more consistent and more value-like scores than the keyword heuristic.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Build the rubric bundle and a judged estimator that writes proposals only, run a pilot of about 30 tasks with three independent estimates each, and produce the sheet from which the operator creates ground truth. This slice is the stop point.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A versioned rubric under policy/prompts/, a verb `fw bvp estimate T-XXX --judged [--dry-run]`, a pilot report docs/reports/T-5557-bvp-pilot.md with run-agreement numbers, cost and an operator sheet of about 10 tasks, and a provisional continue/stop recommendation.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Rubric bundle under policy/prompts/ covers every active driver in policy/value-drivers.yaml with what it measures, 0/3/5 anchors with worked examples from real completed tasks, and common mistakes; its content hash is the recorded rubric_sha
+- [x] `fw bvp estimate T-XXX --judged [--dry-run]` builds a prompt from the task text and the rubric, calls an internal worker kind, parses per-driver 0-5 scores with reasons, and refuses malformed output (failed estimate, no guessed score)
+- [x] The judged estimator writes only a `bvp_scores_proposed` entry with its own estimator id, never `bvp_scores`, and skips operator-adjusted tasks
+- [x] Every judged run is cost-logged (`fw review cost log`) and recorded through T-5555 telemetry when available
+- [x] Pilot of ~30 stratified active tasks x3 dry-run estimates ran; results under .context/bvp/pilot/; report docs/reports/T-5557-bvp-pilot.md has per-task totals and spread, heuristic beside, run agreement, cost/time, and an operator sheet of ~10 tasks
+- [x] Unit tests with a stub model cover prompt assembly, parsing, malformed refusal, proposals-only write, operator-adjusted skip, and unchanged `fw bvp` ranking; all pass
 
 ### Human
+- [ ] [REVIEW] Operator fills the pilot sheet: orders the ten tasks by value (or corrects their scores)
+  **Steps:**
+  1. Open http://192.168.10.107:3000/file/docs/reports/T-5557-bvp-pilot.md and go to "Operator sheet".
+  2. Open each of the ten task links in the sheet and read what the task would deliver.
+  3. Reply with the ten task ids ordered from most to least valuable (or with corrected scores for any of them).
+  **Expected:** an ordered list of the ten ids (or corrections) is recorded; the agent then computes the rank correlation of the judged and of the heuristic estimate against it, and the stop/continue decision follows from that.
+  **If not:** if the tasks cannot be ordered without more context, name which ones and what is missing; the agent adds it to the sheet.
+
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -257,6 +301,11 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5557_bvp_judged.py -q > /tmp/.t5557-pytest.out 2>&1 && grep -q passed /tmp/.t5557-pytest.out
+python3 -c "import sys; sys.path.insert(0,'lib'); import bvp_judged as b; assert not b.uncovered_drivers(b.active_drivers(), b.rubric_text())"
+out=$(bin/fw bvp estimate --help 2>&1); grep -q -- "--judged" <<<"$out"
+test -f docs/reports/T-5557-bvp-pilot.md && grep -q "Operator sheet" docs/reports/T-5557-bvp-pilot.md
+bin/fw vendor self --check --task T-5557
 
 ## RCA
 
@@ -327,6 +376,17 @@ date_finished: null
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
 
+**Recommendation:** GO (continue to the operator sheet) — provisional until the operator's sheet is in
+
+**Rationale:** On run agreement alone the T-5539 stop rule's first leg is not met: the three runs of the judged estimator agree on every task (270 of 270 driver scores within one point, 90.7% identical; rank correlation between runs 0.93-0.97), with 0 malformed answers in 90. Its ranking differs strongly from the heuristic's (rho 0.27). Run agreement is self-consistency, not validity — one model, one prompt — so whether the judged ranking is *better* is unknown until the operator orders the ten-task sheet. If the operator's order correlates with the judged estimate clearly better than with the heuristic, proceed to slice 2 (T-5558); if not, stop.
+
+**Evidence:**
+- Report with all tables and the operator sheet: http://192.168.10.107:3000/file/docs/reports/T-5557-bvp-pilot.md
+- 30 tasks x 3 runs, dry run, 0 failures; mean 7.5 s per estimate, 164 s wall time; 90 unmetered subscription calls logged under T-5557 in .context/costs/reviews.jsonl
+- Heuristic gives 14 distinct totals across the 30 tasks, judged 27; eight tasks share the identical heuristic vector D1=2, D3=3
+- Largest disagreement: the two inceptions (heuristic 0.40 via the VoI default, judged 0.06 and 0.13)
+- 27 new unit tests (stub model) and 502 existing BVP python tests pass; 8 BVP bats suites green
+
 ## Decisions
 
 <!-- Record decisions ONLY when choosing between alternatives.
@@ -337,6 +397,21 @@ date_finished: null
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-05 — model call path
+- **Chose:** one isolated, tools-off seat per estimate through lib/review_isolation.py (seat_command, find_leaks, check_run_dir) on a registry backend (default claude-code), refusing paid or unisolated backends.
+- **Why:** reuses the registry, the tools-off argv and the host-detail refusal the reviewer panel already uses; a TermLink dispatch per estimate (90 in the pilot) would cost a worker session each for a one-shot text answer.
+- **Rejected:** `fw termlink dispatch` per estimate (heavy, no benefit for a no-tool answer); a vendor SDK (excluded by the brief).
+
+### 2026-12-05 — inceptions in the rubric
+- **Chose:** the rubric scores an inception at most one step below the build it would authorise.
+- **Why:** value of an answer is what it unlocks; it keeps inceptions on the same scale as builds.
+- **Rejected:** copying the heuristic's VoI exception (same score on every driver). The pilot shows this is the largest disagreement; the operator sheet includes both inceptions so the choice is tested.
+
+### 2026-12-05 — follow-ups recorded, not done here
+- policy/prompts/ is not in `_self_vendor_policy`'s file list (lib/upgrade.sh), so the new rubric would not reach consumers; `fw bvp estimate --judged` refuses there with "rubric file missing". Belongs to slice 2 (roll-out, T-5558).
+- A judged proposal becomes the latest `bvp_scores_proposed` entry, which `--include-proposed` views read; the heuristic sweep's interaction with a newer judged entry is a roll-out question (T-5558). Plain `fw bvp` is unaffected (pinned by test).
+- No change was needed in lib/bvp_telemetry.py; `record_estimate` takes the judged entry as is.
 
 ## Decision
 
@@ -354,3 +429,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5557-bvp-judged-estimator-slice-1-pilot-rubri.md
 - **Context:** Initial task creation
+
+### 2026-12-05T00:10:05Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

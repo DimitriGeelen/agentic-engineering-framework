@@ -2679,6 +2679,10 @@ USAGE:
                             run N times, verify max delta ≤1 (R3)
   fw bvp estimate measure-a3 [--n 20] [--output PATH]
                             A3 measurement: mean/p95 latency on N tasks
+  fw bvp estimate T-<id> --judged [--dry-run] [--json] [--backend ID]
+                            judged estimate (T-5557): a model scores the task
+                            text against policy/prompts/bvp-task-scoring.md;
+                            writes a proposal under bvp-estimator-v2-judged
 
 NOTES:
   - bvp_scores_proposed: is advisory; confirmed bvp_scores: is set by
@@ -2687,6 +2691,17 @@ NOTES:
   - Estimator script: agents/termlink/bvp-estimator/estimator.py
 EOF
             return 0
+        fi
+        # T-5557: `--judged` routes to the judged (rubric + model) estimator, which
+        # writes only a bvp_scores_proposed entry under its own estimator id.
+        local _a _judged=0 _rest=()
+        for _a in "$@"; do
+            if [ "$_a" = "--judged" ]; then _judged=1; else _rest+=("$_a"); fi
+        done
+        if [ "$_judged" = 1 ]; then
+            PROJECT_ROOT="$PROJECT_ROOT" FRAMEWORK_ROOT="$FRAMEWORK_ROOT" \
+                python3 "$FRAMEWORK_ROOT/lib/bvp_judged.py" estimate "${_rest[@]}"
+            return $?
         fi
         # Single-task convenience: `fw bvp estimate T-XXX` → `... one T-XXX`
         if echo "$sub" | grep -qE '^T-[0-9]+$'; then

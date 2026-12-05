@@ -1,0 +1,21 @@
+id: lib/bvp_judged.py
+name: bvp_judged
+type: script
+subsystem: framework-core
+location: lib/bvp_judged.py
+tags: []
+
+purpose: "bvp_judged.py — judged BVP value estimate for one task (T-5557, slice 1 of T-5539)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-05
+created_by: unknown
