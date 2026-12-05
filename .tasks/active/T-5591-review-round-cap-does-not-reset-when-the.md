@@ -1,8 +1,18 @@
 ---
 id: T-5591
-name: "Review round cap does not reset when the work under review changes: fixes between rounds still count against one limit"
+name: "Review round cap does not reset when the work under review changes: fixes between
+  rounds still count against one limit"
 description: >
-  2026-12-05, T-2026: five counted review rounds without green hit REVIEW_ROUND_CAP and routed the criterion to the operator, although the page was fixed four times between rounds (T-5525, T-5556, T-5568, T-5570), each round judging a different state, and the fifth round's amber said 'no code change is shown to be needed; re-capture the evidence' (stale screenshots). The operator had to authorise an extra round by hand. Fix to assess: the counter counts rounds per reviewed state: a producer commit that changes the work, or a refresh of the evidence the last verdict asked for, starts a new count (bounded by a total ceiling so a loop still ends with the operator); a round whose only finding is stale or missing evidence counts as not-evaluated (T-5546 rule). Keep T-3932's intent: endless review loops still reach the operator.
+  2026-12-05, T-2026: five counted review rounds without green hit REVIEW_ROUND_CAP
+  and routed the criterion to the operator, although the page was fixed four times
+  between rounds (T-5525, T-5556, T-5568, T-5570), each round judging a different
+  state, and the fifth round's amber said 'no code change is shown to be needed; re-capture
+  the evidence' (stale screenshots). The operator had to authorise an extra round
+  by hand. Fix to assess: the counter counts rounds per reviewed state: a producer
+  commit that changes the work, or a refresh of the evidence the last verdict asked
+  for, starts a new count (bounded by a total ceiling so a loop still ends with the
+  operator); a round whose only finding is stale or missing evidence counts as not-evaluated
+  (T-5546 rule). Keep T-3932's intent: endless review loops still reach the operator.
 
 status: captured
 workflow_type: build
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T19:35:21Z
-last_update: 2026-12-05T19:35:21Z
-date_finished: null
+last_update: '2026-12-05T19:45:26Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-05T19:45:26Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5591: Review round cap does not reset when the work under review changes: fixes between rounds still count against one limit

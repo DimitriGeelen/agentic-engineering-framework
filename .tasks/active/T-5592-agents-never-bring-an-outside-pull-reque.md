@@ -1,8 +1,22 @@
 ---
 id: T-5592
-name: "Agents never bring an outside pull request's code onto this host: the rule in CLAUDE.md and a gate on the commands that would"
+name: "Agents never bring an outside pull request's code onto this host: the rule
+  in CLAUDE.md and a gate on the commands that would"
 description: >
-  Operator ruling 2026-12-05 (decision 1 of the T-5577 brief, answer '1'; recorded as a decision under T-5577): agents never bring an outside pull request's code onto this host; they may read a PR's description and diff as text; only the isolated test host holds or runs PR code. Build: (1) the rule in CLAUDE.md (and the consumer template where outside PRs apply), stating what is allowed (read text) and what is not; (2) a PreToolUse gate that refuses, under agent control, the commands that would bring PR code here (checking out or fetching pull-request refs, downloading a PR's patch or archive, applying a patch taken from a PR), fail closed, with the block message naming the allowed route (read as text; test host) and an operator-only logged bypass; hook wiring in settings is the operator's, so deliver the hook and its tests plus the exact settings line as an [OPERATOR] criterion; (3) tests with fixtures for each refused form and controls for ordinary work (the agent's own fetch, pull and push of bleeding-edge). Works together with T-5579 (GitHub write/token gate) and T-5580 (push check).
+  Operator ruling 2026-12-05 (decision 1 of the T-5577 brief, answer '1'; recorded
+  as a decision under T-5577): agents never bring an outside pull request's code onto
+  this host; they may read a PR's description and diff as text; only the isolated
+  test host holds or runs PR code. Build: (1) the rule in CLAUDE.md (and the consumer
+  template where outside PRs apply), stating what is allowed (read text) and what
+  is not; (2) a PreToolUse gate that refuses, under agent control, the commands that
+  would bring PR code here (checking out or fetching pull-request refs, downloading
+  a PR's patch or archive, applying a patch taken from a PR), fail closed, with the
+  block message naming the allowed route (read as text; test host) and an operator-only
+  logged bypass; hook wiring in settings is the operator's, so deliver the hook and
+  its tests plus the exact settings line as an [OPERATOR] criterion; (3) tests with
+  fixtures for each refused form and controls for ordinary work (the agent's own fetch,
+  pull and push of bleeding-edge). Works together with T-5579 (GitHub write/token
+  gate) and T-5580 (push check).
 
 status: captured
 workflow_type: build
@@ -38,8 +52,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T19:41:01Z
-last_update: 2026-12-05T19:41:01Z
-date_finished: null
+last_update: '2026-12-05T19:45:26Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +64,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-05T19:45:26Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5592: Agents never bring an outside pull request's code onto this host: the rule in CLAUDE.md and a gate on the commands that would
