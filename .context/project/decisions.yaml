@@ -7647,3 +7647,367 @@ decisions:
     alternatives_rejected:
       - "Stable designer releases only (the operator's first answer"
       - "withdrawn)"
+
+  - id: D-1092
+    decision: "no override at all; the gate reads policy/designer-pin.yaml at HEAD and in the working tree of the release root only (FW_DESIGNER_PIN_FILE is ignored there)."
+    scope: project
+    date: 2026-11-29
+    task: T-5454
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1093
+    decision: "new lib/designer-version.sh (semver incl. prerelease identifiers), sourced by designer.sh and release.sh."
+    scope: project
+    date: 2026-11-29
+    task: T-5454
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1094
+    decision: "`main_session.gate` gives a new mode, \"vacant\", when every answer is not-main because the lease is vacant. `inject._main_only` then calls `main_session.vacant_last_holder` (rules 1-3) and tags the target with the lease generation, and the claim marker carries it. `hooks.prompt` surfaces only messages claimed for this session with that marker, and only while `main status` is still vacant at that generation with this session as last holder. Idle is required even for urgent mail."
+    scope: project
+    date: 2026-12-02
+    task: T-5459
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1095
+    decision: "fix only the interval uses, as `/^###* /` (identical meaning: `##` then zero or more `#` then a space); update `_HB_TRANSCRIBED_DIGEST` in web/shared.py, because it hashes the shell rule text (the Python transcription is unchanged)."
+    scope: project
+    date: 2026-12-02
+    task: T-5464
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1096
+    decision: "when the lease proves the holder alive (pid + start match on this host), skip the sidecar `ended` check; s1 == known and idle are still required."
+    scope: project
+    date: 2026-12-03
+    task: T-5474
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1097
+    decision: "a small `proc_start_ticks(pid, proc_root)` in main_session.py."
+    scope: project
+    date: 2026-12-03
+    task: T-5474
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1098
+    decision: "the per-seat brief. `lib/reviewer/judge_cli.py:_build_brief` already composes one brief per seat from its `kind`. In its harness branch, antigravity now gets `ANTIGRAVITY_READ_ONLY_LINES` in place of the \"Scratch space\" and \"Running project code\" paragraphs. The prompt stays exactly `REVIEW_PREAMBLE + \"\\n\\n\" + brief`, and registration and start check it unchanged."
+    scope: project
+    date: 2026-12-03
+    task: T-5442
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1099
+    decision: "the whole T-4901(b) alternative (create/remove/rotate/register a client, user, account, peer, certificate, VM, container, DNS record, subscription …) stays in the operator-only family; only T-4901(a) \"live system\" moved to observable."
+    scope: project
+    date: 2026-12-03
+    task: T-5482
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1100
+    decision: "act-outcome-observable joins `human_ac_ticks.NEVER_DELEGABLE` (no standing delegation) and a new `verdict_ledger.NEVER_DEGRADED_CLASSES` (no GREEN-DEGRADED close); `mention_mark.record` refuses an observable hit (already reviewer-judged; its class would make the ledger refuse)."
+    scope: project
+    date: 2026-12-03
+    task: T-5482
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1101
+    decision: "update the REVIEW_GREEN_DEGRADED description in lib/config.sh only."
+    scope: project
+    date: 2026-12-03
+    task: T-5482
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1102
+    decision: "The digest input (`verdict_ledger.criterion_body`, raw `Criterion.lines`) is unchanged; it DID include comment text (T-4706 AC1 digest 882169fb6b02 covers the template comment). Comment stripping applies to classification (`producer_text`, `expected`), the brief and the image/page/render tests (`criterion_text`, `_needs_view`, `_is_render_review`)."
+    scope: project
+    date: 2026-12-03
+    task: T-5484
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1103
+    decision: "The IW-7 rung (`task_required_strength`, judge `_impact`/`_calculate_rung` via `raw_body`) and `render_review_criteria` (P-013) still read `criterion_body`."
+    scope: project
+    date: 2026-12-03
+    task: T-5484
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1104
+    decision: "a code constant `NO_SHELL_KINDS = (\"antigravity\",)` in `lib/verdict_ledger.py`, beside `HARNESS_KINDS`. The brief (`judge_cli._build_brief`), the planner (`judge_cli.judge`) and the ledger (`review_seat_health.exclusion_fault`) all read it."
+    scope: project
+    date: 2026-12-03
+    task: T-5485
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1105
+    decision: "a rung-5 seat with no vote in run C is filled by the latest counted vote of the SAME worker kind from an earlier run E, only when ALL hold:"
+    scope: project
+    date: 2026-12-03
+    task: T-5486
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1106
+    decision: "stop placing proposed-scored tasks with no measured cost at T-shirt M on the /bvp scatter; list them as Unmeasured."
+    scope: project
+    date: 2026-12-03
+    task: T-5492
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1107
+    decision: "`collect_tasks(include_completed_dir=False)` in the default ranking."
+    scope: project
+    date: 2026-12-03
+    task: T-5492
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1108
+    decision: "do not dispatch it; reason names the missing checklist + `fw ux shots`."
+    scope: project
+    date: 2026-12-03
+    task: T-5493
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1109
+    decision: "stop carrying a full copy. When `.agentic-framework/CLAUDE.md` exists, `fw vendor` (and so `fw upgrade` step 4b) replaces it with a short pointer (marker `fw-vendor-stub: T-5500`) to the project-root CLAUDE.md, the vendored FRAMEWORK.md and the live commands for window/band. Absent stays absent (no new file in consumers that never had one). Edited-copy detection: bytes found as a git object in the vendor source = framework-shipped (replace); otherwise move to `CLAUDE.md.local-<UTC stamp>` and WARN with the name; listed in `.fwvendor-preserve.yaml` = leave, report."
+    scope: project
+    date: 2026-12-03
+    task: T-5500
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1110
+    decision: "after CLAUDE_PROJECT_DIR, delegate to `receiver._root()` (PROJECT_ROOT → cwd ancestor with `.framework.yaml` → vendored `.agentic-framework` parent → framework root), imported lazily."
+    scope: project
+    date: 2026-12-04
+    task: T-5501
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1111
+    decision: "Reuse the existing decision-comment gate in `lib/issues.py`. `fw issues approve` (refused under agent control, which counts CLAUDECODE, AI_AGENT, the entrypoint variable and the process ancestry, and which `--i-am-human` does not lift) gains `--stage relay --digest D`. Under agent control, `--post` needs a ref that matches an approval of that exact digest, and the digest covers repo, title, body and labels. One digest is filed only once (`.context/issues/relayed.jsonl`)."
+    scope: project
+    date: 2026-12-04
+    task: T-5505
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1112
+    decision: "month = 30 d (as T-3434 already had), quarter = 3 months = 90 d, year = 365 d."
+    scope: project
+    date: 2026-12-04
+    task: T-5503
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1113
+    decision: "the urgent offsets are retry times from the first send. \"One\" is a retry at +1 min, and \"second year\" is one retry two years (730 d) after the first send. That gives 33 retries and 34 attempts."
+    scope: project
+    date: 2026-12-04
+    task: T-5503
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1114
+    decision: "keep T-3434's convention, where the producer's first send is attempt 1 and fills the first slot of rung 0. Only the 2×1 quarter and 2×1 year rungs were added (MAX_ATTEMPTS 16 → 20)."
+    scope: project
+    date: 2026-12-04
+    task: T-5503
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1115
+    decision: "rows carry `ladder: urgent` from now on. An urgent message whose row has no such field was counted on the normal ladder. It is placed at the first urgent offset later than the elapsed time its normal attempt count had reached. The nudge and operator points stay at the same times as on the normal ladder (+15 min, +1 day: urgent rungs 7 and 18)."
+    scope: project
+    date: 2026-12-04
+    task: T-5503
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1116
+    decision: "keep T-5051's `_push_to_remotes` check (prints \"Push skipped: HANDOVER_PUSH=0 for this project — committed locally only\", no `git push` advice, no bypass-log entry); fix only the checkpoint retry and the claude-fw note."
+    scope: project
+    date: 2026-12-04
+    task: T-5507
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1117
+    decision: "an optional signed `round_of` field on the run row (`register_run`), set by `judge_with_reassign` to the first run's id. A round is identified by following `round_of` back to its first run."
+    scope: project
+    date: 2026-12-04
+    task: T-5502
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1118
+    decision: "a round is green when at least one seat voted green and no seat voted amber, red or escalate. The count is the number of non-green rounds after the last green round. Rows are read as recorded, without validation."
+    scope: project
+    date: 2026-12-04
+    task: T-5502
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1119
+    decision: "Sync reads the line only on issues authored by the repo owner (the account the relay files under). The notifier also falls back to the relay's own `relayed.jsonl` for the source."
+    scope: project
+    date: 2026-12-04
+    task: T-5506
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1120
+    decision: "One scan (`notify_sources`) runs from sync, `fw issues release` and the lifecycle \"closed\" leg. It sends fixed only once a be-tag contains the fix commit (WAIT until then; sync retries every 2 h), and released with the release version. \"Known peer\" means the project has an entry in the sidecar peer directory (`.context/sidecar/peers.json`); anything else is recorded `no-peer` and listed by `fw issues source-notices`."
+    scope: project
+    date: 2026-12-04
+    task: T-5506
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1121
+    decision: "refuse the send (exit 2, nothing written or posted) and name the three classes."
+    scope: project
+    date: 2026-12-04
+    task: T-5504
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1122
+    decision: "keep it urgent, record its class as `unclassified`, apply the daily cap, list it in the audit."
+    scope: project
+    date: 2026-12-04
+    task: T-5504
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1123
+    decision: "an urgent item gets one push: at 15 min unread (level `urgent-unread`), or the existing at-once no-recipient push counts as it (recorded `covered-by-warn`); the 4 h warn push is skipped after the urgent push, the overdue push stays."
+    scope: project
+    date: 2026-12-04
+    task: T-5504
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1124
+    decision: "the injector still types the doorbell line into the busy session (T-5459/T-5487 behaviour untouched) and also marks the message; the already-registered PostToolUse hook (`sidecar-adapter2 post-tool`) surfaces the body as additionalContext at the end of the current tool call, only in the session holding the claim. No new settings.json hook."
+    scope: project
+    date: 2026-12-04
+    task: T-5504
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1125
+    decision: "forward-looking register (`.context/sidecar/urgent/dead-letters.jsonl`, written by retry `_close` on every UNKNOWN close), closed only by operator `fw sidecar dead-letter ack|drop`; closures ledger guarded like recorded rulings."
+    scope: project
+    date: 2026-12-04
+    task: T-5504
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1126
+    decision: "add `--wt-success-text/warn-text/danger-text/info-text/accent-text` per light palette (dark mode resets each to its base token), and darken only the console palette's light accent (#22c55e/#06140b restored in console dark)."
+    scope: project
+    date: 2026-12-04
+    task: T-5525
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1127
+    decision: "accept reports the voided marks and prints the record lines; the operator records them."
+    scope: project
+    date: 2026-12-04
+    task: T-5526
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1128
+    decision: "list the risk hits of the whole restated criterion, including the `**Restated:** … was: <old title>` line that accept writes."
+    scope: project
+    date: 2026-12-04
+    task: T-5526
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1129
+    decision: "a stock `debian:trixie-slim` container, a plain non-root user, the framework fetched from a `file://` clone of committed HEAD (not GitHub master), and four passes: README prerequisites only, then each fix the installer itself printed on the previous pass."
+    scope: project
+    date: 2026-12-04
+    task: T-5521
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1130
+    decision: "`.context/bvp/telemetry.jsonl` is NOT tracked. The module writes a self-ignoring `.context/bvp/.gitignore` (`*`) beside it on first write."
+    scope: project
+    date: 2026-12-05
+    task: T-5555
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1131
+    decision: "estimate and confirm rows are written to the ledger of the project the task file sits in (`<root>/.tasks/<sub>/T-*.md`); a file outside that layout writes nothing. Start and close rows are written only when the task file exists in PROJECT_ROOT."
+    scope: project
+    date: 2026-12-05
+    task: T-5555
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1132
+    decision: "the confirm delta is taken against the latest `estimate` row for the same task and text digest (name, description, authored body; `## Updates` and `## Reviewer Verdict` left out). With no such row, it falls back to the frontmatter proposal and records `delta_basis: frontmatter-proposal`; with neither, `delta: null` and `delta_basis: none`."
+    scope: project
+    date: 2026-12-05
+    task: T-5555
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1133
+    decision: "the start row computes `fw bvp --include-proposed`'s ranking in a fresh process (about 6 s on this corpus), after the estimator, with `timeout 60`; failure records `rank: null` and `rank_error`."
+    scope: project
+    date: 2026-12-05
+    task: T-5555
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1134
+    decision: "new `--wt-*-solid` fill tokens + `--wt-on-solid` ink, literal hex per palette, not reset by the dark arm"
+    scope: project
+    date: 2026-12-05
+    task: T-5556
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1135
+    decision: "newest model with two consecutive usage entries (fallback: most entries when no pair exists)."
+    scope: project
+    date: 2026-12-05
+    task: T-5562
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1136
+    decision: "one isolated, tools-off seat per estimate through lib/review_isolation.py (seat_command, find_leaks, check_run_dir) on a registry backend (default claude-code), refusing paid or unisolated backends."
+    scope: project
+    date: 2026-12-05
+    task: T-5557
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1137
+    decision: "the rubric scores an inception at most one step below the build it would authorise."
+    scope: project
+    date: 2026-12-05
+    task: T-5557
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1138
+    decision: "`--json` `delivered` is true only with a proven reader; a new `accepted` field says the hub took it; `reader: {state, detail}` carries the evidence; exit code stays 0 for an accepted post."
+    scope: project
+    date: 2026-12-05
+    task: T-5553
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1139
+    decision: "the watcher reports its drain as `reader_proof: anonymous`; no read is faked into proof. Undelivered state reaches the sender through the existing waiting register (`fw sidecar waiting` already lists hub-path messages with no HANDED_OVER/REPLIED receipt past the warn threshold), which the send output now names."
+    scope: project
+    date: 2026-12-05
+    task: T-5553
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1140
+    decision: "the original inbox once, then the peer-directory address (only when its topic or hub differs), then the operator notice (`fw note`, the operator surface this module already uses), then hold. Each route is used once and recorded."
+    scope: project
+    date: 2026-12-05
+    task: T-5554
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1141
+    decision: "re-point `--pico-primary`, `--pico-primary-underline`, `--pico-primary-hover` and `--pico-muted-color` at text tokens (`--wt-accent-text`, new `--wt-muted-text`); fills and borders keep `--wt-accent` / `--wt-muted`."
+    scope: project
+    date: 2026-12-05
+    task: T-5570
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1142
+    decision: "each failing *-text token moved in HLS lightness only (darker on light, lighter on dark) by the smallest step that clears 4.6:1 (3.1:1 for large text) on every background the sweep measures; hue kept."
+    scope: project
+    date: 2026-12-05
+    task: T-5570
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1143
+    decision: "Security analyses (threat models, lists of uncontrolled attack paths) stay out of the public repository until their fixes land; the T-5006 threat model already published with be.98 is left in place (no history rewrite), and its gaps are fixed quickly instead"
+    scope: project
+    date: 2026-12-05
+    task: T-5577
+    rationale: "Operator 2026-12-05, 'proceed as suggested', on the agent's suggestion: leave the published threat model (derivable from public code; removal needs a force push and may be cached) and keep future security analyses out of the public repo until fixed"

@@ -1,10 +1,27 @@
 ---
 id: T-5577
-name: "Independent three-vendor review of the T-5006 threat model, and triage of its six decisions by who must decide"
+name: "Independent three-vendor review of the T-5006 threat model, and triage of its
+  six decisions by who must decide"
 description: >
-  Operator 2026-12-05: the threat model (T-5022, 24 threats, 6 with no control, 6 operator decisions) was handed over without independent review and is a lot to take in; asks for a review that checks quality and alignment with what we want to achieve, and that only what really needs a human decision reaches them. The role chain itself requires a green independent review before the operator's approval. Do: (1) three reviewers of different vendors, none the author's (codex, opencode, antigravity), each independently checks docs/reports/T-5006-threat-model.md: truth (every no-control claim and every cited control verified in code), completeness (surfaces an outside PR reaches that are missing), alignment (the arc's purpose in T-5006 and the operator's recorded rulings); each writes docs/reports/T-5006-threat-model-review-<kind>.md; (2) a synthesis docs/reports/T-5006-threat-model-review.md: confirmed, struck and added threats; (3) each of the six decisions classed: already decided by a recorded ruling (cite it), reversible and low-risk (agent decides and reports), or genuinely the operator's (irreversible, external account or secret, direction), with a one-screen brief per operator decision. Also record for the operator: the threat model is public on GitHub since be.98 (commit a599b2c29); whether to pull it and whether future security analyses stay out of the public repo until fixed is the operator's call.
+  Operator 2026-12-05: the threat model (T-5022, 24 threats, 6 with no control, 6
+  operator decisions) was handed over without independent review and is a lot to take
+  in; asks for a review that checks quality and alignment with what we want to achieve,
+  and that only what really needs a human decision reaches them. The role chain itself
+  requires a green independent review before the operator's approval. Do: (1) three
+  reviewers of different vendors, none the author's (codex, opencode, antigravity),
+  each independently checks docs/reports/T-5006-threat-model.md: truth (every no-control
+  claim and every cited control verified in code), completeness (surfaces an outside
+  PR reaches that are missing), alignment (the arc's purpose in T-5006 and the operator's
+  recorded rulings); each writes docs/reports/T-5006-threat-model-review-<kind>.md;
+  (2) a synthesis docs/reports/T-5006-threat-model-review.md: confirmed, struck and
+  added threats; (3) each of the six decisions classed: already decided by a recorded
+  ruling (cite it), reversible and low-risk (agent decides and reports), or genuinely
+  the operator's (irreversible, external account or secret, direction), with a one-screen
+  brief per operator decision. Also record for the operator: the threat model is public
+  on GitHub since be.98 (commit a599b2c29); whether to pull it and whether future
+  security analyses stay out of the public repo until fixed is the operator's call.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +55,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T14:54:27Z
-last_update: 2026-12-05T14:54:27Z
-date_finished: null
+last_update: '2026-12-05T14:54:53Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +67,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-05T14:54:53Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5577: Independent three-vendor review of the T-5006 threat model, and triage of its six decisions by who must decide
@@ -57,20 +91,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Operator, 2026-12-05: "This six-[threat] model decision, have we sent it for external review, because it's a lot for me to take in, and is there a way we can ... ensure the quality of alignment with what we want to achieve, and ... [surface] those things to [the operator] where we really need the human touch or the human decision." The threat model (T-5022: 24 threats, 6 with no control, 6 operator decisions) had been handed over after only the author's self-check and a format checker.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** an unreviewed security analysis was put to the operator as six decisions. Its claims may be wrong or incomplete, and some of the six may not need the operator at all (they follow from recorded rulings, or are reversible engineering choices). The role chain itself requires a green independent review before the operator's approval.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** the operator sees a checked model and only the decisions that are genuinely theirs, each on one screen.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** three independent vendor reviews and a synthesis exist; each threat is confirmed, corrected or struck with evidence; each of the six decisions is classed (already ruled / agent decides and reports / operator decides) with the reason; T-5022's handoff is replaced by the short brief.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Three reviews by vendors other than the author's exist: docs/reports/T-5006-threat-model-review-{codex,opencode,antigravity}.md, each written without sight of the others
+- [ ] Synthesis docs/reports/T-5006-threat-model-review.md: per threat confirmed / corrected / struck with evidence, threats added, and where reviewers disagree
+- [ ] Each of OD-1..OD-6 classed A (recorded ruling, quoted) / B (reversible, agent decides and reports) / C (operator), with a one-screen brief for each C
+- [ ] The public-exposure point (threat model on GitHub since be.98) is put to the operator as its own decision
+- [ ] Every review run is cost-logged (internal backends)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -354,3 +390,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5577-independent-three-vendor-review-of-the-t.md
 - **Context:** Initial task creation
+
+### 2026-12-05T14:54:51Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
