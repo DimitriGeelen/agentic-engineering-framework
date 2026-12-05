@@ -1093,9 +1093,10 @@ def _resolve_templates(root: Path, base_url: str, task_id: str, templates: list[
             if arcs_cache is None:
                 arcs_cache = _resolve_arcs(root, base_url, bool(re.search(r"recommendation", text, re.I)))
                 notes += arcs_cache[1]
-            pages += [(_PLACEHOLDER_RE.sub(slug, t), label) for slug, label in arcs_cache[0]]
+            # T-5565: a function replacement, so the slug is data and never a template (T-2730).
+            pages += [(_PLACEHOLDER_RE.sub(lambda _m, s=slug: s, t), label) for slug, label in arcs_cache[0]]
         elif seg in _TASK_ROUTES:
-            pages.append((_PLACEHOLDER_RE.sub(task_id, t), f"this task ({task_id})"))
+            pages.append((_PLACEHOLDER_RE.sub(lambda _m: task_id, t), f"this task ({task_id})"))
         else:
             notes.append(f"state not present: `{t}` names a placeholder the judge cannot resolve "
                          "to a real page; it is not captured")
