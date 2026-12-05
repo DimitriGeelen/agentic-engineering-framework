@@ -19,12 +19,12 @@ description: >
   no better than the heuristic, recommend stopping. Uses T-5555 telemetry for every
   estimate.
 
-status: started-work
+status: work-completed
 workflow_type: build
-owner: agent
+owner: human
 horizon: now
 tags: []
-components: []
+components: [lib/bvp.sh, lib/bvp_judged.py, lib/bvp_judged_pilot.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -53,8 +53,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T00:04:28Z
-last_update: '2026-12-05T00:10:12Z'
-date_finished:
+last_update: 2026-12-05T00:25:27Z
+date_finished: 2026-12-05T00:25:27Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -432,3 +432,21 @@ bin/fw vendor self --check --task T-5557
 
 ### 2026-12-05T00:10:05Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-05T00:25:27Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-87f2bb6c
+- **Timestamp:** 2026-12-05T00:25:39Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — Rubric bundle under policy/prompts/ covers every active driver in policy/value-drivers.yaml with what it measures, 0/3/5 anchors with worked examples from real completed tasks, and common mistakes; it
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=policy/value-drivers.yaml in: Rubric bundle under policy/prompts/ covers every active driver in policy/value-drivers.yaml with what it measures, 0/3/5 anchors with worked examples `
