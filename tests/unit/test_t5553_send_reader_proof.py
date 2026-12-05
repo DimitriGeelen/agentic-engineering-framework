@@ -122,11 +122,13 @@ def test_unaskable_hub_is_reader_unknown(cli, capsys, monkeypatch):
     assert "timed out" in out
 
 
-def test_remote_hub_is_reader_unknown_without_asking(cli, capsys, monkeypatch):
+def test_remote_hub_is_asked(cli, capsys, monkeypatch):
+    # T-5590 superseded "remote = unknown without asking": termlink 0.12.13+528
+    # asks the recipient's hub (--hub); see test_t5590_remote_reader_proof.py.
     _consumers(cli, monkeypatch, [PROVEN])
     rc, out = _send(cli, capsys, "--hub", "ring20-management")
-    assert out.startswith("accepted, reader unknown:"), out
-    assert "is remote" in out and cli._asked == []
+    assert out.startswith("delivered:"), out
+    assert cli._asked == [f"inbox:{OWN}/010-termlink"]
 
 
 # ── untouched paths ─────────────────────────────────────────────────────────

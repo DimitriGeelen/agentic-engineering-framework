@@ -334,13 +334,19 @@ def _bound_holder(bound) -> str:
 
 
 def _consumers(topic: str, *, binary: str | None = None, timeout: float | None = None,
-               runner=None) -> tuple[dict | None, str]:
+               runner=None, hub: str | None = None) -> tuple[dict | None, str]:
     """`termlink hub inbox consumers <topic> --json` -> (data, "") or (None, why).
-    One subprocess, no shell, bounded by CONSUMERS_TIMEOUT (T-5281, T-5296)."""
+    One subprocess, no shell, bounded by CONSUMERS_TIMEOUT (T-5281, T-5296).
+
+    T-5590: `hub` (a hubs.toml profile or host:port) asks THAT hub instead of
+    the local one (`--hub`, termlink 0.12.13+528, 010 T-3913). A remote hub that
+    is unreachable, refuses, or lacks a credential exits non-zero: (None, why)."""
     binary = binary or _binary()
     if runner is None and not (shutil.which(binary) or binary.startswith("/")):
         return None, f"termlink binary not found ({binary})"
     argv = [binary, "hub", "inbox", "consumers", topic, "--json"]
+    if hub:
+        argv += ["--hub", hub]
     try:
         proc = (runner or subprocess.run)(
             argv, capture_output=True, text=True,

@@ -134,18 +134,24 @@ def reader_proof(topic: str, hub: str | None, *, runner=None) -> tuple[str, str]
     the hub saw instead (an unnamed, claimed read is indistinguishable from a
     peek, so it is not proof); "unknown" says why the hub could not be asked;
     "n/a" for a topic with no reader record (dm:* — see T-5544).
-    One `termlink hub inbox consumers` call on the local hub; never raises."""
+    One `termlink hub inbox consumers` call on the hub the post went to; never raises.
+
+    T-5590: a remote `hub` (the profile or host:port the send already resolved)
+    is asked with `--hub` (termlink 0.12.13+528, 010 T-3913). A remote hub that
+    cannot be asked — unreachable, refusing, no credential, an older termlink —
+    is "unknown" with its reason, never "no proven reader"."""
     if not str(topic).startswith("inbox:"):
         return READER_NA, "not an inbox:* topic; the hub keeps no reader record for it"
-    if hub and hub != "local":
-        return READER_UNKNOWN, (f"hub {hub} is remote; `termlink hub inbox consumers` "
-                                f"asks only the local hub")
+    remote = hub if hub and hub != "local" else None
+    kw = {"runner": runner}
+    if remote:
+        kw["hub"] = remote
     try:
-        data, why = inbox._consumers(topic, runner=runner)
+        data, why = inbox._consumers(topic, **kw)
     except Exception as e:  # noqa: BLE001 — any failure is "could not ask"
         data, why = None, f"termlink hub inbox consumers: {type(e).__name__}: {e}"
     if data is None:
-        return READER_UNKNOWN, why
+        return READER_UNKNOWN, (f"could not ask hub {remote}: {why}" if remote else why)
     cons = data.get("consumers")
     if not isinstance(cons, list):
         return READER_UNKNOWN, "termlink hub inbox consumers: no 'consumers' list (older termlink?)"

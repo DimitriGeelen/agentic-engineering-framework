@@ -302,6 +302,9 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5590_remote_reader_proof.py tests/unit/test_t5553_send_reader_proof.py tests/unit/test_t5142_send_verdict.py -q -p no:cacheprovider > /tmp/.t5590.out 2>&1 && grep -q passed /tmp/.t5590.out
+test -f .tasks/active/T-5598-python-sidecar-inbox-reads-carry-no-read.md || ls .tasks/completed/T-5598-*.md
+bin/fw vendor self --check --task T-5590
 
 ## RCA
 
@@ -318,6 +321,16 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** every `fw sidecar send` to a recipient on a remote hub printed "accepted, reader unknown: hub X is remote", so a cross-host send could never be confirmed at send time (150-skills-manager T-550).
+
+**Root cause:** `lib/sidecar_cli.py:reader_proof` (T-5553) returned "unknown" for any non-local hub without asking, because `termlink hub inbox consumers` was local-socket only when T-5553 shipped. `inbox._consumers` had no way to pass a hub.
+
+**Why structurally allowed:** a deliberate, honest limitation at the time, not a defect: the RPC existed on every hub but the CLI verb could not reach a remote one. Nothing re-checked it when termlink grew `--hub` (T-3913).
+
+**Prevention:** `tests/unit/test_t5590_remote_reader_proof.py` pins the remote query (argv carries `--hub <recipient hub>`) and that every remote failure (no credential, refused, older termlink without `--hub`, non-JSON) stays "reader unknown" with the reason, never "no proven reader".
+
+**Part B finding (read side):** our reads do not name or prove themselves. `inbox.default_reader` runs `termlink channel subscribe <topic> --json --cursor --limit [--hub]` with no identity, and `watcher.py` labels every drain `reader_proof: anonymous` (T-5553 added only that label, not a signed read). termlink 0.12.13+528 `channel subscribe` has no option to sign or name a read (`--with-signature`/`--verify` concern the poster). Not specified by termlink's interface, so filed as T-5598 rather than built here.
 
 ## Evolution
 
