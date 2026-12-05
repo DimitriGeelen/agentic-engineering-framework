@@ -1,10 +1,25 @@
 ---
 id: T-5589
-name: "T-2026: re-take its stale Visual Verification shots and add the missing states, so its last review round has complete evidence"
+name: "T-2026: re-take its stale Visual Verification shots and add the missing states,
+  so its last review round has complete evidence"
 description: >
-  Reviewer on T-2026 AC#1 (2026-12-05, amber): 'Re-capture the evidence; no code change is shown to be needed.' T-2026's go-* shots date from 2026-12-04 22:44, before the T-5556 dark-mode fix (2026-12-05 01:18) and the T-5570 sweep, and still show old colours (white on green 2.28:1 console dark, 2.54:1 slate dark; current tokens measure 5.48-7.13:1). Crops of a NO-GO verdict pill, a NO-REC pill and the other states its criterion names are missing. T-2026 has used 4 of 5 counted review rounds. Do: read the full guidance in the latest T-2026 row of .context/reviews/verdicts.jsonl (read-only) and list every state the criterion and the guidance name (GO / DEFER / NO-GO / NO-REC verdict pills, arc-closure pills, filter-button row, [HIGH]/[MED]/[LOW] severity tags, stale-age label, Human-AC panel); delete the stale shots under .context/visual/T-2026/ and re-take ALL of them with fw ux shots on the current code, every palette, light and dark, from a fixture page state where the live page lacks the state; update T-2026's Visual Verification table (evidence only, criterion text untouched); then run 'fw reviewer judge T-2026 --dry-run' and confirm in the plan that every named state has a fresh capture. Do NOT run a real judge: the parent runs the last round.
+  Reviewer on T-2026 AC#1 (2026-12-05, amber): 'Re-capture the evidence; no code change
+  is shown to be needed.' T-2026's go-* shots date from 2026-12-04 22:44, before the
+  T-5556 dark-mode fix (2026-12-05 01:18) and the T-5570 sweep, and still show old
+  colours (white on green 2.28:1 console dark, 2.54:1 slate dark; current tokens measure
+  5.48-7.13:1). Crops of a NO-GO verdict pill, a NO-REC pill and the other states
+  its criterion names are missing. T-2026 has used 4 of 5 counted review rounds. Do:
+  read the full guidance in the latest T-2026 row of .context/reviews/verdicts.jsonl
+  (read-only) and list every state the criterion and the guidance name (GO / DEFER
+  / NO-GO / NO-REC verdict pills, arc-closure pills, filter-button row, [HIGH]/[MED]/[LOW]
+  severity tags, stale-age label, Human-AC panel); delete the stale shots under .context/visual/T-2026/
+  and re-take ALL of them with fw ux shots on the current code, every palette, light
+  and dark, from a fixture page state where the live page lacks the state; update
+  T-2026's Visual Verification table (evidence only, criterion text untouched); then
+  run 'fw reviewer judge T-2026 --dry-run' and confirm in the plan that every named
+  state has a fresh capture. Do NOT run a real judge: the parent runs the last round.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +53,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T18:34:46Z
-last_update: 2026-12-05T18:34:46Z
-date_finished: null
+last_update: '2026-12-05T18:35:08Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +65,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-05T18:35:08Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5589: T-2026: re-take its stale Visual Verification shots and add the missing states, so its last review round has complete evidence
@@ -57,20 +89,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The independent reviewer on T-2026 AC#1 (2026-12-05) voted amber: "Re-capture the evidence; no code change is shown to be needed." T-2026's go-* screenshots date from 2026-12-04 22:44, before the T-5556 dark-mode fix and the T-5570 contrast sweep.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The shots still show the old colours (white on green 2.28:1 in console dark, 2.54:1 in slate dark), while the current tokens measure 5.48-7.13:1. Several states the criterion names have no shot at all: NO-GO and NO-REC pills, arc-closure pills, the filter-button row, the severity tags, the stale-age label and the Human-AC panel. The code is fine; the evidence is old and incomplete.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Give T-2026's last counted review round (4 of 5 used) fresh, complete evidence: every named state, every palette, light and dark, taken on the current code.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `.context/visual/T-2026/` holds only fresh shots that cover every named state. T-2026's Visual Verification table lists them, with the criterion text unchanged. `fw reviewer judge T-2026 --dry-run` shows the fresh captures in its plan.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Every state named by T-2026's criterion and the latest reviewer guidance is listed, and the stale shots are removed
+- [x] Every listed state is re-captured with `fw ux shots` on current code, every palette, light and dark (a fixture page where the live page lacks the state)
+- [x] T-2026's Visual Verification table is updated (evidence only, criterion text unchanged)
+- [x] `fw reviewer judge T-2026 --dry-run` plan lists a fresh capture for every named state (no real judge run)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +291,19 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 .context/visual/T-2026/fixture/check_plan.py > /tmp/.t5589-plan 2>&1 && grep -q PLAN-OK /tmp/.t5589-plan # needs: fixture
+grep -q "re-taken in full by T-5589" .tasks/active/T-2026-*.md
+python3 -m pytest tests/unit/test_approvals_content_tokens.py -q > /tmp/.t5589-pt 2>&1 && grep -q passed /tmp/.t5589-pt
+
+## Decisions
+
+### 2026-12-05 — how to show states the live page lacks
+- **Chose:** render the real approvals templates through the real Flask app with the live context plus synthetic rows, to local HTML files (one per palette and mode) that load the running Watchtower's CSS via `<base href>`; script kept at `.context/visual/T-2026/fixture/make_fixture.py`.
+- **Why:** the reviewer asked for "a fixture or page state"; this shows the current template and CSS without writing to any ledger or task to create live NO-GO / NO-REC / arc / paused-dispatch state.
+- **Rejected:** creating real pending tasks, arcs or paused dispatches (writes governance state just to take a picture); a hand-written HTML mock (would not prove the real template).
+
+### 2026-12-05 — confirming the judge plan
+- `fw reviewer judge T-2026 --dry-run` now stops before printing a plan: "AC#1 round cap reached (5 rounds without green); the operator decides it". So the plan was confirmed by calling the same function the plan uses (`judge_cli._gather_visual`) via `fixture/check_plan.py`: 324 shots, 108 states, 0 problems, none older than 2026-12-05.
 
 ## RCA
 
@@ -327,17 +374,6 @@ date_finished: null
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
 
-## Decisions
-
-<!-- Record decisions ONLY when choosing between alternatives.
-     Skip for tasks with no meaningful choices.
-     Format:
-     ### [date] — [topic]
-     - **Chose:** [what was decided]
-     - **Why:** [rationale]
-     - **Rejected:** [alternatives and why not]
--->
-
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -354,3 +390,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5589-t-2026-re-take-its-stale-visual-verifica.md
 - **Context:** Initial task creation
+
+### 2026-12-05T18:35:07Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

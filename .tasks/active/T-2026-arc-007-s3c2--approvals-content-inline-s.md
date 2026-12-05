@@ -210,54 +210,133 @@ python3 -c "from web.app import app; app.jinja_env.get_template('_approvals_cont
 
 ## Visual Verification
 
-Evidence for the [REVIEW] criterion, added by T-5547 (criterion text unchanged). /approvals is far taller than the judge's full-page limit, so each element is a `fw ux shots` crop. Each state is a steps file at `.context/visual/T-2026/<state>.steps.yaml`: open http://192.168.10.107:3000/settings/appearance in a fresh browser session, click the mode and the palette (saved to that session's own preferences only), reload to confirm both are pressed, open http://192.168.10.107:3000/approvals and crop one element. Captured with `bin/fw ux shots T-2026 <state>=@.context/visual/T-2026/<state>.steps.yaml`; images are `.context/visual/T-2026/<state>@1024.png`, `@1440.png` and `@1920.png`. States are named `<element>-<palette>-<mode>`:
+Evidence for the [REVIEW] criterion, first added by T-5547 and **re-taken in full by T-5589 on 2026-12-05 (after the T-5556 dark-mode fix and the T-5570 contrast sweep)**; criterion text unchanged. Every shot dated 2026-12-04 was deleted; every image under `.context/visual/T-2026/` is from the 2026-12-05 run (see each `<state>.capture.json` for its timestamp and sha256). /approvals is far taller than the judge's full-page limit, so each element is a `fw ux shots` crop. Captured with `bin/fw ux shots T-2026 <state>=@.context/visual/T-2026/<state>.steps.yaml`; images are `.context/visual/T-2026/<state>@1024.png`, `@1440.png` and `@1920.png`. States are named `<element>-<palette>-<mode>`, for all six palettes (slate, linen, stone, paper, bone, console) in light and dark: 9 elements x 12 = 108 states, 324 images.
 
-- `filters-*`: the filter-button row above "Ready for you" (crop `div:has(> .ac-filter-btn)`).
-- `go-*`: the first verification card with a GO verdict pill (T-1843; crop `.approval-card:has(.verdict-badge[data-verdict="GO"])`).
-- `defer-*`: the first card with a DEFER verdict pill (inception T-5030 under Decisions).
+**Live page states** (steps: open http://192.168.10.107:3000/settings/appearance in a fresh browser session, click the mode and the palette, reload to confirm both are pressed, open http://192.168.10.107:3000/approvals, crop one element):
 
-**State not present on the live page at capture time (2026-12-04), so not captured:** NO-GO and NO-REC verdict pills (no pending card carries either verdict, so the filter row also shows no NO-GO / NO-REC buttons); the arc-closure pills (the Arc Closure section was on the page earlier in the day with two CLOSE pills, and was gone when these shots ran: no arc is close-ready); the [HIGH]/[MED]/[LOW] severity tags (they appear only under Paused Dispatches, and there are none). Nothing was written to any ledger to create these states.
+- `filters-*`: the live filter-button row above "Ready for you" (crop `div:has(> .ac-filter-btn)`).
+- `go-*`: the first card with a GO verdict pill (T-1843; crop `.approval-card:has(.verdict-badge[data-verdict="GO"])`). Also shows the stale-age label (197d ⚠) and the Human-AC panel.
+- `defer-*`: the first card with a DEFER verdict pill (inception T-5030 under Decisions; it also shows the GO / NO-GO / DEFER decision-form labels).
+
+**Fixture states** (`fx*`), for the states the live page does not have (no NO-GO or NO-REC card, no close-ready arc, no paused dispatch). `.context/visual/T-2026/fixture/make_fixture.py` renders the real `approvals.html` / `_approvals_content.html` through the real Flask app, with the live context as the base and synthetic rows (task ids T-90xx, names prefixed `[fixture]`) added, once per palette and mode, to `fixture/approvals-<palette>-<mode>.html`. A `<base href>` to the running Watchtower makes the page load the CSS it currently serves; the 10 s htmx poll is disabled so live content cannot replace the rows. Steps: open the file, wait until `html[data-wt-palette][data-theme]` match, crop. Nothing was written to any ledger.
+
+- `fxfilters-*`: the filter row with every button: All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale >7d.
+- `fxgo-*`, `fxnogo-*`, `fxnorec-*`: a partial-complete card with a GO / NO-GO / NO-REC verdict pill, each with its Human-AC panel; `fxgo` also has the stale-age label (12d ⚠).
+- `fxarcs-*`: the Arc Closure section with CLOSE, KEEP-OPEN, NO-GO, DEFER and BLOCKED arc pills.
+- `fxseverity-*`: the Paused Dispatches section with the [HIGH], [MED] and [LOW] severity tags.
 
 Contrast notes are observations for the reviewer, not a verdict; the cells below grade layout only (ok / clipped / hidden / overlap / unreachable).
 
 | state | control | 1024 | 1440 | 1920 | note |
 |-------|---------|------|------|------|------|
-| filters-slate-light | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
-| filters-slate-dark | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
-| filters-linen-light | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
-| filters-linen-dark | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row; All, GO and Rubber-stamp outline text is dim against the dark background |
-| filters-stone-light | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
-| filters-stone-dark | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row; All, GO and Rubber-stamp outline text is dim against the dark background |
-| filters-paper-light | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
-| filters-paper-dark | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row; All, GO and Rubber-stamp outline text is dim against the dark background |
-| filters-bone-light | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
-| filters-bone-dark | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row; All, GO and Rubber-stamp outline text is dim against the dark background |
-| filters-console-light | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
-| filters-console-dark | Filter buttons (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | all in one row |
-| go-slate-light | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
-| go-slate-dark | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
-| go-linen-light | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
-| go-linen-dark | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
-| go-stone-light | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
-| go-stone-dark | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
-| go-paper-light | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
-| go-paper-dark | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
-| go-bone-light | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
-| go-bone-dark | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
-| go-console-light | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
-| go-console-dark | GO verdict pill | ok | ok | ok | white text on green; card title wraps to two lines at 1024 |
-| defer-slate-light | DEFER verdict pill | ok | ok | ok | dark text on amber |
-| defer-slate-dark | DEFER verdict pill | ok | ok | ok | dark text on amber |
-| defer-linen-light | DEFER verdict pill | ok | ok | ok | dark text on amber |
-| defer-linen-dark | DEFER verdict pill | ok | ok | ok | dark text on amber |
-| defer-stone-light | DEFER verdict pill | ok | ok | ok | dark text on amber |
-| defer-stone-dark | DEFER verdict pill | ok | ok | ok | dark text on amber |
-| defer-paper-light | DEFER verdict pill | ok | ok | ok | dark text on amber |
-| defer-paper-dark | DEFER verdict pill | ok | ok | ok | dark text on amber |
-| defer-bone-light | DEFER verdict pill | ok | ok | ok | dark text on amber |
-| defer-bone-dark | DEFER verdict pill | ok | ok | ok | dark text on amber |
-| defer-console-light | DEFER verdict pill | ok | ok | ok | dark text on amber |
-| defer-console-dark | DEFER verdict pill | ok | ok | ok | dark text on amber |
+| filters-slate-light | Filter buttons, live (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | live page; all in one row |
+| filters-slate-dark | Filter buttons, live (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | live page; all in one row |
+| filters-linen-light | Filter buttons, live (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | live page; all in one row |
+| filters-linen-dark | Filter buttons, live (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | live page; all in one row |
+| filters-stone-light | Filter buttons, live (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | live page; all in one row |
+| filters-stone-dark | Filter buttons, live (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | live page; all in one row |
+| filters-paper-light | Filter buttons, live (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | live page; all in one row |
+| filters-paper-dark | Filter buttons, live (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | live page; all in one row |
+| filters-bone-light | Filter buttons, live (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | live page; all in one row |
+| filters-bone-dark | Filter buttons, live (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | live page; all in one row |
+| filters-console-light | Filter buttons, live (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | live page; all in one row |
+| filters-console-dark | Filter buttons, live (All, GO, DEFER, ?, Review, Rubber-stamp, Stale) | ok | ok | ok | live page; all in one row |
+| go-slate-light | GO verdict pill, live (T-1843 card: stale-age label, Human-AC panel) | ok | ok | ok | live page; white on dark green; 197d ⚠ stale-age label |
+| go-slate-dark | GO verdict pill, live (T-1843 card: stale-age label, Human-AC panel) | ok | ok | ok | live page; white on dark green; 197d ⚠ stale-age label |
+| go-linen-light | GO verdict pill, live (T-1843 card: stale-age label, Human-AC panel) | ok | ok | ok | live page; white on dark green; 197d ⚠ stale-age label |
+| go-linen-dark | GO verdict pill, live (T-1843 card: stale-age label, Human-AC panel) | ok | ok | ok | live page; white on dark green; 197d ⚠ stale-age label |
+| go-stone-light | GO verdict pill, live (T-1843 card: stale-age label, Human-AC panel) | ok | ok | ok | live page; white on dark green; 197d ⚠ stale-age label |
+| go-stone-dark | GO verdict pill, live (T-1843 card: stale-age label, Human-AC panel) | ok | ok | ok | live page; white on dark green; 197d ⚠ stale-age label |
+| go-paper-light | GO verdict pill, live (T-1843 card: stale-age label, Human-AC panel) | ok | ok | ok | live page; white on dark green; 197d ⚠ stale-age label |
+| go-paper-dark | GO verdict pill, live (T-1843 card: stale-age label, Human-AC panel) | ok | ok | ok | live page; white on dark green; 197d ⚠ stale-age label |
+| go-bone-light | GO verdict pill, live (T-1843 card: stale-age label, Human-AC panel) | ok | ok | ok | live page; white on dark green; 197d ⚠ stale-age label |
+| go-bone-dark | GO verdict pill, live (T-1843 card: stale-age label, Human-AC panel) | ok | ok | ok | live page; white on dark green; 197d ⚠ stale-age label |
+| go-console-light | GO verdict pill, live (T-1843 card: stale-age label, Human-AC panel) | ok | ok | ok | live page; white on dark green; 197d ⚠ stale-age label |
+| go-console-dark | GO verdict pill, live (T-1843 card: stale-age label, Human-AC panel) | ok | ok | ok | live page; white on dark green; 197d ⚠ stale-age label |
+| defer-slate-light | DEFER verdict pill, live (first DEFER card) | ok | ok | ok | live page; dark text on amber |
+| defer-slate-dark | DEFER verdict pill, live (first DEFER card) | ok | ok | ok | live page; dark text on amber |
+| defer-linen-light | DEFER verdict pill, live (first DEFER card) | ok | ok | ok | live page; dark text on amber |
+| defer-linen-dark | DEFER verdict pill, live (first DEFER card) | ok | ok | ok | live page; dark text on amber |
+| defer-stone-light | DEFER verdict pill, live (first DEFER card) | ok | ok | ok | live page; dark text on amber |
+| defer-stone-dark | DEFER verdict pill, live (first DEFER card) | ok | ok | ok | live page; dark text on amber |
+| defer-paper-light | DEFER verdict pill, live (first DEFER card) | ok | ok | ok | live page; dark text on amber |
+| defer-paper-dark | DEFER verdict pill, live (first DEFER card) | ok | ok | ok | live page; dark text on amber |
+| defer-bone-light | DEFER verdict pill, live (first DEFER card) | ok | ok | ok | live page; dark text on amber |
+| defer-bone-dark | DEFER verdict pill, live (first DEFER card) | ok | ok | ok | live page; dark text on amber |
+| defer-console-light | DEFER verdict pill, live (first DEFER card) | ok | ok | ok | live page; dark text on amber |
+| defer-console-dark | DEFER verdict pill, live (first DEFER card) | ok | ok | ok | live page; dark text on amber |
+| fxfilters-slate-light | Filter buttons, fixture (All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale >7d) | ok | ok | ok | fixture; all in one row |
+| fxfilters-slate-dark | Filter buttons, fixture (All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale >7d) | ok | ok | ok | fixture; all in one row |
+| fxfilters-linen-light | Filter buttons, fixture (All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale >7d) | ok | ok | ok | fixture; all in one row |
+| fxfilters-linen-dark | Filter buttons, fixture (All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale >7d) | ok | ok | ok | fixture; all in one row |
+| fxfilters-stone-light | Filter buttons, fixture (All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale >7d) | ok | ok | ok | fixture; all in one row |
+| fxfilters-stone-dark | Filter buttons, fixture (All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale >7d) | ok | ok | ok | fixture; all in one row |
+| fxfilters-paper-light | Filter buttons, fixture (All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale >7d) | ok | ok | ok | fixture; all in one row |
+| fxfilters-paper-dark | Filter buttons, fixture (All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale >7d) | ok | ok | ok | fixture; all in one row |
+| fxfilters-bone-light | Filter buttons, fixture (All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale >7d) | ok | ok | ok | fixture; all in one row |
+| fxfilters-bone-dark | Filter buttons, fixture (All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale >7d) | ok | ok | ok | fixture; all in one row |
+| fxfilters-console-light | Filter buttons, fixture (All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale >7d) | ok | ok | ok | fixture; all in one row |
+| fxfilters-console-dark | Filter buttons, fixture (All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale >7d) | ok | ok | ok | fixture; all in one row |
+| fxgo-slate-light | GO verdict pill + stale-age label + Human-AC panel, fixture | ok | ok | ok | fixture; 12d ⚠ stale-age label |
+| fxgo-slate-dark | GO verdict pill + stale-age label + Human-AC panel, fixture | ok | ok | ok | fixture; 12d ⚠ stale-age label |
+| fxgo-linen-light | GO verdict pill + stale-age label + Human-AC panel, fixture | ok | ok | ok | fixture; 12d ⚠ stale-age label |
+| fxgo-linen-dark | GO verdict pill + stale-age label + Human-AC panel, fixture | ok | ok | ok | fixture; 12d ⚠ stale-age label |
+| fxgo-stone-light | GO verdict pill + stale-age label + Human-AC panel, fixture | ok | ok | ok | fixture; 12d ⚠ stale-age label |
+| fxgo-stone-dark | GO verdict pill + stale-age label + Human-AC panel, fixture | ok | ok | ok | fixture; 12d ⚠ stale-age label |
+| fxgo-paper-light | GO verdict pill + stale-age label + Human-AC panel, fixture | ok | ok | ok | fixture; 12d ⚠ stale-age label |
+| fxgo-paper-dark | GO verdict pill + stale-age label + Human-AC panel, fixture | ok | ok | ok | fixture; 12d ⚠ stale-age label |
+| fxgo-bone-light | GO verdict pill + stale-age label + Human-AC panel, fixture | ok | ok | ok | fixture; 12d ⚠ stale-age label |
+| fxgo-bone-dark | GO verdict pill + stale-age label + Human-AC panel, fixture | ok | ok | ok | fixture; 12d ⚠ stale-age label |
+| fxgo-console-light | GO verdict pill + stale-age label + Human-AC panel, fixture | ok | ok | ok | fixture; 12d ⚠ stale-age label |
+| fxgo-console-dark | GO verdict pill + stale-age label + Human-AC panel, fixture | ok | ok | ok | fixture; 12d ⚠ stale-age label |
+| fxnogo-slate-light | NO-GO verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnogo-slate-dark | NO-GO verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnogo-linen-light | NO-GO verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnogo-linen-dark | NO-GO verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnogo-stone-light | NO-GO verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnogo-stone-dark | NO-GO verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnogo-paper-light | NO-GO verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnogo-paper-dark | NO-GO verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnogo-bone-light | NO-GO verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnogo-bone-dark | NO-GO verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnogo-console-light | NO-GO verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnogo-console-dark | NO-GO verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnorec-slate-light | NO-REC verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnorec-slate-dark | NO-REC verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnorec-linen-light | NO-REC verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnorec-linen-dark | NO-REC verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnorec-stone-light | NO-REC verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnorec-stone-dark | NO-REC verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnorec-paper-light | NO-REC verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnorec-paper-dark | NO-REC verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnorec-bone-light | NO-REC verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnorec-bone-dark | NO-REC verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnorec-console-light | NO-REC verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxnorec-console-dark | NO-REC verdict pill + Human-AC panel, fixture | ok | ok | ok | fixture |
+| fxarcs-slate-light | Arc-closure pills CLOSE / KEEP-OPEN / NO-GO / DEFER / BLOCKED, fixture | ok | ok | ok | fixture |
+| fxarcs-slate-dark | Arc-closure pills CLOSE / KEEP-OPEN / NO-GO / DEFER / BLOCKED, fixture | ok | ok | ok | fixture |
+| fxarcs-linen-light | Arc-closure pills CLOSE / KEEP-OPEN / NO-GO / DEFER / BLOCKED, fixture | ok | ok | ok | fixture |
+| fxarcs-linen-dark | Arc-closure pills CLOSE / KEEP-OPEN / NO-GO / DEFER / BLOCKED, fixture | ok | ok | ok | fixture |
+| fxarcs-stone-light | Arc-closure pills CLOSE / KEEP-OPEN / NO-GO / DEFER / BLOCKED, fixture | ok | ok | ok | fixture |
+| fxarcs-stone-dark | Arc-closure pills CLOSE / KEEP-OPEN / NO-GO / DEFER / BLOCKED, fixture | ok | ok | ok | fixture |
+| fxarcs-paper-light | Arc-closure pills CLOSE / KEEP-OPEN / NO-GO / DEFER / BLOCKED, fixture | ok | ok | ok | fixture |
+| fxarcs-paper-dark | Arc-closure pills CLOSE / KEEP-OPEN / NO-GO / DEFER / BLOCKED, fixture | ok | ok | ok | fixture |
+| fxarcs-bone-light | Arc-closure pills CLOSE / KEEP-OPEN / NO-GO / DEFER / BLOCKED, fixture | ok | ok | ok | fixture |
+| fxarcs-bone-dark | Arc-closure pills CLOSE / KEEP-OPEN / NO-GO / DEFER / BLOCKED, fixture | ok | ok | ok | fixture |
+| fxarcs-console-light | Arc-closure pills CLOSE / KEEP-OPEN / NO-GO / DEFER / BLOCKED, fixture | ok | ok | ok | fixture |
+| fxarcs-console-dark | Arc-closure pills CLOSE / KEEP-OPEN / NO-GO / DEFER / BLOCKED, fixture | ok | ok | ok | fixture |
+| fxseverity-slate-light | Severity tags [HIGH] / [MED] / [LOW], fixture (Paused Dispatches) | ok | ok | ok | fixture |
+| fxseverity-slate-dark | Severity tags [HIGH] / [MED] / [LOW], fixture (Paused Dispatches) | ok | ok | ok | fixture |
+| fxseverity-linen-light | Severity tags [HIGH] / [MED] / [LOW], fixture (Paused Dispatches) | ok | ok | ok | fixture |
+| fxseverity-linen-dark | Severity tags [HIGH] / [MED] / [LOW], fixture (Paused Dispatches) | ok | ok | ok | fixture |
+| fxseverity-stone-light | Severity tags [HIGH] / [MED] / [LOW], fixture (Paused Dispatches) | ok | ok | ok | fixture |
+| fxseverity-stone-dark | Severity tags [HIGH] / [MED] / [LOW], fixture (Paused Dispatches) | ok | ok | ok | fixture |
+| fxseverity-paper-light | Severity tags [HIGH] / [MED] / [LOW], fixture (Paused Dispatches) | ok | ok | ok | fixture |
+| fxseverity-paper-dark | Severity tags [HIGH] / [MED] / [LOW], fixture (Paused Dispatches) | ok | ok | ok | fixture |
+| fxseverity-bone-light | Severity tags [HIGH] / [MED] / [LOW], fixture (Paused Dispatches) | ok | ok | ok | fixture |
+| fxseverity-bone-dark | Severity tags [HIGH] / [MED] / [LOW], fixture (Paused Dispatches) | ok | ok | ok | fixture |
+| fxseverity-console-light | Severity tags [HIGH] / [MED] / [LOW], fixture (Paused Dispatches) | ok | ok | ok | fixture |
+| fxseverity-console-dark | Severity tags [HIGH] / [MED] / [LOW], fixture (Paused Dispatches) | ok | ok | ok | fixture |
 
 ## RCA
 
