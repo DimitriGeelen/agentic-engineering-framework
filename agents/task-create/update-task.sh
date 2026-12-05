@@ -2450,6 +2450,11 @@ if [ -n "$NEW_STATUS" ]; then
                 if [ -x "$FW_BIN" ] && [ -f "$PROJECT_ROOT/.context/dispatches.jsonl" ]; then
                     PROJECT_ROOT="$PROJECT_ROOT" "$FW_BIN" outcome backprop "$TASK_ID" --skip-verification >/dev/null 2>&1 || true
                 fi
+                # T-5555: BVP telemetry `close` row (branch 1 of 2). Never blocks.
+                if [ -f "$FRAMEWORK_ROOT/lib/bvp_telemetry.py" ]; then
+                    PROJECT_ROOT="$PROJECT_ROOT" FRAMEWORK_ROOT="$FRAMEWORK_ROOT" \
+                        python3 "$FRAMEWORK_ROOT/lib/bvp_telemetry.py" close "$TASK_ID" >/dev/null || true
+                fi
 
                 # T-3169 (arc-012 S3): advance the TASK-keyed continuous-run counter.
                 # Branch 1 of 2 — see the T-1698 note on the Trigger 2 path; both
@@ -3106,6 +3111,15 @@ if [ "$NEW_STATUS" = "started-work" ] && [ "$OLD_STATUS" != "$NEW_STATUS" ] && [
             $_t4534_timeout bash "$FRAMEWORK_ROOT/agents/termlink/bvp-estimator/bvp-estimator.sh" \
             one "$TASK_ID" >/dev/null 2>&1 || true
     fi
+    # T-5555: BVP telemetry `start` row — rank and score at this moment, after the
+    # estimate above. Read-only over the ranking; never blocks the transition
+    # (the recorder exits 0 and reports a miss on stderr).
+    if [ -f "$FRAMEWORK_ROOT/lib/bvp_telemetry.py" ]; then
+        _t5555_timeout=""
+        command -v timeout >/dev/null 2>&1 && _t5555_timeout="timeout 60"
+        PROJECT_ROOT="$PROJECT_ROOT" FRAMEWORK_ROOT="$FRAMEWORK_ROOT" \
+            $_t5555_timeout python3 "$FRAMEWORK_ROOT/lib/bvp_telemetry.py" start "$TASK_ID" >/dev/null || true
+    fi
 fi
 
 # === AUTO-TRIGGERS ===
@@ -3469,6 +3483,11 @@ with open(path, 'w') as f:
         FW_BIN="$FRAMEWORK_ROOT/bin/fw"
         if [ -x "$FW_BIN" ] && [ -f "$PROJECT_ROOT/.context/dispatches.jsonl" ]; then
             PROJECT_ROOT="$PROJECT_ROOT" "$FW_BIN" outcome backprop "$TASK_ID" --skip-verification >/dev/null 2>&1 || true
+        fi
+        # T-5555: BVP telemetry `close` row (branch 2 of 2). Never blocks.
+        if [ -f "$FRAMEWORK_ROOT/lib/bvp_telemetry.py" ]; then
+            PROJECT_ROOT="$PROJECT_ROOT" FRAMEWORK_ROOT="$FRAMEWORK_ROOT" \
+                python3 "$FRAMEWORK_ROOT/lib/bvp_telemetry.py" close "$TASK_ID" >/dev/null || true
         fi
 
         # T-3169 (arc-012 S3): advance the TASK-keyed continuous-run counter.

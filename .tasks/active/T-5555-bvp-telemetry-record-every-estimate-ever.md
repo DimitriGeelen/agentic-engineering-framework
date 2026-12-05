@@ -1,10 +1,24 @@
 ---
 id: T-5555
-name: "BVP telemetry: record every estimate, every correction at confirm, and what was picked and what it cost"
+name: "BVP telemetry: record every estimate, every correction at confirm, and what
+  was picked and what it cost"
 description: >
-  Operator 2026-12-05 (T-5539 Dialogue Log): BVP estimates are poor; the estimate should become judged, refined over time, with telemetry from the start. This task is the telemetry only, on the estimator as it is today, so a later judged estimator has a baseline. Record, append-only under .context/bvp/ (JSON lines): (1) every estimate: task, drivers and scores, reasons, estimator id, rubric_sha, task-text digest, ts; (2) every confirm: confirmed scores, who (agent/human/watchtower), and the per-driver delta against the latest estimate for that text digest; operator adjustments marked; (3) outcome: when a task starts work (its rank and score at that moment) and at close (real cost inputs: blast radius, tier, effort where known). A read verb 'fw bvp telemetry [--json]' reports calibration: count, mean absolute correction per driver and per rubric_sha/estimator, share of estimates never confirmed, and share of started tasks that were not in the top N. No change to scoring or ranking. Part of T-5539's plan (step 1); MCP exposure (bvp_telemetry) is decided there, not here.
+  Operator 2026-12-05 (T-5539 Dialogue Log): BVP estimates are poor; the estimate
+  should become judged, refined over time, with telemetry from the start. This task
+  is the telemetry only, on the estimator as it is today, so a later judged estimator
+  has a baseline. Record, append-only under .context/bvp/ (JSON lines): (1) every
+  estimate: task, drivers and scores, reasons, estimator id, rubric_sha, task-text
+  digest, ts; (2) every confirm: confirmed scores, who (agent/human/watchtower), and
+  the per-driver delta against the latest estimate for that text digest; operator
+  adjustments marked; (3) outcome: when a task starts work (its rank and score at
+  that moment) and at close (real cost inputs: blast radius, tier, effort where known).
+  A read verb 'fw bvp telemetry [--json]' reports calibration: count, mean absolute
+  correction per driver and per rubric_sha/estimator, share of estimates never confirmed,
+  and share of started tasks that were not in the top N. No change to scoring or ranking.
+  Part of T-5539's plan (step 1); MCP exposure (bvp_telemetry) is decided there, not
+  here.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +52,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T23:34:21Z
-last_update: 2026-12-04T23:34:21Z
-date_finished: null
+last_update: '2026-12-04T23:35:19Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +64,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-04T23:35:19Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 2
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=2 (body:telemetry-or-audit-entry); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5555: BVP telemetry: record every estimate, every correction at confirm, and what was picked and what it cost
@@ -57,20 +88,25 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Operator, 2026-12-05 (T-5539 Dialogue Log, docs/reports/T-5539-bvp-judged-estimation.md): BVP estimates are poor; the estimate should become judged and improve over time, with telemetry from the start. This task is step 1 of that plan.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Today the estimate is overwritten or cleared on confirm (M3), and only confirmations are logged (T-4478, `.context/telemetry/bvp-confirmations.ndjson`, untracked). Nothing records every estimate with the text it was made from, which task was picked to start and where it ranked, or what it cost at close. Without that baseline, a later judged estimator cannot be shown to be better.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** One shared module (`lib/bvp_telemetry.py`) that appends estimate, confirm, start and close rows to `.context/bvp/telemetry.jsonl`, called from the estimator, `fw bvp confirm` and `update-task.sh`; plus a read-only report verb `fw bvp telemetry [--json]`.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Every new estimate, confirm, start and close leaves a row; the report shows count, mean absolute correction per driver and per estimator/rubric_sha, share of estimates never confirmed, and share of started tasks outside the top N. Scoring and ranking do not change, and a telemetry write error never fails the calling verb.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `lib/bvp_telemetry.py` has one append function used by all writers; a write error prints to stderr and returns, never raises
+- [x] Estimator `write_proposed` appends an `estimate` row (task, scores, rationale, estimator, rubric_sha, text digest, ts) after a successful write only
+- [x] `fw bvp confirm` appends a `confirm` row with confirmed_via, operator-adjustment flag and per-driver delta against the latest estimate row for the same task and text digest
+- [x] `update-task.sh` appends a `start` row (rank, score, in-top-N) on started-work and a `close` row (cost inputs; unknown stays absent/null, never 0) on both completion branches
+- [x] `fw bvp telemetry [--json]` reports counts, mean absolute correction per driver and per estimator/rubric_sha, never-confirmed share, started-outside-top-N share; read-only
+- [x] A fixture test pins that `fw bvp` ranking output is identical with and without telemetry
+- [x] Fixture tests cover each row kind, delta maths, a failing write not failing the verb, and the report; all pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +293,13 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5555_bvp_telemetry.py -q -p no:cacheprovider > /tmp/.t5555-v.out 2>&1 && grep -q passed /tmp/.t5555-v.out
+python3 -m pytest tests/unit/test_bvp_estimator.py tests/unit/test_t3523_bvp_sticky.py tests/unit/test_bvp_cli_rank_proposed.py -q -p no:cacheprovider > /tmp/.t5555-v2.out 2>&1 && grep -q passed /tmp/.t5555-v2.out
+timeout 300 bats tests/unit/t4478_bvp_confirm_telemetry.bats > /tmp/.t5555-b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5555-b.out
+test "$(grep -c '# skip' /tmp/.t5555-b.out)" -eq 0
+bash -n agents/task-create/update-task.sh && bash -n lib/bvp.sh
+bin/fw bvp --help > /tmp/.t5555-h.out 2>&1; grep -q "fw bvp telemetry" /tmp/.t5555-h.out
+bin/fw vendor self --check --task T-5555
 
 ## RCA
 
@@ -338,6 +381,25 @@ date_finished: null
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-05 — ledger ignored, not tracked (reversed during the build)
+- **Chose:** `.context/bvp/telemetry.jsonl` is NOT tracked. The module writes a self-ignoring `.context/bvp/.gitignore` (`*`) beside it on first write.
+- **Why:** first chose tracked (like `.context/costs/reviews.jsonl`), and `tests/unit/test_t4676_sweep_self_commit.py` went red: the 15-minute cron sweep, plus every start, close and confirm, would leave a tracked file dirty, the class T-4676 removed for task files (427 dirty files burying real edits). The sibling feedback-loop ledger already follows this rule: `bvp_outcomes` reads its cost evidence from the ignored `dispatches.jsonl`, and T-5490 made the sweep's own record ignored runtime state. A `.gitignore` inside the directory covers this repo, consumer projects and throwaway test repos with no `fw init`/`fw upgrade` change.
+- **Cost accepted:** the evidence is per host and is not in a fresh clone. If the judged estimator (T-5539) needs it shared, the right step is a periodic committed digest, not a tracked append-only log.
+- **Rejected:** tracked (dirty tree, T-4676 class); folding into the T-4478 `.context/telemetry/bvp-confirmations.ndjson` (no estimate rows and no text digest, so it cannot say which estimate was corrected; it stays as a sibling).
+
+### 2026-12-05 — the ledger follows the task file's project
+- **Chose:** estimate and confirm rows are written to the ledger of the project the task file sits in (`<root>/.tasks/<sub>/T-*.md`); a file outside that layout writes nothing. Start and close rows are written only when the task file exists in PROJECT_ROOT.
+- **Why:** the first full test run put fixture estimates (T-9101, T-99996 …) into the live ledger, because tests call `write_proposed` on temp files while PROJECT_ROOT names the repo. Those 20 rows were removed before any commit (only real-task rows kept); `test_file_outside_a_project_never_reaches_the_ledger` pins it.
+
+### 2026-12-05 — delta basis is the text digest, with a stated fallback
+- **Chose:** the confirm delta is taken against the latest `estimate` row for the same task and text digest (name, description, authored body; `## Updates` and `## Reviewer Verdict` left out). With no such row, it falls back to the frontmatter proposal and records `delta_basis: frontmatter-proposal`; with neither, `delta: null` and `delta_basis: none`.
+- **Why:** an estimate made from different text is not a guess about the text that was confirmed. Leaving out the framework-appended sections keeps the digest stable across status changes.
+- **Rejected:** the frontmatter proposal only (no telling which text it scored).
+
+### 2026-12-05 — start rank runs foreground with a 60 s timeout
+- **Chose:** the start row computes `fw bvp --include-proposed`'s ranking in a fresh process (about 6 s on this corpus), after the estimator, with `timeout 60`; failure records `rank: null` and `rank_error`.
+- **Why:** "rank at that moment" needs the ranking as it is now; a fresh process avoids the bvp_py cache holding another PROJECT_ROOT. Never blocks the transition.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -354,3 +416,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5555-bvp-telemetry-record-every-estimate-ever.md
 - **Context:** Initial task creation
+
+### 2026-12-04T23:35:16Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

@@ -3103,7 +3103,33 @@ def write_proposed(task_path: Path, scores: dict[str, int],
         return False, "dry-run"
     if not _atomic_write_text(task_path, new_text, expected=text):
         return False, "file-changed-since-read"
+    _record_estimate_telemetry(
+        str(fm.get("id") or "-".join(task_path.name.split("-")[:2])), new_text, entry,
+        task_path)
     return True, "wrote"
+
+
+def _record_estimate_telemetry(task_id: str, task_text: str, entry: dict,
+                               task_path: Path) -> None:
+    """T-5555: one `estimate` row per proposal actually written. Never raises —
+    a telemetry miss is reported on stderr by lib/bvp_telemetry and the write
+    above stands."""
+    try:
+        lib = None
+        for cand in (os.environ.get("FRAMEWORK_ROOT"),
+                     str(Path(__file__).resolve().parents[3])):
+            if cand and (Path(cand) / "lib" / "bvp_telemetry.py").is_file():
+                lib = str(Path(cand) / "lib")
+                break
+        if lib is None:
+            return
+        if lib not in sys.path:
+            sys.path.insert(0, lib)
+        import bvp_telemetry  # noqa: PLC0415
+        bvp_telemetry.record_estimate(str(task_id), task_text, dict(entry),
+                                      task_path=task_path)
+    except Exception as exc:  # noqa: BLE001
+        print(f"WARNING: bvp telemetry: estimate row not written ({exc})", file=sys.stderr)
 
 
 # ---- Cost estimator (T-1935, arc-006 T-NEW-7c) ------------------------------

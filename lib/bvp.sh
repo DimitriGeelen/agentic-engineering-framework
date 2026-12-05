@@ -1536,6 +1536,20 @@ def cmd_confirm(args):
         print(f"  Driver set: {_set_name}")
     print(f"  bvp_scores_proposed: cleared (M3 — estimator may re-propose if next pass diverges by ≥2)")
 
+    # T-5555: the calibration ledger (.context/bvp/telemetry.jsonl) — delta against
+    # the latest ESTIMATE row for the same task text. Never fails the confirm.
+    try:
+        _lib = str(FRAMEWORK_ROOT / 'lib')
+        if _lib not in sys.path:
+            sys.path.insert(0, _lib)
+        import bvp_telemetry as _tel
+        _tel.record_confirm(task_id, new_body, confirmed, confirmed_via=confirmed_via,
+                            overrides=overrides,
+                            frontmatter_proposal=latest if isinstance(latest, dict) else None,
+                            task_path=task_path)
+    except Exception as _exc:  # noqa: BLE001 — telemetry must never fail the verb
+        print(f"WARNING: bvp telemetry: confirm row not written ({_exc})", file=sys.stderr)
+
     # T-4478: record the confirmation. Human confirmations are recorded too — a ledger
     # of agent rows only cannot answer "is the estimator better or worse than the
     # operator". A sticky skip returned above, so a skip never reaches here.
@@ -2542,6 +2556,9 @@ USAGE:
                                   R3 regression guard (max delta ≤1)
   fw bvp estimate measure-a3 [--n N] [--output PATH]
                                   A3 latency measurement (mean <5s SLA)
+  fw bvp telemetry [--json]       calibration report over .context/bvp/telemetry.jsonl
+                                  (estimates, corrections at confirm, starts vs
+                                  top N, close costs; T-5555). Read-only.
   fw bvp judge T-<id> [--json]
                                   judge a PROPOSED score: presence/sufficiency/
                                   goal-hierarchy (T-3526, D-662). Read-only.
@@ -2735,6 +2752,13 @@ EOF
         echo "ERROR: unknown estimate-cost subverb: $sub" >&2
         echo "Try: $(_emit_user_command "bvp estimate-cost --help")" >&2
         return 2
+    fi
+    # T-5555: read-only calibration report over the BVP telemetry ledger.
+    if [ "${1:-}" = "telemetry" ]; then
+        shift
+        PROJECT_ROOT="$PROJECT_ROOT" FRAMEWORK_ROOT="$FRAMEWORK_ROOT" \
+            python3 "$FRAMEWORK_ROOT/lib/bvp_telemetry.py" report "$@"
+        return $?
     fi
     # T-2335: `driver --propose` fires a push notification on success so the
     # operator's channel surfaces the pending Sovereign decision. Bash-layer
