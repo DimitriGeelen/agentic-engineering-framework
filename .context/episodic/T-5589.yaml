@@ -1,0 +1,86 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5589: T-2026: re-take its stale Visual Verification shots and add the missing states, so its last review round has complete evidence
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-05T18:53:25Z
+# ============================================================================
+
+task_id: T-5589
+task_name: "T-2026: re-take its stale Visual Verification shots and add the missing states, so its last review round has complete evidence"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-05T18:34:46Z
+completed: 2026-12-05T18:53:05Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-05T19:34:52+01:00
+last_commit: 2026-12-05T19:52:59+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — refresh T-2026's stale evidence before its last review round. re-take T-2026's Visual Verification shots on current code and add the missing states
+
+# Key outcomes
+outcomes:
+  - 'Every state named by T-2026''s criterion and the latest reviewer guidance is listed, and the stale shots are removed'
+  - 'Every listed state is re-captured with `fw ux shots` on current code, every palette, light and dark (a fixture page where the live page lacks the state)'
+  - 'T-2026''s Visual Verification table is updated (evidence only, criterion text unchanged)'
+  - '`fw reviewer judge T-2026 --dry-run` plan lists a fresh capture for every named state (no real judge run)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-05 — how to show states the live page lacks'
+    chose: 'render the real approvals templates through the real Flask app with the live context plus synthetic rows, to local HTML files (one per palette and mode) that load the running Watchtower''s CSS via `<base href>`; script kept at `.context/visual/T-2026/fixture/make_fixture.py`.'
+    rationale: 'the reviewer asked for "a fixture or page state"; this shows the current template and CSS without writing to any ledger or task to create live NO-GO / NO-REC / arc / paused-dispatch state.'
+    alternatives_rejected: ['creating real pending tasks, arcs or paused dispatches (writes governance state just to take a picture); a hand-written HTML mock (would not prove the real template).']
+  - decision: '2026-12-05 — confirming the judge plan'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-2026-arc-007-s3c2--approvals-content-inline-s.md'
+  - '.tasks/active/T-5589-t-2026-re-take-its-stale-visual-verifica.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-05T19:34:52'
+    action: 'T-5589: filed — refresh T-2026''s stale evidence before its last review round'
+  - time: '2026-12-05T19:52:59'
+    action: 'T-5589: re-take T-2026''s Visual Verification shots on current code and add the missing states'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 18 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 18
+  commits: 3
+  files_changed: 5
+  lines_added: 659
+  lines_removed: 68
+  footprint_refreshed_at: '2026-12-05T18:53:41Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5589-t-2026-re-take-its-stale-visual-verifica.md
+generated_by: context-agent-hybrid
