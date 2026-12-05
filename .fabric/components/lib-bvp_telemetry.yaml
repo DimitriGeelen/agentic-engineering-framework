@@ -1,0 +1,21 @@
+id: lib/bvp_telemetry.py
+name: bvp_telemetry
+type: script
+subsystem: framework-core
+location: lib/bvp_telemetry.py
+tags: []
+
+purpose: "BVP telemetry ledger — T-5555 (step 1 of T-5539's plan)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-05
+created_by: unknown
