@@ -49,6 +49,11 @@ at rung 0 rather than being dead-lettered for having been written early.
 **A nudge does not get its own ladder.** The pointer message is posted and
 then recorded against the ORIGINAL message's id. Giving escalations their own
 ladder entries would multiply them geometrically.
+
+**A nudge does not repeat a route** (T-5554). The first goes to the original
+inbox; later ones go to the peer's learned address, then the operator, each
+once, and then the nudge rung holds. The route is recorded as `route=` on the
+ledger row (`default_nudge`, `nudge_routes_used`).
 """
 
 from __future__ import annotations
@@ -333,16 +338,74 @@ def default_operator_notice(msg: dict, rung: int, attempts: int) -> str:
     return "operator-notice-sent"
 
 
-def default_nudge(msg: dict, rung: int, attempts: int, *, transport) -> str:
-    """Post ONE pointer message to the recipient's project-level inbox topic.
+#: T-5554: the routes a nudge can take, in the order they are tried. Each is
+#: used at most once per message; `none` means every route has been used and
+#: the nudge rung holds instead of posting again.
+ROUTE_SAME_INBOX = "same-inbox"
+ROUTE_LEARNED = "learned-address"
+ROUTE_OPERATOR = "operator"
+ROUTE_NONE = "none"
+#: Outcomes that mean a route actually reached its target. A failed attempt
+#: does not use the route up, so the next nudge tries it again.
+_ROUTE_DONE = ("nudge-sent", "operator-notice-sent")
 
-    The pointer is short by design: it does not re-send the body (the hub
-    already holds it), it tells the recipient something of theirs is unread
-    and where to find it. It carries its own `client_msg_id` so receiver-side
-    dedupe treats it as a distinct message rather than collapsing it into the
-    original, and it is NOT given its own ladder entry.
+
+def nudge_routes_used(client_msg_id: str) -> set[str]:
+    """T-5554: routes earlier nudges for this message reached, from the ledger.
+
+    Read from the `escalated:nudge — <outcome> route=<route>` rows that
+    `sweep` writes. A row written before T-5554 has no `route=` and was always
+    posted to the original inbox, so it counts as `same-inbox`.
     """
-    pointer = {
+    used: set[str] = set()
+    for row in outbox._read_ledger():
+        if row.get("client_msg_id") != client_msg_id:
+            continue
+        error = row.get("error") or ""
+        if not error.startswith("escalated:nudge"):
+            continue
+        if not any(done in error for done in _ROUTE_DONE):
+            continue
+        if "route=" in error:
+            used.add(error.split("route=", 1)[1].split()[0])
+        else:
+            used.add(ROUTE_SAME_INBOX)
+    return used
+
+
+def learned_nudge_address(msg: dict) -> tuple[str, str | None] | None:
+    """T-5554: `(to, hub)` for the recipient's learned address in the peer
+    directory, or None when there is none or it is the inbox the original went
+    to (same topic on the same hub is not another route).
+
+    The peer directory is filled from envelopes the peer sent us, so it names
+    where the peer actually reads. A message addressed before that entry was
+    learned (010 T-3903: `150-skills-manager` stored on our own hub) is the case
+    this route exists for. Anything undecidable returns None; the next route
+    (the operator) still runs.
+    """
+    from . import addressing, circuit
+    from .termlink_transport import topic_for
+    to = addressing.strip_host(str(msg.get("to") or ""))
+    name = addressing.circuit_name(to) if "/" in to else to
+    try:
+        known = addressing.peer(name) if name else None
+    except Exception:  # noqa: BLE001 — unreadable directory: no learned route
+        return None
+    if not known or not known.get("circuit") or not known.get("hub_id"):
+        return None
+    try:
+        hub = addressing.hub_arg_for(known["hub_id"])
+        same_topic = circuit.topic_for_circuit(known["circuit"]) == topic_for(msg)
+    except Exception:  # noqa: BLE001 — no profile reaches it, or undecidable
+        return None
+    if same_topic and hub == msg.get("hub"):
+        return None
+    return known["circuit"], hub
+
+
+def _pointer(msg: dict, rung: int, attempts: int) -> dict:
+    return {
         "client_msg_id": f"{msg['client_msg_id']}-nudge-{attempts}",
         "from": msg.get("from"),
         "to": msg.get("to"),
@@ -353,11 +416,48 @@ def default_nudge(msg: dict, rung: int, attempts: int, *, transport) -> str:
                  f"(client_msg_id {msg['client_msg_id']}, {attempts} attempt(s), "
                  f"rung {rung}). Run `fw sidecar inbox` to read it."),
     }
-    try:
-        transport(pointer)
-    except delivery.TransportError as exc:
-        return f"nudge-failed: {exc}"
-    return "nudge-sent"
+
+
+def default_nudge(msg: dict, rung: int, attempts: int, *, transport,
+                  routes_used: set[str] | frozenset = frozenset(),
+                  operator_notice=None, learned=learned_nudge_address) -> str:
+    """Send ONE pointer for an unread message, by a route not used before.
+
+    The pointer is short by design: it does not re-send the body (the hub
+    already holds it), it tells the recipient something of theirs is unread
+    and where to find it. It carries its own `client_msg_id` so receiver-side
+    dedupe treats it as a distinct message rather than collapsing it into the
+    original, and it is NOT given its own ladder entry.
+
+    T-5554 (010 T-3903 IW-2): every nudge used to go to the original's
+    `to`/`hub`, the inbox that had already shown it has no reader; five nudges
+    to 150-skills-manager sat there unread, on the wrong hub. Now the routes
+    are tried in order, each once: the original inbox, the peer's learned
+    address (if it differs), the operator. When all are used the nudge holds
+    and posts nothing. The return value ends in `route=<route>`, which is how
+    the ledger records the route and how `nudge_routes_used` reads it back.
+    """
+    if ROUTE_SAME_INBOX not in routes_used:
+        pointer = _pointer(msg, rung, attempts)
+        try:
+            transport(pointer)
+        except delivery.TransportError as exc:
+            return f"nudge-failed: {exc} route={ROUTE_SAME_INBOX}"
+        return f"nudge-sent route={ROUTE_SAME_INBOX}"
+    if ROUTE_LEARNED not in routes_used:
+        address = learned(msg)
+        if address:
+            pointer = _pointer(msg, rung, attempts)
+            pointer["to"], pointer["hub"] = address
+            try:
+                transport(pointer)
+            except delivery.TransportError as exc:
+                return f"nudge-failed: {exc} route={ROUTE_LEARNED}"
+            return f"nudge-sent to {address[0]} route={ROUTE_LEARNED}"
+    if ROUTE_OPERATOR not in routes_used:
+        outcome = (operator_notice or default_operator_notice)(msg, rung, attempts)
+        return f"{outcome} route={ROUTE_OPERATOR}"
+    return f"nudge-held: every route used ({', '.join(sorted(routes_used))}) route={ROUTE_NONE}"
 
 
 # ── the sender settles its own consult (T-4757) ─────────────────────────────
@@ -543,8 +643,12 @@ def sweep(*, now: str | datetime | None = None,
                 action["reason"] = result.reason
             report["reposted"] += 1
         elif verb == retry_ladder.NUDGE:
-            outcome = nudge(msg, next_rung, attempts + 1, transport=transport)
+            outcome = nudge(msg, next_rung, attempts + 1, transport=transport,
+                            routes_used=nudge_routes_used(cmid),
+                            operator_notice=operator_notice)
             action["reason"] = outcome
+            if "route=" in str(outcome):  # T-5554: which route this nudge took
+                action["route"] = str(outcome).split("route=", 1)[1].split()[0]
             _advance(cmid, row, attempts + 1, now_dt, f"escalated:nudge — {outcome}",
                      urgent=urgent)
             report["nudged"] += 1

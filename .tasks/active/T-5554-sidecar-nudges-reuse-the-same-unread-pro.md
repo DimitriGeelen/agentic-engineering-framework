@@ -10,7 +10,7 @@ description: >
   inject where presence exists, or escalation to the operator list per T-5504), and
   record which route each nudge used.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T23:27:50Z
-last_update: '2026-12-04T23:31:10Z'
+last_update: 2026-12-05T01:44:16Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -91,20 +91,33 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 010-termlink T-3903 IW-2 (msg 4c2fe62d) reported that five
+retry-ladder nudges to 150-skills-manager all landed on the same unread project inbox,
+on the wrong hub. Nobody read any of them.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/sidecar/retry.py` `default_nudge` copies the original
+message's `to` and `hub` into the pointer. So every nudge goes to the same inbox as the
+original, and that inbox has already shown it has no reader (no reply, no HANDED_OVER
+receipt). Repeating the same route cannot reach a recipient who does not read it.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** after the first nudge on the original inbox, send each later nudge by a
+different route, and use each route only once: the peer's learned address from the peer
+directory (only if it is a different topic or hub), then an operator notice. Record which
+route each nudge used.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** a message still unread after its first nudge is not posted to
+the same inbox again. The next nudge tries the peer's learned address, or tells the
+operator. Each nudge's ledger row and the sweep report name the route used
+(`route=same-inbox|learned-address|operator|none`).
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A test fixture reproduces the defect: a second nudge for an unread message is posted to the same topic and hub as the first (red before the fix).
+- [ ] The first nudge still goes to the original inbox; once that inbox has been nudged, later nudges use the learned peer address if it is a different topic or hub, then an operator notice, then hold without posting. Each route is used at most once.
+- [ ] Each nudge records its route in the ledger `error` (`route=...`) and in the sweep action (`route`).
+- [ ] The existing sidecar sweep/retry tests stay green.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -291,6 +304,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_sidecar_nudge_route_t5554.py tests/unit/test_sidecar_sweep.py tests/unit/test_retry_ladder.py tests/unit/test_retry_ladder_t5503.py -q > /tmp/.t5554 2>&1 && grep -q passed /tmp/.t5554
+bin/fw vendor self --check --task T-5554
 
 ## RCA
 
@@ -307,6 +322,23 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** five retry-ladder nudges to 150-skills-manager sat unread on the same
+project inbox, on the wrong hub (010 T-3903 IW-2, msg 4c2fe62d).
+
+**Root cause:** `default_nudge` in `lib/sidecar/retry.py` built the pointer with the
+original message's `to`/`hub`. A nudge only fires when that inbox has shown no reader
+(no reply, no HANDED_OVER), so each repeat went to a place already known not to be read.
+Reproduced in `tests/unit/test_sidecar_nudge_route_t5554.py`: both nudges were posted to
+`inbox:cacc73ea32b121dd/150-skills-manager`, hub None.
+
+**Why structurally allowed:** the ladder treated "nudge" as one verb with a fixed target.
+Nothing recorded where a nudge went, so nothing could tell that the route was repeating
+without effect. The tests asserted that a nudge was a pointer, not where it went.
+
+**Prevention:** each nudge records `route=<route>` in its ledger row and sweep action.
+`nudge_routes_used` reads the routes back and allows each one only once. The T-5554
+tests pin the order (same inbox → learned address → operator → hold) and the rule that
+no second post goes to the same topic and hub.
 
 ## Evolution
 
@@ -371,6 +403,10 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-12-05 — nudge routes
+- **Chose:** the original inbox once, then the peer-directory address (only when its topic or hub differs), then the operator notice (`fw note`, the operator surface this module already uses), then hold. Each route is used once and recorded.
+- **Why:** each repeat on the same route had already failed. The peer directory is learned from envelopes the peer sent, so it names where the peer actually reads.
+- **Rejected:** live session inject. It needs a presence probe and session addressing that retry.py does not have, which is too much for this fix; it can be added as one more route later. Writing to the T-5504 dead-letter list: that list is for messages the ladder gave up on, and it allows one row per id, so a row written here would hide the real dead-letter later.
 
 ## Decision
 
@@ -388,3 +424,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5554-sidecar-nudges-reuse-the-same-unread-pro.md
 - **Context:** Initial task creation
+
+### 2026-12-05T01:44:16Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
