@@ -1,0 +1,87 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5554: Sidecar nudges reuse the same unread project inbox, so a nudge cannot reach a recipient who is not reading it
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-05T02:01:20Z
+# ============================================================================
+
+task_id: T-5554
+task_name: "Sidecar nudges reuse the same unread project inbox, so a nudge cannot reach a recipient who is not reading it"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-04T23:27:50Z
+completed: 2026-12-05T02:00:34Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-05T02:50:04+01:00
+last_commit: 2026-12-05T03:00:31+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  sidecar nudges no longer repeat the unread inbox — same inbox once, then the learned peer address, then the operator, each once; route recorded. agent ACs ticked
+
+# Key outcomes
+outcomes:
+  - 'A test fixture reproduces the defect: a second nudge for an unread message is posted to the same topic and hub as the first (red before the fix).'
+  - 'The first nudge still goes to the original inbox; once that inbox has been nudged, later nudges use the learned peer address if it is a different topic or hub, then an operator notice, then hold without posting. Each route is used at most once.'
+  - 'Each nudge records its route in the ledger `error` (`route=...`) and in the sweep action (`route`).'
+  - 'The existing sidecar sweep/retry tests stay green.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-05 — nudge routes'
+    chose: 'the original inbox once, then the peer-directory address (only when its topic or hub differs), then the operator notice (`fw note`, the operator surface this module already uses), then hold. Each route is used once and recorded.'
+    rationale: 'each repeat on the same route had already failed. The peer directory is learned from envelopes the peer sent, so it names where the peer actually reads.'
+    alternatives_rejected: ['live session inject. It needs a presence probe and session addressing that retry.py does not have, which is too much for this fix; it can be added as one more route later. Writing to the T-5504 dead-letter list: that list is for messages the ladder gave up on, and it allows one row per id, so a row written here would hide the real dead-letter later.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/sidecar/retry.py'
+  - '.tasks/active/T-5554-sidecar-nudges-reuse-the-same-unread-pro.md'
+  - 'lib/sidecar/retry.py'
+  - 'tests/unit/test_sidecar_nudge_route_t5554.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-05T02:50:04'
+    action: 'T-5554: sidecar nudges no longer repeat the unread inbox — same inbox once, then the learned peer address, then the operator, each once; route recorded'
+  - time: '2026-12-05T03:00:31'
+    action: 'T-5554: agent ACs ticked'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 152 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 152
+  commits: 4
+  files_changed: 8
+  lines_added: 1288
+  lines_removed: 45
+  footprint_refreshed_at: '2026-12-05T02:01:37Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5554-sidecar-nudges-reuse-the-same-unread-pro.md
+generated_by: context-agent-hybrid
