@@ -1870,7 +1870,9 @@ _fw_watchdog() {
 _fw_seat_github_scrub() {
     unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN GIT_ASKPASS SSH_ASKPASS \
           SSH_AUTH_SOCK GIT_CONFIG_PARAMETERS
-    mkdir -p "$WDIR/gh-none" 2>/dev/null && chmod 700 "$WDIR/gh-none" 2>/dev/null
+    # builtin test first: in a seat subshell this runs just before `exec unshare`, and a fork here
+    # widens the window _fw_seat_pidns_record polls in (the probe has already made the dir).
+    [ -d "$WDIR/gh-none" ] || { mkdir -p "$WDIR/gh-none" && chmod 700 "$WDIR/gh-none"; } 2>/dev/null
     export GH_CONFIG_DIR="$WDIR/gh-none" GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
     export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=
 }
