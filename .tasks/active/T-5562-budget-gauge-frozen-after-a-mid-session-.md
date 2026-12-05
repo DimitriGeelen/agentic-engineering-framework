@@ -107,9 +107,9 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A transcript fixture that switches model mid-way (many old-model entries, then ≥2 consecutive new-model entries) makes `lib/context_tokens.py --with-model` report the newest new-model total and the new model name
-- [ ] The existing T-2885 poisoning cases (lone foreign entry, fixture with foreign cache-priming call) still return the real figure: `tests/unit/t2885_context_tokens_model_scope.bats` green
-- [ ] Nearby budget suites (t3204, t3241, t4174, t3248) green; vendored copy synced
+- [x] A transcript fixture that switches model mid-way (many old-model entries, then ≥2 consecutive new-model entries) makes `lib/context_tokens.py --with-model` report the newest new-model total and the new model name
+- [x] The existing T-2885 poisoning cases (lone foreign entry, fixture with foreign cache-priming call) still return the real figure: `tests/unit/t2885_context_tokens_model_scope.bats` green
+- [x] Nearby budget suites (t3204, t3241, t4174, t3248) green; vendored copy synced
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -296,6 +296,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5562_context_tokens_model_switch.bats > /tmp/.t5562a 2>&1 && ! grep -q "^not ok" /tmp/.t5562a
+test "$(grep -c '# skip' /tmp/.t5562a)" -eq 0
+timeout 300 bats tests/unit/t2885_context_tokens_model_scope.bats > /tmp/.t5562b 2>&1 && ! grep -q "^not ok" /tmp/.t5562b
+test "$(grep -c '# skip' /tmp/.t5562b)" -eq 0
+bin/fw vendor self --check --task T-5562
 
 ## RCA
 
@@ -312,6 +317,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** After `/model` Opus 5.5 → Fable 5.2, `checkpoint.sh status/budget` and budget-gate kept reporting 476359 tokens and `claude-opus-5-5` for ~1.5 h of work.
+
+**Root cause:** `lib/context_tokens.py` (T-2885) chose the scope model as the one with the MOST usage entries since the last compact_boundary. That defends against a lone foreign cache-priming entry, but after a switch the old model keeps the majority until the new model out-numbers it, so the reading stayed at the old model's last entry.
+
+**Why structurally allowed:** T-2885's fixtures only modelled one conversation model plus a foreign intruder; a legitimate change of conversation model was never a test case, so "most entries" and "current model" were indistinguishable in the suite.
+
+**Prevention:** `tests/unit/t5562_context_tokens_model_switch.bats` pins the switch shape (old model still the majority, new model must win after two consecutive turns) next to the T-2885 poisoning shapes, end-to-end through `checkpoint.sh status`.
 
 ## Evolution
 
@@ -376,6 +389,11 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-05 — how to recognise the current model
+- **Chose:** newest model with two consecutive usage entries (fallback: most entries when no pair exists).
+- **Why:** a real switch yields a run of turns; the T-2885 foreign cache-priming call is a lone entry and never pairs. Two turns of lag after a switch is acceptable.
+- **Rejected:** newest entry's model (re-opens T-2885 poisoning); dropping model scoping (same). The T-3248 baseline scan in checkpoint.sh keeps the most-entries rule: it is a once-per-session floor, cached, and out of scope here.
 
 ## Decision
 
