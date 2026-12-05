@@ -183,3 +183,18 @@ def test_every_launch_path_is_wired():
     # every harness launch line runs inside _fw_seat_env
     launches = [ln for ln in text.splitlines() if 'exec ${SEAT_PIDNS[@]+' in ln]
     assert len(launches) == 4 and all("_fw_seat_env &&" in ln for ln in launches)
+
+
+def test_task_comes_from_the_ledger_registration(world):
+    """The reviewed task is the one the dispatch was registered for (meta.json may lack it)."""
+    (world["wdir"] / "meta.json").unlink()
+    led = world["proj"] / ".context" / "reviews" / "review-dispatches.jsonl"
+    led.parent.mkdir(parents=True)
+    led.write_text(json.dumps({"dispatch_id": "judge-x-1", "task": "T-9001"}) + "\n")
+    env = scrubbed(world["env"], world["wdir"])
+    world["task"](["outside-contributor"])
+    code, _ = s.probe("claude", world["wdir"], world["proj"], str(world["proj"]), env=env,
+                      dispatch_id="judge-x-1")
+    assert code == s.REACHABLE
+    code, _ = s.probe("claude", world["wdir"], world["proj"], str(world["proj"]), env=env)
+    assert code == s.UNDECIDED          # no ledger row, no meta.json: refuse

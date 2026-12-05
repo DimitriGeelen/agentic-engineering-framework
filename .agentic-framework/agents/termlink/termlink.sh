@@ -1878,7 +1878,7 @@ _fw_seat_github_probe() {   # $1 worker kind, $2 the directory the seat runs in
     local out rc
     out=$( _fw_seat_github_scrub; cd "$2" 2>/dev/null || exit 2
            python3 "$FRAMEWORK_ROOT/lib/seat_github_credential.py" probe --kind "$1" \
-               --wdir "$WDIR" --project "$PROJECT_DIR" --cwd "$2" 2>&1 ); rc=$?
+               --wdir "$WDIR" --project "$PROJECT_DIR" --cwd "$2" --dispatch-id "${WORKER_NAME:-}" 2>&1 ); rc=$?
     [ "$rc" -eq 0 ] && return 0
     echo "FATAL: the $1 review seat is not launched — GitHub credential check failed (T-5579): ${out:-probe exited $rc}" >> "$WDIR/stderr.log"
     return 1

@@ -22,6 +22,7 @@ Exit codes: 0 clear; 1 a credential is reachable (seat refused); 2 the probe cou
 (seat refused). The reason is printed on stdout, never the credential itself.
 
     python3 lib/seat_github_credential.py probe --kind KIND --wdir WDIR --project DIR [--cwd DIR]
+        [--dispatch-id ID]
 """
 from __future__ import annotations
 
@@ -66,7 +67,17 @@ def _task_tags(project: Path, task: str) -> list[str] | None:
     return None
 
 
-def _task_of(wdir: Path) -> str:
+def _task_of(wdir: Path, project: Path, dispatch_id: str = "") -> str:
+    """The reviewed task: from the dispatch's registration in the review ledger (what `start`
+    verified), else from the worker directory's meta.json; '' when neither names one."""
+    if dispatch_id:
+        try:
+            import verdict_ledger as vl  # noqa: PLC0415
+            for row in vl._read(vl.DISPATCHES, project):
+                if row.get("dispatch_id") == dispatch_id and row.get("task"):
+                    return str(row["task"])
+        except Exception:
+            pass
     try:
         return str(json.loads((wdir / "meta.json").read_text()).get("task") or "")
     except (OSError, ValueError):
@@ -151,7 +162,8 @@ def _file_check(env: dict, cwd: str) -> tuple[int, str]:
     return CLEAR, ""
 
 
-def probe(kind: str, wdir: Path, project: Path, cwd: str, env: dict | None = None) -> tuple[int, str]:
+def probe(kind: str, wdir: Path, project: Path, cwd: str, env: dict | None = None,
+          dispatch_id: str = "") -> tuple[int, str]:
     env = dict(os.environ if env is None else env)
     for v in TOKEN_VARS:
         if env.get(v):
@@ -167,10 +179,10 @@ def probe(kind: str, wdir: Path, project: Path, cwd: str, env: dict | None = Non
             worst, why = code, reason
     if worst != CLEAR:
         return worst, why
-    task = _task_of(wdir)
+    task = _task_of(wdir, project, dispatch_id)
     tags = _task_tags(project, task)
     if tags is None:
-        return UNDECIDED, (f"cannot read the reviewed task's tags ({task or 'no task in meta.json'}), "
+        return UNDECIDED, (f"cannot read the reviewed task's tags ({task or 'no task in the ledger or meta.json'}), "
                            f"so it is unknown whether it is outside-contributor work")
     if OUTSIDE_TAG in tags:
         return _file_check(env, cwd)
@@ -185,9 +197,11 @@ def main(argv: list[str]) -> int:
     p.add_argument("--wdir", required=True)
     p.add_argument("--project", required=True)
     p.add_argument("--cwd", default="")
+    p.add_argument("--dispatch-id", default="")
     a = ap.parse_args(argv)
     try:
-        code, why = probe(a.kind, Path(a.wdir), Path(a.project), a.cwd or a.project)
+        code, why = probe(a.kind, Path(a.wdir), Path(a.project), a.cwd or a.project,
+                          dispatch_id=a.dispatch_id)
     except Exception as e:  # noqa: BLE001 — any failure is "cannot decide": refuse
         code, why = UNDECIDED, f"probe error: {e.__class__.__name__}: {e}"
     print("clear" if code == CLEAR else why)
