@@ -1,8 +1,15 @@
 ---
 id: T-5566
-name: "Range test runner misses source-scanning guard tests: a guard that globs a directory must run when any file in it changes"
+name: "Range test runner misses source-scanning guard tests: a guard that globs a
+  directory must run when any file in it changes"
 description: >
-  2026-12-05 (T-5565 RCA): tests/unit/reviewer_verdict_replacement_escape.bats scans lib/reviewer/*.py by path. T-5513 changed lib/reviewer/judge_cli.py; the worker's import-based test selection and the budget-limited range run (agents/audit/unit_suite_range.py) did not select it, the task closed green and be.97 was tagged with the red in it. Fix: the range runner also selects tests that reference the changed file's directory by path or glob (not only by import), and never drops such guard tests when the time budget cuts files; report which files were cut.
+  2026-12-05 (T-5565 RCA): tests/unit/reviewer_verdict_replacement_escape.bats scans
+  lib/reviewer/*.py by path. T-5513 changed lib/reviewer/judge_cli.py; the worker's
+  import-based test selection and the budget-limited range run (agents/audit/unit_suite_range.py)
+  did not select it, the task closed green and be.97 was tagged with the red in it.
+  Fix: the range runner also selects tests that reference the changed file's directory
+  by path or glob (not only by import), and never drops such guard tests when the
+  time budget cuts files; report which files were cut.
 
 status: captured
 workflow_type: build
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T02:16:51Z
-last_update: 2026-12-05T02:16:51Z
-date_finished: null
+last_update: '2026-12-05T02:30:35Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-05T02:30:35Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5566: Range test runner misses source-scanning guard tests: a guard that globs a directory must run when any file in it changes
