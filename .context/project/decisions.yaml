@@ -8046,3 +8046,10 @@ decisions:
     date: 2026-12-05
     task: T-5577
     rationale: "Operator 2026-12-05, answer '1' to decision 1 of the threat-model brief (options: 1 never bring PR code onto this host + stricter push check; 2 session-held signing key; 3 end direct pushes)"
+
+  - id: D-1149
+    decision: "Outside pull requests (OD-3): a merged outside change that touches protected files is first upgraded and tested once in a throwaway, credential-free environment; only after that passes are peers asked to field-test the be-tag. Documentation-only outside changes and the agents' own work are not affected"
+    scope: project
+    date: 2026-12-05
+    task: T-5577
+    rationale: "Operator 2026-12-05, answer '1' to decision 2 of the threat-model brief (options: 1 credential-free run first, then peers; 2 accept the risk as is). Lowers, does not remove, the risk to peers' credentialed hosts"
