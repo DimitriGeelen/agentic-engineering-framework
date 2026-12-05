@@ -23,8 +23,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: [bug, ui]
 components: [tests/unit/test_approvals_content_tokens.py, tests/unit/test_approvals_state_contrast.py, tests/unit/test_approvals_style_tokens.py, web/static/css/foundations.css, web/templates/_approvals_content.html, web/templates/_origin_badge.html, web/templates/approvals.html]
 related_tasks: []
@@ -55,7 +55,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T11:17:54Z
-last_update: 2026-12-05T11:30:58Z
+last_update: 2026-12-05T18:33:50Z
 date_finished: 2026-12-05T11:30:58Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,6 +94,7 @@ cost_estimate_proposed:
     rationale: blast_radius=9 (7-fabric-paths, 729-dependents-cross-cutting); 
       tier=2 (workflow:build); effort=8 (lines=365,acs=8)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-05T18:33:50Z
 ---
 
 # T-5570: /approvals contrast sweep: every text colour against its background, every palette and mode, fixed in one pass
@@ -164,13 +165,14 @@ cost_estimate_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
-- [ ] [REVIEW] Approvals page pills, tags, filter row and stale-age label read clearly in every palette, light and dark
+- [x] [REVIEW] Approvals page pills, tags, filter row and stale-age label read clearly in every palette, light and dark
   **Steps:**
   1. Open http://192.168.10.107:3000/approvals and toggle dark mode (moon button, top right); switch palettes under Settings / Appearance to look beyond the current one
   2. Look at the verdict pills (GO / NO-GO / NO-REC / DEFER / ?), the R:PASS / R:FAIL badges, the filter row above Human Acceptance Criteria (All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale) and the age label (e.g. "12d ⚠") on stale cards
   3. For states the live queue does not show, open the crops in `.context/visual/T-5570/` (one PNG per palette, mode and width, rendered from the real template with fixture data)
   **Expected:** every label is easy to read on its background; links and the All button no longer look faded in dark mode; the stale age label is a readable amber, not pale yellow
   **If not:** note palette, mode and element; the sweep test `tests/unit/test_approvals_contrast_sweep.py` names the token to adjust
+  **Reviewer verdict:** green V-20261205-647e38ea — reviewer-judge-t-5570-r5-antigravity-6e35bb5263c0:antigravity (rung rung-5-panel:antigravity), digest 2ca95b136ef8; dispatch judge-t-5570-r5-antigravity-6e35bb5263c0; evidence: .context/reviews/evidence/T-5570/AC1-judge-t-5570-r5-antigravity-6e35bb5263c0.md, .context/reviews/evidence/T-5570/01-approvals-palette-slate-mode-light-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/02-approvals-palette-slate-mode-dark-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/03-approvals-palette-linen-mode-light-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/04-approvals-palette-linen-mode-dark-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/05-approvals-palette-stone-mode-light-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/06-approvals-palette-stone-mode-dark-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/07-approvals-palette-paper-mode-light-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/08-approvals-palette-paper-mode-dark-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/09-approvals-palette-bone-mode-light-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/10-approvals-palette-bone-mode-dark-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/11-approvals-palette-console-mode-light-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/12-approvals-palette-console-mode-dark-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/slate-light@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/slate-light@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/slate-light@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/slate-dark@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/slate-dark@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/slate-dark@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/linen-light@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/linen-light@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/linen-light@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/linen-dark@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/linen-dark@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/linen-dark@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/stone-light@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/stone-light@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/stone-light@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/stone-dark@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/stone-dark@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/stone-dark@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/paper-light@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/paper-light@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/paper-light@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/paper-dark@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/paper-dark@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/paper-dark@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/bone-light@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/bone-light@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/bone-light@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/bone-dark@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/bone-dark@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/bone-dark@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/console-light@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/console-light@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/console-light@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/console-dark@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/console-dark@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png, .context/reviews/evidence/T-5570/console-dark@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 

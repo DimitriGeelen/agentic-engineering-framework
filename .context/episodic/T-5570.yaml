@@ -1,0 +1,342 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5570: /approvals contrast sweep: every text colour against its background, every palette and mode, fixed in one pass
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-05T18:34:30Z
+# ============================================================================
+
+task_id: T-5570
+task_name: "/approvals contrast sweep: every text colour against its background, every palette and mode, fixed in one pass"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-05T11:17:54Z
+completed: 2026-12-05T11:30:58Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-05T12:18:00+01:00
+last_commit: 2026-12-05T19:26:44+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — /approvals contrast sweep in one pass (T-2026 at 3 of 5 review rounds). /approvals contrast sweep — every text/background pair, 6 palettes x light/dark, fixed through tokens. close — partial-complete; sweep green in 12 palette/mode pairs, Human review of the approvals page open. reviewer verdict. reviewer verdict (codex seat codex, recorded by the runtime). reviewer verdict (antigravity seat antigravity, recorded by the runtime)
+
+# Key outcomes
+outcomes:
+  - 'A sweep test enumerates every text colour/background pair in approvals.html (style block) and _approvals_content.html (inline styles, per Jinja branch), for 6 palettes x light/dark, asserting >= 4.5:1 (3:1 only where the element is large/bold, stated per case)'
+  - 'The sweep test fails on the pre-fix stylesheet/templates (reproduction) and passes after the fix'
+  - 'Every fix goes through palette tokens in web/static/css/foundations.css or swaps a fill token for its *-text token in the template; no per-element hex overrides'
+  - 'Existing contrast tests (test_approvals_state_contrast.py, test_palette_contrast.py, test_theme_toggle_contrast.py) stay green'
+  - 'Visual Verification crops (fw ux shots) of pills, tags, filter row and stale-age label in each palette, dark mode'
+  - '[REVIEW] Approvals page pills, tags, filter row and stale-age label read clearly in every palette, light and dark'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: '/approvals contrast sweep — every text/background pair, 6 palettes x light/dark, fixed through tokens'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-05 — fix link/outline/muted text in the Pico bridge, not per template'
+    chose: 're-point `--pico-primary`, `--pico-primary-underline`, `--pico-primary-hover` and `--pico-muted-color` at text tokens (`--wt-accent-text`, new `--wt-muted-text`); fills and borders keep `--wt-accent` / `--wt-muted`.'
+    rationale: 'the All button and every link draw in --pico-primary; fixing the token fixes them everywhere and keeps text and fill tokens separate.'
+    alternatives_rejected: ['inline `color:` on each outline button and link (per-element overrides; the next element would fail again). Accepted side effect: links and muted text on every Watchtower page get the same legible values.']
+  - decision: '2026-12-05 — token values by minimal lightness shift'
+    chose: 'each failing *-text token moved in HLS lightness only (darker on light, lighter on dark) by the smallest step that clears 4.6:1 (3.1:1 for large text) on every background the sweep measures; hue kept.'
+    rationale: 'smallest visible change, with a 0.1 margin over the threshold for rounding.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/web/static/css/foundations.css'
+  - '.agentic-framework/web/templates/_approvals_content.html'
+  - '.agentic-framework/web/templates/_origin_badge.html'
+  - '.agentic-framework/web/templates/approvals.html'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-5570/01-approvals-palette-slate-mode-light-0_0_1280_16000-crop.png'
+  - '.context/reviews/evidence/T-5570/01-approvals-palette-slate-mode-light-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/01-approvals-palette-slate-mode-light-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/01-approvals-palette-slate-mode-light-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/02-approvals-palette-slate-mode-dark-0_0_1280_16000-crop.png'
+  - '.context/reviews/evidence/T-5570/02-approvals-palette-slate-mode-dark-40_1010_1200_60-crop.png'
+  - '.context/reviews/evidence/T-5570/02-approvals-palette-slate-mode-dark-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/02-approvals-palette-slate-mode-dark-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/02-approvals-palette-slate-mode-dark-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/03-approvals-palette-linen-mode-light-0_0_1280_16000-crop.png'
+  - '.context/reviews/evidence/T-5570/03-approvals-palette-linen-mode-light-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/03-approvals-palette-linen-mode-light-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/03-approvals-palette-linen-mode-light-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/04-approvals-palette-linen-mode-dark-0_0_1280_16000-crop.png'
+  - '.context/reviews/evidence/T-5570/04-approvals-palette-linen-mode-dark-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/04-approvals-palette-linen-mode-dark-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/04-approvals-palette-linen-mode-dark-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/05-approvals-palette-stone-mode-light-0_0_1280_16000-crop.png'
+  - '.context/reviews/evidence/T-5570/05-approvals-palette-stone-mode-light-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/05-approvals-palette-stone-mode-light-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/05-approvals-palette-stone-mode-light-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/06-approvals-palette-stone-mode-dark-0_0_1280_16000-crop.png'
+  - '.context/reviews/evidence/T-5570/06-approvals-palette-stone-mode-dark-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/06-approvals-palette-stone-mode-dark-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/06-approvals-palette-stone-mode-dark-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/07-approvals-palette-paper-mode-light-0_0_1280_16000-crop.png'
+  - '.context/reviews/evidence/T-5570/07-approvals-palette-paper-mode-light-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/07-approvals-palette-paper-mode-light-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/07-approvals-palette-paper-mode-light-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/08-approvals-palette-paper-mode-dark-0_0_1280_16000-crop.png'
+  - '.context/reviews/evidence/T-5570/08-approvals-palette-paper-mode-dark-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/08-approvals-palette-paper-mode-dark-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/08-approvals-palette-paper-mode-dark-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/09-approvals-palette-bone-mode-light-0_0_1280_16000-crop.png'
+  - '.context/reviews/evidence/T-5570/09-approvals-palette-bone-mode-light-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/09-approvals-palette-bone-mode-light-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/09-approvals-palette-bone-mode-light-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/10-approvals-palette-bone-mode-dark-0_0_1280_16000-crop.png'
+  - '.context/reviews/evidence/T-5570/10-approvals-palette-bone-mode-dark-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/10-approvals-palette-bone-mode-dark-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/10-approvals-palette-bone-mode-dark-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/11-approvals-palette-console-mode-light-0_0_1280_16000-crop.png'
+  - '.context/reviews/evidence/T-5570/11-approvals-palette-console-mode-light-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/11-approvals-palette-console-mode-light-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/11-approvals-palette-console-mode-light-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/12-approvals-palette-console-mode-dark-0_0_1280_16000-crop.png'
+  - '.context/reviews/evidence/T-5570/12-approvals-palette-console-mode-dark-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/12-approvals-palette-console-mode-dark-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/12-approvals-palette-console-mode-dark-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/AC1-judge-t-5570-r5-antigravity-6e35bb5263c0.md'
+  - '.context/reviews/evidence/T-5570/AC1-judge-t-5570-r5-claude-code-1595b5c146aa.md'
+  - '.context/reviews/evidence/T-5570/AC1-judge-t-5570-r5-codex-822aec310552.md'
+  - '.context/reviews/evidence/T-5570/bone-dark@1024-0_0_1024_3759-crop.png'
+  - '.context/reviews/evidence/T-5570/bone-dark@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/bone-dark@1024-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/bone-dark@1024-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/bone-dark@1440-0_0_1440_3731-crop.png'
+  - '.context/reviews/evidence/T-5570/bone-dark@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/bone-dark@1440-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/bone-dark@1440-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/bone-dark@1920-0_0_1920_3709-crop.png'
+  - '.context/reviews/evidence/T-5570/bone-dark@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/bone-dark@1920-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/bone-dark@1920-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/bone-light@1024-0_0_1024_3759-crop.png'
+  - '.context/reviews/evidence/T-5570/bone-light@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/bone-light@1024-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/bone-light@1024-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/bone-light@1440-0_0_1440_3731-crop.png'
+  - '.context/reviews/evidence/T-5570/bone-light@1440-1210_3222_40_24-crop.png'
+  - '.context/reviews/evidence/T-5570/bone-light@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/bone-light@1440-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/bone-light@1440-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/bone-light@1920-0_0_1920_3709-crop.png'
+  - '.context/reviews/evidence/T-5570/bone-light@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/bone-light@1920-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/bone-light@1920-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/console-dark@1024-0_0_1024_3759-crop.png'
+  - '.context/reviews/evidence/T-5570/console-dark@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/console-dark@1024-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/console-dark@1024-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/console-dark@1440-0_0_1440_3731-crop.png'
+  - '.context/reviews/evidence/T-5570/console-dark@1440-118_3026_804_40-crop.png'
+  - '.context/reviews/evidence/T-5570/console-dark@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/console-dark@1440-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/console-dark@1440-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/console-dark@1920-0_0_1920_3709-crop.png'
+  - '.context/reviews/evidence/T-5570/console-dark@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/console-dark@1920-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/console-dark@1920-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/console-light@1024-0_0_1024_3759-crop.png'
+  - '.context/reviews/evidence/T-5570/console-light@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/console-light@1024-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/console-light@1024-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/console-light@1440-0_0_1440_3731-crop.png'
+  - '.context/reviews/evidence/T-5570/console-light@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/console-light@1440-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/console-light@1440-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/console-light@1920-0_0_1920_3709-crop.png'
+  - '.context/reviews/evidence/T-5570/console-light@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/console-light@1920-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/console-light@1920-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/crop-01-approvals-palette-slate-mode-light-verdict-pills-0_0_1188_44-crop.png'
+  - '.context/reviews/evidence/T-5570/crop-01-approvals-palette-slate-mode-light-verdict-pills-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/crop-02-approvals-palette-slate-mode-dark-verdict-pills-0_0_1188_44-crop.png'
+  - '.context/reviews/evidence/T-5570/crop-02-approvals-palette-slate-mode-dark-verdict-pills-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/crop-03-approvals-palette-linen-mode-light-verdict-pills-0_0_1188_44-crop.png'
+  - '.context/reviews/evidence/T-5570/crop-03-approvals-palette-linen-mode-light-verdict-pills-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/crop-04-approvals-palette-linen-mode-dark-verdict-pills-0_0_1188_44-crop.png'
+  - '.context/reviews/evidence/T-5570/crop-04-approvals-palette-linen-mode-dark-verdict-pills-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/crop-05-approvals-palette-stone-mode-light-verdict-pills-0_0_1188_44-crop.png'
+  - '.context/reviews/evidence/T-5570/crop-05-approvals-palette-stone-mode-light-verdict-pills-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/crop-06-approvals-palette-stone-mode-dark-verdict-pills-0_0_1188_44-crop.png'
+  - '.context/reviews/evidence/T-5570/crop-06-approvals-palette-stone-mode-dark-verdict-pills-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/crop-07-approvals-palette-paper-mode-light-verdict-pills-0_0_1188_44-crop.png'
+  - '.context/reviews/evidence/T-5570/crop-07-approvals-palette-paper-mode-light-verdict-pills-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/crop-08-approvals-palette-paper-mode-dark-verdict-pills-0_0_1188_44-crop.png'
+  - '.context/reviews/evidence/T-5570/crop-08-approvals-palette-paper-mode-dark-verdict-pills-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/crop-09-approvals-palette-bone-mode-light-verdict-pills-0_0_1188_44-crop.png'
+  - '.context/reviews/evidence/T-5570/crop-09-approvals-palette-bone-mode-light-verdict-pills-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/crop-10-approvals-palette-bone-mode-dark-verdict-pills-0_0_1188_44-crop.png'
+  - '.context/reviews/evidence/T-5570/crop-10-approvals-palette-bone-mode-dark-verdict-pills-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/crop-11-approvals-palette-console-mode-light-verdict-pills-0_0_1188_44-crop.png'
+  - '.context/reviews/evidence/T-5570/crop-11-approvals-palette-console-mode-light-verdict-pills-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/crop-12-approvals-palette-console-mode-dark-verdict-pills-0_0_1188_44-crop.png'
+  - '.context/reviews/evidence/T-5570/crop-12-approvals-palette-console-mode-dark-verdict-pills-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/linen-dark@1024-0_0_1024_3759-crop.png'
+  - '.context/reviews/evidence/T-5570/linen-dark@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/linen-dark@1024-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/linen-dark@1024-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/linen-dark@1440-0_0_1440_3731-crop.png'
+  - '.context/reviews/evidence/T-5570/linen-dark@1440-1100_3090_230_540-crop.png'
+  - '.context/reviews/evidence/T-5570/linen-dark@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/linen-dark@1440-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/linen-dark@1440-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/linen-dark@1920-0_0_1920_3709-crop.png'
+  - '.context/reviews/evidence/T-5570/linen-dark@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/linen-dark@1920-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/linen-dark@1920-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/linen-light@1024-0_0_1024_3759-crop.png'
+  - '.context/reviews/evidence/T-5570/linen-light@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/linen-light@1024-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/linen-light@1024-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/linen-light@1440-0_0_1440_3731-crop.png'
+  - '.context/reviews/evidence/T-5570/linen-light@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/linen-light@1440-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/linen-light@1440-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/linen-light@1920-0_0_1920_3709-crop.png'
+  - '.context/reviews/evidence/T-5570/linen-light@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/linen-light@1920-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/linen-light@1920-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/paper-dark@1024-0_0_1024_3759-crop.png'
+  - '.context/reviews/evidence/T-5570/paper-dark@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/paper-dark@1024-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/paper-dark@1024-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/paper-dark@1440-0_0_1440_3731-crop.png'
+  - '.context/reviews/evidence/T-5570/paper-dark@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/paper-dark@1440-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/paper-dark@1440-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/paper-dark@1920-0_0_1920_3709-crop.png'
+  - '.context/reviews/evidence/T-5570/paper-dark@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/paper-dark@1920-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/paper-dark@1920-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/paper-light@1024-0_0_1024_3759-crop.png'
+  - '.context/reviews/evidence/T-5570/paper-light@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/paper-light@1024-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/paper-light@1024-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/paper-light@1440-0_0_1440_3731-crop.png'
+  - '.context/reviews/evidence/T-5570/paper-light@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/paper-light@1440-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/paper-light@1440-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/paper-light@1920-0_0_1920_3709-crop.png'
+  - '.context/reviews/evidence/T-5570/paper-light@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/paper-light@1920-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/paper-light@1920-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/slate-dark@1024-0_0_1024_3759-crop.png'
+  - '.context/reviews/evidence/T-5570/slate-dark@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/slate-dark@1024-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/slate-dark@1024-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/slate-dark@1440-0_0_1440_3731-crop.png'
+  - '.context/reviews/evidence/T-5570/slate-dark@1440-118_3026_804_40-crop.png'
+  - '.context/reviews/evidence/T-5570/slate-dark@1440-1210_3222_40_24-crop.png'
+  - '.context/reviews/evidence/T-5570/slate-dark@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/slate-dark@1440-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/slate-dark@1440-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/slate-dark@1920-0_0_1920_3709-crop.png'
+  - '.context/reviews/evidence/T-5570/slate-dark@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/slate-dark@1920-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/slate-dark@1920-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/slate-light@1024-0_0_1024_3759-crop.png'
+  - '.context/reviews/evidence/T-5570/slate-light@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/slate-light@1024-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/slate-light@1024-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/slate-light@1440-0_0_1440_3731-crop.png'
+  - '.context/reviews/evidence/T-5570/slate-light@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/slate-light@1440-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/slate-light@1440-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/slate-light@1920-0_0_1920_3709-crop.png'
+  - '.context/reviews/evidence/T-5570/slate-light@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/slate-light@1920-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/slate-light@1920-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/stone-dark@1024-0_0_1024_3759-crop.png'
+  - '.context/reviews/evidence/T-5570/stone-dark@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/stone-dark@1024-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/stone-dark@1024-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/stone-dark@1440-0_0_1440_3731-crop.png'
+  - '.context/reviews/evidence/T-5570/stone-dark@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/stone-dark@1440-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/stone-dark@1440-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/stone-dark@1920-0_0_1920_3709-crop.png'
+  - '.context/reviews/evidence/T-5570/stone-dark@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/stone-dark@1920-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/stone-dark@1920-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/stone-light@1024-0_0_1024_3759-crop.png'
+  - '.context/reviews/evidence/T-5570/stone-light@1024-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/stone-light@1024-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/stone-light@1024-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/stone-light@1440-0_0_1440_3731-crop.png'
+  - '.context/reviews/evidence/T-5570/stone-light@1440-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/stone-light@1440-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/stone-light@1440-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/evidence/T-5570/stone-light@1920-0_0_1920_3709-crop.png'
+  - '.context/reviews/evidence/T-5570/stone-light@1920-judge-t-5570-r5-antigravity-6e35bb5263c0.png'
+  - '.context/reviews/evidence/T-5570/stone-light@1920-judge-t-5570-r5-claude-code-1595b5c146aa.png'
+  - '.context/reviews/evidence/T-5570/stone-light@1920-judge-t-5570-r5-codex-822aec310552.png'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.tasks/active/T-5570-approvals-contrast-sweep-every-text-colo.md'
+  - 'tests/fixtures/t5570_approvals_states.py'
+  - 'tests/unit/test_approvals_content_tokens.py'
+  - 'tests/unit/test_approvals_contrast_sweep.py'
+  - 'tests/unit/test_approvals_state_contrast.py'
+  - 'tests/unit/test_approvals_style_tokens.py'
+  - 'web/static/css/foundations.css'
+  - 'web/templates/_approvals_content.html'
+  - 'web/templates/_origin_badge.html'
+  - 'web/templates/approvals.html'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-05T12:18:00'
+    action: 'T-5570: filed — /approvals contrast sweep in one pass (T-2026 at 3 of 5 review rounds)'
+  - time: '2026-12-05T12:29:13'
+    action: 'T-5570: /approvals contrast sweep — every text/background pair, 6 palettes x light/dark, fixed through tokens'
+  - time: '2026-12-05T12:31:55'
+    action: 'T-5570: close — partial-complete; sweep green in 12 palette/mode pairs, Human review of the approvals page open'
+  - time: '2026-12-05T19:16:36'
+    action: 'T-5570: reviewer verdict'
+  - time: '2026-12-05T19:21:01'
+    action: 'T-5570: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-05T19:26:44'
+    action: 'T-5570: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 6 commit(s), 13 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, ui]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 13
+  commits: 7
+  files_changed: 247
+  lines_added: 2051
+  lines_removed: 90
+  footprint_refreshed_at: '2026-12-05T18:34:42Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5570-approvals-contrast-sweep-every-text-colo.md
+generated_by: context-agent-hybrid
