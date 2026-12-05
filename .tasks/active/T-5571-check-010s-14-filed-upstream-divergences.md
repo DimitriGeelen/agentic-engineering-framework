@@ -1,10 +1,24 @@
 ---
 id: T-5571
-name: "Check 010's 14 filed-upstream divergences against AEF: landed (which be-tag), open, or never received"
+name: "Check 010's 14 filed-upstream divergences against AEF: landed (which be-tag),
+  open, or never received"
 description: >
-  010-termlink (msg b6063387, 2026-12-05) is on be.49 with 14 divergences it filed upstream on the old framework:pickup topic (offsets 27..355); some filings never reached us (see T-5544, T-5548). For each of the 14 (010 ids T-2687, T-2882, T-3176, T-3178, T-3184, T-3185, T-3189, T-3269, T-3270, T-3464, T-3472, T-3533 x2, T-3536; files lib/pickup.sh, agents/handover/handover.sh, lib/bvp.sh, agents/context/lib/safe-commands.sh, agents/termlink/bvp-estimator/estimator.py, agents/context/check-active-task.sh, bin/claude-fw, lib/arc.sh, lib/sidecar/inject.py, lib/sidecar_cli.py) determine from OUR tasks and OUR current code: landed (task id and first be-tag containing it), landed differently (what we do instead), open (file a task), or never received and not present (file a task, as a proposal to assess, G-020). Priority: item 4 (has_bash_write_pattern misses redirect forms such as '2> file' and herestrings: a Tier-1 gate bypass) must be tested against our current gate with a reproduction. Deliverable: docs/reports/T-<this>-010-divergences.md with one row per item and the evidence, plus the tasks filed.
+  010-termlink (msg b6063387, 2026-12-05) is on be.49 with 14 divergences it filed
+  upstream on the old framework:pickup topic (offsets 27..355); some filings never
+  reached us (see T-5544, T-5548). For each of the 14 (010 ids T-2687, T-2882, T-3176,
+  T-3178, T-3184, T-3185, T-3189, T-3269, T-3270, T-3464, T-3472, T-3533 x2, T-3536;
+  files lib/pickup.sh, agents/handover/handover.sh, lib/bvp.sh, agents/context/lib/safe-commands.sh,
+  agents/termlink/bvp-estimator/estimator.py, agents/context/check-active-task.sh,
+  bin/claude-fw, lib/arc.sh, lib/sidecar/inject.py, lib/sidecar_cli.py) determine
+  from OUR tasks and OUR current code: landed (task id and first be-tag containing
+  it), landed differently (what we do instead), open (file a task), or never received
+  and not present (file a task, as a proposal to assess, G-020). Priority: item 4
+  (has_bash_write_pattern misses redirect forms such as '2> file' and herestrings:
+  a Tier-1 gate bypass) must be tested against our current gate with a reproduction.
+  Deliverable: docs/reports/T-<this>-010-divergences.md with one row per item and
+  the evidence, plus the tasks filed.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +52,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T11:21:43Z
-last_update: 2026-12-05T11:21:43Z
-date_finished: null
+last_update: '2026-12-05T11:22:26Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +64,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-05T11:22:26Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5571: Check 010's 14 filed-upstream divergences against AEF: landed (which be-tag), open, or never received
@@ -57,20 +88,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 010-termlink (peer message b6063387, 2026-12-05) runs v1.8.16-be.49 and carries 14 local divergences it says it filed upstream on the old framework:pickup topic. Some of those filings never reached us (T-5544, T-5548).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** We do not know, per item, whether the change landed here, landed differently, is known but unbuilt, or was never received. Until we do, 010 cannot safely drop its local patches at the next pickup, and item 4 (has_bash_write_pattern missing redirect forms such as `2> file`) may be a live Tier-1 gate bypass in our own code.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Classify each of the 14 items from our repo only (tasks, code, git tags), with evidence; test item 4 against our current gate with a reproduction.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** docs/reports/T-5571-010-divergences.md with one row per item and a verdict, tasks filed for every open/never-received item (and a bug task if item 4 reproduces), and lists of what 010 can drop, must keep, and must check.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Item 4 tested against our current has_bash_write_pattern and gate with `2>`, `2>>`, `&>`, `>|`, `<<<` and benign reads; result recorded in the report (bug task filed if a write form is missed): all named forms detected; `>&WORD` missed and admitted via the bootstrap branch → T-5572
+- [x] Each of the 14 items has a verdict (landed / landed differently / open / never received) with evidence in the report
+- [x] One task filed per open or never-received item (owner agent, not built): T-5576 (item 7), T-5573 (12), T-5574 (13), T-5575 (14); declined items 5, 8, 9 have recorded decisions (T-4478, T-4476, T-4472), so no task
+- [x] Report has the drop / keep / check-before-dropping lists and no hostnames or IPs
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +290,10 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+test -s docs/reports/T-5571-010-divergences.md
+grep -q "Top finding — item 4" docs/reports/T-5571-010-divergences.md && grep -q "T-5572" docs/reports/T-5571-010-divergences.md
+test "$(grep -cE '^\| (1[0-4]|[1-9]) \|' docs/reports/T-5571-010-divergences.md)" -eq 14
+ls .tasks/active/T-5572-* .tasks/active/T-5573-* .tasks/active/T-5574-* .tasks/active/T-5575-* .tasks/active/T-5576-*
 
 ## RCA
 
@@ -354,3 +391,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5571-check-010s-14-filed-upstream-divergences.md
 - **Context:** Initial task creation
+
+### 2026-12-05T11:22:24Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
