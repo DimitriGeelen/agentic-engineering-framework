@@ -1,8 +1,22 @@
 ---
 id: T-5595
-name: "Merged outside change touching protected files: one credential-free throwaway run before peers are asked to field-test the be-tag"
+name: "Merged outside change touching protected files: one credential-free throwaway
+  run before peers are asked to field-test the be-tag"
 description: >
-  Operator ruling 2026-12-05 (decision 2 of the T-5577 brief, answer '1'; recorded as a decision under T-5577): when a be-tag contains a merged outside change that touches protected files (the list T-5581 completes), the tag is first upgraded and tested once in a disposable environment with no credentials and no reach to anything that matters; peers are told to test only after it passes. Build: (1) detection: does the range since the last be-tag contain an outside-authored, operator-merged change touching protected paths (by verified PR membership, T-5580, not by e-mail); (2) the run: reuse the container capture of tests/demo/arc016_capture.sh (fresh container, no secrets, no network beyond the clone source), fw upgrade into a fixture consumer plus the consumer-facing test set, result recorded with the tag; (3) the be-tag announcement step (and fw release be-tag output) refuses to name peers until that record exists for such a tag, with an operator-only logged bypass; documentation-only outside changes and tags without outside changes are unaffected. State in the record what the run does not prove.
+  Operator ruling 2026-12-05 (decision 2 of the T-5577 brief, answer '1'; recorded
+  as a decision under T-5577): when a be-tag contains a merged outside change that
+  touches protected files (the list T-5581 completes), the tag is first upgraded and
+  tested once in a disposable environment with no credentials and no reach to anything
+  that matters; peers are told to test only after it passes. Build: (1) detection:
+  does the range since the last be-tag contain an outside-authored, operator-merged
+  change touching protected paths (by verified PR membership, T-5580, not by e-mail);
+  (2) the run: reuse the container capture of tests/demo/arc016_capture.sh (fresh
+  container, no secrets, no network beyond the clone source), fw upgrade into a fixture
+  consumer plus the consumer-facing test set, result recorded with the tag; (3) the
+  be-tag announcement step (and fw release be-tag output) refuses to name peers until
+  that record exists for such a tag, with an operator-only logged bypass; documentation-only
+  outside changes and tags without outside changes are unaffected. State in the record
+  what the run does not prove.
 
 status: captured
 workflow_type: build
@@ -38,8 +52,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T19:47:04Z
-last_update: 2026-12-05T19:47:04Z
-date_finished: null
+last_update: '2026-12-05T20:00:33Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +64,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-05T20:00:33Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5595: Merged outside change touching protected files: one credential-free throwaway run before peers are asked to field-test the be-tag
