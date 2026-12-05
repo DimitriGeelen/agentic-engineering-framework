@@ -13,8 +13,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: []
 components: [lib/config.sh, lib/evidence_need.py, web/blueprints/config.py]
 related_tasks: []
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T11:13:34Z
-last_update: 2026-12-04T12:07:34Z
+last_update: 2026-12-05T00:07:33Z
 date_finished: 2026-12-04T12:07:34Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -85,6 +85,7 @@ bvp_scores_proposed:
       (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
       (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-05T00:07:33Z
 ---
 
 # T-5513: Reviewer page evidence: capture each palette and the content the criterion names, not only the top of the page
@@ -113,7 +114,7 @@ bvp_scores_proposed:
 - [x] Unit tests with a stub capturer cover fan-out, full-page, fragment skip, placeholder resolution, absent-state note and cap; affected judge tests stay green
 
 ### Human
-- [ ] [REVIEW] The new REVIEWER_JUDGE_MAX_CAPTURES row on the config page reads like its neighbours: default 24 and a one-sentence description (plus its task reference) that wraps as its neighbours do, in the same layout as the rows around it, with no layout break.
+- [x] [REVIEW] The new REVIEWER_JUDGE_MAX_CAPTURES row on the config page reads like its neighbours: default 24 and a one-sentence description (plus its task reference) that wraps as its neighbours do, in the same layout as the rows around it, with no layout break.
   **Restated:** 2026-12-05, accepting V-20261204-f452cea3; was: [REVIEW] The new REVIEWER_JUDGE_MAX_CAPTURES row on the config page reads like its neighbours
   **Steps:**
   1. Open http://192.168.10.107:3000/config
@@ -164,6 +165,7 @@ bvp_scores_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+  **Reviewer verdict:** green V-20261205-a40cc32d — reviewer-judge-t-5513-r3-17390926012a:reviewer (rung rung-3-termlink-single-reviewer), digest 15234d5e01b6; dispatch judge-t-5513-r3-17390926012a; evidence: .context/reviews/evidence/T-5513/AC1-judge-t-5513-r3-17390926012a.md, .context/reviews/evidence/T-5513/01-config-judge-t-5513-r3-17390926012a.png, .context/reviews/evidence/T-5513/config-max-captures@1024-judge-t-5513-r3-17390926012a.png, .context/reviews/evidence/T-5513/config-max-captures@1440-judge-t-5513-r3-17390926012a.png, .context/reviews/evidence/T-5513/config-max-captures@1920-judge-t-5513-r3-17390926012a.png; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 

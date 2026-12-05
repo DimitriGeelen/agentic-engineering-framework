@@ -1,0 +1,122 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5513: Reviewer page evidence: capture each palette and the content the criterion names, not only the top of the page
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-05T00:09:03Z
+# ============================================================================
+
+task_id: T-5513
+task_name: "Reviewer page evidence: capture each palette and the content the criterion names, not only the top of the page"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T11:13:34Z
+completed: 2026-12-04T12:07:34Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-04T12:57:07+01:00
+last_commit: 2026-12-05T01:05:52+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  judge page evidence — per-palette, full-page, fragments skipped, placeholder routes resolved, absent state named, capped. partial-complete — agent ACs done, config-row look left for review. reviewer verdict. operator accepted the restatement (V-20261204-f452cea3); ledger committed
+
+# Key outcomes
+outcomes:
+  - 'A criterion that mentions palettes gets one capture per palette (slate, linen, stone, paper, bone, console), and per light/dark mode when it says so; others get one capture in the default palette'
+  - 'Captures are full-page (the full_page flag is set), including tall pages up to the cap height'
+  - 'Fragment/partial routes are left out of the plan with a reason in the brief'
+  - 'A route with a placeholder (`<slug>`, `<id>`) resolves to real instances (arcs: one with and one without a close recommendation when the criterion contrasts them), and the brief names the instance of each capture'
+  - 'When state the criterion needs is absent (no pending Tier 0 card), the brief says "state not present: …"; nothing is written to any ledger to create it'
+  - 'The capture count is capped by a config key (registered, default sensible) and the plan + cap appear in `fw reviewer judge --dry-run` output'
+  - 'Unit tests with a stub capturer cover fan-out, full-page, fragment skip, placeholder resolution, absent-state note and cap; affected judge tests stay green'
+  - '[REVIEW] The new REVIEWER_JUDGE_MAX_CAPTURES row on the config page reads like its neighbours: default 24 and a one-sentence description (plus its task reference) that wraps as its neighbours do, in the same layout as the rows around it, with no layout break.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/config.sh'
+  - '.agentic-framework/lib/evidence_need.py'
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/web/blueprints/config.py'
+  - '.context/reviews/evidence/T-5513/01-config-40_11388_1200_137-crop.png'
+  - '.context/reviews/evidence/T-5513/01-config-judge-t-5513-r3-17390926012a.png'
+  - '.context/reviews/evidence/T-5513/01-config-judge-t-5513-r3-44d9c9ecf33f.png'
+  - '.context/reviews/evidence/T-5513/AC1-judge-t-5513-r3-17390926012a.md'
+  - '.context/reviews/evidence/T-5513/AC1-judge-t-5513-r3-44d9c9ecf33f.md'
+  - '.context/reviews/evidence/T-5513/config-max-captures@1024-38_370_950_208-crop.png'
+  - '.context/reviews/evidence/T-5513/config-max-captures@1024-judge-t-5513-r3-17390926012a.png'
+  - '.context/reviews/evidence/T-5513/config-max-captures@1024-judge-t-5513-r3-44d9c9ecf33f.png'
+  - '.context/reviews/evidence/T-5513/config-max-captures@1440-120_227_1200_137-crop.png'
+  - '.context/reviews/evidence/T-5513/config-max-captures@1440-judge-t-5513-r3-17390926012a.png'
+  - '.context/reviews/evidence/T-5513/config-max-captures@1440-judge-t-5513-r3-44d9c9ecf33f.png'
+  - '.context/reviews/evidence/T-5513/config-max-captures@1920-235_179_1450_89-crop.png'
+  - '.context/reviews/evidence/T-5513/config-max-captures@1920-judge-t-5513-r3-17390926012a.png'
+  - '.context/reviews/evidence/T-5513/config-max-captures@1920-judge-t-5513-r3-44d9c9ecf33f.png'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/refusals-interim.jsonl'
+  - '.context/reviews/restatements.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.tasks/active/T-5513-reviewer-page-evidence-capture-each-pale.md'
+  - 'lib/config.sh'
+  - 'lib/evidence_need.py'
+  - 'lib/reviewer/judge_cli.py'
+  - 'tests/unit/t4960_judge_capture_notes_test.py'
+  - 'tests/unit/test_t5513_capture_plan.py'
+  - 'web/blueprints/config.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T12:57:07'
+    action: 'T-5513: judge page evidence — per-palette, full-page, fragments skipped, placeholder routes resolved, absent state named, capped'
+  - time: '2026-12-04T13:09:26'
+    action: 'T-5513: partial-complete — agent ACs done, config-row look left for review'
+  - time: '2026-12-05T00:48:46'
+    action: 'T-5513: reviewer verdict'
+  - time: '2026-12-05T01:03:45'
+    action: 'T-5513: operator accepted the restatement (V-20261204-f452cea3); ledger committed'
+  - time: '2026-12-05T01:05:52'
+    action: 'T-5513: reviewer verdict'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 6 commit(s), 54 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 54
+  commits: 7
+  files_changed: 35
+  lines_added: 1915
+  lines_removed: 56
+  footprint_refreshed_at: '2026-12-05T00:09:36Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5513-reviewer-page-evidence-capture-each-pale.md
+generated_by: context-agent-hybrid
