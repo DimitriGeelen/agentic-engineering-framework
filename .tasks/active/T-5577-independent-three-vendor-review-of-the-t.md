@@ -115,7 +115,7 @@ cost_estimate_proposed:
 ### Agent
 - [ ] Three reviews by vendors other than the author's exist: docs/reports/T-5006-threat-model-review-{codex,opencode,antigravity}.md, each written without sight of the others
 - [ ] Synthesis docs/reports/T-5006-threat-model-review.md: per threat confirmed / corrected / struck with evidence, threats added, and where reviewers disagree
-- [ ] Each of OD-1..OD-6 classed A (recorded ruling, quoted) / B (reversible, agent decides and reports) / C (operator), with a one-screen brief for each C
+- [x] Each of OD-1..OD-6 classed A (recorded ruling, quoted) / B (reversible, agent decides and reports) / C (operator), with a one-screen brief for each C
 - [ ] The public-exposure point (threat model on GitHub since be.98) is put to the operator as its own decision
 - [ ] Every review run is cost-logged (internal backends)
 
