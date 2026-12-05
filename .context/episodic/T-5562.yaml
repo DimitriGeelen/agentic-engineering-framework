@@ -1,0 +1,88 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5562: Budget gauge frozen after a mid-session model switch: tokens and model name stop updating
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-05T00:24:42Z
+# ============================================================================
+
+task_id: T-5562
+task_name: "Budget gauge frozen after a mid-session model switch: tokens and model name stop updating"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-05T00:14:38Z
+completed: 2026-12-05T00:24:14Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-05T01:14:43+01:00
+last_commit: 2026-12-05T01:24:12+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — budget gauge frozen after a mid-session model switch. budget gauge follows a mid-session model switch — scope usage to the newest model with two consecutive entries, not the most-entries model. RCA, decision, verification
+
+# Key outcomes
+outcomes:
+  - 'A transcript fixture that switches model mid-way (many old-model entries, then ≥2 consecutive new-model entries) makes `lib/context_tokens.py --with-model` report the newest new-model total and the new model name'
+  - 'The existing T-2885 poisoning cases (lone foreign entry, fixture with foreign cache-priming call) still return the real figure: `tests/unit/t2885_context_tokens_model_scope.bats` green'
+  - 'Nearby budget suites (t3204, t3241, t4174, t3248) green; vendored copy synced'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-05 — how to recognise the current model'
+    chose: 'newest model with two consecutive usage entries (fallback: most entries when no pair exists).'
+    rationale: 'a real switch yields a run of turns; the T-2885 foreign cache-priming call is a lone entry and never pairs. Two turns of lag after a switch is acceptable.'
+    alternatives_rejected: ['newest entry''s model (re-opens T-2885 poisoning); dropping model scoping (same). The T-3248 baseline scan in checkpoint.sh keeps the most-entries rule: it is a once-per-session floor, cached, and out of scope here.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/context_tokens.py'
+  - '.tasks/active/T-5562-budget-gauge-frozen-after-a-mid-session-.md'
+  - 'lib/context_tokens.py'
+  - 'tests/unit/t5562_context_tokens_model_switch.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-05T01:14:43'
+    action: 'T-5562: filed — budget gauge frozen after a mid-session model switch'
+  - time: '2026-12-05T01:23:36'
+    action: 'T-5562: budget gauge follows a mid-session model switch — scope usage to the newest model with two consecutive entries, not the most-entries model'
+  - time: '2026-12-05T01:24:12'
+    action: 'T-5562: RCA, decision, verification'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 9 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 9
+  commits: 4
+  files_changed: 7
+  lines_added: 663
+  lines_removed: 20
+  footprint_refreshed_at: '2026-12-05T00:24:50Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5562-budget-gauge-frozen-after-a-mid-session-.md
+generated_by: context-agent-hybrid
