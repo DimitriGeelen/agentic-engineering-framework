@@ -62456,3 +62456,21 @@ scan_id: R-0156714e
 task_id: T-5554
 payload:
   task_file: .tasks/active/T-5554-sidecar-nudges-reuse-the-same-unread-pro.md
+---
+kind: scan_emitted
+timestamp: '2026-12-05T02:17:16Z'
+scan_id: R-6344b761
+task_id: T-5565
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-05T02:17:16Z'
+scan_id: R-6344b761
+task_id: T-5565
+payload:
+  task_file: .tasks/active/T-5565-judgecli-placeholder-resolution-passes-r.md
