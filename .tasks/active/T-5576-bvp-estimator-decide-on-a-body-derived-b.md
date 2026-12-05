@@ -1,8 +1,17 @@
 ---
 id: T-5576
-name: "BVP estimator: decide on a body-derived blast-radius tier below write_set (010 T-3189 leg 2)"
+name: "BVP estimator: decide on a body-derived blast-radius tier below write_set (010
+  T-3189 leg 2)"
 description: >
-  Known, not built. T-4477 evaluated 010-termlink's proposal 347 and stopped: leg 1 (target_blast_radius for all types) is superseded by T-3512 write_set; leg 2 (derive blast radius from file paths named in the task body, as a last tier before UNMEASURED) was left as a ranking-policy decision for the operator, with a recommended default of decline (counts bias downward, removes the visible UNMEASURED nudge to declare write_set:, naming a file is not writing it). No follow-up task was filed, so 010 keeps the divergence with no answer from us. Need: the operator's decision recorded (decline, or adopt as an opt-in fallback strictly below write_set with tests). Found by T-5571 (item 7).
+  Known, not built. T-4477 evaluated 010-termlink's proposal 347 and stopped: leg
+  1 (target_blast_radius for all types) is superseded by T-3512 write_set; leg 2 (derive
+  blast radius from file paths named in the task body, as a last tier before UNMEASURED)
+  was left as a ranking-policy decision for the operator, with a recommended default
+  of decline (counts bias downward, removes the visible UNMEASURED nudge to declare
+  write_set:, naming a file is not writing it). No follow-up task was filed, so 010
+  keeps the divergence with no answer from us. Need: the operator's decision recorded
+  (decline, or adopt as an opt-in fallback strictly below write_set with tests). Found
+  by T-5571 (item 7).
 
 status: captured
 workflow_type: build
@@ -39,8 +48,8 @@ origin: {kind: "peer", source: "010-termlink", ref: "T-3189"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T11:25:54Z
-last_update: 2026-12-05T11:25:54Z
-date_finished: null
+last_update: '2026-12-05T11:30:27Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-05T11:30:27Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5576: BVP estimator: decide on a body-derived blast-radius tier below write_set (010 T-3189 leg 2)

@@ -55,7 +55,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T11:17:54Z
-last_update: '2026-12-05T11:18:18Z'
+last_update: '2026-12-05T11:30:27Z'
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -84,6 +84,16 @@ bvp_scores_proposed:
       (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
       (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+cost_estimate_proposed:
+  - ts: '2026-12-05T11:30:27Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 9
+      tier: 2
+      effort: 8
+    rationale: blast_radius=9 (7-fabric-paths, 729-dependents-cross-cutting); 
+      tier=2 (workflow:build); effort=8 (lines=365,acs=8)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5570: /approvals contrast sweep: every text colour against its background, every palette and mode, fixed in one pass
@@ -106,7 +116,7 @@ bvp_scores_proposed:
 - [x] A sweep test enumerates every text colour/background pair in approvals.html (style block) and _approvals_content.html (inline styles, per Jinja branch), for 6 palettes x light/dark, asserting >= 4.5:1 (3:1 only where the element is large/bold, stated per case)
 - [x] The sweep test fails on the pre-fix stylesheet/templates (reproduction) and passes after the fix
 - [x] Every fix goes through palette tokens in web/static/css/foundations.css or swaps a fill token for its *-text token in the template; no per-element hex overrides
-- [ ] Existing contrast tests (test_approvals_state_contrast.py, test_palette_contrast.py, test_theme_toggle_contrast.py) stay green
+- [x] Existing contrast tests (test_approvals_state_contrast.py, test_palette_contrast.py, test_theme_toggle_contrast.py) stay green
 - [x] Visual Verification crops (fw ux shots) of pills, tags, filter row and stale-age label in each palette, dark mode
 
 ### Human

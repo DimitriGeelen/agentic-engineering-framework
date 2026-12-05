@@ -1,8 +1,17 @@
 ---
 id: T-5573
-name: "Sidecar doorbell via termlink pty notify (notify scope, token file) instead of pty inject"
+name: "Sidecar doorbell via termlink pty notify (notify scope, token file) instead
+  of pty inject"
 description: >
-  Peer proposal to assess (G-020), not an accepted design. 010-termlink reports (their T-3533, filed on the old framework:pickup topic, never received here) that lib/sidecar/inject.py should ring the doorbell with 'termlink pty notify' using a token file and record the outcome. Our inject.py:737 still types the line with 'termlink pty inject <session> <line> --enter' (or tmux send-keys), which needs Control/keystroke authority. Installed termlink now offers 'pty notify' (help: 'needs only the notify scope, never Control, so a sidecar holds no keystroke authority'). Need: decide whether the doorbell should drop keystroke authority, and how it degrades on a termlink without notify. Found by T-5571 (item 12).
+  Peer proposal to assess (G-020), not an accepted design. 010-termlink reports (their
+  T-3533, filed on the old framework:pickup topic, never received here) that lib/sidecar/inject.py
+  should ring the doorbell with 'termlink pty notify' using a token file and record
+  the outcome. Our inject.py:737 still types the line with 'termlink pty inject <session>
+  <line> --enter' (or tmux send-keys), which needs Control/keystroke authority. Installed
+  termlink now offers 'pty notify' (help: 'needs only the notify scope, never Control,
+  so a sidecar holds no keystroke authority'). Need: decide whether the doorbell should
+  drop keystroke authority, and how it degrades on a termlink without notify. Found
+  by T-5571 (item 12).
 
 status: captured
 workflow_type: build
@@ -39,8 +48,8 @@ origin: {kind: "peer", source: "010-termlink", ref: "T-3533"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T11:25:32Z
-last_update: 2026-12-05T11:25:32Z
-date_finished: null
+last_update: '2026-12-05T11:30:27Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-05T11:30:27Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5573: Sidecar doorbell via termlink pty notify (notify scope, token file) instead of pty inject
