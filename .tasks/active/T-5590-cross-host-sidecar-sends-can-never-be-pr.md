@@ -19,10 +19,10 @@ description: >
   a remote hub and that a receipt will follow, and fw sidecar waiting should show
   receipts as they arrive.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -53,7 +53,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T19:26:54Z
-last_update: '2026-12-05T19:30:53Z'
+last_update: 2026-12-05T20:56:09Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -100,20 +100,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager (T-550, msg 3cfe122b, 2026-12-05) saw every cross-host `fw sidecar send` print "accepted, reader unknown: hub X is remote". 010-termlink (msg c3398d9a, then 2026-12-05T20:55Z) shipped T-3913 in termlink 0.12.13+528: `termlink hub inbox consumers <topic> --hub <profile|host:port>` asks that hub. Installed here: 0.12.13+528, `--hub` present in `--help`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/sidecar_cli.py:reader_proof` short-circuits to "unknown" for any non-local hub, because the CLI verb used to be local-only. 010 also saw our reads of remote project inboxes listed as "(unnamed) claimed"; hypothesis: our `channel subscribe` reads pass no reader identity at all (watcher.py already reports `reader_proof: anonymous`).
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A: the send asks the recipient's hub (using the hub the send already resolved); a failure stays "reader unknown" with the reason, "delivered" only with a proven reader. B: establish whether our reader can name/prove itself with termlink's interface; implement if small, else file a task.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Cross-host sends to a recipient with a proven reader say "delivered"; others say honestly why not; the read-side gap is either fixed or tracked by its own task.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `reader_proof` for a remote hub runs `termlink hub inbox consumers <topic> --hub <hub> --json` (stubbed in tests) and returns proven/unproven from its reply
+- [ ] A remote query that fails (non-zero, no credential, timeout, non-JSON) gives "reader unknown" with the reason, never "no proven reader"
+- [ ] Local-hub behaviour unchanged (existing T-5553 / T-5142 tests green)
+- [ ] Read side (part B) investigated: our reads' identity status recorded in the task, and either implemented or filed as its own task
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -397,3 +399,9 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5590-cross-host-sidecar-sends-can-never-be-pr.md
 - **Context:** Initial task creation
+
+### 2026-12-05T20:55:52Z — status-update [task-update-agent]
+- **Change:** horizon: next → now
+
+### 2026-12-05T20:56:09Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
