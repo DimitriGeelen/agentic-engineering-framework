@@ -1,0 +1,170 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5568: /approvals: Human-AC panel background ignores the palette (Pico variable); NO-GO label 3.1:1 in stone dark (T-2026 reviewer amber)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-05T11:17:33Z
+# ============================================================================
+
+task_id: T-5568
+task_name: "/approvals: Human-AC panel background ignores the palette (Pico variable); NO-GO label 3.1:1 in stone dark (T-2026 reviewer amber)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-05T02:20:07Z
+completed: 2026-12-05T02:45:30Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-05T03:20:14+01:00
+last_commit: 2026-12-05T12:08:58+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — Human-AC panel ignores the palette; NO-GO label contrast in stone dark (T-2026 reviewer amber). Human-AC panel follows the palette (--wt-surface-sunken, Pico code background bridged); lighter dark-mode --wt-danger-text so NO-GO clears 4.5:1. close — partial-complete, [REVIEW] criterion handed to the operator. reviewer verdict
+
+# Key outcomes
+outcomes:
+  - 'A failing test reproduces both defects first (panel background not a `--wt-*` token; `--wt-danger-text` below 4.5:1 on its surface in a dark palette)'
+  - 'The Human-AC panel background resolves through a `--wt-*` palette token, not a Pico variable'
+  - '`--wt-danger-text` measures >= 4.5:1 against the panel/surface background in every palette''s dark mode (and light mode stays >= 4.5:1)'
+  - 'tests/unit/test_approvals_state_contrast.py and nearby web tests pass; vendored copies in sync'
+  - '[REVIEW] Human-AC panels and the NO-GO label read cleanly in every palette''s dark mode'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/web/static/css/foundations.css'
+  - '.agentic-framework/web/templates/_approvals_content.html'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-5568/01-settings-appearance-palette-slate-mode-light-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/02-approvals-palette-slate-mode-light-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/03-settings-appearance-palette-slate-mode-dark-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/04-approvals-palette-slate-mode-dark-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/05-settings-appearance-palette-linen-mode-light-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/06-approvals-palette-linen-mode-light-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/07-settings-appearance-palette-linen-mode-dark-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/08-approvals-palette-linen-mode-dark-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/09-settings-appearance-palette-stone-mode-light-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/10-approvals-palette-stone-mode-light-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/11-settings-appearance-palette-stone-mode-dark-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/12-approvals-palette-stone-mode-dark-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/13-settings-appearance-palette-paper-mode-light-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/14-approvals-palette-paper-mode-light-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/15-settings-appearance-palette-paper-mode-dark-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/16-approvals-palette-paper-mode-dark-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/17-settings-appearance-palette-bone-mode-light-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/18-approvals-palette-bone-mode-light-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/19-settings-appearance-palette-bone-mode-dark-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/20-approvals-palette-bone-mode-dark-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/21-settings-appearance-palette-console-mode-light-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/22-approvals-palette-console-mode-light-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/23-settings-appearance-palette-console-mode-dark-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/24-approvals-palette-console-mode-dark-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/AC1-judge-t-5568-r3-134727327ed9.md'
+  - '.context/reviews/evidence/T-5568/nogo-bone-dark@1024-148_0_52_20-crop.png'
+  - '.context/reviews/evidence/T-5568/nogo-bone-dark@1024-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-bone-dark@1440-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-bone-dark@1920-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-console-dark@1024-148_0_52_20-crop.png'
+  - '.context/reviews/evidence/T-5568/nogo-console-dark@1024-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-console-dark@1440-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-console-dark@1920-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-linen-dark@1024-148_0_52_20-crop.png'
+  - '.context/reviews/evidence/T-5568/nogo-linen-dark@1024-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-linen-dark@1440-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-linen-dark@1920-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-paper-dark@1024-148_0_52_20-crop.png'
+  - '.context/reviews/evidence/T-5568/nogo-paper-dark@1024-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-paper-dark@1440-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-paper-dark@1920-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-slate-dark@1024-148_0_52_20-crop.png'
+  - '.context/reviews/evidence/T-5568/nogo-slate-dark@1024-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-slate-dark@1440-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-slate-dark@1920-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-stone-dark@1024-148_0_52_20-crop.png'
+  - '.context/reviews/evidence/T-5568/nogo-stone-dark@1024-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-stone-dark@1440-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/nogo-stone-dark@1920-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-bone-dark@1024-55_0_915_301-crop.png'
+  - '.context/reviews/evidence/T-5568/panel-bone-dark@1024-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-bone-dark@1440-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-bone-dark@1920-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-console-dark@1024-55_0_915_301-crop.png'
+  - '.context/reviews/evidence/T-5568/panel-console-dark@1024-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-console-dark@1440-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-console-dark@1920-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-linen-dark@1024-55_0_915_301-crop.png'
+  - '.context/reviews/evidence/T-5568/panel-linen-dark@1024-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-linen-dark@1440-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-linen-dark@1920-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-paper-dark@1024-55_0_915_301-crop.png'
+  - '.context/reviews/evidence/T-5568/panel-paper-dark@1024-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-paper-dark@1440-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-paper-dark@1920-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-slate-dark@1024-55_0_915_301-crop.png'
+  - '.context/reviews/evidence/T-5568/panel-slate-dark@1024-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-slate-dark@1440-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-slate-dark@1920-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-stone-dark@1024-55_0_915_301-crop.png'
+  - '.context/reviews/evidence/T-5568/panel-stone-dark@1024-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-stone-dark@1440-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/evidence/T-5568/panel-stone-dark@1920-judge-t-5568-r3-134727327ed9.png'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.tasks/active/T-5568-approvals-human-ac-panel-background-igno.md'
+  - 'tests/unit/test_approvals_state_contrast.py'
+  - 'web/static/css/foundations.css'
+  - 'web/templates/_approvals_content.html'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-05T03:20:14'
+    action: 'T-5568: filed — Human-AC panel ignores the palette; NO-GO label contrast in stone dark (T-2026 reviewer amber)'
+  - time: '2026-12-05T03:32:37'
+    action: 'T-5568: Human-AC panel follows the palette (--wt-surface-sunken, Pico code background bridged); lighter dark-mode --wt-danger-text so NO-GO clears 4.5:1'
+  - time: '2026-12-05T03:39:10'
+    action: 'T-5568: close — partial-complete, [REVIEW] criterion handed to the operator'
+  - time: '2026-12-05T12:08:58'
+    action: 'T-5568: reviewer verdict'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 4 commit(s), 25 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, ui]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 25
+  commits: 5
+  files_changed: 88
+  lines_added: 810
+  lines_removed: 23
+  footprint_refreshed_at: '2026-12-05T11:17:50Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5568-approvals-human-ac-panel-background-igno.md
+generated_by: context-agent-hybrid

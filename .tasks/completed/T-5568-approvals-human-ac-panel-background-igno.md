@@ -15,8 +15,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: [bug, ui]
 components: [tests/unit/test_approvals_state_contrast.py, 
       web/static/css/foundations.css, web/templates/_approvals_content.html]
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T02:20:07Z
-last_update: '2026-12-05T02:45:30Z'
+last_update: 2026-12-05T11:17:11Z
 date_finished: 2026-12-05T02:38:16Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -87,6 +87,7 @@ cost_estimate_proposed:
     rationale: blast_radius=3 (3-components); tier=2 (workflow:build); effort=8 
       (lines=368,acs=7)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-05T11:17:11Z
 ---
 
 # T-5568: /approvals: Human-AC panel background ignores the palette (Pico variable); NO-GO label 3.1:1 in stone dark (T-2026 reviewer amber)
@@ -112,7 +113,7 @@ cost_estimate_proposed:
 - [x] tests/unit/test_approvals_state_contrast.py and nearby web tests pass; vendored copies in sync
 
 ### Human
-- [ ] [REVIEW] Human-AC panels and the NO-GO label read cleanly in every palette's dark mode
+- [x] [REVIEW] Human-AC panels and the NO-GO label read cleanly in every palette's dark mode
   **Steps:**
   1. Open http://192.168.10.107:3000/settings/appearance, pick Dark mode and the stone palette
   2. Open http://192.168.10.107:3000/approvals and look at an open Human-criterion card and at the GO / NO-GO / DEFER radio row of an inception
@@ -164,6 +165,7 @@ cost_estimate_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+  **Reviewer verdict:** green V-20261205-f5fd7fb0 — reviewer-judge-t-5568-r3-134727327ed9:reviewer (rung rung-3-termlink-single-reviewer), digest 292606877e5a; dispatch judge-t-5568-r3-134727327ed9; evidence: .context/reviews/evidence/T-5568/AC1-judge-t-5568-r3-134727327ed9.md, .context/reviews/evidence/T-5568/01-settings-appearance-palette-slate-mode-light-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/02-approvals-palette-slate-mode-light-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/03-settings-appearance-palette-slate-mode-dark-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/04-approvals-palette-slate-mode-dark-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/05-settings-appearance-palette-linen-mode-light-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/06-approvals-palette-linen-mode-light-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/07-settings-appearance-palette-linen-mode-dark-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/08-approvals-palette-linen-mode-dark-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/09-settings-appearance-palette-stone-mode-light-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/10-approvals-palette-stone-mode-light-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/11-settings-appearance-palette-stone-mode-dark-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/12-approvals-palette-stone-mode-dark-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/13-settings-appearance-palette-paper-mode-light-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/14-approvals-palette-paper-mode-light-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/15-settings-appearance-palette-paper-mode-dark-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/16-approvals-palette-paper-mode-dark-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/17-settings-appearance-palette-bone-mode-light-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/18-approvals-palette-bone-mode-light-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/19-settings-appearance-palette-bone-mode-dark-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/20-approvals-palette-bone-mode-dark-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/21-settings-appearance-palette-console-mode-light-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/22-approvals-palette-console-mode-light-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/23-settings-appearance-palette-console-mode-dark-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/24-approvals-palette-console-mode-dark-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-bone-dark@1024-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-bone-dark@1440-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-bone-dark@1920-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-console-dark@1024-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-console-dark@1440-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-console-dark@1920-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-linen-dark@1024-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-linen-dark@1440-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-linen-dark@1920-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-paper-dark@1024-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-paper-dark@1440-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-paper-dark@1920-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-slate-dark@1024-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-slate-dark@1440-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-slate-dark@1920-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-stone-dark@1024-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-stone-dark@1440-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/nogo-stone-dark@1920-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-bone-dark@1024-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-bone-dark@1440-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-bone-dark@1920-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-console-dark@1024-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-console-dark@1440-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-console-dark@1920-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-linen-dark@1024-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-linen-dark@1440-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-linen-dark@1920-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-paper-dark@1024-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-paper-dark@1440-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-paper-dark@1920-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-slate-dark@1024-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-slate-dark@1440-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-slate-dark@1920-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-stone-dark@1024-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-stone-dark@1440-judge-t-5568-r3-134727327ed9.png, .context/reviews/evidence/T-5568/panel-stone-dark@1920-judge-t-5568-r3-134727327ed9.png; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 
