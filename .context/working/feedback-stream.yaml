@@ -62564,3 +62564,21 @@ scan_id: R-0d7e66f9
 task_id: T-5589
 payload:
   task_file: .tasks/active/T-5589-t-2026-re-take-its-stale-visual-verifica.md
+---
+kind: scan_emitted
+timestamp: '2026-12-05T19:38:43Z'
+scan_id: R-b37caee7
+task_id: T-5580
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-05T19:38:43Z'
+scan_id: R-b37caee7
+task_id: T-5580
+payload:
+  task_file: .tasks/active/T-5580-outside-commit-check-judges-each-pushed-.md

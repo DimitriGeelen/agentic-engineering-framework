@@ -1,0 +1,91 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5580: Outside-commit check judges each pushed commit by verified pull-request membership
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-05T19:38:59Z
+# ============================================================================
+
+task_id: T-5580
+task_name: "Outside-commit check judges each pushed commit by verified pull-request membership"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-05T18:14:29Z
+completed: 2026-12-05T19:38:24Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-05T20:32:41+01:00
+last_commit: 2026-12-05T20:32:41+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  outside-commit check judges each pushed commit by provenance, PR membership verified by GitHub
+
+# Key outcomes
+outcomes:
+  - 'With a push range (`--push-range` or `FW_PUSH_RANGE` from the pre-push hook), the check judges exactly the commits being pushed that are not already on a trusted remote-tracking branch, and the author e-mail plays no part in the verdict (fixture test: internal-looking e-mail on PR content still FAILs)'
+  - 'A PR number in a commit subject or merge title is only a hint: the commit counts as operator-merged only when GitHub confirms both the merger and the commit''s membership in that PR (fixture test: subject naming an operator-merged PR the commit is not in FAILs, in branch and push mode)'
+  - 'In push mode, any state the check cannot decide (GitHub unreachable, unexpected answer, bad range) refuses the push: exit 2 naming what to run (exit 3 for a bad range, which the audit grades FAIL), never a WARN'
+  - 'Negative controls: a locally made commit GitHub has never seen pushes clean; a commit already on a trusted remote branch is not re-judged; a commit with a valid signature from the committed AEF allowed-signers file passes without asking GitHub; an empty push range is clean'
+  - 'Existing T-5049/T-5155 tests still pass (fixtures updated only where subject-trust was the thing being tested)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-05 — what counts as "internal" for a pushed commit, before AEF signing exists'
+    chose: 'provenance in this order: valid SSH signature from the committed `policy/aef-allowed-signers` (file not present yet, so the path is inert until the operator decides OD-1); else ask GitHub whether it holds the commit object at all; never seen by GitHub = made on this host = allowed; held by GitHub = must be in a PR the operator merged, by GitHub''s own record; GitHub cannot answer = FAIL.'
+    rationale: 'an outside contributor''s commits reach this repo through GitHub, so "GitHub has never seen it" is a provenance fact the contributor cannot fake, unlike the e-mail. It keeps the agents'' own pushes working without a signing key the operator has not yet chosen.'
+    alternatives_rejected: ['(a) signature-only: would block every push today (no AEF key exists; OD-1 is the operator''s); (b) keep the e-mail as a fallback: the very gap being closed; (c) a local "commits made here" ledger written by the post-commit hook: hook code is outside this task''s write-set (T-5579 works there), and a confused session could write it anyway. - **Residual (stated, not fixed):** outside content re-created as a new commit (cherry-pick, re-typed patch) is a commit GitHub has never seen and passes; only SI-6 signing with a key the session cannot use (OD-1) closes it. Also: every push now needs a working `gh` on the pushing host (one API call per new commit).']
+  - decision: '2026-12-05 — no new bypass'
+    chose: 'no bypass variable. A false refusal is cleared by `git fetch` (stale remote-tracking ref) or by making `gh auth status` pass; the block message names both. `--no-verify` remains the existing Tier 0 route.'
+    rationale: 'every bypass of this check is a way to land outside code; none is needed for ordinary work.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.agentic-framework/lib/outside_commits.py'
+  - '.tasks/active/T-5580-outside-commit-check-judges-each-pushed-.md'
+  - 'agents/audit/audit.sh'
+  - 'lib/outside_commits.py'
+  - 'tests/unit/t5049_outside_commits.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-05T20:32:41'
+    action: 'T-5580: outside-commit check judges each pushed commit by provenance, PR membership verified by GitHub'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 83 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, security]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 83
+  commits: 2
+  files_changed: 9
+  lines_added: 986
+  lines_removed: 199
+  footprint_refreshed_at: '2026-12-05T19:39:13Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5580-outside-commit-check-judges-each-pushed-.md
+generated_by: context-agent-hybrid
