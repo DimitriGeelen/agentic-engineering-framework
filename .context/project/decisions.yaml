@@ -8011,3 +8011,17 @@ decisions:
     date: 2026-12-05
     task: T-5577
     rationale: "Operator 2026-12-05, 'proceed as suggested', on the agent's suggestion: leave the published threat model (derivable from public code; removal needs a force push and may be cached) and keep future security analyses out of the public repo until fixed"
+
+  - id: D-1144
+    decision: "render the real approvals templates through the real Flask app with the live context plus synthetic rows, to local HTML files (one per palette and mode) that load the running Watchtower's CSS via `<base href>`; script kept at `.context/visual/T-2026/fixture/make_fixture.py`."
+    scope: project
+    date: 2026-12-05
+    task: T-5589
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1145
+    decision: "T-2026: one extra reviewer round beyond REVIEW_ROUND_CAP=5, for a single run (FW_REVIEW_ROUND_CAP=6), on fresh evidence"
+    scope: project
+    date: 2026-12-05
+    task: T-2026
+    rationale: "Operator 2026-12-05, verbatim: 'one more round for T-2026'. The fifth counted round failed only on stale screenshots ('no code change is shown to be needed'); T-5589 re-took all 324 shots"
