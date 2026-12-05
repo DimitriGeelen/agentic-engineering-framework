@@ -2,6 +2,16 @@
 id: T-5597
 name: "Sidecar reads prove the reader: attach a signed read proof once TermLink's CLI can, and a key card per agent per hub"
 description: >
+  UPDATE 2026-12-05 (010, msg 13aaa30a; their CLI flag is filed as their T-3916): ORDER OF WORK IS
+  per-project signing key FIRST, then a key card (operator, per agent per hub), then pass the proof.
+  A key card binds ONE agent name to one signing key and the hub refuses the same key on a second
+  card (termlink-hub key_card.rs:421). All Python-sidecar projects on this host read under the one
+  host-shared key, so only one could hold a card and a proof signed with it would vouch for that one
+  name for all of them (the T-5524 sharing problem). A project needs its own key (TERMLINK_IDENTITY_FILE,
+  the route SIDECAR_RAIL_IDENTITY=1 already takes) before a card makes sense. Moving a project off the
+  host key changes which dm: rails address it (lib/sidecar/identity.py header warns of this), so this
+  is a migration: scope it as an inception before building (who moves, when, what happens to mail on
+  the old rails, how peers learn the new address). ORIGINAL:
   010-termlink (msg ca22d214, 2026-12-05): a reader is 'proven' when channel.subscribe / channel.claim on an inbox topic carries params.read_proof {agent, instance, ts_ms, signer_pk, sig} signed by the key on that agent's KEY CARD on that hub (signed bytes: 'termlink-inbox-read/v1', hub id, topic, method, position, ts_ms, agent, instance; ts within 120 s). No read_proof gives '(unnamed) claimed: no reader named', which is what every project inbox read by our Python sidecar shows today (seen live on a remote hub, including a project on be.98). The termlink CLI our sidecar shells out to has NO flag to attach a read proof, so T-5553 could not build this half; 010 offered to add one (e.g. channel subscribe --read-proof-agent / --read-proof-instance signing with TERMLINK_IDENTITY_FILE) and was asked to on 2026-12-05. When it ships: (1) our watcher/receiver passes the proof on every inbox read; (2) the operator step 'termlink hub key-card put' per agent per hub is documented, shown by fw doctor when missing, and handed over as a runme; (3) until both exist, fw sidecar send keeps saying 'accepted, no proven reader' and that wording explains why. Depends on T-5590 (remote consumers query) and 010's CLI flag.
 
 status: captured
