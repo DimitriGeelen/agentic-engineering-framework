@@ -368,3 +368,67 @@ def test_dark_check_bites_on_the_reported_pills():
            '<span style="background:var(--wt-info-text); color:#fff;">\n'
            '<span style="background:var(--wt-muted); color:#fff;">\n')
     assert len(inline_failures(old, "slate", "dark")) == 4
+
+
+# ---- T-5568: Human-AC panel background and the NO-GO label in dark mode -----
+# The T-2026 reviewer (2026-12-05, amber) found (1) the Human-AC panel painted with
+# --pico-code-background-color, which no palette set, so it stayed Pico's #f3f5f7 /
+# #1a1f28 in every palette; (2) the NO-GO label (.dec-nogo, --wt-danger-text) at
+# 2.9-3.8:1 in the linen, stone, paper and bone dark arms (the generic dark arm
+# resets it to the base --wt-danger fill colour).
+_SUNKEN = re.compile(r"--wt-surface-sunken:\s*color-mix\(in srgb, var\(--wt-text\) (\d+)%, "
+                     r"var\(--wt-surface\)\);")
+
+
+def sunken(pal: dict[str, str], css: str = CSS) -> str:
+    m = _SUNKEN.search(css)
+    assert m, "--wt-surface-sunken is not defined in foundations.css"
+    return mix(pal["--wt-text"], pal["--wt-surface"], float(m.group(1)))
+
+
+def _human_ac_panel_background(text: str) -> str:
+    m = re.search(r'<details class="human-ac-card"[^>]*?style="(?P<s>[^"]*)"', text, re.DOTALL)
+    assert m, "human-ac-card panel not found"
+    return _BG.findall(m.group("s"))[-1].strip()
+
+
+def test_human_ac_panel_uses_a_palette_token():
+    bg = _human_ac_panel_background(CONTENT_TEXT)
+    assert bg == "var(--wt-surface-sunken)", f"Human-AC panel background is {bg}"
+
+
+def test_pico_code_background_is_bridged_to_the_palette():
+    """Every other var(--pico-code-background-color) use (.approval-command, <code>)
+    follows the palette too."""
+    assert re.search(r"--pico-code-background-color:\s*var\(--wt-surface-sunken\);", CSS)
+
+
+PICO_CODE_BACKGROUND = {"light": "#f3f5f7", "dark": "#1a1f28"}
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_sunken_surface_follows_the_palette(mode):
+    """The reported defect: one Pico colour in every palette. The panel now derives
+    from each palette's surface and text, so the warm palettes get a warm panel."""
+    values = {p: sunken(MODES[mode][p]) for p in PALETTES}
+    assert len(set(values.values())) >= 3, f"{mode}: panel colours {values}"
+    for p, v in values.items():
+        assert v not in (MODES[mode][p]["--wt-surface"], PICO_CODE_BACKGROUND[mode]), \
+            f"{p}/{mode}: panel {v} is the surface or Pico's fixed colour"
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+@pytest.mark.parametrize("palette", PALETTES)
+def test_nogo_label_on_surface_and_human_ac_panel(palette, mode):
+    """The NO-GO label colour on the surface and on the Human-AC panel, both modes."""
+    pal = MODES[mode][palette]
+    assert _prop(_rule(".dec-nogo"), "color") == "var(--wt-danger-text)"
+    for name, bg in (("surface", pal["--wt-surface"]), ("panel", sunken(pal))):
+        r = contrast(pal["--wt-danger-text"], bg)
+        assert r >= AA, f"{palette}/{mode}: --wt-danger-text on {name} = {r:.2f}:1"
+
+
+def test_nogo_check_bites_on_the_reported_values():
+    """Stone dark, pre-fix: --wt-danger-text fell back to #a44a2d on #1c1c16."""
+    assert contrast("#a44a2d", "#1c1c16") < AA
+    assert contrast("#a8442e", "#1c1810") < AA        # bone dark

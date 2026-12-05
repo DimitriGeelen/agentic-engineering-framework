@@ -827,7 +827,7 @@ function filterACs(filter) {
     {% endif %}
     {% for ac in t.human_acs %}
     <details class="human-ac-card" {% if not ac.checked %}open{% endif %}
-             style="margin:0.3rem 0; padding:0.4rem 0.6rem; border-radius:4px; background:var(--pico-code-background-color);">
+             style="margin:0.3rem 0; padding:0.4rem 0.6rem; border-radius:4px; background:var(--wt-surface-sunken);">
         <summary style="display:flex; align-items:flex-start; gap:0.4rem; cursor:pointer; font-size:0.85rem;">
             <form hx-post="/api/task/{{ t.task_id }}/toggle-ac"
                   hx-target="find input[type=checkbox]" hx-swap="outerHTML"

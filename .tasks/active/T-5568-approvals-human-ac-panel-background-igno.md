@@ -1,10 +1,19 @@
 ---
 id: T-5568
-name: "/approvals: Human-AC panel background ignores the palette (Pico variable); NO-GO label 3.1:1 in stone dark (T-2026 reviewer amber)"
+name: "/approvals: Human-AC panel background ignores the palette (Pico variable);
+  NO-GO label 3.1:1 in stone dark (T-2026 reviewer amber)"
 description: >
-  Reviewer on T-2026 AC#1 (2026-12-05 02:09Z, amber, element crops per palette and mode): (1) the Human-AC panel (web/templates/_approvals_content.html:830, --pico-code-background-color) renders #f3f5f7 in every light palette and #1a1f28 in every dark palette, including linen, stone and bone: bridge that Pico variable to a --wt-* token so it re-themes; (2) the NO-GO decision label (.dec-nogo, --wt-danger-text) measures about 3.1:1 in stone dark: raise it to >= 4.5:1 and check the same token in the other palettes' dark modes. Read the full guidance in the latest T-2026 row of .context/reviews/verdicts.jsonl (read-only) for any further item. Extend tests/unit/test_approvals_state_contrast.py to cover both. Then the parent re-judges T-2026.
+  Reviewer on T-2026 AC#1 (2026-12-05 02:09Z, amber, element crops per palette and
+  mode): (1) the Human-AC panel (web/templates/_approvals_content.html:830, --pico-code-background-color)
+  renders #f3f5f7 in every light palette and #1a1f28 in every dark palette, including
+  linen, stone and bone: bridge that Pico variable to a --wt-* token so it re-themes;
+  (2) the NO-GO decision label (.dec-nogo, --wt-danger-text) measures about 3.1:1
+  in stone dark: raise it to >= 4.5:1 and check the same token in the other palettes'
+  dark modes. Read the full guidance in the latest T-2026 row of .context/reviews/verdicts.jsonl
+  (read-only) for any further item. Extend tests/unit/test_approvals_state_contrast.py
+  to cover both. Then the parent re-judges T-2026.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T02:20:07Z
-last_update: 2026-12-05T02:20:07Z
-date_finished: null
+last_update: '2026-12-05T02:20:34Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-05T02:20:34Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5568: /approvals: Human-AC panel background ignores the palette (Pico variable); NO-GO label 3.1:1 in stone dark (T-2026 reviewer amber)
@@ -57,22 +83,32 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The independent reviewer on T-2026 AC#1 (2026-12-05 02:09Z, amber, element crops per palette and mode) found two defects on /approvals: the Human-AC panel background is the same in every palette, and the NO-GO decision label measures about 3.1:1 in stone dark.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The panel at web/templates/_approvals_content.html:830 paints `--pico-code-background-color`, a Pico framework variable that no palette sets, so it stays Pico's default (#f3f5f7 light, #1a1f28 dark) whatever palette is chosen. The NO-GO label uses `--wt-danger-text`, whose stone dark value is too dim against the stone dark surface.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The panel follows the palette through a `--wt-*` token, and the NO-GO label reaches at least 4.5:1 in every palette's dark mode, fixed in the palette tokens rather than per element.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Switching palette re-themes the Human-AC panel, the NO-GO label is readable in stone dark and every other dark palette, and tests/unit/test_approvals_state_contrast.py pins both.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A failing test reproduces both defects first (panel background not a `--wt-*` token; `--wt-danger-text` below 4.5:1 on its surface in a dark palette)
+- [x] The Human-AC panel background resolves through a `--wt-*` palette token, not a Pico variable
+- [x] `--wt-danger-text` measures >= 4.5:1 against the panel/surface background in every palette's dark mode (and light mode stays >= 4.5:1)
+- [x] tests/unit/test_approvals_state_contrast.py and nearby web tests pass; vendored copies in sync
 
 ### Human
+- [ ] [REVIEW] Human-AC panels and the NO-GO label read cleanly in every palette's dark mode
+  **Steps:**
+  1. Open http://192.168.10.107:3000/settings/appearance, pick Dark mode and the stone palette
+  2. Open http://192.168.10.107:3000/approvals and look at an open Human-criterion card and at the GO / NO-GO / DEFER radio row of an inception
+  3. Repeat for linen, bone, paper, slate and console
+  **Expected:** the Human-criterion card takes the palette's tint (warm in linen, stone and bone; not the same navy in every palette), and NO-GO reads as a clearly legible red in every palette
+  **If not:** note the palette and element; the crops are in .context/visual/T-5568/
+
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -257,6 +293,30 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_approvals_state_contrast.py -q -p no:cacheprovider > /tmp/.t5568 2>&1 && grep -q passed /tmp/.t5568
+grep -q -- '--pico-code-background-color: var(--wt-surface-sunken);' web/static/css/foundations.css
+grep -q 'background:var(--wt-surface-sunken);' web/templates/_approvals_content.html
+bin/fw vendor self --check --task T-5568
+bin/fw watchtower current
+
+## Visual Verification
+
+Dark mode, every palette. Crops of the Human-AC card (`.human-ac-card`) and of the inception decision row with the NO-GO label (`.decision-inline`), in .context/visual/T-5568/.
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| panel-slate-dark | Human-AC card | ok | ok | ok | |
+| panel-linen-dark | Human-AC card | ok | ok | ok | |
+| panel-stone-dark | Human-AC card | ok | ok | ok | |
+| panel-paper-dark | Human-AC card | ok | ok | ok | |
+| panel-bone-dark | Human-AC card | ok | ok | ok | |
+| panel-console-dark | Human-AC card | ok | ok | ok | |
+| nogo-slate-dark | NO-GO label | ok | ok | ok | |
+| nogo-linen-dark | NO-GO label | ok | ok | ok | |
+| nogo-stone-dark | NO-GO label | ok | ok | ok | |
+| nogo-paper-dark | NO-GO label | ok | ok | ok | |
+| nogo-bone-dark | NO-GO label | ok | ok | ok | |
+| nogo-console-dark | NO-GO label | ok | ok | ok | |
 
 ## RCA
 
@@ -273,6 +333,13 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** On /approvals the Human-criterion card had the same background (#f3f5f7 light, #1a1f28 navy dark) in every palette, and the NO-GO decision label measured 2.9-3.8:1 in the linen, stone, paper and bone dark arms (4.2:1 on the card in slate dark).
+
+**Root cause:** (1) The card painted `--pico-code-background-color`, a Pico variable the foundations.css Pico-bridge never re-pointed, so Pico's fixed values won. (2) The generic dark arm resets `--wt-danger-text` to the base `--wt-danger` fill colour, which in the earthy palettes is a dark terracotta chosen for light pages.
+
+**Why structurally allowed:** The contrast test (T-5525/T-5556) measured dark mode only for solid fills under ink, not for state text on the dark surface, and nothing checked that a Pico variable used on the page is bridged to a palette token.
+
+**Prevention:** tests/unit/test_approvals_state_contrast.py now requires the card to use `--wt-surface-sunken`, the Pico code-background variable to be bridged to it, the sunken colour to follow the palette (never Pico's fixed value), and `--wt-danger-text` to clear 4.5:1 on the surface and on the card in both modes for all six palettes.
 
 ## Evolution
 
@@ -326,6 +393,14 @@ date_finished: null
      for Human Review). If the artefact is complete and you still don't want to
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
+**Recommendation:** GO
+**Rationale:** Both reviewer findings are fixed in the palette tokens, not per element: a new `--wt-surface-sunken` token (5% text over surface) that the Pico code-background variable is bridged to, and a lighter `--wt-danger-text` in the slate, linen, stone, paper and bone dark arms. The dark-mode crops show the card re-theming and NO-GO legible in all six palettes. Items (3) and (4) of the T-2026 guidance (capture the other pills, re-shoot the GO pills) are capture work for the parent's re-judge, not code.
+**Evidence:**
+- tests/unit/test_approvals_state_contrast.py: 152 passed; the same file against the pre-fix stylesheet and template: 16 failed
+- New dark `--wt-danger-text` values clear >= 5.0:1 on the surface and on the card (stone #e27a58, bone #e2735a, linen #e37560, paper #e56a6a, slate #f26363; console unchanged at 5.9:1)
+- 13 nearby test files (unit + web): 329 passed
+- Crops: .context/visual/T-5568/panel-*-dark@*.png and nogo-*-dark@*.png
+- Observed, out of scope: in dark mode `--wt-info-text` (2.7-3.2:1), `--wt-accent-text` and `--wt-success-text` (down to about 4.2:1) are also below 4.5:1 on the dark surface in several palettes; in light linen `--wt-accent-text` and `--wt-muted` only just clear 4.5:1 on the bare surface and fall below it on any tint, the card included
 
 ## Decisions
 
@@ -354,3 +429,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5568-approvals-human-ac-panel-background-igno.md
 - **Context:** Initial task creation
+
+### 2026-12-05T02:20:32Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

@@ -94,26 +94,31 @@
 [data-wt-mode="dark"][data-wt-palette="slate"] {
   --wt-bg: #0b0f17; --wt-surface: #11161f; --wt-border: #1f2937;
   --wt-text: #e5e7eb; --wt-muted: #94a3b8;
+  --wt-danger-text: #f26363; /* T-5568: >= 4.5:1 on surface and Human-AC panel */
 }
 [data-theme="dark"][data-wt-palette="linen"],
 [data-wt-mode="dark"][data-wt-palette="linen"] {
   --wt-bg: #16130e; --wt-surface: #1d1913; --wt-border: #2d2820;
   --wt-text: #ebe5d8; --wt-muted: #9b9180;
+  --wt-danger-text: #e37560; /* T-5568: >= 4.5:1 on surface and Human-AC panel */
 }
 [data-theme="dark"][data-wt-palette="stone"],
 [data-wt-mode="dark"][data-wt-palette="stone"] {
   --wt-bg: #15150f; --wt-surface: #1c1c16; --wt-border: #2a2a22;
   --wt-text: #e8e7df; --wt-muted: #a09c8e;
+  --wt-danger-text: #e27a58; /* T-5568: >= 4.5:1 on surface and Human-AC panel */
 }
 [data-theme="dark"][data-wt-palette="paper"],
 [data-wt-mode="dark"][data-wt-palette="paper"] {
   --wt-bg: #0a0a0a; --wt-surface: #141414; --wt-border: #222222;
   --wt-text: #ededed; --wt-muted: #9c9c9c;
+  --wt-danger-text: #e56a6a; /* T-5568: >= 4.5:1 on surface and Human-AC panel */
 }
 [data-theme="dark"][data-wt-palette="bone"],
 [data-wt-mode="dark"][data-wt-palette="bone"] {
   --wt-bg: #14110b; --wt-surface: #1c1810; --wt-border: #2b2517;
   --wt-text: #ece5d2; --wt-muted: #a59a7f;
+  --wt-danger-text: #e2735a; /* T-5568: >= 4.5:1 on surface and Human-AC panel */
 }
 [data-theme="dark"][data-wt-palette="console"],
 [data-wt-mode="dark"][data-wt-palette="console"] {
@@ -132,6 +137,10 @@
 /* bridge winning in light AND dark (dark already worked via source order).       */
 :root:not([data-theme="dark"]),
 [data-theme="dark"] {
+  /* T-5568: a sunken panel (Human-AC cards, <code>, command blocks) derived from
+     the palette, so it re-themes; Pico's own value is the same in every palette. */
+  --wt-surface-sunken: color-mix(in srgb, var(--wt-text) 5%, var(--wt-surface));
+  --pico-code-background-color: var(--wt-surface-sunken);
   --pico-background-color: var(--wt-bg);
   --pico-card-background-color: var(--wt-surface);
   --pico-card-sectioning-background-color: var(--wt-surface);
