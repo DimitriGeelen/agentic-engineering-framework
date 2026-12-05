@@ -3,7 +3,13 @@ id: T-5590
 name: "Cross-host sidecar sends can never be proven delivered at send time: reader
   proof asks only the local hub"
 description: >
-  150-skills-manager (T-550, msg 3cfe122b, 2026-12-05, be.98): T-5553 works as designed,
+  UPDATE 2026-12-05 (010, msg c3398d9a): not a new hub capability. The RPC inbox.consumers
+  exists in the hub router at Observe scope and can be called on any hub the caller holds a
+  credential for (params topic, window_s; reply topic, window_s, consumers[], bound); only
+  the CLI verb 'termlink hub inbox consumers' is local-socket only. 010 filed T-3913 to add
+  --hub <profile|addr>. A sender needs a hubs.toml credential for the recipient hub, which
+  it already needs to post there. Build ours when T-3913 ships (or via the raw RPC).
+  ORIGINAL: 150-skills-manager (T-550, msg 3cfe122b, 2026-12-05, be.98): T-5553 works as designed,
   but for a recipient on a remote hub the reader proof answers 'unknown: hub is remote;
   termlink hub inbox consumers asks only the local hub', so every cross-host send
   prints 'not proven delivered' and only the recipient's receipt closes it. Needs
