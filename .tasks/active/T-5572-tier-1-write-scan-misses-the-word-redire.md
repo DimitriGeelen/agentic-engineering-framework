@@ -16,7 +16,7 @@ description: >
   the scan counts >&WORD / N>&WORD as a write unless WORD is a digit or '-' (fd duplication/close);
   a regression bats pins both. Fail-closed direction only. Not fixed by T-5571.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -51,7 +51,7 @@ origin: {kind: "agent"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T11:25:22Z
-last_update: '2026-12-05T11:30:53Z'
+last_update: 2026-12-05T15:21:41Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -98,20 +98,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5571 (item 4 of 010-termlink's divergences, docs/reports/T-5571-010-divergences.md) found that has_bash_write_pattern (agents/context/lib/safe-commands.sh) classifies `ls >& out.log`, `ls >&out.log` and `echo hi 1>&out.log` as reads. Bash reads `>&WORD` with a non-numeric WORD as `&>WORD` and writes the file (reproduced in /tmp). With focus null, the bootstrap branch of agents/context/check-active-task.sh consults only this scan, so `fw inception status >& out.log` is admitted (exit 0) while `fw inception status &> out.log` is blocked (exit 2).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Both redirect rules exclude `&` right after `>` to keep fd duplication (`2>&1`, `>&2`) a read, and that also excludes `>&FILE`. A redirect at the very start of the line (`>f cmd`) may also be missed, because the first rule needs one character before the `>`.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Every bash output-redirect form (`>`, `>>`, `>|`, `&>`, `&>>`, `>&word`, `N>&word`, `N>file`, `N>>file`, `<>`) counts as a write, while fd duplication/close (`2>&1`, `>&2`, `N>&M`, `>&-`, `N>&M-`), input redirects and here-strings stay reads. Fail-closed direction only: no existing rule weakened, the read-only allowlist unchanged.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A table-driven bats test pins each form, positive and negative; the bootstrap-branch reproduction (focus null, JSON payload to check-active-task.sh in a fixture) now blocks the `>&FILE` forms.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Reproduction first: table-driven bats test `tests/unit/t5572_write_scan_all_redirect_forms.bats` fails on the unfixed scan for `>&WORD` / `N>&WORD`
+- [x] has_bash_write_pattern counts every bash output-redirect form as a write (>, >>, >|, &>, &>>, >&word, N>&word, N>file, N>>file, <>, a redirect at line start)
+- [x] Negative controls stay reads: 2>&1, >&2, N>&M, >&-, N>&M-, <file, <<< here-string, >/dev/null and >&/dev/null
+- [x] Bootstrap branch of check-active-task.sh blocks `fw inception status >& out.log` and `fw task create --name x 1>&out.log` with focus null (fixture)
+- [x] Existing write-scan / allowlist suites stay green; vendored copy synced
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -298,6 +301,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5572_write_scan_all_redirect_forms.bats > /tmp/.t5572a 2>&1 && ! grep -q "^not ok" /tmp/.t5572a
+test "$(grep -c '# skip' /tmp/.t5572a)" -eq 0
+timeout 600 bats tests/unit/t3746_write_pattern_fd_redirects.bats tests/unit/t3643_devnull_not_a_write.bats tests/unit/t4479_write_scan_herestring.bats tests/unit/t5092_quoted_comparison_not_a_write.bats tests/unit/t2936_bootstrap_quoted_redirect.bats tests/unit/t3344_readonly_allowlist_gaps.bats > /tmp/.t5572b 2>&1 && ! grep -q "^not ok" /tmp/.t5572b
+bin/fw vendor self --check --task T-5572
 
 ## RCA
 
@@ -314,6 +321,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** With focus null, `fw inception status >& out.log`, `bin/fw context focus T-1 >&out.log` and `fw task create --name x 1>&out.log` passed the task gate (exit 0) and wrote the file, while `&> out.log` was blocked. A redirect at the very start of a line (`>f cmd`) was also read as a read.
+
+**Root cause:** has_bash_write_pattern's two redirect rules exclude `&` after `>` (`[^2>&]>[^>&]`, `(2|&)>[^>&]`) so that fd duplication (`2>&1`, `>&2`) stays a read. That exclusion also covered `>&WORD`, which bash treats as `&>WORD` whenever WORD is not digits or `-`. Rule 1 also required one character before the `>`, so line start was never matched. The bootstrap branch of check-active-task.sh consults only this scan (the allowlist that refused the plain forms is not consulted there), so the miss became an admit.
+
+**Why structurally allowed:** The redirect rules were grown one form at a time from field reports (T-3746 added `2>`/`&>`), with tests for the forms someone had hit, never against the operator list in the bash manual. Nothing enumerated the grammar, so a form nobody had hit had no test.
+
+**Prevention:** `tests/unit/t5572_write_scan_all_redirect_forms.bats` is a table of every output-redirect operator from the bash manual (REDIRECTION) as writes, plus fd duplication/close, input redirects, here-strings and /dev/null as negative controls, and drives the shipped hook in a focus-null fixture. A new redirect rule now has to pass the whole table. The rules now live in one function (`_fw_redirect_write_rules`) used for both the raw and quote-blanked views.
 
 ## Evolution
 
@@ -395,3 +409,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5572-tier-1-write-scan-misses-the-word-redire.md
 - **Context:** Initial task creation
+
+### 2026-12-05T15:21:41Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
