@@ -14,7 +14,7 @@ description: >
   valid demo'), never on /approvals or fw operator pending. Same rule for the close
   page's pre-fill.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T21:21:12Z
-last_update: '2026-12-04T21:30:48Z'
+last_update: 2026-12-05T00:01:42Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -95,20 +95,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Operator, 2026-12-04, twice. The arc-015 close was refused because the demo was a Watchtower URL (the 32KB check, fixed separately in T-5522). The arc-016 close was refused because the demo file named only fix task ids, none on the arc ("references task IDs but none belong to arc readme-first-run"). Both arcs showed a CLOSE recommendation and a pre-filled demo on /approvals and the close page.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** T-5517 made `lib/arc_close_recommendation.py` the one decision point for "is this arc ready for the operator", but it only asks whether a CLOSE or KEEP-OPEN recommendation exists. It never checks the demo that recommendation suggests (the first docs/reports path or URL in its Evidence, which the close page pre-fills). So the first time the demo met the close gate's validation (`_arc_validate_demo_path` in lib/arc.sh) was the operator's submit.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Check the suggested demo with the close gate's own validation before the arc is offered to the operator.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** An arc whose CLOSE recommendation suggests a demo the gate would refuse is not on /approvals, `fw operator pending` or the close page pre-fill. It stays on the agent's list (`fw audit`, handover, `fw task review` refusal) with the gate's message and "agent owes a valid demo". Demos that pass, URLs that cannot be judged without the network, and KEEP-OPEN recommendations behave as before.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `fw arc demo-check <arc> --demo <value>` validates a given demo with the close gate's own rules (path relative to PROJECT_ROOT; a Watchtower /file/ URL as its file; any other URL exits 2, indeterminate, no network)
+- [x] `close_recommendation()` runs that check on the suggested demo of a CLOSE recommendation; a refused demo leaves the arc not ready (`present` false, `demo_refused` set) and `missing_reason` carries the gate's message and "agent owes a valid demo"
+- [x] Fixture tests: a refused demo (task ids not on the arc) goes to the agent's list and off /approvals; a valid demo, an indeterminate URL and KEEP-OPEN stay operator-ready; the close page does not pre-fill a refused demo
+- [x] Existing T-5517, T-5522, T-3553 tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -295,6 +297,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 python3 -m pytest tests/unit/test_t5545_arc_close_demo_check.py tests/unit/test_t5517_arc_close_recommendation.py -q -p no:cacheprovider > /tmp/t5545-v1.out 2>&1 && grep -q passed /tmp/t5545-v1.out && ! grep -q failed /tmp/t5545-v1.out
+timeout 900 bats tests/unit/t5522_arc_demo_watchtower_file_url.bats tests/unit/t3553_arc_demo_check.bats tests/unit/approvals_close_ready_arcs.bats tests/unit/t3843_arc_close_recommendation.bats > /tmp/t5545-v2.out 2>&1 && ! grep -q "^not ok" /tmp/t5545-v2.out
+test "$(grep -c '# skip' /tmp/t5545-v2.out)" -eq 0
+bash -n lib/arc.sh
+bin/fw vendor self --check --task T-5545
 
 ## RCA
 
@@ -311,6 +318,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** The operator pressed Close on arc-016 (readme-first-run) from /approvals with the pre-filled demo, and the close gate refused it: "references task IDs but none belong to arc readme-first-run". arc-015 went the same way with a Watchtower URL demo.
+
+**Root cause:** `lib/arc_close_recommendation.py` (T-5517) decided "ready for the operator" from the recommendation's verdict alone. The demo the recommendation suggests, which the close page pre-fills, was validated only inside `fw arc close`, at the moment of the operator's submit. `fw arc demo-check` (T-3553) checks the arc's recorded `demo_evidence:`, which is a different value from the suggested demo.
+
+**Why structurally allowed:** Two checks answered two questions. The surfacing predicate checked "is there a verdict", the close gate checked "is the demo acceptable", and nothing ran the second before the first offered the arc. Each check was correct about its own question.
+
+**Prevention:** The suggested demo now goes through the close gate's own validation (`fw arc demo-check <arc> --demo <value>`, which calls `_arc_validate_demo_path`) inside the single decision point, so the rule exists in one place. `tests/unit/test_t5545_arc_close_demo_check.py` pins it with a fixture project: a refused demo moves the arc to the agent's list and off the close-page pre-fill, and valid, indeterminate and KEEP-OPEN cases are the controls. A parity test keeps the module's demo suggestion identical to the close page's.
 
 ## Evolution
 
@@ -392,3 +407,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5545-arc-closure-reaches-the-operator-with-a-.md
 - **Context:** Initial task creation
+
+### 2026-12-05T00:01:42Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

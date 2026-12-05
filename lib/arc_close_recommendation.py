@@ -16,6 +16,12 @@ decision. Every surface now asks this module:
   lib/review.sh emit_review                       (`fw task review` on the close task)
   agents/audit/audit.sh, agents/handover          (the agent's list: `owed`)
 
+T-5545: a CLOSE recommendation counts only when the demo it suggests (the first
+docs/reports path, else URL, in its Evidence; the close page pre-fills it) passes the
+close gate's own validation (`fw arc demo-check <arc> --demo <demo>`, lib/arc.sh). A
+refused demo leaves the arc on the agent's list with the gate's message; a URL that
+cannot be judged without the network does not hold the arc back.
+
 CLI:
   arc_close_recommendation.py check-task T-XXX   exit 1 + message when T-XXX is the
                                                  close-recommendation task of an
@@ -40,6 +46,68 @@ CLOSE_VERDICTS = ("CLOSE", "KEEP-OPEN")
 REC_LINE_RE = re.compile(
     r"^[ \t]*[-*]?[ \t]*\*\*Recommendation:\*\*[ \t]*\*{0,2}[A-Za-z]", re.MULTILINE
 )
+
+
+# T-5545: same pattern and preference as web/blueprints/arcs.py:_suggest_demo (the
+# close page pre-fill). tests/unit/test_t5545_arc_close_demo_check.py pins the parity.
+_DEMO_HINT_RE = re.compile(
+    r"(docs/reports/[^\s)\]\"'<>`]+|https?://[^\s)\]\"'<>`]+)"
+)
+
+
+def suggest_demo(evidence: "str | None") -> str:
+    """First docs/reports/* repo path in the evidence, else the first URL, '' when none."""
+    hits = [m.group(1).rstrip(".,;:!?)") for m in _DEMO_HINT_RE.finditer(evidence or "")]
+    for h in hits:
+        if not h.startswith(("http://", "https://")):
+            return h
+    return hits[0] if hits else ""
+
+
+_DEMO_CACHE: dict = {}
+
+
+def _mtime(p: Path) -> float:
+    try:
+        return p.stat().st_mtime
+    except OSError:
+        return -1.0
+
+
+def demo_check(arc: dict, demo: str, project_root=None) -> dict:
+    """{'state': valid|invalid|indeterminate, 'detail': str} for one suggested demo.
+
+    Shells out to `fw arc demo-check <arc> --demo <demo>` so the close gate's rules
+    (lib/arc.sh _arc_validate_demo_path) are the only copy. Cached on the inputs'
+    mtimes: /approvals asks about the same arc more than once per render.
+    """
+    import subprocess
+
+    root = _project_root(project_root)
+    slug = str(arc.get("slug") or arc.get("id") or "").strip()
+    if not slug or not demo:
+        return {"state": "indeterminate", "detail": "no arc or no demo to check"}
+    local = root / demo if not demo.startswith(("http://", "https://", "/")) else Path(demo)
+    key = (str(root), slug, demo, _mtime(local),
+           _mtime(root / ".context" / "arcs" / f"{slug}.yaml"))
+    if key in _DEMO_CACHE:
+        return _DEMO_CACHE[key]
+    env = dict(os.environ, PROJECT_ROOT=str(root))
+    try:
+        p = subprocess.run([str(_FW / "bin" / "fw"), "arc", "demo-check", slug, "--demo", demo],
+                           capture_output=True, text=True, timeout=30, cwd=str(root), env=env)
+    except (OSError, subprocess.SubprocessError):
+        return {"state": "indeterminate", "detail": "demo-check could not be run"}
+    lines = [ln.strip() for ln in ((p.stdout or "") + (p.stderr or "")).splitlines() if ln.strip()]
+    if p.returncode == 0:
+        out = {"state": "valid", "detail": lines[0] if lines else ""}
+    elif p.returncode == 1:
+        errs = [ln for ln in lines if ln.startswith(("Error:", "absent:"))]
+        out = {"state": "invalid", "detail": (errs or lines or ["refused"])[0]}
+    else:
+        out = {"state": "indeterminate", "detail": lines[0] if lines else f"exit {p.returncode}"}
+    _DEMO_CACHE[key] = out
+    return out
 
 
 def _project_root(project_root=None) -> Path:
@@ -75,7 +143,11 @@ def close_recommendation(arc: dict[str, Any], project_root=None) -> dict[str, An
     verdict, rec (the extract_recommendation dict, {} when none);
     anchor_id / source — the task it was read from ('close_task' | 'anchor_task');
     expected_task — where the agent writes one (close_task, else anchor_task);
-    ignored_task / ignored_verdict — the first task skipped for a non-close verdict.
+    ignored_task / ignored_verdict — the first task skipped for a non-close verdict;
+    suggested_demo / demo_state / demo_detail — T-5545: the demo a CLOSE verdict
+    suggests and the close gate's verdict on it ('' when not checked);
+    demo_refused — the suggested demo when the gate would refuse it ('' otherwise).
+    A refused demo makes present False: the arc is not ready for the operator.
     """
     root = _project_root(project_root)
     close_task = _tid(arc, "close_task")
@@ -83,6 +155,7 @@ def close_recommendation(arc: dict[str, Any], project_root=None) -> dict[str, An
     out: dict[str, Any] = {
         "present": False, "verdict": "?", "rec": {}, "anchor_id": "", "source": "",
         "expected_task": close_task or anchor, "ignored_task": "", "ignored_verdict": "",
+        "suggested_demo": "", "demo_state": "", "demo_detail": "", "demo_refused": "",
     }
     for source, tid in (("close_task", close_task), ("anchor_task", anchor)):
         if not tid:
@@ -105,6 +178,15 @@ def close_recommendation(arc: dict[str, Any], project_root=None) -> dict[str, An
         out.update(present=True, verdict=r.get("verdict", "?"), rec=r,
                    anchor_id=tid, source=source)
         break
+    # T-5545: only a CLOSE asks the operator to close the arc, so only its demo is
+    # judged. KEEP-OPEN closes nothing.
+    if out["present"] and out["verdict"] == "CLOSE":
+        demo = suggest_demo(out["rec"].get("evidence", ""))
+        if demo:
+            chk = demo_check(arc, demo, root)
+            out.update(suggested_demo=demo, demo_state=chk["state"], demo_detail=chk["detail"])
+            if chk["state"] == "invalid":
+                out.update(present=False, demo_refused=demo)
     return out
 
 
@@ -112,6 +194,13 @@ def missing_reason(arc: dict, rec: dict) -> str:
     """Plain sentence: what the agent still has to write, and where. '' when present."""
     if rec.get("present"):
         return ""
+    if rec.get("demo_refused"):
+        slug = arc.get("slug") or arc.get("id") or "?"
+        return (f"{rec.get('anchor_id') or '?'}'s CLOSE recommendation suggests demo "
+                f"{rec['demo_refused']}, which the close gate would refuse: "
+                f"{rec.get('demo_detail') or 'refused'} The agent owes a valid demo (one the "
+                f"close gate accepts, traceable to arc '{slug}' or a task on it) in the "
+                f"recommendation's Evidence before the operator is asked to close.")
     target = rec.get("expected_task") or ""
     if rec.get("ignored_task"):
         return (f"{rec['ignored_task']} holds only Recommendation: {rec.get('ignored_verdict') or '?'}, "
@@ -198,8 +287,8 @@ def main(argv: list[str]) -> int:
             return 0
         for r in rows:
             print(f"BLOCKED: {argv[1]} is the close-out task of arc '{r['slug']}', which has no "
-                  f"close recommendation, so there is nothing for the operator to decide yet.",
-                  file=sys.stderr)
+                  f"close recommendation the operator can act on, so there is nothing for the "
+                  f"operator to decide yet.", file=sys.stderr)
             print(f"  {r['reason']}", file=sys.stderr)
         print("  Write it in the close-out task's ## Recommendation section:", file=sys.stderr)
         print("    **Recommendation:** CLOSE | KEEP-OPEN", file=sys.stderr)

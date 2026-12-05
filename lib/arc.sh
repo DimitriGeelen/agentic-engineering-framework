@@ -1371,13 +1371,29 @@ EOF
 # out" — the same distinction T-3550 drew for a killed push an hour ago.
 arc_demo_check() {
     local id="${1:-}"
-    [ -n "$id" ] || { echo "Usage: fw arc demo-check <arc-id-or-slug>" >&2; return 2; }
+    [ -n "$id" ] || { echo "Usage: fw arc demo-check <arc-id-or-slug> [--demo <path|url>]" >&2; return 2; }
+    shift
+    # T-5545: --demo judges a GIVEN demo (the one a close recommendation suggests,
+    # which the close page pre-fills) instead of the arc's recorded demo_evidence.
+    local given="" given_set=0
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --demo) given="${2:-}"; given_set=1; shift 2 || shift ;;
+            *) echo "Error: unknown option '$1'" >&2
+               echo "Usage: fw arc demo-check <arc-id-or-slug> [--demo <path|url>]" >&2; return 2 ;;
+        esac
+    done
     id="$(_arc_normalize_input "$id")"
     _arc_validate_id "$id" || return 2
     _arc_exists "$id" || { echo "Error: arc '$id' not found" >&2; return 1; }
 
     local arc_path demo
     arc_path="$(_arc_path "$id")"
+
+    if [ "$given_set" = "1" ]; then
+        _arc_demo_check_given "$id" "$arc_path" "$given"
+        return $?
+    fi
     # Take the value up to the first ` #` comment — several arcs carry a long
     # trailing rationale after the path (continuous-run's is a paragraph).
     demo=$(awk -F'demo_evidence:[[:space:]]*' '/^demo_evidence:[[:space:]]*/ {print $2; exit}' "$arc_path")
@@ -1435,6 +1451,42 @@ arc_demo_check() {
     first=$(printf '%s' "$demo" | tr '+,' '  ' | awk '{print $1}')
     _arc_validate_demo_path "$first" "$id" "$arc_path"
     return "${rc_last:-1}"
+}
+
+# T-5545: judge one given demo exactly as `fw arc close --demo <value>` would, so a
+# demo the gate will refuse is found before the arc is offered to the operator.
+# Same exit contract as arc_demo_check: 0 valid, 1 refused, 2 indeterminate.
+#   path               → _arc_validate_demo_path, relative to PROJECT_ROOT (the close
+#                        page runs `fw arc close` from there)
+#   our /file/ URL     → the file it serves (T-5522), no network
+#   any other URL      → indeterminate: judging it needs the network
+_arc_demo_check_given() {
+    local id="$1" arc_path="$2" demo="$3"
+    if [ -z "$demo" ]; then
+        echo "absent: no demo given." >&2
+        return 1
+    fi
+    local local_path
+    case "$demo" in
+        http://*|https://*)
+            if local_path=$(_arc_demo_url_local_path "$demo"); then
+                _arc_validate_demo_path "${PROJECT_ROOT:-.}/${local_path}" "$id" "$arc_path" || return 1
+                echo "valid: $demo"
+                return 0
+            fi
+            echo "indeterminate: demo is a URL ($demo); validating it needs the network." >&2
+            return 2 ;;
+    esac
+    local p="$demo"
+    case "$p" in /*) ;; *) p="${PROJECT_ROOT:-.}/$p" ;; esac
+    # Validate the resolved path, but report errors in the operator's own terms.
+    local err
+    if err=$(_arc_validate_demo_path "$p" "$id" "$arc_path" 2>&1); then
+        echo "valid: $demo"
+        return 0
+    fi
+    printf '%s\n' "${err//$p/$demo}" >&2
+    return 1
 }
 
 arc_review() {
