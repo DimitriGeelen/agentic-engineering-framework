@@ -17,7 +17,10 @@ workflow_type: build
 owner: human
 horizon: now
 tags: [bug, ui]
-components: [tests/unit/test_approvals_content_tokens.py, tests/unit/test_approvals_state_contrast.py, tests/unit/test_approvals_style_tokens.py, web/static/css/foundations.css, web/templates/_approvals_content.html, web/templates/approvals.html]
+components: [tests/unit/test_approvals_content_tokens.py, 
+      tests/unit/test_approvals_state_contrast.py, 
+      tests/unit/test_approvals_style_tokens.py, web/static/css/foundations.css, 
+      web/templates/_approvals_content.html, web/templates/approvals.html]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -46,7 +49,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T00:00:35Z
-last_update: 2026-12-05T00:21:00Z
+last_update: '2026-12-05T00:30:35Z'
 date_finished: 2026-12-05T00:21:00Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -74,6 +77,16 @@ bvp_scores_proposed:
     rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
       (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
       (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
+cost_estimate_proposed:
+  - ts: '2026-12-05T00:30:35Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 5
+      tier: 2
+      effort: 8
+    rationale: blast_radius=5 (6-components-medium-blast); tier=2 
+      (workflow:build); effort=8 (lines=326,acs=7)
     rubric_sha: e4a00f38e801
 ---
 
