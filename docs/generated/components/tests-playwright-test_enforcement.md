@@ -10,6 +10,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
+| [enforcement](/docs/generated/web-blueprints-enforcement) | tests | Flask blueprint: Enforcement |
 | [target](/docs/generated/tests-playwright-target) | uses | The one place the Playwright suite decides what it is talking to (T-2784). |
 
 ## Related

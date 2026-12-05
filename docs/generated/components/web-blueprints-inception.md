@@ -42,6 +42,7 @@ When the active task has `workflow_type: inception`:
 | [__init__](/docs/generated/web-blueprints-__init__) | registered_by | Flask blueprint:   Init |
 | [approvals](/docs/generated/web-blueprints-approvals) | called_by | Watchtower approvals blueprint: human review queue — lists tasks with unchecked Human ACs, supports checkbox toggling. |
 | [approvals](/docs/generated/web-blueprints-approvals) | registered_by | Watchtower approvals blueprint: human review queue — lists tasks with unchecked Human ACs, supports checkbox toggling. |
+| [test_inception](/docs/generated/tests-playwright-test_inception) | tests_by | Playwright tests for Inception pages (T-970) |
 | [review](/docs/generated/web-blueprints-review) | called_by | Watchtower review blueprint: task review page — shows ACs, research artifacts, recommendation, approval actions. |
 | [review](/docs/generated/web-blueprints-review) | registered_by | Watchtower review blueprint: task review page — shows ACs, research artifacts, recommendation, approval actions. |
 | [test_api_inception](/docs/generated/tests-playwright-test_api_inception) | called_by | Playwright tests for inception API endpoints (T-1031). |

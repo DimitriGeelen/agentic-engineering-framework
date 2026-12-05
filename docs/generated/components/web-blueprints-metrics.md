@@ -28,6 +28,7 @@ T-3459: `_quality_scores` reads and frontmatter-parses EVERY task file in the
 | [app](/docs/generated/web-app) | registered_by | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
 | [__init__](/docs/generated/web-blueprints-__init__) | called_by | Flask blueprint:   Init |
 | [__init__](/docs/generated/web-blueprints-__init__) | registered_by | Flask blueprint:   Init |
+| [test_metrics](/docs/generated/tests-playwright-test_metrics) | tests_by | Playwright tests for Metrics page (T-986) |
 | [__init__](/docs/generated/web-blueprints-__init__) | uses_by | Flask blueprint:   Init |
 
 ---

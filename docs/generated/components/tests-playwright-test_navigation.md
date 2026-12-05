@@ -10,6 +10,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
+| [app](/docs/generated/web-app) | tests | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
 | [target](/docs/generated/tests-playwright-target) | uses | The one place the Playwright suite decides what it is talking to (T-2784). |
 
 ---

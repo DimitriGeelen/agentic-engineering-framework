@@ -72,6 +72,8 @@ When building a web application:
 | [badge](/docs/generated/web-templates-_partials-badge) | used-by | htmx partial: status badge component — renders colored badge for task status (captured, started-work, etc.). |
 | [test_costs](/docs/generated/web-test_costs) | called_by | 24 pytest tests for costs blueprint — _fmt_tokens, _parse_session, _load_all_sessions, route (T-810) |
 | [badge](/docs/generated/web-templates-_partials-badge) | used-by_by | htmx partial: status badge component — renders colored badge for task status (captured, started-work, etc.). |
+| [test_navigation](/docs/generated/tests-playwright-test_navigation) | tests_by | Playwright tests for Watchtower navigation (T-1003) |
+| [test_smoke](/docs/generated/tests-playwright-test_smoke) | tests_by | Playwright smoke tests — all major routes render (T-969) |
 | [test_reviewer_audit_blueprint](/docs/generated/tests-unit-test_reviewer_audit_blueprint) | called_by | Unit tests for /reviewer/audit Watchtower route (T-1486). |
 | [test_inception_decide_hardening](/docs/generated/tests-web-test_inception_decide_hardening) | called_by | T-1470: Watchtower /inception/decide hardens against side-effect failure. |
 | [test_file_route_extensions](/docs/generated/tests-unit-test_file_route_extensions) | called_by | T-1764: Regression tests for the /file/<path> route. |

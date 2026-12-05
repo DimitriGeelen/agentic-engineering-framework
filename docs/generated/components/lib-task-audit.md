@@ -17,12 +17,13 @@ Called by:
 Usage:
 source "$FW_LIB_DIR/task-audit.sh"
 
-## Used By (10)
+## Used By (9)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [inception](/docs/generated/lib-inception) | called_by | fw inception - Inception phase workflow |
+| [audit_blocks_review_and_decide](/docs/generated/tests-integration-audit_blocks_review_and_decide) | tests_by | Integration tests for the placeholder audit chokepoint (T-1111/T-1113). |
 | [lib_task_audit](/docs/generated/tests-unit-lib_task_audit) | called_by | Unit tests for lib/task-audit.sh (T-1111/T-1113) |
 | [lib_task_audit](/docs/generated/tests-unit-lib_task_audit) | tests_by | Unit tests for lib/task-audit.sh (T-1111/T-1113) |
 | [active-task-scan](/docs/generated/agents-audit-active-task-scan) | called_by | Single-pass scan of active task files that checks compliance, quality, research artifacts, ownership, and review queue status in one efficient pass |

@@ -21,6 +21,7 @@ If the log fills up after Task* tool calls → A1 (hookability) TRUE
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
+| [block-task-tools](/docs/generated/agents-context-block-task-tools) | tests | PreToolUse hook that blocks Claude Code built-in task/todo tools to prevent bypassing framework task governance |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-spikes-taskcreate-hook-probe.yaml`*

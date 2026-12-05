@@ -15,7 +15,7 @@ Use /plan skill instead (requires active task, writes to docs/plans/)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| `?` | uses | — |
+| `settings-json` | configured-by | — |
 
 ## Used By (1)
 

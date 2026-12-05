@@ -9,7 +9,7 @@
 Invariant: inception decision writer uses exact match on "## Decision"
 Origin: T-1202/T-1200 — startswith('## Decision') matched both ## Decisions and ## Decision
 
-## Dependencies (2)
+## Dependencies (1)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|

@@ -51,6 +51,7 @@ index wipe; it is removed, and test_t3786 keeps the builder out of web/blueprint
 | [__init__](/docs/generated/web-blueprints-__init__) | registered_by | Flask blueprint:   Init |
 | [search](/docs/generated/web-search) | imported_by_by | Tantivy BM25 full-text search engine — indexes all YAML/Markdown files, provides ranked search with snippets |
 | [chat](/docs/generated/web-static-js-chat) | called_by | Ask AI chat tab JavaScript — streaming SSE client, conversation state management, save/load conversations, provider/model switching |
+| [test_patterns](/docs/generated/tests-playwright-test_patterns) | tests_by | Playwright tests for Patterns page (T-989) |
 | [__init__](/docs/generated/web-blueprints-__init__) | uses_by | Flask blueprint:   Init |
 
 ---

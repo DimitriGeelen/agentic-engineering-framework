@@ -131,7 +131,7 @@ When run from inside the framework repo itself, it auto-detects.
 | [govd_sandbox](/docs/generated/lib-govd_sandbox) | calls | govd_sandbox — OS sandbox profile emit / install / drift (arc-013 / T-2433, design §7a). |
 | [aef_provision_log](/docs/generated/lib-aef_provision_log) | calls | T-3313 (arc-020 S7): durable JSONL audit trail for auto-provision events. |
 
-## Used By (434)
+## Used By (433)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|

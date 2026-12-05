@@ -10,6 +10,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
+| [quality](/docs/generated/web-blueprints-quality) | tests | Flask blueprint: Quality |
 | [target](/docs/generated/tests-playwright-target) | uses | The one place the Playwright suite decides what it is talking to (T-2784). |
 
 ## Related

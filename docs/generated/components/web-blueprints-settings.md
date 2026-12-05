@@ -36,6 +36,7 @@ over the S0 foundation axes (T-1991). Axis values MUST match foundations.css.
 |-----------|--------------|-------------|
 | [__init__](/docs/generated/web-blueprints-__init__) | called_by | Flask blueprint:   Init |
 | [__init__](/docs/generated/web-blueprints-__init__) | registered_by | Flask blueprint:   Init |
+| [test_settings](/docs/generated/tests-playwright-test_settings) | tests_by | Playwright tests for Settings page (T-987) |
 | [test_settings_models](/docs/generated/tests-playwright-test_settings_models) | called_by | Playwright tests for settings models endpoint (T-1025). |
 | [test_nav_layout_polish](/docs/generated/tests-unit-test_nav_layout_polish) | called_by | T-2033: arc-007 nav-layout polish — static guards for the sidebar/rail fixes. |
 | [test_nav_layout_polish](/docs/generated/tests-unit-test_nav_layout_polish) | registered_by | T-2033: arc-007 nav-layout polish — static guards for the sidebar/rail fixes. |

@@ -10,7 +10,7 @@ Unit tests for agents/context/block-task-tools.sh (T-1117)
 PreToolUse hook that blocks TodoWrite/TaskCreate/TaskUpdate/TaskList/TaskGet.
 Exit code: always 2 (block). Redirects to bin/fw work-on.
 
-## Dependencies (4)
+## Dependencies (3)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|

@@ -17,7 +17,7 @@ cannot be acted on — the only way to satisfy it was to stop mentioning fw.
 2. It could not tell a COMMAND from PROSE ABOUT a command. Lines like
 "Works for: fw task update, fw context add-*." are sentences naming verbs,
 
-## Dependencies (12)
+## Dependencies (11)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|

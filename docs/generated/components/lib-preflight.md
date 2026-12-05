@@ -22,7 +22,7 @@ Exit codes:
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| `?` | uses | — |
+| [fw](/docs/generated/bin-fw) | invoked-by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [git-identity](/docs/generated/lib-git-identity) | calls | lib/git-identity.sh — one answer to "can this machine commit?" (T-2883) |
 
 ## Used By (6)

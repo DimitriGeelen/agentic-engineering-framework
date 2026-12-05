@@ -29,7 +29,7 @@ When the active task has `workflow_type: inception`:
 | [inception-readiness](/docs/generated/lib-inception-readiness) | calls | lib/inception-readiness.sh — SHARED decision-readiness predicates for inception tasks. |
 | [section-extract](/docs/generated/lib-section-extract) | calls | lib/section-extract.sh — anchored section extraction for the task-file sections that gate build/inception completion, other than ## Verification |
 
-## Used By (23)
+## Used By (22)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|

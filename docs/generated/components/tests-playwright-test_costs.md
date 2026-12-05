@@ -10,6 +10,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
+| [costs](/docs/generated/web-blueprints-costs) | tests | Watchtower /costs page — token usage dashboard with session table and project summary (T-802) |
 | [target](/docs/generated/tests-playwright-target) | uses | The one place the Playwright suite decides what it is talking to (T-2784). |
 
 ## Related

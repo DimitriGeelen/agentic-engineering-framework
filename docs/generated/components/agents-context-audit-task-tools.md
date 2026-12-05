@@ -19,7 +19,7 @@ Output: JSON with additionalContext when banned tool detected, empty otherwise
 |-----------|--------------|-------------|
 | [hook-config](/docs/generated/hook-config) | reads | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
 
-## Used By (5)
+## Used By (4)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|

@@ -12,7 +12,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| `?` | uses | — |
+| [discoveries](/docs/generated/web-blueprints-discoveries) | rendered-by | Flask blueprint serving /discoveries route. Displays audit discovery findings with WARN/FAIL status from cron and manual audits. |
 
 ## Used By (1)
 

@@ -10,6 +10,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
+| [approvals](/docs/generated/web-blueprints-approvals) | tests | Watchtower approvals blueprint: human review queue — lists tasks with unchecked Human ACs, supports checkbox toggling. |
 | [target](/docs/generated/tests-playwright-target) | uses | The one place the Playwright suite decides what it is talking to (T-2784). |
 
 ## Related

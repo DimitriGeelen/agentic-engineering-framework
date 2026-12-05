@@ -6,8 +6,6 @@
 
 ## What It Does
 
-DEFER gets warn + dark text in all three blocks
-
 ## Dependencies (3)
 
 | Component | Relationship | Description |

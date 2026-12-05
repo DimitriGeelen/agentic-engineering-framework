@@ -50,6 +50,7 @@ When starting work (**BEFORE reading code, editing files, or invoking skills**):
 | [approvals](/docs/generated/web-blueprints-approvals) | registered_by | Watchtower approvals blueprint: human review queue — lists tasks with unchecked Human ACs, supports checkbox toggling. |
 | [review](/docs/generated/web-blueprints-review) | called_by | Watchtower review blueprint: task review page — shows ACs, research artifacts, recommendation, approval actions. |
 | [review](/docs/generated/web-blueprints-review) | registered_by | Watchtower review blueprint: task review page — shows ACs, research artifacts, recommendation, approval actions. |
+| [test_tasks](/docs/generated/tests-playwright-test_tasks) | tests_by | Playwright tests for Tasks pages (T-970) |
 | [cockpit](/docs/generated/web-blueprints-cockpit) | called_by | Flask blueprint: Cockpit |
 | [cockpit](/docs/generated/web-blueprints-cockpit) | registered_by | Flask blueprint: Cockpit |
 | [test_api_task_complete](/docs/generated/tests-playwright-test_api_task_complete) | called_by | Playwright tests for task complete API (T-1037). |

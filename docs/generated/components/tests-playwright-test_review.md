@@ -12,6 +12,7 @@ Find a task ID from the tasks page to test review
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
+| [review](/docs/generated/web-blueprints-review) | tests | Watchtower review blueprint: task review page — shows ACs, research artifacts, recommendation, approval actions. |
 | [target](/docs/generated/tests-playwright-target) | uses | The one place the Playwright suite decides what it is talking to (T-2784). |
 
 ## Related

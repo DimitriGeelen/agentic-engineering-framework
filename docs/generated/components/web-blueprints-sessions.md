@@ -22,6 +22,7 @@
 |-----------|--------------|-------------|
 | [__init__](/docs/generated/web-blueprints-__init__) | called_by | Flask blueprint:   Init |
 | [__init__](/docs/generated/web-blueprints-__init__) | registered_by | Flask blueprint:   Init |
+| [test_sessions](/docs/generated/tests-playwright-test_sessions) | tests_by | Playwright tests for Sessions page (T-983) |
 | [__init__](/docs/generated/web-blueprints-__init__) | uses_by | Flask blueprint:   Init |
 
 ## Related

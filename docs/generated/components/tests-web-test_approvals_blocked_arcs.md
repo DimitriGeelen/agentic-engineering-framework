@@ -6,6 +6,9 @@
 
 ## What It Does
 
+T-5517: every close-ready arc, with or without a close recommendation. The
+operator queue (_load_close_ready_arcs) is the subset with blocked_reason == "".
+
 ## Dependencies (5)
 
 | Component | Relationship | Description |

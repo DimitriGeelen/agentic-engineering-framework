@@ -32,6 +32,7 @@ Singleton registry and adapter map (initialized on first use)
 |-----------|--------------|-------------|
 | [__init__](/docs/generated/web-blueprints-__init__) | called_by | Flask blueprint:   Init |
 | [__init__](/docs/generated/web-blueprints-__init__) | registered_by | Flask blueprint:   Init |
+| [test_terminal](/docs/generated/tests-playwright-test_terminal) | tests_by | Playwright tests for Terminal page (T-970) |
 | [test_api_termlink](/docs/generated/tests-playwright-test_api_termlink) | called_by | Playwright tests for TermLink sessions API (T-1025). |
 | [__init__](/docs/generated/web-blueprints-__init__) | uses_by | Flask blueprint:   Init |
 

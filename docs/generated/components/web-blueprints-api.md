@@ -30,6 +30,8 @@ import for it to work; a missing one degrades the endpoint, never a 500.
 |-----------|--------------|-------------|
 | [__init__](/docs/generated/web-blueprints-__init__) | called_by | Flask blueprint:   Init |
 | [__init__](/docs/generated/web-blueprints-__init__) | registered_by | Flask blueprint:   Init |
+| [test_health](/docs/generated/tests-playwright-test_health) | tests_by | Playwright tests for /health endpoint (T-1008) |
+| [test_session_api](/docs/generated/tests-playwright-test_session_api) | tests_by | Playwright tests for web terminal session API (T-979) |
 | [test_api_ask_stream](/docs/generated/tests-playwright-test_api_ask_stream) | called_by | Playwright tests for /ask/stream SSE endpoint (T-1041). |
 | [test_api_index](/docs/generated/tests-playwright-test_api_index) | called_by | Playwright tests for /api/v1 index endpoint (T-1034). |
 | [test_api_search](/docs/generated/tests-playwright-test_api_search) | called_by | Playwright tests for /api/v1/search endpoint (T-1034). |

@@ -10,6 +10,7 @@ T-4978 (ring20): a criterion that describes what an app page shows ("[REVIEW] /c
 Certificates widget shows 4 tiles ...") classifies taste or unclassified when its task does not
 touch AEF's own web/ layout, so `render` stays False. `page` asks: does the criterion name a
 route of the app?
+T-5513: `WT/arcs` (the Watchtower-prefix form criteria use) names /arcs.
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-evidence_need.yaml`*

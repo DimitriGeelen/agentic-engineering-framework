@@ -8,7 +8,7 @@
 
 ## What It Does
 
-## Dependencies (18)
+## Dependencies (16)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|

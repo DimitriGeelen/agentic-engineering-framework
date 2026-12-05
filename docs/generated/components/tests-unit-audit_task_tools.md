@@ -10,7 +10,7 @@ Unit tests for agents/context/audit-task-tools.sh (T-1118)
 PostToolUse scanner that detects TodoWrite/TaskCreate usage and warns.
 Exit code: always 0 (advisory). Output: JSON additionalContext when banned tool found.
 
-## Dependencies (5)
+## Dependencies (4)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|

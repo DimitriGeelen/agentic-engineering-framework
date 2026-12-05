@@ -27,6 +27,7 @@ Cron files managed by the framework
 |-----------|--------------|-------------|
 | [__init__](/docs/generated/web-blueprints-__init__) | called_by | Flask blueprint:   Init |
 | [__init__](/docs/generated/web-blueprints-__init__) | registered_by | Flask blueprint:   Init |
+| [test_cron](/docs/generated/tests-playwright-test_cron) | tests_by | Playwright tests for Cron Registry page (T-986) |
 | [test_api_cron_jobs](/docs/generated/tests-playwright-test_api_cron_jobs) | called_by | Playwright tests for cron job API endpoints (T-1033). |
 | [__init__](/docs/generated/web-blueprints-__init__) | uses_by | Flask blueprint:   Init |
 

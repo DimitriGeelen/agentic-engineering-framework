@@ -10,6 +10,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
+| [sessions](/docs/generated/web-blueprints-sessions) | tests | Flask blueprint that renders the terminal session management page listing active and historical sessions |
 | [target](/docs/generated/tests-playwright-target) | uses | The one place the Playwright suite decides what it is talking to (T-2784). |
 
 ## Related

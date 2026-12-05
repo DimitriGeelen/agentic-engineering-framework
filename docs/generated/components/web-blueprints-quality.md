@@ -29,6 +29,7 @@ _load_latest_audit moved to web.shared.load_latest_audit (T-431/A7)
 | [app](/docs/generated/web-app) | registered_by | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
 | [__init__](/docs/generated/web-blueprints-__init__) | called_by | Flask blueprint:   Init |
 | [__init__](/docs/generated/web-blueprints-__init__) | registered_by | Flask blueprint:   Init |
+| [test_quality](/docs/generated/tests-playwright-test_quality) | tests_by | Playwright tests for Quality Gate page (T-986) |
 | [test_api_quality](/docs/generated/tests-playwright-test_api_quality) | called_by | Playwright tests for quality API endpoints (T-1030). |
 | [__init__](/docs/generated/web-blueprints-__init__) | uses_by | Flask blueprint:   Init |
 

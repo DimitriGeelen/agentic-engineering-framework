@@ -20,7 +20,7 @@ Steps:
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| `?` | uses | — |
+| [init](/docs/generated/lib-init) | invoked-by | fw init - Bootstrap a new project with the Agentic Engineering Framework |
 
 ## Used By (3)
 

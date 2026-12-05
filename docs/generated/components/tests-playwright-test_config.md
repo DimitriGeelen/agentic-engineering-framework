@@ -10,6 +10,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
+| [config](/docs/generated/web-blueprints-config) | tests | Flask blueprint that renders the configuration settings page showing all framework settings with current values and resolution sources |
 | [target](/docs/generated/tests-playwright-target) | uses | The one place the Playwright suite decides what it is talking to (T-2784). |
 
 ## Related

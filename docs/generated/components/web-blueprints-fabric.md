@@ -37,6 +37,7 @@ The Component Fabric (`.fabric/`) is a structural topology map of every signific
 | [__init__](/docs/generated/web-blueprints-__init__) | registered_by | Flask blueprint:   Init |
 | [fabric_explorer](/docs/generated/web-templates-fabric_explorer) | used-by | Interactive D3.js Fabric Explorer — force-directed graph with subsystem bubbles, component expansion, source/report viewers, search, and pathfinding. 1,584 LOC template with CSS isolation (all: initial) to prevent Pico CSS bleeding. |
 | [fabric_explorer](/docs/generated/web-templates-fabric_explorer) | rendered_by_by | Interactive D3.js Fabric Explorer — force-directed graph with subsystem bubbles, component expansion, source/report viewers, search, and pathfinding. 1,584 LOC template with CSS isolation (all: initial) to prevent Pico CSS bleeding. |
+| [test_fabric](/docs/generated/tests-playwright-test_fabric) | tests_by | Playwright tests for Fabric pages (T-970) |
 | [test_api_fabric_source](/docs/generated/tests-playwright-test_api_fabric_source) | called_by | Playwright tests for fabric file APIs (T-1025). |
 | [test_fabric_detail](/docs/generated/tests-playwright-test_fabric_detail) | called_by | Playwright tests for fabric component detail page (T-1041). |
 | [__init__](/docs/generated/web-blueprints-__init__) | uses_by | Flask blueprint:   Init |

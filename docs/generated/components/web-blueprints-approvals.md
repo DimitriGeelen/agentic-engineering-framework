@@ -43,6 +43,7 @@ split-root consumers (masked here by the try/except fallback, feature silently d
 | [__init__](/docs/generated/web-blueprints-__init__) | registered_by | Flask blueprint:   Init |
 | [core](/docs/generated/web-blueprints-core) | called_by | Flask blueprint: Core |
 | [core](/docs/generated/web-blueprints-core) | registered_by | Flask blueprint: Core |
+| [test_approvals](/docs/generated/tests-playwright-test_approvals) | tests_by | Playwright tests for Approvals page (T-981) |
 | [test_inception](/docs/generated/tests-playwright-test_inception) | called_by | Playwright tests for Inception pages (T-970) |
 | [test_inception](/docs/generated/tests-playwright-test_inception) | registered_by | Playwright tests for Inception pages (T-970) |
 | [test_api_approvals](/docs/generated/tests-playwright-test_api_approvals) | called_by | Playwright tests for approvals API endpoints (T-1031). |

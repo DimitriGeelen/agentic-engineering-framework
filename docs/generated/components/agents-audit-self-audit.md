@@ -40,6 +40,8 @@ Exit codes: 0=pass, 1=warnings, 2=failures
 |-----------|--------------|-------------|
 | [test-onboarding](/docs/generated/agents-onboarding-test-test-onboarding) | called_by | End-to-end onboarding flow test with 8 checkpoints: scaffold, hooks, first task, task gate, first commit, audit, self-audit, handover. Validates that fw init produces a working project. |
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
+| [audit_blocks_review_and_decide](/docs/generated/tests-integration-audit_blocks_review_and_decide) | tests_by | Integration tests for the placeholder audit chokepoint (T-1111/T-1113). |
+| [audit_scan](/docs/generated/tests-unit-audit_scan) | tests_by | Unit tests for audit scan scripts (T-961) |
 
 ## Related
 

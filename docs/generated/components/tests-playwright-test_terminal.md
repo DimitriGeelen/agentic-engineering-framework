@@ -10,6 +10,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
+| [terminal](/docs/generated/web-blueprints-terminal) | tests | Flask blueprint providing the interactive web terminal API with session creation, I/O, resize, and profile-based configuration |
 | [target](/docs/generated/tests-playwright-target) | uses | The one place the Playwright suite decides what it is talking to (T-2784). |
 
 ## Related

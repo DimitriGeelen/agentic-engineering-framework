@@ -10,7 +10,7 @@ Integration tests for fw cron install + fw doctor cron drift check (T-1112/T-111
 Uses FW_CRON_INSTALL_DIR override to point at a temp directory instead of
 /etc/cron.d/ so the tests run without root.
 
-## Dependencies (3)
+## Dependencies (2)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|

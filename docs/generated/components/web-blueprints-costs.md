@@ -28,6 +28,7 @@
 | [core](/docs/generated/web-blueprints-core) | registered_by | Flask blueprint: Core |
 | [test_costs](/docs/generated/web-test_costs) | registered_by | 24 pytest tests for costs blueprint — _fmt_tokens, _parse_session, _load_all_sessions, route (T-810) |
 | [test_costs](/docs/generated/web-test_costs) | called_by | 24 pytest tests for costs blueprint — _fmt_tokens, _parse_session, _load_all_sessions, route (T-810) |
+| [test_costs](/docs/generated/tests-playwright-test_costs) | tests_by | Playwright tests for Costs page (T-981) |
 | [context_tokens](/docs/generated/lib-context_tokens) | called_by | Shared "how many tokens does THIS conversation currently hold" scan. |
 | [__init__](/docs/generated/web-blueprints-__init__) | uses_by | Flask blueprint:   Init |
 | [core](/docs/generated/web-blueprints-core) | uses_by | Flask blueprint: Core |

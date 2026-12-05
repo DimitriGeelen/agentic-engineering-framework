@@ -10,6 +10,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
+| [api](/docs/generated/web-blueprints-api) | tests | Watchtower API blueprint: JSON endpoints for AJAX/htmx — task data, metrics, approval actions. |
 
 ## Related
 
