@@ -13,12 +13,12 @@ description: >
   task ref only in the first; each spelling; the check still refuses a message with
   no task ref in any spelling.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug]
-components: []
+components: [agents/git/lib/commit.sh]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -47,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T00:06:49Z
-last_update: 2026-12-05T00:20:54Z
-date_finished:
+last_update: 2026-12-05T00:24:59Z
+date_finished: 2026-12-05T00:24:59Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -106,10 +106,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Repeated `-m` are joined with a blank line (git's paragraph join); a task reference in the first `-m` is found
-- [ ] `--message=X`, `--message X` and `-mX` are parsed as the message, not passed through to git
-- [ ] A message with no task reference is refused in every spelling
-- [ ] Regression test `tests/unit/t5560_commit_message_spellings.bats` green; nearby commit tests unchanged
+- [x] Repeated `-m` are joined with a blank line (git's paragraph join); a task reference in the first `-m` is found
+- [x] `--message=X`, `--message X` and `-mX` are parsed as the message, not passed through to git
+- [x] A message with no task reference is refused in every spelling
+- [x] Regression test `tests/unit/t5560_commit_message_spellings.bats` green; nearby commit tests unchanged
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -296,6 +296,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5560_commit_message_spellings.bats > /tmp/.t5560.out 2>&1 && ! grep -q "^not ok" /tmp/.t5560.out && grep -q "^ok 11 " /tmp/.t5560.out
+test "$(grep -c '# skip' /tmp/.t5560.out)" -eq 0
+timeout 300 bats tests/unit/handover_commit_scope.bats > /tmp/.t5560b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5560b.out
+bin/fw vendor self --check --task T-5560
 
 ## RCA
 
@@ -312,6 +316,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** `fw git commit -m "<task ref>: subject" -m "Co-Authored-By: ..."` was refused with "No task reference found"; `--message=X`, `--message X` and `-mX` alone were refused with "Commit message required" or, mixed with `-m`, reached git without the check reading them.
+
+**Root cause:** `do_commit` modelled the message as one scalar set by exactly one spelling (`-m) message="$2"`). A repeated `-m` overwrote it, and every other spelling went to the `*)` pass-through branch, so the task-reference check read only the last `-m`.
+
+**Why structurally allowed:** the tests only ever drove the wrapper with a single `-m`, the one shape every in-repo caller uses. Plain `git commit` joins repeated `-m`, so the wrapper silently diverged from the tool it wraps, and nothing compared the two.
+
+**Prevention:** `tests/unit/t5560_commit_message_spellings.bats` (11 tests) pins every spelling git accepts, the paragraph join, and refusal of a message with no task reference in each spelling. The parse is now in one place, so a spelling can no longer fall through to git unseen by the check.
 
 ## Evolution
 
@@ -396,3 +408,16 @@ bvp_scores_proposed:
 
 ### 2026-12-05T00:20:54Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-05T00:24:59Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-798d2c5b
+- **Timestamp:** 2026-12-05T00:25:10Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

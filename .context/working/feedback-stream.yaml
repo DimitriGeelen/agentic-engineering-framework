@@ -62366,3 +62366,21 @@ scan_id: R-44bd9a72
 task_id: T-5562
 payload:
   task_file: .tasks/active/T-5562-budget-gauge-frozen-after-a-mid-session-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-05T00:25:10Z'
+scan_id: R-798d2c5b
+task_id: T-5560
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-05T00:25:10Z'
+scan_id: R-798d2c5b
+task_id: T-5560
+payload:
+  task_file: .tasks/active/T-5560-fw-git-commit-keeps-only-the-last--m---m.md
