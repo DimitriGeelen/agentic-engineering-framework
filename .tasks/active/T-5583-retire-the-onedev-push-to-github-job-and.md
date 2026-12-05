@@ -9,10 +9,10 @@ description: >
   model; detail in the private synthesis (.context/private/security/T-5006/synthesis.md,
   TH-20, OD-4, gap 5). Do not describe exploit steps in this public file.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, security]
 components: []
 related_tasks: [T-5006, T-5577]
@@ -43,7 +43,7 @@ related_tasks: [T-5006, T-5577]
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T18:14:30Z
-last_update: '2026-12-05T18:30:50Z'
+last_update: 2026-12-05T19:56:57Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -90,20 +90,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5577 three-vendor review of the T-5006 outside-contributions threat model (OD-4, gap 5) found that `.onedev-buildspec.yml` still defines the "Push to GitHub Mirror" job, which holds a GitHub write credential through a OneDev job secret. Since T-5044 GitHub is the source repository and OneDev its mirror, kept current by `fw mirror sync` from this host, so the job has no purpose. The operator ruled on OD-4 (D-1150, T-5577): remove the job; revoking the token is the operator's own act.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** A CI definition that lives in the repository is changed by merging a change. While any such definition can reach a GitHub write credential (a OneDev job secret, a GitHub Actions secret, or a workflow token with write permission), a merged change can put that credential to work. Nothing checks this today: the job, its secret reference and a workflow with no `permissions:` block (so the token gets the repository default) all pass every existing test.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** No CI or OneDev job definition in the repository can hold a credential with write rights to the GitHub repository, and a check refuses any change that reintroduces one.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The push job is gone from the buildspec; the GitHub workflow declares read-only token permissions; a guard (`lib/ci_credential_guard.py`, run by an invariant test in `tests/lint/`, which the PR checks run) fails on a buildspec job secret or push step, on a workflow secret, on write permissions or a missing `permissions:` block, and on privileged triggers; it refuses when it cannot read a file. Revoking the token and deleting the OneDev secret stay with the operator; adding `.onedev-buildspec.yml` to the protected-path list is T-5581's.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `.onedev-buildspec.yml` defines no job; no step pushes to another repository and no secret is referenced
+- [ ] `.github/workflows/*.yml` declare top-level `permissions:` with no write grant, reference no secret, and use no privileged trigger (`pull_request_target`, `workflow_run`)
+- [ ] `lib/ci_credential_guard.py` reports each of those as a violation on fixtures (tests fail on the pre-fix buildspec and workflow), passes on the fixed files, and refuses (exit 2, names the file and what to do) when a file cannot be parsed
+- [ ] Invariant test `tests/lint/ci-holds-no-github-write-credential.bats` runs the guard on the live repo and is green
+- [ ] Task records that the mirror (`fw mirror sync`, cron `mirror-sync-15m`) does not use the buildspec job, and that `.onedev-buildspec.yml` must be on T-5581's protected-path list
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -290,8 +293,35 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 lib/ci_credential_guard.py . > /tmp/.t5583-guard.out 2>&1 && grep -q "^OK:" /tmp/.t5583-guard.out
+python3 -m pytest tests/unit/test_t5583_ci_credential_guard.py -q > /tmp/.t5583-py.out 2>&1 && grep -q passed /tmp/.t5583-py.out
+timeout 120 bats tests/lint/ci-holds-no-github-write-credential.bats > /tmp/.t5583-bats.out 2>&1 && ! grep -q "^not ok" /tmp/.t5583-bats.out
+test "$(grep -c '# skip' /tmp/.t5583-bats.out)" -eq 0
+python3 -c "import yaml; yaml.safe_load(open('.onedev-buildspec.yml')); yaml.safe_load(open('.github/workflows/test.yml'))"
+! grep -q "PushRepository\|passwordSecret" .onedev-buildspec.yml
+bin/fw vendor self --check --task T-5583
+
+## Mirror check (no push run)
+
+The GitHub-to-OneDev mirror does not use the removed job:
+- `lib/mirror.sh` header: since T-5044 origin is GitHub and OneDev (remote `onedev`) the mirror, "kept up to date only by this module"; `fw mirror sync` fast-forwards `onedev` from origin with `git push` from this host.
+- `.context/cron-registry.yaml` entry `mirror-sync-15m` runs `fw mirror sync --quiet` every 15 minutes; it calls no OneDev job and no OneDev API.
+- `bin/fw mirror status` (read-only, 2026-12-05): `onedev: in sync`.
+- The removed job had `triggers: []` since T-5044, so it ran only if started by hand; removing it changes nothing the mirror does. Direction is GitHub → OneDev; the job pushed the other way.
+
+## Protected-path note (for T-5581)
+
+`.onedev-buildspec.yml` must be on the protected-path list T-5581 owns (and `.github/workflows/` with it, if not already): both are CI definitions a merged change can edit. Not edited here, by instruction.
 
 ## RCA
+
+**Symptom:** The three-vendor review of the outside-contributions threat model (T-5577, OD-4) found a OneDev job in `.onedev-buildspec.yml` that holds a GitHub write credential through a job secret, and nothing that would stop a change from using or reintroducing one.
+
+**Root cause:** T-5044 reversed the mirror direction (GitHub became the source) and neutralised the job (no triggers, force off) instead of removing it, so the step and its secret reference stayed in a file that a merged change can edit. Separately, the GitHub workflow declared no `permissions:`, so its token got the repository default.
+
+**Why structurally allowed:** No check looked at what credentials CI definitions can reach. The buildspec and workflows are configuration, not code under any test; the job was "safe" only because of its current trigger setting, which is itself editable by the same change.
+
+**Prevention:** `lib/ci_credential_guard.py` + invariant `tests/lint/ci-holds-no-github-write-credential.bats` (run by the PR checks via `tests/lint/`, and by `bin/fw test invariants`) fail on any push/pull step, job secret or job token in the buildspec, and on missing or write `permissions:`, non-GITHUB_TOKEN secrets or privileged triggers in a workflow; it refuses when a file cannot be parsed. Revoking the token and deleting the OneDev secret remain operator acts (D-1150).
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -387,3 +417,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5583-retire-the-onedev-push-to-github-job-and.md
 - **Context:** Initial task creation
+
+### 2026-12-05T19:56:57Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

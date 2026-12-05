@@ -14,6 +14,12 @@ on:
 env:
   FW_SEMANTIC_RECALL: "0"
 
+# T-5583: a merged change can edit this file, so the token it gets is read-only
+# (otherwise it gets the repository default, which may be write). No job here
+# pushes, comments or labels. lib/ci_credential_guard.py enforces it.
+permissions:
+  contents: read
+
 jobs:
   # T-5045: the required check for every pull request. Fast and deterministic on a
   # bare runner: the structural invariant tests, plus the test files the pull request

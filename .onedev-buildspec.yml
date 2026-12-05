@@ -1,42 +1,18 @@
-# Watchtower CI/CD buildspec (LXC deployment model)
-# Migrated from Swarm/Docker to LXC in T-289 (see T-279 through T-284)
+# OneDev buildspec for this repository: intentionally no jobs.
 #
-# Architecture:
-#   LXC 170 (192.168.10.170) runs two systemd services:
-#     - watchtower      :5050  (prod, /opt/watchtower-prod, tagged releases)
-#     - watchtower-dev  :5051  (dev, /opt/watchtower-dev, master branch)
+# History:
+#   - Prod LXC deploy job removed 2026-10-04 (ring20 T-2216, operator request).
+#   - "Push to GitHub Mirror" job (T-292) removed 2026-12-05 (T-5583, operator ruling
+#     on OD-4, T-5577). Since T-5044 GitHub is the source repository and OneDev its
+#     mirror, kept current from the framework host by `fw mirror sync` (lib/mirror.sh,
+#     cron mirror-sync-15m), which pushes over git and uses no OneDev job.
 #
-# Dev auto-updates via systemd timer every 5 min (T-283) -- no CI needed.
-# Prod LXC deploy job REMOVED 2026-10-04 (ring20 T-2216, operator request):
-#   deployment to the ring20 LXC estate is superfluous; no v* tag pipeline remains.
-# GitHub mirror pushes on every branch update and tag creation (T-292).
+# RULE (T-5583): a merged change can edit this file, so no job here may hold a
+# credential with write rights to the GitHub repository: no push or pull step to
+# another repository, no job secret, no job token. lib/ci_credential_guard.py and
+# tests/lint/ci-holds-no-github-write-credential.bats enforce it.
 #
 # IMPORTANT: version MUST be 37 (OneDev internal migration level)
 # IMPORTANT: ASCII-only comments (no UTF-8 arrows or dashes)
-#
-# PREREQUISITE (GitHub mirror): Job secret 'github-push-token' must contain a GitHub PAT
-#   with Contents:Read+Write permission scoped to DimitriGeelen/agentic-engineering-framework
 version: 37
-jobs:
-  # =========================================================================
-  # GITHUB MIRROR (all branches + tags) - T-292
-  # =========================================================================
-  - name: Push to GitHub Mirror
-    jobExecutor: server-docker
-    steps:
-      - !PushRepository
-        name: Push to GitHub
-        remoteUrl: https://github.com/DimitriGeelen/agentic-engineering-framework.git
-        userName: DimitriGeelen
-        passwordSecret: github-push-token
-        # T-5044 (2026-11-03): GitHub is the source repository now and OneDev its mirror
-        # (fw mirror sync fast-forwards OneDev from GitHub). This job must never overwrite
-        # GitHub again: force: true erased PRs #76, #77 and #79. No triggers: it does not
-        # run on its own; force is off in case someone starts it by hand.
-        force: false
-        condition: ALL_PREVIOUS_STEPS_WERE_SUCCESSFUL
-    triggers: []
-    retryCondition: never
-    maxRetries: 3
-    retryDelay: 30
-    timeout: 300
+jobs: []
