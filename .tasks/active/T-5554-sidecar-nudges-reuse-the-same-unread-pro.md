@@ -114,10 +114,10 @@ operator. Each nudge's ledger row and the sweep report name the route used
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A test fixture reproduces the defect: a second nudge for an unread message is posted to the same topic and hub as the first (red before the fix).
-- [ ] The first nudge still goes to the original inbox; once that inbox has been nudged, later nudges use the learned peer address if it is a different topic or hub, then an operator notice, then hold without posting. Each route is used at most once.
-- [ ] Each nudge records its route in the ledger `error` (`route=...`) and in the sweep action (`route`).
-- [ ] The existing sidecar sweep/retry tests stay green.
+- [x] A test fixture reproduces the defect: a second nudge for an unread message is posted to the same topic and hub as the first (red before the fix).
+- [x] The first nudge still goes to the original inbox; once that inbox has been nudged, later nudges use the learned peer address if it is a different topic or hub, then an operator notice, then hold without posting. Each route is used at most once.
+- [x] Each nudge records its route in the ledger `error` (`route=...`) and in the sweep action (`route`).
+- [x] The existing sidecar sweep/retry tests stay green.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
