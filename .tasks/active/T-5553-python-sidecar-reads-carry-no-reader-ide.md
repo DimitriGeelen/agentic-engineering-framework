@@ -15,7 +15,7 @@ description: >
   no-silent-dead-letter list). inbox:* only; dm:* has no equivalent (see T-5544).
   Coordinate with T-5548 (refuse unknown numbered ids).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -49,7 +49,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T23:27:49Z
-last_update: '2026-12-04T23:31:10Z'
+last_update: 2026-12-05T01:44:16Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -96,20 +96,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 010-termlink, T-3903 IW-2 (msg 4c2fe62d, 2026-12-05): `termlink hub inbox consumers <topic> --json` names a proven reader (agent, strength proven, key_fp) only where the reader proves itself (the Rust W1 sidecar). Inboxes our Python sidecar reads show `(unnamed)`, strength `claimed` — the same as an unread inbox somebody peeked at.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/sidecar/watcher.py` drains the inbox through `inbox.pending` → `channel subscribe`, passing no reader identity, so the hub cannot tell our real drain from a diagnostic peek. On the send side, wording says the message was delivered when all the hub proved is that it accepted the post.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The watcher's reads name the reader where termlink lets it, and `fw sidecar send` only says "delivered" when the recipient inbox has a proven/named reader within a window; otherwise it says "accepted, no proven reader" and tells the sender the message is not yet proven delivered.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A sender no longer reads "delivered" for a post nobody provably reads; the watcher's drain is distinguishable from a peek where the termlink build supports it, and says so when it does not.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A fixture test reproduces the bug: with a hub whose consumers list has no proven/named reader, the send-time wording claims delivery (red before the fix)
+- [ ] Send-time wording: an inbox:* send with no proven/named reader in the window reports "accepted, no proven reader" (never "delivered"); with a proven reader it reports the reader; a hub that cannot be asked reports "unknown", never "delivered"
+- [ ] The watcher's hub drain reports how the hub sees it (`reader_proof: anonymous` plus why) — termlink 0.12.13's `channel subscribe` has no reader-identity option, so a signed read must come from termlink (tested with a fake reader)
+- [ ] Nearby sidecar tests, `bin/fw test invariants` and the range run are green or their reds are shown to predate this change
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -296,6 +298,9 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5553_send_reader_proof.py -q > /tmp/.t5553 2>&1 && grep -q "10 passed" /tmp/.t5553
+python3 -m pytest tests/unit/test_t5142_send_verdict.py tests/unit/test_sidecar_no_receiver_t3762.py -q -p no:cacheprovider > /tmp/.t5553b 2>&1 && grep -q passed /tmp/.t5553b
+bin/fw vendor self --check --task T-5553
 
 ## RCA
 
@@ -312,6 +317,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** `fw sidecar send` printed `delivered: HUB_ACCEPTED` for inboxes whose only reader record on the hub is `(unnamed)`, strength `claimed`, "no reader named" — the same record a peek leaves (live check 2026-12-05: `inbox:cacc73ea32b121dd/010-termlink` and our own project inbox both show exactly that).
+
+**Root cause:** (a) the watcher drains through `termlink channel subscribe`, which takes no reader identity, so the hub cannot prove who read; (b) the send verdict (T-5142) was computed from the hub accepting the post alone (`result.delivered`), and never asked the hub who reads the inbox.
+
+**Why structurally allowed:** "delivered" was defined at the transport layer (post accepted) and the reader-side evidence `hub inbox consumers` arrived later (T-5281/T-5296) and was wired only into the orphan-inbox check, not into the send verdict.
+
+**Prevention:** `tests/unit/test_t5553_send_reader_proof.py` pins the verdict to the consumers record (unnamed/claimed, empty, unaskable and remote all non-"delivered"); the watcher reports `reader_proof: anonymous` on every drain so its reads are not mistaken for proof. A signed read needs a termlink-side change (subscribe with reader identity) — gap homed with termlink, not fixed here.
 
 ## Evolution
 
@@ -368,6 +381,16 @@ bvp_scores_proposed:
 
 ## Decisions
 
+### 2026-12-05 — JSON `delivered` field and exit code
+- **Chose:** `--json` `delivered` is true only with a proven reader; a new `accepted` field says the hub took it; `reader: {state, detail}` carries the evidence; exit code stays 0 for an accepted post.
+- **Why:** the task forbids "delivered" without a proven reader, and exit 0 keeps scripts from re-sending (the T-5142 six-resend incident).
+- **Rejected:** keeping `delivered` as the hub-accept boolean (says delivered with no reader); exit 1 on unproven (invites re-sends).
+
+### 2026-12-05 — signed reads and the waiting register
+- **Chose:** the watcher reports its drain as `reader_proof: anonymous`; no read is faked into proof. Undelivered state reaches the sender through the existing waiting register (`fw sidecar waiting` already lists hub-path messages with no HANDED_OVER/REPLIED receipt past the warn threshold), which the send output now names.
+- **Why:** termlink 0.12.13 `channel subscribe` has no reader-identity option; `channel ack` would post into the recipient's inbox. The fix for a signed read lives in termlink (gap homing, T-1333). waiting.py/retry.py are other workers' files.
+- **Rejected:** posting receipts to prove reads; editing waiting.py in this task.
+
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:
@@ -393,3 +416,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5553-python-sidecar-reads-carry-no-reader-ide.md
 - **Context:** Initial task creation
+
+### 2026-12-05T01:44:16Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

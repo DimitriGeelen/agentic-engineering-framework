@@ -305,6 +305,17 @@ def _hub_msg_id(msg: dict) -> str:
     return f"hub-{h}"
 
 
+#: T-5553 (010 T-3903 IW-2): how the hub sees this drain. `termlink channel
+#: subscribe` takes no reader identity, so the hub lists our read as
+#: `(unnamed)`, strength `claimed` — the same as a peek. Reported on every
+#: drain so nobody reads the watcher's reads as proof of a reader; senders get
+#: the matching wording (`fw sidecar send`: "accepted, no proven reader").
+READER_PROOF = "anonymous"
+READER_PROOF_WHY = ("termlink channel subscribe carries no reader identity: the hub "
+                    "lists this drain as (unnamed)/claimed, indistinguishable from a peek "
+                    "(proving it needs a signed read from termlink; T-5553)")
+
+
 def ingest_hub(reader=None) -> dict:
     """Drain this agent's hub inbox topic(s) into the receiver store.
 
@@ -366,7 +377,8 @@ def ingest_hub(reader=None) -> dict:
             _received_receipt(envelope)
         else:
             _spool(spool, envelope, err)
-    return {"ingested": ingested}
+    return {"ingested": ingested, "reader_proof": READER_PROOF,
+            "reader_proof_why": READER_PROOF_WHY}
 
 
 def _received_receipt(envelope: dict) -> None:

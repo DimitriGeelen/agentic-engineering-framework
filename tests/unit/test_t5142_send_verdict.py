@@ -49,6 +49,10 @@ def cli(tmp_path, monkeypatch):
     monkeypatch.setattr(mod.transport, "termlink_transport",
                         lambda msg, **k: posted.append(msg) or 7)
     mod._posted = posted
+    # T-5553: a send is "delivered" only with a proven reader on the inbox. These
+    # tests pin T-5142's one-verdict rule, so the reader is proven here; the
+    # unproven/unknown wording is pinned by test_t5553_send_reader_proof.py.
+    monkeypatch.setattr(mod, "reader_proof", lambda topic, hub, **k: ("proven", "fixture reader"))
     return mod
 
 
