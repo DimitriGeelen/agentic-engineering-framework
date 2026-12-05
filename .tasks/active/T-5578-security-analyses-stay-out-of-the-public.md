@@ -1,8 +1,21 @@
 ---
 id: T-5578
-name: "Security analyses stay out of the public repo until fixed: a private location, the rule in CLAUDE.md, and a pre-push check"
+name: "Security analyses stay out of the public repo until fixed: a private location,
+  the rule in CLAUDE.md, and a pre-push check"
 description: >
-  Operator ruling 2026-12-05 ('proceed as suggested'; recorded as a decision under T-5577): security analyses (threat models, lists of uncontrolled attack paths, exploit reproductions) stay out of the public repository until their fixes land. Origin: docs/reports/T-5006-threat-model.md, listing six uncontrolled attack paths, was committed and pushed to the public GitHub mirror with be.98 (left in place by the same ruling). Build: (1) a gitignored location for such documents (e.g. .context/private/security/) that Watchtower can still serve to the operator; (2) one paragraph in CLAUDE.md and the consumer template naming the rule and the location; (3) a pre-push check that refuses a new or changed file that declares itself a security analysis (a front-matter marker such as 'visibility: private-until-fixed', plus file-name patterns threat-model, attack-path) outside that location, with the usual logged operator bypass; (4) worker dispatch preamble: security analysis output goes to the private location. When a fix lands, the document may move to docs/reports/ (a release step).
+  Operator ruling 2026-12-05 ('proceed as suggested'; recorded as a decision under
+  T-5577): security analyses (threat models, lists of uncontrolled attack paths, exploit
+  reproductions) stay out of the public repository until their fixes land. Origin:
+  docs/reports/T-5006-threat-model.md, listing six uncontrolled attack paths, was
+  committed and pushed to the public GitHub mirror with be.98 (left in place by the
+  same ruling). Build: (1) a gitignored location for such documents (e.g. .context/private/security/)
+  that Watchtower can still serve to the operator; (2) one paragraph in CLAUDE.md
+  and the consumer template naming the rule and the location; (3) a pre-push check
+  that refuses a new or changed file that declares itself a security analysis (a front-matter
+  marker such as 'visibility: private-until-fixed', plus file-name patterns threat-model,
+  attack-path) outside that location, with the usual logged operator bypass; (4) worker
+  dispatch preamble: security analysis output goes to the private location. When a
+  fix lands, the document may move to docs/reports/ (a release step).
 
 status: captured
 workflow_type: build
@@ -38,8 +51,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T15:19:51Z
-last_update: 2026-12-05T15:19:51Z
-date_finished: null
+last_update: '2026-12-05T15:30:24Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +63,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-05T15:30:24Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5578: Security analyses stay out of the public repo until fixed: a private location, the rule in CLAUDE.md, and a pre-push check
