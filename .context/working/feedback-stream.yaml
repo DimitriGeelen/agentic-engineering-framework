@@ -62600,3 +62600,21 @@ scan_id: R-ea54dff7
 task_id: T-5579
 payload:
   task_file: .tasks/active/T-5579-no-agent-that-reads-outside-github-text-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-05T20:12:35Z'
+scan_id: R-6596f12f
+task_id: T-5583
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-05T20:12:35Z'
+scan_id: R-6596f12f
+task_id: T-5583
+payload:
+  task_file: .tasks/active/T-5583-retire-the-onedev-push-to-github-job-and.md

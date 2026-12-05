@@ -1,0 +1,87 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5583: Retire the OneDev push-to-GitHub job and protect the OneDev buildspec
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-05T20:12:51Z
+# ============================================================================
+
+task_id: T-5583
+task_name: "Retire the OneDev push-to-GitHub job and protect the OneDev buildspec"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-05T18:14:30Z
+completed: 2026-12-05T20:12:22Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-05T21:01:19+01:00
+last_commit: 2026-12-05T21:01:19+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  retire the OneDev push-to-GitHub job; guard CI against GitHub write credentials
+
+# Key outcomes
+outcomes:
+  - '`.onedev-buildspec.yml` defines no job; no step pushes to another repository and no secret is referenced'
+  - '`.github/workflows/*.yml` declare top-level `permissions:` with no write grant, reference no secret, and use no privileged trigger (`pull_request_target`, `workflow_run`)'
+  - '`lib/ci_credential_guard.py` reports each of those as a violation on fixtures (tests fail on the pre-fix buildspec and workflow), passes on the fixed files, and refuses (exit 2, names the file and what to do) when a file cannot be parsed'
+  - 'Invariant test `tests/lint/ci-holds-no-github-write-credential.bats` runs the guard on the live repo and is green'
+  - 'Task records that the mirror (`fw mirror sync`, cron `mirror-sync-15m`) does not use the buildspec job, and that `.onedev-buildspec.yml` must be on T-5581''s protected-path list'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/ci_credential_guard.py'
+  - '.fabric/components/lib-ci_credential_guard.yaml'
+  - '.github/workflows/test.yml'
+  - '.onedev-buildspec.yml'
+  - '.tasks/active/T-5583-retire-the-onedev-push-to-github-job-and.md'
+  - 'lib/ci_credential_guard.py'
+  - 'tests/lint/ci-holds-no-github-write-credential.bats'
+  - 'tests/unit/test_t5583_ci_credential_guard.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-05T21:01:19'
+    action: 'T-5583: retire the OneDev push-to-GitHub job; guard CI against GitHub write credentials'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 117 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, security]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 117
+  commits: 2
+  files_changed: 11
+  lines_added: 797
+  lines_removed: 55
+  footprint_refreshed_at: '2026-12-05T20:13:00Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5583-retire-the-onedev-push-to-github-job-and.md
+generated_by: context-agent-hybrid

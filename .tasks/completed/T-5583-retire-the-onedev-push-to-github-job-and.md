@@ -9,12 +9,12 @@ description: >
   model; detail in the private synthesis (.context/private/security/T-5006/synthesis.md,
   TH-20, OD-4, gap 5). Do not describe exploit steps in this public file.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug, security]
-components: []
+components: [lib/ci_credential_guard.py]
 related_tasks: [T-5006, T-5577]
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -43,8 +43,8 @@ related_tasks: [T-5006, T-5577]
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T18:14:30Z
-last_update: 2026-12-05T19:56:57Z
-date_finished:
+last_update: 2026-12-05T20:12:22Z
+date_finished: 2026-12-05T20:12:22Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -102,11 +102,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `.onedev-buildspec.yml` defines no job; no step pushes to another repository and no secret is referenced
-- [ ] `.github/workflows/*.yml` declare top-level `permissions:` with no write grant, reference no secret, and use no privileged trigger (`pull_request_target`, `workflow_run`)
-- [ ] `lib/ci_credential_guard.py` reports each of those as a violation on fixtures (tests fail on the pre-fix buildspec and workflow), passes on the fixed files, and refuses (exit 2, names the file and what to do) when a file cannot be parsed
-- [ ] Invariant test `tests/lint/ci-holds-no-github-write-credential.bats` runs the guard on the live repo and is green
-- [ ] Task records that the mirror (`fw mirror sync`, cron `mirror-sync-15m`) does not use the buildspec job, and that `.onedev-buildspec.yml` must be on T-5581's protected-path list
+- [x] `.onedev-buildspec.yml` defines no job; no step pushes to another repository and no secret is referenced
+- [x] `.github/workflows/*.yml` declare top-level `permissions:` with no write grant, reference no secret, and use no privileged trigger (`pull_request_target`, `workflow_run`)
+- [x] `lib/ci_credential_guard.py` reports each of those as a violation on fixtures (tests fail on the pre-fix buildspec and workflow), passes on the fixed files, and refuses (exit 2, names the file and what to do) when a file cannot be parsed
+- [x] Invariant test `tests/lint/ci-holds-no-github-write-credential.bats` runs the guard on the live repo and is green
+- [x] Task records that the mirror (`fw mirror sync`, cron `mirror-sync-15m`) does not use the buildspec job, and that `.onedev-buildspec.yml` must be on T-5581's protected-path list
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -421,3 +421,16 @@ The GitHub-to-OneDev mirror does not use the removed job:
 ### 2026-12-05T19:56:57Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-05T20:12:22Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-6596f12f
+- **Timestamp:** 2026-12-05T20:12:35Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
