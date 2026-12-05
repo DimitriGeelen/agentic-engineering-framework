@@ -113,7 +113,8 @@ bvp_scores_proposed:
 - [x] Unit tests with a stub capturer cover fan-out, full-page, fragment skip, placeholder resolution, absent-state note and cap; affected judge tests stay green
 
 ### Human
-- [ ] [REVIEW] The new REVIEWER_JUDGE_MAX_CAPTURES row on the config page reads like its neighbours
+- [ ] [REVIEW] The new REVIEWER_JUDGE_MAX_CAPTURES row on the config page reads like its neighbours: default 24 and a one-sentence description (plus its task reference) that wraps as its neighbours do, in the same layout as the rows around it, with no layout break.
+  **Restated:** 2026-12-05, accepting V-20261204-f452cea3; was: [REVIEW] The new REVIEWER_JUDGE_MAX_CAPTURES row on the config page reads like its neighbours
   **Steps:**
   1. Open http://192.168.10.107:3000/config
   2. Find the row REVIEWER_JUDGE_MAX_CAPTURES (next to REVIEWER_JUDGE_DISPATCH_TIMEOUT)
