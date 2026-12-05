@@ -1,0 +1,94 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5539: BVP scores reflect wording, not value: judged scores with rubrics and independent seats?
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-05T00:02:57Z
+# ============================================================================
+
+task_id: T-5539
+task_name: "BVP scores reflect wording, not value: judged scores with rubrics and independent seats?"
+workflow_type: inception
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-04T18:09:32Z
+completed: 2026-12-05T00:02:33Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-04T19:09:49+01:00
+last_commit: 2026-12-05T01:02:36+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  inception filed (EXPLORING) — BVP scores reflect wording, not value (ontology agent proposal). IW-1..IW-4 recorded (ontology agent's value-chain questions). IW-4 evidence from the ontology agent's arc-coverage count. research doc with dialogue log (operator: judged estimate, evolving skill, telemetry, MCP exposure); IW-5 added. measured (949 estimates, 1 confirmed; 72% of tasks arc-less), IW-1..5 disposed, recommendation GO in three slices with a stop point after the pilot. research doc — measurement, operator go, recommendation summary. inception decision GO (via Watchtower)
+
+# Key outcomes
+outcomes:
+  - 'Problem statement validated'
+  - 'Assumptions tested'
+  - 'Recommendation written with rationale'
+  - '[REVIEW] Review exploration findings and approve go/no-go decision'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.context/reviews/human-ac-ticks.jsonl'
+  - '.tasks/active/T-5539-bvp-scores-reflect-wording-not-value-jud.md'
+  - '.tasks/completed/T-5539-bvp-scores-reflect-wording-not-value-jud.md'
+  - 'docs/reports/T-5539-bvp-judged-estimation.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-04T19:09:49'
+    action: 'T-5539: inception filed (EXPLORING) — BVP scores reflect wording, not value (ontology agent proposal)'
+  - time: '2026-12-04T22:44:19'
+    action: 'T-5539: IW-1..IW-4 recorded (ontology agent''s value-chain questions)'
+  - time: '2026-12-04T22:51:14'
+    action: 'T-5539: IW-4 evidence from the ontology agent''s arc-coverage count'
+  - time: '2026-12-05T00:34:00'
+    action: 'T-5539: research doc with dialogue log (operator: judged estimate, evolving skill, telemetry, MCP exposure); IW-5 added'
+  - time: '2026-12-05T00:59:31'
+    action: 'T-5539: measured (949 estimates, 1 confirmed; 72% of tasks arc-less), IW-1..5 disposed, recommendation GO in three slices with a stop point after the pilot'
+  - time: '2026-12-05T00:59:47'
+    action: 'T-5539: research doc — measurement, operator go, recommendation summary'
+  - time: '2026-12-05T01:02:36'
+    action: 'T-5539: inception decision GO (via Watchtower)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 7 commit(s), 353 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 353
+  commits: 8
+  files_changed: 6
+  lines_added: 489
+  lines_removed: 33
+  footprint_refreshed_at: '2026-12-05T00:03:07Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5539-bvp-scores-reflect-wording-not-value-jud.md
+generated_by: context-agent-hybrid
