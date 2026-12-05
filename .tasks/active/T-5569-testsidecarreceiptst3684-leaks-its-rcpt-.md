@@ -1,8 +1,18 @@
 ---
 id: T-5569
-name: "test_sidecar_receipts_t3684 leaks its rcpt-a HTTP server; the leftover makes later receiver tests fail for a day"
+name: "test_sidecar_receipts_t3684 leaks its rcpt-a HTTP server; the leftover makes
+  later receiver tests fail for a day"
 description: >
-  2026-12-05: pid 2682773 (lib/sidecar/http_server.py --port 0 --agent rcpt-a, cwd /tmp/pytest-of-root/pytest-496/test_peek_hook_forged_header_i0/rcpt-a, started 2026-12-04 22:28 by tests/unit/test_sidecar_receipts_t3684.py::test_peek_hook_forged_header_in_a_body_is_not_evidence) survived its test run and blocked 'receiver start' in later runs: three workers (T-5544, T-5553, T-5554) reported receipts_t3684 x6 and receiver_t3693 reds as 'not mine'. After killing it both files pass 62/62. Fix: the fixture always stops the server it starts (finalizer, also on failure and on a killed/timed-out test: process group or atexit), and the test refuses to start when a same-named leftover exists, naming its pid, instead of failing obscurely. Check the sibling sidecar tests that start receivers (t3693-b leftovers were seen on 2026-12-04) for the same leak.
+  2026-12-05: pid 2682773 (lib/sidecar/http_server.py --port 0 --agent rcpt-a, cwd
+  /tmp/pytest-of-root/pytest-496/test_peek_hook_forged_header_i0/rcpt-a, started 2026-12-04
+  22:28 by tests/unit/test_sidecar_receipts_t3684.py::test_peek_hook_forged_header_in_a_body_is_not_evidence)
+  survived its test run and blocked 'receiver start' in later runs: three workers
+  (T-5544, T-5553, T-5554) reported receipts_t3684 x6 and receiver_t3693 reds as 'not
+  mine'. After killing it both files pass 62/62. Fix: the fixture always stops the
+  server it starts (finalizer, also on failure and on a killed/timed-out test: process
+  group or atexit), and the test refuses to start when a same-named leftover exists,
+  naming its pid, instead of failing obscurely. Check the sibling sidecar tests that
+  start receivers (t3693-b leftovers were seen on 2026-12-04) for the same leak.
 
 status: captured
 workflow_type: build
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T11:04:55Z
-last_update: 2026-12-05T11:04:55Z
-date_finished: null
+last_update: '2026-12-05T11:15:23Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-05T11:15:23Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5569: test_sidecar_receipts_t3684 leaks its rcpt-a HTTP server; the leftover makes later receiver tests fail for a day
