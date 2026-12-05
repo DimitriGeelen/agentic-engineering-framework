@@ -83,6 +83,27 @@ bvp_scores_proposed:
      FW_SKIP_DISPOSITION_GATE=1 (env-var, T-1890 producer/consumer parity).
 -->
 
+- **IW-1: Should only the forward edge kind be authored (depends_on) and depended_by be derived?**
+  confidence: 1
+  disposition: open
+  rationale: ontology agent proposal (msg 7296e1ef). Removes spelling drift, count mismatch and the _by_by kinds at the source; cost is every reader of depended_by (blast-radius, impact, Watchtower graph, audit), to be inventoried.
+- **IW-2: Is the 14-kind forward list (calls, uses, reads, writes, tests, renders, includes, extends, imports, registers, triggers, wraps, implements, references) the set to ratify, and what happens to deep-dive (27), complements, related (symmetric) and the one-offs?**
+  confidence: 1
+  disposition: open
+  rationale: 68 distinct kinds at HEAD (grep, 2026-12-05); their mapping table is in .context/peer-files/T-5563/T-013-fabric-vocabulary.md (reference only).
+- **IW-3: Node types: merge documentation into document, ratify or map the nine one-off values, split script (85% of cards)?**
+  confidence: 0
+  disposition: open
+  rationale: ontology agent proposal (msg 7296e1ef).
+- **IW-4: Which optional fields may an edge carry besides target and type?**
+  confidence: 1
+  disposition: open
+  rationale: ontology agent (msg 2f0037dc, be.98 re-run: 0 edge-shape defects, T-5532 confirmed): note (38 edges), contract (26) and location (29) occur on edges; agents/fabric/lib/edge_shape.py requires target and type and tolerates any other key, so they are allowed in practice but declared nowhere. Decide and declare the optional set.
+- **IW-5: Which writer produces the _by_by kinds, and how do consumers' cards migrate on fw upgrade?**
+  confidence: 0
+  disposition: open
+  rationale: called_by_by, wrapped_by_by, produced-by_by at HEAD show a writer appending _by to an inverse.
+
 ## Exploration Plan
 
 <!-- How will we validate assumptions? Spikes, prototypes, research? Time-box each. -->
