@@ -34,6 +34,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bvp_judged as bj  # noqa: E402
+from arc_membership import task_has_arc_membership  # noqa: E402  (T-5564: one derivation, T-3516)
 
 HEURISTIC = "bvp-estimator-v1-heuristic"
 EXCLUDE = {"T-5557", "T-5558", "T-5559"}
@@ -58,12 +59,6 @@ def latest_heuristic(fm: dict) -> dict | None:
     return None
 
 
-def has_arc(fm: dict) -> bool:
-    if fm.get("arc_id"):
-        return True
-    return any(str(t).startswith("arc:") for t in (fm.get("tags") or []))
-
-
 def stratum(n: int) -> str:
     return "0-1" if n <= 1 else ("2" if n == 2 else "3+")
 
@@ -86,7 +81,7 @@ def candidates() -> list[dict]:
         sig = sum(1 for v in h["scores"].values() if isinstance(v, (int, float)) and v > 0)
         out.append({"id": tid, "name": " ".join(str(fm.get("name") or "").split()),
                     "description": " ".join(str(fm.get("description") or "").split()),
-                    "workflow_type": str(fm.get("workflow_type") or ""), "arc": has_arc(fm),
+                    "workflow_type": str(fm.get("workflow_type") or ""), "arc": task_has_arc_membership(p),
                     "signals": sig, "stratum": stratum(sig),
                     "heuristic": {k: int(v) for k, v in h["scores"].items()
                                   if isinstance(v, (int, float))}})
