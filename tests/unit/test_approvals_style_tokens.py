@@ -40,11 +40,13 @@ def test_card_accents_use_tokens():
 def test_buttons_use_tokens():
     css = _style()
     # T-5525: Approve fills and Reject text use the AA-safe *-text tokens
-    assert ".btn-approve {\n    background: var(--wt-success-text);" in css
+    # T-5556: Approve is a solid fill, so it uses the solid token pair (dark-mode safe)
+    assert ".btn-approve {\n    background: var(--wt-success-solid);" in css
+    assert "color: var(--wt-on-solid);" in css
     assert "border: 1px solid var(--wt-danger-text);" in css  # .btn-reject
     assert "color: var(--wt-danger-text);" in css
     # hover uses a token-based darken / tint, not a fixed hex
-    assert "color-mix(in srgb, var(--wt-success-text) 82%, #000)" in css
+    assert "color-mix(in srgb, var(--wt-success-solid) 82%, #000)" in css
     assert "color-mix(in srgb, var(--wt-danger) 13%, transparent)" in css
     for gone in ("#10b981", "#059669", "#ef4444"):
         assert gone not in css, f"stale button hex {gone} present"

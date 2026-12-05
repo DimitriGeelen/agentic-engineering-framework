@@ -17,6 +17,10 @@ T-5540: state colours used as text, or as the fill under a white label, use the
 --wt-*-text tokens (T-5525) so they clear 4.5:1 on light palettes; the contrast itself
 is measured in tests/unit/test_approvals_state_contrast.py.
 
+T-5556: a SOLID fill under a label (verdict pills, reviewer/evidence badges, the
+inline approve/reject and submit buttons) uses --wt-*-solid with --wt-on-solid ink,
+which stay dark-under-white in dark mode too (a *-text fill turns bright there).
+
 Per-palette re-theming is proven in tests/playwright/test_approvals_content_tokens.py;
 the GO/NO-GO legibility (a sovereignty concern) is the Human [REVIEW] AC.
 """
@@ -40,17 +44,22 @@ def test_verdict_pills_use_tokens():
     # DEFER gets warn + dark text in all three blocks
     assert txt.count("background:var(--wt-warn); color:#1a1a1a;") >= 3
     # GO/CLOSE success, NO-GO danger, NO-REC info, muted fallback all present
-    assert "background:var(--wt-success-text); color:#fff;" in txt
-    assert "background:var(--wt-danger-text); color:#fff;" in txt
-    assert "background:var(--wt-info-text); color:#fff;" in txt
-    assert "background:var(--wt-muted); color:#fff;" in txt
+    assert "background:var(--wt-success-solid); color:var(--wt-on-solid);" in txt
+    assert "background:var(--wt-danger-solid); color:var(--wt-on-solid);" in txt
+    assert "background:var(--wt-info-solid); color:var(--wt-on-solid);" in txt
+    assert "background:var(--wt-muted-solid); color:var(--wt-on-solid);" in txt
+    # T-5556: no fill under white ink on a token the dark arm turns bright
+    for gone in ("background:var(--wt-success-text); color:#fff;",
+                 "background:var(--wt-muted); color:#fff;",
+                 "background:var(--pico-muted-border-color); color:var(--pico-muted-color);"):
+        assert gone not in txt, f"dark-unsafe fill {gone!r} present"
     for gone in ("#1b5e20", "#e65100", "#b71c1c", "#0e7490", "#616161"):
         assert gone not in txt, f"stale verdict/filter hex {gone} present"
 
 
 def test_reviewer_badges_use_tokens():
     txt = _txt()
-    assert "{% if _bad %}background:var(--wt-danger-text); color:#fff;{% else %}background:var(--wt-success-text); color:#fff;{% endif %}" in txt
+    assert "{% if _bad %}background:var(--wt-danger-solid); color:var(--wt-on-solid);{% else %}background:var(--wt-success-solid); color:var(--wt-on-solid);{% endif %}" in txt
     for gone in ("#7f1d1d", "#14532d"):
         assert gone not in txt, f"stale reviewer-badge hex {gone} present"
 
@@ -81,7 +90,7 @@ def test_fallback_box_and_filter_buttons_use_tokens():
 
 def test_submit_buttons_use_success_token():
     txt = _txt()
-    assert txt.count("background:var(--wt-success-text); border-color:var(--wt-success-text); color:white;") >= 2
+    assert txt.count("background:var(--wt-success-solid); border-color:var(--wt-success-solid); color:var(--wt-on-solid);") >= 2
 
 
 def test_no_residual_theme_hexes():

@@ -1,10 +1,18 @@
 ---
 id: T-5556
-name: "/approvals dark mode: solid verdict pills and green submit buttons below 4.5:1 (T-2026 reviewer red)"
+name: "/approvals dark mode: solid verdict pills and green submit buttons below 4.5:1
+  (T-2026 reviewer red)"
 description: >
-  Reviewer on T-2026 AC#1 (2026-12-04 23:47Z, red, with element crops per palette and mode): in dark mode the solid badges GO, R:PASS, NO-GO, NO-REC, the fallback '?' pill and the green submit buttons (.btn-approve, BVP Approve, Complete Task) do not reach 4.5:1. T-5525/T-5540 fixed light mode. Fix in web/static/css/foundations.css: separate solid-badge fill/ink tokens from text-on-surface tokens (or keep dark fills under white ink / flip pill ink to dark in dark mode) for every palette; extend tests/unit/test_approvals_state_contrast.py to both modes for pills and buttons. Then re-judge T-2026.
+  Reviewer on T-2026 AC#1 (2026-12-04 23:47Z, red, with element crops per palette
+  and mode): in dark mode the solid badges GO, R:PASS, NO-GO, NO-REC, the fallback
+  '?' pill and the green submit buttons (.btn-approve, BVP Approve, Complete Task)
+  do not reach 4.5:1. T-5525/T-5540 fixed light mode. Fix in web/static/css/foundations.css:
+  separate solid-badge fill/ink tokens from text-on-surface tokens (or keep dark fills
+  under white ink / flip pill ink to dark in dark mode) for every palette; extend
+  tests/unit/test_approvals_state_contrast.py to both modes for pills and buttons.
+  Then re-judge T-2026.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T00:00:35Z
-last_update: 2026-12-05T00:00:35Z
-date_finished: null
+last_update: '2026-12-05T00:01:45Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-05T00:01:45Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5556: /approvals dark mode: solid verdict pills and green submit buttons below 4.5:1 (T-2026 reviewer red)
@@ -57,22 +82,33 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The reviewer on T-2026 AC#1 (2026-12-04 23:47Z, red, with element crops per palette and mode) measured the solid badges on /approvals (GO, R:PASS, NO-GO, NO-REC, the fallback `?` pill) and the green submit buttons (`.btn-approve`, BVP Approve, Complete Task) below 4.5:1 in dark mode. T-5525/T-5540 fixed light mode only.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** T-5525 made the solid fills use the `--wt-*-text` tokens, which are dark in light mode. The dark arm of foundations.css resets every `--wt-*-text` token to its bright base colour (correct for text on a dark surface), so in dark mode the same fills turn bright while the white label stays white. One token was doing two jobs: text on a surface, and a fill under white ink. The same holds for `--wt-muted` fills under white ink.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Give solid fills their own tokens (`--wt-*-solid` fill plus `--wt-on-solid` ink) that stay dark-enough under white ink in both modes, in every palette, and use them on /approvals.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Every solid pill and green button on /approvals clears 4.5:1 in light and dark mode in all six palettes, checked by tests/unit/test_approvals_state_contrast.py for both modes.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] foundations.css defines `--wt-success-solid`, `--wt-danger-solid`, `--wt-info-solid`, `--wt-muted-solid` and `--wt-on-solid` in every palette, and the dark arm does not reset them
+- [x] /approvals solid pills and green submit buttons (approvals.html `.btn-approve`, inline fills in _approvals_content.html) use the solid tokens, not `--wt-*-text` or `--wt-muted` under white ink
+- [x] test_approvals_state_contrast.py measures solid fills in dark mode too (all palettes) and failed on the pre-fix stylesheet
+- [ ] Nearby tests (those importing/reading foundations.css or the approvals templates) stay green
 
 ### Human
+- [ ] [REVIEW] Dark-mode verdict pills and green buttons on /approvals read clearly in your palette
+  **Steps:**
+  1. Open http://192.168.10.107:3000/settings/appearance and pick Mode: dark (keep your usual palette)
+  2. Open http://192.168.10.107:3000/approvals
+  3. Look at the GO / R:PASS / `?` pills on the verification cards, the Approve / Reject buttons under "BVP Driver Proposals", and the green "Complete N Ready Tasks" button
+  4. Optionally compare the crops in .context/visual/T-5556/ (pills-, bvp-, batch-, unknown-<palette>-dark@<width>.png)
+  **Expected:** Each pill and button is a dark solid fill with white text that reads without effort; GO/PASS still read as green, NO-GO/FAIL as red, `?` as grey
+  **If not:** Note the palette and the element (and screenshot it); the fill colours are the `--wt-*-solid` tokens in web/static/css/foundations.css
+
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -257,6 +293,37 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_approvals_state_contrast.py tests/unit/test_approvals_content_tokens.py tests/unit/test_approvals_style_tokens.py tests/unit/test_palette_contrast.py -q > /tmp/.t5556-out 2>&1 && grep -q passed /tmp/.t5556-out
+grep -q -- "--wt-on-solid" web/static/css/foundations.css && ! grep -q "background:var(--wt-success-text); color:#fff" web/templates/_approvals_content.html
+bin/fw vendor self --check --task T-5556
+bin/fw watchtower current
+
+## Visual Verification
+
+Dark-mode crops per palette, `fw ux shots T-5556` (files in .context/visual/T-5556/). `pills` = verification card with GO + R:PASS; `bvp` = BVP Approve/Reject; `batch` = Complete N Ready Tasks; `unknown` = `?` pill card.
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| pills-slate-dark | GO / R:PASS pills | ok | ok | ok | |
+| pills-linen-dark | GO / R:PASS pills | ok | ok | ok | |
+| pills-stone-dark | GO / R:PASS pills | ok | ok | ok | |
+| pills-paper-dark | GO / R:PASS pills | ok | ok | ok | |
+| pills-bone-dark | GO / R:PASS pills | ok | ok | ok | |
+| pills-console-dark | GO / R:PASS pills | ok | ok | ok | |
+| bvp-slate-dark | Approve / Reject | ok | ok | ok | |
+| bvp-linen-dark | Approve / Reject | ok | ok | ok | |
+| bvp-stone-dark | Approve / Reject | ok | ok | ok | |
+| bvp-paper-dark | Approve / Reject | ok | ok | ok | |
+| bvp-bone-dark | Approve / Reject | ok | ok | ok | |
+| bvp-console-dark | Approve / Reject | ok | ok | ok | |
+| batch-slate-dark | Complete Ready Tasks | ok | ok | ok | |
+| batch-linen-dark | Complete Ready Tasks | ok | ok | ok | |
+| batch-stone-dark | Complete Ready Tasks | ok | ok | ok | |
+| batch-paper-dark | Complete Ready Tasks | ok | ok | ok | |
+| batch-bone-dark | Complete Ready Tasks | ok | ok | ok | |
+| batch-console-dark | Complete Ready Tasks | ok | ok | ok | |
+| unknown-slate-dark | ? pill | ok | ok | ok | |
+| unknown-console-dark | ? pill | ok | ok | ok | |
 
 ## RCA
 
@@ -274,69 +341,34 @@ date_finished: null
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
 
+**Symptom:** In dark mode, the solid GO / R:PASS / NO-GO / NO-REC / `?` pills and the green Approve / Complete buttons on /approvals had white text on a bright fill: 2.3–4.4:1 (slate GO 2.54, console 2.28, NO-REC info 2.77, muted `?` 2.56).
+
+**Root cause:** T-5525/T-5540 made those fills use `--wt-*-text`, a token meant for coloured TEXT on the surface. The dark arm of foundations.css correctly resets every `--wt-*-text` to its bright base colour (text on a dark surface must be light), which flipped the fills to bright under the unchanged white ink. `--wt-muted` fills had the same flaw. One token served two jobs that need opposite values in dark mode. The fallback `?` pill on verification cards (pico muted text on the border colour) was below 4.5:1 in both modes (light 3.6–4.5, console dark 4.38).
+
+**Why structurally allowed:** test_approvals_state_contrast.py resolved tokens from the light palette blocks only, so the dark arm's reset was never measured; the per-palette check covered half the modes it claimed to protect.
+
+**Prevention:** The contrast test now builds each palette as the browser resolves it in dark mode (light block → generic dark arm with var() resolved → palette dark block) and measures every solid fill under its ink in both modes, plus a guard that no inline fill under white ink uses a `*-text` or `--wt-muted` token and that the dark arm never resets a `*-solid` token. A bite test recomputes the reviewer's dark-mode finding on the pre-fix markup (38 reds on the pre-fix stylesheet).
+
 ## Evolution
 
-<!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how
-     understanding evolved during build — what was learned that wasn't known at
-     filing, what in the original plan no longer fits, what triggered pivots
-     or new sub-tasks. Mandatory at slice boundaries (when applicable) and
-     before --status work-completed.
-
-     Origin: T-1717 grill Q4 — "the understanding of what we need and want
-     evolves with the process of materialisation." Structural counter to §ACD:
-     spec-vs-build divergence is logged as soon as it happens, not lost as
-     folklore.
-
-     Format (one entry per slice boundary or significant insight):
-       ### YYYY-MM-DD — [topic]
-       - **What changed:** [what we learned that we didn't know at filing]
-       - **Plan impact:** [what in the plan no longer fits]
-       - **Triggered:** [new sub-task / pivot / scope cut, with task ID if filed]
-
-     The completion gate (T-1718) blocks --status work-completed when this
-     section exists but is empty/template-only. Use --skip-evolution to bypass
-     (logged Tier-2). Non-arc tasks may leave this empty.
--->
+<!-- Non-arc task: left empty. -->
 
 ## Recommendation
 
-<!-- T-2945: same shape as inception.md's block — the gate that reads it
-     (audit_inception_recommendation, lib/task-audit.sh:117) is shared, so the
-     shape is copied rather than reinvented.
-
-     REQUIRED once this task reaches partial-complete: Agent ACs done, at least
-     one `### Human` AC still unticked. `lib/review.sh:205-211` (T-2421) BLOCKS
-     `fw task review` emission for build/refactor/test/decommission tasks in that
-     state with no substantive block here — the operator would otherwise open
-     /review/<id> to a blank Recommendation card and be asked to approve a form.
-
-     Not required while every Human AC is ticked or the task has none: the gate
-     only fires on the partial-complete transition. It is here from the start so
-     you write it while you still have the evidence, not when the gate refuses.
-
-     Format (the parser wants the `**Recommendation:**` line at the start of a
-     line; a leading `-` or `*` bullet is also accepted):
-     **Recommendation:** GO / NO-GO / DEFER
-     **Rationale:** Why (cite evidence — what shipped, what was proven, what remains)
-     **Evidence:**
-     - Finding 1
-     - Finding 2
-
-     DEFER is for evidence gaps, not confidence gaps (CLAUDE.md §Presenting Work
-     for Human Review). If the artefact is complete and you still don't want to
-     commit, that is a calibration failure — recommend GO or NO-GO.
--->
+**Recommendation:** GO
+**Rationale:** Solid fills now have their own tokens (`--wt-success|danger|info|muted-solid` with `--wt-on-solid` ink), defined per palette and untouched by the dark arm, so every solid pill and green button on /approvals clears 4.5:1 in light and dark in all six palettes. The contrast test failed 38 checks on the pre-fix code and passes 156 checks across the four approvals/palette test files now. Light-mode colours are unchanged (solid values equal the light `*-text`/muted values that T-5525 already verified), except the verification-card `?` pill, which moves from a faint grey-on-border pill (below AA) to the same grey solid pill the inception cards use.
+**Evidence:**
+- tests/unit/test_approvals_state_contrast.py: dark-mode resolver plus 6 new checks; 135 passed (pre-fix: 38 failed)
+- Dark crops per palette in .context/visual/T-5556/ (pills, bvp, batch, unknown × widths 1024/1440/1920)
+- Watchtower restarted; `bin/fw watchtower current` exits 0
+- Not fixed here, out of scope: the "N more verifications" summary (white on `--wt-accent`, `_approvals_content.html:774`) is below AA in console dark and bone light; text-on-surface `*-text` in dark mode is not measured (linen `--wt-danger` on the dark surface ≈ 3:1)
 
 ## Decisions
 
-<!-- Record decisions ONLY when choosing between alternatives.
-     Skip for tasks with no meaningful choices.
-     Format:
-     ### [date] — [topic]
-     - **Chose:** [what was decided]
-     - **Why:** [rationale]
-     - **Rejected:** [alternatives and why not]
--->
+### 2026-12-05 — solid-fill tokens vs. flipping ink in dark mode
+- **Chose:** new `--wt-*-solid` fill tokens + `--wt-on-solid` ink, literal hex per palette, not reset by the dark arm
+- **Why:** keeps one meaning per token (text-on-surface vs fill-under-ink); dark fills under white ink read as the same state in both modes; one place per palette to tune
+- **Rejected:** flipping pill ink to dark in dark mode (needs per-palette dark ink and bright fills, more glare); defining solid as `var(--wt-*-text)` (custom properties resolve on the same element as the dark arm, so it would inherit the bright reset)
 
 ## Decision
 
@@ -354,3 +386,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5556-approvals-dark-mode-solid-verdict-pills-.md
 - **Context:** Initial task creation
+
+### 2026-12-05T00:01:43Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

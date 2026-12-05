@@ -73,8 +73,32 @@ def _dark_generic_body(css: str) -> str:
     return m.group("b")
 
 
+def _dark_palettes(css: str, light: dict[str, dict[str, str]]) -> dict[str, dict[str, str]]:
+    """T-5556: each palette as the browser resolves it in dark mode.
+
+    Start from the light block, apply the generic dark arm (resolving var() against
+    the palette), then the palette's own dark block."""
+    generic = dict(re.findall(r"(--wt-[a-z-]+):\s*([^;]+);", _dark_generic_body(css)))
+    out: dict[str, dict[str, str]] = {}
+    for name, toks in light.items():
+        pal = dict(toks)
+        for tok, val in generic.items():
+            val = val.strip()
+            ref = re.fullmatch(r"var\((--wt-[a-z-]+)\)", val)
+            pal[tok] = pal[ref.group(1)] if ref else val
+        own = re.search(r'\[data-theme="dark"\]\[data-wt-palette="%s"\][^{]*\{(?P<b>[^}]*)\}' % name, css)
+        if own:
+            pal.update(re.findall(r"(--wt-[a-z-]+):\s*(#[0-9a-fA-F]{6})", own.group("b")))
+        out[name] = pal
+    return out
+
+
 CSS = re.sub(r"/\*.*?\*/", "", FOUNDATIONS.read_text(encoding="utf-8"), flags=re.DOTALL)
 LIGHT = _light_palettes(CSS)
+DARK = _dark_palettes(CSS, LIGHT)
+MODES = {"light": LIGHT, "dark": DARK}
+SOLID_TOKENS = ["--wt-success-solid", "--wt-danger-solid", "--wt-info-solid",
+                "--wt-muted-solid", "--wt-on-solid"]
 
 
 # ---- approvals.html: what each rule actually uses ---------------------------
@@ -140,12 +164,13 @@ def test_pending_badge_text_on_its_tint(palette):
     assert r >= AA, f"{palette}: PENDING {fg} on {bg} = {r:.2f}:1"
 
 
+@pytest.mark.parametrize("mode", ["light", "dark"])
 @pytest.mark.parametrize("palette", PALETTES)
-def test_approve_label_on_its_fill(palette):
-    pal = LIGHT[palette]
+def test_approve_label_on_its_fill(palette, mode):
+    pal = MODES[mode][palette]
     body = _rule(".btn-approve")
     r = contrast(_resolve(_prop(body, "color"), pal), _resolve(_prop(body, "background"), pal))
-    assert r >= AA, f"{palette}: Approve label = {r:.2f}:1"
+    assert r >= AA, f"{palette}/{mode}: Approve label = {r:.2f}:1"
 
 
 @pytest.mark.parametrize("palette", PALETTES)
@@ -206,7 +231,7 @@ def test_the_check_bites_on_the_reported_values():
 # on its own: a fragment with a background and a colour is text on a fill; a
 # fragment with only a state colour is text on the surface.
 CONTENT = ROOT / "web" / "templates" / "_approvals_content.html"
-STATE_FAMILY = re.compile(r"--wt-(success|warn|danger|info|accent|muted)(-text)?$")
+STATE_FAMILY = re.compile(r"--wt-((success|warn|danger|info|accent|muted)(-text|-solid)?|on-solid)$")
 _STYLE_ATTR = re.compile(r'style="(?P<s>[^"]*)"', re.DOTALL)
 _JINJA = re.compile(r"\{%.*?%\}|\{#.*?#\}", re.DOTALL)
 _BG = re.compile(r"(?<![-\w])background(?:-color)?:\s*([^;]+?)\s*(?:;|$)")
@@ -241,11 +266,15 @@ def _inline_pairs(text: str) -> list[tuple[int, str, str | None]]:
     return out
 
 
-def inline_failures(text: str, palette: str) -> list[str]:
-    pal = LIGHT[palette]
+def inline_failures(text: str, palette: str, mode: str = "light") -> list[str]:
+    """Light mode: every state colour, as text and as fill. Dark mode (T-5556):
+    solid fills under a label only — text on the dark surface is out of scope here."""
+    pal = MODES[mode][palette]
     bad = []
     for line, fg, bg in _inline_pairs(text):
         f = _value(fg, pal)
+        if bg is None and mode == "dark":
+            continue
         if bg is None:
             if f is None or not fg.startswith("var("):
                 continue  # pico/neutral text, or a literal with no state fill
@@ -256,7 +285,7 @@ def inline_failures(text: str, palette: str) -> list[str]:
                 continue  # pico neutrals: not a state colour
         r = contrast(f, b)
         if r < AA:
-            bad.append(f"line {line}: {fg} on {bg or 'surface'} = {r:.2f}:1")
+            bad.append(f"line {line}: {fg} on {bg or 'surface'} = {r:.2f}:1 ({mode})")
     return bad
 
 
@@ -287,3 +316,55 @@ def test_inline_scanner_bites_on_the_reported_buttons():
     )
     bad = inline_failures(old, "console")
     assert len(bad) == 5, bad
+
+
+# ---- T-5556: solid fills in dark mode ---------------------------------------
+# The T-2026 reviewer (2026-12-04, red) found the solid pills (GO, R:PASS, NO-GO,
+# NO-REC, ?) and the green submit buttons below 4.5:1 in dark mode: they filled with
+# --wt-*-text, which the dark arm resets to the bright base colour, under white ink.
+# Solid fills now have their own tokens that the dark arm leaves alone.
+def test_all_palettes_define_solid_tokens():
+    for p in PALETTES:
+        missing = [t for t in SOLID_TOKENS if t not in LIGHT.get(p, {})]
+        assert not missing, f"{p}: missing {missing}"
+
+
+def test_dark_arm_does_not_reset_solid_tokens():
+    body = _dark_generic_body(CSS)
+    for t in SOLID_TOKENS:
+        assert t not in body, f"dark arm resets {t}"
+
+
+@pytest.mark.parametrize("palette", PALETTES)
+@pytest.mark.parametrize("fill", ["--wt-success-solid", "--wt-danger-solid",
+                                  "--wt-info-solid", "--wt-muted-solid"])
+def test_solid_fill_under_its_ink_in_both_modes(palette, fill):
+    for mode, pals in MODES.items():
+        pal = pals[palette]
+        r = contrast(pal["--wt-on-solid"], pal[fill])
+        assert r >= AA, f"{palette}/{mode}: {fill} under --wt-on-solid = {r:.2f}:1"
+
+
+@pytest.mark.parametrize("palette", PALETTES)
+def test_inline_solid_fills_in_dark_mode(palette):
+    bad = inline_failures(CONTENT_TEXT, palette, "dark")
+    assert not bad, f"{palette}: " + "; ".join(bad)
+
+
+def test_no_white_ink_on_text_tokens_or_muted():
+    """A fill under white ink must be a *-solid token: *-text and --wt-muted turn
+    bright in dark mode."""
+    for line, fg, bg in _inline_pairs(CONTENT_TEXT):
+        if bg and _value(fg, LIGHT["slate"]) == "#ffffff":
+            assert not re.fullmatch(r"var\(--wt-[a-z]+(-text)?\)", bg.strip()), \
+                f"line {line}: white ink on {bg}"
+    assert "var(--wt-success-text)" not in _rule(".btn-approve")
+
+
+def test_dark_check_bites_on_the_reported_pills():
+    """The reviewer's dark-mode finding, recomputed on the pre-fix markup."""
+    old = ('<span style="{% if a %}background:var(--wt-success-text); color:#fff;'
+           '{% else %}background:var(--wt-danger-text); color:#fff;{% endif %}">\n'
+           '<span style="background:var(--wt-info-text); color:#fff;">\n'
+           '<span style="background:var(--wt-muted); color:#fff;">\n')
+    assert len(inline_failures(old, "slate", "dark")) == 4

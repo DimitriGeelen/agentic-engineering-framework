@@ -23,7 +23,11 @@
    Anything drawn as TEXT, or as a fill under a white label, uses the matching
    --wt-*-text token, which clears WCAG AA 4.5:1 on the palette's surface and on
    the 13% state tints. Dark mode resets every *-text token to its base token.
-   Checked per palette by tests/unit/test_approvals_state_contrast.py. */
+   T-5556: a SOLID fill under a label (verdict pills, Approve/Complete buttons) uses
+   --wt-*-solid with --wt-on-solid ink instead. The dark arm leaves these alone, so
+   the fill stays dark under white ink in both modes (a *-text fill turned bright in
+   dark mode: 2.3-4.4:1). Checked per palette and mode by
+   tests/unit/test_approvals_state_contrast.py. */
 :root,
 [data-wt-palette="slate"] {
   --wt-bg: #fafafa; --wt-surface: #ffffff; --wt-border: #e5e7eb;
@@ -31,6 +35,7 @@
   --wt-accent: #4f46e5; --wt-accent-ink: #ffffff;
   --wt-success: #10b981; --wt-warn: #f59e0b; --wt-danger: #ef4444; --wt-info: #0ea5e9;
   --wt-success-text: #047857; --wt-warn-text: #92400e; --wt-danger-text: #b91c1c; --wt-info-text: #0369a1; --wt-accent-text: #4f46e5;
+  --wt-success-solid: #047857; --wt-danger-solid: #b91c1c; --wt-info-solid: #0369a1; --wt-muted-solid: #64748b; --wt-on-solid: #ffffff;
 }
 [data-wt-palette="linen"] {
   --wt-bg: #f7f4ec; --wt-surface: #fbf8f1; --wt-border: #e8e1d2;
@@ -38,6 +43,7 @@
   --wt-accent: #b35636; --wt-accent-ink: #fbf8f1; /* T-2006: darkened terracotta #c4623f→#b35636 for WCAG AA (ink/accent 3.83→4.60) */
   --wt-success: #5b8a5a; --wt-warn: #c98a2b; --wt-danger: #b1503e; --wt-info: #3a7088;
   --wt-success-text: #3f6b3e; --wt-warn-text: #8a5a14; --wt-danger-text: #9a3f2f; --wt-info-text: #2f5f74; --wt-accent-text: #b35636;
+  --wt-success-solid: #3f6b3e; --wt-danger-solid: #9a3f2f; --wt-info-solid: #2f5f74; --wt-muted-solid: #7a7163; --wt-on-solid: #ffffff;
 }
 [data-wt-palette="stone"] {
   --wt-bg: #f5f4f0; --wt-surface: #ffffff; --wt-border: #e6e4dd;
@@ -45,6 +51,7 @@
   --wt-accent: #5a6b3a; --wt-accent-ink: #ffffff;
   --wt-success: #5a8a3a; --wt-warn: #c08418; --wt-danger: #a44a2d; --wt-info: #36647a;
   --wt-success-text: #446b2a; --wt-warn-text: #85590c; --wt-danger-text: #a44a2d; --wt-info-text: #36647a; --wt-accent-text: #5a6b3a;
+  --wt-success-solid: #446b2a; --wt-danger-solid: #a44a2d; --wt-info-solid: #36647a; --wt-muted-solid: #6b685e; --wt-on-solid: #ffffff;
 }
 [data-wt-palette="paper"] {
   --wt-bg: #fafafa; --wt-surface: #ffffff; --wt-border: #ececec;
@@ -52,6 +59,7 @@
   --wt-accent: #1f4ed8; --wt-accent-ink: #ffffff;
   --wt-success: #0e8a4f; --wt-warn: #cf8a14; --wt-danger: #d33232; --wt-info: #1f4ed8;
   --wt-success-text: #0b7343; --wt-warn-text: #92600a; --wt-danger-text: #b42828; --wt-info-text: #1f4ed8; --wt-accent-text: #1f4ed8;
+  --wt-success-solid: #0b7343; --wt-danger-solid: #b42828; --wt-info-solid: #1f4ed8; --wt-muted-solid: #6b6b6b; --wt-on-solid: #ffffff;
 }
 [data-wt-palette="bone"] {
   --wt-bg: #f6f2eb; --wt-surface: #fbf8f1; --wt-border: #e6dfd0;
@@ -59,6 +67,7 @@
   --wt-accent: #b87a17; --wt-accent-ink: #1b1814;
   --wt-success: #5e8a3a; --wt-warn: #c98a2b; --wt-danger: #a8442e; --wt-info: #3a6a82;
   --wt-success-text: #46702c; --wt-warn-text: #8a5a14; --wt-danger-text: #a8442e; --wt-info-text: #3a6a82; --wt-accent-text: #875a10;
+  --wt-success-solid: #46702c; --wt-danger-solid: #a8442e; --wt-info-solid: #3a6a82; --wt-muted-solid: #7a7160; --wt-on-solid: #ffffff;
 }
 [data-wt-palette="console"] {
   --wt-bg: #fafafa; --wt-surface: #ffffff; --wt-border: #e5e7eb;
@@ -68,6 +77,7 @@
   --wt-accent: #15803d; --wt-accent-ink: #ffffff;
   --wt-success: #22c55e; --wt-warn: #f5b73c; --wt-danger: #f87171; --wt-info: #67e8f9;
   --wt-success-text: #166534; --wt-warn-text: #854d0e; --wt-danger-text: #b91c1c; --wt-info-text: #0e7490; --wt-accent-text: #15803d;
+  --wt-success-solid: #166534; --wt-danger-solid: #b91c1c; --wt-info-solid: #0e7490; --wt-muted-solid: #5a6270; --wt-on-solid: #ffffff;
 }
 
 /* ---- 2. Dark variants (driven off existing data-theme + future wt-mode) -- */

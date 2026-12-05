@@ -108,9 +108,9 @@
         <span class="origin-badge" data-kind="{{ _kind }}"
               style="padding:0.1rem 0.4rem; border-radius:3px; font-weight:700; font-size:0.68rem; letter-spacing:0.04em; text-transform:uppercase;
               {% if _kind == 'agent' %}background:var(--wt-warn); color:#1a1a1a;
-              {% elif _kind == 'test' %}background:var(--wt-muted); color:#fff;
-              {% elif _kind == 'human' %}background:var(--wt-success-text); color:#fff;
-              {% else %}background:var(--wt-danger-text); color:#fff;{% endif %}"
+              {% elif _kind == 'test' %}background:var(--wt-muted-solid); color:var(--wt-on-solid);
+              {% elif _kind == 'human' %}background:var(--wt-success-solid); color:var(--wt-on-solid);
+              {% else %}background:var(--wt-danger-solid); color:var(--wt-on-solid);{% endif %}"
               title="Derived from the process ancestry and working tree — not self-reported">{{ _kind }}</span>
         {% if _kind == 'unknown' %}
         <span>No provenance recorded — this card predates origin capture (T-3078), or derivation failed. Treat with the same suspicion as an unsigned request.</span>
@@ -157,10 +157,10 @@
             {% set _v = t.verdict %}
             <span class="verdict-badge" data-verdict="{{ _v }}"
                   style="display:inline-block; padding:0.15rem 0.5rem; border-radius:3px; font-size:0.7rem; font-weight:700; letter-spacing:0.05em;
-                  {% if _v == 'GO' %}background:var(--wt-success-text); color:#fff;
+                  {% if _v == 'GO' %}background:var(--wt-success-solid); color:var(--wt-on-solid);
                   {% elif _v == 'DEFER' %}background:var(--wt-warn); color:#1a1a1a;
-                  {% elif _v == 'NO-GO' %}background:var(--wt-danger-text); color:#fff;
-                  {% else %}background:var(--wt-muted); color:#fff;
+                  {% elif _v == 'NO-GO' %}background:var(--wt-danger-solid); color:var(--wt-on-solid);
+                  {% else %}background:var(--wt-muted-solid); color:var(--wt-on-solid);
                   {% endif %}"
                   title="Agent recommendation: {{ _v }}">{{ _v }}</span>
             {% endif %}
@@ -170,7 +170,7 @@
             {% set _bad = (_r.findings and _r.findings > 0) or _r.needs_human or _r.overall in ('FAIL', 'WARN') %}
             <span class="reviewer-badge" data-overall="{{ _r.overall }}"
                   style="display:inline-block; padding:0.15rem 0.5rem; border-radius:3px; font-size:0.65rem; font-weight:600;
-                  {% if _bad %}background:var(--wt-danger-text); color:#fff;{% else %}background:var(--wt-success-text); color:#fff;{% endif %}"
+                  {% if _bad %}background:var(--wt-danger-solid); color:var(--wt-on-solid);{% else %}background:var(--wt-success-solid); color:var(--wt-on-solid);{% endif %}"
                   title="Reviewer: {{ _r.overall }}{% if _r.findings %} · {{ _r.findings }} findings{% endif %}{% if _r.needs_human %} · needs human{% endif %}">
                 Reviewer: {{ _r.overall }}{% if _r.findings %} · {{ _r.findings }}{% endif %}{% if _r.needs_human %} ⚠{% endif %}
             </span>
@@ -180,7 +180,7 @@
             {% if _cv and _cv.overall %}
             <span class="claims-badge" data-overall="{{ _cv.overall }}"
                   style="display:inline-block; padding:0.15rem 0.5rem; border-radius:3px; font-size:0.65rem; font-weight:600;
-                  {% if _cv.overall == 'CONTRADICTED' %}background:var(--wt-danger-text); color:#fff;{% elif _cv.overall == 'CONFIRMED' %}background:var(--wt-success-text); color:#fff;{% else %}background:var(--wt-muted); color:#fff;{% endif %}"
+                  {% if _cv.overall == 'CONTRADICTED' %}background:var(--wt-danger-solid); color:var(--wt-on-solid);{% elif _cv.overall == 'CONFIRMED' %}background:var(--wt-success-solid); color:var(--wt-on-solid);{% else %}background:var(--wt-muted-solid); color:var(--wt-on-solid);{% endif %}"
                   title="Recommendation evidence claims: {{ _cv.passed }}/{{ _cv.total }} confirmed ({{ _cv.overall }})">
                 Evidence: {{ _cv.passed }}/{{ _cv.total }}{% if _cv.overall == 'CONTRADICTED' %} ⚠{% endif %}
             </span>
@@ -359,12 +359,12 @@
             {% else %}
             <span class="verdict-badge" data-verdict="{{ _v }}"
                   style="display:inline-block; padding:0.15rem 0.55rem; border-radius:3px; font-size:0.72rem; font-weight:700; letter-spacing:0.05em;
-                  {% if _v == 'CLOSE' %}background:var(--wt-success-text); color:#fff;
-                  {% elif _v == 'GO' %}background:var(--wt-success-text); color:#fff;
-                  {% elif _v == 'KEEP-OPEN' %}background:var(--wt-muted); color:#fff;
-                  {% elif _v == 'NO-GO' %}background:var(--wt-danger-text); color:#fff;
+                  {% if _v == 'CLOSE' %}background:var(--wt-success-solid); color:var(--wt-on-solid);
+                  {% elif _v == 'GO' %}background:var(--wt-success-solid); color:var(--wt-on-solid);
+                  {% elif _v == 'KEEP-OPEN' %}background:var(--wt-muted-solid); color:var(--wt-on-solid);
+                  {% elif _v == 'NO-GO' %}background:var(--wt-danger-solid); color:var(--wt-on-solid);
                   {% elif _v == 'DEFER' %}background:var(--wt-warn); color:#1a1a1a;
-                  {% else %}background:var(--wt-muted); color:#fff;
+                  {% else %}background:var(--wt-muted-solid); color:var(--wt-on-solid);
                   {% endif %}"
                   title="Anchor-task agent recommendation: {{ _v }}">{{ _v }}</span>
             {% endif %}
@@ -466,7 +466,7 @@
                     hx-target="#proposal-{{ p.id }} .dp-result"
                     hx-swap="innerHTML"
                     hx-on::after-request="if(event.detail.successful) setTimeout(()=>location.reload(),800)"
-                    style="margin:0; background: var(--wt-success-text); color: white; padding: 0.2rem 0.6rem; border: 0; font-size:0.78rem;">
+                    style="margin:0; background: var(--wt-success-solid); color: var(--wt-on-solid); padding: 0.2rem 0.6rem; border: 0; font-size:0.78rem;">
               Approve
             </button>
             <button type="button"
@@ -475,7 +475,7 @@
                     hx-target="#proposal-{{ p.id }} .dp-result"
                     hx-swap="innerHTML"
                     hx-on::after-request="if(event.detail.successful) setTimeout(()=>location.reload(),800)"
-                    style="margin:0; background: var(--wt-danger-text); color: white; padding: 0.2rem 0.6rem; border: 0; font-size:0.78rem;">
+                    style="margin:0; background: var(--wt-danger-solid); color: var(--wt-on-solid); padding: 0.2rem 0.6rem; border: 0; font-size:0.78rem;">
               Reject
             </button>
             <span class="dp-result" style="display:inline-block;"></span>
@@ -643,7 +643,7 @@
         <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
         {% for tid in batch_ids %}<input type="hidden" name="task_id" value="{{ tid }}">
         {% endfor %}
-        <button type="submit" style="background:var(--wt-success-text); border-color:var(--wt-success-text); color:white; padding:0.3rem 0.8rem; font-size:0.75rem; margin:0;">
+        <button type="submit" style="background:var(--wt-success-solid); border-color:var(--wt-success-solid); color:var(--wt-on-solid); padding:0.3rem 0.8rem; font-size:0.75rem; margin:0;">
             Complete {{ ready_count }} Ready Task{{ 's' if ready_count != 1 }}
         </button>
         <small style="color:var(--pico-muted-color); margin-left:0.4rem;">{{ batch_ids | join(', ') }}</small>
@@ -789,11 +789,11 @@ function filterACs(filter) {
             {% set _v = t.state if (t.state is defined and t.state == 'NO-REC') else (t.verdict if t.verdict is defined else '?') %}
             <span class="verdict-badge" data-verdict="{{ _v }}"
                   style="font-size:0.65rem; font-weight:600; padding:0.1rem 0.35rem; border-radius:3px; white-space:nowrap;
-                         {% if _v == 'GO' %}background:var(--wt-success-text); color:#fff;
+                         {% if _v == 'GO' %}background:var(--wt-success-solid); color:var(--wt-on-solid);
                          {% elif _v == 'DEFER' %}background:var(--wt-warn); color:#1a1a1a;
-                         {% elif _v == 'NO-GO' %}background:var(--wt-danger-text); color:#fff;
-                         {% elif _v == 'NO-REC' %}background:var(--wt-info-text); color:#fff;
-                         {% else %}background:var(--pico-muted-border-color); color:var(--pico-muted-color);{% endif %}"
+                         {% elif _v == 'NO-GO' %}background:var(--wt-danger-solid); color:var(--wt-on-solid);
+                         {% elif _v == 'NO-REC' %}background:var(--wt-info-solid); color:var(--wt-on-solid);
+                         {% else %}background:var(--wt-muted-solid); color:var(--wt-on-solid);{% endif %}"
                   title="{% if _v == 'NO-REC' %}Agent has not written a Recommendation block — task not ready for review yet (T-1576).{% else %}Agent recommendation: {{ _v }}{% endif %}">{{ _v }}</span>
             {# T-1569 / F3: reviewer mechanical verdict — parity with inception cards #}
             {% if t.reviewer and t.reviewer.overall %}
@@ -801,7 +801,7 @@ function filterACs(filter) {
             {% set _bad = (_r.findings and _r.findings > 0) or _r.needs_human or _r.overall in ('FAIL', 'WARN') %}
             <span class="reviewer-badge" data-overall="{{ _r.overall }}"
                   style="font-size:0.6rem; font-weight:600; padding:0.1rem 0.3rem; border-radius:3px; white-space:nowrap;
-                         {% if _bad %}background:var(--wt-danger-text); color:#fff;{% else %}background:var(--wt-success-text); color:#fff;{% endif %}"
+                         {% if _bad %}background:var(--wt-danger-solid); color:var(--wt-on-solid);{% else %}background:var(--wt-success-solid); color:var(--wt-on-solid);{% endif %}"
                   title="Reviewer: {{ _r.overall }}{% if _r.findings %} · {{ _r.findings }} findings{% endif %}{% if _r.needs_human %} · needs human{% endif %}">
                 R:{{ _r.overall }}{% if _r.findings %}·{{ _r.findings }}{% endif %}{% if _r.needs_human %}⚠{% endif %}
             </span>
@@ -869,7 +869,7 @@ function filterACs(filter) {
     <div style="margin-top:0.5rem;">
         <form hx-post="/api/task/{{ t.task_id }}/complete" hx-target="closest .human-ac-group" hx-swap="outerHTML">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" style="background:var(--wt-success-text); border-color:var(--wt-success-text); color:white; padding:0.3rem 1rem; font-size:0.8rem;">
+            <button type="submit" style="background:var(--wt-success-solid); border-color:var(--wt-success-solid); color:var(--wt-on-solid); padding:0.3rem 1rem; font-size:0.8rem;">
                 Complete Task
             </button>
         </form>
