@@ -12,12 +12,12 @@ description: >
   tests/unit/test_approvals_state_contrast.py to both modes for pills and buttons.
   Then re-judge T-2026.
 
-status: started-work
+status: work-completed
 workflow_type: build
-owner: agent
+owner: human
 horizon: now
 tags: [bug, ui]
-components: []
+components: [tests/unit/test_approvals_content_tokens.py, tests/unit/test_approvals_state_contrast.py, tests/unit/test_approvals_style_tokens.py, web/static/css/foundations.css, web/templates/_approvals_content.html, web/templates/approvals.html]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -46,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T00:00:35Z
-last_update: '2026-12-05T00:01:45Z'
-date_finished:
+last_update: 2026-12-05T00:21:00Z
+date_finished: 2026-12-05T00:21:00Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -97,10 +97,10 @@ bvp_scores_proposed:
 - [x] foundations.css defines `--wt-success-solid`, `--wt-danger-solid`, `--wt-info-solid`, `--wt-muted-solid` and `--wt-on-solid` in every palette, and the dark arm does not reset them
 - [x] /approvals solid pills and green submit buttons (approvals.html `.btn-approve`, inline fills in _approvals_content.html) use the solid tokens, not `--wt-*-text` or `--wt-muted` under white ink
 - [x] test_approvals_state_contrast.py measures solid fills in dark mode too (all palettes) and failed on the pre-fix stylesheet
-- [ ] Nearby tests (those importing/reading foundations.css or the approvals templates) stay green
+- [x] Nearby tests (those importing/reading foundations.css or the approvals templates) stay green
 
 ### Human
-- [ ] [REVIEW] Dark-mode verdict pills and green buttons on /approvals read clearly in your palette
+- [ ] [REVIEW] Dark-mode verdict pills and green buttons on the approvals page read clearly in your palette
   **Steps:**
   1. Open http://192.168.10.107:3000/settings/appearance and pick Mode: dark (keep your usual palette)
   2. Open http://192.168.10.107:3000/approvals
@@ -356,7 +356,7 @@ Dark-mode crops per palette, `fw ux shots T-5556` (files in .context/visual/T-55
 ## Recommendation
 
 **Recommendation:** GO
-**Rationale:** Solid fills now have their own tokens (`--wt-success|danger|info|muted-solid` with `--wt-on-solid` ink), defined per palette and untouched by the dark arm, so every solid pill and green button on /approvals clears 4.5:1 in light and dark in all six palettes. The contrast test failed 38 checks on the pre-fix code and passes 156 checks across the four approvals/palette test files now. Light-mode colours are unchanged (solid values equal the light `*-text`/muted values that T-5525 already verified), except the verification-card `?` pill, which moves from a faint grey-on-border pill (below AA) to the same grey solid pill the inception cards use.
+**Rationale:** Solid fills now have their own tokens (`--wt-success|danger|info|muted-solid` with `--wt-on-solid` ink), defined per palette and untouched by the dark arm, so every solid pill and green button on http://192.168.10.107:3000/approvals clears 4.5:1 in light and dark in all six palettes. The contrast test failed 38 checks on the pre-fix code and passes 156 checks across the four approvals/palette test files now. Light-mode colours are unchanged (solid values equal the light `*-text`/muted values that T-5525 already verified), except the verification-card `?` pill, which moves from a faint grey-on-border pill (below AA) to the same grey solid pill the inception cards use.
 **Evidence:**
 - tests/unit/test_approvals_state_contrast.py: dark-mode resolver plus 6 new checks; 135 passed (pre-fix: 38 failed)
 - Dark crops per palette in .context/visual/T-5556/ (pills, bvp, batch, unknown × widths 1024/1440/1920)
@@ -389,3 +389,16 @@ Dark-mode crops per palette, `fw ux shots T-5556` (files in .context/visual/T-55
 
 ### 2026-12-05T00:01:43Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-05T00:21:00Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-8eec1806
+- **Timestamp:** 2026-12-05T00:21:19Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
