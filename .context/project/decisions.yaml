@@ -8053,3 +8053,10 @@ decisions:
     date: 2026-12-05
     task: T-5577
     rationale: "Operator 2026-12-05, answer '1' to decision 2 of the threat-model brief (options: 1 credential-free run first, then peers; 2 accept the risk as is). Lowers, does not remove, the risk to peers' credentialed hosts"
+
+  - id: D-1150
+    decision: "Outside pull requests (OD-4): the OneDev GitHub push token is revoked and its OneDev job secret deleted by the operator; the agent first removes the unused 'Push to GitHub Mirror' job from .onedev-buildspec.yml, protects that file, and confirms the GitHub-to-OneDev mirror still syncs before telling the operator it is safe to revoke"
+    scope: project
+    date: 2026-12-05
+    task: T-5577
+    rationale: "Operator 2026-12-05, answer '1' to decision 3 of the threat-model brief (options: 1 revoke now; 2 keep). GitHub is the source since T-5044; the job has no triggers and no purpose"
