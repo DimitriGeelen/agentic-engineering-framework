@@ -1,0 +1,109 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5555: BVP telemetry: record every estimate, every correction at confirm, and what was picked and what it cost
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-05T00:13:33Z
+# ============================================================================
+
+task_id: T-5555
+task_name: "BVP telemetry: record every estimate, every correction at confirm, and what was picked and what it cost"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-04T23:34:21Z
+completed: 2026-12-05T00:12:31Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-05T00:35:00+01:00
+last_commit: 2026-12-05T01:12:29+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — BVP telemetry (estimates, corrections, picks, real cost). BVP telemetry ledger — estimate, confirm, start and close rows; fw bvp telemetry report. register lib/bvp_telemetry.py in the component fabric
+
+# Key outcomes
+outcomes:
+  - '`lib/bvp_telemetry.py` has one append function used by all writers; a write error prints to stderr and returns, never raises'
+  - 'Estimator `write_proposed` appends an `estimate` row (task, scores, rationale, estimator, rubric_sha, text digest, ts) after a successful write only'
+  - '`fw bvp confirm` appends a `confirm` row with confirmed_via, operator-adjustment flag and per-driver delta against the latest estimate row for the same task and text digest'
+  - '`update-task.sh` appends a `start` row (rank, score, in-top-N) on started-work and a `close` row (cost inputs; unknown stays absent/null, never 0) on both completion branches'
+  - '`fw bvp telemetry [--json]` reports counts, mean absolute correction per driver and per estimator/rubric_sha, never-confirmed share, started-outside-top-N share; read-only'
+  - 'A fixture test pins that `fw bvp` ranking output is identical with and without telemetry'
+  - 'Fixture tests cover each row kind, delta maths, a failing write not failing the verb, and the report; all pass'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-05 — ledger ignored, not tracked (reversed during the build)'
+    chose: '`.context/bvp/telemetry.jsonl` is NOT tracked. The module writes a self-ignoring `.context/bvp/.gitignore` (`*`) beside it on first write.'
+    rationale: 'first chose tracked (like `.context/costs/reviews.jsonl`), and `tests/unit/test_t4676_sweep_self_commit.py` went red: the 15-minute cron sweep, plus every start, close and confirm, would leave a tracked file dirty, the class T-4676 removed for task files (427 dirty files burying real edits). The sibling feedback-loop ledger already follows this rule: `bvp_outcomes` reads its cost evidence from the ignored `dispatches.jsonl`, and T-5490 made the sweep''s own record ignored runtime state. A `.gitignore` inside the directory covers this repo, consumer projects and throwaway test repos with no `fw init`/`fw upgrade` change. - **Cost accepted:** the evidence is per host and is not in a fresh clone. If the judged estimator (T-5539) needs it shared, the right step is a periodic committed digest, not a tracked append-only log.'
+    alternatives_rejected: ['tracked (dirty tree, T-4676 class); folding into the T-4478 `.context/telemetry/bvp-confirmations.ndjson` (no estimate rows and no text digest, so it cannot say which estimate was corrected; it stays as a sibling).']
+  - decision: '2026-12-05 — the ledger follows the task file''s project'
+    chose: 'estimate and confirm rows are written to the ledger of the project the task file sits in (`<root>/.tasks/<sub>/T-*.md`); a file outside that layout writes nothing. Start and close rows are written only when the task file exists in PROJECT_ROOT.'
+    rationale: 'the first full test run put fixture estimates (T-9101, T-99996 …) into the live ledger, because tests call `write_proposed` on temp files while PROJECT_ROOT names the repo. Those 20 rows were removed before any commit (only real-task rows kept); `test_file_outside_a_project_never_reaches_the_ledger` pins it.'
+  - decision: '2026-12-05 — delta basis is the text digest, with a stated fallback'
+    chose: 'the confirm delta is taken against the latest `estimate` row for the same task and text digest (name, description, authored body; `## Updates` and `## Reviewer Verdict` left out). With no such row, it falls back to the frontmatter proposal and records `delta_basis: frontmatter-proposal`; with neither, `delta: null` and `delta_basis: none`.'
+    rationale: 'an estimate made from different text is not a guess about the text that was confirmed. Leaving out the framework-appended sections keeps the digest stable across status changes.'
+    alternatives_rejected: ['the frontmatter proposal only (no telling which text it scored).']
+  - decision: '2026-12-05 — start rank runs foreground with a 60 s timeout'
+    chose: 'the start row computes `fw bvp --include-proposed`''s ranking in a fresh process (about 6 s on this corpus), after the estimator, with `timeout 60`; failure records `rank: null` and `rank_error`.'
+    rationale: '"rank at that moment" needs the ranking as it is now; a fresh process avoids the bvp_py cache holding another PROJECT_ROOT. Never blocks the transition.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/task-create/update-task.sh'
+  - '.agentic-framework/agents/termlink/bvp-estimator/estimator.py'
+  - '.agentic-framework/lib/bvp.sh'
+  - '.agentic-framework/lib/bvp_telemetry.py'
+  - '.fabric/components/lib-bvp_telemetry.yaml'
+  - '.tasks/active/T-5555-bvp-telemetry-record-every-estimate-ever.md'
+  - 'agents/task-create/update-task.sh'
+  - 'agents/termlink/bvp-estimator/estimator.py'
+  - 'lib/bvp.sh'
+  - 'lib/bvp_telemetry.py'
+  - 'tests/unit/test_t5555_bvp_telemetry.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-05T00:35:00'
+    action: 'T-5555: filed — BVP telemetry (estimates, corrections, picks, real cost)'
+  - time: '2026-12-05T01:07:33'
+    action: 'T-5555: BVP telemetry ledger — estimate, confirm, start and close rows; fw bvp telemetry report'
+  - time: '2026-12-05T01:12:29'
+    action: 'T-5555: register lib/bvp_telemetry.py in the component fabric'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 38 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 38
+  commits: 4
+  files_changed: 14
+  lines_added: 2225
+  lines_removed: 17
+  footprint_refreshed_at: '2026-12-05T00:13:47Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5555-bvp-telemetry-record-every-estimate-ever.md
+generated_by: context-agent-hybrid
