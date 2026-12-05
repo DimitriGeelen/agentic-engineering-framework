@@ -1,0 +1,54 @@
+{
+  "schema": "role-handback/1",
+  "chain": "github-contributions-design",
+  "step": 2,
+  "role": "Threat modeler",
+  "task": "T-5022",
+  "status": "ready-for-review",
+  "output": {
+    "path": "docs/reports/T-5006-threat-model.md",
+    "sha256": "54f63f8d20fe2d8501cdad0b71708da7c4a5f00f50d4fa3edf44d787074abe70"
+  },
+  "inputs": [
+    {"path": "docs/reports/T-5006-inputs/role-chain/02-threat-modeler.txt", "sha256": "62435d848f0567d66e9f0f7e54e9d7d2b19db08a173e82a9d56ffac3dabf9a24"},
+    {"path": "docs/reports/T-5006-inputs/role-chain/01-T-2222-inception-protocol-v0.3.txt", "sha256": "60326fdc70350a37df850b689a8b7c17014e52d35caf58bf15ec31dea5e6697c"},
+    {"path": "docs/reports/T-5006-inputs/role-chain/09-adapter-aef.txt", "sha256": "d382aaf8ab034a496ba3faf8c7890c3b766aac08727c44181347a4ddb87c29a1"},
+    {"path": "docs/reports/T-5006-requirements.md", "sha256": "a58dbc520783b2c77afba60d88fcc67e6c54e75186f752aaab2e585b561fad5f"},
+    {"path": ".tasks/completed/T-5021-github-contributions-role-chain-step-1-r.md", "sha256": "b35cbb58d6f3a34df275d87c944118f7f392a448c67e7f94e6776b6c9baf5603"},
+    {"path": ".tasks/active/T-5006-outside-contributions-through-github-pul.md", "sha256": "e5b8bba544e7ab3255641bec93730db2039d35f25738d7535799d75f107db5b1"},
+    {"path": "docs/reports/T-5007-pickups-to-github.md", "sha256": "f61bf397eb45fb7d5a701568a5911daa02432b8d0bc5c8734cb15cb7695538fd"},
+    {"path": "docs/reports/T-5009-isolated-test-host-design.md", "sha256": "ee91b802f5b257e1c732992678717b121e3ed74ba6a87e61748136e767b76ada"}
+  ],
+  "summary": "Threat model for outside GitHub PRs (arc github-contributions): 24 threats over 11 trust boundaries, STRIDE plus the four additions per boundary, 3 attack trees, a 14-route bypass inventory, 13 security invariants with probes, 9 residual risks, 9 change requests to step 1, 6 open operator decisions. No control today: TH-2 (the PR grades itself: pr-checks.sh and tests/lint run from the PR head), TH-6 (prompt injection into a claude review seat that has a shell, no project hooks, and the operator's GitHub login on the host), TH-8 (codex/opencode seats load the reviewed revision's config), TH-11 (outside-commit alarm keys on a spoofable author e-mail), TH-19 (field tests run merged outside code on credentialed peer hosts), TH-20 (a merged .onedev-buildspec.yml runs on the estate executor with a GitHub push PAT). TH-12 (14.3, session pushes outside commits) has detection only; prevention proposed as SI-6 (AEF-signed pushes, pre-push refusal).",
+  "completion": [
+    {"condition": "6.1 Every trust boundary has all six STRIDE questions answered, plus the four additions", "met": true, "evidence": "Section 4: TB-1..TB-11, ten columns each, every cell a TH-n or a reasoned n/a; TB-11 points to step 1's signed-off controls"},
+    {"condition": "6.2 Every threat has a countermeasure or is a listed residual risk", "met": true, "evidence": "Section 5 (TH-1..TH-24, each with a proposed SI-n or a kept R-n) and section 10 (RR-1..RR-9)"},
+    {"condition": "6.3 The bypass inventory is complete for the routes the profile names, and says what remains open", "met": true, "evidence": "Section 8, B-1..B-14, each open / monitored / accepted / removed; B-13 (backups) named as not analysed"},
+    {"condition": "6.4 Security invariants are stated so a test or probe could check them", "met": true, "evidence": "Section 9, SI-1..SI-13, each with a probe"},
+    {"condition": "6.5 Every required drawing (D-1 to D-4) is present with its id, caption and textual equivalent, and renders without error", "met": true, "evidence": "D-1 (section 3), D-2 (6), D-3 (7), D-4 (8), each captioned with a textual equivalent; all 4 Mermaid blocks rendered to SVG without error in headless Chromium with mermaid@11 on 2026-12-05 for output sha256 54f63f8d20fe. No design-render-check/1 record: this repo has no render-check script and the step's brief limits writes to two files"}
+  ],
+  "open_questions": [
+    "10.36 (how the audit recognises outside commits) stays with the architect, constrained by TH-11: never by author e-mail",
+    "Platform behaviour not verified in this step (no GitHub call made): fork token and secret defaults, PR cache scoping, whether branch rules bind GITHUB_TOKEN, OneDev secret branch scoping (RR-6)"
+  ],
+  "change_requests": [
+    {"step": 1, "what": "CR-S2-1: documentation-only is a path allowlist; agent-instruction files are code; generated or binary files in an outside PR refused at intake"},
+    {"step": 1, "what": "CR-S2-2: R-12/R-14: the required check runs its scripts and lint tests from the base revision"},
+    {"step": 1, "what": "CR-S2-3: R-58: outside-ness by signature or PR provenance, never author e-mail"},
+    {"step": 1, "what": "CR-S2-4: new requirement: outside-PR read reviews run without shell, write tools or GitHub credential, never inside the PR's revision"},
+    {"step": 1, "what": "CR-S2-5: R-8 prevention (14.3): AEF-signed pushes; pre-push refuses unsigned new commits"},
+    {"step": 1, "what": "CR-S2-6: R-54 extended to all workflows and push events: pinned permissions, actions pinned by sha, no mutable fetch in a required job"},
+    {"step": 1, "what": "CR-S2-7: new requirement: no job a merged change can define holds a GitHub write credential or runs on an estate executor"},
+    {"step": 1, "what": "CR-S2-8: R-63, depending on OD-3: the first field test of a merged outside change on protected paths runs credential-less"},
+    {"step": 1, "what": "CR-S2-9: R-16: the raise is computed from PR provenance, not only from a task tag"}
+  ],
+  "decisions_needed": [
+    "OD-1 14.3 prevention route: recommend c (AEF signing key + pre-push refusal now, organisation move T-5030 later)",
+    "OD-2 10.37 agent-instruction files are code: recommend a (yes, protected paths)",
+    "OD-3 field tests of merged outside changes: recommend a for protected-path changes (credential-less first test), accept RR-7 for the rest",
+    "OD-4 OneDev GitHub-push job and secret: recommend a (retire both)",
+    "OD-5 before SI-4/SI-5 exist: recommend a (no outside-PR read review dispatched; the pilot PR waits)",
+    "OD-6 10.23/10.24: recommend a (no extra fork-CI limits beyond SI-1, no workflow_run consumption, secret-scan.sh as a PR check)",
+    "Accept or reject residual risks RR-1, RR-2, RR-6, RR-7 (if OD-3 b), RR-8, RR-9 (RR-3, RR-4, RR-5 were already accepted in section 15)"
+  ]
+}

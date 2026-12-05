@@ -8,10 +8,10 @@ description: >
   the step decides). Output under docs/reports/T-5006-*. Operator 2026-11-02: one
   task per chain step, all in the arc.
 
-status: captured
+status: started-work
 workflow_type: design
 owner: agent
-horizon: next
+horizon: now
 tags: [role-chain, security]
 arc_id: github-contributions
 components: []
@@ -43,7 +43,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-02T14:02:18Z
-last_update: '2026-11-02T14:15:47Z'
+last_update: 2026-12-05T00:20:50Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -89,22 +89,31 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Arc github-contributions (T-5006) runs ring20's design role chain (T-2222 v0.3). Step 1 (T-5021, requirements) was signed off by the operator on 2026-11-12. This is step 2, the Threat modeler role card (docs/reports/T-5006-inputs/role-chain/02-threat-modeler.txt), dispatched as a TermLink worker on 2026-12-05.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Outside contributors will send pull requests to the GitHub mirror. A PR can touch code that runs automatically (hooks, bin/fw, lib/, agents/, policy/, .claude/settings.json, CI workflows, cron) and, after a release, every consumer's install. Nobody has yet listed systematically who could misuse that path, how, and which steps have no control today.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A threat model for outside PRs grounded in this repo's real surfaces: assets, adversaries, trust boundaries, STRIDE per boundary, attack trees, a bypass inventory, security invariants, residual risks and missing requirements, with the drawings D-1 to D-4.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** docs/reports/T-5006-threat-model.md and its handback JSON exist; step 3 (T-5023, security floor) can take the invariants as its floor; the operator has a list of residual risks and open decisions to accept or reject.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] docs/reports/T-5006-threat-model.md has threats TH-n (boundary, STRIDE, adversary, scenario, likelihood, impact, existing control with file:line or task id, residual risk, proposed control), a bypass inventory, invariants SI-n, residual risks, change requests, and drawings D-1 to D-4 in Mermaid with captions
+- [x] Every trust boundary answers all six STRIDE questions plus the four additions (confused deputy, approved-vs-executed, replay, break-glass), and the threats with no control today are named plainly
+- [x] docs/reports/T-5006-threat-model.handback.json follows role-handback/1 and passes the peer checker (schema, hashes, completion-condition count); the checker's render-check finding is expected and recorded (no render-check script in this repo; drawings rendered 4/4 in headless Chromium, stated in the handback)
 
 ### Human
+- [ ] [REVIEW] Operator approves the threat model and rules on its open decisions and residual risks
+  **Sovereignty:** operator decision only; the operator accepts or rejects residual risk (role card section 5).
+  **Steps:**
+  1. Open http://192.168.10.107:3000/file/docs/reports/T-5006-threat-model.md
+  2. Read section 0.6 (headline), section 5 for TH-2, TH-6, TH-8, TH-11, TH-12, TH-19, TH-20 (no control or no prevention today), and section 12 (OD-1 to OD-6, each with a recommendation)
+  3. In section 10, decide for each of RR-1, RR-2, RR-6, RR-7, RR-8, RR-9: accept or reject
+  **Expected:** an answer per OD-n and per RR-n, recorded in this task's Decisions; then step 3 (T-5023) can take SI-1 to SI-13 as its floor input
+  **If not:** name the threat, invariant or decision to change; the threat modeler revises the document and the handback (new sha256)
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -288,6 +297,9 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+test -s docs/reports/T-5006-threat-model.md && test -s docs/reports/T-5006-threat-model.handback.json
+python3 -c "import json,hashlib; r=json.load(open('docs/reports/T-5006-threat-model.handback.json')); assert r['schema']=='role-handback/1' and r['task']=='T-5022' and r['step']==2 and len(r['completion'])==5 and all(c['met'] for c in r['completion']); assert hashlib.sha256(open(r['output']['path'],'rb').read()).hexdigest()==r['output']['sha256']"
+test "$(grep -c '^```mermaid' docs/reports/T-5006-threat-model.md)" -eq 4 && grep -q 'Drawing D-4' docs/reports/T-5006-threat-model.md
 
 ## RCA
 
@@ -329,7 +341,19 @@ bvp_scores_proposed:
      (logged Tier-2). Non-arc tasks may leave this empty.
 -->
 
+### 2026-12-05 — threat model grounded in the repo
+- **What changed:** reading the code showed gaps the requirements did not name: the required PR check runs its own scripts from the PR head (TH-2), review workers run without project hooks next to the operator's GitHub login (TH-6), harness seats load the reviewed revision's config (TH-8), the outside-commit alarm keys on a spoofable author e-mail (TH-11), and the OneDev buildspec still carries a GitHub push secret (TH-20).
+- **Plan impact:** nine change requests to step 1 (CR-S2-1..9); step 3 takes SI-1..SI-13 as floor input; OD-5 recommends no outside-PR read review until SI-4/SI-5 exist.
+- **Triggered:** no new task filed (this step only proposes); the operator's rulings on OD-1..OD-6 decide what follows.
+
 ## Recommendation
+
+**Recommendation:** GO
+**Rationale:** The threat model meets all five completion conditions of the role card: every boundary has the full STRIDE grid plus the four additions, every threat has a countermeasure or a listed residual, the bypass inventory says what is open, every invariant has a probe, and D-1 to D-4 render. It names plainly the six threats with no control today and the one (14.3) with detection only, and leaves every acceptance to the operator (six decisions, six residual risks).
+**Evidence:**
+- docs/reports/T-5006-threat-model.md: 24 threats, 11 boundaries, 14 bypass routes, 13 invariants, 9 residuals, 9 change requests, 6 open decisions
+- Handback docs/reports/T-5006-threat-model.handback.json: schema-valid against role-handback/1 with matching output and input hashes and 5 of 5 completion items (peer checker run in memory); its only finding with --card is the missing render-check record, because this repo has no render-check script; the 4 drawings rendered to SVG in headless Chromium
+- Every existing control is cited to a file:line or task id read on 2026-12-05; platform behaviour not checked live is marked "not verified" (RR-6)
 
 <!-- T-2945: same shape as inception.md's block — the gate that reads it
      (audit_inception_recommendation, lib/task-audit.sh:117) is shared, so the
@@ -385,3 +409,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5022-github-contributions-role-chain-step-2-t.md
 - **Context:** Initial task creation
+
+### 2026-12-05T00:20:50Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
