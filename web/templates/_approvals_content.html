@@ -215,7 +215,7 @@
             {% elif t.rec_decision == 'NO-GO' %}
             <span style="color:var(--wt-danger-text);">NO-GO</span>
             {% elif t.rec_decision == 'DEFER' %}
-            <span style="color:var(--wt-muted);">DEFER</span>
+            <span style="color:var(--wt-muted-text);">DEFER</span>
             {% else %}
             {{ t.rec_decision }}
             {% endif %}
@@ -499,8 +499,8 @@
     <div class="approval-risk">
         {% if pd.severity == 'high' %}<span style="color:var(--wt-danger-text);">[HIGH]</span>
         {% elif pd.severity == 'medium' %}<span style="color:var(--wt-warn-text);">[MED]</span>
-        {% elif pd.severity == 'low' %}<span style="color:var(--wt-muted);">[LOW]</span>
-        {% else %}<span style="color:var(--wt-muted);">[?]</span>{% endif %}
+        {% elif pd.severity == 'low' %}<span style="color:var(--wt-muted-text);">[LOW]</span>
+        {% else %}<span style="color:var(--wt-muted-text);">[?]</span>{% endif %}
         <a href="/review/{{ pd.task_id }}" style="text-decoration:none;">{{ pd.task_id }}</a>
         <span style="color:var(--pico-muted-color); font-weight:normal; font-size:0.85rem;">— {{ pd.question_short or '(no question)' }}</span>
     </div>
@@ -703,7 +703,7 @@
     {% endif %}
     {% if unknown_count %}
     <button class="ac-filter-btn outline" data-filter="unknown"
-            style="padding:0.3rem 0.8rem; font-size:0.75rem; margin:0; border-color:var(--wt-muted); color:var(--wt-muted);"
+            style="padding:0.3rem 0.8rem; font-size:0.75rem; margin:0; border-color:var(--wt-muted); color:var(--wt-muted-text);"
             onclick="filterACs('unknown')"
             title="Recommendation section exists but verdict line is missing/unparseable.">
         ? ({{ unknown_count }})
@@ -771,7 +771,7 @@ function filterACs(filter) {
    clickable affordance, not a section divider. Operator framing was "rows don't render";
    the rows DID render but the disclosure was sub-perceptual. #}
 <details class="ac-overflow" style="margin:0.75rem 0;" {% if expand_overflow %}open{% endif %}>
-<summary style="cursor:pointer; font-weight:700; padding:0.65rem 1rem; color:#fff; background:var(--wt-accent, var(--pico-primary)); border:none; border-radius:6px; font-size:0.9rem; box-shadow:0 1px 3px rgba(0,0,0,0.12);">
+<summary style="cursor:pointer; font-weight:700; padding:0.65rem 1rem; color:var(--wt-accent-ink); background:var(--wt-accent, var(--pico-primary)); border:none; border-radius:6px; font-size:0.9rem; box-shadow:0 1px 3px rgba(0,0,0,0.12);">
   {% if expand_overflow %}▾{% else %}▸{% endif %}
   {{ pending_acs|length - _ac_cap }} more verification{{ 's' if (pending_acs|length - _ac_cap) != 1 }} — lower priority, all still actionable
 </summary>
@@ -807,7 +807,7 @@ function filterACs(filter) {
             </span>
             {% endif %}
             {% if t.age_days is defined %}
-            <span style="font-size:0.65rem; color:{% if t.is_stale %}var(--wt-warn){% else %}var(--pico-muted-color){% endif %}; white-space:nowrap;"
+            <span style="font-size:0.65rem; color:{% if t.is_stale %}var(--wt-warn-text){% else %}var(--pico-muted-color){% endif %}; white-space:nowrap;"
                   {% if t.is_stale %}title="Stale: waiting >7 days"{% endif %}>
                 {{ t.age_days }}d{% if t.is_stale %} &#9888;{% endif %}
             </span>

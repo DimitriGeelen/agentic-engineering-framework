@@ -1,10 +1,27 @@
 ---
 id: T-5570
-name: "/approvals contrast sweep: every text colour against its background, every palette and mode, fixed in one pass"
+name: "/approvals contrast sweep: every text colour against its background, every
+  palette and mode, fixed in one pass"
 description: >
-  T-2026 has gone amber/red four times on /approvals contrast, each round naming the next two elements (T-5525, T-5540, T-5556, T-5568); it has used 3 of 5 counted review rounds. Latest (2026-12-05): the All filter button (web/templates/_approvals_content.html:666-669, palette accent as 12 px text: 3.0-3.8:1 in bone light, paper/slate/stone/linen dark) and the stale-age label (:810, text drawn in the fill token --wt-warn, 1.7-2.9:1 on light). T-5568's worker also measured --wt-info-text, --wt-accent-text and --wt-success-text below 4.5:1 in several dark palettes. Stop fixing two at a time: (1) a test that enumerates EVERY colour/background token pair used for text, badges, pills, buttons, labels and tags in web/templates/approvals.html and _approvals_content.html (inline styles and classes), for all six palettes in light and dark, and asserts >= 4.5:1 (>= 3:1 only for text >= 18 px or bold >= 14 px, stated per case); (2) fix every failure through the palette tokens in web/static/css/foundations.css (text tokens separate from fill tokens), never per-element overrides; (3) fw ux shots crops for the states the reviewer has not seen: NO-GO and NO-REC verdict pills, arc-closure pills, [HIGH]/[MED]/[LOW] severity tags, the filter row, the stale-age label, in every palette and mode, into T-2026's Visual Verification (from a fixture page state if the live page has none). Then the parent re-judges T-2026.
+  T-2026 has gone amber/red four times on /approvals contrast, each round naming the
+  next two elements (T-5525, T-5540, T-5556, T-5568); it has used 3 of 5 counted review
+  rounds. Latest (2026-12-05): the All filter button (web/templates/_approvals_content.html:666-669,
+  palette accent as 12 px text: 3.0-3.8:1 in bone light, paper/slate/stone/linen dark)
+  and the stale-age label (:810, text drawn in the fill token --wt-warn, 1.7-2.9:1
+  on light). T-5568's worker also measured --wt-info-text, --wt-accent-text and --wt-success-text
+  below 4.5:1 in several dark palettes. Stop fixing two at a time: (1) a test that
+  enumerates EVERY colour/background token pair used for text, badges, pills, buttons,
+  labels and tags in web/templates/approvals.html and _approvals_content.html (inline
+  styles and classes), for all six palettes in light and dark, and asserts >= 4.5:1
+  (>= 3:1 only for text >= 18 px or bold >= 14 px, stated per case); (2) fix every
+  failure through the palette tokens in web/static/css/foundations.css (text tokens
+  separate from fill tokens), never per-element overrides; (3) fw ux shots crops for
+  the states the reviewer has not seen: NO-GO and NO-REC verdict pills, arc-closure
+  pills, [HIGH]/[MED]/[LOW] severity tags, the filter row, the stale-age label, in
+  every palette and mode, into T-2026's Visual Verification (from a fixture page state
+  if the live page has none). Then the parent re-judges T-2026.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +55,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T11:17:54Z
-last_update: 2026-12-05T11:17:54Z
-date_finished: null
+last_update: '2026-12-05T11:18:18Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +67,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-05T11:18:18Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5570: /approvals contrast sweep: every text colour against its background, every palette and mode, fixed in one pass
@@ -57,20 +91,23 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-2026's reviewer has gone amber/red four times on /approvals contrast (T-5525, T-5540, T-5556, T-5568), each round naming two more elements. The 2026-12-05 round named the All filter button (accent as 12 px text, 3.0-3.8:1) and the stale-age label (fill token --wt-warn as text, 1.7-2.9:1); T-5568's worker also measured --wt-info-text, --wt-accent-text and --wt-success-text under 4.5:1 in several dark palettes.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Each round fixed only the elements named, and the contrast test only measured those. The remaining failures share two causes: templates draw text in fill tokens (--wt-warn, --wt-accent), and the dark arm resets every *-text token to its fill colour, which is not checked against the dark surfaces.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** One test that enumerates every text colour/background pair on /approvals (both templates, inline styles and classes), in all six palettes, light and dark; every failure fixed through the palette tokens in foundations.css.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The test is green for every pair, so the reviewer's next round has nothing left to name; future text-in-fill-token regressions on /approvals fail the test.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A sweep test enumerates every text colour/background pair in approvals.html (style block) and _approvals_content.html (inline styles, per Jinja branch), for 6 palettes x light/dark, asserting >= 4.5:1 (3:1 only where the element is large/bold, stated per case)
+- [x] The sweep test fails on the pre-fix stylesheet/templates (reproduction) and passes after the fix
+- [x] Every fix goes through palette tokens in web/static/css/foundations.css or swaps a fill token for its *-text token in the template; no per-element hex overrides
+- [ ] Existing contrast tests (test_approvals_state_contrast.py, test_palette_contrast.py, test_theme_toggle_contrast.py) stay green
+- [x] Visual Verification crops (fw ux shots) of pills, tags, filter row and stale-age label in each palette, dark mode
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -117,6 +154,13 @@ date_finished: null
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+- [ ] [REVIEW] /approvals pills, tags, filter row and stale-age label read clearly in every palette, light and dark
+  **Steps:**
+  1. Open http://192.168.10.107:3000/approvals and toggle dark mode (moon button, top right); switch palettes under Settings / Appearance to look beyond the current one
+  2. Look at the verdict pills (GO / NO-GO / NO-REC / DEFER / ?), the R:PASS / R:FAIL badges, the filter row above Human Acceptance Criteria (All, GO, DEFER, NO-GO, NO-REC, ?, Review, Rubber-stamp, Stale) and the age label (e.g. "12d ⚠") on stale cards
+  3. For states the live queue does not show, open the crops in `.context/visual/T-5570/` (one PNG per palette, mode and width, rendered from the real template with fixture data)
+  **Expected:** every label is easy to read on its background; links and the All button no longer look faded in dark mode; the stale age label is a readable amber, not pale yellow
+  **If not:** note palette, mode and element; the sweep test `tests/unit/test_approvals_contrast_sweep.py` names the token to adjust
 
 ## Verification
 
@@ -257,8 +301,40 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_approvals_contrast_sweep.py tests/unit/test_approvals_state_contrast.py tests/unit/test_palette_contrast.py tests/unit/test_theme_toggle_contrast.py tests/unit/test_approvals_content_tokens.py tests/unit/test_approvals_style_tokens.py tests/unit/test_approvals_expand_overflow.py tests/web/test_inception_verdict_render.py -q > /tmp/.t5570 2>&1 && grep -q passed /tmp/.t5570 && ! grep -q failed /tmp/.t5570
+grep -q -- "--pico-primary: var(--wt-accent-text);" web/static/css/foundations.css && grep -q -- "--pico-muted-color: var(--wt-muted-text);" web/static/css/foundations.css
+! grep -q "is_stale %}var(--wt-warn){%" web/templates/_approvals_content.html
+bin/fw vendor self --check --task T-5570
+bin/fw watchtower current
+
+## Visual Verification
+
+Crops (`fw ux shots`, crop `#fixture`) of /approvals rendered from the real `_approvals_content.html` with fixture data (`tests/fixtures/t5570_approvals_states.py`): inception GO/NO-GO/DEFER/? pills, arc-closure CLOSE/KEEP-OPEN/NO-GO/DEFER/BLOCKED pills, [HIGH]/[MED]/[LOW]/[?] severity tags, the full filter row, verdict pills incl. NO-REC, R:PASS/R:FAIL, and the stale-age label. PNGs: `.context/visual/T-5570/<palette>-<mode>@<width>.png`.
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| slate-light | pills, tags, filter row, stale label | ok | ok | ok | |
+| slate-dark | pills, tags, filter row, stale label | ok | ok | ok | |
+| linen-light | pills, tags, filter row, stale label | ok | ok | ok | |
+| linen-dark | pills, tags, filter row, stale label | ok | ok | ok | |
+| stone-light | pills, tags, filter row, stale label | ok | ok | ok | |
+| stone-dark | pills, tags, filter row, stale label | ok | ok | ok | |
+| paper-light | pills, tags, filter row, stale label | ok | ok | ok | |
+| paper-dark | pills, tags, filter row, stale label | ok | ok | ok | |
+| bone-light | pills, tags, filter row, stale label | ok | ok | ok | |
+| bone-dark | pills, tags, filter row, stale label | ok | ok | ok | |
+| console-light | pills, tags, filter row, stale label | ok | ok | ok | |
+| console-dark | pills, tags, filter row, stale label | ok | ok | ok | |
 
 ## RCA
+
+**Symptom:** T-2026's reviewer found new /approvals contrast failures four rounds running (stale-age label 1.7-2.9:1, All button and links 3.0-3.8:1, info/accent/success text under 4.5:1 in dark palettes).
+
+**Root cause:** Two token gaps. (1) Text was drawn in fill tokens: the stale label in --wt-warn, and the Pico bridge mapped --pico-primary (link and outline-button text) and --pico-muted-color to the fill tokens --wt-accent / --wt-muted. (2) The generic dark arm resets every *-text token to its fill colour, too dark on the warm and paper dark surfaces; no palette set its own dark text values except danger.
+
+**Why structurally allowed:** Each contrast test measured the elements a reviewer had named, by selector. The T-5540 inline scanner split style attributes on Jinja tags, so a branch inside a property value (`color:{% if %}var(--wt-warn){% else %}…`) was never seen, and outline buttons with no inline colour were not modelled. The dark-mode model also resolved var() before the cascade (wrong for console dark).
+
+**Prevention:** `tests/unit/test_approvals_contrast_sweep.py` enumerates instead of naming: every colour in the <style> block, every inline style branch (including branches inside a value, and ternaries), outline buttons, against bg, surface, sunken panel and every container tint, 6 palettes x 2 modes. A new text colour on /approvals that misses 4.5:1 fails it without anyone naming the element.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -327,6 +403,14 @@ date_finished: null
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
 
+**Recommendation:** GO
+**Rationale:** The sweep measures every text/background pair on /approvals in all 12 palette/mode combinations and is green; on the pre-fix files it failed all 12. Every fix is a token change in foundations.css or a swap from a fill token to its text token in the template. What remains is a human look at the result; then the parent re-judges T-2026.
+**Evidence:**
+- `tests/unit/test_approvals_contrast_sweep.py`: 16 passed (12 palette/mode sweeps + 4 guards); on the pre-fix files: 12 failed
+- 120 colour cases measured against bg, surface, sunken panel and 4 container tints
+- Neighbouring contrast and token tests: 203 passed
+- 36 crops in `.context/visual/T-5570/` (12 palette/mode x 3 widths)
+
 ## Decisions
 
 <!-- Record decisions ONLY when choosing between alternatives.
@@ -337,6 +421,15 @@ date_finished: null
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-05 — fix link/outline/muted text in the Pico bridge, not per template
+- **Chose:** re-point `--pico-primary`, `--pico-primary-underline`, `--pico-primary-hover` and `--pico-muted-color` at text tokens (`--wt-accent-text`, new `--wt-muted-text`); fills and borders keep `--wt-accent` / `--wt-muted`.
+- **Why:** the All button and every link draw in --pico-primary; fixing the token fixes them everywhere and keeps text and fill tokens separate.
+- **Rejected:** inline `color:` on each outline button and link (per-element overrides; the next element would fail again). Accepted side effect: links and muted text on every Watchtower page get the same legible values.
+
+### 2026-12-05 — token values by minimal lightness shift
+- **Chose:** each failing *-text token moved in HLS lightness only (darker on light, lighter on dark) by the smallest step that clears 4.6:1 (3.1:1 for large text) on every background the sweep measures; hue kept.
+- **Why:** smallest visible change, with a 0.1 margin over the threshold for rounding.
 
 ## Decision
 
@@ -354,3 +447,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5570-approvals-contrast-sweep-every-text-colo.md
 - **Context:** Initial task creation
+
+### 2026-12-05T11:18:16Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

@@ -27,56 +27,61 @@
    --wt-*-solid with --wt-on-solid ink instead. The dark arm leaves these alone, so
    the fill stays dark under white ink in both modes (a *-text fill turned bright in
    dark mode: 2.3-4.4:1). Checked per palette and mode by
-   tests/unit/test_approvals_state_contrast.py. */
+   tests/unit/test_approvals_state_contrast.py.
+   T-5570: --wt-muted-text joins the *-text family (muted TEXT; --wt-muted stays the
+   fill/border colour), and the Pico bridge draws --pico-primary (links, outline
+   buttons) and --pico-muted-color from the *-text tokens. Each palette's dark block
+   sets its own *-text values. Every text/background pair on /approvals, in every
+   palette and mode, is checked by tests/unit/test_approvals_contrast_sweep.py. */
 :root,
 [data-wt-palette="slate"] {
   --wt-bg: #fafafa; --wt-surface: #ffffff; --wt-border: #e5e7eb;
-  --wt-text: #0f172a; --wt-muted: #64748b;
+  --wt-text: #0f172a; --wt-muted: #64748b; --wt-muted-text: #566478;
   --wt-accent: #4f46e5; --wt-accent-ink: #ffffff;
   --wt-success: #10b981; --wt-warn: #f59e0b; --wt-danger: #ef4444; --wt-info: #0ea5e9;
-  --wt-success-text: #047857; --wt-warn-text: #92400e; --wt-danger-text: #b91c1c; --wt-info-text: #0369a1; --wt-accent-text: #4f46e5;
+  --wt-success-text: #047353; --wt-warn-text: #92400e; --wt-danger-text: #b91c1c; --wt-info-text: #0369a1; --wt-accent-text: #4f46e5;
   --wt-success-solid: #047857; --wt-danger-solid: #b91c1c; --wt-info-solid: #0369a1; --wt-muted-solid: #64748b; --wt-on-solid: #ffffff;
 }
 [data-wt-palette="linen"] {
   --wt-bg: #f7f4ec; --wt-surface: #fbf8f1; --wt-border: #e8e1d2;
-  --wt-text: #1f1b16; --wt-muted: #7a7163;
+  --wt-text: #1f1b16; --wt-muted: #7a7163; --wt-muted-text: #665f53;
   --wt-accent: #b35636; --wt-accent-ink: #fbf8f1; /* T-2006: darkened terracotta #c4623f→#b35636 for WCAG AA (ink/accent 3.83→4.60) */
   --wt-success: #5b8a5a; --wt-warn: #c98a2b; --wt-danger: #b1503e; --wt-info: #3a7088;
-  --wt-success-text: #3f6b3e; --wt-warn-text: #8a5a14; --wt-danger-text: #9a3f2f; --wt-info-text: #2f5f74; --wt-accent-text: #b35636;
+  --wt-success-text: #3f6b3e; --wt-warn-text: #885914; --wt-danger-text: #9a3f2f; --wt-info-text: #2f5f74; --wt-accent-text: #a75032;
   --wt-success-solid: #3f6b3e; --wt-danger-solid: #9a3f2f; --wt-info-solid: #2f5f74; --wt-muted-solid: #7a7163; --wt-on-solid: #ffffff;
 }
 [data-wt-palette="stone"] {
   --wt-bg: #f5f4f0; --wt-surface: #ffffff; --wt-border: #e6e4dd;
-  --wt-text: #1a1a17; --wt-muted: #6b685e;
+  --wt-text: #1a1a17; --wt-muted: #6b685e; --wt-muted-text: #666359;
   --wt-accent: #5a6b3a; --wt-accent-ink: #ffffff;
   --wt-success: #5a8a3a; --wt-warn: #c08418; --wt-danger: #a44a2d; --wt-info: #36647a;
-  --wt-success-text: #446b2a; --wt-warn-text: #85590c; --wt-danger-text: #a44a2d; --wt-info-text: #36647a; --wt-accent-text: #5a6b3a;
+  --wt-success-text: #446b2a; --wt-warn-text: #85590c; --wt-danger-text: #a0482c; --wt-info-text: #36647a; --wt-accent-text: #5a6b3a;
   --wt-success-solid: #446b2a; --wt-danger-solid: #a44a2d; --wt-info-solid: #36647a; --wt-muted-solid: #6b685e; --wt-on-solid: #ffffff;
 }
 [data-wt-palette="paper"] {
   --wt-bg: #fafafa; --wt-surface: #ffffff; --wt-border: #ececec;
-  --wt-text: #111111; --wt-muted: #6b6b6b;
+  --wt-text: #111111; --wt-muted: #6b6b6b; --wt-muted-text: #626262;
   --wt-accent: #1f4ed8; --wt-accent-ink: #ffffff;
   --wt-success: #0e8a4f; --wt-warn: #cf8a14; --wt-danger: #d33232; --wt-info: #1f4ed8;
-  --wt-success-text: #0b7343; --wt-warn-text: #92600a; --wt-danger-text: #b42828; --wt-info-text: #1f4ed8; --wt-accent-text: #1f4ed8;
+  --wt-success-text: #0b7142; --wt-warn-text: #8b5b0a; --wt-danger-text: #b42828; --wt-info-text: #1f4ed8; --wt-accent-text: #1f4ed8;
   --wt-success-solid: #0b7343; --wt-danger-solid: #b42828; --wt-info-solid: #1f4ed8; --wt-muted-solid: #6b6b6b; --wt-on-solid: #ffffff;
 }
 [data-wt-palette="bone"] {
   --wt-bg: #f6f2eb; --wt-surface: #fbf8f1; --wt-border: #e6dfd0;
-  --wt-text: #1b1814; --wt-muted: #7a7160;
+  --wt-text: #1b1814; --wt-muted: #7a7160; --wt-muted-text: #676051;
   --wt-accent: #b87a17; --wt-accent-ink: #1b1814;
   --wt-success: #5e8a3a; --wt-warn: #c98a2b; --wt-danger: #a8442e; --wt-info: #3a6a82;
-  --wt-success-text: #46702c; --wt-warn-text: #8a5a14; --wt-danger-text: #a8442e; --wt-info-text: #3a6a82; --wt-accent-text: #875a10;
+  --wt-success-text: #436b2a; --wt-warn-text: #885914; --wt-danger-text: #9e402b; --wt-info-text: #37647b; --wt-accent-text: #875a10;
   --wt-success-solid: #46702c; --wt-danger-solid: #a8442e; --wt-info-solid: #3a6a82; --wt-muted-solid: #7a7160; --wt-on-solid: #ffffff;
 }
 [data-wt-palette="console"] {
   --wt-bg: #fafafa; --wt-surface: #ffffff; --wt-border: #e5e7eb;
-  --wt-text: #0b0d10; --wt-muted: #5a6270;
+  --wt-text: #0b0d10; --wt-muted: #5a6270; --wt-muted-text: #5a6270;
   /* T-5525: light page gets a darker accent (links, buttons, stats). The neon
      #22c55e/#06140b pair is restored in the console dark arm below. */
   --wt-accent: #15803d; --wt-accent-ink: #ffffff;
   --wt-success: #22c55e; --wt-warn: #f5b73c; --wt-danger: #f87171; --wt-info: #67e8f9;
-  --wt-success-text: #166534; --wt-warn-text: #854d0e; --wt-danger-text: #b91c1c; --wt-info-text: #0e7490; --wt-accent-text: #15803d;
+  --wt-success-text: #166534; --wt-warn-text: #854d0e; --wt-danger-text: #b91c1c; --wt-info-text: #0e7490; --wt-accent-text: #157e3c;
   --wt-success-solid: #166534; --wt-danger-solid: #b91c1c; --wt-info-solid: #0e7490; --wt-muted-solid: #5a6270; --wt-on-solid: #ffffff;
 }
 
@@ -88,43 +93,54 @@
   --wt-text: #e5e7eb; --wt-muted: #94a3b8;
   --wt-success-text: var(--wt-success); --wt-warn-text: var(--wt-warn);
   --wt-danger-text: var(--wt-danger); --wt-info-text: var(--wt-info);
-  --wt-accent-text: var(--wt-accent);
+  --wt-accent-text: var(--wt-accent); --wt-muted-text: var(--wt-muted);
 }
 [data-theme="dark"][data-wt-palette="slate"],
 [data-wt-mode="dark"][data-wt-palette="slate"] {
   --wt-bg: #0b0f17; --wt-surface: #11161f; --wt-border: #1f2937;
   --wt-text: #e5e7eb; --wt-muted: #94a3b8;
-  --wt-danger-text: #f26363; /* T-5568: >= 4.5:1 on surface and Human-AC panel */
+  /* T-5570: text tokens >= 4.5:1 on bg, surface, sunken panel and state tints */
+  --wt-danger-text: #f26565; --wt-accent-text: #827ced;
 }
 [data-theme="dark"][data-wt-palette="linen"],
 [data-wt-mode="dark"][data-wt-palette="linen"] {
   --wt-bg: #16130e; --wt-surface: #1d1913; --wt-border: #2d2820;
   --wt-text: #ebe5d8; --wt-muted: #9b9180;
   --wt-danger-text: #e37560; /* T-5568: >= 4.5:1 on surface and Human-AC panel */
+  /* T-5570: text tokens >= 4.5:1 on bg, surface, sunken panel and state tints */
+  --wt-success-text: #73a372; --wt-warn-text: #cf8e2c; --wt-info-text: #5c9dba; --wt-accent-text: #cc7455; --wt-muted-text: #a39a8a;
 }
 [data-theme="dark"][data-wt-palette="stone"],
 [data-wt-mode="dark"][data-wt-palette="stone"] {
   --wt-bg: #15150f; --wt-surface: #1c1c16; --wt-border: #2a2a22;
   --wt-text: #e8e7df; --wt-muted: #a09c8e;
   --wt-danger-text: #e27a58; /* T-5568: >= 4.5:1 on surface and Human-AC panel */
+  /* T-5570: text tokens >= 4.5:1 on bg, surface, sunken panel and state tints */
+  --wt-success-text: #6ea947; --wt-warn-text: #d08f1a; --wt-info-text: #629db9; --wt-accent-text: #7e9651; --wt-muted-text: #a3a092;
 }
 [data-theme="dark"][data-wt-palette="paper"],
 [data-wt-mode="dark"][data-wt-palette="paper"] {
   --wt-bg: #0a0a0a; --wt-surface: #141414; --wt-border: #222222;
   --wt-text: #ededed; --wt-muted: #9c9c9c;
   --wt-danger-text: #e56a6a; /* T-5568: >= 4.5:1 on surface and Human-AC panel */
+  /* T-5570: text tokens >= 4.5:1 on bg, surface, sunken panel and state tints */
+  --wt-success-text: #11a860; --wt-info-text: #698aea; --wt-accent-text: #6083e8;
 }
 [data-theme="dark"][data-wt-palette="bone"],
 [data-wt-mode="dark"][data-wt-palette="bone"] {
   --wt-bg: #14110b; --wt-surface: #1c1810; --wt-border: #2b2517;
   --wt-text: #ece5d2; --wt-muted: #a59a7f;
   --wt-danger-text: #e2735a; /* T-5568: >= 4.5:1 on surface and Human-AC panel */
+  /* T-5570: text tokens >= 4.5:1 on bg, surface, sunken panel and state tints */
+  --wt-success-text: #70a545; --wt-warn-text: #cf8e2c; --wt-info-text: #609bb8; --wt-accent-text: #bd7d18; --wt-muted-text: #a69b80;
 }
 [data-theme="dark"][data-wt-palette="console"],
 [data-wt-mode="dark"][data-wt-palette="console"] {
   --wt-bg: #0a0c0e; --wt-surface: #101316; --wt-border: #1a1f24;
   --wt-text: #dbe5e0; --wt-muted: #79858c;
   --wt-accent: #22c55e; --wt-accent-ink: #06140b;
+  /* T-5570: text tokens >= 4.5:1 on bg, surface, sunken panel and state tints */
+  --wt-muted-text: #8b959b;
 }
 
 /* ---- 3. Pico-bridge: re-point Pico vars at --wt-* (load AFTER pico) ------ */
@@ -152,18 +168,18 @@
   --pico-h4-color: var(--wt-text);
   --pico-h5-color: var(--wt-text);
   --pico-h6-color: var(--wt-text);
-  --pico-muted-color: var(--wt-muted);
+  --pico-muted-color: var(--wt-muted-text);
   --pico-muted-border-color: var(--wt-border);
   --pico-border-color: var(--wt-border);
   --pico-contrast: var(--wt-text);
   --pico-contrast-background: var(--wt-text);
   --pico-contrast-inverse: var(--wt-bg);
   /* primary = accent */
-  --pico-primary: var(--wt-accent);
+  --pico-primary: var(--wt-accent-text);
   --pico-primary-background: var(--wt-accent);
   --pico-primary-border: var(--wt-accent);
-  --pico-primary-underline: var(--wt-accent);
-  --pico-primary-hover: var(--wt-accent);
+  --pico-primary-underline: var(--wt-accent-text);
+  --pico-primary-hover: var(--wt-accent-text);
   --pico-primary-hover-background: color-mix(in srgb, var(--wt-accent) 88%, black);
   --pico-primary-focus: color-mix(in srgb, var(--wt-accent) 25%, transparent);
   --pico-primary-inverse: var(--wt-accent-ink);

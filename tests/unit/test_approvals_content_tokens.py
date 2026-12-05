@@ -68,7 +68,7 @@ def test_recommendation_and_severity_use_tokens():
     txt = _txt()
     assert '<span style="color:var(--wt-success-text);">GO</span>' in txt
     assert '<span style="color:var(--wt-danger-text);">NO-GO</span>' in txt
-    assert '<span style="color:var(--wt-muted);">DEFER</span>' in txt
+    assert '<span style="color:var(--wt-muted-text);">DEFER</span>' in txt
     assert '<span style="color:var(--wt-danger-text);">[HIGH]</span>' in txt
     assert '<span style="color:var(--wt-warn-text);">[MED]</span>' in txt
     for gone in ("#10b981", "#ef4444", "#6b7280", "#f59e0b"):

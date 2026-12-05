@@ -81,14 +81,21 @@ def _dark_palettes(css: str, light: dict[str, dict[str, str]]) -> dict[str, dict
     generic = dict(re.findall(r"(--wt-[a-z-]+):\s*([^;]+);", _dark_generic_body(css)))
     out: dict[str, dict[str, str]] = {}
     for name, toks in light.items():
-        pal = dict(toks)
-        for tok, val in generic.items():
-            val = val.strip()
-            ref = re.fullmatch(r"var\((--wt-[a-z-]+)\)", val)
-            pal[tok] = pal[ref.group(1)] if ref else val
+        # T-5570: cascade first, resolve var() after — as the browser does. The
+        # console dark block redefines --wt-accent, and the generic arm's
+        # --wt-accent-text: var(--wt-accent) must pick up that value, not the light one.
+        raw = dict(toks)
+        raw.update({k: v.strip() for k, v in generic.items()})
         own = re.search(r'\[data-theme="dark"\]\[data-wt-palette="%s"\][^{]*\{(?P<b>[^}]*)\}' % name, css)
         if own:
-            pal.update(re.findall(r"(--wt-[a-z-]+):\s*(#[0-9a-fA-F]{6})", own.group("b")))
+            raw.update(re.findall(r"(--wt-[a-z-]+):\s*(#[0-9a-fA-F]{6})", own.group("b")))
+        pal: dict[str, str] = {}
+        for tok, val in raw.items():
+            seen = set()
+            while (ref := re.fullmatch(r"var\((--wt-[a-z-]+)\)", val)) and ref.group(1) not in seen:
+                seen.add(ref.group(1))
+                val = raw[ref.group(1)]
+            pal[tok] = val
         out[name] = pal
     return out
 

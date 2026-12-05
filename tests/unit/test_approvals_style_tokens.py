@@ -58,7 +58,7 @@ def test_badges_use_tint_token_pattern():
     assert "color-mix(in srgb, var(--wt-warn) 13%, transparent); color: var(--wt-warn-text)" in css
     assert "color-mix(in srgb, var(--wt-success) 13%, transparent); color: var(--wt-success-text)" in css
     assert "color-mix(in srgb, var(--wt-danger) 13%, transparent); color: var(--wt-danger-text)" in css
-    assert "color-mix(in srgb, var(--wt-muted) 13%, transparent); color: var(--wt-muted)" in css
+    assert "color-mix(in srgb, var(--wt-muted) 13%, transparent); color: var(--wt-muted-text)" in css
     assert "color-mix(in srgb, var(--wt-info) 13%, transparent); color: var(--wt-info-text)" in css
     # old ink hexes gone
     for gone in ("#b45309", "#047857", "#dc2626", "#1d4ed8", "#3b82f6"):
@@ -72,7 +72,7 @@ def test_stat_and_decision_colours_use_tokens():
     assert ".ac-active .stat-value { color: var(--wt-accent-text)" in css
     assert ".dec-go { color: var(--wt-success-text)" in css
     assert ".dec-nogo { color: var(--wt-danger-text)" in css
-    assert ".dec-defer { color: var(--wt-muted)" in css
+    assert ".dec-defer { color: var(--wt-muted-text)" in css
 
 
 def test_no_residual_theme_hexes():

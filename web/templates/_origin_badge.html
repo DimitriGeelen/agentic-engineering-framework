@@ -9,8 +9,8 @@
 <span class="origin-badge" data-origin="{{ _o.kind }}" data-inferred="{{ 'true' if _o.inferred else 'false' }}" data-testid="origin-badge"
       style="display:inline-block; padding:0.15rem 0.5rem; border-radius:3px; font-size:0.65rem; font-weight:600; white-space:nowrap;
       {% if _loud %}background:var(--wt-warn); color:#1a1a1a;
-      {% elif _o.kind == 'unknown' %}border:1px dashed var(--wt-muted); color:var(--wt-muted);
-      {% else %}border:1px solid var(--wt-muted); color:var(--wt-muted);
+      {% elif _o.kind == 'unknown' %}border:1px dashed var(--wt-muted); color:var(--wt-muted-text);
+      {% else %}border:1px solid var(--wt-muted); color:var(--wt-muted-text);
       {% endif %}
       {% if _o.inferred %}border-style:dotted; border-width:1px; border-color:currentColor;{% endif %}"
       title="Origin: {{ _o.label }}{% if _o.ref %} — {{ _o.ref }}{% endif %}{% if _o.inferred %} — inferred from the task text; no origin: field recorded{% endif %}">{{ _o.label }}</span>
