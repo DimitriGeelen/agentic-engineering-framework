@@ -1,0 +1,108 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5579: No agent that reads outside GitHub text can use the operator's GitHub write login unguarded
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-05T19:58:09Z
+# ============================================================================
+
+task_id: T-5579
+task_name: "No agent that reads outside GitHub text can use the operator's GitHub write login unguarded"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-05T18:14:29Z
+completed: 2026-12-05T19:55:08Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-05T20:39:39+01:00
+last_commit: 2026-12-05T20:45:01+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  GitHub CLI writes and token reads need operator approval; review seats start with no reachable GitHub login. seat probe reads the reviewed task from the dispatch's ledger registration (meta.json fallback). seat GitHub scrub forks nothing when the probe already made its config dir (keeps the pidns record window as before)
+
+# Key outcomes
+outcomes:
+  - 'A test on fixtures shows the gap on the pre-fix code: GitHub CLI write/token commands pass the Tier 0 hook; after the fix the same commands are blocked (Tier 0), including through quoting, `$( )`, env prefixes and `sudo`/`env`/`bash -c` wrappers'
+  - 'GitHub CLI reads (pr/issue/run view/list/diff/checks, `gh api` GET, `gh auth status` without a token flag) and non-gh commands that merely mention gh (grep, commit messages) are not blocked; a `gh` subcommand the classifier does not know is blocked (fail closed)'
+  - 'If the classifier module cannot be loaded, any command running `gh` is blocked (fail closed); the degraded (python-broken) hook blocks `gh` too, and the T-4851 drift guard has a row for the new fast-path keyword'
+  - 'Every review seat (claude review worker and harness kinds with a shell) runs with GitHub token variables removed, an empty GitHub CLI config directory and no git credential prompt or global credential helper; a pre-launch probe refuses the seat (worker not launched, reason in stderr.log) when a GitHub credential is still reachable or the probe cannot decide'
+  - 'Negative controls: `git push` of own commits, `fw` checks and gh reads are untouched; the existing tier0 and seat test suites stay green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-05 — allowlist of gh read forms, not a denylist of write forms'
+    chose: 'Tier 0 refuses every gh command except a fixed set of read forms; unknown subcommands, aliases and extensions are refused.'
+    rationale: 'Fail closed. The GitHub CLI grows subcommands and users define aliases (`gh alias set x ''pr merge''`); a denylist would miss them silently.'
+    alternatives_rejected: ['A denylist of known write verbs (open-ended, the T-3593 lesson); blocking every gh command (would stop agents reading GitHub, which the brief keeps free).']
+  - decision: '2026-12-05 — credential FILES only refuse outside-contributor reviews'
+    chose: 'Every seat gets the env scrub and the gh/git probe; a readable credential file refuses a seat only when the reviewed task is tagged `outside-contributor` and the seat can run commands.'
+    rationale: 'A same-user process can always read the operator''s files; refusing every Claude seat on that ground would stop all reviews on this host. Outside content is the threat this task closes, and OD-5 (B) already says outside PRs are reviewed only by seats that cannot run commands or reach GitHub.'
+    alternatives_rejected: ['Refusing all shell seats whenever a credential file exists (stops ordinary reviews); a mount namespace hiding the files (larger change, host-dependent; a candidate follow-up).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/check-tier0.sh'
+  - '.agentic-framework/agents/termlink/termlink.sh'
+  - '.agentic-framework/lib/gh_command_risk.py'
+  - '.agentic-framework/lib/hook-degraded.sh'
+  - '.agentic-framework/lib/seat_github_credential.py'
+  - '.context/episodic/T-2026.yaml'
+  - '.fabric/components/lib-gh_command_risk.yaml'
+  - '.fabric/components/lib-seat_github_credential.yaml'
+  - '.tasks/active/T-5579-no-agent-that-reads-outside-github-text-.md'
+  - '.tasks/completed/T-2026-arc-007-s3c2--approvals-content-inline-s.md'
+  - 'agents/context/check-tier0.sh'
+  - 'agents/termlink/termlink.sh'
+  - 'lib/gh_command_risk.py'
+  - 'lib/hook-degraded.sh'
+  - 'lib/seat_github_credential.py'
+  - 'tests/unit/t4851_degraded_gate_classes.bats'
+  - 'tests/unit/test_t5579_gh_tier0.py'
+  - 'tests/unit/test_t5579_seat_github_credential.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-05T20:39:39'
+    action: 'T-5579: GitHub CLI writes and token reads need operator approval; review seats start with no reachable GitHub login'
+  - time: '2026-12-05T20:42:09'
+    action: 'T-5579: seat probe reads the reviewed task from the dispatch''s ledger registration (meta.json fallback)'
+  - time: '2026-12-05T20:45:01'
+    action: 'T-5579: seat GitHub scrub forks nothing when the probe already made its config dir (keeps the pidns record window as before)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 100 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, security]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 100
+  commits: 4
+  files_changed: 21
+  lines_added: 2537
+  lines_removed: 44
+  footprint_refreshed_at: '2026-12-05T19:58:18Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5579-no-agent-that-reads-outside-github-text-.md
+generated_by: context-agent-hybrid

@@ -10,12 +10,12 @@ description: >
   private synthesis (.context/private/security/T-5006/synthesis.md, TH-6, gap 1).
   Do not describe exploit steps in this public file.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug, security]
-components: []
+components: [agents/context/check-tier0.sh, agents/termlink/termlink.sh, lib/gh_command_risk.py, lib/seat_github_credential.py]
 related_tasks: [T-5006, T-5577]
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -44,8 +44,8 @@ related_tasks: [T-5006, T-5577]
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T18:14:29Z
-last_update: 2026-12-05T19:24:00Z
-date_finished:
+last_update: 2026-12-05T19:55:08Z
+date_finished: 2026-12-05T19:55:08Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -115,11 +115,11 @@ review seat finds no credential, and if one is found the seat refuses to start a
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A test on fixtures shows the gap on the pre-fix code: GitHub CLI write/token commands pass the Tier 0 hook; after the fix the same commands are blocked (Tier 0), including through quoting, `$( )`, env prefixes and `sudo`/`env`/`bash -c` wrappers
-- [ ] GitHub CLI reads (pr/issue/run view/list/diff/checks, `gh api` GET, `gh auth status` without a token flag) and non-gh commands that merely mention gh (grep, commit messages) are not blocked; a `gh` subcommand the classifier does not know is blocked (fail closed)
-- [ ] If the classifier module cannot be loaded, any command running `gh` is blocked (fail closed); the degraded (python-broken) hook blocks `gh` too, and the T-4851 drift guard has a row for the new fast-path keyword
-- [ ] Every review seat (claude review worker and harness kinds with a shell) runs with GitHub token variables removed, an empty GitHub CLI config directory and no git credential prompt or global credential helper; a pre-launch probe refuses the seat (worker not launched, reason in stderr.log) when a GitHub credential is still reachable or the probe cannot decide
-- [ ] Negative controls: `git push` of own commits, `fw` checks and gh reads are untouched; the existing tier0 and seat test suites stay green
+- [x] A test on fixtures shows the gap on the pre-fix code: GitHub CLI write/token commands pass the Tier 0 hook; after the fix the same commands are blocked (Tier 0), including through quoting, `$( )`, env prefixes and `sudo`/`env`/`bash -c` wrappers
+- [x] GitHub CLI reads (pr/issue/run view/list/diff/checks, `gh api` GET, `gh auth status` without a token flag) and non-gh commands that merely mention gh (grep, commit messages) are not blocked; a `gh` subcommand the classifier does not know is blocked (fail closed)
+- [x] If the classifier module cannot be loaded, any command running `gh` is blocked (fail closed); the degraded (python-broken) hook blocks `gh` too, and the T-4851 drift guard has a row for the new fast-path keyword
+- [x] Every review seat (claude review worker and harness kinds with a shell) runs with GitHub token variables removed, an empty GitHub CLI config directory and no git credential prompt or global credential helper; a pre-launch probe refuses the seat (worker not launched, reason in stderr.log) when a GitHub credential is still reachable or the probe cannot decide
+- [x] Negative controls: `git push` of own commits, `fw` checks and gh reads are untouched; the existing tier0 and seat test suites stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -443,3 +443,16 @@ the pre-fix hook that fails 38 of 38 write/token cases.
 ### 2026-12-05T19:24:00Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-05T19:55:08Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-ea54dff7
+- **Timestamp:** 2026-12-05T19:57:54Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
