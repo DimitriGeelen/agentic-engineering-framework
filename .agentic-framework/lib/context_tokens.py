@@ -18,6 +18,11 @@ entry's model. Below two in-scope entries, return 0 rather than guess: a
 session that young cannot have filled its context, and a lone foreign entry
 right after a boundary is exactly the poisoning shape this replaces.
 
+T-5562 refined the scope: the model is now the newest one with two
+consecutive entries (see _current_model), so a mid-session /model switch is
+followed after two turns instead of freezing the gauge at the old model's
+last reading until the new model out-numbers it.
+
 Deliberately NOT shared with lib/costs.sh / web/blueprints/costs.py: those
 sum the SAME three usage fields for COST, where a foreign call genuinely did
 cost money and belongs in the total regardless of whose conversation it was.
@@ -57,6 +62,24 @@ def compute_context_tokens_detail(lines, session_start_ts=""):
     pre-compact entries `claude -c` carries over in the same JSONL.
     """
     return compute_context_tokens_status(lines, session_start_ts)[:2]
+
+
+def _current_model(entries):
+    """Return the model THIS conversation is on now, from (model, total) entries.
+
+    T-5562: the newest model with two CONSECUTIVE usage entries. A mid-session
+    /model switch produces a run of turns under the new model, so two turns
+    after the switch the gauge follows it. Scoping to the model with the most
+    entries (T-2885) froze the reading at the old model's last entry until the
+    new model out-numbered it — hours of blind budget ladder. A foreign
+    cache-priming call (the T-2885 shape) is a lone entry between our own turns
+    and never forms a pair, so it still cannot win. With no consecutive pair at
+    all (fully interleaved), fall back to the most-entries rule.
+    """
+    for i in range(len(entries) - 1, 0, -1):
+        if entries[i][0] == entries[i - 1][0]:
+            return entries[i][0]
+    return Counter(model for model, _ in entries).most_common(1)[0][0]
 
 
 def compute_context_tokens_status(lines, session_start_ts=""):
@@ -112,8 +135,7 @@ def compute_context_tokens_status(lines, session_start_ts=""):
     if not entries:
         return (0, "", "young" if parsed else "empty", 0)
 
-    counts = Counter(model for model, _ in entries)
-    dominant_model, _ = counts.most_common(1)[0]
+    dominant_model = _current_model(entries)
     in_scope = [total for model, total in entries if model == dominant_model]
 
     # Fail-open, not fail-guess: too few entries to trust a scope decision.

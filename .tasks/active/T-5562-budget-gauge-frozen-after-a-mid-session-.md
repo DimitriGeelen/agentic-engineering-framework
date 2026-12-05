@@ -14,7 +14,7 @@ description: >
   name shown is the current one; a test with a transcript fixture that changes model
   mid-way. Check budget-gate.sh, checkpoint.sh and lib/budget_ladder.py readers.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T00:14:38Z
-last_update: '2026-12-05T00:15:58Z'
+last_update: 2026-12-05T00:20:53Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -95,20 +95,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Operator, 2026-12-05: after a `/model` switch (Opus 5.5 → Fable 5.2) mid-session, `checkpoint.sh status/budget` kept reporting 476359 tokens and `Model: claude-opus-5-5` for ~1.5 h; `.budget-status` got fresh timestamps with the same figure.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/context_tokens.py` (shared by budget-gate.sh and checkpoint.sh, T-2885) scopes usage to the model with the MOST entries since the last compact_boundary, to ignore foreign cache-priming calls. After a switch the old model keeps the majority until the new one out-numbers it, so the reading freezes at the old model's last entry — the budget ladder is blind for hours.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The gauge follows the model the conversation is currently on, while a lone foreign entry still cannot poison it.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Two consecutive turns under the new model are enough for the reading and the model name to switch; the T-2885 poisoning cases still return the real figure.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A transcript fixture that switches model mid-way (many old-model entries, then ≥2 consecutive new-model entries) makes `lib/context_tokens.py --with-model` report the newest new-model total and the new model name
+- [ ] The existing T-2885 poisoning cases (lone foreign entry, fixture with foreign cache-priming call) still return the real figure: `tests/unit/t2885_context_tokens_model_scope.bats` green
+- [ ] Nearby budget suites (t3204, t3241, t4174, t3248) green; vendored copy synced
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -392,3 +393,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5562-budget-gauge-frozen-after-a-mid-session-.md
 - **Context:** Initial task creation
+
+### 2026-12-05T00:20:53Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
