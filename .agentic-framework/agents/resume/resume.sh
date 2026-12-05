@@ -7,6 +7,13 @@ FRAMEWORK_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 source "$FRAMEWORK_ROOT/lib/paths.sh"
 HANDOVER_DIR="$CONTEXT_DIR/handovers"
 WORKING_DIR="$CONTEXT_DIR/working"
+# T-5552: this session's focus file, through the one resolver (lib/paths.sh).
+# Unscoped it is the shared focus.yaml, as before. A scoped worker reads its own
+# focus.<key>.yaml (falling back to the shared file, as the gate does) and sync
+# only ever writes its own file, never the parent session's.
+FOCUS_FILE=$(fw_focus_file "$PROJECT_ROOT")
+FOCUS_READ="$FOCUS_FILE"
+[ -f "$FOCUS_READ" ] || FOCUS_READ="$WORKING_DIR/focus.yaml"
 
 # Colors provided by lib/colors.sh (via paths.sh chain)
 
@@ -75,8 +82,8 @@ get_git_state() {
 
 # Get current focus from working memory
 get_focus() {
-    if [ -f "$WORKING_DIR/focus.yaml" ]; then
-        grep "^current_task:" "$WORKING_DIR/focus.yaml" | cut -d: -f2 | tr -d ' '
+    if [ -f "$FOCUS_READ" ]; then
+        grep "^current_task:" "$FOCUS_READ" | cut -d: -f2 | tr -d ' '
     else
         echo ""
     fi
@@ -417,9 +424,9 @@ EOF
     fi
 
     # Validate focus
-    if [ -f "$WORKING_DIR/focus.yaml" ]; then
+    if [ -f "$FOCUS_FILE" ]; then
         local current_focus
-        current_focus=$(grep "^current_task:" "$WORKING_DIR/focus.yaml" | cut -d: -f2 | tr -d ' ')
+        current_focus=$(grep "^current_task:" "$FOCUS_FILE" | cut -d: -f2 | tr -d ' ')
         if [ -n "$current_focus" ]; then
             # Check if focus task still exists in active
             local focus_found=false
@@ -429,7 +436,7 @@ EOF
             if [ "$focus_found" = false ]; then
                 echo -e "${YELLOW}⚠ Focus task $current_focus no longer active${NC}"
                 # Clear focus if task completed
-                _sed_i "s/^current_task:.*/current_task:/" "$WORKING_DIR/focus.yaml"
+                _sed_i "s/^current_task:.*/current_task:/" "$FOCUS_FILE"
                 echo "  Cleared stale focus"
             else
                 echo -e "${GREEN}✓ Focus valid: $current_focus${NC}"

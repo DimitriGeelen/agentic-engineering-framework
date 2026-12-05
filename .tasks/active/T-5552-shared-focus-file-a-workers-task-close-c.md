@@ -14,7 +14,7 @@ description: >
   (check-active-task, focus-drift), fw context focus, work-on, update-task and handover
   all read through one resolver. Prove it with two concurrent sessions in a fixture.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-04T23:24:24Z
-last_update: '2026-12-04T23:31:10Z'
+last_update: 2026-12-05T00:01:43Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -95,20 +95,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** On 2026-12-04/05 the parent session, running TermLink workers, was blocked "No active task" or FOCUS-DRIFT at least six times. Its focus in `.context/working/focus.yaml` had been changed or cleared while workers were starting and closing tasks. The same shared file makes `tests/governance/test_pretooluse_gates.bats` flaky (T-5537).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Dispatched workers already get their own focus file (`FW_SESSION_SCOPED_FOCUS=1`, `focus.<key>.yaml`, T-3038/T-3422), and `fw context focus`, `work-on` and the close in `update-task.sh` already resolve it through `fw_focus_file`. So the leak is in a path that does not use that one resolver, or that loses the worker's scope variables, and then writes the shared file. Candidates to check: writers that hard-code `focus.yaml`, and wrappers that strip `FW_SESSION_SCOPED_FOCUS` before running framework verbs.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A worker's `work-on`, focus change and task close never change the parent session's focus. Every focus reader and writer goes through one resolver. A single session without scope variables behaves exactly as before.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A fixture with two concurrent sessions (a parent on the shared file and a scoped worker) shows the parent's focus unchanged after the worker starts, refocuses and closes its task. Existing focus tests stay green.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] The path that lets a worker change the shared focus.yaml is identified with evidence and named in `## RCA`
+- [x] A fixture test with a parent session (shared focus) and a scoped worker shows the parent's focus unchanged after the worker's work-on, focus change and work-completed close; it fails before the fix
+- [x] Focus writers touched by the fix resolve the file through `fw_focus_file` (one resolver); without scope variables the resolved path is still the shared focus.yaml
+- [x] Existing focus tests (scoped-focus, check-active-task, update-task focus-clear) pass unchanged
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -295,6 +296,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5552_two_session_focus.bats > /tmp/.t5552.out 2>&1 && ! grep -q "^not ok" /tmp/.t5552.out
+test "$(grep -c '# skip' /tmp/.t5552.out)" -eq 0
+timeout 600 bats tests/unit/t3038_session_scoped_focus.bats tests/unit/t3432_scoped_close_clears_scoped_focus.bats tests/unit/t3422_dispatch_seeds_focus.bats tests/unit/context_init.bats tests/unit/resume.bats tests/unit/t4820_worktree_focus_deadlock.bats > /tmp/.t5552b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5552b.out
+bin/fw vendor self --check --task T-5552
 
 ## RCA
 
@@ -311,6 +316,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** With TermLink workers running, the parent session was blocked "No active task" (and FOCUS-DRIFT) repeatedly. Its shared `.context/working/focus.yaml` had been reset while workers ran.
+
+**Root cause:** Dispatched workers run with `FW_SESSION_SCOPED_FOCUS=1`, and `fw context focus`, `work-on` and the close in `update-task.sh` already write the worker's own `focus.<key>.yaml` through `fw_focus_file`. Two writers did not. `fw context init` (`agents/context/lib/init.sh`) skipped the resolver exactly when the flag was set (`[ "${FW_SESSION_SCOPED_FOCUS:-0}" != "1" ] && … fw_focus_file`), so a worker running it rewrote the SHARED file with `current_task: null`. That nulled the parent's focus. Workers are told to run it by the Session Start Protocol in CLAUDE.md and by the gate's own "Run fw context init" hint. `fw resume sync` (`agents/resume/resume.sh`) hard-coded `$WORKING_DIR/focus.yaml` for both reading and clearing. Reproduced in `tests/unit/t5552_two_session_focus.bats`: before the fix, all 5 worker legs fail on the parent's file checksum, and the 2 single-session legs pass.
+
+**Why structurally allowed:** The T-3038/T-3432 tests pinned the resolver and the focus/close verbs. No test ran the other verbs that write focus under the scoped env. The T-4820 worktree change added the scoped-mode exclusion to init for the worktree case. That broke parity with the resolver, and no test asserted it.
+
+**Prevention:** `t5552_two_session_focus.bats` runs a worker's whole life (init, focus, close, sync) against a sandbox with a parent on the shared file. It asserts the parent's file is byte-identical after every step. Readers that still hard-code the shared path (handover, audit, observe, several hooks) are read-only and stay out of scope here. The remaining cross-session shared state that `context init` resets (session.yaml, tool and budget counters) is a separate defect, filed as T-5561.
 
 ## Evolution
 
@@ -392,3 +404,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5552-shared-focus-file-a-workers-task-close-c.md
 - **Context:** Initial task creation
+
+### 2026-12-05T00:01:43Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

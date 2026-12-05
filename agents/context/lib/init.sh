@@ -49,11 +49,18 @@ EOF
     # no focus of its own that is the MAIN checkout's file: creating a worktree
     # copy would fork governance state (T-3098), and resetting main's to null
     # would drop the main session's task. So an existing borrowed focus is kept.
+    # T-5552: a session-scoped worker (FW_SESSION_SCOPED_FOCUS=1) resolves its OWN
+    # focus.<key>.yaml through the same resolver. This used to skip the resolver
+    # under the flag and reset the SHARED focus.yaml, which nulled the parent
+    # session's focus whenever a worker ran `fw context init`. A scoped file that
+    # already exists (seeded by dispatch, T-3422) is the worker's own task and is kept.
     local focus_file="$CONTEXT_DIR/working/focus.yaml"
-    if [ "${FW_SESSION_SCOPED_FOCUS:-0}" != "1" ] && declare -F fw_focus_file >/dev/null 2>&1; then
+    if declare -F fw_focus_file >/dev/null 2>&1; then
         focus_file=$(fw_focus_file "$PROJECT_ROOT")
     fi
-    if [ "$focus_file" != "$CONTEXT_DIR/working/focus.yaml" ] && [ -f "$focus_file" ]; then
+    if [ "${FW_SESSION_SCOPED_FOCUS:-0}" = "1" ] && [ -f "$focus_file" ]; then
+        echo "Note: session-scoped focus kept ($focus_file); the shared focus.yaml is not touched (T-5552)."
+    elif [ "$focus_file" != "$CONTEXT_DIR/working/focus.yaml" ] && [ -f "$focus_file" ]; then
         echo "Note: linked worktree shares the main checkout's focus ($focus_file); left unchanged (T-4820)."
     else
     cat > "$focus_file" << EOF
