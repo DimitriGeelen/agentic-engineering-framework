@@ -1,8 +1,18 @@
 ---
 id: T-5562
-name: "Budget gauge frozen after a mid-session model switch: tokens and model name stop updating"
+name: "Budget gauge frozen after a mid-session model switch: tokens and model name
+  stop updating"
 description: >
-  2026-12-05: after the operator switched the session model with /model (Opus 5.5 to Fable 5.2), agents/context/checkpoint.sh status/budget kept reporting 476359 tokens and 'Model: claude-opus-5-5' for about 1.5 hours of continuous work; .context/working/.budget-status carries a fresh timestamp with the same token figure (source budget-gate). Hypothesis: the transcript reader takes usage from the last record of the model it first saw (or filters by model), so records under the new model are not counted. Consequence: budget-gate.sh and the Amber/Red/Stop ladder are blind for the rest of the session. Fix: usage is read from the latest assistant record regardless of model; the model name shown is the current one; a test with a transcript fixture that changes model mid-way. Check budget-gate.sh, checkpoint.sh and lib/budget_ladder.py readers.
+  2026-12-05: after the operator switched the session model with /model (Opus 5.5
+  to Fable 5.2), agents/context/checkpoint.sh status/budget kept reporting 476359
+  tokens and 'Model: claude-opus-5-5' for about 1.5 hours of continuous work; .context/working/.budget-status
+  carries a fresh timestamp with the same token figure (source budget-gate). Hypothesis:
+  the transcript reader takes usage from the last record of the model it first saw
+  (or filters by model), so records under the new model are not counted. Consequence:
+  budget-gate.sh and the Amber/Red/Stop ladder are blind for the rest of the session.
+  Fix: usage is read from the latest assistant record regardless of model; the model
+  name shown is the current one; a test with a transcript fixture that changes model
+  mid-way. Check budget-gate.sh, checkpoint.sh and lib/budget_ladder.py readers.
 
 status: captured
 workflow_type: build
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T00:14:38Z
-last_update: 2026-12-05T00:14:38Z
-date_finished: null
+last_update: '2026-12-05T00:15:28Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-05T00:15:28Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5562: Budget gauge frozen after a mid-session model switch: tokens and model name stop updating
