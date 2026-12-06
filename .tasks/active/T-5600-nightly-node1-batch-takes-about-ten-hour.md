@@ -1,8 +1,20 @@
 ---
 id: T-5600
-name: "Nightly node1 batch takes about ten hours to drain and starves ring20's canary; it does not honour a hold"
+name: "Nightly node1 batch takes about ten hours to drain and starves ring20's canary;
+  it does not honour a hold"
 description: >
-  Ring20 (msg 8db08b9a, 2026-12-06, their T-2901): every failed node1 canary since 2026-12-05 09:00Z (16 runs) was 'self-test: no result within 420 s', i.e. queue latency, and every window falls while our nightly batch drains on node1 (our jobs 03:31Z to 13:08Z on 2026-12-06; the same on 2026-12-05). 1,175 of our jobs in the period: 1,162 exit 0, 3 exit 1 (real results). Our side: (1) why does the batch take about ten hours (job count, per-file jobs, pacing, T-5401 batching of 20-40 files per job); reduce it; (2) the submitter checks the feed health / a hold notice before and during a batch and pauses, instead of the agent claiming 'holding' while cron submits; (3) leave room for the canary (rate limit or a gap between batches), coordinated with ring20's T-2901 (canary not queued behind bulk work). Also: agents must not tell a peer 'we are holding submissions' without checking the scheduled jobs.
+  Ring20 (msg 8db08b9a, 2026-12-06, their T-2901): every failed node1 canary since
+  2026-12-05 09:00Z (16 runs) was 'self-test: no result within 420 s', i.e. queue
+  latency, and every window falls while our nightly batch drains on node1 (our jobs
+  03:31Z to 13:08Z on 2026-12-06; the same on 2026-12-05). 1,175 of our jobs in the
+  period: 1,162 exit 0, 3 exit 1 (real results). Our side: (1) why does the batch
+  take about ten hours (job count, per-file jobs, pacing, T-5401 batching of 20-40
+  files per job); reduce it; (2) the submitter checks the feed health / a hold notice
+  before and during a batch and pauses, instead of the agent claiming 'holding' while
+  cron submits; (3) leave room for the canary (rate limit or a gap between batches),
+  coordinated with ring20's T-2901 (canary not queued behind bulk work). Also: agents
+  must not tell a peer 'we are holding submissions' without checking the scheduled
+  jobs.
 
 status: captured
 workflow_type: build
@@ -38,8 +50,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-06T13:13:39Z
-last_update: 2026-12-06T13:13:39Z
-date_finished: null
+last_update: '2026-12-06T13:15:24Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +62,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-06T13:15:24Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5600: Nightly node1 batch takes about ten hours to drain and starves ring20's canary; it does not honour a hold
