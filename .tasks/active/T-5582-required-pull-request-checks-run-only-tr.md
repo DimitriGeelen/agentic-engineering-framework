@@ -110,11 +110,11 @@ do that safely. An ordinary pull request (code, docs, its own new tests) is grad
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A reproduction test on a fixture repo shows that a pull request which edits a grader path (lint test, lint helper, test configuration, the check script) can no longer change the verdict: the base version runs, and a file the PR added under a grader path is removed
-- [ ] The grader refuses (exit 2, message says what to do) when the base revision has no grader list/helper, when a grader path's leading component is a symlink in the PR tree, or when the PR adds a Python module whose import name shadows a standard or installed module
-- [ ] Negative controls: a PR that changes ordinary code, docs or adds its own test is graded exactly as before (lint phase runs, its new tests run)
-- [ ] The workflow takes pr-checks.sh and the pip requirements from the base revision (not the checkout); lib/ci_credential_guard.py and its lint still pass
-- [ ] Every grader path is rated protected by lib/protected_paths.py (one list, not forked), pinned by a test
+- [x] A reproduction test on a fixture repo shows that a pull request which edits a grader path (lint test, lint helper, test configuration, the check script) can no longer change the verdict: the base version runs, and a file the PR added under a grader path is removed
+- [x] The grader refuses (exit 2, message says what to do) when the base revision has no grader list/helper, when a grader path's leading component is a symlink in the PR tree, or when the PR adds a Python module whose import name shadows a standard or installed module
+- [x] Negative controls: a PR that changes ordinary code, docs or adds its own test is graded exactly as before (lint phase runs, its new tests run)
+- [x] The workflow takes pr-checks.sh and the pip requirements from the base revision (not the checkout); lib/ci_credential_guard.py and its lint still pass
+- [x] Every grader path is rated protected by lib/protected_paths.py (one list, not forked), pinned by a test
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

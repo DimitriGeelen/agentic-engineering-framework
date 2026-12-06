@@ -1,0 +1,21 @@
+id: lib/pr_grader.py
+name: pr_grader
+type: script
+subsystem: framework-core
+location: lib/pr_grader.py
+tags: []
+
+purpose: "pr_grader.py — the required pull-request check grades with the base revision's code (T-5582, SI-2)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-06
+created_by: unknown
