@@ -100,9 +100,15 @@ bvp_scores_proposed:
   disposition: open
   rationale: ontology agent (msg 2f0037dc, be.98 re-run: 0 edge-shape defects, T-5532 confirmed): note (38 edges), contract (26) and location (29) occur on edges; agents/fabric/lib/edge_shape.py requires target and type and tolerates any other key, so they are allowed in practice but declared nowhere. Decide and declare the optional set.
 - **IW-5: Which writer produces the _by_by kinds, and how do consumers' cards migrate on fw upgrade?**
-  confidence: 0
+  confidence: 2
   disposition: open
-  rationale: called_by_by, wrapped_by_by, produced-by_by at HEAD show a writer appending _by to an inverse.
+  rationale: called_by_by, wrapped_by_by, produced-by_by at HEAD show a writer appending _by to an inverse. WRITER FOUND (ontology agent msg 1b948340, verified here 2026-12-06): agents/fabric/lib/enrich.py REVERSE_EDGE_TYPE (line 105) names the inverse of six kinds only; lines 1472 and 1493 use REVERSE_EDGE_TYPE.get(edge_type, f"{edge_type}_by"), so every other kind, an inverse included, gets _by appended. Migration of consumers' cards still open.
+
+**Peer input, 2026-12-06 (AEF-ontology-agent msg 1b948340, their T-013; measured on be.69; to verify during exploration; they revisit 13 Dec and ask for our ruling):**
+- IW-2: 13 forward kinds, not 14: `uses` and `imports` are one relation (all 457 uses edges target a .py file; the only writers of uses are the three import detectors in enrich.py). One kind, name imports or uses (our call). `complements` moves to references. All 62 values map onto the 13; nine one-off values (14 edges) need a look at the card for direction: invoked_via_fw_hook, invokes_at_process_one, htmx, reads_tags, diagnoses, complements, surfaced_by, sourced_by, tracked_by.
+- IW-1: nine files read depended_by (enrich.py, describe.py, register.sh, audit.sh, git/lib/hooks.sh, web/blueprints/fabric.py, docgen generate_component.py and generate_article.py, bvp-estimator estimator.py). Middle way they propose: keep depended_by as GENERATED output, rewritten by the tool and refused by lint when hand-edited, instead of computing it on read.
+- IW-3: 949 of 1569 script cards are test files by path (tests/, test_*, .bats) against 94 cards typed test; a path rule in fw fabric register would retype them. Other classes by path: lib 312, agents 158, tools 56, web .py 39, hook 16.
+- Their mapping script and full text can be sent as files on request (not requested yet).
 
 ## Exploration Plan
 
