@@ -62672,3 +62672,21 @@ scan_id: R-153ac7a6
 task_id: T-5600
 payload:
   task_file: .tasks/active/T-5600-nightly-node1-batch-takes-about-ten-hour.md
+---
+kind: scan_emitted
+timestamp: '2026-12-06T21:39:18Z'
+scan_id: R-dfd8acb4
+task_id: T-5581
+payload:
+  overall: CONCERN
+  finding_count: 2
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-06T21:39:18Z'
+scan_id: R-dfd8acb4
+task_id: T-5581
+payload:
+  task_file: .tasks/active/T-5581-protected-path-list-covers-security-conf.md

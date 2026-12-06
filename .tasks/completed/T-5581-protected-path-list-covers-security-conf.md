@@ -9,12 +9,12 @@ description: >
   T-5006 threat model; detail in the private synthesis (.context/private/security/T-5006/synthesis.md,
   A-4, A-7, A-8, gap 3). Do not describe exploit steps in this public file.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug, security]
-components: []
+components: [lib/protected_paths.py, lib/review_policy.py]
 related_tasks: [T-5006, T-5577]
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -43,8 +43,8 @@ related_tasks: [T-5006, T-5577]
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T18:14:30Z
-last_update: 2026-12-06T21:28:48Z
-date_finished:
+last_update: 2026-12-06T21:39:03Z
+date_finished: 2026-12-06T21:39:03Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -116,7 +116,7 @@ when its changed paths include a protected one.
 - [x] Classification fails closed: an empty, absolute, `..`-bearing, control-character or otherwise unnormalisable path is reported as protected ("cannot classify"), matching is case-insensitive, and a rename counts both its old and new path
 - [x] `python3 lib/protected_paths.py check` reads paths (args, stdin, or `--base/--head` git diff) and prints `risk: high` plus every protected path with its reason, exit 1; a documentation-only set prints `risk: not raised`, exit 0; an unreadable diff exits 2 with what to do
 - [x] `lib/review_policy.py impact()` rates an outside-contributor task high when frontmatter `pr_paths:` (or its components) includes a protected path, listing them in the reasons; a task without those paths is rated exactly as before
-- [ ] Regression test `tests/unit/test_t5581_protected_paths.py` was red on the pre-fix code (module absent / list incomplete) and is green now, with negative controls (docs-only PR not raised; internal tasks unchanged)
+- [x] Regression test `tests/unit/test_t5581_protected_paths.py` was red on the pre-fix code (module absent / list incomplete) and is green now, with negative controls (docs-only PR not raised; internal tasks unchanged)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -424,3 +424,23 @@ review named, the fail-closed cases and the review-policy wiring.
 ### 2026-12-06T21:28:48Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-06T21:39:03Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-dfd8acb4
+- **Timestamp:** 2026-12-06T21:39:18Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 2
+
+**Verification-level findings:**
+
+  1. **empty-output-success** (partial, heuristic) @ Verification:line 140
+     - evidence: `python3 lib/protected_paths.py check README.md docs/a.md > /dev/null`
+  2. **empty-output-success** (partial, heuristic) @ Verification:line 141
+     - evidence: `! python3 lib/protected_paths.py check .framework.yaml > /dev/null`
