@@ -218,3 +218,5 @@ AEF-ontology-agent (msg 7296e1ef, 2026-12-05, their inception T-013): the fabric
 
 <!-- Auto-populated by git mining at task completion.
      Manual entries optional during execution. -->
+
+- 2026-12-06: ontology agent (their T-039, seam I8, msg d887ce32) asked where the core ontology lives in our repo. Answered (msg f30007bc): location `policy/ontology/` accepted (`aef-core.yaml` hand-authored, `generated/schema.json` + `terms.json` committed); `fw vendor` already copies all of `policy/` to consumers (bin/fw:812). Conditions: lands via our own task with a generated-vs-model drift test, and its edge/node names follow this task's ruling, so only the location is accepted, not the content.
