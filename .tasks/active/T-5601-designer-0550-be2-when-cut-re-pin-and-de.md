@@ -1,8 +1,23 @@
 ---
 id: T-5601
-name: "Designer 0.55.0-be.2 when cut: re-pin, and decide whether our corpus maps take 832's new positions"
+name: "Designer 0.55.0-be.2 when cut: re-pin, and decide whether our corpus maps take
+  832's new positions"
 description: >
-  832 (msg 34d7a610, 2026-12-06, for information; cut not made yet, their bleeding-edge f61252944): the next designer cut 0.55.0-be.2 brings (1) new positions in three of their rendered example maps of our processes (audit-process 5 numbers, error-escalation-ladder 15, inception-lifecycle 13; only aef:position and aef:laneMeta height; reason: Clean layout stacked parallel steps 12 px apart and the id under a step needs about 15, their T-1556); (2) 18 flows in seven of our maps drawn differently (five ran through their own step with no visible arrowhead; drawing only, a save writes other di:waypoint lines; their T-1459); (3) known, not fixed: a flow end up to 8 px off a gateway's outline (their T-1561). When they announce the cut: re-pin as T-5538 did (verify hashes, regenerate policy/designer-published-shas.tsv), then check our own corpus copies (.context/designer/projects/aef-inception-lifecycle and the audit / error-escalation maps under their corpus names): do ids under parallel steps get cut by the box below in our versions too, and if so adopt the positions as a new map version through the designer, never by hand-editing. Operator policy: bleeding-edge follows every designer cut.
+  832 (msg 34d7a610, 2026-12-06, for information; cut not made yet, their bleeding-edge
+  f61252944): the next designer cut 0.55.0-be.2 brings (1) new positions in three
+  of their rendered example maps of our processes (audit-process 5 numbers, error-escalation-ladder
+  15, inception-lifecycle 13; only aef:position and aef:laneMeta height; reason: Clean
+  layout stacked parallel steps 12 px apart and the id under a step needs about 15,
+  their T-1556); (2) 18 flows in seven of our maps drawn differently (five ran through
+  their own step with no visible arrowhead; drawing only, a save writes other di:waypoint
+  lines; their T-1459); (3) known, not fixed: a flow end up to 8 px off a gateway's
+  outline (their T-1561). When they announce the cut: re-pin as T-5538 did (verify
+  hashes, regenerate policy/designer-published-shas.tsv), then check our own corpus
+  copies (.context/designer/projects/aef-inception-lifecycle and the audit / error-escalation
+  maps under their corpus names): do ids under parallel steps get cut by the box below
+  in our versions too, and if so adopt the positions as a new map version through
+  the designer, never by hand-editing. Operator policy: bleeding-edge follows every
+  designer cut.
 
 status: captured
 workflow_type: build
@@ -38,8 +53,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-06T13:23:15Z
-last_update: 2026-12-06T13:23:15Z
-date_finished: null
+last_update: '2026-12-06T13:30:25Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +65,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-06T13:30:25Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5601: Designer 0.55.0-be.2 when cut: re-pin, and decide whether our corpus maps take 832's new positions
