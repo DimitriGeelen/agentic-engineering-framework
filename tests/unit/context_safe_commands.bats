@@ -263,6 +263,17 @@ setup() {
     done
 }
 
+# T-5599: git credential verbs read or write secrets — never safe, any action.
+@test "safe-commands: git credential / credential-store verbs gate (T-5599)" {
+    local v
+    for v in "credential fill" "credential approve" "credential reject" \
+             "-C /tmp credential fill" "credential-store get" \
+             "credential-store store" "credential-store erase" "credential"; do
+        run is_bash_safe_command "git $v"
+        [ "$status" -eq 1 ] || { echo "git $v classified SAFE"; false; }
+    done
+}
+
 # The anti-recurrence tooth. Four prior tasks each patched this list AFTER an
 # agent hit the deadlock live (T-2052, T-2054, T-2462, T-2878); T-2888 was the
 # fifth. Pinning the six verbs added today would not change that — the next verb
@@ -315,7 +326,11 @@ _tooling_git_verbs() {
         symbolic-ref update-index write-tree commit-tree hash-object mktree
         sparse-checkout maintenance fsck reflog-expire rerere send-email
         format-patch request-pull archive bundle daemon hook read-tree
-        send-pack stash "
+        send-pack stash credential credential-store "
+    # credential, credential-store (T-5599; used by T-5579's seat probe in
+    # lib/seat_github_credential.py): `fill`/`get` hand out a stored secret and
+    # `approve`/`store`/`erase` write the credential store, so neither is a read.
+    # Gated like a write; pinned in the paired-negative test below.
     # send-pack (T-3594 comment in agents/git/lib/hooks.sh, e765d09ef) pushes
     # refs to a remote: it mutates, so it stays gated.
     # stash (T-2889): bare `git stash` stashes the working tree; only
