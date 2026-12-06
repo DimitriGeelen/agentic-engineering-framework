@@ -1,0 +1,92 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5582: Required pull-request checks run only trusted code from the base revision
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-06T23:30:21Z
+# ============================================================================
+
+task_id: T-5582
+task_name: "Required pull-request checks run only trusted code from the base revision"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-05T18:14:30Z
+completed: 2026-12-06T23:29:46Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-07T00:22:58+01:00
+last_commit: 2026-12-07T00:28:31+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  required PR checks grade with the base revision's code (SI-2). fabric card for lib/pr_grader.py; Agent ACs ticked
+
+# Key outcomes
+outcomes:
+  - 'A reproduction test on a fixture repo shows that a pull request which edits a grader path (lint test, lint helper, test configuration, the check script) can no longer change the verdict: the base version runs, and a file the PR added under a grader path is removed'
+  - 'The grader refuses (exit 2, message says what to do) when the base revision has no grader list/helper, when a grader path''s leading component is a symlink in the PR tree, or when the PR adds a Python module whose import name shadows a standard or installed module'
+  - 'Negative controls: a PR that changes ordinary code, docs or adds its own test is graded exactly as before (lint phase runs, its new tests run)'
+  - 'The workflow takes pr-checks.sh and the pip requirements from the base revision (not the checkout); lib/ci_credential_guard.py and its lint still pass'
+  - 'Every grader path is rated protected by lib/protected_paths.py (one list, not forked), pinned by a test'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/testhost/pr-checks.sh'
+  - '.agentic-framework/lib/pr_grader.py'
+  - '.fabric/components/lib-pr_grader.yaml'
+  - '.github/workflows/test.yml'
+  - '.tasks/active/T-5582-required-pull-request-checks-run-only-tr.md'
+  - 'agents/testhost/pr-checks.sh'
+  - 'lib/pr_grader.py'
+  - 'tests/lint/ci-holds-no-github-write-credential.bats'
+  - 'tests/lint/pr-grader-covers-lint-checkers.bats'
+  - 'tests/unit/test_t5582_pr_grader.py'
+  - 'tests/unit/test_testhost_controller.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T00:22:58'
+    action: 'T-5582: required PR checks grade with the base revision''s code (SI-2)'
+  - time: '2026-12-07T00:28:31'
+    action: 'T-5582: fabric card for lib/pr_grader.py; Agent ACs ticked'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 1755 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, security]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1755
+  commits: 3
+  files_changed: 14
+  lines_added: 1139
+  lines_removed: 34
+  footprint_refreshed_at: '2026-12-06T23:30:32Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5582-required-pull-request-checks-run-only-tr.md
+generated_by: context-agent-hybrid

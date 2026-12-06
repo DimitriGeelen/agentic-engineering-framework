@@ -62690,3 +62690,21 @@ scan_id: R-dfd8acb4
 task_id: T-5581
 payload:
   task_file: .tasks/active/T-5581-protected-path-list-covers-security-conf.md
+---
+kind: scan_emitted
+timestamp: '2026-12-06T23:30:05Z'
+scan_id: R-9467db43
+task_id: T-5582
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-06T23:30:05Z'
+scan_id: R-9467db43
+task_id: T-5582
+payload:
+  task_file: .tasks/active/T-5582-required-pull-request-checks-run-only-tr.md
