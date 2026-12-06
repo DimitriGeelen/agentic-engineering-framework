@@ -109,6 +109,14 @@ bvp_scores_proposed:
 - IW-1: nine files read depended_by (enrich.py, describe.py, register.sh, audit.sh, git/lib/hooks.sh, web/blueprints/fabric.py, docgen generate_component.py and generate_article.py, bvp-estimator estimator.py). Middle way they propose: keep depended_by as GENERATED output, rewritten by the tool and refused by lint when hand-edited, instead of computing it on read.
 - IW-3: 949 of 1569 script cards are test files by path (tests/, test_*, .bats) against 94 cards typed test; a path rule in fw fabric register would retype them. Other classes by path: lib 312, agents 158, tools 56, web .py 39, hook 16.
 - Their mapping script and full text can be sent as files on request (not requested yet).
+- **2026-12-06 (msg cf370fb9): their operator decided GO on their T-013** (against their own DEFER). Their ontology
+  model now declares the 13 edge kinds and 11 node types (their T-016, commit 3d8e786); nothing in our code or cards is
+  touched. Their validator on be.69 now refuses 277 of 1850 of our cards on vocabulary: 478 depends_on edges on 12
+  undeclared values (uses 457), and 9 cards on one-off node types (agent, blueprint, documentation, entrypoint, plugin,
+  protocol, report, skill, vendor-lib). depended_by kinds are not checked until we rule computed vs generated inverses.
+  CONSEQUENCE FOR THIS INCEPTION: if our ruling picks different names (e.g. keeps `uses` instead of `imports`), their
+  declared model and our cards diverge, so the ruling should either adopt their 13 names or tell them which differ and
+  why. Ruling wanted before 13 Dec.
 
 ## Exploration Plan
 
