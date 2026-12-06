@@ -62636,3 +62636,21 @@ scan_id: R-013b2d2b
 task_id: T-5590
 payload:
   task_file: .tasks/active/T-5590-cross-host-sidecar-sends-can-never-be-pr.md
+---
+kind: scan_emitted
+timestamp: '2026-12-06T13:20:10Z'
+scan_id: R-b40aeae8
+task_id: T-5599
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-06T13:20:10Z'
+scan_id: R-b40aeae8
+task_id: T-5599
+payload:
+  task_file: .tasks/active/T-5599-safe-commands-guard-red-since-t-5579-git.md

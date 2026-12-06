@@ -1,15 +1,26 @@
 ---
 id: T-5599
-name: "safe-commands guard red since T-5579: git credential and credential-store are used by our tooling but unclassified"
+name: "safe-commands guard red since T-5579: git credential and credential-store are
+  used by our tooling but unclassified"
 description: >
-  Found 2026-12-06 from ring20's node1 report (job aef-n1-202612060233-context-safe-commands-bats, exit 1) and reproduced locally: tests/unit/context_safe_commands.bats test 43 'no unclassified git verb is used by our own tooling (T-2888)' fails with 'Unclassified git sub-verb(s) used by our own tooling: credential credential-store'. Introduced by T-5579 (commit 6959e8f16: the review-seat GitHub scrub and probe). Classify both in agents/context/lib/safe-commands.sh deliberately: they can read or store secrets, so they are NOT read-only (gated like a write); confirm the T-5579 code paths that call them still work under that classification (they run inside framework tooling, not as typed agent commands), and that a typed 'git credential fill' by an agent is refused. Root-cause note: the T-5579 worker's test selection missed this source-scanning guard (same class as T-5565; prevention is T-5566).
+  Found 2026-12-06 from ring20's node1 report (job aef-n1-202612060233-context-safe-commands-bats,
+  exit 1) and reproduced locally: tests/unit/context_safe_commands.bats test 43 'no
+  unclassified git verb is used by our own tooling (T-2888)' fails with 'Unclassified
+  git sub-verb(s) used by our own tooling: credential credential-store'. Introduced
+  by T-5579 (commit 6959e8f16: the review-seat GitHub scrub and probe). Classify both
+  in agents/context/lib/safe-commands.sh deliberately: they can read or store secrets,
+  so they are NOT read-only (gated like a write); confirm the T-5579 code paths that
+  call them still work under that classification (they run inside framework tooling,
+  not as typed agent commands), and that a typed 'git credential fill' by an agent
+  is refused. Root-cause note: the T-5579 worker's test selection missed this source-scanning
+  guard (same class as T-5565; prevention is T-5566).
 
-status: captured
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug]
-components: []
+components: [tests/unit/context_safe_commands.bats]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -38,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-06T13:13:38Z
-last_update: 2026-12-06T13:13:38Z
-date_finished: null
+last_update: 2026-12-06T13:19:57Z
+date_finished: 2026-12-06T13:19:57Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +61,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-06T13:13:59Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5599: safe-commands guard red since T-5579: git credential and credential-store are used by our tooling but unclassified
@@ -57,20 +85,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** ring20's node1 nightly (job aef-n1-202612060233-context-safe-commands-bats, exit 1) reported tests/unit/context_safe_commands.bats test 'no unclassified git verb is used by our own tooling (T-2888)' red: 'Unclassified git sub-verb(s) used by our own tooling: credential credential-store'. Reproduced locally. Introduced by T-5579 (6959e8f16, review-seat GitHub scrub and probe).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** T-5579 code calls `git credential` / `git credential-store`. The guard demands every git verb our tooling uses is either allowed by the safe-commands predicate or listed in the test's explicit mutating denylist. Neither was done, so the guard went red. These verbs read or store secrets, so they must not be classified safe.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Classify both verbs deliberately as gated (not read-only), keep the T-5579 paths working, and confirm a typed `git credential fill` is refused by the predicate.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The T-2888 guard is green; `git credential fill|approve|reject` and `git credential-store get|store|erase` are classified unsafe (gated), pinned by a paired-negative test.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `credential` and `credential-store` are in the T-2888 mutating denylist with a comment saying why (secrets)
+- [x] A test pins that `git credential fill|approve|reject` and `git credential-store get|store|erase` are NOT safe (is_bash_safe_command returns 1)
+- [x] tests/unit/context_safe_commands.bats is fully green (the T-2888 guard was red before)
+- [x] The T-5579 callers of git credential run inside framework tooling, not through the typed-command predicate, so the classification does not affect them (recorded in RCA)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +287,9 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 bats tests/unit/context_safe_commands.bats > /tmp/.t5599 2>&1 && ! grep -q "^not ok" /tmp/.t5599
+test "$(grep -c '# skip' /tmp/.t5599)" -eq 0
+bash -c 'source agents/context/lib/safe-commands.sh; ! is_bash_safe_command "git credential fill" && ! is_bash_safe_command "git credential-store get"'
 
 ## RCA
 
@@ -273,6 +306,13 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** tests/unit/context_safe_commands.bats 'no unclassified git verb is used by our own tooling (T-2888)' red since 6959e8f16: residue `credential credential-store` (node1 nightly, reproduced locally).
+
+**Root cause:** T-5579 added `git credential fill` to lib/seat_github_credential.py (seat probe, run via Python subprocess inside framework tooling) and named `git credential`/`credential-store` in lib/gh_command_risk.py and its tests. The T-2888 guard requires every git verb found in tracked tooling to be either allowed by `is_bash_safe_command` or in the test's explicit mutating denylist. The predicate already gated both (an unlisted verb is not safe), but they were never added to the denylist, so the guard reported them unclassified. Fix: add both to the denylist (they hand out or write secrets, so they are not reads) and pin paired negatives for fill/approve/reject/get/store/erase. The T-5579 probe calls git through subprocess, not through the typed-command predicate, so the classification does not affect it (its 143 tests pass).
+
+**Why structurally allowed:** the guard is a source-scanning test; T-5579's worker selected tests by what its changed files import, and this test imports none of them, so it was not run before commit.
+
+**Prevention:** T-5566 (test selection that includes source-scanning guards) is the structural fix for the class; this task does not duplicate it. The new paired-negative test pins the classification itself.
 
 ## Evolution
 
@@ -354,3 +394,19 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5599-safe-commands-guard-red-since-t-5579-git.md
 - **Context:** Initial task creation
+
+### 2026-12-06T13:13:57Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+
+### 2026-12-06T13:19:57Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-b40aeae8
+- **Timestamp:** 2026-12-06T13:20:10Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

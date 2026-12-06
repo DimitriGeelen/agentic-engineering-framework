@@ -1,0 +1,79 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5599: safe-commands guard red since T-5579: git credential and credential-store are used by our tooling but unclassified
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-06T13:20:25Z
+# ============================================================================
+
+task_id: T-5599
+task_name: "safe-commands guard red since T-5579: git credential and credential-store are used by our tooling but unclassified"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-06T13:13:38Z
+completed: 2026-12-06T13:19:57Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-06T14:19:08+01:00
+last_commit: 2026-12-06T14:19:08+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  classify git credential/credential-store as gated in the T-2888 guard; pin paired negatives
+
+# Key outcomes
+outcomes:
+  - '`credential` and `credential-store` are in the T-2888 mutating denylist with a comment saying why (secrets)'
+  - 'A test pins that `git credential fill|approve|reject` and `git credential-store get|store|erase` are NOT safe (is_bash_safe_command returns 1)'
+  - 'tests/unit/context_safe_commands.bats is fully green (the T-2888 guard was red before)'
+  - 'The T-5579 callers of git credential run inside framework tooling, not through the typed-command predicate, so the classification does not affect them (recorded in RCA)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - 'tests/unit/context_safe_commands.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-06T14:19:08'
+    action: 'T-5599: classify git credential/credential-store as gated in the T-2888 guard; pin paired negatives'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 6 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 6
+  commits: 2
+  files_changed: 4
+  lines_added: 183
+  lines_removed: 15
+  footprint_refreshed_at: '2026-12-06T13:20:34Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5599-safe-commands-guard-red-since-t-5579-git.md
+generated_by: context-agent-hybrid
