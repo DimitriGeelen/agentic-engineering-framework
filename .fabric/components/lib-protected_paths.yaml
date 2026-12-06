@@ -1,0 +1,21 @@
+id: lib/protected_paths.py
+name: protected_paths
+type: script
+subsystem: framework-core
+location: lib/protected_paths.py
+tags: []
+
+purpose: "protected_paths.py — the ONE protected-path list for outside pull requests (T-5581, SI-8)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-06
+created_by: unknown

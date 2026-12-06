@@ -9,10 +9,10 @@ description: >
   T-5006 threat model; detail in the private synthesis (.context/private/security/T-5006/synthesis.md,
   A-4, A-7, A-8, gap 3). Do not describe exploit steps in this public file.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, security]
 components: []
 related_tasks: [T-5006, T-5577]
@@ -43,7 +43,7 @@ related_tasks: [T-5006, T-5577]
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T18:14:30Z
-last_update: '2026-12-05T18:30:49Z'
+last_update: 2026-12-06T21:28:48Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -90,20 +90,33 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5577 three-vendor review of the T-5006 outside-contributions threat model
+found that its protected-path list (SI-8) omits most security configuration and several paths that run
+without a human reading them (operator brief gap 3; private synthesis A-4, A-7, A-8). The list also existed
+only as prose in the threat model: no code could rate a pull request by the paths it changes.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** An outside pull request that changes security configuration, release or review
+ledgers, scheduled jobs, install entry points, harness plugins and MCP configuration, vendored data or tracked
+task and context files is not recognised as protected, so it could be reviewed at a lower risk level and its
+dangerous paths would not be listed for the maintainer.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** One code-level definition of protected paths that covers SI-8 plus every class the review added,
+fails closed on any path it cannot classify, and that the review policy and the PR intake can call.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Given the paths an outside pull request changes, `lib/protected_paths.py` returns risk
+high and the protected paths one by one whenever any changed path is protected or unclassifiable; a
+documentation-only change stays unprotected. The IW-7 review policy rates an outside-contributor task high
+when its changed paths include a protected one.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `lib/protected_paths.py` holds the one protected-path list: every SI-8 entry plus security configuration, release/review/cost ledgers and all tracked `.context/` and `.tasks/` content, the cron registry, install entry points, harness plugin and MCP configuration, vendored copies, tools/scripts/deploy/templates/prompts, git attribute/module files and test-harness auto-loaded helpers
+- [x] Classification fails closed: an empty, absolute, `..`-bearing, control-character or otherwise unnormalisable path is reported as protected ("cannot classify"), matching is case-insensitive, and a rename counts both its old and new path
+- [x] `python3 lib/protected_paths.py check` reads paths (args, stdin, or `--base/--head` git diff) and prints `risk: high` plus every protected path with its reason, exit 1; a documentation-only set prints `risk: not raised`, exit 0; an unreadable diff exits 2 with what to do
+- [x] `lib/review_policy.py impact()` rates an outside-contributor task high when frontmatter `pr_paths:` (or its components) includes a protected path, listing them in the reasons; a task without those paths is rated exactly as before
+- [ ] Regression test `tests/unit/test_t5581_protected_paths.py` was red on the pre-fix code (module absent / list incomplete) and is green now, with negative controls (docs-only PR not raised; internal tasks unchanged)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -290,6 +303,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5581_protected_paths.py -q > /tmp/.t5581 2>&1 && grep -q passed /tmp/.t5581 && ! grep -q failed /tmp/.t5581
+python3 -m pytest tests/unit/test_t5364_outside_contributor_tier.py tests/unit/test_t5369_review_rung_min.py -q > /tmp/.t5581b 2>&1 && grep -q passed /tmp/.t5581b
+python3 lib/protected_paths.py check README.md docs/a.md > /dev/null
+! python3 lib/protected_paths.py check .framework.yaml > /dev/null
+bin/fw vendor self --check --task T-5581
 
 ## RCA
 
@@ -306,6 +324,21 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** The T-5577 review found the SI-8 protected-path list in the T-5006 threat model missing most
+security configuration and several automatically executed paths (ledgers, cron registry, install entry
+points, harness plugin and MCP configuration, vendored copies, tracked task and context files).
+
+**Root cause:** The list was written as an enumeration of what to protect (a denylist in prose), so every
+class nobody thought of was silently unprotected; and it existed only in a document, so no code applied it
+and nothing could test it.
+
+**Why structurally allowed:** No code read the list, so no test could show a gap; the review policy raised
+outside work only by the `outside-contributor` tag, never by which paths a change touched.
+
+**Prevention:** `lib/protected_paths.py` is the one list and fails closed: any path that is neither a named
+protected class nor on a short documentation allowlist is protected ("not classified"), so a forgotten path
+raises the risk instead of lowering it. `tests/unit/test_t5581_protected_paths.py` pins every class the
+review named, the fail-closed cases and the review-policy wiring.
 
 ## Evolution
 
@@ -387,3 +420,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5581-protected-path-list-covers-security-conf.md
 - **Context:** Initial task creation
+
+### 2026-12-06T21:28:48Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

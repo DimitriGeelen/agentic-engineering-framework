@@ -115,7 +115,51 @@ def impact(fm: dict, bodies: list[str]) -> dict:
             tier, medium = "medium", medium + [reason]
         else:
             tier, high = "high", high + [reason]
+        # T-5581 (SI-8): an outside change to a protected path is rated high, and every protected
+        # path is named. The paths are the pull request's changed files (frontmatter `pr_paths:`,
+        # from `python3 lib/protected_paths.py check --base B --head H`) plus its components.
+        # A `pr_paths:` value that is not a list of paths cannot be classified, so it counts as
+        # protected (fail closed). Absent `pr_paths:` leaves the T-5364 rating unchanged.
+        prot = _protected_reasons(fm)
+        inputs["protected_paths"] = prot
+        if prot:
+            listed = ", ".join(prot[:10]) + (f" (+{len(prot) - 10} more)" if len(prot) > 10 else "")
+            tier, high = "high", high + [f"protected paths (SI-8): {listed}"]
     return {"tier": tier, "inputs": inputs, "reasons": high if high else medium}
+
+
+def _protected_paths_module():
+    """lib/protected_paths.py, loaded from beside this file: review_policy is imported both as
+    `lib.review_policy` and with lib/ on sys.path, and the list must load either way. A missing
+    module raises; it never silently skips the SI-8 rating."""
+    import importlib.util
+    import sys
+
+    mod = sys.modules.get("protected_paths") or sys.modules.get("lib.protected_paths")
+    if mod is not None:
+        return mod
+    spec = importlib.util.spec_from_file_location(
+        "protected_paths", Path(__file__).resolve().parent / "protected_paths.py")
+    if spec is None or spec.loader is None:
+        raise ImportError("lib/protected_paths.py not found: the SI-8 rating cannot run")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    sys.modules["protected_paths"] = mod
+    return mod
+
+
+def _protected_reasons(fm: dict) -> list[str]:
+    """Protected paths among an outside task's `pr_paths:` and components, as 'path (reason)'."""
+    pp = _protected_paths_module()
+    pr =fm.get("pr_paths") if "pr_paths" in fm else []
+    pr = [] if pr is None else pr
+    comps = fm.get("components") or []
+    comps = comps if isinstance(comps, list) else [comps]
+    if not isinstance(pr, list):
+        report = pp.assess(pr)
+    else:
+        report = pp.assess(list(pr) + [str(c) for c in comps if "/" in str(c) or "." in str(c)])
+    return [f"{i['path']} ({i['reason']})" for i in report["protected"]]
 
 
 def required_rung(fm: dict, bodies: list[str]) -> tuple[int, str]:
