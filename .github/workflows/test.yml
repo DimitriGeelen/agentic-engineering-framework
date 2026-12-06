@@ -36,6 +36,31 @@ jobs:
         with:
           fetch-depth: 0
 
+      # T-5582 (SI-2): the verdict is produced only by the base revision's code. The check
+      # script and the dependency manifest are read from the base revision, never from this
+      # checkout; pr-checks.sh then replaces every grader path in the checkout with the base
+      # revision's copy (lib/pr_grader.py) before anything from the checkout runs.
+      - name: Resolve the base revision
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base=$(git rev-parse --verify "origin/$BASE_REF^{commit}")
+          else
+            base="$BEFORE"
+            case "$base" in ''|0000000000000000000000000000000000000000) base=$(git rev-parse HEAD~1) ;; esac
+          fi
+          git rev-parse --verify "$base^{commit}" >/dev/null
+          echo "PR_BASE=$base" >> "$GITHUB_ENV"
+          git show "$base:agents/testhost/pr-checks.sh" > "$RUNNER_TEMP/pr-checks.sh"
+          if git cat-file -e "$base:web/requirements.txt" 2>/dev/null; then
+            git show "$base:web/requirements.txt" > "$RUNNER_TEMP/requirements.txt"
+          else
+            : > "$RUNNER_TEMP/requirements.txt"
+          fi
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -45,10 +70,8 @@ jobs:
         run: |
           pip install pyyaml pytest pillow  # T-5363: lib/vote_checker.py and its tests import PIL
           # T-5382: a changed test file runs here; some import the web stack (jinja2 via
-          # flask), which the bats and pytest jobs already install the same way.
-          if [ -f web/requirements.txt ]; then
-            pip install -r web/requirements.txt
-          fi
+          # flask). T-5582: the requirements come from the base revision.
+          pip install -r "$RUNNER_TEMP/requirements.txt"
           git clone --depth 1 https://github.com/bats-core/bats-core.git /tmp/bats
           sudo /tmp/bats/install.sh /usr/local
           git config --global user.email "ci@example.invalid"
@@ -56,14 +79,7 @@ jobs:
 
       # T-5009 (R-14): the checks live in one script, shared with the isolated test host.
       - name: PR checks (tests/lint, then tests added or changed by this change)
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            base="origin/${{ github.base_ref }}"
-          else
-            base="${{ github.event.before }}"
-            case "$base" in ''|0000000000000000000000000000000000000000) base="HEAD~1" ;; esac
-          fi
-          bash agents/testhost/pr-checks.sh "$base"
+        run: bash "$RUNNER_TEMP/pr-checks.sh" "$PR_BASE"
 
   bats:
     name: Bash Tests (bats-core)

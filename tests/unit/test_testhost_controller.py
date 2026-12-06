@@ -48,6 +48,10 @@ def env(tmp_path, monkeypatch):
         @test "lint ok" { true; }
         """)
     write(repo, "README", "base\n")
+    # T-5582: pr-checks.sh grades with the base revision's grader and refuses a base without one.
+    for rel in ("lib/pr_grader.py", "agents/testhost/pr-checks.sh"):
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_bytes((ROOT / rel).read_bytes())
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "base")
     remote = tmp_path / "remote.git"
@@ -104,7 +108,7 @@ def test_passing_pr_is_passed(env):
     assert row["state"] == "passed", row
     assert row["pr"] == 7 and row["backend"] == "stub"
     res = json.loads((env["state"] / row["run_id"] / "result.json").read_text())
-    assert [p["name"] for p in res["phases"]] == ["lint", "changed"]
+    assert [p["name"] for p in res["phases"]] == ["grader", "lint", "changed"]  # T-5582: grader overlay first
     serial = (env["state"] / row["run_id"] / "serial.log").read_text()
     assert "== PHASE changed end rc=0" in serial
     assert "ok 1 good" in serial
@@ -117,7 +121,7 @@ def test_failing_changed_bats_is_failed(env):
     row = testhost.run(commit=sha, base="main")
     assert row["state"] == "failed", row
     res = json.loads((env["state"] / row["run_id"] / "result.json").read_text())
-    assert {p["name"]: p["rc"] for p in res["phases"]} == {"lint": 0, "changed": 1}
+    assert {p["name"]: p["rc"] for p in res["phases"]} == {"grader": 0, "lint": 0, "changed": 1}
     assert pool_empty(env)
 
 

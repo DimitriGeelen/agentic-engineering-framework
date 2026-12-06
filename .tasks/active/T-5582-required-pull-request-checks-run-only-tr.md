@@ -8,10 +8,10 @@ description: >
   review of the T-5006 threat model; detail in the private synthesis (.context/private/security/T-5006/synthesis.md,
   TH-2, A-6, gap 4). Do not describe exploit steps in this public file.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, security]
 components: []
 related_tasks: [T-5006, T-5577]
@@ -42,7 +42,7 @@ related_tasks: [T-5006, T-5577]
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T18:14:30Z
-last_update: '2026-12-05T18:30:49Z'
+last_update: 2026-12-06T23:09:34Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -89,20 +89,32 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5577 three-vendor review of the T-5006 outside-contributions threat model
+confirmed that the required "PR checks" job grades a pull request with code taken from that same pull request
+(details in the private synthesis, TH-2 / A-6 / gap 4; not repeated here).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The check script, the lint tests, the helpers they call, the test configuration and
+the dependency manifest are all read from the pull request's checkout, so a pull request can change how it is
+graded. Taking only the check script from the base revision does not close it: the lint tests load helpers,
+pytest loads configuration automatically, and dependencies are installed from the checkout.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Everything that produces the required verdict comes from the base revision; the pull request's own
+files are only the subject under test.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The workflow runs the base revision's check script and installs dependencies from the
+base revision's manifest; the check script replaces every grader path in the tree with the base revision's
+version (removing any the pull request added) before it runs anything, and refuses (cannot grade) when it cannot
+do that safely. An ordinary pull request (code, docs, its own new tests) is graded as before.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A reproduction test on a fixture repo shows that a pull request which edits a grader path (lint test, lint helper, test configuration, the check script) can no longer change the verdict: the base version runs, and a file the PR added under a grader path is removed
+- [ ] The grader refuses (exit 2, message says what to do) when the base revision has no grader list/helper, when a grader path's leading component is a symlink in the PR tree, or when the PR adds a Python module whose import name shadows a standard or installed module
+- [ ] Negative controls: a PR that changes ordinary code, docs or adds its own test is graded exactly as before (lint phase runs, its new tests run)
+- [ ] The workflow takes pr-checks.sh and the pip requirements from the base revision (not the checkout); lib/ci_credential_guard.py and its lint still pass
+- [ ] Every grader path is rated protected by lib/protected_paths.py (one list, not forked), pinned by a test
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -289,6 +301,12 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 python3 -m pytest tests/unit/test_t5582_pr_grader.py tests/unit/test_t5581_protected_paths.py tests/unit/test_t5583_ci_credential_guard.py -q > /tmp/t5582-v1.out 2>&1 && grep -q passed /tmp/t5582-v1.out
+timeout 300 bats tests/lint/pr-grader-covers-lint-checkers.bats tests/lint/ci-holds-no-github-write-credential.bats > /tmp/t5582-v2.out 2>&1 && ! grep -q "^not ok" /tmp/t5582-v2.out
+test "$(grep -c '# skip' /tmp/t5582-v2.out)" -eq 0
+python3 -c "import yaml; yaml.safe_load(open('.github/workflows/test.yml'))"
+grep -q 'bash "$RUNNER_TEMP/pr-checks.sh" "$PR_BASE"' .github/workflows/test.yml && ! grep -q 'bash agents/testhost/pr-checks.sh' .github/workflows/test.yml
+bin/fw vendor self --check --task T-5582
 
 ## RCA
 
@@ -305,6 +323,28 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** The required "PR checks" verdict was produced by the check script, lint tests, lint helpers,
+test configuration and dependency manifest read from the pull request's own checkout (T-5577 review).
+
+**Root cause:** pr-checks.sh (R-14, T-5009) was written as "run in the checkout under test" with no notion of
+which files grade and which are graded; the workflow ran `bash agents/testhost/pr-checks.sh` and
+`pip install -r web/requirements.txt` from that checkout. On the test host the script came from AEF's copy, but
+the lint tests and helpers it ran still came from the change.
+
+**Why structurally allowed:** Nothing named the grader set, so nothing could check it came from a trusted
+revision; SI-2 existed only as a requirement in the threat model.
+
+**Prevention:** `lib/pr_grader.py` names the grader set (each entry also protected in `lib/protected_paths.py`,
+pinned by `tests/unit/test_t5582_pr_grader.py`); pr-checks.sh fetches it from the base revision and overlays the
+grader set before anything runs, refusing when it cannot; the workflow reads pr-checks.sh and the requirements
+from the base revision; the lint `tests/lint/pr-grader-covers-lint-checkers.bats` fails when a new lint runs a
+Python checker that is not a grader path.
+
+**Residual (operator):** on a `pull_request` event GitHub runs the workflow file from the change itself, so a
+change that edits `.github/workflows/test.yml` can still skip the base-revision script. `.github/` is rated high
+by `lib/protected_paths.py`, and `pull_request_target` is refused by `lib/ci_credential_guard.py` (T-5583). Closing
+it fully needs a GitHub-side control (a ruleset that requires a workflow from the base branch), which is an
+account setting and the operator's call.
 
 ## Evolution
 
@@ -386,3 +426,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5582-required-pull-request-checks-run-only-tr.md
 - **Context:** Initial task creation
+
+### 2026-12-06T23:09:34Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

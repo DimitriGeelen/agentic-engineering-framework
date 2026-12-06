@@ -9,6 +9,6 @@ setup() {
 }
 
 @test "no CI definition holds a GitHub write credential" {
-    run python3 "$ROOT/lib/ci_credential_guard.py" "$ROOT"
+    run python3 -I "$ROOT/lib/ci_credential_guard.py" "$ROOT"   # -I: no module from the tree shadows the checker (T-5582)
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
