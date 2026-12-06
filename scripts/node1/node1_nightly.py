@@ -17,7 +17,11 @@ One run:
      .context/scratch/node1-bundles/ with node1's 64 MB stage cap, and stage it once
      through the relay (pool:stage; falls back to `pool-client ref-put`, as in the trial);
   4. submit one job per file with `pool-client submit-cmd` (entry aef2.bats / aef2.pytest,
-     env aef-unit-2, ref repo.bundle=<sha>), never more than NODE1_MAX_OPEN open;
+     env aef-unit-2, ref repo.bundle=<sha>), never more than NODE1_MAX_OPEN open (default 3,
+     T-5600: room for ring20's canary). The feed health is read again before EVERY submission;
+     not healthy = pause sending (same hold loop and limits), each pause in health_holds.
+     Files the previous run left unsent (LATEST.yaml not_sent) are sent first, so the
+     wall-clock cap does not leave the same tail untested every night;
   5. collect every result (`pool-client wait`, which unpacks unit.log) or name its absence;
   6. write .context/audits/unit-suite/node1/<UTC date>.yaml and LATEST.yaml: counts
      (discovered, excluded, submitted, passed, failed, timed out, not collected, not sent)
@@ -67,7 +71,9 @@ CFG_DEFAULTS = {
     "NODE1_ENTRY_BATS": "aef2.bats",
     "NODE1_ENTRY_PYTEST": "aef2.pytest",
     "NODE1_ENV": "aef-unit-2",
-    "NODE1_MAX_OPEN": "10",  # ring20 msg 1c9ce548 (2026-11-24): 10 leaves room on node1 (its own limit is 12)
+    # T-5600: our jobs open on node1 at once. Was 10 (ring20 msg 1c9ce548, node1's own limit is 12),
+    # which left a canary 2 slots and queued it behind our batch (ring20 T-2901). 3 leaves node1 9.
+    "NODE1_MAX_OPEN": "3",
     "NODE1_HOLD_POLL_S": "300",
     "NODE1_HOLD_MAX_S": "10800",
     "NODE1_POLL_S": "30",
@@ -132,6 +138,29 @@ def select(files: Sequence[str], excluded: Iterable[str], only: Optional[Sequenc
     if limit is not None:
         send = send[:limit]
     return send, hits
+
+
+def carry_over_first(to_send: Sequence[str], previous_not_sent: Iterable[str]) -> List[str]:
+    """T-5600: files the previous run did not send go first (in corpus order), then the rest.
+    With few jobs open a full run may not drain inside NODE1_MAX_WALL_S; without this the
+    same tail of the sorted list would go untested every night. Same set, new order."""
+    prev = set(previous_not_sent)
+    return [f for f in to_send if f in prev] + [f for f in to_send if f not in prev]
+
+
+def previous_not_sent(report_path: Path) -> List[str]:
+    """The not_sent files of the last report (LATEST.yaml); [] when absent or unreadable:
+    an unreadable report only loses the reordering, never sends anything extra."""
+    try:
+        text = report_path.read_text()
+        try:
+            import yaml  # type: ignore
+            doc = yaml.safe_load(text)
+        except ImportError:
+            doc = json.loads(text)
+        return [str(x["file"]) for x in (doc.get("not_sent") or []) if isinstance(x, dict) and x.get("file")]
+    except Exception:                          # noqa: BLE001 — any unreadable report = no carry-over
+        return []
 
 
 def parse_ts(s: str) -> Optional[float]:
@@ -530,12 +559,13 @@ class Node1Run:
     def health(self) -> Tuple[bool, str]:
         return feed_health(self.read_feed(), self.now())
 
-    def wait_healthy(self, holds: List[dict], deadline: float) -> Optional[str]:
-        """None when healthy; else the reason it gave up. Every hold is logged."""
+    def wait_healthy(self, holds: List[dict], deadline: float, phase: str = "before-run") -> Optional[str]:
+        """None when healthy; else the reason it gave up. Every hold is logged, with the
+        phase it happened in (before-run | mid-run, T-5600)."""
         ok, why = self.health()
         if ok:
             return None
-        hold = {"since": iso(self.now()), "reason": why}
+        hold = {"since": iso(self.now()), "phase": phase, "reason": why}
         holds.append(hold)
         self.log(f"node1 feed not healthy ({why}); holding")
         give_up = min(deadline, self.now() + int(cfg("NODE1_HOLD_MAX_S")))
@@ -679,13 +709,15 @@ def submit_and_collect(nr: Node1Run, to_send: List[str], run_id: str, sha: str, 
                 outcomes[f] = {"status": "not-collected", "name": name,
                                "detail": "no result before the run's wall-clock cap"}
             break
-        if queue and len(open_) < max_open and not gave_up:
-            gave_up = nr.wait_healthy(holds, deadline)
+        while queue and len(open_) < max_open and not gave_up:
+            # T-5600: the feed is read before every submission, not once per refill; not
+            # healthy pauses sending (jobs already open are still collected afterwards).
+            gave_up = nr.wait_healthy(holds, deadline, phase="mid-run")
             if gave_up:
                 for f in queue:
                     not_sent[f] = gave_up
                 queue = []
-        while queue and len(open_) < max_open and not gave_up:
+                break
             f = queue.pop(0)
             name = job_name(run_id, f)
             jd = jobs_dir / name
@@ -754,10 +786,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if missing:
             print(f"node1-nightly: not unit test files: {', '.join(missing)}", file=sys.stderr)
             return 2
+    carried = previous_not_sent(nr.report_dir / "LATEST.yaml")
+    to_send = carry_over_first(to_send, carried)
     nb = sum(f.endswith(".bats") for f in to_send)
     print(f"node1-nightly: discovered={len(files)} excluded={len(excluded)} to_send={len(to_send)} "
           f"(bats={nb} pytest={len(to_send) - nb})")
     print(f"node1-nightly: exclusion list {display_path(exclude_path, root)} sha256 {exclude_sha[:12]}")
+    n_first = len(set(carried) & set(to_send))
+    print(f"node1-nightly: at most {cfg('NODE1_MAX_OPEN')} jobs open on node1; "
+          f"{n_first} file(s) left unsent by the last run go first")
     pin = check_pool_client()
     print(f"node1-nightly: pool client pin {pin['state']}: {pin['path'] or pin['client']} "
           f"found {pin['found'] or '(none)'} pinned {pin['pinned'] or '(none)'}")

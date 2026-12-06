@@ -16,7 +16,7 @@ description: >
   must not tell a peer 'we are holding submissions' without checking the scheduled
   jobs.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -50,7 +50,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-06T13:13:39Z
-last_update: '2026-12-06T13:15:48Z'
+last_update: 2026-12-06T21:28:47Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -97,20 +97,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Ring20 (msg 8db08b9a, 2026-12-06, their T-2901): all 16 failed node1 canaries since 2026-12-05 09:00Z were "no result within 420 s" (queue latency), each while our nightly unit-suite batch (cron `node1-unit-suite-nightly`, scripts/node1/node1_nightly.py) was draining on node1 (our jobs 03:31Z to 13:08Z on 12-06). node1 flapped CANARY/HEALTHY twice on 12-06 evening while our run sent nothing new, so jobs already queued are what crowd the canary out.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** One run sends one pool job per test file: 1,825 jobs on 12-05 (runs.log), never more than NODE1_MAX_OPEN = 10 open at once on a machine whose own limit is 12. Per-job time is mostly fixed overhead (ring20 measured a 283 s median, T-5401), so draining takes about 1,825 × ~190-283 s / 10 ≈ 9.6-14 h, and for all that time our 10 open jobs hold most of node1's 12 slots: a canary queues behind them. The feed-health hold is checked before each refill, but once per refill, not before every submission, and it cannot pull back jobs already queued. Batching (T-5401, 20-40 files per job) would cut the job count, but ring20's fixed node1 runner refuses a target.txt with more than one path (docs/reports/T-5069-node1-unit-suite-spec.md §7), so it cannot ship from our side alone.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Our batch never holds more than a small number of node1's slots at once, re-checks the feed before every submission (pausing, with every pause recorded), and files left unsent by the wall-clock cap are not always the same tail of the list.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A canary on node1 finds free slots during our run (we hold at most 3 by default instead of 10); an unhealthy feed mid-run pauses our sending before the next job; the report lists every pause; a give-up stays incomplete (never green). Until ring20's runner takes batches, a full run cannot drain within the 20 h wall cap at 3 open, so files left over are sent first the next night.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Default NODE1_MAX_OPEN is 3 (was 10) and the submit loop never has more than NODE1_MAX_OPEN of our jobs open (stub test)
+- [x] The feed health is checked before every single submission, not once per refill; an unhealthy feed mid-run pauses sending and sending resumes when it turns healthy; every pause is in the report's health_holds (stub test)
+- [x] A mid-run hold that reaches NODE1_HOLD_MAX_S gives up: the rest is not_sent, the report is incomplete and the exit code is 3, never 0 (stub test)
+- [x] Files the previous run did not send (LATEST.yaml not_sent) go first in the next run, so the wall-clock cap does not starve the same tail every night (stub test)
+- [x] Measurements (job count, pacing, why ~10 h) and the batching blocker are written into docs/reports/T-5600-node1-drain.md
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -297,6 +300,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5392_node1_nightly.py -q > /tmp/.t5600-out 2>&1 && grep -q passed /tmp/.t5600-out && ! grep -q failed /tmp/.t5600-out
+grep -q '"NODE1_MAX_OPEN": "3"' scripts/node1/node1_nightly.py
+scripts/node1/node1-nightly.sh --dry-run > /tmp/.t5600-dry 2>&1 && grep -q "at most 3 jobs open on node1" /tmp/.t5600-dry
+test -s docs/reports/T-5600-node1-drain.md
 
 ## RCA
 
@@ -313,6 +320,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** 16 ring20 canaries on node1 failed with "no result within 420 s" while our nightly unit-suite batch drained (03:31Z-13:08Z on 2026-12-06), including while node1's feed read CANARY and our run sent nothing new.
+
+**Root cause:** The runner sends one pool job per test file (1,831 jobs) and kept 10 open on a machine that runs 12 at once. Each job is mostly fixed overhead (156-364 s of slot time per job measured over 12-01..12-05), so the run took 8-18 h with our jobs filling 10 of 12 slots the whole time. The health hold only stops *new* sends, once per refill; the up to 10 jobs already queued still sat ahead of the canary. Details: docs/reports/T-5600-node1-drain.md.
+
+**Why structurally allowed:** The cap (10) was chosen for our throughput against node1's limit (ring20 msg 1c9ce548), not for what is left for other users of a shared machine. Nothing measured the canary's view: our report records only our jobs, and the hold logic's tests only checked "nothing new is sent", not "how much of node1 do we hold".
+
+**Prevention:** Default cap 3 (9 of 12 slots free), feed read before every submission, every pause recorded with its phase; pinned by 7 stub tests in tests/unit/test_t5392_node1_nightly.py (cap and pool-client window, read-before-every-submit, pause/resume, give-up incomplete exit 3, carry-over). The bounded drain itself needs ring20's runner to accept batches (T-5401).
 
 ## Evolution
 
@@ -394,3 +408,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5600-nightly-node1-batch-takes-about-ten-hour.md
 - **Context:** Initial task creation
+
+### 2026-12-06T21:28:47Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

@@ -710,3 +710,125 @@ def test_agent_repin_refused_for_poold(pinned_both, monkeypatch, capsys):
     monkeypatch.setenv("CLAUDECODE", "1")
     assert nn.main(["--repin", "--confirm-sha", nn.file_sha256(poold), "--no-commit"]) == 2
     assert "refused under agent control" in capsys.readouterr().err and pin.read_text() == before
+
+
+# ── T-5600: room for ring20's canary; health read before every submission ───────────
+
+class StatePool(FakePool):
+    """FakePool whose feed states come from a list (the last repeats); records the health
+    state last read before each submission and the peak of our open jobs."""
+
+    def __init__(self, clock, state_dir, states, fail=()):
+        super().__init__(clock, state_dir, fail)
+        self.states = list(states)
+        self.last_state, self.sent_under = None, []
+        self.reads_since_submit, self.unread_submits = 0, 0
+
+    def __call__(self, cmd, input=None, timeout=120):
+        if cmd[1:3] == ["channel", "subscribe"]:
+            self.last_state = self.states[0]
+            self.reads_since_submit += 1
+            return FakeRun.__call__(self, cmd, input, timeout)
+        if "submit-cmd" in cmd:
+            self.sent_under.append(self.last_state)
+            self.unread_submits += int(self.reads_since_submit == 0)
+            self.reads_since_submit = 0
+            self.window = cmd[cmd.index("--window") + 1]
+        return super().__call__(cmd, input, timeout)
+
+
+def _state_pool(tmp_path, states, clock):
+    pool = StatePool(clock, tmp_path / ".context/scratch/node1-pool-state", states)
+    nr = nn.Node1Run(tmp_path, run=pool, sleep=clock.sleep, now=clock.now, log=lambda _m: None)
+    nr.pinned = CLIENT_SHA
+    return nr, pool
+
+
+def test_t5600_default_open_cap_is_small_and_respected(tmp_path, monkeypatch):
+    monkeypatch.delenv("NODE1_MAX_OPEN", raising=False)
+    assert nn.CFG_DEFAULTS["NODE1_MAX_OPEN"] == "3"
+    clock = Clock()
+    files = [f"tests/unit/f{i}.bats" for i in range(12)]
+    nr, pool = _state_pool(tmp_path, ["healthy"], clock)
+    outcomes, not_sent, gave_up = nn.submit_and_collect(nr, files, "r", "a" * 64, tmp_path / "j",
+                                                        tmp_path / "o", [], NOW + 100_000)
+    assert gave_up is None and not_sent == {} and len(outcomes) == 12
+    assert 1 <= pool.peak <= 3
+    assert pool.window == "3", "pool-client's own window matches our cap"
+
+
+def test_t5600_feed_is_read_before_every_submission(tmp_path, monkeypatch):
+    monkeypatch.setenv("NODE1_MAX_OPEN", "3")
+    clock = Clock()
+    files = [f"tests/unit/f{i}.bats" for i in range(6)]
+    nr, pool = _state_pool(tmp_path, ["healthy"], clock)
+    nn.submit_and_collect(nr, files, "r", "a" * 64, tmp_path / "j", tmp_path / "o", [], NOW + 100_000)
+    assert len(pool.sent_under) == 6
+    assert pool.unread_submits == 0, "every submission follows its own feed read"
+
+
+def test_t5600_mid_run_unhealthy_pauses_sending_and_resumes(tmp_path, monkeypatch):
+    monkeypatch.setenv("NODE1_MAX_OPEN", "2")
+    monkeypatch.setenv("NODE1_HOLD_POLL_S", "300")
+    monkeypatch.setenv("NODE1_HOLD_MAX_S", "10800")
+    clock = Clock()
+    files = [f"tests/unit/f{i}.bats" for i in range(5)]
+    nr, pool = _state_pool(tmp_path, ["healthy", "healthy", "degraded", "degraded", "degraded",
+                                      "healthy"], clock)
+    holds = []
+    outcomes, not_sent, gave_up = nn.submit_and_collect(nr, files, "r", "a" * 64, tmp_path / "j",
+                                                        tmp_path / "o", holds, NOW + 100_000)
+    assert gave_up is None and not_sent == {} and len(outcomes) == 5
+    assert set(pool.sent_under) == {"healthy"}, "nothing is submitted while the feed is not healthy"
+    assert len(holds) == 1 and holds[0]["phase"] == "mid-run" and holds[0].get("until")
+    assert holds[0]["reason"].startswith("health.state=degraded") and "gave_up" not in holds[0]
+
+
+def test_t5600_mid_run_give_up_is_reported_incomplete_never_green(tmp_path, monkeypatch):
+    monkeypatch.setenv("NODE1_MAX_OPEN", "2")
+    monkeypatch.setenv("NODE1_HOLD_POLL_S", "300")
+    monkeypatch.setenv("NODE1_HOLD_MAX_S", "900")
+    clock = Clock()
+    files = [f"tests/unit/f{i}.bats" for i in range(6)]
+    nr, pool = _state_pool(tmp_path, ["healthy", "healthy", "canary"], clock)
+    holds = []
+    outcomes, not_sent, gave_up = nn.submit_and_collect(nr, files, "r", "a" * 64, tmp_path / "j",
+                                                        tmp_path / "o", holds, NOW + 100_000)
+    assert gave_up and "health.state=canary" in gave_up
+    assert len(pool.submitted) == 2 and set(not_sent) == set(files[2:])
+    assert {o["status"] for o in outcomes.values()} == {"passed"}, "open jobs are still collected"
+    assert holds[-1]["phase"] == "mid-run" and "gave_up" in holds[-1]
+    r = nn.build_report(run_id="r", commit="c", bundle_sha="s", discovered=6, excluded=[], exclusions=[],
+                        to_send=files, outcomes=outcomes, not_sent=not_sent, holds=holds,
+                        started="s", finished="f", gave_up=gave_up)
+    assert r["status"] == "incomplete" and nn.exit_code(r, False) == 3
+    assert r["health_holds"][-1]["gave_up"]
+
+
+def test_t5600_carry_over_puts_last_runs_unsent_files_first():
+    files = ["tests/unit/a.bats", "tests/unit/b.bats", "tests/unit/c.py", "tests/unit/d.bats"]
+    assert nn.carry_over_first(files, ["tests/unit/d.bats", "tests/unit/c.py", "tests/unit/gone.bats"]) == \
+        ["tests/unit/c.py", "tests/unit/d.bats", "tests/unit/a.bats", "tests/unit/b.bats"]
+    assert nn.carry_over_first(files, []) == files
+
+
+def test_t5600_previous_not_sent_reads_latest_and_fails_safe(tmp_path):
+    p = tmp_path / "LATEST.yaml"
+    assert nn.previous_not_sent(p) == []
+    p.write_text("not_sent:\n- file: tests/unit/b.bats\n  reason: cap\n")
+    assert nn.previous_not_sent(p) == ["tests/unit/b.bats"]
+    p.write_text(": : not yaml [\n")
+    assert nn.previous_not_sent(p) == []
+
+
+def test_t5600_dry_run_lists_carried_files_first(tmp_path, monkeypatch, capsys):
+    ex = _main_env(tmp_path, monkeypatch)
+    rep = tmp_path / ".context/audits/unit-suite/node1"
+    rep.mkdir(parents=True)
+    (rep / "LATEST.yaml").write_text("not_sent:\n- file: tests/unit/b.bats\n  reason: wall-clock cap\n")
+    assert nn.main(["--dry-run", "--exclude-file", str(ex)]) == 0
+    out = capsys.readouterr().out
+    sends = [ln.split()[-1] for ln in out.splitlines() if "would send" in ln]
+    assert sends == ["tests/unit/b.bats", "tests/unit/a.bats"]
+    assert "1 file(s) left unsent by the last run go first" in out
+    assert not _main_env.pool.submitted
