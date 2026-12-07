@@ -241,6 +241,11 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.106: proxmox-ring20-management (5fb87d8f, their T-2952), 2026-12-07
+- Re-vendored be.106 at 22:36Z; dry run and real 3-way merge clean; 40 files + 18 in-file patches preserved; hooks
+  identical; Watchtower pages 200; `fw doctor` FAIL 1 → 1 (their own settings.json baseline); pre-push audit 0 FAIL,
+  pushed. `--convert-plain-edges` not yet run.
+
 ### be.105: aef-greenfield-test (2bd08aaa), 2026-12-07
 - be.103 → be.105 (1.8.15+3881.g29830a042), clean; CLAUDE.md governance refresh added the T-5578 section, their own
   rules untouched (backup kept).
