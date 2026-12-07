@@ -1,0 +1,106 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5595: Merged outside change touching protected files: one credential-free throwaway run before peers are asked to field-test the be-tag
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T00:17:59Z
+# ============================================================================
+
+task_id: T-5595
+task_name: "Merged outside change touching protected files: one credential-free throwaway run before peers are asked to field-test the be-tag"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-05T19:47:04Z
+completed: 2026-12-07T00:17:28Z
+duration_days: 2
+updates_count: 3
+first_commit: 2026-12-05T20:47:10+01:00
+last_commit: 2026-12-07T01:17:26+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — credential-free run before peers field-test an outside change (operator ruling on OD-3, decision recorded). hold a be-tag's field-test notice until a credential-free throwaway run passes. Agent ACs ticked
+
+# Key outcomes
+outcomes:
+  - 'Detection: for a tag, the range since the previous be-tag (or release tag) is scanned; a commit that changes a protected path (lib/protected_paths.py) and that GitHub places in a merged pull request makes the run required. Author e-mail plays no part. Documentation-only commits and commits GitHub has never seen do not.'
+  - 'Fails closed: when GitHub cannot be asked about a commit that changes protected paths, or the range cannot be read, the verdict is "cannot decide" and the announcement is held with the command to run.'
+  - 'Throwaway run: one verb clones the tag from this repository (no network beyond that clone), runs a fixture-consumer init + upgrade and the consumer-facing test in a fresh container with `--network none`, no host environment and no credential mounts, and appends a record (tag, tag commit, result, what the run does not prove) to a tracked ledger.'
+  - 'Announcement: `fw release be-tag` and `fw release be-announce <tag>` print the field-project notice only when the run is not required or a passing record for that tag''s commit exists; otherwise they print the hold and exit non-zero. An operator-only bypass (`--bypass --reason`, refused under CLAUDECODE=1 without `--i-am-human`) is logged Tier 2 and named in the block message.'
+  - 'Tests on fixtures (stubbed gh, no container): the reproduction (protected outside change → held) fails on the pre-change code and passes now; negative controls (docs-only outside change, internal-only range, no-policy repo, passing record) are announced; the existing be-tag tests stay green.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-07 — what counts as an outside change'
+    chose: 'any commit in the range that touches a protected path AND that GitHub places in a merged pull request (association, merge sha, or PR commit list), whoever merged it and whatever its author e-mail.'
+    rationale: 'the ruling says "verified PR membership, not e-mail"; internal work lands by direct push, so PR membership is the signal. Over-detecting an internal PR only costs one throwaway run.'
+    alternatives_rejected: ['author e-mail against internal-identities (forgeable, explicitly excluded); only operator-merged PRs (a PR merged by someone else is worse, not better).']
+  - decision: '2026-12-07 — hold, not refuse to tag'
+    chose: '`fw release be-tag` still creates/pushes the tag but withholds the field-project notice and exits 3; `fw release be-announce` is the announcement step.'
+    rationale: 'the ruling gates asking peers, not tagging; a tag is also what the throwaway run clones.'
+    alternatives_rejected: ['refusing the tag (blocks the run it needs).']
+  - decision: '2026-12-07 — the run''s network'
+    chose: '`--network none`, the clone mounted read-only, no host env, cap-drop ALL, unprivileged user; the image is prebuilt (`--build-image`) because nothing can be installed with no network.'
+    rationale: 'arc016_capture.sh installs packages at run time, which would give unreviewed code a network path.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/be-throwaway-run.sh'
+  - '.agentic-framework/lib/be_tag_gate.py'
+  - '.agentic-framework/lib/release-tags.sh'
+  - '.agentic-framework/lib/release.sh'
+  - '.context/project/decisions.yaml'
+  - '.fabric/components/lib-be-throwaway-run.yaml'
+  - '.fabric/components/lib-be_tag_gate.yaml'
+  - '.tasks/active/T-5595-merged-outside-change-touching-protected.md'
+  - 'lib/be-throwaway-run.sh'
+  - 'lib/be_tag_gate.py'
+  - 'lib/release-tags.sh'
+  - 'lib/release.sh'
+  - 'tests/unit/t5595_be_tag_throwaway_gate.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-05T20:47:10'
+    action: 'T-5595: filed — credential-free run before peers field-test an outside change (operator ruling on OD-3, decision recorded)'
+  - time: '2026-12-07T01:11:29'
+    action: 'T-5595: hold a be-tag''s field-test notice until a credential-free throwaway run passes'
+  - time: '2026-12-07T01:17:26'
+    action: 'T-5595: Agent ACs ticked'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 1710 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [security]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1710
+  commits: 4
+  files_changed: 16
+  lines_added: 1874
+  lines_removed: 26
+  footprint_refreshed_at: '2026-12-07T00:18:08Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5595-merged-outside-change-touching-protected.md
+generated_by: context-agent-hybrid

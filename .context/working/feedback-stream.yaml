@@ -62708,3 +62708,21 @@ scan_id: R-9467db43
 task_id: T-5582
 payload:
   task_file: .tasks/active/T-5582-required-pull-request-checks-run-only-tr.md
+---
+kind: scan_emitted
+timestamp: '2026-12-07T00:17:45Z'
+scan_id: R-5418788d
+task_id: T-5595
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-07T00:17:45Z'
+scan_id: R-5418788d
+task_id: T-5595
+payload:
+  task_file: .tasks/active/T-5595-merged-outside-change-touching-protected.md
