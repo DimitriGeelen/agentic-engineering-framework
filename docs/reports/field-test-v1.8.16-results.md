@@ -201,6 +201,21 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
   local fixes re-applied clean (divergence 44=44).
 - To follow: T-5081 (first Watchtower-tick hand-back).
 
+### be.101: aef-greenfield-test (df0875a1), 2026-12-07
+- Full clone of bleeding-edge + `fw upgrade`, 1.8.15+3590.g9db844ee0 → 1.8.15+3786.gb7092968e, no
+  refusal; 7 local patches re-applied, 2 project patches already carried; designer pin 0.55.0-be.1
+  present, sha256 matches.
+- `fw doctor`: 6 WARN, 0 FAIL, the same 6 as before the upgrade. Watchtower restarted, health check passed.
+- **WORKS:** T-5051/T-5507 — `HANDOVER_PUSH=0` held: `fw handover --commit` committed locally and
+  printed "Push skipped"; unpushed 58 → 60, nothing pushed.
+- **WORKS:** T-5605 — `git remote set-url --push origin <v>` ran under agent control without a
+  Tier 0 prompt; `git config --unset remote.origin.pushurl` restored it.
+- **WORKS (no false refusal):** T-5592 — the upgrade's own `git clone --branch bleeding-edge
+  <https URL>` and `git ls-remote` on https URLs passed. Not exercised: gh commands, PR refs,
+  credential commands, a real /compact or budget stop.
+- be.101 announced 2026-12-07 to ring20, 832, the ontology agent, skills-manager and termlink as
+  well; 832, the ontology agent and termlink will report after their operators' decisions.
+
 ## Fix status
 
 | Fix | Status | Evidence |
