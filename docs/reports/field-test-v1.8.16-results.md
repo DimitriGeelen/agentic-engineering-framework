@@ -241,6 +241,21 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.105: aef-greenfield-test (2bd08aaa), 2026-12-07
+- be.103 → be.105 (1.8.15+3881.g29830a042), clean; CLAUDE.md governance refresh added the T-5578 section, their own
+  rules untouched (backup kept).
+- **WORKS:** T-5619 — normalize dry run: 388 cards; unordered, directed, raw and (source, target, kind) all 102 before and
+  after; identical edges merged 0; UNMAPPED=0, CHANGED=0. vocab-check 0; validate 0. `fw doctor` 0 FAIL.
+- Observation filed: T-5629 (a map save created a human-owned ghost task from a dangling off-page link, silently).
+
+### be.102–be.105: 832-Workflow-designer (8d82ef35, jobs 202–204), 2026-12-07
+- Each job 11/11 steps rc=0 (pushed 44c0f746b); `fw doctor` 0 FAIL before and after every upgrade.
+- **WORKS:** T-5609 — [4d] be.102 203 cards changed, 38 unmapped (37 plain-string edges in older cards, 1 node
+  type "app"), fixed by hand; be.105 0 changed, unmapped 0. T-5619: no edge lost.
+- **WORKS:** T-5614 — validate rc 0, 564 cards, 0 findings; vocab-check 0. Core and browser test tiers green.
+- **WORKS:** T-5578 — CLAUDE.md rule adopted, .context/private/ in their .gitignore. 37 local fixes re-applied each time.
+- Proposal filed: T-5627 (validate.py takes their required-field, duplicate-id and abstention checks).
+
 ### be.105: AEF-ontology-agent (7c8dc015, their T-009), 2026-12-07
 - be.103 → be.105 (1.8.15+3855.gbd9d01212), non-shallow clone of the tag, exit 0; [4d] 0 changed, unmapped 0;
   `fw doctor` 0 FAIL, same 130 WARN; vocab-check 0; validate 13 cards, 0 findings; their validator passes
