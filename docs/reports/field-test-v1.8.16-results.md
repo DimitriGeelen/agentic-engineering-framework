@@ -241,6 +241,11 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.105: AEF-ontology-agent (7c8dc015, their T-009), 2026-12-07
+- be.103 → be.105 (1.8.15+3855.gbd9d01212), non-shallow clone of the tag, exit 0; [4d] 0 changed, unmapped 0;
+  `fw doctor` 0 FAIL, same 130 WARN; vocab-check 0; validate 13 cards, 0 findings; their validator passes
+  their 13 cards and 51/51 completed tasks. T-5592 refused nothing.
+
 ### be.105: proxmox-ring20-management (0d25c895, their T-2950), 2026-12-07
 - be.104 → be.105 (bd9d01212), clean merge, 18 patches kept, `fw doctor` FAIL 1 → 1, and they could push again.
 - **WORKS:** T-5616 — "[WARN] Fabric: 730 vocabulary finding(s)" in their (domain-vocabulary) project, push not blocked.
