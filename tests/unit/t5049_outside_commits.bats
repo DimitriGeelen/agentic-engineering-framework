@@ -336,3 +336,75 @@ _pushed() {  # push range from BASE to the tip of bleeding-edge
     [ "$status" -eq 2 ]
     [[ "$output" == *"1 AEF-signed"* ]]
 }
+
+# T-5606: a commit published only by our own tag on a trusted remote (be-tag pushed ahead of
+# its branch) is published content, the same trust as a remote branch.
+_tag_fixture() {  # commit published via an annotated tag on a local bare "origin"
+    _commit op op@internal.invalid "T-0020: published by a tag only"
+    TAGGED=$(git -C "$R" rev-parse HEAD)
+    git -C "$R" tag -a v9.9.9-be.1 -m be "$TAGGED"
+    git init -q --bare "$TEST_TEMP_DIR/origin.git"
+    git -C "$R" remote add origin "$TEST_TEMP_DIR/origin.git"
+    export STUB_GH_KNOWN="$TAGGED" STUB_MERGED_BY=""   # GitHub holds it, no PR merged it
+}
+
+@test "T-5606: commit reachable only from a tag on the trusted remote at the same commit passes" {
+    _tag_fixture
+    git -C "$R" push -q origin refs/tags/v9.9.9-be.1
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"no commit new to the remote"* ]]
+    # a later own commit on top is still judged on its own (made here)
+    _commit op op@internal.invalid "T-0021: next"
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"1 made here"* ]]
+}
+
+@test "T-5606: lightweight tag on the trusted remote at the same commit also passes" {
+    _commit op op@internal.invalid "T-0022: light"
+    sha=$(git -C "$R" rev-parse HEAD)
+    git -C "$R" tag light "$sha"
+    git init -q --bare "$TEST_TEMP_DIR/origin.git"
+    git -C "$R" remote add origin "$TEST_TEMP_DIR/origin.git"
+    git -C "$R" push -q origin refs/tags/light
+    export STUB_GH_KNOWN="$sha" STUB_MERGED_BY=""
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 0 ]
+}
+
+@test "T-5606: the tag only local still FAILs" {
+    _tag_fixture
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"already on GitHub"* ]]
+}
+
+@test "T-5606: the remote tag pointing at another commit still FAILs" {
+    _tag_fixture
+    git -C "$R" tag -a other -m o "$BASE"
+    git -C "$R" push -q origin refs/tags/other:refs/tags/v9.9.9-be.1
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"already on GitHub"* ]]
+}
+
+@test "T-5606: the tag on an untrusted (fork) remote still FAILs" {
+    _tag_fixture
+    git -C "$R" remote remove origin
+    git -C "$R" remote add eve https://github.com/eve/repo.git
+    git -C "$R" push -q "$TEST_TEMP_DIR/origin.git" refs/tags/v9.9.9-be.1
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"already on GitHub"* ]]
+}
+
+@test "T-5606: remote tags unreadable: today's verdict (FAIL) and the summary says so" {
+    _tag_fixture
+    git -C "$R" push -q origin refs/tags/v9.9.9-be.1
+    git -C "$R" remote set-url origin "$TEST_TEMP_DIR/gone.git"
+    run python3 "$CHECK" audit --push-range "$(_pushed)"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"already on GitHub"* ]]
+    [[ "$output" == *"tags not trusted from origin (could not be read)"* ]]
+}

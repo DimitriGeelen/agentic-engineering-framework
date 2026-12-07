@@ -112,3 +112,22 @@ rel() { ( cd "$REPO"; source "$ROOT/lib/release.sh"; "$@" ); }
         | grep -v "release-tags.sh" | grep -v -- "--exclude '\*-be\.\*'" || true)"
     [ -z "$bad" ] || { echo "$bad"; false; }
 }
+
+@test "T-5606: be-tag --push refuses before tagging while HEAD is not on the remote branch" {
+    git init -q --bare "$TMP/origin.git"
+    git -C "$REPO" remote add origin "$TMP/origin.git"
+    git -C "$REPO" push -q origin HEAD~1:refs/heads/bleeding-edge
+    run rel release_be_tag --push --dry-run
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"would refuse --push"* ]]
+    run rel release_be_tag --push
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"push the branch first"* ]]
+    [ "$(git -C "$REPO" tag -l '*-be.*' | wc -l)" -eq 1 ]          # nothing tagged
+    [ -z "$(git -C "$TMP/origin.git" tag -l)" ]                      # nothing pushed
+    # control: once the branch is pushed, the tag is made and pushed
+    git -C "$REPO" push -q origin bleeding-edge
+    run rel release_be_tag --push
+    [[ "$output" == *"verified on:"* ]]
+    git -C "$TMP/origin.git" rev-parse -q --verify refs/tags/v1.8.14-be.2 >/dev/null
+}

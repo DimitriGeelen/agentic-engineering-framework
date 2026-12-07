@@ -131,13 +131,33 @@ release_tag_publish() {
     release_tag_verify_remotes "$root" "$tag"
 }
 
+# _release_be_head_published <root> <dev> <head> — T-5606: is HEAD already on <dev> at every
+#   remote the tag would be pushed to? A be-tag pushed ahead of its branch publishes a commit
+#   through the tag alone, and the outside-commit push check (lib/outside_commits.py) then
+#   judges that commit as content on GitHub outside any merged PR. Prints one line per remote
+#   that lacks HEAD (or cannot be read) and returns 1; returns 0 when every remote has it.
+_release_be_head_published() {
+    local root="$1" dev="$2" head="$3" r bad=0
+    while IFS= read -r r; do
+        [ -z "$r" ] && continue
+        if ! GIT_TERMINAL_PROMPT=0 timeout 60 git -C "$root" fetch -q "$r" "refs/heads/${dev}" 2>/dev/null; then
+            echo "  $r: could not read $dev from the remote" ; bad=1; continue
+        fi
+        if ! git -C "$root" merge-base --is-ancestor "$head" FETCH_HEAD 2>/dev/null; then
+            echo "  $r: ${head:0:12} is not on $r/$dev" ; bad=1
+        fi
+    done < <(release_tag_remotes "$root")
+    return $bad
+}
+
 # release_be_tag [--version X.Y.Z] [--dry-run] [--push] — fw release be-tag
 #   Creates an ANNOTATED vX.Y.Z-be.N tag on HEAD of the dev branch
 #   (FW_DEV_BRANCH, default bleeding-edge). X.Y.Z defaults to the patch after
 #   the latest release tag. Refuses on any other branch (master above all: it is
 #   the consumer install surface), on a detached HEAD, and when X.Y.Z is not
 #   above the latest release. Pushes only with --push: the tag only, to every
-#   remote (release_tag_publish, T-4673), verified with ls-remote.
+#   remote (release_tag_publish, T-4673), verified with ls-remote. With --push it
+#   refuses before tagging while HEAD is not on <dev> at every remote (T-5606).
 release_be_tag() {
     local root="${PROJECT_ROOT:-$(pwd)}"
     local ver="" dry_run=false push=false
@@ -187,8 +207,15 @@ release_be_tag() {
         return 1
     fi
 
-    local head existing
+    local head existing unpub
     head="$(git -C "$root" rev-parse HEAD)"
+    # T-5606: with --push, refuse before tagging when HEAD is not yet on the remote branch.
+    if [ "$push" = true ] && ! unpub="$(_release_be_head_published "$root" "$dev" "$head")"; then
+        echo -e "${RED}ERROR:${NC} HEAD ${head:0:12} is not on the remote $dev — push the branch first (git push), then re-run; a be-tag must never name an unpublished commit" >&2
+        echo "$unpub" >&2
+        [ "$dry_run" = true ] && echo "dry-run: would refuse --push (HEAD not on the remote $dev)"
+        return 1
+    fi
     existing="$(git -C "$root" tag -l "v${ver}-be.*" --points-at "$head" | head -1)"
     if [ -n "$existing" ]; then
         echo "HEAD is already tagged $existing — no new tag"

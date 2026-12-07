@@ -314,7 +314,8 @@ def check(branch: str = "bleeding-edge") -> dict:
 
 # ── T-5580: the commits a push actually sends, judged by provenance ──────────────────────
 # The pre-push hook exports FW_PUSH_RANGE ("A..B C..D", one per pushed branch). Each commit
-# in it that is not already on a trusted remote-tracking branch is judged WITHOUT its author
+# in it that is not already on a trusted remote-tracking branch (or, T-5606, reachable from a
+# tag a trusted remote holds at the same commit as here) is judged WITHOUT its author
 # e-mail or subject text:
 #   - signed with a key in the committed AEF allowed-signers file      -> accepted
 #   - GitHub has never seen the commit object (made on this host)      -> accepted
@@ -349,16 +350,24 @@ def aef_signed(sha: str) -> bool:
     return p.returncode == 0
 
 
-def trusted_remote_refs(repo: str) -> list[str]:
-    """Remote-tracking branches whose commits are already published by us: remotes that are
-    the project's own GitHub repo or not on github.com at all. A fork's remote, and any ref
-    named like a pull-request mirror, is not trusted."""
-    refs = []
+def trusted_remotes(repo: str) -> list[str]:
+    """Remotes whose content is published by us: the project's own GitHub repo, or a remote not
+    on github.com at all. A fork's remote is not trusted."""
+    out = []
     for r in _git("remote", check=False).split():
         url = _git("remote", "get-url", r, check=False).strip()
         m = re.search(r"github\.com[:/]([^/\s]+)/([^/\s]+?)(?:\.git)?/?$", url)
         if m and f"{m.group(1)}/{m.group(2)}".lower() != repo.lower():
             continue
+        out.append(r)
+    return out
+
+
+def trusted_remote_refs(repo: str) -> list[str]:
+    """Remote-tracking branches whose commits are already published by us (trusted_remotes).
+    Any ref named like a pull-request mirror is not trusted."""
+    refs = []
+    for r in trusted_remotes(repo):
         for ref in _git("for-each-ref", "--format=%(refname)", f"refs/remotes/{r}/", check=False).split():
             name = ref[len(f"refs/remotes/{r}/"):]
             if name == "HEAD" or _PR_MIRROR.search(name):
@@ -367,11 +376,69 @@ def trusted_remote_refs(repo: str) -> list[str]:
     return refs
 
 
-def pushed_commits(push_range: str, repo: str) -> list[dict]:
-    """Commits in each A..B of the push range, minus those on trusted remote branches.
+def _remote_tag_commits(remote: str) -> dict[str, str] | None:
+    """tag name -> commit the tag names on ``remote`` (peeled ^{} value for annotated tags),
+    or None when the remote cannot be read."""
+    try:
+        p = subprocess.run(["git", "-C", str(PROJECT), "ls-remote", "--tags", remote],
+                           capture_output=True, text=True, timeout=30,
+                           env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if p.returncode != 0:
+        return None
+    plain: dict[str, str] = {}
+    peeled: dict[str, str] = {}
+    for line in p.stdout.splitlines():
+        parts = line.split("\t")
+        if len(parts) != 2 or not parts[1].startswith("refs/tags/"):
+            continue
+        sha, name = parts[0], parts[1][len("refs/tags/"):]
+        if name.endswith("^{}"):
+            peeled[name[:-3]] = sha
+        else:
+            plain[name] = sha
+    return {n: peeled.get(n, sha) for n, sha in plain.items()}
+
+
+def trusted_tag_commits(repo: str) -> tuple[set[str], list[str]]:
+    """T-5606: commits named by a tag that exists on a trusted remote AND locally, at the same
+    commit. Only someone with write access creates a tag on our own remote, the same trust as
+    a remote branch. A remote whose tags cannot be read contributes nothing (fail closed:
+    today's verdict). Returns (commits, names of unreadable remotes)."""
+    local: dict[str, str] = {}
+    fmt = "%(refname:strip=2)%09%(objecttype)%09%(objectname)%09%(*objecttype)%09%(*objectname)"
+    for line in _git("for-each-ref", f"--format={fmt}", "refs/tags/", check=False).splitlines():
+        parts = line.split("\t")
+        if len(parts) != 5:
+            continue
+        name, t, sha, pt, psha = parts
+        if t == "commit":
+            local[name] = sha
+        elif t == "tag" and pt == "commit":
+            local[name] = psha
+    commits: set[str] = set()
+    unreadable: list[str] = []
+    if not local:
+        return commits, unreadable
+    for r in trusted_remotes(repo):
+        remote = _remote_tag_commits(r)
+        if remote is None:
+            unreadable.append(r)
+            continue
+        for name, sha in remote.items():
+            if _PR_MIRROR.search(name):
+                continue
+            if local.get(name) == sha:
+                commits.add(sha)
+    return commits, unreadable
+
+
+def pushed_commits(push_range: str, repo: str, notes: list | None = None) -> list[dict]:
+    """Commits in each A..B of the push range, minus those on trusted remote branches and
+    (T-5606) those reachable from a tag a trusted remote holds at the same commit as here.
     Raises CheckError on a malformed range (fail closed: the push is refused)."""
-    exclude = [f"^{r}" for r in trusted_remote_refs(repo)]
-    seen: dict[str, dict] = {}
+    ranges = []
     for rng in push_range.split():
         parts = rng.split("..")
         if len(parts) != 2 or not all(parts):
@@ -379,9 +446,25 @@ def pushed_commits(push_range: str, repo: str) -> list[dict]:
         for end in parts:
             if not _git("rev-parse", "--verify", "-q", f"{end}^{{commit}}", check=False).strip():
                 raise CheckError(f"push range {rng!r}: {end} is not a commit here")
-        for c in _read_commits([parts[1], f"^{parts[0]}", *exclude]):
-            seen.setdefault(c["sha"], c)
-    return list(seen.values())
+        ranges.append(parts)
+
+    def collect(exclude: list[str]) -> list[dict]:
+        seen: dict[str, dict] = {}
+        for a, b in ranges:
+            for c in _read_commits([b, f"^{a}", *exclude]):
+                seen.setdefault(c["sha"], c)
+        return list(seen.values())
+
+    exclude = [f"^{r}" for r in trusted_remote_refs(repo)]
+    commits = collect(exclude)
+    if not commits:
+        return commits
+    tagged, unreadable = trusted_tag_commits(repo)
+    if notes is not None and unreadable:
+        notes.append(f"tags not trusted from {', '.join(unreadable)} (could not be read)")
+    if not tagged:
+        return commits
+    return collect(exclude + [f"^{c}" for c in sorted(tagged)])
 
 
 def check_pushed(push_range: str) -> dict:
@@ -391,9 +474,11 @@ def check_pushed(push_range: str) -> dict:
         return {"result": "not-configured", "summary": f"not configured (no {pol_path.name})", "alarms": []}
     pol = load_policy(pol_path)
     repo, login = github_repo(), pol["operator_github_login"]
-    commits = pushed_commits(push_range, repo)
+    notes: list[str] = []
+    commits = pushed_commits(push_range, repo, notes)
+    note = f" ({'; '.join(notes)})" if notes else ""
     if not commits:
-        return {"result": "ok", "alarms": [], "summary": "pushed: no commit new to the remote"}
+        return {"result": "ok", "alarms": [], "summary": f"pushed: no commit new to the remote{note}"}
     from concurrent.futures import ThreadPoolExecutor
     signed = {c["sha"] for c in commits if aef_signed(c["sha"])}
     rest = [c for c in commits if c["sha"] not in signed]
@@ -427,7 +512,7 @@ def check_pushed(push_range: str) -> dict:
         alarms.append(a)
     summary = (f"pushed: {len(commits)} new commit(s) judged: {len(alarms)} FAIL, "
                f"{len(signed)} AEF-signed, {local} made here, "
-               f"{len(rest) - local - len(alarms)} in an operator-merged PR")
+               f"{len(rest) - local - len(alarms)} in an operator-merged PR{note}")
     return {"result": "fail" if alarms else "ok", "alarms": alarms, "summary": summary}
 
 

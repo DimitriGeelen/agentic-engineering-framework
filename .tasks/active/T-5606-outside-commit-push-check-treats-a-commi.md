@@ -1,10 +1,22 @@
 ---
 id: T-5606
-name: "Outside-commit push check treats a commit published only by our own be-tag as an outside commit and blocks the push"
+name: "Outside-commit push check treats a commit published only by our own be-tag
+  as an outside commit and blocks the push"
 description: >
-  2026-12-07: fw release be-tag --push tagged HEAD 277042c72 (a cron docs commit not yet on origin/bleeding-edge) and pushed only the tag. The next branch push was refused by lib/outside_commits.py check_pushed: the commit is on GitHub (via the tag) but pushed_commits() excludes only commits on trusted remote BRANCHES (trusted_remote_refs), so it is judged 'already on GitHub but not in a PR the operator merged' (FAIL). git fetch does not help: no remote branch contains it. Fix narrowly: also exclude commits reachable from tags that exist on the trusted GitHub remote at the same object (git ls-remote --tags <trusted remote>, peeled ^{} values); only someone with write access creates tags there, the same trust as remote branches. Fail closed: if ls-remote fails, trust no tags (today's behaviour). Also: fw release be-tag should refuse (or push the branch first) when HEAD is not yet on the remote branch, so a be-tag never names an unpublished commit.
+  2026-12-07: fw release be-tag --push tagged HEAD 277042c72 (a cron docs commit not
+  yet on origin/bleeding-edge) and pushed only the tag. The next branch push was refused
+  by lib/outside_commits.py check_pushed: the commit is on GitHub (via the tag) but
+  pushed_commits() excludes only commits on trusted remote BRANCHES (trusted_remote_refs),
+  so it is judged 'already on GitHub but not in a PR the operator merged' (FAIL).
+  git fetch does not help: no remote branch contains it. Fix narrowly: also exclude
+  commits reachable from tags that exist on the trusted GitHub remote at the same
+  object (git ls-remote --tags <trusted remote>, peeled ^{} values); only someone
+  with write access creates tags there, the same trust as remote branches. Fail closed:
+  if ls-remote fails, trust no tags (today's behaviour). Also: fw release be-tag should
+  refuse (or push the branch first) when HEAD is not yet on the remote branch, so
+  a be-tag never names an unpublished commit.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +50,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T09:17:40Z
-last_update: 2026-12-07T09:17:40Z
-date_finished: null
+last_update: '2026-12-07T09:18:15Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +62,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-07T09:18:15Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5606: Outside-commit push check treats a commit published only by our own be-tag as an outside commit and blocks the push
@@ -57,20 +86,23 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 2026-12-07: `fw release be-tag --push` tagged HEAD 277042c72 (not yet on origin/bleeding-edge) as v1.8.16-be.100 and pushed only the tag. The next branch push (7 parent commits) was refused by `lib/outside_commits.py` check_pushed.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** pushed_commits() excludes only commits on trusted remote BRANCHES. A commit published only through our own tag on GitHub is "on GitHub but in no operator-merged PR" → FAIL, and `git fetch` cannot help. Second cause: be-tag --push lets a tag name a commit the remote branch does not have.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** treat a tag that exists on a trusted remote at the same commit as the local tag like a trusted remote branch; and stop be-tag --push from naming an unpublished commit.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** the parent's push of origin/bleeding-edge..HEAD passes the outside-commit check; future be-tags refuse to push before the branch is pushed. Every other judgement is unchanged; if the remote tags cannot be read, no tag is trusted (today's behaviour).
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] pushed_commits excludes commits reachable from a tag present on a trusted remote at the same commit as the local tag (annotated tags compared via the peeled ^{} commit)
+- [x] A tag only local, only on an untrusted (fork) remote, or pointing elsewhere on the remote still FAILs; an ls-remote failure trusts no tags
+- [x] `fw release be-tag --push` refuses before tagging when HEAD is not on the remote branch ("push the branch first"); --dry-run reports it
+- [x] New tests fail on the old code and pass on the new; t5049 and be-tag suites green
+- [x] Real check: `outside_commits.py audit --push-range "origin/bleeding-edge..HEAD"` shows 0 FAIL
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +289,12 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 bats tests/unit/t5049_outside_commits.bats > /tmp/t5606-v1.out 2>&1 && ! grep -q "^not ok" /tmp/t5606-v1.out
+test "$(grep -c '# skip' /tmp/t5606-v1.out)" -eq 0
+timeout 600 bats tests/unit/t4431_be_tags.bats > /tmp/t5606-v2.out 2>&1 && ! grep -q "^not ok" /tmp/t5606-v2.out
+test "$(grep -c '# skip' /tmp/t5606-v2.out)" -eq 0
+timeout 600 bats tests/unit/t5595_be_tag_throwaway_gate.bats > /tmp/t5606-v3.out 2>&1 && ! grep -q "^not ok" /tmp/t5606-v3.out
+bin/fw vendor self --check --task T-5606
 
 ## RCA
 
@@ -273,6 +311,14 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** after `fw release be-tag --push` tagged 277042c72 (not yet on origin/bleeding-edge) as v1.8.16-be.100, the next branch push was refused: "pushed commit is already on GitHub but not in a PR the operator merged". `git fetch` did not help.
+
+**Root cause:** `pushed_commits()` (T-5580) treated only trusted remote-tracking *branches* as published-by-us. A commit that reached GitHub through our own tag fell into the "on GitHub, not in an operator PR" class. `release_be_tag --push` pushed only the tag and never checked that HEAD was on the remote branch, so the tag could publish a commit ahead of its branch.
+
+**Why structurally allowed:** T-5580's tests covered branches, forks and PR mirrors, but not tags. The be-tag tests run without a remote, so the order of tag push and branch push was never exercised.
+
+**Prevention:** six fixture tests in t5049 pin the tag trust: same-commit annotated and lightweight tags pass; a tag that is only local, only on a fork, or points elsewhere on the remote FAILs; unreadable remote tags keep today's FAIL. A t4431 test pins the be-tag refusal (nothing tagged, nothing pushed) and the control after the branch is pushed. The positive tests fail on the pre-fix code.
 
 ## Evolution
 
@@ -354,3 +400,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5606-outside-commit-push-check-treats-a-commi.md
 - **Context:** Initial task creation
+
+### 2026-12-07T09:18:13Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
