@@ -128,6 +128,7 @@ from lib import task_commits  # noqa: E402
 from lib import verdict_format  # noqa: E402
 from lib import vote_checker  # noqa: E402
 from lib import delegation_widening  # noqa: E402
+from lib import pr_review_binding  # noqa: E402
 from lib import evidence_need  # noqa: E402
 from lib.delegation import (  # noqa: E402
     GENERATED_ANNOTATION_RE,
@@ -1534,6 +1535,15 @@ def _head_checked(root: Path) -> str:
 
 def _criterion_at(root: Path, rev: str, task_id: str, ac: int) -> str | None:
     """Digest of Human criterion `ac` of `task_id` as it stood at `rev`; None if it did not exist."""
+    blob = _task_text_at(root, rev, task_id)
+    if blob is None:
+        return None
+    crit = next((c for c in human_criteria(blob) if c.index == ac), None)
+    return criterion_digest(crit) if crit else None
+
+
+def _task_text_at(root: Path, rev: str, task_id: str) -> str | None:
+    """The task file of `task_id` as it stood at `rev`; None if it did not exist (T-5624)."""
     rc, listing = _git_out(root, "ls-tree", "-r", "--name-only", rev, "--", ".tasks/active", ".tasks/completed")
     if rc != 0:
         return None
@@ -1542,10 +1552,7 @@ def _criterion_at(root: Path, rev: str, task_id: str, ac: int) -> str | None:
     if not name:
         return None
     rc, blob = _git_out(root, "show", f"{rev}:{name}")
-    if rc != 0:
-        return None
-    crit = next((c for c in human_criteria(blob) if c.index == ac), None)
-    return criterion_digest(crit) if crit else None
+    return blob if rc == 0 else None
 
 
 #: A completion is the dispatch RUNTIME's act, emitted when the worker has exited (T-3580 round 3).
@@ -4616,6 +4623,14 @@ def record(task_id: str, ac_index: int, outcome: str, *, reviewer: str, rung: st
                f"at reviewed revision {revision[:9]} AC#{ac_index} is not the text digest {dg} — "
                f"commit the task before dispatching the review, so it is bound to a revision")
 
+    # T-5624: a verdict on an outside-PR task (`prs:`) is bound to that pull request at its head,
+    # so the T-5586 process status can count it; a missing or moved head refuses the record.
+    rev_text = _task_text_at(root, revision, task_id)
+    pr_fields, why = pr_review_binding.binding(
+        frontmatter(text), frontmatter(rev_text) if rev_text is not None else None)
+    if pr_fields is None:
+        refuse("pr-binding", f"{task_id}: {why}")
+
     try:
         jv = judge_verdict.verdict(_STATE[outcome], guidance,
                                    judged=f"{task_id}#AC{ac_index}", judge=reviewer.strip(),
@@ -4647,6 +4662,7 @@ def record(task_id: str, ac_index: int, outcome: str, *, reviewer: str, rung: st
     }
     if run_id.strip():
         rec["run_id"] = run_id.strip()
+    rec.update(pr_fields)
     if structured is not None:
         rec["format"], rec["structured"] = verdict_format.FORMAT, structured
         # T-5293: measure what the vote cites and record it. Never changes whether it counts

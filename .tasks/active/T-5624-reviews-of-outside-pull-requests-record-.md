@@ -12,7 +12,7 @@ description: >
   outside-PR task's row carries both fields; the T-5586 status then reads 'review
   in progress'; a moved head refuses.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T20:28:05Z
-last_update: '2026-12-07T20:31:24Z'
+last_update: 2026-12-07T20:48:24Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,20 +93,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5586 made the outside-PR process comment count a review only when a verdict row carries the same task, `pr` = the PR number and `pr_head` = its current 40-char head sha. T-5602 made the intake record `prs:` and `pr_paths:` on the linked task.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Nothing writes `pr` / `pr_head` into verdict rows, so no outside PR can reach "review in progress" through a verdict. The binding T-5586 checks has no producer.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** When a verdict is recorded for a task with an outside PR (`prs:` on the task), the row carries `pr` and `pr_head` from the PR as it stands now. The record is refused when that binding is missing or the PR head moved since intake.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A judged outside-PR task's verdict row carries both fields, and the T-5586 status reads "review in progress". A moved head, or a PR head that cannot be read, refuses the record. Tasks without `prs:` record exactly as before.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A test shows that on today's code a verdict recorded for a task with `prs:` carries no `pr`/`pr_head`, so the T-5586 status does not reach review; after the fix the row carries both and the status reads review in progress
+- [ ] Fails closed: a PR head that moved since intake, or a head that cannot be read, refuses the record and writes no row
+- [ ] Negative controls: a task without `prs:` records as before with no `pr` fields; existing verdict-ledger and PR-process tests stay green
+- [ ] Vendored copies in sync; `bin/fw test invariants` and the range suite show no red from this task
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,8 +295,19 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5624_pr_verdict_binding.py tests/unit/t5586_pr_review_head_binding_test.py tests/unit/test_t5602_pr_intake_paths.py tests/unit/t5396_pr_process_comment_test.py -q -p no:cacheprovider > /tmp/.t5624v 2>&1 && grep -q passed /tmp/.t5624v
+python3 -m pytest tests/unit/t3949_judge_real_ac_number_test.py tests/unit/test_t3579_verdict_ledger.py -q -p no:cacheprovider > /tmp/.t5624w 2>&1 && grep -q passed /tmp/.t5624w
+bin/fw vendor self --check --task T-5624
 
 ## RCA
+
+**Symptom:** No outside pull request could reach "review in progress" in its process comment through a verdict: T-5586 requires `pr`/`pr_head` on the row, and no row ever had them.
+
+**Root cause:** T-5586 built the consumer of the PR binding (the status check) without a producer: `verdict record` wrote only task-level fields, and the intake (T-5602) recorded paths but not the head they were read at, so there was nothing to bind to.
+
+**Why structurally allowed:** The consumer was tested on hand-written verdict rows (fixtures with `pr`/`pr_head` typed in), so its tests were green while no code path could produce such a row.
+
+**Prevention:** `tests/unit/test_t5624_pr_verdict_binding.py` drives the real `verdict_ledger.record` on an outside-PR task and asserts the T-5586 consumer (`issues._review_row`) then counts the row, so producer and consumer are tested at the join.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -374,6 +387,11 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-07 — what "the head at intake" is, and multi-PR tasks
+- **Chose:** the intake records `pr_heads: {N: sha}` — the head the PR list showed, kept only when a `.head.sha` read after the diff still agrees; a failed or unconfirmed read drops that PR's entry. `verdict record` binds from `pr_heads:` at the reviewed revision and refuses a task linking more than one PR.
+- **Why:** the head must be the one the paths (and so the T-5581 rating) were read at; a review bound to any other head reviews code the rating never saw. One row has one `pr` field, so a multi-PR task cannot be bound honestly by one row.
+- **Rejected:** binding to whatever the head is at record time (no tie to the rated paths); a `--pr` option for multi-PR tasks (wider change; no multi-PR task exists yet, refusal is fail-closed).
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -390,3 +408,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5624-reviews-of-outside-pull-requests-record-.md
 - **Context:** Initial task creation
+
+### 2026-12-07T20:48:24Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

@@ -1018,7 +1018,8 @@ def _pr_paths(prs: list, repo: str, rows: list, dry_run: bool) -> list:
         link = _pr_task_link(_pr_issue(pr.get("body") or ""), rows)
         if link and link[1].split("/")[1:2] == ["active"]:
             by_task.setdefault(link[1], []).append(
-                pr_intake_paths.fetch(repo, int(pr["number"]), _gh))
+                pr_intake_paths.fetch(repo, int(pr["number"]), _gh,
+                                      listed_head=pr.get("headRefOid")))  # T-5624
     return [pr_intake_paths.record(_project_root() / rel, results, dry_run)
             for rel, results in sorted(by_task.items())]
 

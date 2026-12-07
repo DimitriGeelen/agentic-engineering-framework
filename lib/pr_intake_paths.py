@@ -40,6 +40,7 @@ UNKNOWN_MODE = "unknown"
 _MODE_LINE = re.compile(r"^(?:old mode|new mode|new file mode|deleted file mode) ([0-7]{6})$")
 _INDEX_LINE = re.compile(r"^index [0-9a-f]+\.\.[0-9a-f]+(?: ([0-7]{6}))?$")
 _FM = re.compile(r"\A---\n(.*?\n)---\n", re.S)
+_HEAD = re.compile(r"^[0-9a-f]{40}$")
 
 
 class ReadError(Exception):
@@ -117,17 +118,32 @@ def parse_diff_modes(diff: str, files: list[tuple[str, str]]) -> dict:
     return modes
 
 
-def fetch(repo: str, n: int, gh) -> dict:
-    """{'pr', 'paths', 'modes', 'error'} for pull request `n`. `gh(args)` returns a completed
-    process; nothing is written to disk. `error` is '' on a complete read."""
+def _head_after(repo: str, n: int, gh, listed_head) -> str:
+    """T-5624: the head the paths were read at — the head the PR list showed, confirmed unchanged
+    after the diff was read; '' when it is unknown, unreadable or moved during the read."""
+    want = listed_head.lower() if isinstance(listed_head, str) else ""
+    if not _HEAD.match(want):
+        return ""
+    try:
+        now = _gh_ok(gh, ["api", f"repos/{repo}/pulls/{n}", "--jq", ".head.sha"]).strip().lower()
+    except ReadError:
+        return ""
+    return want if now == want else ""
+
+
+def fetch(repo: str, n: int, gh, listed_head=None) -> dict:
+    """{'pr', 'paths', 'modes', 'error', 'head'} for pull request `n`. `gh(args)` returns a
+    completed process; nothing is written to disk. `error` is '' on a complete read; `head` is
+    the head commit the read was made at, '' when not known (T-5624)."""
     try:
         files = _files(repo, n, gh)
         diff = _gh_ok(gh, ["pr", "diff", str(n), "--repo", repo])
         modes = parse_diff_modes(diff, files)
     except ReadError as e:
-        return {"pr": n, "paths": [], "modes": {}, "error": f"PR #{n}: {e}"}
+        return {"pr": n, "paths": [], "modes": {}, "error": f"PR #{n}: {e}", "head": ""}
     paths = sorted({p for f in files for p in f if p})
-    return {"pr": n, "paths": paths, "modes": modes, "error": ""}
+    return {"pr": n, "paths": paths, "modes": modes, "error": "",
+            "head": _head_after(repo, n, gh, listed_head)}
 
 
 def _drop_key(lines: list[str], key: str) -> list[str]:
@@ -171,6 +187,19 @@ def merged_fields(fm: dict, results: list[dict]) -> tuple[dict, list[str]]:
         fields["pr_paths_error"] = "; ".join(errors)[:500]
     else:
         remove.append("pr_paths_error")
+    # T-5624: the head each pull request's paths were read at. A read that failed or whose head
+    # is unknown drops that PR's entry, so a verdict cannot bind to a head the paths do not match.
+    old_heads = fm.get("pr_heads")
+    heads = {str(k): v for k, v in old_heads.items()} if isinstance(old_heads, dict) else {}
+    for r in results:
+        if not r["error"] and r.get("head"):
+            heads[str(r["pr"])] = r["head"]
+        else:
+            heads.pop(str(r["pr"]), None)
+    if heads:
+        fields["pr_heads"] = dict(sorted(heads.items()))
+    else:
+        remove.append("pr_heads")
     return fields, remove
 
 
