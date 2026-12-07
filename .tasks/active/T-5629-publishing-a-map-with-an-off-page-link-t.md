@@ -111,6 +111,14 @@ bvp_scores_proposed:
 - [x] Watchtower restarted and current; vendor sync clean for this task
 
 ### Human
+- [ ] [REVIEW] The designer editor still renders and saves after the change (the save reply gained fields only)
+  **Steps:**
+  1. Open http://192.168.10.107:3000/designer and load any map in the editor
+  2. Check the editor canvas and the "Save" / "Save to project" controls render as before, at 1024, 1440 and 1920 wide
+  3. Compare with the shots in `.context/visual/T-5629/designer-editor@{1024,1440,1920}.png`
+  **Expected:** Editor and Save controls render unchanged; no layout break or console error
+  **If not:** Note the width and control that differs; the change is in web/blueprints/designer_api.py (reply fields only)
+
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
