@@ -7,7 +7,7 @@ description: >
 status: captured
 workflow_type: build
 owner: agent
-horizon: next
+horizon: later
 tags: [node1, ring20, tests]
 components: []
 related_tasks: []
@@ -38,7 +38,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-24T17:33:03Z
-last_update: 2026-11-24T17:33:03Z
+last_update: 2026-11-24T17:33:52Z
 date_finished: null
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -350,7 +350,13 @@ date_finished: null
 
 ## Updates
 
+### 2026-12-07 — blocked on ring20 T-2946
+- ring20 (msg 4bc1ebca): their aef-unit runner refuses more than one path per job; captured as their T-2946 (accept a list of 20-40 per job, per-file results, same sandbox, released through the node1 canary). They will send the release and the max list size; until then we keep one file per job. T-5600 already caps us at 3 open jobs.
+
 ### 2026-11-24T17:33:03Z — task-created [task-create-agent]
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5401-node1-runner-batch-20-40-test-files-per-.md
 - **Context:** Initial task creation
+
+### 2026-11-24T17:33:52Z — status-update [task-update-agent]
+- **Change:** horizon: next → later
