@@ -317,7 +317,7 @@ bin/fw vendor self --check --task T-5607
 
 | state | control | 1024 | 1440 | 1920 | note |
 |-------|---------|------|------|------|------|
-| deps | Depends On / Depended By tables | ok | ok | ok | http://192.168.10.107:3000/fabric/component/enrich; only change is the fallback label for an untyped edge (none exist); "uses" rows remain until T-5608 renames the cards |
+| deps | Depends On / Depended By tables | ok | ok | ok | http://192.168.10.107:3000/fabric/component/enrich; only change is the fallback label for an untyped edge (none exist); "uses" rows remain until T-5608 renames the cards. Re-shot 2026-12-07 after `fw watchtower restart`: footer shows build v1.8.16-be.101-17-g4e97795e2, which contains change commit 33c1085d8 (git merge-base --is-ancestor), answering the first reviewer's stale-build amber |
 
 ## RCA
 
