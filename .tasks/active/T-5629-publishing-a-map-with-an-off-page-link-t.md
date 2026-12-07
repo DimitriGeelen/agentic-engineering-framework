@@ -317,6 +317,17 @@ JSON-only change: `/api/save` gains fields; the vendored editor (0.55.0-be.1) re
 | designer-editor | Save to project | ok | ok | ok | unchanged; response text not shown by the vendored editor (upstream) |
 | designer-editor | Save | ok | ok | ok | |
 
+Re-shot 2026-12-08 with a map loaded (`/designer/app?load=/api/version?id=aef-task-lifecycle&v=4`, the Open-project
+modal closed), after a Watchtower restart on a build containing bb23583f5. Answers to the first reviewer's amber:
+- **The two 404s are by design and predate this change.** A browser network trace of /designer shows exactly two:
+  `GET /api/instances?template=investigate` (the route exists, web/blueprints/designer_api.py:454; only the
+  aef-task-lifecycle map has instances, T-4831) and `GET /api/field-profile` (no such feature in AEF; the designer
+  contract is "absent = 404, the client hides it", designer_api.py:1-9). Neither route is touched by bb23583f5, which
+  changes only save()'s JSON reply.
+- **A save working** is shown by tests rather than a click on a real map (a real save writes a new map version into
+  the project): `tests/web/test_t5629_save_reports_ghosts.py` posts to the real `/api/save` and asserts the reply
+  (clean save `{ok, v}`; dangling link adds `dangling_links`, `created_tasks`, `message`); 9/9 with the designer thumbs test.
+
 ## RCA
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
