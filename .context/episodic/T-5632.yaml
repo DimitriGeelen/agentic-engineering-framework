@@ -1,0 +1,84 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5632: Visual-verification commit gate reads the shared focus, not the committing worker's own focus file
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T23:58:31Z
+# ============================================================================
+
+task_id: T-5632
+task_name: "Visual-verification commit gate reads the shared focus, not the committing worker's own focus file"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-07T23:38:18Z
+completed: 2026-12-07T23:57:53Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-08T00:39:38+01:00
+last_commit: 2026-12-08T00:46:29+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — visual-verification commit gate reads the shared focus, not the worker's own. visual-verification commit gate reads the committing session's own focus (fw_focus_file), shared focus as fallback
+
+# Key outcomes
+outcomes:
+  - 'check-visual-verification.sh resolves focus through `fw_focus_file` first; the shared focus.yaml is read only as the fallback when the session''s file names no task'
+  - 'New bats test: scoped worker focus naming A + shared focus naming B → gate judges A (blocks when A lacks evidence, allows when A has it while B lacks it); fails on the old code'
+  - 'New bats test: no scoping / no per-worker file → shared focus used as before; missing focus → allow as before'
+  - 'Vendored copy in sync (`bin/fw vendor self --check --task T-5632`)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/check-visual-verification.sh'
+  - '.tasks/active/T-5632-visual-verification-commit-gate-reads-th.md'
+  - 'agents/context/check-visual-verification.sh'
+  - 'tests/unit/t5632_visual_gate_scoped_focus.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-08T00:39:38'
+    action: 'T-5632: filed — visual-verification commit gate reads the shared focus, not the worker''s own'
+  - time: '2026-12-08T00:46:29'
+    action: 'T-5632: visual-verification commit gate reads the committing session''s own focus (fw_focus_file), shared focus as fallback'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 19 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 19
+  commits: 3
+  files_changed: 7
+  lines_added: 648
+  lines_removed: 26
+  footprint_refreshed_at: '2026-12-07T23:58:42Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5632-visual-verification-commit-gate-reads-th.md
+generated_by: context-agent-hybrid

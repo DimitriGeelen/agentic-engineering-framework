@@ -12,12 +12,12 @@ description: >
   gates do for workers (per-worker focus file first, shared second); test with two
   focus files naming different tasks.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [agents/context/check-visual-verification.sh]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -46,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T23:38:18Z
-last_update: '2026-12-07T23:40:18Z'
-date_finished:
+last_update: 2026-12-07T23:57:53Z
+date_finished: 2026-12-07T23:57:53Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -97,7 +97,7 @@ bvp_scores_proposed:
 - [x] check-visual-verification.sh resolves focus through `fw_focus_file` first; the shared focus.yaml is read only as the fallback when the session's file names no task
 - [x] New bats test: scoped worker focus naming A + shared focus naming B → gate judges A (blocks when A lacks evidence, allows when A has it while B lacks it); fails on the old code
 - [x] New bats test: no scoping / no per-worker file → shared focus used as before; missing focus → allow as before
-- [ ] Vendored copy in sync (`bin/fw vendor self --check --task T-5632`)
+- [x] Vendored copy in sync (`bin/fw vendor self --check --task T-5632`)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -395,3 +395,16 @@ bin/fw vendor self --check --task T-5632
 
 ### 2026-12-07T23:40:12Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-07T23:57:53Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-3e22d8e9
+- **Timestamp:** 2026-12-07T23:58:12Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
