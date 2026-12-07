@@ -10,12 +10,12 @@ description: >
   (then normalize regenerates them) or drop the entry. 28 forward edges to non-card
   targets are legitimate and stay unreported.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [agents/fabric/lib/normalize.py, agents/fabric/lib/validate.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -44,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T20:50:04Z
-last_update: 2026-12-07T23:46:19Z
-date_finished:
+last_update: 2026-12-07T23:52:47Z
+date_finished: 2026-12-07T23:52:47Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -104,11 +104,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `normalize.py` has one predicate (`unbacked_inverse`) that returns every `depended_by` entry whose target resolves to no card; `lint()` findings are unchanged
-- [ ] `fw fabric vocab-check` lists them as `i <card>: depended_by <kind> <- <source>: source has no card` lines with the remedy and a `##VOCAB_UNBACKED=N##` marker; exit code and `##VOCAB_FINDINGS##` unchanged by them
-- [ ] `fw fabric validate` lists them the same way (scoped to a named component), not counted in its findings, exit code unchanged, with `##FABRIC_VALIDATE_UNBACKED=N##`
-- [ ] Forward edges to non-card targets are not reported; covered by a fixture test (tests/unit/test_t5626_fabric_unbacked_inverse.py) that failed on the pre-change code
-- [ ] The current corpus's unbacked entries are listed in this task; audit vocabulary check stays PASS
+- [x] `normalize.py` has one predicate (`unbacked_inverse`) that returns every `depended_by` entry whose target resolves to no card; `lint()` findings are unchanged
+- [x] `fw fabric vocab-check` lists them as `i <card>: depended_by <kind> <- <source>: source has no card` lines with the remedy and a `##VOCAB_UNBACKED=N##` marker; exit code and `##VOCAB_FINDINGS##` unchanged by them
+- [x] `fw fabric validate` lists them the same way (scoped to a named component), not counted in its findings, exit code unchanged, with `##FABRIC_VALIDATE_UNBACKED=N##`
+- [x] Forward edges to non-card targets are not reported; covered by a fixture test (tests/unit/test_t5626_fabric_unbacked_inverse.py) that failed on the pre-change code
+- [x] The current corpus's unbacked entries are listed in this task; audit vocabulary check stays PASS
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -424,3 +424,16 @@ bin/fw vendor self --check --task T-5626
 ### 2026-12-07T23:40:19Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: later → now (auto-sync)
+
+### 2026-12-07T23:52:47Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-198cddb8
+- **Timestamp:** 2026-12-07T23:53:10Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
