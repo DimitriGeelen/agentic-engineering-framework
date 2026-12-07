@@ -3499,6 +3499,15 @@ fi
 # pre-push the hook's FW_PUSH_RANGE (inherited by the prefetch) makes the guard judge every file
 # the pushed commits add or change (location .context/private/, name, front-matter marker);
 # otherwise the tracked tree is judged by location and marker. Could not decide = FAIL.
+# T-5618: the ruling binds the framework's own public repo. In a consumer (often private, and
+# free to keep threat models) every finding is a WARN, so this rule never blocks its pushes.
+_sag_fw_real=$(cd "$FRAMEWORK_ROOT" 2>/dev/null && pwd -P)
+_sag_pr_real=$(cd "$PROJECT_ROOT" 2>/dev/null && pwd -P)
+if [ -z "$_sag_fw_real" ] || [ "$_sag_fw_real" != "$_sag_pr_real" ]; then
+    _sag_report() { warn "$1" "${2:-}" "${3:-} (consumer project: advisory only, T-5618)"; }
+else
+    _sag_report() { fail "$@"; }
+fi
 if [ -f "$FRAMEWORK_ROOT/lib/security_analysis_guard.py" ]; then
     _audit_collect sag
     _sag_out=$_PF_OUT
@@ -3506,16 +3515,16 @@ if [ -f "$FRAMEWORK_ROOT/lib/security_analysis_guard.py" ]; then
     if [ "$_sag_rc" -eq 0 ]; then
         pass "$(echo "$_sag_out" | tail -1)"
     elif [ "$_sag_rc" -eq 2 ]; then
-        fail "$(echo "$_sag_out" | tail -1)" \
+        _sag_report "$(echo "$_sag_out" | tail -1)" \
              "$(echo "$_sag_out" | grep '^FAIL' | head -3 | tr '\n' ';')" \
              "Move it to .context/private/security/ (git rm --cached; amend or revert the commit); operator release: FW_ALLOW_SECURITY_ANALYSIS_PUSH=1 (logged Tier-2)"
     else
-        fail "Security analyses: check could not run (rc=$_sag_rc) — push UNVERIFIED" \
+        _sag_report "Security analyses: check could not run (rc=$_sag_rc) — push UNVERIFIED" \
              "$(echo "$_sag_out" | tail -2 | tr '\n' ';')" \
              "Run: python3 lib/security_analysis_guard.py audit"
     fi
 else
-    fail "Security analyses: lib/security_analysis_guard.py is missing — publishing UNVERIFIED" \
+    _sag_report "Security analyses: lib/security_analysis_guard.py is missing — publishing UNVERIFIED" \
          "detector code unavailable" \
          "Restore it: bin/fw vendor self (or fw upgrade)"
 fi

@@ -5383,3 +5383,9 @@ X'` returning empty group."
   task: T-5545
   date: 2026-12-04
   context: Added via context agent
+- id: L-738
+  learning: "A new pre-push (structure-section) FAIL must name and test which projects it binds: the framework repo (FRAMEWORK_ROOT = PROJECT_ROOT) or every consumer. T-5608's vocabulary check locked ring20 out of pushing (domain vocabulary) and T-5578's security guard would have blocked consumers keeping threat models; both were framework rules applied to consumers."
+  source: P-001
+  task: T-5618
+  date: 2026-12-07
+  context: Added via context agent
