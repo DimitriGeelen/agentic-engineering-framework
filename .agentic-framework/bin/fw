@@ -9830,6 +9830,16 @@ print(f'              {risk}')
                 fi
                 echo ""
                 ;;
+            withdraw)
+                # T-5621: withdraw ONE pending request (the requester's own, e.g. a
+                # refused probe). Removes the request only; never approves anything.
+                # Agent-usable on purpose; refuses approved/resolved/unknown requests.
+                if [ $# -lt 1 ]; then
+                    echo "Usage: fw approvals withdraw <card-id|command-hash> --reason \"why\"" >&2
+                    exit 2
+                fi
+                PROJECT_ROOT="$PROJECT_ROOT" exec python3 "$FRAMEWORK_ROOT/lib/approval_withdraw.py" withdraw "$@"
+                ;;
             expire)
                 # Manually expire stale pending approvals
                 if [ ! -d "$APPROVAL_DIR" ]; then
@@ -9889,6 +9899,8 @@ print('0')
                 echo "  pending    Show outstanding approval requests"
                 echo "  status     Show recent approval history (approved/rejected/expired)"
                 echo "  expire     Manually expire stale pending approvals (TTL: 1hr)"
+                echo "  withdraw   Withdraw one pending request you caused: withdraw <id|hash> --reason \"why\""
+                echo "             (removes the request only, never approves; logged)"
                 echo ""
                 echo "Approvals are created when check-tier0.sh blocks a destructive command."
                 echo "They can be approved via 'fw tier0 approve' (CLI) or via Watchtower web UI."

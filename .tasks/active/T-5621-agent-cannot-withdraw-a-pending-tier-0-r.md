@@ -8,10 +8,10 @@ description: >
   only). Add an agent-usable withdraw of its own pending request (never approve),
   logged; the operator queue drops it.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: later
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -42,7 +42,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T19:33:54Z
-last_update: '2026-12-07T19:45:53Z'
+last_update: 2026-12-07T20:48:14Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -89,20 +89,24 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager reported on be.103 (msg 0184fdfd) that a deliberately refused T-5592 probe (`git fetch <URL>`) left a pending Tier 0 card in the operator's queue. The agent that caused it had no way to take it back: the Tier 0 CLI offers approve (human-only) and status, and `fw approvals` offers pending, status and expire (age-based only).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** A Tier 0 block always writes a pending card (`.context/approvals/pending-<id>.yaml`) plus the hash/action pending files. Nothing lets the requester say "I did not mean this, drop it", so the operator is asked to decide on requests nobody wants, and stale cards pile up until the age-based expiry or the queue-age WARN.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Give the requester (agent or operator) a logged verb that withdraws one pending request by its card id or command hash. It only removes a request; it never approves anything and opens no path to approval.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `fw approvals withdraw <id|hash> --reason "…"` moves the card to `resolved-<id>.yaml` with status `withdrawn`, clears the matching hash/action pending files, appends a log line (who, when, which request), and the request drops off /approvals and `fw approvals pending`. Approved, already-resolved or unknown requests are refused. The verb sits under `fw approvals`, so the Tier 0 self-approval text gate is untouched and `approve` / `approve-pending` stay exactly as strict.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `fw approvals withdraw` withdraws a pending card by 12-char id or full hash; the card moves to `resolved-<id>.yaml` with status `withdrawn`, the matching `.tier0-approval.pending` / `.tier0-action.pending.json` are cleared
+- [x] Every withdrawal appends one JSON line (by, user, at, id, command_hash, command_preview, reason) to `.context/working/tier0-withdrawals.jsonl`
+- [x] A withdrawn card no longer appears in /approvals (Watchtower pending list) or `fw approvals pending`
+- [x] Withdrawing an unknown id, a malformed id, an already-resolved card, or a card whose hash is already approved (`.tier0-approval`) is refused with exit 1 and changes nothing
+- [x] No approval file (`.tier0-approval`, `tier0-action-approvals.json`) is created or changed by a withdrawal
+- [x] The Tier 0 text gate still refuses `approve` / `approve-pending` under agent control (existing Tier 0 bats suites green)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -289,6 +293,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5621_approval_withdraw.py -q > /tmp/.t5621-v1 2>&1 && grep -q passed /tmp/.t5621-v1 && ! grep -q failed /tmp/.t5621-v1
+timeout 600 bats tests/unit/t3593_tier0_action_approvals.bats tests/unit/tier0_card_provenance.bats tests/unit/tier0_idempotency.bats > /tmp/.t5621-v2 2>&1 && ! grep -q "^not ok" /tmp/.t5621-v2
+test "$(grep -c '# skip' /tmp/.t5621-v2)" -eq 0
+bin/fw vendor self --check --task T-5621
 
 ## RCA
 
@@ -370,6 +378,11 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-07 — where the verb lives
+- **Chose:** `fw approvals withdraw <id|hash> --reason` (new `lib/approval_withdraw.py`), named in the Tier 0 block message.
+- **Why:** any typed command containing the Tier 0 CLI's own word is itself Tier 0 unless allow-listed (CLAUDE.md "Who may approve"). Putting the verb under `fw approvals` needs no change to that classifier, so `approve` / `approve-pending` stay exactly as strict and no new allow-list entry exists to be abused.
+- **Rejected:** a new subcommand on the Tier 0 CLI plus an allow-list entry in check-tier0.sh — it widens the self-approval text gate for no gain.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -386,3 +399,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5621-agent-cannot-withdraw-a-pending-tier-0-r.md
 - **Context:** Initial task creation
+
+### 2026-12-07T20:48:14Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: later → now (auto-sync)

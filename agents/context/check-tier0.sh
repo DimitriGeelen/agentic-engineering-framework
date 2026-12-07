@@ -1010,6 +1010,10 @@ else
     echo "  No Watchtower reachable for this project (start one with: $(_emit_user_command "serve"))." >&2
 fi
 echo "" >&2
+# T-5621: the requester can take back a request it did not mean (a refused probe).
+echo "  Did not mean it? Withdraw the request (removes it, approves nothing):" >&2
+echo "    $(_emit_user_command "approvals withdraw ${COMMAND_HASH:0:12} --reason \"why\"")" >&2
+echo "" >&2
 echo "  Policy: 011-EnforcementConfig.md §Tier 0" >&2
 echo "══════════════════════════════════════════════════════════" >&2
 echo "" >&2
