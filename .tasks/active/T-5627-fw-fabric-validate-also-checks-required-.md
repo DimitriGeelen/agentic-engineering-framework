@@ -1,13 +1,20 @@
 ---
 id: T-5627
-name: "fw fabric validate also checks required card fields, duplicate ids, and abstains (rc 2) when it cannot judge"
+name: "fw fabric validate also checks required card fields, duplicate ids, and abstains
+  (rc 2) when it cannot judge"
 description: >
-  832 be.102-be.105 report (msg 8d82ef35): their own validator (their T-524) checks what T-5614's validate.py does not: required id/name/location on every card, duplicate ids across cards, and abstention with exit 2 when there are zero cards or PyYAML is missing (instead of a pass). Their tests pass 4/10 on validate.py alone, so they merged both in drift.sh do_validate locally. Fold these checks into agents/fabric/lib/validate.py with exit codes 0 pass / 1 finding / 2 cannot judge, so 832's local divergence can go; take their cases as tests.
+  832 be.102-be.105 report (msg 8d82ef35): their own validator (their T-524) checks
+  what T-5614's validate.py does not: required id/name/location on every card, duplicate
+  ids across cards, and abstention with exit 2 when there are zero cards or PyYAML
+  is missing (instead of a pass). Their tests pass 4/10 on validate.py alone, so they
+  merged both in drift.sh do_validate locally. Fold these checks into agents/fabric/lib/validate.py
+  with exit codes 0 pass / 1 finding / 2 cannot judge, so 832's local divergence can
+  go; take their cases as tests.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T22:17:27Z
-last_update: 2026-12-07T22:17:27Z
-date_finished: null
+last_update: '2026-12-07T22:34:38Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,24 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-07T22:34:38Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 1
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=1 
+      (body/components:component-fabric-incidental)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5627: fw fabric validate also checks required card fields, duplicate ids, and abstains (rc 2) when it cannot judge
@@ -57,20 +82,23 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 832's be.102-be.105 field report (msg 8d82ef35): their own fabric validator (their T-524) checks things T-5614's `agents/fabric/lib/validate.py` does not, and their 10 tests pass only 4/10 against validate.py alone. They merged both in `drift.sh do_validate` locally to keep coverage.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** validate.py does not check that each card has a non-empty `id`, `name` and `location`, does not detect two cards sharing an `id`, and passes (exit 0) when there are zero cards, or would crash (not abstain) when PyYAML cannot be imported. A pass on an empty corpus is a false green.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** fold those checks into validate.py with one exit contract: 0 pass, 1 finding, 2 cannot judge — so 832 can drop its local divergence.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** missing required fields and duplicate ids are findings (exit 1, duplicates name both files); zero cards or missing PyYAML exit 2 with a clear message; our own corpus still exits 0; every caller of `fw fabric validate` stays correct.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A card missing, or with an empty, `id`, `name` or `location` is a finding (exit 1) naming the card and field
+- [x] Two cards with the same `id` is a finding (exit 1) naming both card files
+- [x] Zero cards, or PyYAML not importable, exits 2 with a "cannot judge" message (never 0)
+- [x] New tests (failing on the T-5614 code: 10 of 12 failed) pass; t5614 bats and the t5608/t5619/t5620 python tests still pass
+- [x] Our own corpus: `bin/fw fabric validate` exits 0 (1903 cards, none missing a field, no duplicate ids); the only consumer is `fabric.sh` → `drift.sh do_validate`, which returns validate.py's code unchanged (pinned by t5627_fabric_validate_abstain.bats); no audit, doctor or hook calls it
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +285,10 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q tests/unit/test_t5627_fabric_validate_contract.py tests/unit/test_t5608_fabric_normalize.py tests/unit/test_t5619_normalize_kinds.py tests/unit/test_t5620_normalize_legacy.py
+bats tests/unit/t5614_fabric_validate.bats tests/unit/t5627_fabric_validate_abstain.bats
+bin/fw fabric validate
+bin/fw vendor self --check --task T-5627
 
 ## RCA
 
@@ -354,3 +386,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5627-fw-fabric-validate-also-checks-required-.md
 - **Context:** Initial task creation
+
+### 2026-12-07T22:34:34Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

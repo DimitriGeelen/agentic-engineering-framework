@@ -7,6 +7,8 @@ and return 0 (832 be.101 field report). It now runs the checks that exist:
   - card readability: a card that is not a YAML mapping is a finding, not a skip
   - edge shape:       edge_shape.edge_problem / extra_keys (T-5532, T-5607)
   - vocabulary:       normalize.lint (T-5608, same as fw fabric vocab-check)
+  - required fields:  every card has a non-empty id, name and location (T-5627)
+  - unique ids:       no two cards share an id; the finding names both files (T-5627)
 
 The vocabulary lint always reads the whole corpus (depended_by is compared
 with what the other cards generate); with a component named, only that card's
@@ -14,18 +16,26 @@ findings are reported.
 
 Usage: validate.py <components-dir> [component]
   component: card id, location, or card file stem.
-Exit: 0 no findings, 1 findings, 2 usage / unknown component.
+Exit: 0 no findings, 1 findings, 2 cannot judge (usage, unknown component,
+no components directory, zero cards, PyYAML not importable). T-5627: a
+corpus this script cannot read is never a pass.
 """
 
 import glob
 import os
 import sys
 
-import yaml
-
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from edge_shape import EDGE_KEYS, edge_problem, extra_keys  # noqa: E402
-from normalize import lint  # noqa: E402
+try:
+    import yaml
+    from edge_shape import EDGE_KEYS, edge_problem, extra_keys  # noqa: E402
+    from normalize import lint  # noqa: E402
+except ImportError as _exc:  # T-5627: abstain, do not crash with rc 1
+    print(f"fabric validate: cannot judge: PyYAML not importable ({_exc})",
+          file=sys.stderr)
+    sys.exit(2)
+
+REQUIRED = ("id", "name", "location")
 
 _Loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
@@ -64,6 +74,32 @@ def edge_findings(path, data):
     return out
 
 
+def required_findings(path, data):
+    out = []
+    for key in REQUIRED:
+        value = data.get(key)
+        if value is None or not str(value).strip():
+            out.append((path, f"missing required field '{key}'"))
+    return out
+
+
+def duplicate_findings(cards):
+    """One finding per card whose id another card also uses, naming the others."""
+    by_id = {}
+    for path, data in cards.items():
+        cid = data.get("id")
+        if cid is not None and str(cid).strip():
+            by_id.setdefault(str(cid), []).append(path)
+    out = []
+    for cid, paths in by_id.items():
+        if len(paths) < 2:
+            continue
+        for path in sorted(paths):
+            others = ", ".join(os.path.basename(p) for p in sorted(paths) if p != path)
+            out.append((path, f"duplicate id '{cid}' (also in {others})"))
+    return out
+
+
 def select(cards, unreadable, name):
     """Paths matching `name` by id, location or file stem."""
     hits = [p for p, d in cards.items()
@@ -83,6 +119,10 @@ def main(argv):
         print(f"fabric validate: no components directory at {cdir}", file=sys.stderr)
         return 2
     cards, unreadable = load(cdir)
+    if not cards and not unreadable:
+        print(f"fabric validate: cannot judge: no cards in {cdir}", file=sys.stderr)
+        print("##FABRIC_VALIDATE_FINDINGS=unknown##")
+        return 2
 
     if name:
         scope = set(select(cards, unreadable, name))
@@ -94,12 +134,14 @@ def main(argv):
 
     findings = [f for f in unreadable if f[0] in scope]
     for path in sorted(scope & set(cards)):
+        findings += required_findings(path, cards[path])
         findings += edge_findings(path, cards[path])
+    findings += [f for f in duplicate_findings(cards) if f[0] in scope]
     findings += [f for f in lint(cards) if f[0] in scope]
 
     for path, msg in findings:
         print(f"  ! {os.path.basename(path)}: {msg}")
-    checks = "readability, edge shape, vocabulary"
+    checks = "readability, required fields, unique ids, edge shape, vocabulary"
     print(f"Validated {len(scope)} card(s) ({checks}): {len(findings)} finding(s)")
     print(f"##FABRIC_VALIDATE_FINDINGS={len(findings)}##")
     return 1 if findings else 0
