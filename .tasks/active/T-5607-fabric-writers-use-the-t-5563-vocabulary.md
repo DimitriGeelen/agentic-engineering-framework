@@ -300,6 +300,12 @@ python3 agents/fabric/lib/edge_shape.py .fabric/components > /tmp/.t5607-shape.o
 bin/fw watchtower current
 bin/fw vendor self --check --task T-5607
 
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| deps | Depends On / Depended By tables | ok | ok | ok | http://192.168.10.107:3000/fabric/component/enrich; only change is the fallback label for an untyped edge (none exist); "uses" rows remain until T-5608 renames the cards |
+
 ## RCA
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
