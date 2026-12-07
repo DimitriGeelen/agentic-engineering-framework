@@ -381,6 +381,8 @@ bvp_scores_proposed:
 
 ## Updates
 
+- 2026-12-07 (ontology agent msg 4a446831, measurement at be.105): 12 cards whose location ends in .md are still typed `script` (12 other .md cards are `document`, 1 `template`), e.g. 012-ArcSystem.md, prompts/default.md, docs/architecture/parallel-execution-aef.md, prompts/escalation-triage.md, tests/conformance/worker-contract/README.md. Their pilot baseline PA3. The path rule here should retype these to `document` first; it needs no new node type.
+
 ### 2026-12-07T12:09:43Z — task-created [task-create-agent]
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5611-split-the-fabric-script-node-type-85-of-.md
