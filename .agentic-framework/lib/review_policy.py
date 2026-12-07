@@ -108,7 +108,9 @@ def impact(fm: dict, bodies: list[str]) -> dict:
     # T-5364: CONTRIBUTING.md "Pull Request Process" step 6 - a change from outside is
     # reviewed one risk level higher than the same change made internally. Declared at
     # intake as the task tag `outside-contributor`.
-    inputs["outside_contributor"] = "outside-contributor" in tags
+    # T-5602: a task the PR intake recorded an outside pull request on (`prs:`) is outside work
+    # even when nobody added the tag.
+    inputs["outside_contributor"] = "outside-contributor" in tags or bool(fm.get("prs"))
     if inputs["outside_contributor"]:
         reason = "outside contributor (CONTRIBUTING step 6): one level higher"
         if tier == "low":
@@ -155,11 +157,25 @@ def _protected_reasons(fm: dict) -> list[str]:
     pr = [] if pr is None else pr
     comps = fm.get("components") or []
     comps = comps if isinstance(comps, list) else [comps]
+    # T-5602: the intake records non-plain git modes (`pr_modes:`) and an incomplete read
+    # (`pr_paths_error:`). A mode map that is not a mapping, or any read error, cannot be decided
+    # and counts as protected.
+    modes = fm.get("pr_modes") if "pr_modes" in fm else {}
+    modes = {} if modes is None else modes
+    out = []
+    if fm.get("pr_paths_error"):
+        out.append(f"pull request paths ({pp.CANNOT_CLASSIFY}; intake: "
+                   f"{str(fm['pr_paths_error'])[:200]})")
+    if not isinstance(modes, dict):
+        out.append(f"pr_modes ({pp.CANNOT_CLASSIFY})")
+        modes = {}
+    modes = {k: str(v) for k, v in modes.items() if isinstance(k, str)}
     if not isinstance(pr, list):
         report = pp.assess(pr)
     else:
-        report = pp.assess(list(pr) + [str(c) for c in comps if "/" in str(c) or "." in str(c)])
-    return [f"{i['path']} ({i['reason']})" for i in report["protected"]]
+        report = pp.assess(list(pr) + [str(c) for c in comps if "/" in str(c) or "." in str(c)],
+                           modes)
+    return out + [f"{i['path']} ({i['reason']})" for i in report["protected"]]
 
 
 def required_rung(fm: dict, bodies: list[str]) -> tuple[int, str]:

@@ -1,0 +1,21 @@
+id: lib/pr_intake_paths.py
+name: pr_intake_paths
+type: script
+subsystem: framework-core
+location: lib/pr_intake_paths.py
+tags: []
+
+purpose: "pr_intake_paths.py — the outside-PR intake records a pull request's changed paths (T-5602)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-07
+created_by: unknown

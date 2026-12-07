@@ -40,11 +40,13 @@ try:
     from lib.arc_membership import parse_arc_id_value
     from lib import gh_links
     from lib import peer_report_clean
+    from lib import pr_intake_paths
     from lib.fw_command import user_command
 except ImportError:  # run as `python3 lib/issues.py` (lib/ is sys.path[0])
     from arc_membership import parse_arc_id_value
     import gh_links
     import peer_report_clean
+    import pr_intake_paths
     from fw_command import user_command
 
 DEFAULT_REPO = "DimitriGeelen/agentic-engineering-framework"
@@ -970,6 +972,23 @@ def _list_prs() -> list:
     return prs
 
 
+def _pr_paths(prs: list, repo: str, rows: list, dry_run: bool) -> list:
+    """T-5602: record each open outside pull request's changed paths on its active task, so the
+    SI-8 rating (T-5581, lib/review_policy.py) applies. Read as text only (T-5592); a read that is
+    not complete is recorded as `pr_paths_error:`, which rates the task high. One write per task,
+    after every pull request linked to it was read. Runs whether or not process comments are on."""
+    by_task: dict = {}
+    for pr in sorted(prs, key=lambda p: int(p.get("number", 0))):
+        if str(pr.get("state") or "OPEN").upper() != "OPEN":
+            continue
+        link = _pr_task_link(_pr_issue(pr.get("body") or ""), rows)
+        if link and link[1].split("/")[1:2] == ["active"]:
+            by_task.setdefault(link[1], []).append(
+                pr_intake_paths.fetch(repo, int(pr["number"]), _gh))
+    return [pr_intake_paths.record(_project_root() / rel, results, dry_run)
+            for rel, results in sorted(by_task.items())]
+
+
 def _pr_process(rows: list, dry_run: bool) -> list:
     """Post or edit the process comment on each outside pull request. Returns report lines."""
     repo = _repo()
@@ -977,11 +996,11 @@ def _pr_process(rows: list, dry_run: bool) -> list:
     prs = [p for p in _list_prs() if _login(p.get("author")).lower() != owner]
     if not prs:
         return []
+    lines = _pr_paths(prs, repo, rows, dry_run)
     enabled = _config_flag(PR_PROCESS_KEY)
     # Untrusted text: our comments are only those by the authenticated maintainer login.
     maint = _maintainer_login().lower()
     ledger = _issues_dir() / "pr-process.jsonl"
-    lines = []
     for pr in sorted(prs, key=lambda p: int(p.get("number", 0))):
         n = int(pr["number"])
         who = _login(pr.get("author"))

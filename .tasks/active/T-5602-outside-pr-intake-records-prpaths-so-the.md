@@ -8,10 +8,10 @@ description: >
   must record pr_paths: from lib/protected_paths.py check --base B --head H, failing
   closed (unreadable diff = high).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -42,7 +42,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-06T23:10:01Z
-last_update: '2026-12-06T23:15:48Z'
+last_update: 2026-12-07T18:32:42Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -89,20 +89,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The three-vendor review of the outside-contributions threat model (T-5577, T-5006) found that T-5581's protected-path rating has no input in practice: `lib/review_policy.py` rates an outside-contributor task high when its `pr_paths:` touch the `lib/protected_paths.py` list, but no code writes `pr_paths:`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The PR intake is `fw issues sync` → `_pr_process` (`lib/issues.py`), which walks every outside pull request and resolves its task through the linked issue, but only posts a process comment; it never records the changed paths on the task. The rating therefore stays at the T-5364 level for every real PR, however protected the files it changes.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The intake records the pull request's changed paths (and non-plain file modes) on the linked task, reading the PR as text only (T-5592: no PR code on this host), so the T-5581 rating applies; when the paths cannot be read completely, the task is rated high.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** After a sync, an outside PR's task carries `prs:`, `pr_paths:` (a union that never shrinks) and, if any, `pr_modes:`; a PR whose file list or diff cannot be read completely gets `pr_paths_error:` and rates high until a later sync reads it. A task with a recorded outside PR rates as outside-contributor even without the tag.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A test on stubbed `gh` output shows that before the change a sync leaves an outside PR's task without `pr_paths:` (reproduction), and after it the task carries `prs:` and `pr_paths:` and `review_policy.impact()` rates it high when a path is protected
+- [x] Fail closed: a failed or incomplete file list (count mismatch), a failed diff, a diff block that cannot be matched to a listed file, or a file with no diff block yields high (`pr_paths_error:` or a protected mode), never "not raised"; a symlink or executable mode from the diff is recorded in `pr_modes:` and rated protected
+- [x] Negative controls: a documentation-only outside PR stays at the T-5364 rating (not raised by paths); `--dry-run` writes nothing; completed tasks and PRs without a linked task are not written; internal (owner) PRs are not touched; no PR code is fetched (only `gh api` / `gh pr diff` read as text)
+- [ ] T-5581 tests, the issues/PR-process tests and `bin/fw test invariants` stay green; vendored copies in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -289,6 +291,9 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5602_pr_intake_paths.py -q > /tmp/.t5602a 2>&1 && grep -q passed /tmp/.t5602a && ! grep -q failed /tmp/.t5602a
+python3 -m pytest tests/unit/test_t5581_protected_paths.py tests/unit/test_t5364_outside_contributor_tier.py tests/unit/t5396_pr_process_comment_test.py tests/unit/t4078_issues_sync_test.py -q > /tmp/.t5602b 2>&1 && grep -q passed /tmp/.t5602b && ! grep -q failed /tmp/.t5602b
+bin/fw vendor self --check --task T-5602
 
 ## RCA
 
@@ -305,6 +310,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** An outside pull request that changes a protected path (for example an agent instruction file) was rated by its task tag alone (T-5364, one level higher), never by the files it changes, because the task never carried `pr_paths:`.
+
+**Root cause:** T-5581 built the consumer (`review_policy.impact()` reads `pr_paths:`) and the classifier (`lib/protected_paths.py`), but not the producer. The intake that already walks every outside PR and resolves its task (`lib/issues.py _pr_process`, run by `fw issues sync`) only posted a process comment. The only documented way to get paths (`protected_paths.py check --base --head`) needs the PR head in this repository, which T-5592 forbids, so nothing could run it either.
+
+**Why structurally allowed:** The T-5581 tests exercised `impact()` with hand-written `pr_paths:`; nothing checked that any code path writes the field on a real intake. A consumer with no producer reads as coverage.
+
+**Prevention:** `_pr_paths` runs on every sync before the comment logic and regardless of the comment switch; `tests/unit/test_t5602_pr_intake_paths.py` drives the sync end to end against a stub `gh` and asserts the field is written and the rating rises (shown red on the pre-fix `lib/`). A read that is not complete writes `pr_paths_error:`, which `impact()` rates high, so a silent gap in the producer now raises the rating instead of hiding.
 
 ## Evolution
 
@@ -370,6 +383,11 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-07 — how the intake reads the paths
+- **Chose:** REST file list (`gh api …/pulls/N/files`, checked against `changed_files`) plus `gh pr diff N` held in memory for git modes; every diff header must equal the one a listed file produces.
+- **Why:** T-5592 forbids bringing the PR head here, so `protected_paths.py check --base --head` cannot run on the intake host; the file list has no modes, and a symlink or executable at a documentation path must still rate high (protected_paths rule 2).
+- **Rejected:** parsing paths from the diff alone (git quoting makes headers ambiguous); the file list alone (loses modes). Accepted cost: a path git quotes (non-ASCII, quotes) or a pure 100% rename with no mode line rates high: fail-closed false positives.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -386,3 +404,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5602-outside-pr-intake-records-prpaths-so-the.md
 - **Context:** Initial task creation
+
+### 2026-12-07T18:32:42Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
