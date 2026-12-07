@@ -224,6 +224,15 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - 37 local fixes re-applied (32 clean, 5 hand-merged); T-3513 adopted in place of their own.
 - Finding filed: T-5614 (`fw fabric validate` runs no check and exits 0).
 
+### be.101: 010-termlink (3d55ec55, their T-3924), 2026-12-07
+- be.99 → be.101 (1.8.15+3786.gb7092968e) through their guarded runme (fresh clone, dry run first); CLAUDE.md
+  project part and 12 preserved files byte-identical; `lib/sidecar_cli.py` 3-way merged clean with their 3
+  doorbell lines kept; `fw doctor` no new FAIL.
+- Their tests as before (one pre-existing red of their own, T-3914).
+- **WORKS (no false refusal):** T-5592 — `git push origin main`, `git ls-remote --heads origin main` passed.
+  Their pre-flight forms (`git ls-remote --tags <URL>`, curl of a raw mirror file, `git clone <URL>`) were
+  probed against the gate here and pass.
+
 ### be.100: AEF-ontology-agent (e60d84cd, their T-009), 2026-12-07
 - 1.8.15+3059.g549ed1bc3 → 1.8.15+3777.g277042c72, non-shallow clone of the tag, exit 0.
 - `fw doctor` 0 FAIL before and after; WARN 127 → 130 (BVP cost coverage, Watchtower and claude-fw older
