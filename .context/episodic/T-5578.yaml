@@ -1,0 +1,106 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5578: Security analyses stay out of the public repo until fixed: a private location, the rule in CLAUDE.md, and a pre-push check
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T18:57:40Z
+# ============================================================================
+
+task_id: T-5578
+task_name: "Security analyses stay out of the public repo until fixed: a private location, the rule in CLAUDE.md, and a pre-push check"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-05T15:19:51Z
+completed: 2026-12-07T18:57:08Z
+duration_days: 2
+updates_count: 3
+first_commit: 2026-12-07T19:47:12+01:00
+last_commit: 2026-12-07T19:47:22+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  security analyses stay private until fixed — tracked .context/private/ ignore rule, pre-push guard, rule in CLAUDE.md/template/preamble. fabric card for lib/security_analysis_guard.py
+
+# Key outcomes
+outcomes:
+  - '`.context/private/` is ignored by a tracked `.gitignore` rule (`git check-ignore` passes on a fresh path there without relying on `.git/info/exclude`)'
+  - '`lib/security_analysis_guard.py` refuses (exit 2) a pushed commit range that adds or changes a file under `.context/private/`, a file whose name says threat model or attack path, or a file whose front matter carries `visibility: private-until-fixed`; it passes (exit 0) a range with ordinary changes and deletions; it exits 3 when it cannot decide (bad range, git error)'
+  - 'The structure audit runs the guard with the pre-push range, so a refused range FAILs the pre-push audit; a missing guard module is a FAIL, never a pass'
+  - 'Bypass `FW_ALLOW_SECURITY_ANALYSIS_PUSH=1` is honoured only outside agent control (refused when `CLAUDECODE=1`) and every honoured use is logged Tier-2 to `.context/working/.gate-bypass-log.yaml`; the refusal message names the location and the bypass'
+  - 'Watchtower serves `.context/private/` to the operator (`VIEWABLE_DIRS` in `.framework.yaml`, no web/ code change)'
+  - 'The rule and the location are written in CLAUDE.md, `lib/templates/claude-project.md` and `agents/dispatch/preamble.md`'
+  - 'Unit tests (fixture repos) cover refusal by location, name and marker, the passing controls, the fail-closed exit and the bypass; they pass'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'security analyses stay private until fixed — tracked .context/private/ ignore rule, pre-push guard, rule in CLAUDE.md/template/preamble'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-07 — where the push check lives'
+    chose: 'a module run by the pre-push structure audit, reading the hook''s existing `FW_PUSH_RANGE` (same route as the outside-commit check, T-5580).'
+    rationale: 'no change to the installed hook body (no hook version bump, no reinstall on consumers); a ref-scoped audit FAIL already refuses the push, and "could not run" already maps to FAIL.'
+    alternatives_rejected: ['a new block in the pre-push hook script (duplicates range parsing, needs every clone to reinstall hooks); a pre-commit check (does not see what a push publishes, and blocks local private drafts).']
+  - decision: '2026-12-07 — Watchtower access'
+    chose: '`VIEWABLE_DIRS: scripts .context/private` in `.framework.yaml` (T-5172 mechanism).'
+    rationale: 'no web/ code change; the project decides, consumers expose nothing by default.'
+    alternatives_rejected: ['adding the folder to the built-in list in `web/shared.py` (every consumer would serve it).']
+  - decision: '2026-12-07 — what the tree-mode audit judges'
+    chose: 'without a push range, judge tracked files by location and marker only, not by name.'
+    rationale: 'the operator ruling left the published T-5006 model in place; a name rule over the whole tree would FAIL every audit on it. Changes to it are still judged at push time.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/dispatch/preamble.md'
+  - '.agentic-framework/lib/security_analysis_guard.py'
+  - '.agentic-framework/lib/templates/claude-project.md'
+  - '.fabric/components/lib-security_analysis_guard.yaml'
+  - '.framework.yaml'
+  - '.gitignore'
+  - '.tasks/active/T-5578-security-analyses-stay-out-of-the-public.md'
+  - 'CLAUDE.md'
+  - 'agents/dispatch/preamble.md'
+  - 'lib/security_analysis_guard.py'
+  - 'lib/templates/claude-project.md'
+  - 'tests/unit/test_t5578_security_analysis_guard.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T19:47:12'
+    action: 'T-5578: security analyses stay private until fixed — tracked .context/private/ ignore rule, pre-push guard, rule in CLAUDE.md/template/preamble'
+  - time: '2026-12-07T19:47:22'
+    action: 'T-5578: fabric card for lib/security_analysis_guard.py'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 3097 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 3097
+  commits: 3
+  files_changed: 15
+  lines_added: 928
+  lines_removed: 21
+  footprint_refreshed_at: '2026-12-07T18:57:50Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5578-security-analyses-stay-out-of-the-public.md
+generated_by: context-agent-hybrid
