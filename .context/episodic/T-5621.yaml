@@ -1,0 +1,91 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5621: Agent cannot withdraw a pending Tier 0 request it caused by a refused probe
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T21:27:56Z
+# ============================================================================
+
+task_id: T-5621
+task_name: "Agent cannot withdraw a pending Tier 0 request it caused by a refused probe"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-07T19:33:54Z
+completed: 2026-12-07T21:22:08Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-07T22:09:13+01:00
+last_commit: 2026-12-07T22:09:13+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  fw approvals withdraw — requester withdraws one pending Tier 0 request (logged, never approves)
+
+# Key outcomes
+outcomes:
+  - '`fw approvals withdraw` withdraws a pending card by 12-char id or full hash; the card moves to `resolved-<id>.yaml` with status `withdrawn`, the matching `.tier0-approval.pending` / `.tier0-action.pending.json` are cleared'
+  - 'Every withdrawal appends one JSON line (by, user, at, id, command_hash, command_preview, reason) to `.context/working/tier0-withdrawals.jsonl`'
+  - 'A withdrawn card no longer appears in /approvals (Watchtower pending list) or `fw approvals pending`'
+  - 'Withdrawing an unknown id, a malformed id, an already-resolved card, or a card whose hash is already approved (`.tier0-approval`) is refused with exit 1 and changes nothing'
+  - 'No approval file (`.tier0-approval`, `tier0-action-approvals.json`) is created or changed by a withdrawal'
+  - 'The Tier 0 text gate still refuses `approve` / `approve-pending` under agent control (existing Tier 0 bats suites green)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-07 — where the verb lives'
+    chose: '`fw approvals withdraw <id|hash> --reason` (new `lib/approval_withdraw.py`), named in the Tier 0 block message.'
+    rationale: 'any typed command containing the Tier 0 CLI''s own word is itself Tier 0 unless allow-listed (CLAUDE.md "Who may approve"). Putting the verb under `fw approvals` needs no change to that classifier, so `approve` / `approve-pending` stay exactly as strict and no new allow-list entry exists to be abused.'
+    alternatives_rejected: ['a new subcommand on the Tier 0 CLI plus an allow-list entry in check-tier0.sh — it widens the self-approval text gate for no gain.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/check-tier0.sh'
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/approval_withdraw.py'
+  - '.tasks/active/T-5621-agent-cannot-withdraw-a-pending-tier-0-r.md'
+  - 'agents/context/check-tier0.sh'
+  - 'bin/fw'
+  - 'lib/approval_withdraw.py'
+  - 'tests/unit/test_t5621_approval_withdraw.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T22:09:13'
+    action: 'T-5621: fw approvals withdraw — requester withdraws one pending Tier 0 request (logged, never approves)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 108 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 108
+  commits: 3
+  files_changed: 13
+  lines_added: 1759
+  lines_removed: 14
+  footprint_refreshed_at: '2026-12-07T21:28:08Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5621-agent-cannot-withdraw-a-pending-tier-0-r.md
+generated_by: context-agent-hybrid
