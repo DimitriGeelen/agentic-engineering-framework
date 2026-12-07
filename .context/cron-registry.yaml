@@ -467,10 +467,10 @@ jobs:
   - .context/audits/unit-suite/node1/*
   description: "T-5392 (operator 2026-11-24: turn it on now, tell ring20) — project-local\
     \ (scripts/node1/, not vendored). Builds the unit-suite bundle of HEAD, submits every\
-    \ node1-compatible tests/unit file to ring20's node1 (at most 10 open), holds while\
+    \ node1-compatible tests/unit file to ring20's node1 (at most 3 open, NODE1_MAX_OPEN), holds while\
     \ node1's feed health is not healthy (gives up after 3 h), collects results into\
     \ .context/audits/unit-suite/node1/<date>.yaml + LATEST.yaml. Exit 0 clean, 1 new\
-    \ failures, 3 incomplete (not sent / not collected), 2 setup error. 03:33 host time (02:33Z), after unit-suite-nightly (03:03); nightly agreed by ring20 (msg 1c9ce548: a full run is ~1-1.5 h on a free node), 10 open at most to leave room on node1; its own lock makes the next night skip while one runs."
+    \ failures, 3 incomplete (not sent / not collected), 2 setup error. 03:33 host time (02:33Z), after unit-suite-nightly (03:03); nightly agreed by ring20 (msg 1c9ce548: a full run is ~1-1.5 h on a free node), 3 open at most since T-5600 (was 10) to leave room on node1; its own lock makes the next night skip while one runs."
 - id: integration-suite-nightly
   name: Integration-suite corpus run (tests/integration, nightly)
   schedule: 33 1 * * *

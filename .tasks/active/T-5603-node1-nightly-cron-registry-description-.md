@@ -7,10 +7,10 @@ description: >
   entry text (around lines 470-473) still says 10 open. Update the text and fw cron
   generate; fw cron install is the operator's.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -41,7 +41,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-06T23:10:02Z
-last_update: '2026-12-06T23:15:48Z'
+last_update: 2026-12-07T20:48:18Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -88,20 +88,20 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5600 lowered the node1 nightly cap on open jobs from 10 to 3 (`NODE1_MAX_OPEN` default "3" in scripts/node1/node1_nightly.py).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The node1-nightly entry in .context/cron-registry.yaml still describes the old cap ("at most 10 open", "10 open at most"), so the registry and the generated crontab comment misdescribe what the job does.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Make the registry description state the actual default (3, set by NODE1_MAX_OPEN) and regenerate.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Registry and generated cron file say 3; schedule and command unchanged; doctor reports the registry in sync.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] node1-unit-suite-nightly description in .context/cron-registry.yaml names the cap as 3 (NODE1_MAX_OPEN) and no longer says 10 open
+- [x] Schedule and command of the entry unchanged; `bin/fw cron generate` run and doctor shows no registry→generated drift
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -288,6 +288,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -c "import yaml; e=[j for j in yaml.safe_load(open('.context/cron-registry.yaml'))['jobs'] if j['id']=='node1-unit-suite-nightly'][0]; t=e['description']; assert 'at most 3 open' in t and '10 open' not in t and e['schedule']=='33 3 * * *'"
+out=$(bin/fw doctor 2>&1); echo "$out" | grep -q "Cron registry in sync" && ! echo "$out" | grep -q "Cron registry edited but not generated"
 
 ## RCA
 
@@ -385,3 +387,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5603-node1-nightly-cron-registry-description-.md
 - **Context:** Initial task creation
+
+### 2026-12-07T20:48:18Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
