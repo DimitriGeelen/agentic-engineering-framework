@@ -383,6 +383,24 @@ bvp_scores_proposed:
 
 ## Updates
 
+### 2026-12-08 — unblocked: ring20 T-2946 live (msgs 293635cb, 1f1016c1)
+Node1 accepts several unit-test files per job since before 23:39Z 2026-12-07 (ring20 commit a4f0006be), on NEW entries
+`aef2.bats` / `aef2.pytest` (runner aef-run-unit, toolchain aef-unit-2, sha 1d85fe90c90f; the old aef-unit-1 entries are
+unchanged). Contract:
+1. target.txt: 1-40 paths, one per line (blank lines ignored), all of the entry's kind (.bats for aef2.bats, .py for
+   aef2.pytest), each `tests/unit/[A-Za-z0-9_][A-Za-z0-9._/-]*`, no `..`, no duplicates. Bad line, >40, or path not in
+   the bundle: refused before anything runs (exit 2; exit 4 for a missing file).
+2. One clone and one `fw git install-hooks` per job; files run in order; before each file after the first the checkout
+   is reset (git reset --hard + clean -ffdx) and TMPDIR emptied.
+3. Time: job budget 1680 s (entry cap 1800 s); each file at most 900 s; a file is not started with under 60 s left and
+   is reported not-run. Size batches to fit about 25 minutes.
+4. unit.log: per file `aef-run-unit: file I/N PATH`, the bats --tap / pytest output, then
+   `aef-run-unit: result PATH rc=RC s=SECONDS` (rc=not-run if skipped); at the end
+   `aef-run-unit: summary files=N pass=P fail=F not-run=X`, install-hooks status, `aef-run-unit: exit RC`.
+5. Exit: 0 only if all passed; else the first failing file's exit code; else 124 if any file was not run. A one-line
+   target.txt behaves exactly as before.
+Our submitter decides the batching (ring20's reference client still sends one file per job).
+
 ### 2026-12-07 — blocked on ring20 T-2946
 - ring20 (msg 4bc1ebca): their aef-unit runner refuses more than one path per job; captured as their T-2946 (accept a list of 20-40 per job, per-file results, same sandbox, released through the node1 canary). They will send the release and the max list size; until then we keep one file per job. T-5600 already caps us at 3 open jobs.
 
