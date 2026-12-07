@@ -63004,3 +63004,21 @@ scan_id: R-54a02b8b
 task_id: T-5618
 payload:
   task_file: .tasks/active/T-5618-security-analysis-pre-push-guard-fails-i.md
+---
+kind: scan_emitted
+timestamp: '2026-12-07T19:44:08Z'
+scan_id: R-ff45d4a0
+task_id: T-5584
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-07T19:44:08Z'
+scan_id: R-ff45d4a0
+task_id: T-5584
+payload:
+  task_file: .tasks/active/T-5584-release-decisions-are-authenticated-and-.md
