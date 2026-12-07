@@ -413,6 +413,10 @@ cost_estimate_proposed:
 
 ## Updates
 
+### 2026-12-07 — follow-up gaps closed
+- T-5581 (protected-path list), T-5582 (PR checks graded with base-revision code), T-5592 (no outside PR code on this host, Tier 0), T-5595 (be-tag throwaway run before field tests) closed and pushed; T-5605 and T-5606 follow-ups; shipped in be.100/be.101.
+- T-5582 residual (a PR editing the workflow file runs its own workflow): a base-branch workflow ruleset is organisation-only, not available for this personal-account repo. Operator ran runme `fork-pr-approval-all` 2026-12-07 10:34Z: GitHub Actions fork-PR approval changed `first_time_contributors` → `all_external_contributors` (read back), so no outside contributor's workflow runs before the operator approves it.
+
 ### 2026-12-05T14:54:27Z — task-created [task-create-agent]
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5577-independent-three-vendor-review-of-the-t.md
