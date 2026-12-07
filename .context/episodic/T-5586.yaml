@@ -1,0 +1,82 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5586: Pull-request process status counts only a review bound to that pull request's head
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T20:18:48Z
+# ============================================================================
+
+task_id: T-5586
+task_name: "Pull-request process status counts only a review bound to that pull request's head"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-05T18:14:31Z
+completed: 2026-12-07T20:17:42Z
+duration_days: 2
+updates_count: 3
+first_commit: 2026-12-07T21:13:56+01:00
+last_commit: 2026-12-07T21:13:56+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  PR process status counts only a verdict bound to that pull request and its current head
+
+# Key outcomes
+outcomes:
+  - 'A test reproduces the gap on fixtures: a task-only verdict row marks the pull request reviewed on the code before the fix'
+  - 'The review status counts only a verdict row naming the same pull request number and its current head commit; rows for another pull request, an older head, or with no binding do not count'
+  - 'Fails closed: an unreadable or missing pull-request head, or an unreadable ledger, yields "not reviewed"'
+  - 'Negative controls: a correctly bound verdict still yields the review step; recommendation/merge steps unchanged; existing PR process comment tests stay green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/issues.py'
+  - '.tasks/active/T-5586-pull-request-process-status-counts-only-.md'
+  - 'lib/issues.py'
+  - 'tests/unit/t5586_pr_review_head_binding_test.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T21:13:56'
+    action: 'T-5586: PR process status counts only a verdict bound to that pull request and its current head'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 3003 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, security]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 3003
+  commits: 2
+  files_changed: 7
+  lines_added: 356
+  lines_removed: 25
+  footprint_refreshed_at: '2026-12-07T20:19:29Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5586-pull-request-process-status-counts-only-.md
+generated_by: context-agent-hybrid

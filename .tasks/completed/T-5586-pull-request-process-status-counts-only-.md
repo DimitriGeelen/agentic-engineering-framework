@@ -9,10 +9,10 @@ description: >
   private synthesis (.context/private/security/T-5006/synthesis.md, A-10). Do not
   describe exploit steps in this public file.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug, security]
 components: []
 related_tasks: [T-5006, T-5577]
@@ -43,8 +43,8 @@ related_tasks: [T-5006, T-5577]
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T18:14:31Z
-last_update: '2026-12-07T20:15:32Z'
-date_finished:
+last_update: 2026-12-07T20:17:42Z
+date_finished: 2026-12-07T20:17:42Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -118,10 +118,10 @@ cannot be read, the comment does not claim a review.
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A test reproduces the gap on fixtures: a task-only verdict row marks the pull request reviewed on the code before the fix
-- [ ] The review status counts only a verdict row naming the same pull request number and its current head commit; rows for another pull request, an older head, or with no binding do not count
-- [ ] Fails closed: an unreadable or missing pull-request head, or an unreadable ledger, yields "not reviewed"
-- [ ] Negative controls: a correctly bound verdict still yields the review step; recommendation/merge steps unchanged; existing PR process comment tests stay green
+- [x] A test reproduces the gap on fixtures: a task-only verdict row marks the pull request reviewed on the code before the fix
+- [x] The review status counts only a verdict row naming the same pull request number and its current head commit; rows for another pull request, an older head, or with no binding do not count
+- [x] Fails closed: an unreadable or missing pull-request head, or an unreadable ledger, yields "not reviewed"
+- [x] Negative controls: a correctly bound verdict still yields the review step; recommendation/merge steps unchanged; existing PR process comment tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -427,3 +427,16 @@ request's current `headRefOid` (full sha), and fails closed on anything it canno
 ### 2026-12-07T20:09:36Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-07T20:17:42Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-637e7e07
+- **Timestamp:** 2026-12-07T20:18:10Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
