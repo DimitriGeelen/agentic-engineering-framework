@@ -241,6 +241,14 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.105: proxmox-ring20-management (0d25c895, their T-2950), 2026-12-07
+- be.104 → be.105 (bd9d01212), clean merge, 18 patches kept, `fw doctor` FAIL 1 → 1, and they could push again.
+- **WORKS:** T-5616 — "[WARN] Fabric: 730 vocabulary finding(s)" in their (domain-vocabulary) project, push not blocked.
+- T-5619 check on their be.103 [4d]: 1 card had fewer edges (invokes + calls to one script, a true duplicate); nothing to restore.
+- Their estate vocabulary (ct, vm, host, mesh-uplink …) is T-5617.
+- 832 (220d482b): ran be.102 and be.103 (jobs 202, 203, 11/11 rc=0); T-5619 check 0 of 564 cards lost an edge;
+  combined be.102–be.105 report to follow.
+
 ### be.105: 150-skills-manager (83a5d42b, their T-553), 2026-12-07
 - 1.8.15+3855.gbd9d01212; [4d] "0 cards changed", "unmapped: 0"; `fw doctor` 0 FAIL before and after;
   tests 316/0; vocab-check 0; validate 0; drift 0.
