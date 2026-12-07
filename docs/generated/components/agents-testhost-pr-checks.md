@@ -11,9 +11,11 @@ Called by the `pr-checks` job of .github/workflows/test.yml and by the isolated 
 guest (agents/testhost/guest-run.sh). Run from the root of the checkout under test.
 phase lint:    bats tests/lint/ (structural invariants)
 phase changed: the bats/pytest test files added or changed between BASE-REF...HEAD
-Every phase prints `== PHASE <name> start ==` and `== PHASE <name> end rc=N seconds=S ==`.
-Both phases always run; the exit code is non-zero when any phase failed (the verdict is the
-same as the workflow's two steps had: pass only if both pass).
+T-5582 (SI-2): before anything from the tree runs, the base revision's lib/pr_grader.py replaces
+every grader path (this script, tests/lint/, tools/, tests/*.bash, the checker the lints call,
+test configuration, web/requirements.txt) with the base revision's version and removes grader
+files the change added. The change is only the subject under test. If that cannot be done safely
+the check refuses with exit 2 ("cannot grade") and says why.
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-testhost-pr-checks.yaml`*
