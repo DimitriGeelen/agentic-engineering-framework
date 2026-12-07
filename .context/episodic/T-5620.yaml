@@ -1,0 +1,89 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5620: fw fabric normalize: aliases for common legacy node types and a fix-up path for plain-string edges
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T21:22:04Z
+# ============================================================================
+
+task_id: T-5620
+task_name: "fw fabric normalize: aliases for common legacy node types and a fix-up path for plain-string edges"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-07T19:33:53Z
+completed: 2026-12-07T21:18:03Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-07T22:03:36+01:00
+last_commit: 2026-12-07T22:03:36+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  fabric normalize — docs/runtime/module node-type aliases, opt-in --convert-plain-edges
+
+# Key outcomes
+outcomes:
+  - 'NODE_TYPE_ALIASES maps docs -> document, runtime -> source, module -> source; a test fails on the pre-change code'
+  - 'Without the flag, plain-string edges are left unchanged and reported as unmapped (exit 1)'
+  - 'With `--convert-plain-edges`, each plain-string edge becomes `{target, type: references}` (depended_by strings become the inverse relation), every conversion is listed, and the triple invariant holds (no REFUSED)'
+  - 'Existing fabric tests (t5608, t5619, t5609, t5614) still pass and `fw fabric normalize` on our corpus still reports 0 changes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-07 — node-type targets and plain-edge kind'
+    chose: 'docs -> document; runtime and module -> source (our 6 `source` cards are compiled-language source files, which is what a module or runtime card names). Plain strings convert to `references` (the generic kind); in depended_by to `referenced_by`, so normalize moves the relation onto the source card.'
+    rationale: 'all three fit a declared type, so none was left unmapped; `references` claims no more than "A mentions B", which is all a kind-less string says.'
+    alternatives_rejected: ['`module -> library` (library is for vendored / abstract-base code, not an ordinary module); converting plain strings by default (the task forbids silent conversion).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/fabric/fabric.sh'
+  - '.agentic-framework/agents/fabric/lib/normalize.py'
+  - '.agentic-framework/agents/fabric/lib/vocabulary.py'
+  - '.tasks/active/T-5620-fw-fabric-normalize-aliases-for-common-l.md'
+  - 'agents/fabric/fabric.sh'
+  - 'agents/fabric/lib/normalize.py'
+  - 'agents/fabric/lib/vocabulary.py'
+  - 'tests/unit/test_t5620_normalize_legacy.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T22:03:36'
+    action: 'T-5620: fabric normalize — docs/runtime/module node-type aliases, opt-in --convert-plain-edges'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 104 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 104
+  commits: 2
+  files_changed: 11
+  lines_added: 416
+  lines_removed: 20
+  footprint_refreshed_at: '2026-12-07T21:22:16Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5620-fw-fabric-normalize-aliases-for-common-l.md
+generated_by: context-agent-hybrid

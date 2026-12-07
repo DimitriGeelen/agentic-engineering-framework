@@ -10,12 +10,12 @@ description: >
   model first) and an opt-in conversion of plain-string edges to {target, type: references}
   with a report, never silent; keep unmapped reporting for everything else.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [agents/fabric/fabric.sh, agents/fabric/lib/normalize.py, agents/fabric/lib/vocabulary.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -44,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T19:33:53Z
-last_update: 2026-12-07T20:48:15Z
-date_finished:
+last_update: 2026-12-07T21:18:03Z
+date_finished: 2026-12-07T21:18:03Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -104,10 +104,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] NODE_TYPE_ALIASES maps docs -> document, runtime -> source, module -> source; a test fails on the pre-change code
-- [ ] Without the flag, plain-string edges are left unchanged and reported as unmapped (exit 1)
-- [ ] With `--convert-plain-edges`, each plain-string edge becomes `{target, type: references}` (depended_by strings become the inverse relation), every conversion is listed, and the triple invariant holds (no REFUSED)
-- [ ] Existing fabric tests (t5608, t5619, t5609, t5614) still pass and `fw fabric normalize` on our corpus still reports 0 changes
+- [x] NODE_TYPE_ALIASES maps docs -> document, runtime -> source, module -> source; a test fails on the pre-change code
+- [x] Without the flag, plain-string edges are left unchanged and reported as unmapped (exit 1)
+- [x] With `--convert-plain-edges`, each plain-string edge becomes `{target, type: references}` (depended_by strings become the inverse relation), every conversion is listed, and the triple invariant holds (no REFUSED)
+- [x] Existing fabric tests (t5608, t5619, t5609, t5614) still pass and `fw fabric normalize` on our corpus still reports 0 changes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -372,6 +372,11 @@ bin/fw vendor self --check --task T-5620
 
 ## Decisions
 
+### 2026-12-07 — node-type targets and plain-edge kind
+- **Chose:** docs -> document; runtime and module -> source (our 6 `source` cards are compiled-language source files, which is what a module or runtime card names). Plain strings convert to `references` (the generic kind); in depended_by to `referenced_by`, so normalize moves the relation onto the source card.
+- **Why:** all three fit a declared type, so none was left unmapped; `references` claims no more than "A mentions B", which is all a kind-less string says.
+- **Rejected:** `module -> library` (library is for vendored / abstract-base code, not an ordinary module); converting plain strings by default (the task forbids silent conversion).
+
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:
@@ -401,3 +406,16 @@ bin/fw vendor self --check --task T-5620
 ### 2026-12-07T20:48:15Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-07T21:18:03Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-bd6d8c50
+- **Timestamp:** 2026-12-07T21:21:44Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
