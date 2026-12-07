@@ -6,12 +6,12 @@ description: >
   own cards once, prints what changed, safe to re-run; tests/unit/upgrade_fresh_machine_simulation.bats
   stays green; a consumer without .fabric is skipped.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [lib/upgrade.sh]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -40,8 +40,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T12:09:42Z
-last_update: 2026-12-07T12:58:47Z
-date_finished:
+last_update: 2026-12-07T13:37:11Z
+date_finished: 2026-12-07T13:37:11Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -100,10 +100,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `fw upgrade` on a fixture consumer with old-vocabulary cards normalizes them via the consumer's vendored normalize and prints the cards-changed summary plus a "commit them" note; nothing is committed in the consumer
-- [ ] A consumer without `.fabric/components` gets one SKIP line; unmapped kinds/types are listed with the inspect command and the upgrade still exits 0; a second upgrade prints "0 cards changed"
-- [ ] `fw upgrade --dry-run` changes no card (preview only); the step does not run when the vendor step failed
-- [ ] New bats suite green; upgrade_fresh_machine_simulation + t4278/t4498/t4232/t5516/t4833/t4821 upgrade suites stay green; vendored copy in sync
+- [x] `fw upgrade` on a fixture consumer with old-vocabulary cards normalizes them via the consumer's vendored normalize and prints the cards-changed summary plus a "commit them" note; nothing is committed in the consumer
+- [x] A consumer without `.fabric/components` gets one SKIP line; unmapped kinds/types are listed with the inspect command and the upgrade still exits 0; a second upgrade prints "0 cards changed"
+- [x] `fw upgrade --dry-run` changes no card (preview only); the step does not run when the vendor step failed
+- [x] New bats suite green; upgrade_fresh_machine_simulation + t4278/t4498/t4232/t5516/t4833/t4821 upgrade suites stay green; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -396,3 +396,16 @@ bin/fw vendor self --check --task T-5609
 ### 2026-12-07T12:58:47Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-07T13:37:11Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-86a4363e
+- **Timestamp:** 2026-12-07T13:49:36Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
