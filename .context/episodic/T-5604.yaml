@@ -1,0 +1,84 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5604: t4833/t4821 red: lib/upgrade.sh calls do_vendor (defined in bin/fw) when sourced alone
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T02:03:22Z
+# ============================================================================
+
+task_id: T-5604
+task_name: "t4833/t4821 red: lib/upgrade.sh calls do_vendor (defined in bin/fw) when sourced alone"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-07T00:33:46Z
+completed: 2026-12-07T01:58:08Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-07T01:38:39+01:00
+last_commit: 2026-12-07T02:58:06+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — t4833/t4821 red: lib/upgrade.sh calls do_vendor when sourced without bin/fw (found by T-5592 range run). upgrade harnesses stub do_vendor; a missing do_vendor refuses with its own message (t4833/t4821 green)
+
+# Key outcomes
+outcomes:
+  - 't4833_template_worktree_policy.bats and t4821_claudemd_refresh_idempotent.bats pass'
+  - 'When do_vendor is not defined, do_upgrade still refuses before any write, with a message naming the missing vendor function (not the local-files message)'
+  - 'The existing upgrade/vendor precheck tests stay green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/upgrade.sh'
+  - '.tasks/active/T-5604-t4833t4821-red-libupgradesh-calls-dovend.md'
+  - 'lib/upgrade.sh'
+  - 'tests/unit/t4821_claudemd_refresh_idempotent.bats'
+  - 'tests/unit/t4833_template_worktree_policy.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T01:38:39'
+    action: 'T-5604: filed — t4833/t4821 red: lib/upgrade.sh calls do_vendor when sourced without bin/fw (found by T-5592 range run)'
+  - time: '2026-12-07T02:58:06'
+    action: 'T-5604: upgrade harnesses stub do_vendor; a missing do_vendor refuses with its own message (t4833/t4821 green)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 84 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 84
+  commits: 3
+  files_changed: 8
+  lines_added: 532
+  lines_removed: 14
+  footprint_refreshed_at: '2026-12-07T02:03:36Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5604-t4833t4821-red-libupgradesh-calls-dovend.md
+generated_by: context-agent-hybrid
