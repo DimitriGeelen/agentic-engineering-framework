@@ -89,7 +89,8 @@ fw\\s.*inception\\s.*decide	fw inception decide T-1 go --rationale x
 credential	git credential fill
 (pulls?|pull-requests|merge-requests)/	git fetch origin pull/7/head
 (pulls?|pull-requests|merge-requests)/	curl -o p.patch https://github.com/o/r/pull/7.patch
-remote\\s+(add|set-url)	git remote add fork https://github.com/c/fork
+remote\\s+(-\\S+\\s+)*(add|set-url)	git remote add fork https://github.com/c/fork
+remote\\s+(-\\S+\\s+)*(add|set-url)	git remote -v set-url origin https://github.com/c/fork
 (fetch|pull)\\s[^;|&]*(://|@)	git fetch https://github.com/c/fork main
 EOF
 )"
