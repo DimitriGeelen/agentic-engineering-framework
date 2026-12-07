@@ -1,0 +1,84 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5627: fw fabric validate also checks required card fields, duplicate ids, and abstains (rc 2) when it cannot judge
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T22:46:18Z
+# ============================================================================
+
+task_id: T-5627
+task_name: "fw fabric validate also checks required card fields, duplicate ids, and abstains (rc 2) when it cannot judge"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-07T22:17:27Z
+completed: 2026-12-07T22:45:35Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-07T23:37:34+01:00
+last_commit: 2026-12-07T23:37:34+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  fw fabric validate checks required id/name/location and duplicate ids; exits 2 (cannot judge) on zero cards or missing PyYAML
+
+# Key outcomes
+outcomes:
+  - 'A card missing, or with an empty, `id`, `name` or `location` is a finding (exit 1) naming the card and field'
+  - 'Two cards with the same `id` is a finding (exit 1) naming both card files'
+  - 'Zero cards, or PyYAML not importable, exits 2 with a "cannot judge" message (never 0)'
+  - 'New tests (failing on the T-5614 code: 10 of 12 failed) pass; t5614 bats and the t5608/t5619/t5620 python tests still pass'
+  - 'Our own corpus: `bin/fw fabric validate` exits 0 (1903 cards, none missing a field, no duplicate ids); the only consumer is `fabric.sh` → `drift.sh do_validate`, which returns validate.py''s code unchanged (pinned by t5627_fabric_validate_abstain.bats); no audit, doctor or hook calls it'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/fabric/lib/validate.py'
+  - '.tasks/active/T-5627-fw-fabric-validate-also-checks-required-.md'
+  - 'agents/fabric/lib/validate.py'
+  - 'tests/unit/t5627_fabric_validate_abstain.bats'
+  - 'tests/unit/test_t5627_fabric_validate_contract.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T23:37:34'
+    action: 'T-5627: fw fabric validate checks required id/name/location and duplicate ids; exits 2 (cannot judge) on zero cards or missing PyYAML'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 28 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 28
+  commits: 2
+  files_changed: 8
+  lines_added: 411
+  lines_removed: 30
+  footprint_refreshed_at: '2026-12-07T22:46:29Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5627-fw-fabric-validate-also-checks-required-.md
+generated_by: context-agent-hybrid

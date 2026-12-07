@@ -63166,3 +63166,21 @@ scan_id: R-9940dc31
 task_id: T-5624
 payload:
   task_file: .tasks/active/T-5624-reviews-of-outside-pull-requests-record-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-07T22:45:54Z'
+scan_id: R-bb8e10c5
+task_id: T-5627
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-07T22:45:54Z'
+scan_id: R-bb8e10c5
+task_id: T-5627
+payload:
+  task_file: .tasks/active/T-5627-fw-fabric-validate-also-checks-required-.md
