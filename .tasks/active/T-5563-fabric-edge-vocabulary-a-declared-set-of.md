@@ -6,7 +6,7 @@ description: >
   Inception: Fabric edge vocabulary: a declared set of forward kinds with derived
   inverses (ontology agent proposal)?
 
-status: captured
+status: started-work
 workflow_type: inception
 owner: human
 horizon: now
@@ -16,7 +16,7 @@ related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-12
 created: 2026-12-05T01:21:42Z
-last_update: '2026-12-06T15:30:29Z'
+last_update: 2026-12-07T11:08:50Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -68,11 +68,13 @@ bvp_scores_proposed:
 
 ## Problem Statement
 
-<!-- What problem are we exploring? For whom? Why now? -->
+The Component Fabric has no declared vocabulary: 28 forward edge kinds and 50 inverse kinds at HEAD (1,893 cards), the same inverse spelled up to three ways, doubled `_by_by` kinds from one writer, and 20 node types of which `script` covers 85%. The ontology agent's shared model (their T-013 GO, T-016) now declares 13 edge kinds and 11 node types and refuses 277 of our cards; that model will live in our repo at `policy/ontology/`. Without a ruling here, the two diverge for good. Research: `docs/reports/T-5563-fabric-edge-vocabulary.md`.
 
 ## Assumptions
 
-<!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
+- A1 `uses` is the import relation: VALIDATED — all 457 `uses` edges target `.py` files; only the three import detectors in enrich.py write it.
+- A2 Readers of `depended_by` keep working if it stays a generated field: VALIDATED by inventory — nine readers consume the field, none writes kinds of its own.
+- A3 The one-off kinds map onto the 13 without losing a relation in use: VALIDATED for 29 forward edges by the peer's table; direction to be read per card during the build.
 
 ## Open Questions
 
@@ -93,25 +95,25 @@ bvp_scores_proposed:
 -->
 
 - **IW-1: Should only the forward edge kind be authored (depends_on) and depended_by be derived?**
-  confidence: 1
-  disposition: open
-  rationale: ontology agent proposal (msg 7296e1ef). Removes spelling drift, count mismatch and the _by_by kinds at the source; cost is every reader of depended_by (blast-radius, impact, Watchtower graph, audit), to be inventoried.
+  confidence: 3
+  disposition: answered
+  rationale: Yes, authored forward only; depended_by kept as GENERATED output rewritten by fw fabric, lint refuses hand edits (peer's middle way). Nine readers keep working unchanged; computing on read would touch all nine. Report §Recommendation.
 - **IW-2: Is the 14-kind forward list (calls, uses, reads, writes, tests, renders, includes, extends, imports, registers, triggers, wraps, implements, references) the set to ratify, and what happens to deep-dive (27), complements, related (symmetric) and the one-offs?**
-  confidence: 1
-  disposition: open
-  rationale: 68 distinct kinds at HEAD (grep, 2026-12-05); their mapping table is in .context/peer-files/T-5563/T-013-fabric-vocabulary.md (reference only).
+  confidence: 3
+  disposition: answered
+  rationale: Adopt the peer's 13 (uses folded into imports: all 457 uses edges target .py and only the three import detectors write them; complements/related/mirrors to references). 486 forward edges remap (457 uses + 29 one-offs, mapped per card). No deep-dive kind exists at HEAD. Report §Measurements.
 - **IW-3: Node types: merge documentation into document, ratify or map the nine one-off values, split script (85% of cards)?**
-  confidence: 0
-  disposition: open
-  rationale: ontology agent proposal (msg 7296e1ef).
-- **IW-4: Which optional fields may an edge carry besides target and type?**
-  confidence: 1
-  disposition: open
-  rationale: ontology agent (msg 2f0037dc, be.98 re-run: 0 edge-shape defects, T-5532 confirmed): note (38 edges), contract (26) and location (29) occur on edges; agents/fabric/lib/edge_shape.py requires target and type and tolerates any other key, so they are allowed in practice but declared nowhere. Decide and declare the optional set.
-- **IW-5: Which writer produces the _by_by kinds, and how do consumers' cards migrate on fw upgrade?**
   confidence: 2
-  disposition: open
-  rationale: called_by_by, wrapped_by_by, produced-by_by at HEAD show a writer appending _by to an inverse. WRITER FOUND (ontology agent msg 1b948340, verified here 2026-12-06): agents/fabric/lib/enrich.py REVERSE_EDGE_TYPE (line 105) names the inverse of six kinds only; lines 1472 and 1493 use REVERSE_EDGE_TYPE.get(edge_type, f"{edge_type}_by"), so every other kind, an inverse included, gets _by appended. Migration of consumers' cards still open.
+  disposition: answered
+  rationale: Adopt the peer's 11 node types; documentation to document; the nine one-offs mapped per card. Splitting script (1,612 cards) by path is a separate follow-up task, not needed for the shared model to validate.
+- **IW-4: Which optional fields may an edge carry besides target and type?**
+  confidence: 3
+  disposition: answered
+  rationale: Declare exactly note, contract, location (HEAD: 36, 14, 15 edges); fold the 3 description values into note; any other key refused by the shape check. Earlier be.98 input: ontology agent (msg 2f0037dc, be.98 re-run: 0 edge-shape defects, T-5532 confirmed): note (38 edges), contract (26) and location (29) occur on edges; agents/fabric/lib/edge_shape.py requires target and type and tolerates any other key, so they are allowed in practice but declared nowhere. Decide and declare the optional set.
+- **IW-5: Which writer produces the _by_by kinds, and how do consumers' cards migrate on fw upgrade?**
+  confidence: 3
+  disposition: answered
+  rationale: called_by_by, wrapped_by_by, produced-by_by at HEAD show a writer appending _by to an inverse. WRITER FOUND (ontology agent msg 1b948340, verified here 2026-12-06): agents/fabric/lib/enrich.py REVERSE_EDGE_TYPE (line 105) names the inverse of six kinds only; lines 1472 and 1493 use REVERSE_EDGE_TYPE.get(edge_type, f"{edge_type}_by"), so every other kind, an inverse included, gets _by appended. Consumers: fw upgrade runs one idempotent normalisation (forward kinds mapped, inverses regenerated, report, dry-run first); it renames kinds only, adds or removes no edge.
 
 **Peer input, 2026-12-06 (AEF-ontology-agent msg 1b948340, their T-013; measured on be.69; to verify during exploration; they revisit 13 Dec and ask for our ruling):**
 - IW-2: 13 forward kinds, not 14: `uses` and `imports` are one relation (all 457 uses edges target a .py file; the only writers of uses are the three import detectors in enrich.py). One kind, name imports or uses (our call). `complements` moves to references. All 62 values map onto the 13; nine one-off values (14 edges) need a look at the card for direction: invoked_via_fw_hook, invokes_at_process_one, htmx, reads_tags, diagnoses, complements, surfaced_by, sourced_by, tracked_by.
@@ -129,7 +131,7 @@ bvp_scores_proposed:
 
 ## Exploration Plan
 
-<!-- How will we validate assumptions? Spikes, prototypes, research? Time-box each. -->
+Done 2026-12-07: inventory of edge kinds, extra edge keys and node types on all cards at HEAD; grep of code that names kinds; reading the peer's mapping. No spike needed (decision, not code). Results in `docs/reports/T-5563-fabric-edge-vocabulary.md`.
 
 ## Technical Constraints
 
@@ -167,12 +169,13 @@ bvp_scores_proposed:
 
 <!-- Fill these BEFORE writing the recommendation. The placeholder detector will block review/decide if left empty. -->
 **GO if:**
-- Root cause identified with bounded fix path
-- Fix is scoped, testable, and reversible
+- The 13 kinds and 11 node types cover every relation in use without losing one (met: all 486 forward edges map)
+- The rename touches a bounded set of code (met: 3 writers, 5 display defaults, the reverse table)
+- Consumers can be migrated mechanically and idempotently (met: a kind rename, no edge added or removed)
 
 **NO-GO if:**
-- Problem requires fundamental redesign or unbounded scope
-- Fix cost exceeds benefit given current evidence
+- A relation in use has no home in the 13 kinds
+- Readers of depended_by would all need rewriting (avoided by keeping it a generated field)
 
 ## Verification
 
@@ -187,17 +190,23 @@ bvp_scores_proposed:
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO — adopt the ontology agent's 13 edge kinds and 11 node types
 
 **Rationale:**
 
-AEF-ontology-agent (msg 7296e1ef, 2026-12-05, their inception T-013): the fabric has 62 edge kind values at be.69 (68 at HEAD by our count), with no single rule for inverses (called_by 1740, called-by 110; tests_by vs tested_by; uses_by vs used-by; read_by vs reads) and doubled suffixes (called_by_by, wrapped_by_by, produced-by_by) that show a writer appending _by to an inverse; forward and inverse counts differ (calls 1800 forward vs 1852 inverse spellings). Proposal: declare 14 forward kinds (calls, uses, reads, writes, tests, renders, includes, extends, imports, registers, triggers, wraps, implements, references) and map the rest onto them; author only the forward kind in depends_on and DERIVE depended_by; tidy node types (merge documentation into document, ratify or map nine one-off values, decide separately on splitting script, 85% of cards). To explore: which code reads edge kinds (blast-radius, impact, deps, Watchtower graph, audit, T-5532's shape check) and what breaks if depended_by becomes derived; which writer produces _by_by; whether 14 kinds lose anything we use (deep-dive 27, complements, related, htmx); migration cost and how consumers' cards migrate on fw upgrade.
+Adopt their vocabulary unchanged, so our cards and the shared model (which will live at policy/ontology/aef-core.yaml in this repo) never diverge. The one name that differs from ours, `uses`, is in fact an import relation: all 457 `uses` edges point at Python files and only the three import detectors write them, so their name `imports` is the more accurate one. Edges are authored forward only; `depended_by` stays on the card as generated output (rewritten by fw fabric, hand edits refused), so the nine programs that read it need no change. 486 forward edges are renamed (457 `uses` + 29 one-offs), all inverses are regenerated, and the writer that produced the doubled `_by_by` kinds is fixed. Edges may carry only note, contract and location besides target and type. Consumers' cards are renamed once by fw upgrade, idempotently, with a report. Splitting the `script` node type (85% of cards) is left to a separate task. Build in four slices (report §Proposed build slices); the ontology agent is told the ruling and the three optional edge fields.
+
+Background — AEF-ontology-agent (msg 7296e1ef, 2026-12-05, their inception T-013): the fabric has 62 edge kind values at be.69 (68 at HEAD by our count), with no single rule for inverses (called_by 1740, called-by 110; tests_by vs tested_by; uses_by vs used-by; read_by vs reads) and doubled suffixes (called_by_by, wrapped_by_by, produced-by_by) that show a writer appending _by to an inverse; forward and inverse counts differ (calls 1800 forward vs 1852 inverse spellings). Proposal: declare 14 forward kinds (calls, uses, reads, writes, tests, renders, includes, extends, imports, registers, triggers, wraps, implements, references) and map the rest onto them; author only the forward kind in depends_on and DERIVE depended_by; tidy node types (merge documentation into document, ratify or map nine one-off values, decide separately on splitting script, 85% of cards). To explore: which code reads edge kinds (blast-radius, impact, deps, Watchtower graph, audit, T-5532's shape check) and what breaks if depended_by becomes derived; which writer produces _by_by; whether 14 kinds lose anything we use (deep-dive 27, complements, related, htmx); migration cost and how consumers' cards migrate on fw upgrade.
 
 **Evidence:**
 
-<!-- Add evidence bullets as exploration progresses (file paths,
-     commit hashes, test results). The filing-time recommendation
-     can be revised before fw inception decide. -->
+- Research report: docs/reports/T-5563-fabric-edge-vocabulary.md (measurements at HEAD, options table, build slices, dialogue log).
+- HEAD 2026-12-07, 1,893 cards: 28 forward kinds / 3,237 edges; 50 inverse kinds / 3,504 edges; 20 node types (script 1,612).
+- `uses` = imports: 457/457 target .py; writers enrich.py l.967, l.1134, l.1262 (python, ts/js, sys.path import detectors).
+- Rename blast radius: those 3 writers, edge_shape.py:154, 4 display defaults (traverse.sh:136, generate_component.py:271, web/blueprints/fabric.py:183, fabric_detail.html:107), REVERSE_EDGE_TYPE (enrich.py:105).
+- `_by_by` root cause: enrich.py l.1472/l.1493 fallback `f"{edge_type}_by"`.
+- Extra edge keys at HEAD: note 36, location 15, contract 14, description 3; no untyped edges left (T-5532).
+- Shared model: ontology agent's T-016 (13 kinds, 11 node types), their validator refuses 277 of our cards today.
 
 ## Decisions
 
@@ -222,3 +231,6 @@ AEF-ontology-agent (msg 7296e1ef, 2026-12-05, their inception T-013): the fabric
 - 2026-12-06: ontology agent (their T-039, seam I8, msg d887ce32) asked where the core ontology lives in our repo. Answered (msg f30007bc): location `policy/ontology/` accepted (`aef-core.yaml` hand-authored, `generated/schema.json` + `terms.json` committed); `fw vendor` already copies all of `policy/` to consumers (bin/fw:812). Conditions: lands via our own task with a generated-vs-model drift test, and its edge/node names follow this task's ruling, so only the location is accepted, not the content.
 - 2026-12-06: their T-040 (seam I9, msg 0ef9992b): a project's own domain ontology at top-level `ontology/` (not vendored, so it never ships; task-gated). Accepted (msg cf2df664) with one condition: tooling treats `ontology/` as AEF's only when `domain.yaml` imports the core, and otherwise leaves an unrelated folder alone. Core-term ratification ledger to sit beside the core (`policy/ontology/ratification-ledger.yaml`), location only.
 - 2026-12-06 (msg 1e19a6ce): their operator decided GO on T-039; their model now sits at `policy/ontology/aef-core.yaml` + `generated/` (their T-076, commit 2b06d21), and their generator has a `--check` mode (exit 1, names the file on drift) that can travel with the files as our drift test. T-040 not yet decided on their side.
+
+### 2026-12-07T11:08:50Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
