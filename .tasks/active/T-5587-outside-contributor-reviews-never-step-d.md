@@ -8,10 +8,10 @@ description: >
   (.context/private/security/T-5006/synthesis.md, TH-1, TH-7). Do not describe exploit
   steps in this public file.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, security]
 components: []
 related_tasks: [T-5006, T-5577]
@@ -42,7 +42,7 @@ related_tasks: [T-5006, T-5577]
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T18:14:32Z
-last_update: '2026-12-05T18:30:50Z'
+last_update: 2026-12-07T20:09:38Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -89,20 +89,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5577 three-vendor review of the T-5006 threat model found that requirement R-21 ("a review of an outside contribution never steps down a rung") is listed as an existing control but is not built. Evidence is in the private synthesis (TH-1, TH-7).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The weekly spend-ceiling step-down (`lib/review_policy.py` `ceiling_decision` / `verify_ceiling_decision`, computed when the verdict ledger registers a review run) looks only at spend and ceiling. It never asks whether the task under review is outside work, so an outside contribution's review can be granted one rung less than IW-7 and CONTRIBUTING step 6 require.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A review of outside work (task tagged `outside-contributor` or carrying intake `prs:`, the same test `impact()` uses) is always granted the full due rung, at registration and at every re-verification. When the task cannot be read to decide, no step-down is granted.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The ceiling decision records "no step-down: outside contribution (R-21)" for outside tasks; a recorded step-down on an outside task fails re-verification, so it cannot tick a criterion. Internal tasks keep today's step-down behaviour.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A test on fixtures shows an outside-work task (tag or `prs:`) granted the full due rung when spend is over the ceiling (fails on the code before this task)
+- [x] Re-verifying a step-down decision recorded for an outside-work task returns a refusal naming R-21
+- [x] When the task's outside status cannot be decided (task file unreadable / frontmatter malformed), no step-down is granted (fail closed)
+- [x] Negative control: an internal task over the ceiling still steps down exactly as before; existing ceiling tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -289,8 +291,19 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5587_outside_no_step_down.py -q > /tmp/.t5587 2>&1 && grep -q passed /tmp/.t5587
+python3 -m pytest tests/unit/t3580_round7_test.py tests/unit/t3580_round8_test.py tests/unit/test_t5364_outside_contributor_tier.py -q > /tmp/.t5587b 2>&1 && grep -q passed /tmp/.t5587b
+bin/fw vendor self --check --task T-5587
 
 ## RCA
+
+**Symptom:** The T-5577 review found requirement R-21 (an outside contribution's review never steps down a rung) listed as an existing control, but the ceiling step-down code had no such exemption.
+
+**Root cause:** The step-down decision (`review_policy.ceiling_decision` / `apply_ceiling`, made when `verdict_ledger.register_run` registers a run, and re-checked by `verify_ceiling_decision` at record/apply) took only spend and ceiling as inputs. The outside-contributor rating (T-5364) lived in `impact()` and raised the due rung, but nothing passed outside status to the ceiling step, so the ceiling could take that raised rung straight back down.
+
+**Why structurally allowed:** R-21 was written as a requirement in the threat model and then cited as "Existing" without a test or a code reference. The ceiling tests (T-3580 rounds 6–9) covered spend, clock and ledger integrity, never the task's provenance.
+
+**Prevention:** `tests/unit/test_t5587_outside_no_step_down.py` pins R-21 at registration, at re-verification and in the judge's plan, including tag removal in later commits and undecidable frontmatter/history (both fail closed). The re-check runs on every `record` and `apply`, so a step-down recorded before a task was marked outside also stops counting.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -386,3 +399,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5587-outside-contributor-reviews-never-step-d.md
 - **Context:** Initial task creation
+
+### 2026-12-07T20:09:38Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

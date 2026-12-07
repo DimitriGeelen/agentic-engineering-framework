@@ -2372,6 +2372,9 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
         res.update(error=str(e), code=1)
         return res
     decision = review_policy.ceiling_decision(root, due, reason, now)
+    # T-5587 (R-21): plan the rung the ledger will grant — never a step-down for outside work.
+    decision = review_policy.hold_for_outside(
+        decision, vl.outside_work_reason(root, task_id, task_data.get("text") or "", revision))
     rung, note = decision["granted"], decision["note"]
     spent, ceiling = decision["spent"], decision["ceiling"]
     res.update(rung_due=due, rung=rung, rung_reason=reason, ceiling_note=note,
