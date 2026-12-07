@@ -7,15 +7,15 @@ tags: []
 purpose: 'T-3423 — arc-011 sidecar slice 9: the end-to-end harness state machine.'
 depends_on:
 - target: lib/sidecar/outbox.py
-  type: uses
+  type: imports
 - target: lib/sidecar/delivery.py
-  type: uses
+  type: imports
 - target: lib/sidecar/inbox.py
-  type: uses
+  type: imports
 - target: lib/sidecar/e2e.py
-  type: uses
+  type: imports
 - target: lib/sidecar_cli.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-09-22
 created_by: unknown

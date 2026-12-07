@@ -18,7 +18,7 @@ depends_on:
 - target: agents/context/check-tier0.sh
   type: calls
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: C-004
   type: calls
 - target: bin/fw
@@ -26,20 +26,18 @@ depends_on:
 - target: lib/aef_governor.py
   type: calls
 depended_by:
-- target: web/templates/config.html
-  type: used-by
 - target: web/blueprints/__init__.py
   type: called_by
+- target: web/blueprints/__init__.py
+  type: imported_by
 - target: web/blueprints/__init__.py
   type: registered_by
 - target: web/templates/config.html
   type: rendered_by
 - target: tests/playwright/test_config.py
-  type: tests_by
+  type: tested_by
 - target: tests/unit/handover_digest.bats
-  type: tests_by
-- target: web/blueprints/__init__.py
-  type: uses_by
+  type: tested_by
 last_verified: 2026-04-03
 created_by: unknown
 last_enriched: '2026-09-22'

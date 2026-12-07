@@ -12,10 +12,10 @@ depends_on:
   type: reads
   note: Reads .context/working/.restart-requested signal file written by checkpoint.sh
 depended_by:
-- target: bin/claude-fw-router
-  type: triggers_by
 - target: tests/unit/t3213_start_event_confirmation.bats
-  type: tests_by
+  type: tested_by
+- target: bin/claude-fw-router
+  type: triggered_by
 last_verified: 2026-03-01
 created_by: unknown
 last_enriched: '2026-09-03'

@@ -10,13 +10,15 @@ depends_on:
   type: calls
 - target: agents/govd/govd.sh
   type: calls
+- target: policy/authority-envelope.yaml
+  type: reads
 depended_by:
-- target: lib/govd_relay.py
-  type: called_by
 - target: agents/govd/govd.sh
   type: called_by
 - target: lib/govd_relay.py
-  type: uses_by
+  type: called_by
+- target: lib/govd_relay.py
+  type: imported_by
 last_verified: 2026-06-20
 created_by: unknown
 last_enriched: '2026-08-23'

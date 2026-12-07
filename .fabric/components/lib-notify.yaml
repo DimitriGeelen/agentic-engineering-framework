@@ -13,30 +13,28 @@ depends_on:
 - target: lib/config.sh
   type: calls
 depended_by:
-- target: bin/fw
-  type: called_by
-- target: agents/context/check-tier0.sh
-  type: called_by
-- target: agents/task-create/update-task.sh
+- target: C-004
   type: called_by
 - target: agents/audit/audit.sh
   type: called_by
-- target: tests/unit/lib_notify.bats
-  type: called-by
+- target: agents/context/check-tier0.sh
+  type: called_by
+- target: agents/designer/designer.sh
+  type: called_by
 - target: agents/handover/handover.sh
   type: called_by
-- target: tests/unit/lib_notify.bats
+- target: agents/task-create/update-task.sh
+  type: called_by
+- target: bin/fw
+  type: called_by
+- target: lib/bvp.sh
   type: called_by
 - target: lib/pending.sh
   type: called_by
 - target: tests/unit/lib_notify.bats
-  type: tests_by
-- target: C-004
   type: called_by
-- target: agents/designer/designer.sh
-  type: called_by
-- target: lib/bvp.sh
-  type: called_by
+- target: tests/unit/lib_notify.bats
+  type: tested_by
 last_verified: 2026-03-29
 created_by: agent
 last_enriched: '2026-07-27'

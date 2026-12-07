@@ -7,24 +7,24 @@ tags: []
 purpose: Reviewer override mechanism (T-1443 v1.4).
 depends_on: []
 depended_by:
+- target: lib/reviewer/audit.py
+  type: called_by
+- target: lib/reviewer/override_cli.py
+  type: called_by
+- target: lib/reviewer/static_scan.py
+  type: called_by
 - target: tests/unit/test_reviewer_overrides.py
   type: called_by
-- target: lib/reviewer/override_cli.py
-  type: called_by
 - target: web/blueprints/reviewer.py
   type: called_by
 - target: lib/reviewer/audit.py
-  type: called_by
-- target: lib/reviewer/static_scan.py
-  type: called_by
-- target: lib/reviewer/audit.py
-  type: uses_by
+  type: imported_by
 - target: lib/reviewer/override_cli.py
-  type: uses_by
+  type: imported_by
 - target: lib/reviewer/static_scan.py
-  type: uses_by
+  type: imported_by
 - target: web/blueprints/reviewer.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-04-25
 created_by: unknown
 last_enriched: '2026-08-23'

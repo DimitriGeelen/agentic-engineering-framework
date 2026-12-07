@@ -15,14 +15,14 @@ depends_on:
 - target: lib/prompt.sh
   type: calls
 - target: web/shared.py
-  type: uses
+  type: imports
 depended_by:
 - target: web/blueprints/__init__.py
   type: called_by
 - target: web/blueprints/__init__.py
-  type: registered_by
+  type: imported_by
 - target: web/blueprints/__init__.py
-  type: uses_by
+  type: registered_by
 last_verified: 2026-04-18
 created_by: unknown
 last_enriched: '2026-08-23'

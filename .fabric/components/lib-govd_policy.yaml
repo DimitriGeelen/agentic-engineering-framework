@@ -10,12 +10,16 @@ depends_on:
   type: calls
 - target: bin/fw
   type: calls
+- target: policy/capability-overlay/tool-set.yaml
+  type: reads
+- target: policy/proxy-policy.yaml
+  type: reads
 depended_by:
+- target: agents/fabric/lib/enrich.py
+  type: called_by
 - target: bin/fw
   type: called_by
 - target: tests/unit/test_govd_policy.py
-  type: called_by
-- target: agents/fabric/lib/enrich.py
   type: called_by
 last_verified: 2026-06-18
 created_by: unknown

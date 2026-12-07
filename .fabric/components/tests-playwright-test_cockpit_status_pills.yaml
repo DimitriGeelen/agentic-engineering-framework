@@ -7,7 +7,7 @@ tags: []
 purpose: Playwright guard for T-2023 (arc-007 S3a) — cockpit status pills re-theme per palette.
 depends_on:
 - target: tests/playwright/target.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-05-24
 created_by: unknown

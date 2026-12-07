@@ -7,17 +7,17 @@ tags: []
 purpose: workflow_coverage — audit-time check for workflow → dispatcher coverage.
 depends_on:
 - target: lib/spawn.py
-  type: uses
+  type: imports
 - target: lib/resolver.py
-  type: uses
+  type: imports
 - target: lib/resolver.py
   type: calls
 depended_by:
-- target: tests/unit/test_workflow_coverage.py
-  type: called_by
 - target: C-004
   type: called_by
 - target: agents/audit/audit.sh
+  type: called_by
+- target: tests/unit/test_workflow_coverage.py
   type: called_by
 last_verified: 2026-05-12
 created_by: unknown

@@ -19,22 +19,8 @@ depends_on:
 - target: .tasks/completed/
   type: reads
 depended_by:
-- target: lib/arc.sh
-  type: calls
-- target: agents/handover/handover.sh
-  type: calls
-- target: lib/evolution_log.sh
-  type: calls
 - target: agents/handover/handover.sh
   type: called_by
-- target: tests/unit/arc_membership_shared.bats
-  type: tests_by
-- target: tests/unit/audit_ctl_arc_tag_only_pattern.bats
-  type: called_by
-- target: tests/unit/audit_ctl_arc_tag_only_pattern.bats
-  type: tests_by
-- target: tests/unit/arc_membership_dual_id.bats
-  type: tests_by
 - target: lib/arc.sh
   type: called_by
 - target: lib/evolution_log.sh
@@ -43,6 +29,14 @@ depended_by:
   type: called_by
 - target: tests/unit/arc_membership_shared.bats
   type: called_by
+- target: tests/unit/audit_ctl_arc_tag_only_pattern.bats
+  type: called_by
+- target: tests/unit/arc_membership_dual_id.bats
+  type: tested_by
+- target: tests/unit/arc_membership_shared.bats
+  type: tested_by
+- target: tests/unit/audit_ctl_arc_tag_only_pattern.bats
+  type: tested_by
 last_verified: 2026-05-17
 created_by: T-1885
 last_enriched: '2026-08-23'

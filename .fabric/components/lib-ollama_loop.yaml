@@ -11,12 +11,12 @@ depends_on:
 - target: lib/termlink_worker.py
   type: calls
 depended_by:
+- target: lib/spawn.py
+  type: called_by
 - target: tests/unit/test_ollama_loop.py
   type: called_by
 - target: lib/spawn.py
-  type: called_by
-- target: lib/spawn.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-05-09
 created_by: unknown
 last_enriched: '2026-08-23'

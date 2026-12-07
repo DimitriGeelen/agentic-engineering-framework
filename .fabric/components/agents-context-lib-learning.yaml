@@ -11,20 +11,20 @@ depends_on:
 depended_by:
 - target: C-001
   type: called_by
-- target: tests/unit/check_active_task_switch_focus.bats
-  type: tests_by
-- target: tests/unit/context_learning.bats
-  type: tests_by
-- target: tests/unit/corpus_id_allocator.bats
-  type: tests_by
-- target: tests/unit/learning_application_birth.bats
-  type: tests_by
-- target: tests/unit/t1719_post_write_index.bats
-  type: tests_by
 - target: tests/unit/add_learning_id_allocator.bats
   type: called_by
 - target: tests/unit/check_active_task_switch_focus.bats
   type: called_by
+- target: tests/unit/check_active_task_switch_focus.bats
+  type: tested_by
+- target: tests/unit/context_learning.bats
+  type: tested_by
+- target: tests/unit/corpus_id_allocator.bats
+  type: tested_by
+- target: tests/unit/learning_application_birth.bats
+  type: tested_by
+- target: tests/unit/t1719_post_write_index.bats
+  type: tested_by
 last_verified: 2026-09-05
 created_by: unknown
 last_enriched: '2026-09-05'

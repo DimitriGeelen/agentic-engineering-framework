@@ -1,6 +1,6 @@
 id: web/blueprints/discovery.py
 name: discovery_blueprint
-type: blueprint
+type: route
 subsystem: watchtower
 location: web/blueprints/discovery.py
 tags:
@@ -41,42 +41,36 @@ depends_on:
 - target: lib/gaps.py
   type: calls
 - target: web/context_loader.py
-  type: uses
+  type: imports
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/embeddings.py
-  type: uses
+  type: imports
 - target: lib/gaps.py
-  type: uses
+  type: imports
 - target: web/search.py
-  type: uses
+  type: imports
 - target: web/search_utils.py
-  type: uses
+  type: imports
 - target: web/ask.py
   type: calls
 - target: web/qa_feedback.py
   type: calls
 - target: web/ask.py
-  type: uses
+  type: imports
 - target: web/qa_feedback.py
-  type: uses
+  type: imports
 depended_by:
-- target: web/search.py
-  type: used-by
-- target: web/static/js/chat.js
-  type: called-by
 - target: web/blueprints/__init__.py
   type: called_by
+- target: web/static/js/chat.js
+  type: called_by
+- target: web/blueprints/__init__.py
+  type: imported_by
 - target: web/blueprints/__init__.py
   type: registered_by
-- target: web/search.py
-  type: imported_by_by
-- target: web/static/js/chat.js
-  type: called_by
 - target: tests/playwright/test_patterns.py
-  type: tests_by
-- target: web/blueprints/__init__.py
-  type: uses_by
+  type: tested_by
 last_verified: 2026-04-05
 created_by: T-917
 last_enriched: '2026-09-03'

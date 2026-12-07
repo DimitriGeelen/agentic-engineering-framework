@@ -11,7 +11,7 @@ depends_on:
 - target: lib/paths.sh
   type: calls
 - target: lib/hook_paths.py
-  type: uses
+  type: imports
 depended_by:
 - target: agents/context/check-active-completed-dup.py
   type: called_by
@@ -20,7 +20,7 @@ depended_by:
 - target: agents/context/check-inception-decisions.py
   type: called_by
 - target: tests/unit/arc_id_validation_guard.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-09-03
 created_by: unknown
 last_enriched: '2026-09-03'

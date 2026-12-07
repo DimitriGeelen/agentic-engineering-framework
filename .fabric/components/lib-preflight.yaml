@@ -10,8 +10,6 @@ tags:
 purpose: fw preflight subcommand. Validates system prerequisites (bash version, git version, python3, PyYAML) before framework
   operations.
 depends_on:
-- target: bin/fw
-  type: invoked-by
 - target: lib/git-identity.sh
   type: calls
 last_verified: 2026-03-04
@@ -22,11 +20,9 @@ depended_by:
 - target: lib/init.sh
   type: called_by
 - target: tests/unit/lib_preflight.bats
-  type: called-by
-- target: tests/unit/lib_preflight.bats
   type: called_by
-- target: tests/unit/lib_preflight.bats
-  type: tests_by
 - target: tests/unit/git_identity_check.bats
-  type: tests_by
+  type: tested_by
+- target: tests/unit/lib_preflight.bats
+  type: tested_by
 last_enriched: '2026-08-23'

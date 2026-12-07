@@ -15,22 +15,24 @@ depends_on:
 - target: .context/project/controls.yaml
   type: calls
 - target: web/context_loader.py
-  type: uses
+  type: imports
 - target: web/shared.py
-  type: uses
+  type: imports
+- target: .context/project/concerns.yaml
+  type: reads
 last_verified: 2026-02-20
 created_by: unknown
 last_enriched: '2026-08-23'
 depended_by:
 - target: web/app.py
   type: called_by
-- target: web/app.py
-  type: registered_by
 - target: web/blueprints/__init__.py
   type: called_by
 - target: web/blueprints/__init__.py
+  type: imported_by
+- target: web/app.py
+  type: registered_by
+- target: web/blueprints/__init__.py
   type: registered_by
 - target: tests/playwright/test_risks.py
-  type: tests_by
-- target: web/blueprints/__init__.py
-  type: uses_by
+  type: tested_by

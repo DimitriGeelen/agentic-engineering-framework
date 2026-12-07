@@ -12,9 +12,9 @@ depends_on:
   type: reads
 - target: lib/paths.sh
   type: calls
-depended_by:
-- target: agents/handover/handover.sh
+- target: C-008
   type: calls
+depended_by:
 - target: agents/handover/handover.sh
   type: called_by
 last_verified: 2026-04-04

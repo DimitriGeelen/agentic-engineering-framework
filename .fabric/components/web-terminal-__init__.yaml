@@ -10,7 +10,7 @@ depends_on:
 - target: web/terminal/adapters/local_shell.py
   type: calls
 - target: web/terminal/adapters/local_shell.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-04-06
 created_by: unknown

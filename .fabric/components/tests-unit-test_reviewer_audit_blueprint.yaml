@@ -13,11 +13,11 @@ depends_on:
 - target: web/blueprints/reviewer.py
   type: registers
 - target: web/blueprints/reviewer.py
-  type: uses
+  type: imports
 - target: web/app.py
-  type: uses
+  type: imports
 - target: web/shared.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-04-26
 created_by: unknown

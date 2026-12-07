@@ -5,22 +5,20 @@ subsystem: context-fabric
 location: agents/context/error-watchdog.sh
 tags: []
 purpose: Error Watchdog — PostToolUse hook for Bash error detection
-depends_on: []
+depends_on:
+- target: agents/context/loop-detect.sh
+  type: references
 last_verified: 2026-02-20
 created_by: unknown
 depended_by:
 - target: C-004
   type: called_by
+- target: C-009
+  type: called_by
+- target: agents/audit/audit.sh
+  type: called_by
 - target: agents/audit/self-audit.sh
   type: read_by
 - target: C-009
-  type: triggers_by
-- target: .claude/settings.json
-  type: used-by
-- target: agents/audit/audit.sh
-  type: called-by
-- target: C-009
-  type: called_by
-- target: agents/audit/audit.sh
-  type: called_by
+  type: triggered_by
 last_enriched: '2026-09-05'

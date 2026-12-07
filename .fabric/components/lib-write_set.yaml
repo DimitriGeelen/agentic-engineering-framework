@@ -11,18 +11,18 @@ depends_on:
 - target: lib/arc.sh
   type: calls
 depended_by:
-- target: agents/termlink/bvp-estimator/estimator.py
+- target: agents/orchestrator/orchestrator-graph.py
   type: called_by
-- target: tests/unit/test_bvp_estimator.py
+- target: agents/termlink/bvp-estimator/estimator.py
   type: called_by
 - target: bin/fw
   type: called_by
-- target: agents/orchestrator/orchestrator-graph.py
-  type: called_by
 - target: tests/unit/t3039_write_set_implicit.bats
   type: called_by
+- target: tests/unit/test_bvp_estimator.py
+  type: called_by
 - target: tests/unit/t3039_write_set_implicit.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-06-11
 created_by: unknown
 last_enriched: '2026-08-23'

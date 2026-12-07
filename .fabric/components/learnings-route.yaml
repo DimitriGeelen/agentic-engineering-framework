@@ -18,16 +18,16 @@ route:
 depends_on:
 - target: F-001
   type: reads
-  location: web/blueprints/discovery.py:76
   contract: yaml.safe_load(), expects dict with 'learnings' key → list
+  location: web/blueprints/discovery.py:76
 - target: F-002
   type: reads
-  location: web/blueprints/discovery.py:83
   contract: yaml.safe_load(), expects 'failure_patterns', 'success_patterns', 'workflow_patterns' keys
+  location: web/blueprints/discovery.py:83
 - target: C-006
   type: renders
-  location: web/blueprints/discovery.py:107
   contract: render_page('learnings.html', learnings=list, patterns=list, practices=list)
+  location: web/blueprints/discovery.py:107
 - target: web/shared.py
   type: calls
 - target: web/templates/decisions.html
@@ -55,39 +55,36 @@ depends_on:
 - target: lib/gaps.py
   type: calls
 - target: web/context_loader.py
-  type: uses
+  type: imports
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/embeddings.py
-  type: uses
+  type: imports
 - target: lib/gaps.py
-  type: uses
+  type: imports
 - target: web/search.py
-  type: uses
+  type: imports
 - target: web/search_utils.py
-  type: uses
+  type: imports
 - target: web/ask.py
   type: calls
 - target: web/qa_feedback.py
   type: calls
 - target: web/ask.py
-  type: uses
+  type: imports
 - target: web/qa_feedback.py
-  type: uses
+  type: imports
 depended_by:
-- target: C-006
-  type: htmx
-  note: Template links back to /patterns via hx-get
 - target: web/app.py
   type: called_by
+- target: web/blueprints/__init__.py
+  type: called_by
 - target: web/app.py
+  type: registered_by
+- target: web/blueprints/__init__.py
   type: registered_by
 - target: C-006
   type: rendered_by
-- target: web/blueprints/__init__.py
-  type: called_by
-- target: web/blueprints/__init__.py
-  type: registered_by
 last_verified: 2026-02-20
 created_by: T-191
 last_enriched: '2026-09-03'

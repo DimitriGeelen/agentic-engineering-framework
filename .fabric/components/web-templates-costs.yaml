@@ -8,8 +8,6 @@ purpose: Jinja2 template for token usage dashboard — summary cards, breakdown 
 depends_on: []
 depended_by:
 - target: web/blueprints/costs.py
-  type: renders
-- target: web/blueprints/costs.py
   type: rendered_by
 last_verified: 2026-04-03
 created_by: unknown

@@ -9,7 +9,7 @@ depends_on:
 - target: web/search_utils.py
   type: calls
 - target: web/search_utils.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-08-16
 created_by: unknown

@@ -21,48 +21,48 @@ depends_on:
 - target: lib/inception.sh
   type: calls
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/subprocess_utils.py
-  type: uses
+  type: imports
 - target: lib/decided_unclosed.py
   type: calls
 last_verified: 2026-02-20
 created_by: unknown
 last_enriched: '2026-09-03'
 depended_by:
-- target: web/app.py
-  type: called_by
-- target: web/app.py
-  type: registered_by
-- target: web/blueprints/__init__.py
-  type: called_by
-- target: web/blueprints/__init__.py
-  type: registered_by
-- target: web/blueprints/approvals.py
-  type: called_by
-- target: web/blueprints/approvals.py
-  type: registered_by
-- target: tests/playwright/test_inception.py
-  type: tests_by
-- target: web/blueprints/review.py
-  type: called_by
-- target: web/blueprints/review.py
-  type: registered_by
 - target: tests/playwright/test_api_inception.py
   type: called_by
-- target: tests/unit/test_inception_commit_rename_paths.py
-  type: uses_by
-- target: tests/web/test_inception_decide_hardening.py
-  type: uses_by
-- target: web/blueprints/__init__.py
-  type: uses_by
-- target: web/blueprints/approvals.py
-  type: uses_by
-- target: web/blueprints/review.py
-  type: uses_by
 - target: tests/unit/test_inception_close_card.py
   type: called_by
+- target: web/app.py
+  type: called_by
+- target: web/blueprints/__init__.py
+  type: called_by
+- target: web/blueprints/approvals.py
+  type: called_by
+- target: web/blueprints/review.py
+  type: called_by
+- target: tests/unit/test_inception_close_card.py
+  type: imported_by
+- target: tests/unit/test_inception_commit_rename_paths.py
+  type: imported_by
+- target: tests/web/test_inception_decide_hardening.py
+  type: imported_by
+- target: web/blueprints/__init__.py
+  type: imported_by
+- target: web/blueprints/approvals.py
+  type: imported_by
+- target: web/blueprints/review.py
+  type: imported_by
 - target: tests/unit/test_inception_close_card.py
   type: registered_by
-- target: tests/unit/test_inception_close_card.py
-  type: uses_by
+- target: web/app.py
+  type: registered_by
+- target: web/blueprints/__init__.py
+  type: registered_by
+- target: web/blueprints/approvals.py
+  type: registered_by
+- target: web/blueprints/review.py
+  type: registered_by
+- target: tests/playwright/test_inception.py
+  type: tested_by

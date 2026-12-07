@@ -19,36 +19,34 @@ depended_by:
   type: called_by
 - target: bin/fw
   type: called_by
+- target: lib/comment_strip.py
+  type: called_by
 - target: lib/inception.sh
   type: called_by
 - target: tests/unit/lib_review.bats
-  type: called-by
-- target: tests/unit/lib_review.bats
   type: called_by
-- target: tests/unit/lib_review.bats
-  type: tests_by
+- target: tests/unit/recommendation_gate_build_partial.bats
+  type: called_by
+- target: tests/unit/review_link_blocking_gate.bats
+  type: called_by
+- target: tests/unit/t2948_review_human_ac_comment_aware.bats
+  type: called_by
 - target: tests/unit/test_arc_parent_review_gate.py
   type: called_by
-- target: tests/unit/review_link_blocking_gate.bats
-  type: called_by
-- target: tests/unit/review_link_blocking_gate.bats
-  type: tests_by
-- target: tests/unit/recommendation_gate_build_partial.bats
-  type: called_by
-- target: tests/unit/recommendation_gate_build_partial.bats
-  type: tests_by
 - target: web/blueprints/review.py
   type: called_by
-- target: lib/comment_strip.py
-  type: called_by
 - target: tests/integration/t2922_greenfield_first_inception.bats
-  type: tests_by
+  type: tested_by
+- target: tests/unit/lib_review.bats
+  type: tested_by
+- target: tests/unit/recommendation_gate_build_partial.bats
+  type: tested_by
+- target: tests/unit/review_link_blocking_gate.bats
+  type: tested_by
 - target: tests/unit/t2945_default_template_recommendation.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t2948_review_human_ac_comment_aware.bats
-  type: called_by
-- target: tests/unit/t2948_review_human_ac_comment_aware.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-03-27
 created_by: unknown
 last_enriched: '2026-09-05'

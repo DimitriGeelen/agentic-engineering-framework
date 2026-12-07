@@ -37,56 +37,56 @@ depends_on:
 - target: lib/arc_membership.py
   type: calls
 - target: lib/arc_membership.py
-  type: uses
+  type: imports
 - target: web/context_loader.py
-  type: uses
+  type: imports
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/subprocess_utils.py
-  type: uses
+  type: imports
 - target: web/blueprints/approvals.py
-  type: uses
+  type: imports
 - target: web/blueprints/costs.py
-  type: uses
+  type: imports
 - target: web/blueprints/cockpit.py
-  type: uses
+  type: imports
 last_verified: 2026-02-20
 created_by: unknown
 last_enriched: '2026-09-03'
 depended_by:
-- target: web/app.py
-  type: called_by
-- target: web/app.py
-  type: registered_by
-- target: web/blueprints/__init__.py
-  type: called_by
-- target: web/blueprints/__init__.py
-  type: registered_by
-- target: tests/playwright/test_core.py
-  type: tests_by
-- target: tests/playwright/test_directives.py
-  type: tests_by
-- target: tests/playwright/test_graduation.py
-  type: tests_by
-- target: tests/playwright/test_interactions.py
-  type: tests_by
-- target: tests/playwright/test_search.py
-  type: tests_by
 - target: tests/playwright/test_landing_arc_cards.py
   type: called_by
 - target: tests/unit/test_arc_membership_web_surfaces.py
   type: called_by
+- target: web/app.py
+  type: called_by
+- target: web/blueprints/__init__.py
+  type: called_by
+- target: web/test_app.py
+  type: called_by
 - target: tests/unit/test_arc_membership_web_surfaces.py
+  type: imported_by
+- target: web/blueprints/__init__.py
+  type: imported_by
+- target: web/test_app.py
+  type: imported_by
+- target: tests/unit/test_arc_membership_web_surfaces.py
+  type: registered_by
+- target: web/app.py
+  type: registered_by
+- target: web/blueprints/__init__.py
+  type: registered_by
+- target: web/test_app.py
   type: registered_by
 - target: tests/playwright/test_landing_arc_cards.py
   type: rendered_by
-- target: tests/unit/test_arc_membership_web_surfaces.py
-  type: uses_by
-- target: web/blueprints/__init__.py
-  type: uses_by
-- target: web/test_app.py
-  type: called_by
-- target: web/test_app.py
-  type: registered_by
-- target: web/test_app.py
-  type: uses_by
+- target: tests/playwright/test_core.py
+  type: tested_by
+- target: tests/playwright/test_directives.py
+  type: tested_by
+- target: tests/playwright/test_graduation.py
+  type: tested_by
+- target: tests/playwright/test_interactions.py
+  type: tested_by
+- target: tests/playwright/test_search.py
+  type: tested_by

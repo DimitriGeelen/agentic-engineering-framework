@@ -12,12 +12,12 @@ depends_on:
 - target: agents/context/check-inception-recommendation.py
   type: calls
 - target: lib/hook_paths.py
-  type: uses
+  type: imports
 depended_by:
-- target: tests/unit/onboarding_gate_arc_tag_fp.bats
-  type: tests_by
 - target: agents/context/check-onboarding-gate.sh
   type: called_by
+- target: tests/unit/onboarding_gate_arc_tag_fp.bats
+  type: tested_by
 last_verified: 2026-09-03
 created_by: unknown
 last_enriched: '2026-09-03'

@@ -18,12 +18,12 @@ interfaces:
 depends_on:
 - target: F-003
   type: reads
-  location: agents/context/checkpoint.sh:99
   contract: JSON with level, tokens, timestamp
+  location: agents/context/checkpoint.sh:99
 - target: F-003
   type: writes
-  location: agents/context/checkpoint.sh:187
   contract: Same JSON format — updates when re-reading transcript
+  location: agents/context/checkpoint.sh:187
 - target: agents/handover/handover.sh
   type: calls
 - target: lib/paths.sh
@@ -35,52 +35,46 @@ depends_on:
 - target: lib/compat.sh
   type: calls
 depended_by:
+- target: C-004
+  type: called_by
+- target: C-007
+  type: called_by
 - target: C-009
-  type: triggers
-  location: .claude/settings.json:65-70
-  contract: PostToolUse hook, runs after every tool call
+  type: called_by
+- target: agents/audit/audit.sh
+  type: called_by
+- target: agents/context/session-metrics.sh
+  type: called_by
 - target: agents/handover/handover.sh
   type: called_by
-- target: C-004
+- target: docs/runbooks/arc-012-continuous-mode-live-fire.md
+  type: called_by
+- target: lib/context_tokens.py
+  type: called_by
+- target: tests/unit/checkpoint.bats
+  type: called_by
+- target: tests/unit/doctor_hook_exercise.bats
+  type: called_by
+- target: tests/unit/handover_push_timeout.bats
+  type: called_by
+- target: tests/unit/t3112_worktree_hook_parity.bats
+  type: called_by
+- target: tests/unit/upgrade_duplicate_hook_detection.bats
   type: called_by
 - target: agents/audit/self-audit.sh
   type: read_by
 - target: bin/claude-fw
   type: read_by
-- target: C-009
-  type: triggers_by
-- target: agents/context/session-metrics.sh
-  type: called-by
-- target: tests/unit/checkpoint.bats
-  type: called-by
 - target: tests/lint/no-bare-fw-in-gate-scripts.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/checkpoint.bats
-  type: called_by
-- target: tests/unit/checkpoint.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/handover_push_timeout.bats
-  type: called_by
-- target: tests/unit/handover_push_timeout.bats
-  type: tests_by
-- target: docs/runbooks/arc-012-continuous-mode-live-fire.md
-  type: called_by
-- target: C-009
-  type: called_by
-- target: tests/unit/doctor_hook_exercise.bats
-  type: called_by
-- target: tests/unit/upgrade_duplicate_hook_detection.bats
-  type: called_by
-- target: lib/context_tokens.py
-  type: called_by
-- target: tests/unit/t3112_worktree_hook_parity.bats
-  type: called_by
-- target: agents/audit/audit.sh
-  type: called_by
-- target: C-007
-  type: called_by
+  type: tested_by
 - target: tests/unit/t3248_useful_headroom.bats
-  type: tests_by
+  type: tested_by
+- target: C-009
+  type: triggered_by
 writes:
 - target: .context/working/.tool-counter
   contract: Text integer, incremented on every post-tool call

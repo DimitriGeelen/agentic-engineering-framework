@@ -7,9 +7,9 @@ tags: []
 purpose: CLI dispatcher for `fw pause`. T-1809 (dispatch-safety slice 5).
 depends_on:
 - target: lib/dispatch_pause.py
-  type: uses
+  type: imports
 - target: lib/pause_resolve.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-05-13
 created_by: unknown

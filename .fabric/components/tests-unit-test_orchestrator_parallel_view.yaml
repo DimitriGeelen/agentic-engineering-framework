@@ -11,11 +11,11 @@ depends_on:
 - target: web/blueprints/orchestrator.py
   type: registers
 - target: web/blueprints/orchestrator.py
-  type: uses
+  type: imports
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/app.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-06-11
 created_by: unknown

@@ -13,8 +13,8 @@ created_by: T-322
 depended_by:
 - target: agents/audit/audit.sh
   type: read_by
-- target: metrics.sh
-  type: read_by
 - target: tests/unit/audit_null_timestamp.bats
+  type: read_by
+- target: metrics.sh
   type: read_by
 last_enriched: '2026-04-26'

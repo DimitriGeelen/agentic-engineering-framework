@@ -31,15 +31,15 @@ depends_on:
 - target: agents/context/check-tier0.sh
   type: calls
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/blueprints/inception.py
-  type: uses
+  type: imports
 - target: web/blueprints/tasks.py
-  type: uses
+  type: imports
 - target: web/blueprints/arcs.py
-  type: uses
+  type: imports
 - target: web/blueprints/bvp.py
-  type: uses
+  type: imports
 - target: agents/context/stop-driver.sh
   type: calls
 - target: lib/decided_unclosed.py
@@ -47,44 +47,44 @@ depends_on:
 - target: web/app.py
   type: calls
 depended_by:
-- target: web/blueprints/__init__.py
-  type: called_by
-- target: web/blueprints/__init__.py
-  type: registered_by
-- target: web/blueprints/core.py
-  type: called_by
-- target: web/blueprints/core.py
-  type: registered_by
-- target: tests/playwright/test_approvals.py
-  type: tests_by
-- target: tests/playwright/test_inception.py
-  type: called_by
-- target: tests/playwright/test_inception.py
-  type: registered_by
 - target: tests/playwright/test_api_approvals.py
+  type: called_by
+- target: tests/playwright/test_inception.py
+  type: called_by
+- target: tests/web/test_approvals_blocked_arcs.py
+  type: called_by
+- target: tests/web/test_approvals_origin.py
+  type: called_by
+- target: web/blueprints/__init__.py
+  type: called_by
+- target: web/blueprints/core.py
   type: called_by
 - target: web/shared.py
   type: called_by
-- target: tests/unit/approvals_close_ready_arcs.bats
-  type: tests_by
 - target: tests/playwright/test_inception.py
-  type: uses_by
+  type: imported_by
 - target: tests/web/test_approvals_blocked_arcs.py
-  type: called_by
-- target: tests/web/test_approvals_blocked_arcs.py
-  type: registered_by
-- target: tests/web/test_approvals_blocked_arcs.py
-  type: uses_by
+  type: imported_by
 - target: tests/web/test_approvals_origin.py
-  type: called_by
-- target: tests/web/test_approvals_origin.py
-  type: registered_by
-- target: tests/web/test_approvals_origin.py
-  type: uses_by
+  type: imported_by
 - target: web/blueprints/__init__.py
-  type: uses_by
+  type: imported_by
 - target: web/blueprints/core.py
-  type: uses_by
+  type: imported_by
+- target: tests/playwright/test_inception.py
+  type: registered_by
+- target: tests/web/test_approvals_blocked_arcs.py
+  type: registered_by
+- target: tests/web/test_approvals_origin.py
+  type: registered_by
+- target: web/blueprints/__init__.py
+  type: registered_by
+- target: web/blueprints/core.py
+  type: registered_by
+- target: tests/playwright/test_approvals.py
+  type: tested_by
+- target: tests/unit/approvals_close_ready_arcs.bats
+  type: tested_by
 last_verified: 2026-03-27
 created_by: unknown
 last_enriched: '2026-09-03'

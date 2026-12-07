@@ -7,7 +7,7 @@ tags: []
 purpose: Playwright guard for T-2021 — cockpit System Health traceability render.
 depends_on:
 - target: tests/playwright/target.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-05-24
 created_by: unknown

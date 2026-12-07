@@ -11,20 +11,20 @@ depends_on:
 - target: web/ask.py
   type: calls
 - target: web/llm/provider.py
-  type: uses
+  type: imports
 depended_by:
 - target: web/blueprints/cron.py
   type: called_by
+- target: web/blueprints/settings.py
+  type: called_by
+- target: web/llm/manager.py
+  type: called_by
 - target: web/blueprints/cron.py
-  type: uses_by
+  type: imported_by
 - target: web/blueprints/settings.py
-  type: called_by
-- target: web/blueprints/settings.py
-  type: uses_by
+  type: imported_by
 - target: web/llm/manager.py
-  type: called_by
-- target: web/llm/manager.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-09-08
 created_by: unknown
 last_enriched: '2026-09-22'

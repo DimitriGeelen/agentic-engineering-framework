@@ -7,9 +7,9 @@ tags: []
 purpose: 'Thin shim — routes `fw pause` to lib/pause_cli.py. Origin: T-1809 (dispatch-safety slice 5).'
 depends_on: []
 depended_by:
-- target: bin/fw
-  type: called_by
 - target: agents/fabric/lib/enrich.py
+  type: called_by
+- target: bin/fw
   type: called_by
 last_verified: 2026-05-13
 created_by: unknown

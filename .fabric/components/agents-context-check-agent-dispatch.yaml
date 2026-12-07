@@ -16,11 +16,13 @@ depends_on:
   type: calls
 - target: lib/config.sh
   type: calls
+- target: agents/context/check-dispatch-pre.sh
+  type: references
 depended_by:
-- target: tests/lint/no-bare-fw-in-gate-scripts.bats
-  type: tests_by
 - target: C-009
   type: called_by
+- target: tests/lint/no-bare-fw-in-gate-scripts.bats
+  type: tested_by
 last_verified: '2026-03-23'
 created_by: T-533
 last_enriched: '2026-07-07'

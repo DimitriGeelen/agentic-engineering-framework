@@ -14,6 +14,8 @@ depends_on:
   type: calls
 - target: C-001
   type: calls
+- target: lib/errors.sh
+  type: calls
 last_verified: 2026-02-20
 created_by: unknown
 depended_by:
@@ -26,31 +28,29 @@ depended_by:
 - target: lib/setup.sh
   type: called_by
 - target: tests/unit/create_task.bats
-  type: tested_by
-- target: tests/unit/create_task.bats
+  type: called_by
+- target: tests/unit/create_task_owner_gate.bats
+  type: called_by
+- target: tests/unit/create_task_status_guard.bats
   type: called_by
 - target: tests/unit/task_id_race.bats
   type: called_by
-- target: tests/unit/create_task.bats
-  type: tests_by
-- target: tests/unit/task_id_race.bats
-  type: tests_by
-- target: tests/unit/update_task.bats
-  type: called_by
-- target: tests/unit/update_task.bats
-  type: tests_by
-- target: tests/integration/readme_five_minute_by_hand.bats
-  type: tests_by
-- target: tests/unit/create_task_owner_gate.bats
-  type: called_by
-- target: tests/unit/create_task_owner_gate.bats
-  type: tests_by
-- target: tests/unit/create_task_status_guard.bats
-  type: called_by
-- target: tests/unit/create_task_status_guard.bats
-  type: tests_by
 - target: tests/unit/test_task_create_description_yaml.py
   type: called_by
+- target: tests/unit/update_task.bats
+  type: called_by
+- target: tests/integration/readme_five_minute_by_hand.bats
+  type: tested_by
+- target: tests/unit/create_task.bats
+  type: tested_by
+- target: tests/unit/create_task_owner_gate.bats
+  type: tested_by
+- target: tests/unit/create_task_status_guard.bats
+  type: tested_by
+- target: tests/unit/task_id_race.bats
+  type: tested_by
+- target: tests/unit/update_task.bats
+  type: tested_by
 last_enriched: '2026-09-03'
 docs:
 - path: docs/articles/deep-dives/01-task-gate.md

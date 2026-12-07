@@ -12,7 +12,7 @@ depended_by:
 - target: tests/unit/update_task_orphan_guard.bats
   type: called_by
 - target: tests/unit/update_task_orphan_guard.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-05-15
 created_by: unknown
 last_enriched: '2026-05-15'

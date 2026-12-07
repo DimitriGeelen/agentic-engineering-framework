@@ -8,15 +8,17 @@ purpose: PreToolUse hook that blocks Claude Code built-in task/todo tools to pre
 depends_on:
 - target: lib/paths.sh
   type: calls
+- target: agents/context/audit-task-tools.sh
+  type: references
 depended_by:
-- target: tests/spikes/taskcreate-hook-probe.sh
-  type: tests_by
-- target: tests/unit/block_task_tools.bats
-  type: called_by
-- target: tests/unit/block_task_tools.bats
-  type: tests_by
 - target: C-009
   type: called_by
+- target: tests/unit/block_task_tools.bats
+  type: called_by
+- target: tests/spikes/taskcreate-hook-probe.sh
+  type: tested_by
+- target: tests/unit/block_task_tools.bats
+  type: tested_by
 last_verified: 2026-04-12
 created_by: unknown
 last_enriched: '2026-07-07'

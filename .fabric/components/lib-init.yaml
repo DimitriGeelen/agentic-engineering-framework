@@ -10,7 +10,7 @@ depends_on:
   type: calls
 - target: lib/validate-init.sh
   type: calls
-  description: Post-init validation at end of fw init
+  note: Post-init validation at end of fw init
 - target: lib/preflight.sh
   type: calls
 - target: C-001
@@ -19,58 +19,63 @@ depends_on:
   type: calls
 - target: lib/git-identity.sh
   type: calls
+- target: lib/first-run.sh
+  type: calls
+- target: .context/project/directives.yaml
+  type: reads
+- target: policy/designer-pin.yaml
+  type: writes
+- target: policy/value-drivers.yaml
+  type: writes
 last_verified: 2026-02-20
 created_by: unknown
 last_enriched: '2026-09-03'
 depended_by:
 - target: bin/fw
   type: called_by
+- target: lib/settings_merge.py
+  type: called_by
 - target: lib/setup.sh
   type: called_by
-- target: lib/validate-init.sh
-  type: reads_tags
-  description: 'Parses #@init: tags to determine validation checks'
+- target: lib/worker_identity.py
+  type: called_by
+- target: tests/unit/focus_drift_gate.bats
+  type: called_by
+- target: tests/unit/hook_absolute_paths.bats
+  type: called_by
+- target: tests/unit/hook_producer_site_parity.bats
+  type: called_by
+- target: tests/unit/init_seed_guard.bats
+  type: called_by
+- target: tests/unit/lib_init.bats
+  type: called_by
+- target: tests/unit/t2912_upgrade_hook_regen_convergence.bats
+  type: called_by
 - target: lib/upstream.sh
   type: read_by
 - target: lib/validate-init.sh
   type: read_by
-- target: tests/unit/lib_init.bats
-  type: called-by
-- target: tests/unit/lib_init.bats
-  type: called_by
-- target: tests/unit/hook_absolute_paths.bats
-  type: called_by
-- target: tests/unit/focus_drift_gate.bats
-  type: called_by
-- target: tests/unit/focus_drift_gate.bats
-  type: tests_by
-- target: tests/unit/hook_absolute_paths.bats
-  type: tests_by
-- target: tests/unit/hook_enable_absolute_path.bats
-  type: tests_by
-- target: tests/unit/lib_init.bats
-  type: tests_by
-- target: lib/settings_merge.py
-  type: called_by
-- target: tests/unit/git_identity_check.bats
-  type: tests_by
-- target: tests/unit/hook_producer_site_parity.bats
-  type: called_by
-- target: tests/unit/hook_producer_site_parity.bats
-  type: tests_by
-- target: tests/unit/init_project_shape_detection.bats
-  type: tests_by
-- target: tests/unit/init_seed_guard.bats
-  type: called_by
-- target: tests/unit/init_seed_guard.bats
-  type: tests_by
-- target: tests/unit/init_strips_upstream_credentials.bats
-  type: tests_by
-- target: tests/unit/t2912_upgrade_hook_regen_convergence.bats
-  type: tests_by
 - target: tests/unit/hook_producer_site_parity.bats
   type: read_by
+- target: agents/onboarding-test/test-onboarding.sh
+  type: tested_by
+- target: tests/unit/focus_drift_gate.bats
+  type: tested_by
+- target: tests/unit/git_identity_check.bats
+  type: tested_by
+- target: tests/unit/hook_absolute_paths.bats
+  type: tested_by
+- target: tests/unit/hook_enable_absolute_path.bats
+  type: tested_by
+- target: tests/unit/hook_producer_site_parity.bats
+  type: tested_by
+- target: tests/unit/init_project_shape_detection.bats
+  type: tested_by
+- target: tests/unit/init_seed_guard.bats
+  type: tested_by
+- target: tests/unit/init_strips_upstream_credentials.bats
+  type: tested_by
+- target: tests/unit/lib_init.bats
+  type: tested_by
 - target: tests/unit/t2912_upgrade_hook_regen_convergence.bats
-  type: called_by
-- target: lib/worker_identity.py
-  type: called_by
+  type: tested_by

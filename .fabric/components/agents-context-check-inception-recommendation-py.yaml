@@ -14,7 +14,7 @@ depends_on:
 - target: bin/fw
   type: calls
 - target: lib/hook_paths.py
-  type: uses
+  type: imports
 depended_by:
 - target: agents/context/check-inception-recommendation.sh
   type: called_by

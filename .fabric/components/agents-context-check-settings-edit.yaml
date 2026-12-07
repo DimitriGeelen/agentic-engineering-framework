@@ -29,18 +29,14 @@ depends_on:
 - target: bin/fw
   type: calls
 depended_by:
-- target: .claude/settings.json
-  type: triggers
-- target: tests/unit/hook_check_settings_edit.bats
-  type: tested_by
-- target: tests/unit/hook_check_settings_edit.bats
+- target: C-009
   type: called_by
 - target: tests/unit/hook_check_settings_edit.bats
-  type: tests_by
-- target: C-009
   type: called_by
 - target: tests/unit/settings_regenerate_preserves_hooks.bats
   type: called_by
+- target: tests/unit/hook_check_settings_edit.bats
+  type: tested_by
 last_verified: 2026-05-17
 created_by: unknown
 last_enriched: '2026-08-23'

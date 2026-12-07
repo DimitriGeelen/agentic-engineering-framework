@@ -14,63 +14,71 @@ depends_on:
   type: calls
 - target: lib/hook_portability.py
   type: calls
+- target: policy/anti-patterns.yaml
+  type: writes
+- target: policy/capability-overlay/tool-set.yaml
+  type: writes
+- target: policy/designer-pin.yaml
+  type: writes
+- target: policy/escalation-patterns.yaml
+  type: writes
+- target: policy/value-drivers.yaml
+  type: writes
 last_verified: 2026-02-20
 created_by: unknown
 last_enriched: '2026-09-03'
 depended_by:
 - target: bin/fw
   type: called_by
-- target: tests/unit/lib_upgrade.bats
-  type: called-by
-- target: tests/unit/lib_upgrade.bats
+- target: lib/hook_parity.py
+  type: called_by
+- target: lib/hook_portability.py
   type: called_by
 - target: tests/unit/hook_absolute_paths.bats
   type: called_by
 - target: tests/unit/lib_upgrade.bats
-  type: tests_by
-- target: tests/unit/upgrade_dedupe_user_hooks.bats
   type: called_by
-- target: tests/unit/upgrade_dedupe_user_hooks.bats
-  type: tests_by
-- target: tests/unit/upgrade_duplicate_hook_detection.bats
+- target: tests/unit/self_vendor_parity.bats
   type: called_by
-- target: tests/unit/upgrade_duplicate_hook_detection.bats
-  type: tests_by
-- target: tests/unit/test_upgrade_downgrade_guard.bats
+- target: tests/unit/t2912_upgrade_hook_regen_convergence.bats
   type: called_by
-- target: tests/unit/test_upgrade_downgrade_guard.bats
-  type: tests_by
-- target: tests/unit/upgrade_fresh_machine_simulation.bats
-  type: tests_by
+- target: tests/unit/t3113_upgrade_worktree_advisory.bats
+  type: called_by
 - target: tests/unit/test_self_vendor_agents_md_filter.bats
-  type: tests_by
-- target: tests/unit/test_self_vendor_libs_md_filter.bats
   type: called_by
 - target: tests/unit/test_self_vendor_libs_md_filter.bats
-  type: tests_by
-- target: lib/hook_parity.py
   type: called_by
-- target: tests/unit/self_vendor_parity.bats
+- target: tests/unit/test_upgrade_downgrade_guard.bats
   type: called_by
+- target: tests/unit/upgrade_dedupe_user_hooks.bats
+  type: called_by
+- target: tests/unit/upgrade_duplicate_hook_detection.bats
+  type: called_by
+- target: tests/unit/lib_upgrade.bats
+  type: tested_by
 - target: tests/unit/self_vendor_parity.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t2759_upgrade_target_dir_shadowing.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t2912_upgrade_hook_regen_convergence.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t3112_worktree_hook_parity.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t3113_upgrade_worktree_advisory.bats
-  type: tests_by
-- target: tests/unit/version_relation.bats
-  type: tests_by
-- target: tests/unit/t2912_upgrade_hook_regen_convergence.bats
-  type: called_by
-- target: tests/unit/t3113_upgrade_worktree_advisory.bats
-  type: called_by
+  type: tested_by
 - target: tests/unit/test_self_vendor_agents_md_filter.bats
-  type: called_by
-- target: lib/hook_portability.py
-  type: called_by
+  type: tested_by
+- target: tests/unit/test_self_vendor_libs_md_filter.bats
+  type: tested_by
+- target: tests/unit/test_upgrade_downgrade_guard.bats
+  type: tested_by
+- target: tests/unit/upgrade_dedupe_user_hooks.bats
+  type: tested_by
+- target: tests/unit/upgrade_duplicate_hook_detection.bats
+  type: tested_by
+- target: tests/unit/upgrade_fresh_machine_simulation.bats
+  type: tested_by
 - target: tests/unit/upgrade_marked_region.bats
-  type: tests_by
+  type: tested_by
+- target: tests/unit/version_relation.bats
+  type: tested_by

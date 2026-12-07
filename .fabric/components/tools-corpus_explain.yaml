@@ -7,14 +7,14 @@ tags: []
 purpose: 'T-2622: agent retrieval seam — corpus maps readable without a browser.'
 depends_on:
 - target: tools/corpus_spec.py
-  type: uses
+  type: imports
 - target: tools/corpus_conformance.py
-  type: uses
+  type: imports
 depended_by:
 - target: bin/fw
   type: called_by
 - target: tests/unit/vendor_visibility.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-07-26
 created_by: unknown
 last_enriched: '2026-09-03'

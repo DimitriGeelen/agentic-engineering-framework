@@ -8,14 +8,14 @@ purpose: Scan component cards for the under-populated class — a card that says
 purpose_source: docstring
 depends_on:
 - target: agents/fabric/lib/describe.py
-  type: uses
+  type: imports
 depended_by:
-- target: agents/audit/audit.sh
-  type: called_by
 - target: C-004
   type: called_by
+- target: agents/audit/audit.sh
+  type: called_by
 - target: tests/unit/t3430_fabric_audit_doctor.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-09-22
 created_by: unknown
 last_enriched: '2026-09-22'

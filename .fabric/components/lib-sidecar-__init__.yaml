@@ -10,7 +10,7 @@ depended_by:
 - target: lib/sidecar_cli.py
   type: called_by
 - target: lib/sidecar_cli.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-09-21
 created_by: unknown
 purpose_source: docstring

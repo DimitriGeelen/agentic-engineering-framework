@@ -12,15 +12,13 @@ interfaces:
 - stdout: JSON {session_file, total_turns, captured_turns, topic_start_index, capture_mode, turns[]}
 - stderr: warnings (format canary failures, missing transcript)
 depends_on:
-- target: .claude/commands/capture.md
-  type: invoked-by
 - target: lib/paths.sh
   type: calls
 depended_by:
-- target: .claude/commands/capture.md
-  type: called-by
+- target: capture-skill
+  type: called_by
 - target: tests/unit/t2380_transcript_dir_encoding.bats
-  type: tests_by
+  type: tested_by
 tags:
 - capture
 - jsonl

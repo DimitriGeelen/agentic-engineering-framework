@@ -11,14 +11,14 @@ depends_on: []
 last_verified: 2026-03-04
 created_by: T-322
 depended_by:
-- target: agents/context/context.sh
-  type: read_by
-- target: agents/audit/audit.sh
-  type: read_by
+- target: agents/context/lib/memory-recall.py
+  type: called_by
 - target: agents/docgen/generate_article.py
   type: called_by
 - target: tests/playwright/test_api_context_capture.py
   type: called_by
-- target: agents/context/lib/memory-recall.py
-  type: called_by
+- target: C-001
+  type: read_by
+- target: agents/audit/audit.sh
+  type: read_by
 last_enriched: '2026-09-03'

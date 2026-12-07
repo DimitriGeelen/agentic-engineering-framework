@@ -15,64 +15,64 @@ depends_on:
 - target: bin/fw
   type: calls
 depended_by:
-- target: tests/unit/test_arc_system.py
+- target: agents/fabric/lib/enrich.py
   type: called_by
-- target: tests/unit/arc_abandon.bats
-  type: called_by
-- target: tests/unit/arc_abandon.bats
-  type: tests_by
-- target: tests/unit/arc_create_no_constituent_tasks.bats
-  type: called_by
-- target: tests/unit/arc_create_no_constituent_tasks.bats
-  type: tests_by
-- target: tests/unit/arc_dual_identity_verbs.bats
-  type: called_by
-- target: tests/unit/arc_dual_identity_verbs.bats
-  type: tests_by
-- target: tests/unit/arc_lifecycle_state_machine.bats
-  type: called_by
-- target: tests/unit/arc_lifecycle_state_machine.bats
-  type: tests_by
-- target: tests/unit/arc_membership_union.bats
-  type: tests_by
-- target: tests/unit/arc_next_numeric_id_octal.bats
-  type: tests_by
-- target: tests/unit/audit_ctl_arc_tag_only_pattern.bats
-  type: called_by
-- target: tests/unit/audit_ctl_arc_tag_only_pattern.bats
-  type: tests_by
-- target: tests/unit/test_arc_membership_web_surfaces.py
-  type: called_by
-- target: web/blueprints/arcs.py
-  type: called_by
-- target: tests/unit/arc_remove_driver_verb.bats
-  type: called_by
-- target: tests/unit/arc_remove_driver_verb.bats
-  type: tests_by
-- target: tests/unit/arc_review_verb.bats
-  type: called_by
-- target: tests/unit/arc_review_verb.bats
-  type: tests_by
-- target: tests/unit/arc_set_scoped_weight.bats
-  type: called_by
-- target: tests/unit/arc_set_scoped_weight.bats
-  type: tests_by
 - target: agents/termlink/bvp-estimator/estimator.py
-  type: called_by
-- target: tests/unit/test_bvp_estimator.py
   type: called_by
 - target: bin/fw
   type: called_by
+- target: lib/write_set.py
+  type: called_by
 - target: tests/playwright/test_arcs_detail_arc_id_membership.py
   type: called_by
-- target: lib/write_set.py
+- target: tests/unit/arc_abandon.bats
+  type: called_by
+- target: tests/unit/arc_create_no_constituent_tasks.bats
+  type: called_by
+- target: tests/unit/arc_dual_identity_verbs.bats
+  type: called_by
+- target: tests/unit/arc_lifecycle_state_machine.bats
   type: called_by
 - target: tests/unit/arc_membership_union.bats
   type: called_by
 - target: tests/unit/arc_next_numeric_id_octal.bats
   type: called_by
-- target: agents/fabric/lib/enrich.py
+- target: tests/unit/arc_remove_driver_verb.bats
   type: called_by
+- target: tests/unit/arc_review_verb.bats
+  type: called_by
+- target: tests/unit/arc_set_scoped_weight.bats
+  type: called_by
+- target: tests/unit/audit_ctl_arc_tag_only_pattern.bats
+  type: called_by
+- target: tests/unit/test_arc_membership_web_surfaces.py
+  type: called_by
+- target: tests/unit/test_arc_system.py
+  type: called_by
+- target: tests/unit/test_bvp_estimator.py
+  type: called_by
+- target: web/blueprints/arcs.py
+  type: called_by
+- target: tests/unit/arc_abandon.bats
+  type: tested_by
+- target: tests/unit/arc_create_no_constituent_tasks.bats
+  type: tested_by
+- target: tests/unit/arc_dual_identity_verbs.bats
+  type: tested_by
+- target: tests/unit/arc_lifecycle_state_machine.bats
+  type: tested_by
+- target: tests/unit/arc_membership_union.bats
+  type: tested_by
+- target: tests/unit/arc_next_numeric_id_octal.bats
+  type: tested_by
+- target: tests/unit/arc_remove_driver_verb.bats
+  type: tested_by
+- target: tests/unit/arc_review_verb.bats
+  type: tested_by
+- target: tests/unit/arc_set_scoped_weight.bats
+  type: tested_by
+- target: tests/unit/audit_ctl_arc_tag_only_pattern.bats
+  type: tested_by
 last_verified: 2026-05-01
 created_by: unknown
 last_enriched: '2026-09-03'

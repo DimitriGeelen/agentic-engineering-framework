@@ -20,21 +20,19 @@ last_verified: 2026-02-20
 created_by: unknown
 last_enriched: '2026-09-22'
 depended_by:
+- target: C-009
+  type: called_by
+- target: tests/integration/continuous_loop.bats
+  type: called_by
+- target: tests/unit/session_start_hook_warning.bats
+  type: called_by
 - target: agents/audit/self-audit.sh
   type: read_by
-- target: C-009
-  type: triggers_by
-- target: .claude/settings.json
-  type: used-by
-- target: tests/unit/session_start_hook_warning.bats
-  type: called_by
-- target: tests/unit/session_start_hook_warning.bats
-  type: tests_by
 - target: tests/integration/continuous_loop.bats
-  type: called_by
-- target: tests/integration/continuous_loop.bats
-  type: tests_by
-- target: C-009
-  type: called_by
+  type: tested_by
+- target: tests/unit/session_start_hook_warning.bats
+  type: tested_by
 - target: tests/unit/t3431_fabric_session_start.bats
-  type: tests_by
+  type: tested_by
+- target: C-009
+  type: triggered_by

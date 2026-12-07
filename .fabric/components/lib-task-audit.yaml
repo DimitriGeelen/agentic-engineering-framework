@@ -8,24 +8,24 @@ purpose: Scans task files for literal placeholder content that should have been 
   and inception decisions until resolved
 depends_on: []
 depended_by:
+- target: agents/audit/active-task-scan.py
+  type: called_by
 - target: bin/fw
   type: called_by
 - target: lib/inception.sh
   type: called_by
-- target: tests/integration/audit_blocks_review_and_decide.bats
-  type: tests_by
-- target: tests/unit/lib_task_audit.bats
-  type: called_by
-- target: tests/unit/lib_task_audit.bats
-  type: tests_by
-- target: agents/audit/active-task-scan.py
-  type: called_by
-- target: tests/unit/t2945_default_template_recommendation.bats
-  type: called_by
-- target: tests/unit/t2945_default_template_recommendation.bats
-  type: tests_by
 - target: lib/review.sh
   type: called_by
+- target: tests/unit/lib_task_audit.bats
+  type: called_by
+- target: tests/unit/t2945_default_template_recommendation.bats
+  type: called_by
+- target: tests/integration/audit_blocks_review_and_decide.bats
+  type: tested_by
+- target: tests/unit/lib_task_audit.bats
+  type: tested_by
+- target: tests/unit/t2945_default_template_recommendation.bats
+  type: tested_by
 last_verified: 2026-04-11
 created_by: unknown
 last_enriched: '2026-08-23'

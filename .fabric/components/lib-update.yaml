@@ -12,15 +12,13 @@ depended_by:
 - target: bin/fw
   type: called_by
 - target: tests/unit/lib_update.bats
-  type: called-by
-- target: tests/unit/lib_update.bats
   type: called_by
-- target: tests/unit/lib_update.bats
-  type: tests_by
-- target: tests/unit/update_mode_routing.bats
-  type: tests_by
 - target: tests/unit/update_mode_routing.bats
   type: called_by
+- target: tests/unit/lib_update.bats
+  type: tested_by
+- target: tests/unit/update_mode_routing.bats
+  type: tested_by
 last_verified: 2026-03-23
 created_by: unknown
 last_enriched: '2026-08-23'

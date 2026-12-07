@@ -13,12 +13,10 @@ created_by: unknown
 depended_by:
 - target: bin/fw
   type: called_by
+- target: tests/unit/lib_bus.bats
+  type: called_by
 - target: agents/context/bus-handler.sh
   type: read_by
 - target: tests/unit/lib_bus.bats
-  type: called-by
-- target: tests/unit/lib_bus.bats
-  type: called_by
-- target: tests/unit/lib_bus.bats
-  type: tests_by
+  type: tested_by
 last_enriched: '2026-05-06'

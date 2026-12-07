@@ -10,11 +10,11 @@ depended_by:
 - target: bin/fw
   type: called_by
 - target: tests/unit/test_index_doctor_rail.bats
-  type: tests_by
+  type: called_by
 - target: web/blueprints/embeddings.py
   type: called_by
 - target: tests/unit/test_index_doctor_rail.bats
-  type: called_by
+  type: tested_by
 last_verified: 2026-08-15
 created_by: unknown
 last_enriched: '2026-08-23'

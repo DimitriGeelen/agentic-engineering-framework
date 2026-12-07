@@ -1,0 +1,16 @@
+id: tests/unit/test_t5608_fabric_normalize.py
+name: test_t5608_fabric_normalize
+type: script
+subsystem: tests
+location: tests/unit/test_t5608_fabric_normalize.py
+tags: []
+purpose: T-5608 — `fw fabric normalize` and the vocabulary lint (T-5563 GO, slice 2).
+purpose_source: docstring
+depends_on:
+- target: agents/fabric/lib/normalize.py
+  type: tests
+- target: agents/fabric/lib/vocabulary.py
+  type: tests
+depended_by: []
+last_verified: 2026-12-07
+created_by: unknown

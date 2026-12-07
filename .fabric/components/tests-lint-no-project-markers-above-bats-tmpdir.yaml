@@ -23,12 +23,12 @@ purpose: 'Corpus-level invariant: no .framework.yaml or .tasks may sit on the pa
   '
 depends_on:
 - target: lib/paths.sh
-  type: mirrors
+  type: references
 - target: lib/paths.sh
   type: tests
 depended_by:
 - target: tests/unit/check_active_task_cwd_resolution.bats
-  type: diagnoses
+  type: tested_by
 last_verified: 2026-08-31
 created_by: T-3234
 last_enriched: '2026-09-03'

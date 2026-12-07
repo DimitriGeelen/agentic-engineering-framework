@@ -13,9 +13,9 @@ depends_on:
 depended_by:
 - target: C-004
   type: called_by
-- target: bin/fw
-  type: called_by
 - target: agents/audit/audit.sh
+  type: called_by
+- target: bin/fw
   type: called_by
 - target: lib/fabric_doctor_facts.py
   type: called_by

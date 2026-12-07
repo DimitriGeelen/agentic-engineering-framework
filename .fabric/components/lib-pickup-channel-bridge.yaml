@@ -14,14 +14,12 @@ purpose: 'One-way bridge from shell pickup to T-1155 channel bus. Invoked by pic
   moves to processed/. Mirrors the envelope to ''framework:pickup'' topic so online bus subscribers observe pickups alongside
   shell consumers. Non-fatal (exits 0 on any error); capability-probing (prefers termlink channel post; falls back to event
   broadcast; silent no-op if neither present). T-1165/T-1214 GO Option B: federate, don''t converge.'
-depends_on:
-- target: lib/pickup.sh
-  type: called_by
+depends_on: []
 depended_by:
 - target: lib/pickup.sh
-  type: invokes_at_process_one
+  type: called_by
 - target: tests/unit/t3051_exec_bit_gates.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-04-24
 last_enriched: '2026-08-23'
 created_by: T-1165

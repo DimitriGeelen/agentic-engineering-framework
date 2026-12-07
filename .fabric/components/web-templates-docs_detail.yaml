@@ -4,12 +4,12 @@ type: template
 subsystem: watchtower
 location: web/templates/docs_detail.html
 tags: []
-purpose: "Full page template: document detail — renders markdown file content with breadcrumbs and navigation."
-depends_on:
-- target: web/templates/_wrapper.html
-  type: wrapped_by
+purpose: 'Full page template: document detail — renders markdown file content with breadcrumbs and navigation.'
+depends_on: []
 depended_by:
 - target: web/blueprints/docs.py
   type: rendered_by
+- target: web/templates/_wrapper.html
+  type: wrapped_by
 last_verified: 2026-03-09
 created_by: unknown

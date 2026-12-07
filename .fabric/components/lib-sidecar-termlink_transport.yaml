@@ -8,7 +8,7 @@ purpose: arc-011 sidecar — real TermLink transport and hub capability probe.
 depends_on: []
 depended_by:
 - target: tests/unit/test_sidecar_termlink_transport.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-09-21
 created_by: unknown
 purpose_source: docstring

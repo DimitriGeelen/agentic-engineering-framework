@@ -4,7 +4,8 @@ type: script
 subsystem: watchtower
 location: agents/ux-review/ux-review.py
 tags: []
-purpose: "UX-review capture engine (T-2002): drives Watchtower render surfaces in a headless browser across every appearance preset and produces visual review artifacts for human review."
+purpose: 'UX-review capture engine (T-2002): drives Watchtower render surfaces in a headless browser across every appearance
+  preset and produces visual review artifacts for human review.'
 depends_on:
 - target: web/app.py
   type: calls
@@ -13,9 +14,13 @@ depends_on:
 - target: web/static/css/foundations.css
   type: calls
 - target: web/app.py
-  type: uses
+  type: imports
 depended_by:
+- target: lib/review_link_validator.py
+  type: called_by
 - target: tests/playwright/test_all_routes_height.py
+  type: called_by
+- target: tests/playwright/test_all_routes_size.py
   type: called_by
 - target: tests/playwright/test_approvals_height.py
   type: called_by
@@ -35,11 +40,7 @@ depended_by:
   type: called_by
 - target: tests/playwright/test_timeline_height.py
   type: called_by
-- target: lib/review_link_validator.py
-  type: called_by
 - target: tests/unit/test_ux_review_routes.py
-  type: called_by
-- target: tests/playwright/test_all_routes_size.py
   type: called_by
 last_verified: 2026-05-23
 created_by: unknown

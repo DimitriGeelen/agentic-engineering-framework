@@ -13,24 +13,27 @@ depends_on:
 - target: web/templates/timeline_session.html
   type: renders
 - target: web/shared.py
-  type: uses
+  type: imports
+- target: web/templates/_timeline_task.html
+  type: renders
+  note: HTMX fragment rendered by timeline task detail endpoint
 last_verified: 2026-02-20
 created_by: unknown
 last_enriched: '2026-08-23'
 depended_by:
-- target: web/app.py
-  type: called_by
-- target: web/app.py
-  type: registered_by
-- target: web/blueprints/__init__.py
-  type: called_by
-- target: web/blueprints/__init__.py
-  type: registered_by
-- target: tests/playwright/test_timeline.py
-  type: tests_by
 - target: tests/playwright/test_api_timeline_detail.py
+  type: called_by
+- target: web/app.py
+  type: called_by
+- target: web/blueprints/__init__.py
   type: called_by
 - target: web/shared.py
   type: called_by
 - target: web/blueprints/__init__.py
-  type: uses_by
+  type: imported_by
+- target: web/app.py
+  type: registered_by
+- target: web/blueprints/__init__.py
+  type: registered_by
+- target: tests/playwright/test_timeline.py
+  type: tested_by

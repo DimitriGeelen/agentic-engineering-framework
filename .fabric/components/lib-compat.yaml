@@ -7,62 +7,58 @@ tags: []
 purpose: 'Compatibility shims: bash 3.2 (macOS) POSIX-safe replacements for declare -A and other bashisms.'
 depends_on: []
 depended_by:
-- target: bin/fw
-  type: sourced_by
+- target: C-008
+  type: called_by
+- target: agents/context/checkpoint.sh
+  type: called_by
+- target: agents/context/lib/episodic.sh
+  type: called_by
 - target: bin/fw
   type: called_by
 - target: lib/paths.sh
   type: called_by
-- target: tests/unit/lib_compat.bats
-  type: called-by
-- target: tests/unit/lib_compat.bats
-  type: called_by
 - target: tests/unit/context_decision.bats
   type: called_by
-- target: tests/unit/context_decision.bats
-  type: tests_by
 - target: tests/unit/context_episodic.bats
   type: called_by
-- target: tests/unit/context_episodic.bats
-  type: tests_by
 - target: tests/unit/context_focus.bats
   type: called_by
-- target: tests/unit/context_focus.bats
-  type: tests_by
 - target: tests/unit/context_learning.bats
   type: called_by
-- target: tests/unit/context_learning.bats
-  type: tests_by
 - target: tests/unit/context_pattern.bats
   type: called_by
-- target: tests/unit/context_pattern.bats
-  type: tests_by
 - target: tests/unit/context_status.bats
   type: called_by
-- target: tests/unit/context_status.bats
-  type: tests_by
 - target: tests/unit/git_common.bats
   type: called_by
-- target: tests/unit/git_common.bats
-  type: tests_by
 - target: tests/unit/lib_compat.bats
-  type: tests_by
-- target: tests/unit/lib_update.bats
   type: called_by
 - target: tests/unit/lib_update.bats
-  type: tests_by
-- target: tests/unit/lib_version.bats
   type: called_by
 - target: tests/unit/lib_version.bats
-  type: tests_by
-- target: agents/context/lib/episodic.sh
   type: called_by
-- target: C-008
-  type: called_by
+- target: tests/unit/context_decision.bats
+  type: tested_by
+- target: tests/unit/context_episodic.bats
+  type: tested_by
+- target: tests/unit/context_focus.bats
+  type: tested_by
+- target: tests/unit/context_learning.bats
+  type: tested_by
+- target: tests/unit/context_pattern.bats
+  type: tested_by
+- target: tests/unit/context_status.bats
+  type: tested_by
 - target: tests/unit/episodic_worktree_mining.bats
-  type: tests_by
-- target: agents/context/checkpoint.sh
-  type: called_by
+  type: tested_by
+- target: tests/unit/git_common.bats
+  type: tested_by
+- target: tests/unit/lib_compat.bats
+  type: tested_by
+- target: tests/unit/lib_update.bats
+  type: tested_by
+- target: tests/unit/lib_version.bats
+  type: tested_by
 last_verified: 2026-03-09
 created_by: unknown
 last_enriched: '2026-09-05'

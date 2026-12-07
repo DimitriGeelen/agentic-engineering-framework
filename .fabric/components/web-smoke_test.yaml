@@ -9,7 +9,7 @@ depends_on:
 - target: web/app.py
   type: calls
 - target: web/app.py
-  type: uses
+  type: imports
 depended_by:
 - target: bin/fw
   type: called_by

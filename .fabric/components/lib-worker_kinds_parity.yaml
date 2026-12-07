@@ -13,14 +13,14 @@ depends_on:
 - target: bin/fw
   type: calls
 - target: lib/resolver.py
-  type: uses
+  type: imports
 - target: lib/workflow_lint.py
-  type: uses
+  type: imports
 depended_by:
 - target: bin/fw
   type: called_by
 - target: tests/unit/t1719_ask_routing.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-05-20
 created_by: unknown
 last_enriched: '2026-08-23'

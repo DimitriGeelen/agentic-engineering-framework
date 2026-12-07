@@ -19,9 +19,9 @@ depends_on:
 - target: bin/claude-fw
   type: triggers
 depended_by:
-- target: install.sh
-  type: calls
 - target: tests/unit/claude_fw_router.bats
+  type: called_by
+- target: install.sh
   type: called_by
 last_verified: 2026-08-07
 created_by: agent

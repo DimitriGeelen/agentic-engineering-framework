@@ -12,24 +12,18 @@ purpose: 'Pinned Workflow Designer build record (T-2521): the AEF-832 integratio
   sha, artifact) of the 832-Workflow-designer single-file build. Bumped via pull-at-tag protocol, never edited in place.'
 depends_on: []
 depended_by:
+- target: tools/corpus_lint.py
+  type: called_by
+- target: tools/corpus_spec.py
+  type: called_by
+- target: web/blueprints/designer.py
+  type: called_by
 - target: agents/designer/designer.sh
-  type: reads
-- target: web/blueprints/designer.py
-  type: reads
-- target: tools/corpus_lint.py
-  type: reads
-- target: tools/corpus_spec.py
-  type: reads
+  type: read_by
 - target: lib/init.sh
-  type: writes
+  type: written_by
 - target: lib/upgrade.sh
-  type: writes
-- target: tools/corpus_lint.py
-  type: called_by
-- target: tools/corpus_spec.py
-  type: called_by
-- target: web/blueprints/designer.py
-  type: called_by
+  type: written_by
 last_verified: 2026-09-08
 created_by: T-3350
 last_enriched: '2026-09-22'

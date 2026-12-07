@@ -12,9 +12,9 @@ depended_by:
 - target: agents/handover/handover.sh
   type: called_by
 - target: tests/unit/t2380_transcript_dir_encoding.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t3051_exec_bit_gates.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-06-13
 created_by: unknown
 last_enriched: '2026-08-23'

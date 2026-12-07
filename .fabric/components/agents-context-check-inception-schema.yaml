@@ -12,9 +12,9 @@ depends_on:
 depended_by:
 - target: C-009
   type: called_by
-- target: tests/unit/settings_regenerate_preserves_hooks.bats
-  type: called_by
 - target: agents/fabric/lib/enrich.py
+  type: called_by
+- target: tests/unit/settings_regenerate_preserves_hooks.bats
   type: called_by
 last_verified: 2026-06-02
 created_by: unknown

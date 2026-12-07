@@ -9,15 +9,17 @@ purpose: Terminal adapter that spawns Claude Code agent sessions via PTY using c
 depends_on:
 - target: lib/costs.sh
   type: calls
+- target: web/terminal/adapters/base.py
+  type: implements
 depended_by:
 - target: web/blueprints/terminal.py
   type: called_by
-- target: web/blueprints/terminal.py
-  type: uses_by
 - target: web/terminal/adapters/__init__.py
   type: called_by
+- target: web/blueprints/terminal.py
+  type: imported_by
 - target: web/terminal/adapters/__init__.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-04-06
 created_by: unknown
 last_enriched: '2026-09-03'

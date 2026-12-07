@@ -1,8 +1,8 @@
 created_by: unknown
-depended_by: []
-depends_on:
+depended_by:
 - target: lib/inception.sh
-  type: produced-by
+  type: written_by
+depends_on: []
 id: docs/reports/T-1136-session-init-concerns-check.md
 last_verified: 2026-04-13
 location: docs/reports/T-1136-session-init-concerns-check.md

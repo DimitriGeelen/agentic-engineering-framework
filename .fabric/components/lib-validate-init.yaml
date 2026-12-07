@@ -12,7 +12,7 @@ purpose: 'Post-init validation — reads #@init: tags from init.sh and validates
 depends_on:
 - target: lib/init.sh
   type: reads
-  description: 'Parses #@init: tags to determine what to validate'
+  note: 'Parses #@init: tags to determine what to validate'
 - target: lib/git-identity.sh
   type: calls
 last_verified: 2026-03-08
@@ -23,13 +23,11 @@ depended_by:
 - target: lib/init.sh
   type: called_by
 - target: tests/unit/lib_validate_init.bats
-  type: called-by
-- target: tests/unit/lib_validate_init.bats
   type: called_by
-- target: tests/unit/lib_validate_init.bats
-  type: tests_by
 - target: tests/unit/git_identity_check.bats
-  type: tests_by
+  type: tested_by
+- target: tests/unit/lib_validate_init.bats
+  type: tested_by
 - target: tests/unit/validate_init_hook_path_expansion.bats
-  type: tests_by
+  type: tested_by
 last_enriched: '2026-08-23'

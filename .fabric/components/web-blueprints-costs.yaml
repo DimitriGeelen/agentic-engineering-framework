@@ -13,36 +13,32 @@ depends_on:
 - target: lib/context_tokens.py
   type: calls
 - target: web/shared.py
-  type: uses
+  type: imports
+- target: lib/costs.sh
+  type: calls
 depended_by:
-- target: web/blueprints/__init__.py
-  type: calls
-- target: web/blueprints/core.py
-  type: calls
-- target: web/test_costs.py
-  type: called-by
-- target: web/blueprints/__init__.py
-  type: called_by
-- target: web/blueprints/__init__.py
-  type: registered_by
-- target: web/blueprints/core.py
-  type: called_by
-- target: web/blueprints/core.py
-  type: registered_by
-- target: web/test_costs.py
-  type: registered_by
-- target: web/test_costs.py
-  type: called_by
-- target: tests/playwright/test_costs.py
-  type: tests_by
 - target: lib/context_tokens.py
   type: called_by
 - target: web/blueprints/__init__.py
-  type: uses_by
+  type: called_by
 - target: web/blueprints/core.py
-  type: uses_by
+  type: called_by
 - target: web/test_costs.py
-  type: uses_by
+  type: called_by
+- target: web/blueprints/__init__.py
+  type: imported_by
+- target: web/blueprints/core.py
+  type: imported_by
+- target: web/test_costs.py
+  type: imported_by
+- target: web/blueprints/__init__.py
+  type: registered_by
+- target: web/blueprints/core.py
+  type: registered_by
+- target: web/test_costs.py
+  type: registered_by
+- target: tests/playwright/test_costs.py
+  type: tested_by
 last_verified: 2026-04-03
 created_by: unknown
 last_enriched: '2026-08-23'

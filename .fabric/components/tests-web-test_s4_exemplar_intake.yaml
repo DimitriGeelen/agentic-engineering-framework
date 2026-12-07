@@ -22,9 +22,9 @@ depends_on:
 - target: tools/bpmn_to_tasks.py
   type: calls
 - target: tests/web/test_designer_registry_ghosts.py
-  type: uses
+  type: imports
 - target: web/designer_registry.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-07-22
 created_by: T-2593

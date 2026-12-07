@@ -20,22 +20,22 @@ depends_on:
 - target: web/llm/openrouter_provider.py
   type: calls
 - target: web/llm/provider.py
-  type: uses
+  type: imports
 - target: web/config.py
-  type: uses
+  type: imports
 - target: web/llm/ollama_provider.py
-  type: uses
+  type: imports
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/secrets_store.py
-  type: uses
+  type: imports
 - target: web/llm/openrouter_provider.py
-  type: uses
+  type: imports
 depended_by:
 - target: web/blueprints/settings.py
   type: called_by
 - target: web/blueprints/settings.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-09-08
 created_by: unknown
 last_enriched: '2026-09-22'

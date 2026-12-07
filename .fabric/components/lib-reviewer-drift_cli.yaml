@@ -11,9 +11,9 @@ depends_on:
 - target: lib/reviewer/static_scan.py
   type: calls
 - target: lib/reviewer/drift.py
-  type: uses
+  type: imports
 - target: lib/reviewer/static_scan.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-05-06
 created_by: unknown

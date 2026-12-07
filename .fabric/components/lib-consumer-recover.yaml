@@ -9,16 +9,16 @@ depends_on:
 - target: lib/url-credentials.sh
   type: calls
 depended_by:
-- target: tests/unit/test_consumer_recover.bats
-  type: called_by
-- target: tests/unit/test_consumer_recover.bats
-  type: tests_by
 - target: bin/fw
   type: called_by
-- target: tests/unit/test_url_credentials.bats
+- target: tests/unit/test_consumer_recover.bats
   type: called_by
 - target: tests/unit/test_url_credentials.bats
-  type: tests_by
+  type: called_by
+- target: tests/unit/test_consumer_recover.bats
+  type: tested_by
+- target: tests/unit/test_url_credentials.bats
+  type: tested_by
 last_verified: 2026-06-07
 created_by: unknown
 last_enriched: '2026-08-23'

@@ -17,18 +17,14 @@ depends_on:
 - target: lib/spawn.py
   type: calls
 depended_by:
-- target: lib/spawn.py
-  type: called_by
-- target: lib/resolver.py
-  type: called_by
-- target: tests/unit/test_spawn.py
-  type: tests_by
 - target: lib/message_router.py
-  type: uses_by
+  type: imported_by
 - target: lib/resolver.py
-  type: uses_by
+  type: imported_by
 - target: lib/spawn.py
-  type: uses_by
+  type: imported_by
+- target: tests/unit/test_spawn.py
+  type: tested_by
 last_verified: 2026-08-16
 created_by: T-3042
 last_enriched: '2026-08-23'

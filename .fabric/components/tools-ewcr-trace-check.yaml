@@ -8,7 +8,7 @@ purpose: EWCR Arc 0 — fence for the §13 invariant traceability matrix (T-3393
 depends_on: []
 depended_by:
 - target: tests/unit/t3393_ewcr_traceability.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-09-19
 created_by: unknown
 purpose_source: docstring

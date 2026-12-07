@@ -11,12 +11,10 @@ created_by: unknown
 depended_by:
 - target: C-001
   type: called_by
-- target: agents/context/context.sh
-  type: called-by
 - target: tests/unit/context_status.bats
   type: called_by
 - target: tests/unit/context_status.bats
-  type: tests_by
+  type: tested_by
 last_enriched: '2026-05-06'
 docs:
 - path: docs/articles/deep-dives/04-three-layer-memory.md

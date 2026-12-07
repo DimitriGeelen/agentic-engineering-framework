@@ -10,10 +10,8 @@ purpose: Shared JS utilities — StreamFetcher for SSE streaming, showToast for 
 depends_on: []
 depended_by:
 - target: web/static/js/chat.js
-  type: calls
+  type: called_by
 - target: web/static/js/search.js
-  type: calls
-- target: web/static/js/chat.js
   type: called_by
 last_verified: 2026-03-11
 created_by: unknown

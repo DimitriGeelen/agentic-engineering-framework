@@ -18,51 +18,49 @@ depends_on:
   type: calls
 - target: lib/section-extract.sh
   type: calls
+- target: docs/reports/T-1125-termlink-send-file-delivery-semantics.md
+  type: writes
+- target: docs/reports/T-1129-termlink-session-learnings.md
+  type: writes
+- target: docs/reports/T-1136-session-init-concerns-check.md
+  type: writes
+- target: docs/reports/T-1212-consumer-watchtower-rca.md
+  type: writes
+- target: docs/reports/T-607-correction-refinement-loop.md
+  type: writes
 last_verified: 2026-02-20
 created_by: unknown
 depended_by:
 - target: bin/fw
   type: called_by
-- target: tests/unit/lib_inception.bats
-  type: called-by
-- target: tests/unit/lib_inception.bats
+- target: tests/integration/t2922_greenfield_first_inception.bats
   type: called_by
-- target: docs/reports/T-1125-termlink-send-file-delivery-semantics.md
-  type: produced-by_by
-- target: docs/reports/T-1129-termlink-session-learnings.md
-  type: produced-by_by
-- target: docs/reports/T-1136-session-init-concerns-check.md
-  type: produced-by_by
-- target: docs/reports/T-1212-consumer-watchtower-rca.md
-  type: produced-by_by
-- target: docs/reports/T-607-correction-refinement-loop.md
-  type: produced-by_by
 - target: tests/unit/inception_decide_ac_tick.bats
   type: called_by
-- target: tests/lint/inception-decision-exact-match.bats
-  type: tests_by
-- target: tests/unit/inception_decide_ac_tick.bats
-  type: tests_by
 - target: tests/unit/inception_decide_atomicity.bats
   type: called_by
-- target: tests/unit/inception_decide_atomicity.bats
-  type: tests_by
 - target: tests/unit/inception_tick_decision_recorded.bats
   type: called_by
-- target: tests/unit/inception_tick_decision_recorded.bats
-  type: tests_by
 - target: tests/unit/inception_tick_marker.bats
   type: called_by
-- target: tests/unit/inception_tick_marker.bats
-  type: tests_by
 - target: tests/unit/lib_inception.bats
-  type: tests_by
+  type: called_by
 - target: web/blueprints/inception.py
   type: called_by
+- target: tests/integration/t2922_greenfield_first_inception.bats
+  type: tested_by
+- target: tests/lint/inception-decision-exact-match.bats
+  type: tested_by
 - target: tests/unit/audit_d10_html_comment_blindness.bats
-  type: tests_by
-- target: tests/integration/t2922_greenfield_first_inception.bats
-  type: called_by
-- target: tests/integration/t2922_greenfield_first_inception.bats
-  type: tests_by
+  type: tested_by
+- target: tests/unit/inception_decide_ac_tick.bats
+  type: tested_by
+- target: tests/unit/inception_decide_atomicity.bats
+  type: tested_by
+- target: tests/unit/inception_tick_decision_recorded.bats
+  type: tested_by
+- target: tests/unit/inception_tick_marker.bats
+  type: tested_by
+- target: tests/unit/lib_inception.bats
+  type: tested_by
 last_enriched: '2026-09-22'

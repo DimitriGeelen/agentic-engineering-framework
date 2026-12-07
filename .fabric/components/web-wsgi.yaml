@@ -9,7 +9,7 @@ depends_on:
 - target: web/app.py
   type: calls
 - target: web/app.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-09-03
 created_by: unknown

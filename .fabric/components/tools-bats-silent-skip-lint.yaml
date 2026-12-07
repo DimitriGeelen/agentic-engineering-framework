@@ -11,14 +11,12 @@ tags:
 purpose: Reports bats skips that the P-011 verification idiom cannot see. Static mode flags two guard shapes with no legitimate
   reading (unconditional, and guards fixed for a deployment rather than probing an optional dependency); --tap mode reports
   the skips a real run actually fired. Wired into fw test lint.
-depends_on:
-- target: tests/lint/bats-silent-skip.bats
-  type: tested-by
+depends_on: []
 depended_by:
 - target: bin/fw
   type: called_by
 - target: tests/lint/bats-silent-skip.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-08-29
 created_by: T-3217
 last_enriched: '2026-09-03'

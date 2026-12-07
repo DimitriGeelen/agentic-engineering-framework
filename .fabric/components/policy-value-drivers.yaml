@@ -11,26 +11,20 @@ purpose: 'BVP value-driver registry (T-1918, arc-006): constitutional directives
   and retire_when conditions. Drives BVP scoring, ranking, the estimator worker, and the audit retire_when advisory rail.'
 depends_on: []
 depended_by:
-- target: lib/bvp.sh
-  type: reads
+- target: agents/termlink/bvp-estimator/estimator.py
+  type: called_by
+- target: lib/resolver.py
+  type: called_by
+- target: web/blueprints/bvp.py
+  type: called_by
 - target: agents/audit/audit.sh
-  type: reads
-- target: agents/termlink/bvp-estimator/estimator.py
-  type: reads
-- target: web/blueprints/bvp.py
-  type: reads
-- target: lib/resolver.py
-  type: reads
+  type: read_by
+- target: lib/bvp.sh
+  type: read_by
 - target: lib/init.sh
-  type: writes
+  type: written_by
 - target: lib/upgrade.sh
-  type: writes
-- target: agents/termlink/bvp-estimator/estimator.py
-  type: called_by
-- target: lib/resolver.py
-  type: called_by
-- target: web/blueprints/bvp.py
-  type: called_by
+  type: written_by
 last_verified: 2026-09-08
 created_by: T-3350
 last_enriched: '2026-09-22'

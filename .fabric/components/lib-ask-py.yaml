@@ -13,15 +13,15 @@ depends_on:
 - target: lib/resolver.py
   type: calls
 - target: web/embeddings.py
-  type: uses
+  type: imports
 - target: lib/resolver.py
-  type: uses
+  type: imports
 - target: lib/outcome.py
-  type: uses
+  type: imports
 - target: web/ask.py
   type: calls
 - target: web/ask.py
-  type: uses
+  type: imports
 depended_by:
 - target: agents/context/lib/focus.sh
   type: called_by
@@ -32,7 +32,7 @@ depended_by:
 - target: tests/unit/t1719_ask_routing.bats
   type: called_by
 - target: tests/unit/t1719_ask_routing.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-05-06
 created_by: T-1759
 last_enriched: '2026-09-03'

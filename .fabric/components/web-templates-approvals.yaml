@@ -11,10 +11,10 @@ depends_on:
 - target: web/templates/_continuous_halt.html
   type: includes
 depended_by:
-- target: web/blueprints/approvals.py
-  type: rendered_by
 - target: tests/unit/test_approvals_style_tokens.py
   type: called_by
+- target: web/blueprints/approvals.py
+  type: rendered_by
 last_verified: 2026-03-27
 created_by: unknown
 last_enriched: '2026-09-03'

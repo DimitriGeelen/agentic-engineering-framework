@@ -15,9 +15,13 @@ depends_on:
 - target: lib/reviewer/recommendation_claims.py
   type: calls
 - target: lib/reviewer/overrides.py
-  type: uses
+  type: imports
 - target: lib/reviewer/recommendation_claims.py
-  type: uses
+  type: imports
+- target: policy/anti-patterns.yaml
+  type: reads
+- target: policy/escalation-patterns.yaml
+  type: reads
 depended_by:
 - target: agents/task-create/update-task.sh
   type: called_by
@@ -27,18 +31,18 @@ depended_by:
   type: called_by
 - target: tools/audit-swallowed-errors.py
   type: called_by
-- target: tests/unit/g066_readiness.bats
-  type: tests_by
 - target: tools/g066-readiness.py
   type: called_by
 - target: web/shared.py
   type: called_by
 - target: lib/reviewer/audit.py
-  type: uses_by
+  type: imported_by
 - target: lib/reviewer/drift_cli.py
-  type: uses_by
+  type: imported_by
 - target: tools/audit-swallowed-errors.py
-  type: uses_by
+  type: imported_by
+- target: tests/unit/g066_readiness.bats
+  type: tested_by
 last_verified: 2026-05-06
 created_by: unknown
 last_enriched: '2026-08-23'

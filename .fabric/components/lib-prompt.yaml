@@ -15,8 +15,6 @@ depends_on:
   type: reads
 depended_by:
 - target: bin/fw
-  type: sourced_by
-- target: bin/fw
   type: called_by
 - target: web/blueprints/prompts.py
   type: called_by

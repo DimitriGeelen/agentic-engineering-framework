@@ -34,70 +34,72 @@ depends_on:
   type: calls
 - target: lib/push-state.sh
   type: calls
+- target: agents/context/revisit-due-scan.sh
+  type: calls
+- target: .context/project/concerns.yaml
+  type: reads
+- target: lib/errors.sh
+  type: calls
 last_verified: 2026-02-20
 created_by: unknown
 last_enriched: '2026-09-05'
 depended_by:
-- target: agents/context/pre-compact.sh
-  type: called_by
-- target: bin/fw
-  type: called_by
 - target: C-008
   type: called_by
-- target: agents/onboarding-test/test-onboarding.sh
-  type: called_by
 - target: agents/context/checkpoint.sh
-  type: called-by
-- target: tests/unit/handover.bats
-  type: tested_by
-- target: tests/unit/handover.bats
   type: called_by
-- target: agents/session-capture/AGENT.md
-  type: triggers_by
-- target: tests/unit/handover_push_timeout.bats
+- target: agents/context/pre-compact.sh
   type: called_by
 - target: agents/context/session-end.sh
   type: called_by
 - target: agents/context/session-silent-scanner.sh
   type: called_by
-- target: tests/lint/no-bare-fw-in-gate-scripts.bats
-  type: tests_by
-- target: tests/unit/handover.bats
-  type: tests_by
-- target: tests/unit/handover_push_no_origin.bats
-  type: called_by
-- target: tests/unit/handover_push_no_origin.bats
-  type: tests_by
-- target: tests/unit/handover_push_timeout.bats
-  type: tests_by
-- target: tests/unit/handover_t012_active_only.bats
-  type: called_by
-- target: tests/unit/handover_t012_active_only.bats
-  type: tests_by
-- target: tests/unit/test_arc_system.py
-  type: called_by
-- target: tests/unit/arc_membership_agent_surfaces.bats
-  type: tests_by
-- target: tests/unit/handover_checkpoint_push.bats
-  type: called_by
-- target: tests/unit/handover_checkpoint_push.bats
-  type: tests_by
-- target: tests/unit/handover_commit_scope.bats
-  type: called_by
-- target: tests/unit/handover_commit_scope.bats
-  type: tests_by
-- target: tests/unit/handover_digest.bats
-  type: tests_by
-- target: tests/unit/handover_task_classification.bats
-  type: tests_by
-- target: tests/unit/t2927_observation_inbox_listing.bats
-  type: called_by
-- target: tests/unit/t2927_observation_inbox_listing.bats
-  type: tests_by
 - target: agents/fabric/lib/enrich.py
   type: called_by
-- target: agents/context/checkpoint.sh
+- target: agents/onboarding-test/test-onboarding.sh
   type: called_by
+- target: bin/fw
+  type: called_by
+- target: tests/unit/handover.bats
+  type: called_by
+- target: tests/unit/handover_checkpoint_push.bats
+  type: called_by
+- target: tests/unit/handover_commit_scope.bats
+  type: called_by
+- target: tests/unit/handover_push_no_origin.bats
+  type: called_by
+- target: tests/unit/handover_push_timeout.bats
+  type: called_by
+- target: tests/unit/handover_t012_active_only.bats
+  type: called_by
+- target: tests/unit/t2927_observation_inbox_listing.bats
+  type: called_by
+- target: tests/unit/test_arc_system.py
+  type: called_by
+- target: tests/lint/no-bare-fw-in-gate-scripts.bats
+  type: tested_by
+- target: tests/unit/arc_membership_agent_surfaces.bats
+  type: tested_by
+- target: tests/unit/handover.bats
+  type: tested_by
+- target: tests/unit/handover_checkpoint_push.bats
+  type: tested_by
+- target: tests/unit/handover_commit_scope.bats
+  type: tested_by
+- target: tests/unit/handover_digest.bats
+  type: tested_by
+- target: tests/unit/handover_push_no_origin.bats
+  type: tested_by
+- target: tests/unit/handover_push_timeout.bats
+  type: tested_by
+- target: tests/unit/handover_t012_active_only.bats
+  type: tested_by
+- target: tests/unit/handover_task_classification.bats
+  type: tested_by
+- target: tests/unit/t2927_observation_inbox_listing.bats
+  type: tested_by
+- target: agents/session-capture/AGENT.md
+  type: triggered_by
 docs:
 - path: docs/articles/deep-dives/03-context-budget.md
   title: 'Deep Dive: Context Budget Management'

@@ -1,0 +1,20 @@
+id: agents/fabric/lib/normalize.py
+name: normalize
+type: script
+subsystem: component-fabric
+location: agents/fabric/lib/normalize.py
+tags: []
+purpose: fw fabric normalize / vocab-check — bring cards onto the declared vocabulary (T-5608).
+purpose_source: docstring
+depends_on:
+- target: agents/fabric/lib/vocabulary.py
+  type: imports
+depended_by:
+- target: agents/audit/audit.sh
+  type: called_by
+- target: agents/fabric/fabric.sh
+  type: called_by
+- target: tests/unit/test_t5608_fabric_normalize.py
+  type: tested_by
+last_verified: 2026-12-07
+created_by: unknown

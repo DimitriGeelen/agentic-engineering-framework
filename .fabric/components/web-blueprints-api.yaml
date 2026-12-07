@@ -14,25 +14,15 @@ depends_on:
   type: calls
 - target: web/search.py
   type: calls
-- target: web/shared.py
-  type: uses
 - target: web/embeddings.py
-  type: uses
+  type: imports
 - target: web/search.py
-  type: uses
+  type: imports
 - target: web/ask.py
   type: calls
 - target: web/ask.py
-  type: uses
+  type: imports
 depended_by:
-- target: web/blueprints/__init__.py
-  type: called_by
-- target: web/blueprints/__init__.py
-  type: registered_by
-- target: tests/playwright/test_health.py
-  type: tests_by
-- target: tests/playwright/test_session_api.py
-  type: tests_by
 - target: tests/playwright/test_api_ask_stream.py
   type: called_by
 - target: tests/playwright/test_api_index.py
@@ -42,7 +32,15 @@ depended_by:
 - target: tests/playwright/test_ask.py
   type: called_by
 - target: web/blueprints/__init__.py
-  type: uses_by
+  type: called_by
+- target: web/blueprints/__init__.py
+  type: imported_by
+- target: web/blueprints/__init__.py
+  type: registered_by
+- target: tests/playwright/test_health.py
+  type: tested_by
+- target: tests/playwright/test_session_api.py
+  type: tested_by
 last_verified: 2026-03-09
 created_by: unknown
 last_enriched: '2026-09-03'

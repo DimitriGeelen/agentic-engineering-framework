@@ -11,12 +11,12 @@ depends_on:
 - target: lib/paths.sh
   type: calls
 - target: lib/hook_paths.py
-  type: uses
+  type: imports
 depended_by:
 - target: agents/context/check-inception-schema.sh
   type: called_by
 - target: tests/unit/check_inception_schema.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-09-03
 created_by: unknown
 last_enriched: '2026-09-03'

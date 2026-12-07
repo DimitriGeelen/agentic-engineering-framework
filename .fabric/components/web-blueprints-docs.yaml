@@ -14,23 +14,21 @@ depends_on:
   type: renders
 - target: web/templates/docs_detail.html
   type: renders
-- target: web/shared.py
-  type: uses
 - target: web/templates/_error.html
   type: renders
 depended_by:
-- target: web/blueprints/__init__.py
+- target: tests/playwright/test_docs_detail.py
   type: called_by
 - target: web/blueprints/__init__.py
-  type: registered_by
-- target: tests/playwright/test_docs.py
-  type: tests_by
-- target: tests/playwright/test_docs_detail.py
   type: called_by
 - target: web/shared.py
   type: called_by
 - target: web/blueprints/__init__.py
-  type: uses_by
+  type: imported_by
+- target: web/blueprints/__init__.py
+  type: registered_by
+- target: tests/playwright/test_docs.py
+  type: tested_by
 last_verified: 2026-03-09
 created_by: unknown
 last_enriched: '2026-09-03'

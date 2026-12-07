@@ -10,16 +10,16 @@ depends_on: []
 depended_by:
 - target: web/llm/manager.py
   type: called_by
+- target: web/llm/ollama_provider.py
+  type: called_by
+- target: web/llm/openrouter_provider.py
+  type: called_by
 - target: web/llm/manager.py
-  type: uses_by
+  type: imported_by
 - target: web/llm/ollama_provider.py
-  type: called_by
-- target: web/llm/ollama_provider.py
-  type: uses_by
+  type: imported_by
 - target: web/llm/openrouter_provider.py
-  type: called_by
-- target: web/llm/openrouter_provider.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-09-08
 created_by: unknown
 last_enriched: '2026-09-22'

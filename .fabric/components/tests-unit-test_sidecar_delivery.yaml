@@ -7,9 +7,9 @@ tags: []
 purpose: T-3404 — arc-011 sidecar uniform delivery transport (T-3397 Amendment 5, slice 2).
 depends_on:
 - target: lib/sidecar/outbox.py
-  type: uses
+  type: imports
 - target: lib/sidecar/delivery.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-09-21
 created_by: unknown

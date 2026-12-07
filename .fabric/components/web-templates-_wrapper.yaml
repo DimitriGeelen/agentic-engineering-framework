@@ -10,15 +10,15 @@ depends_on:
   type: extends
 - target: web/templates/_breadcrumb.html
   type: includes
+- target: web/templates/docs_detail.html
+  type: wraps
+- target: web/templates/docs_index.html
+  type: wraps
+- target: web/templates/feedback_analytics.html
+  type: wraps
+- target: web/templates/settings.html
+  type: wraps
 last_verified: 2026-02-20
 created_by: unknown
 last_enriched: '2026-05-27'
-depended_by:
-- target: web/templates/docs_detail.html
-  type: wrapped_by_by
-- target: web/templates/docs_index.html
-  type: wrapped_by_by
-- target: web/templates/feedback_analytics.html
-  type: wrapped_by_by
-- target: web/templates/settings.html
-  type: wrapped_by_by
+depended_by: []

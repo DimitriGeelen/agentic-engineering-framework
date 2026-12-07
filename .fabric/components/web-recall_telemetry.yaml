@@ -11,16 +11,16 @@ depends_on:
 - target: web/config.py
   type: calls
 - target: web/config.py
-  type: uses
+  type: imports
 depended_by:
 - target: tests/integration/test_recall_miss_live.py
   type: called_by
 - target: web/blueprints/embeddings.py
   type: called_by
-- target: web/blueprints/embeddings.py
-  type: uses_by
 - target: web/embeddings.py
   type: called_by
+- target: web/blueprints/embeddings.py
+  type: imported_by
 last_verified: 2026-08-15
 created_by: unknown
 last_enriched: '2026-09-03'

@@ -9,14 +9,14 @@ depends_on:
 - target: tools/escalation-scan-v0.5.py
   type: calls
 depended_by:
-- target: tests/unit/test_fw_gaps_closure_check.bats
-  type: tests_by
+- target: lib/gaps.py
+  type: called_by
 - target: tests/unit/test_enrich_bats_parser.py
   type: called_by
 - target: tests/unit/test_g064_readiness.py
   type: called_by
-- target: lib/gaps.py
-  type: called_by
+- target: tests/unit/test_fw_gaps_closure_check.bats
+  type: tested_by
 last_verified: 2026-05-05
 created_by: unknown
 last_enriched: '2026-07-07'

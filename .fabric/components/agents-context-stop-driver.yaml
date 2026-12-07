@@ -7,10 +7,10 @@ tags: []
 purpose: Stop hook — the continuous-run turn driver (T-3164, arc-012 S1).
 depends_on: []
 depended_by:
-- target: tests/unit/stop_driver.bats
-  type: tests_by
 - target: web/blueprints/approvals.py
   type: called_by
+- target: tests/unit/stop_driver.bats
+  type: tested_by
 last_verified: 2026-08-26
 created_by: unknown
 last_enriched: '2026-09-03'

@@ -12,17 +12,15 @@ purpose: Release tagging + GitHub Release automation (T-1256). Cuts a new annota
   by default), pushes to all remotes, and creates a GitHub Release via gh CLI. Idempotent — no-op when HEAD == latest tag.
   Entrypoint for `fw release` subcommand and weekly cron job release-weekly.
 depends_on:
-- target: bin/fw
-  type: called_by
 - target: gh
   type: calls
 - target: git
   type: calls
 depended_by:
-- target: .context/cron-registry.yaml
-  type: triggers
 - target: bin/fw
   type: called_by
+- target: .context/cron-registry.yaml
+  type: triggered_by
 last_verified: 2026-04-14
 created_by: T-1256
 last_enriched: '2026-07-07'

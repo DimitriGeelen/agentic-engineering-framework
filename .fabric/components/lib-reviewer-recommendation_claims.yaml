@@ -9,18 +9,18 @@ depends_on:
 - target: lib/inception_decisions.py
   type: calls
 - target: lib/inception_decisions.py
-  type: uses
+  type: imports
 depended_by:
+- target: lib/reviewer/static_scan.py
+  type: called_by
 - target: tests/unit/test_recommendation_claims.py
   type: called_by
 - target: web/shared.py
   type: called_by
 - target: lib/reviewer/static_scan.py
-  type: called_by
-- target: lib/reviewer/static_scan.py
-  type: uses_by
+  type: imported_by
 - target: tests/unit/test_recommendation_claims.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-07-04
 created_by: unknown
 last_enriched: '2026-08-23'

@@ -10,7 +10,7 @@ tags:
 purpose: Launcher script for Watchtower web dashboard. Starts Flask app on configured port with optional debug mode.
 depends_on:
 - target: web/app.py
-  type: launches
+  type: calls
 - target: lib/paths.sh
   type: calls
 - target: lib/config.sh
@@ -29,11 +29,11 @@ depended_by:
   type: called_by
 - target: tests/unit/watchtower_url_refresh.bats
   type: called_by
-- target: tests/unit/watchtower_url_refresh.bats
-  type: tests_by
 - target: tests/unit/self_vendor_parity.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t3054_watchtower_root_fallback.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/watchtower_url_no_guess.bats
-  type: tests_by
+  type: tested_by
+- target: tests/unit/watchtower_url_refresh.bats
+  type: tested_by

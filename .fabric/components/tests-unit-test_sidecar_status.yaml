@@ -9,13 +9,13 @@ depends_on:
 - target: lib/sidecar/delivery.py
   type: calls
 - target: lib/sidecar/delivery.py
-  type: uses
+  type: imports
 - target: lib/sidecar/outbox.py
-  type: uses
+  type: imports
 - target: lib/sidecar/inbox.py
-  type: uses
+  type: imports
 - target: lib/sidecar/status.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-09-22
 created_by: unknown

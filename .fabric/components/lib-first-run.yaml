@@ -9,16 +9,14 @@ tags:
 - onboarding
 purpose: 'First-run experience walkthrough after fw init. Guides new users through governance cycle: create task, make commit,
   run audit. Auto-triggered when TTY detected.'
-depends_on:
-- target: lib/init.sh
-  type: invoked-by
+depends_on: []
 last_verified: 2026-03-04
 created_by: T-322
 depended_by:
-- target: tests/unit/lib_first_run.bats
-  type: called-by
+- target: lib/init.sh
+  type: called_by
 - target: tests/unit/lib_first_run.bats
   type: called_by
 - target: tests/unit/lib_first_run.bats
-  type: tests_by
+  type: tested_by
 last_enriched: '2026-05-06'

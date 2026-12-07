@@ -7,14 +7,14 @@ tags: []
 purpose: T-3046 — static ``msg_type`` router for recovered hub messages (slice 1 of T-3044).
 depends_on:
 - target: lib/keylock.py
-  type: uses
+  type: imports
 depended_by:
 - target: bin/fw
   type: called_by
 - target: tests/unit/t3046_message_router.bats
   type: called_by
 - target: tests/unit/t3046_message_router.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-08-16
 created_by: unknown
 last_enriched: '2026-08-23'

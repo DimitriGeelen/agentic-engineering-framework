@@ -9,18 +9,18 @@ depends_on:
 - target: lib/enums.sh
   type: calls
 - target: tools/corpus_spec.py
-  type: uses
+  type: imports
 depended_by:
 - target: C-004
   type: called_by
-- target: tests/unit/test_corpus_conformance_registry.py
-  type: called_by
-- target: tools/corpus_explain.py
-  type: uses_by
-- target: tools/aef_meta_census.py
-  type: called_by
 - target: agents/audit/audit.sh
   type: called_by
+- target: tests/unit/test_corpus_conformance_registry.py
+  type: called_by
+- target: tools/aef_meta_census.py
+  type: called_by
+- target: tools/corpus_explain.py
+  type: imported_by
 last_verified: 2026-07-26
 created_by: unknown
 last_enriched: '2026-09-05'

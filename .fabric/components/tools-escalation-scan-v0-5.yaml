@@ -13,16 +13,16 @@ depends_on:
 depended_by:
 - target: tests/unit/escalation_scan_v05.bats
   type: called_by
-- target: tests/unit/escalation_scan_v05.bats
-  type: tests_by
-- target: tools/reparse-historical-parsefails.py
-  type: called_by
-- target: tests/unit/test_cron_generate_shape.bats
-  type: tests_by
-- target: tools/g064-readiness.py
-  type: called_by
 - target: tests/unit/test_escalation_v05_parser.py
   type: called_by
+- target: tools/g064-readiness.py
+  type: called_by
+- target: tools/reparse-historical-parsefails.py
+  type: called_by
+- target: tests/unit/escalation_scan_v05.bats
+  type: tested_by
+- target: tests/unit/test_cron_generate_shape.bats
+  type: tested_by
 last_verified: 2026-05-05
 created_by: unknown
 last_enriched: '2026-07-07'

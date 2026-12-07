@@ -1,18 +1,17 @@
 id: docs/reports/T-1067-horizon-status-invariants.md
 name: T-1067-horizon-status-invariants
-type: report
+type: document
 subsystem: task-system
 location: docs/reports/T-1067-horizon-status-invariants.md
-tags: [research, invariants]
-
-purpose: "Research report: horizon/status invariant rules. Defines the consistency rules enforced by update-task.sh (T-1068)."
-
+tags:
+- research
+- invariants
+purpose: 'Research report: horizon/status invariant rules. Defines the consistency rules enforced by update-task.sh (T-1068).'
 depends_on:
-  - target: agents/task-create/update-task.sh
-    type: references
+- target: agents/task-create/update-task.sh
+  type: references
 depended_by:
-  - target: tests/unit/update-task.bats
-    type: tests
-
+- target: tests/unit/update-task.bats
+  type: tested_by
 last_verified: 2026-04-09
 created_by: unknown

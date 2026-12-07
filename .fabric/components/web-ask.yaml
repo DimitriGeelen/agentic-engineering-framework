@@ -11,30 +11,30 @@ depends_on:
 - target: web/shared.py
   type: calls
 - target: web/config.py
-  type: uses
+  type: imports
 - target: web/shared.py
-  type: uses
+  type: imports
 depended_by:
 - target: C-003
   type: called_by
-- target: C-003
-  type: uses_by
 - target: lib/ask.py
   type: called_by
-- target: lib/ask.py
-  type: uses_by
-- target: tests/unit/fabric_watch_pattern_fitness.bats
-  type: tests_by
 - target: web/blueprints/api.py
   type: called_by
-- target: web/blueprints/api.py
-  type: uses_by
 - target: web/blueprints/discovery.py
   type: called_by
-- target: web/blueprints/discovery.py
-  type: uses_by
 - target: web/llm/ollama_provider.py
   type: called_by
+- target: C-003
+  type: imported_by
+- target: lib/ask.py
+  type: imported_by
+- target: web/blueprints/api.py
+  type: imported_by
+- target: web/blueprints/discovery.py
+  type: imported_by
+- target: tests/unit/fabric_watch_pattern_fitness.bats
+  type: tested_by
 last_verified: 2026-09-03
 created_by: unknown
 last_enriched: '2026-09-22'

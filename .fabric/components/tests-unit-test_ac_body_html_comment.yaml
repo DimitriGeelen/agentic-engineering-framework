@@ -11,7 +11,7 @@ depends_on:
 - target: web/blueprints/tasks.py
   type: registers
 - target: web/blueprints/tasks.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-05-06
 created_by: unknown

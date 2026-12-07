@@ -17,12 +17,12 @@ interfaces:
 depends_on:
 - target: F-003
   type: reads
-  location: agents/context/budget-gate.sh:52
   contract: 'JSON with fields: level, tokens, timestamp, source'
+  location: agents/context/budget-gate.sh:52
 - target: budget-gate-counter
   type: reads
-  location: agents/context/budget-gate.sh:148
   contract: Text integer — invocation counter for recheck interval
+  location: agents/context/budget-gate.sh:148
 - target: lib/paths.sh
   type: calls
 - target: lib/config.sh
@@ -33,33 +33,29 @@ depends_on:
   type: calls
 depended_by:
 - target: C-009
-  type: triggers
-  location: .claude/settings.json:54-60
-  contract: PreToolUse hook on Write|Edit|Bash
-- target: agents/onboarding-test/test-onboarding.sh
   type: called_by
-- target: agents/audit/self-audit.sh
-  type: read_by
-- target: C-009
-  type: triggers_by
-- target: tests/lint/no-bare-fw-in-gate-scripts.bats
-  type: tests_by
-- target: C-009
+- target: agents/onboarding-test/test-onboarding.sh
   type: called_by
 - target: lib/context_tokens.py
   type: called_by
-- target: tests/lint/no-backticks-in-inline-python.bats
-  type: tests_by
-- target: tests/lint/prescribed-commands-are-allowed.bats
-  type: tests_by
 - target: tests/unit/t2919_budget_gate_command_classify.bats
   type: called_by
+- target: agents/audit/self-audit.sh
+  type: read_by
+- target: tests/lint/no-backticks-in-inline-python.bats
+  type: tested_by
+- target: tests/lint/no-bare-fw-in-gate-scripts.bats
+  type: tested_by
+- target: tests/lint/prescribed-commands-are-allowed.bats
+  type: tested_by
 - target: tests/unit/t2919_budget_gate_command_classify.bats
-  type: tests_by
-- target: tests/unit/template_budget_parity.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t3248_useful_headroom.bats
-  type: tests_by
+  type: tested_by
+- target: tests/unit/template_budget_parity.bats
+  type: tested_by
+- target: C-009
+  type: triggered_by
 shared_constants:
   TOKEN_WARN: 120000
   TOKEN_URGENT: 150000

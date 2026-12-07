@@ -13,26 +13,26 @@ depends_on:
 - target: lib/ollama_loop.py
   type: calls
 - target: lib/keylock.py
-  type: uses
+  type: imports
 - target: lib/pi_worker.py
-  type: uses
+  type: imports
 - target: lib/ollama_loop.py
-  type: uses
+  type: imports
 - target: lib/ollama_thin_loop.py
-  type: uses
+  type: imports
 - target: lib/termlink_worker.py
-  type: uses
+  type: imports
 depended_by:
+- target: lib/keylock.py
+  type: called_by
 - target: lib/resolver.py
   type: called_by
 - target: tests/unit/test_spawn.py
   type: called_by
-- target: lib/keylock.py
-  type: called_by
 - target: lib/resolver.py
-  type: uses_by
+  type: imported_by
 - target: lib/workflow_coverage.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-05-06
 created_by: unknown
 last_enriched: '2026-08-23'

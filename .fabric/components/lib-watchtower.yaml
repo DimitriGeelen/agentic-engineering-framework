@@ -10,38 +10,38 @@ depends_on:
 - target: lib/config.sh
   type: calls
 depended_by:
-- target: agents/context/check-tier0.sh
-  type: called_by
 - target: C-004
+  type: called_by
+- target: agents/audit/audit.sh
+  type: called_by
+- target: agents/context/check-tier0.sh
   type: called_by
 - target: bin/fw
   type: called_by
-- target: lib/verify-acs.sh
-  type: called_by
 - target: bin/watchtower.sh
   type: called_by
-- target: tests/unit/watchtower_health_verdict_identity.bats
-  type: called_by
-- target: tests/unit/watchtower_health_verdict_identity.bats
-  type: tests_by
-- target: tests/integration/t2922_greenfield_first_inception.bats
-  type: called_by
-- target: tests/integration/t2922_greenfield_first_inception.bats
-  type: tests_by
-- target: tests/unit/t3054_watchtower_root_fallback.bats
-  type: called_by
-- target: tests/unit/t3054_watchtower_root_fallback.bats
-  type: tests_by
-- target: tests/unit/watchtower_url_no_guess.bats
-  type: tests_by
 - target: lib/arc.sh
   type: called_by
 - target: lib/review.sh
   type: called_by
-- target: agents/audit/audit.sh
+- target: lib/verify-acs.sh
   type: called_by
+- target: tests/integration/t2922_greenfield_first_inception.bats
+  type: called_by
+- target: tests/unit/t3054_watchtower_root_fallback.bats
+  type: called_by
+- target: tests/unit/watchtower_health_verdict_identity.bats
+  type: called_by
+- target: tests/integration/t2922_greenfield_first_inception.bats
+  type: tested_by
+- target: tests/unit/t3054_watchtower_root_fallback.bats
+  type: tested_by
 - target: tests/unit/t3379_review_placeholder_foreign_port.bats
-  type: tests_by
+  type: tested_by
+- target: tests/unit/watchtower_health_verdict_identity.bats
+  type: tested_by
+- target: tests/unit/watchtower_url_no_guess.bats
+  type: tested_by
 last_verified: 2026-04-12
 created_by: unknown
 last_enriched: '2026-09-22'

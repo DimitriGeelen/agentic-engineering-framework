@@ -10,7 +10,7 @@ depended_by:
 - target: tests/unit/audit_ctl_arc_tag_only_pattern.bats
   type: called_by
 - target: tests/unit/audit_ctl_arc_tag_only_pattern.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-05-16
 created_by: unknown
 last_enriched: '2026-05-18'

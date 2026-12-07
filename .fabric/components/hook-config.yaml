@@ -50,9 +50,13 @@ depends_on:
 - target: C-007
   type: triggers
   note: PreToolUse hook on Write|Edit|Bash (budget-gate.sh)
+  contract: PreToolUse hook on Write|Edit|Bash
+  location: .claude/settings.json:54-60
 - target: C-008
   type: triggers
   note: PostToolUse hook on all tools (checkpoint.sh)
+  contract: PostToolUse hook, runs after every tool call
+  location: .claude/settings.json:65-70
 - target: agents/context/error-watchdog.sh
   type: triggers
   note: PostToolUse hook on Bash
@@ -119,11 +123,23 @@ depends_on:
   type: calls
 - target: agents/context/sidecar-inbox.sh
   type: calls
+- target: agents/context/check-active-completed-dup.py
+  type: renders
+- target: agents/context/pl007-scanner.sh
+  type: registers
 depended_by:
-- target: agents/audit/self-audit.sh
-  type: read_by
 - target: web/blueprints/enforcement.py
   type: called_by
+- target: agents/audit/self-audit.sh
+  type: read_by
+- target: agents/context/audit-task-tools.sh
+  type: read_by
+- target: tests/unit/hook_absolute_paths.bats
+  type: read_by
+- target: tests/unit/hook_producer_site_parity.bats
+  type: read_by
+- target: bin/hook-enable.sh
+  type: written_by
 coupling: soft
 coupling_note: Hook format is Claude Code-specific. Hooks snapshot at session start — runtime edits require restart.
 last_verified: 2026-02-20

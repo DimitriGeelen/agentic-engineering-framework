@@ -1,12 +1,11 @@
 id: capture-skill
 name: /capture Skill
-type: skill
+type: document
 subsystem: capture
 location: .claude/commands/capture.md
-purpose: 'Emergency ejector seat for untracked conversations. When invoked, reads
-  the JSONL transcript, extracts the current topic''s conversation, writes a structured
-  research artifact to docs/reports/, and commits it. Closes the governance gap where
-  pure conversation sessions bypass all framework enforcement.
+purpose: 'Emergency ejector seat for untracked conversations. When invoked, reads the JSONL transcript, extracts the current
+  topic''s conversation, writes a structured research artifact to docs/reports/, and commits it. Closes the governance gap
+  where pure conversation sessions bypass all framework enforcement.
 
   '
 interfaces:
@@ -16,9 +15,7 @@ depends_on:
   type: calls
 - target: agents/context/lib/focus.sh
   type: reads
-depended_by:
-- target: agents/capture/read-transcript.py
-  type: used-by
+depended_by: []
 tags:
 - capture
 - skill

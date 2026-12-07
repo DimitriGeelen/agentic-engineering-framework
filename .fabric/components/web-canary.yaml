@@ -12,7 +12,7 @@ depended_by:
 - target: web/embeddings.py
   type: called_by
 - target: web/embeddings.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-08-15
 created_by: unknown
 last_enriched: '2026-08-23'

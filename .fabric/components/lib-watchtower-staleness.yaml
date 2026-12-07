@@ -7,11 +7,11 @@ tags: []
 purpose: 'T-2938: does the RUNNING Watchtower actually run the code on disk?'
 depends_on: []
 depended_by:
-- target: bin/fw
+- target: C-004
   type: called_by
 - target: agents/audit/audit.sh
   type: called_by
-- target: C-004
+- target: bin/fw
   type: called_by
 - target: bin/watchtower.sh
   type: called_by

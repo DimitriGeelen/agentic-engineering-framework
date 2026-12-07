@@ -7,9 +7,9 @@ tags: []
 purpose: T-2864 — the Watchtower decision commit must stage BOTH sides of a rename.
 depends_on:
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/blueprints/inception.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-08-08
 created_by: unknown

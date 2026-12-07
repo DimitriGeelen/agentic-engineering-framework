@@ -11,7 +11,7 @@ depends_on:
 - target: web/config.py
   type: calls
 - target: web/config.py
-  type: uses
+  type: imports
 depended_by:
 - target: tests/unit/test_chunk_cap.py
   type: called_by

@@ -27,51 +27,37 @@ depends_on:
 - target: tools/measure_chunk_tokens.py
   type: calls
 - target: web/canary.py
-  type: uses
+  type: imports
 - target: web/corpus_manifest.py
-  type: uses
+  type: imports
 - target: web/embed_health.py
-  type: uses
+  type: imports
 - target: web/search_utils.py
-  type: uses
+  type: imports
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/search.py
-  type: uses
+  type: imports
 - target: web/config.py
   type: calls
 - target: web/config.py
-  type: uses
+  type: imports
 last_verified: 2026-02-22
 created_by: unknown
 last_enriched: '2026-09-03'
 depended_by:
 - target: C-003
   type: called_by
-- target: web/app.py
-  type: called_by
-- target: web/blueprints/api.py
-  type: called_by
-- target: web/blueprints/discovery.py
-  type: called_by
-- target: web/search_utils.py
-  type: called_by
-- target: lib/ask.py
+- target: agents/context/lib/memory-recall.py
   type: called_by
 - target: bin/fw
   type: called_by
-- target: C-003
-  type: uses_by
 - target: lib/ask.py
-  type: uses_by
+  type: called_by
 - target: lib/keylock.py
   type: called_by
 - target: tests/integration/test_recall_miss_live.py
   type: called_by
-- target: tests/unit/t1719_post_write_index.bats
-  type: tests_by
-- target: tests/unit/t3058_reindex_scratch_ignored.bats
-  type: tests_by
 - target: tests/unit/test_canary_manifest.py
   type: called_by
 - target: tests/unit/test_chunk_cap.py
@@ -87,18 +73,32 @@ depended_by:
 - target: tools/probe_handover_recall.py
   type: called_by
 - target: web/app.py
-  type: uses_by
+  type: called_by
 - target: web/blueprints/api.py
-  type: uses_by
+  type: called_by
 - target: web/blueprints/discovery.py
-  type: uses_by
-- target: web/blueprints/embeddings.py
   type: called_by
 - target: web/blueprints/embeddings.py
-  type: uses_by
+  type: called_by
 - target: web/recall_telemetry.py
   type: called_by
-- target: agents/context/lib/memory-recall.py
+- target: web/search_utils.py
   type: called_by
+- target: C-003
+  type: imported_by
 - target: agents/context/lib/memory-recall.py
-  type: uses_by
+  type: imported_by
+- target: lib/ask.py
+  type: imported_by
+- target: web/app.py
+  type: imported_by
+- target: web/blueprints/api.py
+  type: imported_by
+- target: web/blueprints/discovery.py
+  type: imported_by
+- target: web/blueprints/embeddings.py
+  type: imported_by
+- target: tests/unit/t1719_post_write_index.bats
+  type: tested_by
+- target: tests/unit/t3058_reindex_scratch_ignored.bats
+  type: tested_by

@@ -11,20 +11,20 @@ depends_on:
 - target: lib/aef_circuit.py
   type: calls
 - target: lib/aef_address.py
-  type: uses
+  type: imports
 - target: lib/aef_circuit.py
-  type: uses
+  type: imports
 - target: lib/aef_election.py
-  type: uses
+  type: imports
 depended_by:
-- target: lib/aef_election.py
-  type: uses_by
 - target: lib/aef_provision_log.py
   type: called_by
 - target: lib/aef_repo_source.py
   type: called_by
+- target: lib/aef_election.py
+  type: imported_by
 - target: lib/aef_repo_source.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-09-07
 created_by: unknown
 purpose_source: docstring

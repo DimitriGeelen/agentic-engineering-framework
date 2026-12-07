@@ -9,14 +9,14 @@ depends_on: []
 depended_by:
 - target: lib/aef_circuit.py
   type: called_by
-- target: lib/aef_circuit.py
-  type: uses_by
-- target: lib/aef_election.py
-  type: uses_by
 - target: lib/aef_resolve.py
   type: called_by
+- target: lib/aef_circuit.py
+  type: imported_by
+- target: lib/aef_election.py
+  type: imported_by
 - target: lib/aef_resolve.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-09-07
 created_by: unknown
 purpose_source: docstring

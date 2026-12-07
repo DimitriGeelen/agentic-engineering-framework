@@ -22,28 +22,30 @@ depends_on:
 - target: web/templates/terminal.html
   type: renders
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/terminal/adapters/local_shell.py
-  type: uses
+  type: imports
 - target: web/terminal/adapters/claude_code.py
-  type: uses
+  type: imports
 - target: web/terminal/profiles.py
-  type: uses
+  type: imports
 - target: web/terminal/registry.py
-  type: uses
+  type: imports
 - target: web/terminal/session.py
-  type: uses
+  type: imports
+- target: web/terminal/adapters/base.py
+  type: calls
 depended_by:
-- target: web/blueprints/__init__.py
-  type: called_by
-- target: web/blueprints/__init__.py
-  type: registered_by
-- target: tests/playwright/test_terminal.py
-  type: tests_by
 - target: tests/playwright/test_api_termlink.py
   type: called_by
 - target: web/blueprints/__init__.py
-  type: uses_by
+  type: called_by
+- target: web/blueprints/__init__.py
+  type: imported_by
+- target: web/blueprints/__init__.py
+  type: registered_by
+- target: tests/playwright/test_terminal.py
+  type: tested_by
 last_verified: 2026-04-06
 created_by: unknown
 last_enriched: '2026-08-23'

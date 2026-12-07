@@ -16,7 +16,7 @@ depended_by:
 - target: tests/unit/check_task_ac_structure.bats
   type: called_by
 - target: tests/unit/check_task_ac_structure.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-06-16
 created_by: T-2420
 last_enriched: '2026-09-03'

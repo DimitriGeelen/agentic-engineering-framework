@@ -11,30 +11,28 @@ depends_on:
 last_verified: 2026-02-20
 created_by: unknown
 depended_by:
-- target: web/templates/_wrapper.html
-  type: extended_by
-- target: web/templates/config.html
-  type: used-by
-- target: web/templates/config.html
-  type: rendered_by
-- target: web/templates/reviewer_audit.html
-  type: extended_by
-- target: web/templates/reviewer_overrides.html
-  type: extended_by
-- target: web/templates/escalation_drift.html
-  type: extended_by
-- target: web/templates/arc_detail.html
-  type: extended_by
-- target: web/templates/arcs_index.html
-  type: extended_by
-- target: web/templates/orchestrator.html
-  type: extended_by
-- target: web/templates/bvp.html
-  type: extended_by
 - target: tests/unit/test_nav_layout_polish.py
   type: called_by
 - target: tests/unit/test_settings_nav_link.py
   type: called_by
 - target: tests/unit/test_theme_toggle_contrast.py
   type: called_by
+- target: web/templates/_wrapper.html
+  type: extended_by
+- target: web/templates/arc_detail.html
+  type: extended_by
+- target: web/templates/arcs_index.html
+  type: extended_by
+- target: web/templates/bvp.html
+  type: extended_by
+- target: web/templates/escalation_drift.html
+  type: extended_by
+- target: web/templates/orchestrator.html
+  type: extended_by
+- target: web/templates/reviewer_audit.html
+  type: extended_by
+- target: web/templates/reviewer_overrides.html
+  type: extended_by
+- target: web/templates/config.html
+  type: rendered_by
 last_enriched: '2026-07-07'

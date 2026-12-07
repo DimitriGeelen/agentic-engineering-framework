@@ -14,16 +14,14 @@ depends_on:
 - target: lib/hook_paths.py
   type: calls
 - target: lib/hook_paths.py
-  type: uses
+  type: imports
 - target: agents/context/check-arc-id.py
   type: calls
 depended_by:
 - target: agents/context/check-active-completed-dup.sh
-  type: triggers
-- target: .claude/settings.json
-  type: renders
-- target: agents/context/check-active-completed-dup.sh
   type: called_by
+- target: C-009
+  type: rendered_by
 last_verified: 2026-07-10
 created_by: T-2517
 last_enriched: '2026-09-03'

@@ -7,16 +7,16 @@ tags: []
 purpose: 'lib/mirror.sh — Mirror cascade auto-recovery (T-1594, T-1591 Prevention #3).'
 depends_on: []
 depended_by:
-- target: tests/unit/test_mirror_sync.bats
-  type: called_by
-- target: tests/unit/test_mirror_sync.bats
-  type: tests_by
-- target: tests/unit/test_mirror_stderr_capture.bats
-  type: called_by
-- target: tests/unit/test_mirror_stderr_capture.bats
-  type: tests_by
 - target: bin/fw
   type: called_by
+- target: tests/unit/test_mirror_stderr_capture.bats
+  type: called_by
+- target: tests/unit/test_mirror_sync.bats
+  type: called_by
+- target: tests/unit/test_mirror_stderr_capture.bats
+  type: tested_by
+- target: tests/unit/test_mirror_sync.bats
+  type: tested_by
 last_verified: 2026-04-28
 created_by: unknown
 last_enriched: '2026-07-07'

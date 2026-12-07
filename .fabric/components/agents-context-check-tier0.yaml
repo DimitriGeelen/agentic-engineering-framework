@@ -19,40 +19,36 @@ created_by: unknown
 depended_by:
 - target: C-004
   type: called_by
-- target: agents/audit/self-audit.sh
-  type: read_by
-- target: agents/context/check-project-boundary.sh
-  type: related_by
 - target: C-009
-  type: triggers_by
-- target: .claude/settings.json
-  type: used-by
-- target: agents/audit/audit.sh
-  type: called-by
-- target: tests/lint/no-bare-fw-in-gate-scripts.bats
-  type: tests_by
-- target: tests/unit/tier0_hash_normalization.bats
   type: called_by
-- target: tests/unit/tier0_hash_normalization.bats
-  type: tests_by
-- target: C-009
+- target: agents/audit/audit.sh
+  type: called_by
+- target: lib/tier0_origin.py
   type: called_by
 - target: tests/unit/doctor_hook_exercise.bats
   type: called_by
 - target: tests/unit/session_start_hook_warning.bats
   type: called_by
-- target: lib/tier0_origin.py
+- target: tests/unit/tier0_hash_normalization.bats
   type: called_by
 - target: tests/unit/tier0_scope_boundary.bats
   type: called_by
-- target: tests/unit/tier0_scope_boundary.bats
-  type: tests_by
 - target: web/blueprints/approvals.py
   type: called_by
 - target: web/blueprints/config.py
   type: called_by
-- target: agents/audit/audit.sh
-  type: called_by
+- target: agents/audit/self-audit.sh
+  type: read_by
+- target: agents/context/check-project-boundary.sh
+  type: referenced_by
+- target: tests/lint/no-bare-fw-in-gate-scripts.bats
+  type: tested_by
+- target: tests/unit/tier0_hash_normalization.bats
+  type: tested_by
+- target: tests/unit/tier0_scope_boundary.bats
+  type: tested_by
+- target: C-009
+  type: triggered_by
 last_enriched: '2026-09-05'
 docs:
 - path: docs/articles/deep-dives/02-tier0-protection.md

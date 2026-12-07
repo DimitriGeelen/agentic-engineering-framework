@@ -8,18 +8,18 @@ purpose: Render-surface predicate (T-1766, P-013). Decides whether a task touche
   where what the human sees depends on layout/CSS/template choices that no deterministic test can fully capture.
 depends_on: []
 depended_by:
-- target: agents/task-create/update-task.sh
-  type: called_by
-- target: tests/unit/test_render_surface_gate.bats
-  type: called_by
-- target: tests/unit/test_render_surface_gate.bats
-  type: tests_by
-- target: tests/unit/check_render_surface_human_ac_sigpipe.bats
-  type: tests_by
-- target: tests/unit/check_render_surface_human_ac_sigpipe.bats
-  type: called_by
 - target: agents/fabric/lib/describe.py
   type: called_by
+- target: agents/task-create/update-task.sh
+  type: called_by
+- target: tests/unit/check_render_surface_human_ac_sigpipe.bats
+  type: called_by
+- target: tests/unit/test_render_surface_gate.bats
+  type: called_by
+- target: tests/unit/check_render_surface_human_ac_sigpipe.bats
+  type: tested_by
+- target: tests/unit/test_render_surface_gate.bats
+  type: tested_by
 last_verified: 2026-05-09
 created_by: unknown
 last_enriched: '2026-09-22'

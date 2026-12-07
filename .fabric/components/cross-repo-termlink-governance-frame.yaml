@@ -17,9 +17,7 @@ purpose: Data plane Governance frame (frame type 0x8) — informational audit-tr
 depends_on: []
 depended_by:
 - target: cross-repo:termlink/crates/termlink-session/src/governance_subscriber.rs
-  type: emitted_by
-- target: cross-repo:termlink/crates/termlink-session/src/governance_subscriber.rs
-  type: emits_by
+  type: written_by
 related_tasks:
 - T-1641
 - T-1066

@@ -15,56 +15,56 @@ depends_on:
 - target: lib/bvp.sh
   type: calls
 - target: lib/keylock.py
-  type: uses
+  type: imports
 - target: lib/spawn.py
-  type: uses
+  type: imports
 - target: lib/worker_identity.py
-  type: uses
+  type: imports
 - target: policy/value-drivers.yaml
   type: calls
 depended_by:
-- target: lib/resolver.sh
-  type: called_by
-- target: tests/unit/test_resolver.py
-  type: called_by
-- target: lib/spawn.py
-  type: called_by
-- target: lib/pause_resolve.py
-  type: uses_by
-- target: lib/workflow_lint.py
-  type: called_by
-- target: lib/worker_kinds_parity.py
-  type: called_by
-- target: lib/worker_kinds_parity.py
-  type: uses_by
-- target: tests/unit/test_resolver_run.py
-  type: called_by
-- target: tools/escalation-scan-v0.5.py
-  type: called_by
 - target: bin/fw
   type: called_by
 - target: lib/ask.py
   type: called_by
-- target: lib/ask.py
-  type: uses_by
+- target: lib/resolver.sh
+  type: called_by
+- target: lib/spawn.py
+  type: called_by
+- target: lib/worker_kinds_parity.py
+  type: called_by
 - target: lib/workflow_coverage.py
-  type: uses_by
-- target: tests/unit/t2915_resolver_inflight_expiry.bats
+  type: called_by
+- target: lib/workflow_lint.py
   type: called_by
 - target: tests/unit/t2915_resolver_inflight_expiry.bats
-  type: tests_by
-- target: tests/unit/t2916_stall_guard_coverage.bats
   type: called_by
 - target: tests/unit/t2916_stall_guard_coverage.bats
-  type: tests_by
-- target: tests/unit/t3030_two_writer_guard.bats
   type: called_by
 - target: tests/unit/t3030_two_writer_guard.bats
-  type: tests_by
+  type: called_by
+- target: tests/unit/test_resolver.py
+  type: called_by
+- target: tests/unit/test_resolver_run.py
+  type: called_by
 - target: tests/unit/test_spawn.py
   type: called_by
-- target: lib/workflow_coverage.py
+- target: tools/escalation-scan-v0.5.py
   type: called_by
+- target: lib/ask.py
+  type: imported_by
+- target: lib/pause_resolve.py
+  type: imported_by
+- target: lib/worker_kinds_parity.py
+  type: imported_by
+- target: lib/workflow_coverage.py
+  type: imported_by
+- target: tests/unit/t2915_resolver_inflight_expiry.bats
+  type: tested_by
+- target: tests/unit/t2916_stall_guard_coverage.bats
+  type: tested_by
+- target: tests/unit/t3030_two_writer_guard.bats
+  type: tested_by
 last_verified: 2026-05-03
 created_by: unknown
 last_enriched: '2026-09-22'

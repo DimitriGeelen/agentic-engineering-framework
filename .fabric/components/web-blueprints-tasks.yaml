@@ -21,88 +21,88 @@ depends_on:
 - target: web/blueprints/bvp.py
   type: registers
 - target: lib/arc_membership.py
-  type: uses
+  type: imports
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/subprocess_utils.py
-  type: uses
+  type: imports
 - target: web/blueprints/bvp.py
-  type: uses
+  type: imports
 last_verified: 2026-02-20
 created_by: unknown
 last_enriched: '2026-09-22'
 depended_by:
-- target: web/app.py
+- target: agents/fabric/lib/enrich.py
   type: called_by
-- target: web/app.py
-  type: registered_by
-- target: web/blueprints/__init__.py
+- target: lib/arc_membership.py
   type: called_by
-- target: web/blueprints/__init__.py
-  type: registered_by
-- target: web/blueprints/approvals.py
-  type: called_by
-- target: web/blueprints/approvals.py
-  type: registered_by
-- target: web/blueprints/review.py
-  type: called_by
-- target: web/blueprints/review.py
-  type: registered_by
-- target: tests/playwright/test_tasks.py
-  type: tests_by
-- target: web/blueprints/cockpit.py
-  type: called_by
-- target: web/blueprints/cockpit.py
-  type: registered_by
 - target: tests/playwright/test_api_task_complete.py
   type: called_by
 - target: tests/playwright/test_api_task_inline.py
   type: called_by
 - target: tests/playwright/test_api_task_mutations.py
   type: called_by
-- target: tests/unit/test_ac_body_html_comment.py
+- target: tests/playwright/test_landing_arc_cards.py
   type: called_by
 - target: tests/unit/test_ac_body_html_comment.py
-  type: registered_by
+  type: called_by
+- target: tests/unit/test_ac_field_render_safety.py
+  type: called_by
+- target: tests/unit/test_arc_membership_web_surfaces.py
+  type: called_by
 - target: tests/unit/test_file_route_extensions.py
   type: called_by
-- target: tests/playwright/test_landing_arc_cards.py
+- target: tests/unit/test_filter_chips.py
   type: called_by
-- target: tests/unit/test_arc_membership_web_surfaces.py
+- target: web/app.py
   type: called_by
-- target: tests/unit/test_render_surface_gate.bats
-  type: tests_by
-- target: tests/playwright/test_landing_arc_cards.py
-  type: rendered_by
+- target: web/blueprints/__init__.py
+  type: called_by
+- target: web/blueprints/approvals.py
+  type: called_by
 - target: web/blueprints/arcs.py
   type: called_by
-- target: tests/unit/test_filter_chips.py
+- target: web/blueprints/cockpit.py
   type: called_by
-- target: tests/unit/test_filter_chips.py
-  type: registered_by
-- target: lib/arc_membership.py
+- target: web/blueprints/review.py
   type: called_by
 - target: tests/unit/test_ac_body_html_comment.py
-  type: uses_by
+  type: imported_by
+- target: tests/unit/test_ac_field_render_safety.py
+  type: imported_by
 - target: tests/unit/test_arc_membership_web_surfaces.py
-  type: uses_by
+  type: imported_by
 - target: tests/unit/test_filter_chips.py
-  type: uses_by
+  type: imported_by
 - target: tests/unit/test_task_panel_edit.py
-  type: uses_by
+  type: imported_by
 - target: web/blueprints/__init__.py
-  type: uses_by
+  type: imported_by
 - target: web/blueprints/approvals.py
-  type: uses_by
+  type: imported_by
 - target: web/blueprints/cockpit.py
-  type: uses_by
+  type: imported_by
 - target: web/blueprints/review.py
-  type: uses_by
-- target: agents/fabric/lib/enrich.py
-  type: called_by
-- target: tests/unit/test_ac_field_render_safety.py
-  type: called_by
-- target: tests/unit/test_ac_field_render_safety.py
+  type: imported_by
+- target: tests/unit/test_ac_body_html_comment.py
   type: registered_by
 - target: tests/unit/test_ac_field_render_safety.py
-  type: uses_by
+  type: registered_by
+- target: tests/unit/test_filter_chips.py
+  type: registered_by
+- target: web/app.py
+  type: registered_by
+- target: web/blueprints/__init__.py
+  type: registered_by
+- target: web/blueprints/approvals.py
+  type: registered_by
+- target: web/blueprints/cockpit.py
+  type: registered_by
+- target: web/blueprints/review.py
+  type: registered_by
+- target: tests/playwright/test_landing_arc_cards.py
+  type: rendered_by
+- target: tests/playwright/test_tasks.py
+  type: tested_by
+- target: tests/unit/test_render_surface_gate.bats
+  type: tested_by

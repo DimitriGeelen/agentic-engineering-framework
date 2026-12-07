@@ -13,16 +13,16 @@ depends_on:
 depended_by:
 - target: lib/worker_kinds_parity.py
   type: called_by
-- target: lib/worker_kinds_parity.py
-  type: uses_by
 - target: tests/unit/test_doctor_scope_tags.bats
   type: called_by
-- target: tests/unit/test_doctor_scope_tags.bats
-  type: tests_by
 - target: tests/unit/test_workflow_schema_pause_lint.py
   type: called_by
+- target: lib/worker_kinds_parity.py
+  type: imported_by
 - target: tests/unit/t1719_ask_routing.bats
-  type: tests_by
+  type: tested_by
+- target: tests/unit/test_doctor_scope_tags.bats
+  type: tested_by
 last_verified: 2026-05-13
 created_by: unknown
 last_enriched: '2026-08-23'

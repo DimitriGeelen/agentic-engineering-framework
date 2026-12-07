@@ -15,10 +15,10 @@ depends_on:
 - target: agents/context/check-active-task.sh
   type: reads
 depended_by:
-- target: tests/unit/check_onboarding_gate.bats
-  type: reads
 - target: C-009
   type: called_by
+- target: tests/unit/check_onboarding_gate.bats
+  type: read_by
 last_verified: 2026-08-05
 created_by: agent
 last_enriched: '2026-08-23'

@@ -36,15 +36,15 @@ last_enriched: '2026-09-22'
 depended_by:
 - target: agents/git/git.sh
   type: called_by
-- target: tests/lint/no-bare-fw-in-gate-scripts.bats
-  type: tests_by
 - target: tests/unit/inception_commit_counter.bats
   type: called_by
-- target: tests/unit/inception_commit_counter.bats
-  type: tests_by
-- target: tests/unit/hook_version_marker_parity.bats
-  type: tests_by
+- target: tests/lint/no-bare-fw-in-gate-scripts.bats
+  type: tested_by
 - target: tests/unit/episodic_footprint_refresh.bats
-  type: tests_by
+  type: tested_by
+- target: tests/unit/hook_version_marker_parity.bats
+  type: tested_by
+- target: tests/unit/inception_commit_counter.bats
+  type: tested_by
 - target: tests/unit/t3421_prepush_lock_wait.bats
-  type: tests_by
+  type: tested_by

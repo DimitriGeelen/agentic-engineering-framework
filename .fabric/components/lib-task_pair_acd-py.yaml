@@ -17,16 +17,16 @@ depends_on:
 - target: .tasks/active
   type: reads
 depended_by:
-- target: lib/task_pair_acd.sh
-  type: called_by
 - target: agents/task-create/update-task.sh
+  type: called_by
+- target: lib/task_pair_acd.sh
   type: called_by
 - target: tests/unit/test_file_route_extensions.py
   type: called_by
 - target: tests/unit/test_task_pair_acd_parser.bats
   type: called_by
 - target: tests/unit/test_task_pair_acd_parser.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-05-06
 created_by: T-1762
 last_enriched: '2026-05-09'

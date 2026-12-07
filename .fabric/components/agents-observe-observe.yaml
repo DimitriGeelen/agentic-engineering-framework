@@ -16,21 +16,19 @@ last_enriched: '2026-08-23'
 depended_by:
 - target: bin/fw
   type: called_by
+- target: tests/unit/note_capture_guard.bats
+  type: called_by
+- target: tests/unit/note_exit_status.bats
+  type: called_by
 - target: tests/unit/observe.bats
+  type: called_by
+- target: tests/unit/t2928_note_dismiss_persists_reason.bats
+  type: called_by
+- target: tests/unit/note_capture_guard.bats
+  type: tested_by
+- target: tests/unit/note_exit_status.bats
   type: tested_by
 - target: tests/unit/observe.bats
-  type: called_by
-- target: tests/unit/observe.bats
-  type: tests_by
-- target: tests/unit/note_capture_guard.bats
-  type: called_by
-- target: tests/unit/note_capture_guard.bats
-  type: tests_by
-- target: tests/unit/note_exit_status.bats
-  type: called_by
-- target: tests/unit/note_exit_status.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t2928_note_dismiss_persists_reason.bats
-  type: called_by
-- target: tests/unit/t2928_note_dismiss_persists_reason.bats
-  type: tests_by
+  type: tested_by

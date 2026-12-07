@@ -4,12 +4,12 @@ type: template
 subsystem: watchtower
 location: web/templates/settings.html
 tags: []
-purpose: "Full page template: settings — hook configuration, notification state, framework paths."
-depends_on:
-- target: web/templates/_wrapper.html
-  type: wrapped_by
+purpose: 'Full page template: settings — hook configuration, notification state, framework paths.'
+depends_on: []
 depended_by:
 - target: web/blueprints/settings.py
   type: rendered_by
+- target: web/templates/_wrapper.html
+  type: wrapped_by
 last_verified: 2026-03-09
 created_by: unknown

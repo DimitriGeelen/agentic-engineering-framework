@@ -7,18 +7,18 @@ tags: []
 purpose: Continuous-run counters (T-3169, arc-012 S3).
 depends_on: []
 depended_by:
+- target: C-004
+  type: called_by
+- target: agents/audit/audit.sh
+  type: called_by
 - target: agents/context/inject-next-directive.py
   type: called_by
 - target: agents/task-create/update-task.sh
   type: called_by
-- target: C-004
-  type: called_by
 - target: bin/fw
   type: called_by
 - target: tests/unit/t3268_continuous_cycling_detector.bats
-  type: tests_by
-- target: agents/audit/audit.sh
-  type: called_by
+  type: tested_by
 last_verified: 2026-09-03
 created_by: unknown
 last_enriched: '2026-09-05'

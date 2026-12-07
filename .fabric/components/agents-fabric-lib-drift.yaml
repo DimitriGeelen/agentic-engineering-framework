@@ -11,12 +11,12 @@ created_by: unknown
 depended_by:
 - target: agents/fabric/fabric.sh
   type: called_by
+- target: tests/unit/t3049_fabric_url_location.bats
+  type: called_by
 - target: tests/unit/test_fabric_drift_absolute_paths.py
   type: called_by
 - target: tests/unit/t3049_fabric_url_location.bats
-  type: called_by
-- target: tests/unit/t3049_fabric_url_location.bats
-  type: tests_by
+  type: tested_by
 last_enriched: '2026-08-23'
 docs:
 - path: docs/articles/deep-dives/07-component-fabric.md

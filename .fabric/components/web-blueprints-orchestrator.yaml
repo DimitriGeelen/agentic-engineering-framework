@@ -17,30 +17,34 @@ depends_on:
 - target: agents/audit/orchestrator-mcp-scan.sh
   type: calls
 - target: web/shared.py
-  type: uses
+  type: imports
+- target: cross-repo:termlink/crates/termlink-session/src/governance_subscriber.rs
+  type: renders
+- target: cross-repo:termlink/crates/termlink-hub/src/router.rs
+  type: renders
 depended_by:
-- target: web/blueprints/__init__.py
-  type: called_by
-- target: web/blueprints/__init__.py
-  type: registered_by
-- target: tests/unit/test_termlink_list_contract.py
+- target: tests/unit/test_orchestrator_parallel_view.py
   type: called_by
 - target: tests/unit/test_orchestrator_workflow_coverage.py
   type: called_by
-- target: tests/unit/test_orchestrator_workflow_coverage.py
-  type: registered_by
-- target: tests/unit/test_orchestrator_parallel_view.py
-  type: called_by
-- target: tests/unit/test_orchestrator_parallel_view.py
-  type: registered_by
 - target: tests/unit/test_termlink_governance_frame_contract.py
   type: called_by
-- target: tests/unit/test_orchestrator_parallel_view.py
-  type: uses_by
-- target: tests/unit/test_orchestrator_workflow_coverage.py
-  type: uses_by
+- target: tests/unit/test_termlink_list_contract.py
+  type: called_by
 - target: web/blueprints/__init__.py
-  type: uses_by
+  type: called_by
+- target: tests/unit/test_orchestrator_parallel_view.py
+  type: imported_by
+- target: tests/unit/test_orchestrator_workflow_coverage.py
+  type: imported_by
+- target: web/blueprints/__init__.py
+  type: imported_by
+- target: tests/unit/test_orchestrator_parallel_view.py
+  type: registered_by
+- target: tests/unit/test_orchestrator_workflow_coverage.py
+  type: registered_by
+- target: web/blueprints/__init__.py
+  type: registered_by
 last_verified: 2026-05-01
 created_by: unknown
 last_enriched: '2026-08-23'

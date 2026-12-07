@@ -12,19 +12,11 @@ depends_on:
   note: Warning messages direct agents to include the dispatch preamble
 depended_by:
 - target: C-009
-  type: triggered_by
-  note: PostToolUse hook on Task|TaskOutput (.claude/settings.json)
-- target: agents/audit/self-audit.sh
-  type: verified_by
-  note: self-audit checks existence and executable bit
+  type: called_by
 - target: agents/audit/self-audit.sh
   type: read_by
 - target: C-009
-  type: triggers_by
-- target: .claude/settings.json
-  type: used-by
-- target: C-009
-  type: called_by
+  type: triggered_by
 last_verified: 2026-03-01
 created_by: unknown
 last_enriched: '2026-07-07'

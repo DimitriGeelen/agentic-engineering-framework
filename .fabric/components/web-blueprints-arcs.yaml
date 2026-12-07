@@ -36,48 +36,48 @@ depends_on:
 - target: web/templates/arc_review.html
   type: renders
 - target: lib/arc_membership.py
-  type: uses
+  type: imports
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/blueprints/bvp.py
-  type: uses
+  type: imports
 depended_by:
-- target: web/blueprints/__init__.py
-  type: called_by
-- target: web/blueprints/__init__.py
-  type: registered_by
 - target: lib/arc_membership.py
   type: called_by
-- target: tests/playwright/test_arcs_lifecycle_tabs.py
-  type: called_by
-- target: tests/playwright/test_arcs_renders_without_constituent_field.py
-  type: called_by
-- target: tests/playwright/test_arcs_renders_without_constituent_field.py
-  type: rendered_by
 - target: tests/playwright/test_arcs_kanban.py
   type: called_by
-- target: tests/unit/check_render_surface_human_ac_sigpipe.bats
-  type: tests_by
-- target: tests/unit/audit_stale_slice_reference.bats
+- target: tests/playwright/test_arcs_renders_without_constituent_field.py
   type: called_by
 - target: tests/unit/audit_stale_slice_reference.bats
-  type: tests_by
-- target: web/app.py
   type: called_by
 - target: web/app.py
-  type: registered_by
-- target: web/blueprints/approvals.py
   type: called_by
-- target: web/blueprints/approvals.py
-  type: registered_by
-- target: tests/unit/test_arcs_routes.py
-  type: uses_by
-- target: web/app.py
-  type: uses_by
 - target: web/blueprints/__init__.py
-  type: uses_by
+  type: called_by
 - target: web/blueprints/approvals.py
-  type: uses_by
+  type: called_by
+- target: tests/unit/test_arcs_routes.py
+  type: imported_by
+- target: web/app.py
+  type: imported_by
+- target: web/blueprints/__init__.py
+  type: imported_by
+- target: web/blueprints/approvals.py
+  type: imported_by
+- target: web/app.py
+  type: registered_by
+- target: web/blueprints/__init__.py
+  type: registered_by
+- target: web/blueprints/approvals.py
+  type: registered_by
+- target: tests/playwright/test_arcs_renders_without_constituent_field.py
+  type: rendered_by
+- target: tests/unit/audit_stale_slice_reference.bats
+  type: tested_by
+- target: tests/unit/check_render_surface_human_ac_sigpipe.bats
+  type: tested_by
+- target: tests/playwright/test_arcs_lifecycle_tabs.py
+  type: called_by
 last_verified: 2026-05-01
 created_by: unknown
 last_enriched: '2026-08-23'

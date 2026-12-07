@@ -17,15 +17,19 @@ depends_on:
   type: calls
 - target: lib/context_tokens.py
   type: calls
-depended_by:
+- target: agents/context/chat-bare-path-scan.sh
+  type: calls
 - target: agents/context/commit-cadence.sh
-  type: read_by
+  type: references
+depended_by:
 - target: agents/context/session-metrics.sh
   type: called_by
 - target: tests/unit/checkpoint.bats
   type: called_by
 - target: tests/unit/handover_push_timeout.bats
   type: called_by
+- target: agents/context/commit-cadence.sh
+  type: read_by
 last_verified: 2026-09-05
 created_by: unknown
 last_enriched: '2026-09-05'

@@ -22,7 +22,7 @@ depends_on:
 - target: tests/fixtures/832/pair-draft-3.bpmn
   type: calls
 - target: tests/web/test_designer_registry_ghosts.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-07-21
 created_by: T-2590

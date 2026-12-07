@@ -11,9 +11,9 @@ depends_on:
 - target: lib/reviewer/__init__.py
   type: calls
 - target: lib/reviewer/audit.py
-  type: uses
+  type: imports
 - target: lib/reviewer/__init__.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-04-26
 created_by: unknown

@@ -1,0 +1,18 @@
+id: agents/fabric/lib/vocabulary.py
+name: vocabulary
+type: script
+subsystem: component-fabric
+location: agents/fabric/lib/vocabulary.py
+tags: []
+purpose: Fabric vocabulary — the one declared list of edge kinds and node types (T-5608).
+purpose_source: docstring
+depends_on: []
+depended_by:
+- target: agents/fabric/lib/enrich.py
+  type: imported_by
+- target: agents/fabric/lib/normalize.py
+  type: imported_by
+- target: tests/unit/test_t5608_fabric_normalize.py
+  type: tested_by
+last_verified: 2026-12-07
+created_by: unknown

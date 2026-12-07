@@ -18,11 +18,11 @@ depends_on:
   type: calls
 depended_by:
 - target: tests/unit/t3111_worktree_reexec.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t3112_worktree_hook_parity.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t3113_upgrade_worktree_advisory.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-08-20
 created_by: unknown
 last_enriched: '2026-09-03'

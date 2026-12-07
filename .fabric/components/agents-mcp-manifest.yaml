@@ -4,29 +4,32 @@ type: script
 subsystem: framework-core
 location: agents/mcp/manifest.py
 tags: []
-purpose: "Manifest emission for the framework MCP server (T-2265): derives framework-mcp-manifest.json from policy/capability-overlay/tool-set.yaml, emitting the {name, gated} contract consumed by orchestrator-mcp-scan."
+purpose: 'Manifest emission for the framework MCP server (T-2265): derives framework-mcp-manifest.json from policy/capability-overlay/tool-set.yaml,
+  emitting the {name, gated} contract consumed by orchestrator-mcp-scan.'
 depends_on:
 - target: agents/audit/orchestrator-mcp-scan.sh
   type: calls
 - target: bin/fw
   type: calls
+- target: policy/capability-overlay/tool-set.yaml
+  type: reads
 depended_by:
-- target: agents/mcp/framework_mcp_server.py
-  type: uses_by
-- target: tests/integration/test_framework_mcp_server.bats
-  type: called_by
-- target: tests/integration/test_framework_mcp_server.bats
-  type: tests_by
-- target: agents/git/lib/hooks.sh
-  type: called_by
-- target: bin/fw
-  type: called_by
-- target: tests/unit/t2461_doctor_mcp_consumer_path.bats
-  type: tests_by
 - target: C-004
   type: called_by
 - target: agents/audit/audit.sh
   type: called_by
+- target: agents/git/lib/hooks.sh
+  type: called_by
+- target: bin/fw
+  type: called_by
+- target: tests/integration/test_framework_mcp_server.bats
+  type: called_by
+- target: agents/mcp/framework_mcp_server.py
+  type: imported_by
+- target: tests/integration/test_framework_mcp_server.bats
+  type: tested_by
+- target: tests/unit/t2461_doctor_mcp_consumer_path.bats
+  type: tested_by
 last_verified: 2026-06-08
 created_by: unknown
 last_enriched: '2026-09-05'

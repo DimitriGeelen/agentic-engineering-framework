@@ -12,9 +12,9 @@ depends_on:
   type: calls
 depended_by:
 - target: lib/resolver.py
-  type: uses_by
+  type: imported_by
 - target: tests/unit/git_worker_commits.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-09-03
 created_by: unknown
 last_enriched: '2026-09-03'

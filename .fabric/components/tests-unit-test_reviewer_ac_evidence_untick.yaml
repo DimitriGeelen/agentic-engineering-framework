@@ -11,7 +11,7 @@ depends_on:
 - target: agents/audit/orchestrator-mcp-scan.sh
   type: calls
 - target: lib/reviewer/__init__.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-06-01
 created_by: unknown

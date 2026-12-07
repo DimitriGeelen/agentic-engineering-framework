@@ -14,7 +14,7 @@ depends_on:
   type: calls
 depended_by:
 - target: tests/unit/g066_readiness.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-06-04
 created_by: unknown
 last_enriched: '2026-06-04'

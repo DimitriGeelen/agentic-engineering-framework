@@ -80,13 +80,37 @@ depends_on:
   type: calls
 - target: lib/fabric_doctor_facts.py
   type: calls
+- target: agents/fabric/lib/normalize.py
+  type: calls
+- target: .context/project/assumptions.yaml
+  type: reads
+- target: .context/project/concerns.yaml
+  type: reads
+- target: .context/project/controls.yaml
+  type: reads
+- target: .context/project/decisions.yaml
+  type: reads
+- target: .context/project/governance.yaml
+  type: reads
+- target: .context/project/metrics-history.yaml
+  type: reads
+- target: .context/project/practices.yaml
+  type: reads
+- target: lib/codex_render_backing.py
+  type: calls
+- target: lib/outside_commits.py
+  type: calls
+- target: policy/capability-overlay/tool-set.yaml
+  type: reads
+- target: policy/value-drivers.yaml
+  type: reads
 depended_by:
 - target: tests/unit/audit.bats
   type: called_by
-- target: tests/unit/audit_d10_html_comment_blindness.bats
-  type: tests_by
 - target: tests/unit/audit_null_timestamp.bats
   type: called_by
+- target: tests/unit/audit_d10_html_comment_blindness.bats
+  type: tested_by
 last_verified: 2026-09-04
 created_by: unknown
 last_enriched: '2026-09-22'

@@ -23,24 +23,26 @@ depends_on:
 - target: tools/corpus_overlay.py
   type: calls
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/blueprints/designer_api.py
-  type: uses
+  type: imports
 - target: web/designer_registry.py
-  type: uses
+  type: imports
 - target: policy/designer-pin.yaml
   type: calls
+- target: web/templates/designer_overlay.html
+  type: renders
 depended_by:
 - target: web/blueprints/__init__.py
   type: called_by
+- target: tests/web/test_api_overlay.py
+  type: imported_by
+- target: tests/web/test_designer_overlay.py
+  type: imported_by
+- target: web/blueprints/__init__.py
+  type: imported_by
 - target: web/blueprints/__init__.py
   type: registered_by
-- target: tests/web/test_api_overlay.py
-  type: uses_by
-- target: tests/web/test_designer_overlay.py
-  type: uses_by
-- target: web/blueprints/__init__.py
-  type: uses_by
 last_verified: 2026-07-10
 created_by: unknown
 last_enriched: '2026-09-22'

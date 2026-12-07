@@ -6,38 +6,36 @@ location: lib/pickup.sh
 tags: []
 purpose: Cross-project pickup pipeline that validates, deduplicates, and processes incoming YAML envelopes into inception
   tasks
-depends_on: []
+depends_on:
+- target: lib/pickup-channel-bridge.sh
+  type: calls
 depended_by:
-- target: tests/unit/lib_pickup.bats
-  type: called-by
 - target: bin/fw
   type: called_by
 - target: tests/unit/lib_pickup.bats
   type: called_by
+- target: tests/unit/pickup_send_remote_session.bats
+  type: called_by
+- target: tests/unit/pickup_type_routing.bats
+  type: called_by
+- target: tests/unit/t3051_exec_bit_gates.bats
+  type: called_by
+- target: tests/unit/t3052_pickup_id_collision.bats
+  type: called_by
 - target: tests/integration/fw_pickup.bats
-  type: tests_by
-- target: lib/pickup-channel-bridge.sh
-  type: called_by_by
+  type: tested_by
 - target: tests/unit/lib_pickup.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/pickup_send_remote_session.bats
-  type: called_by
-- target: tests/unit/pickup_send_remote_session.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/pickup_type_routing.bats
-  type: called_by
-- target: tests/unit/pickup_type_routing.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t2457_fabric_atomic_card_write.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t3051_exec_bit_gates.bats
-  type: called_by
-- target: tests/unit/t3051_exec_bit_gates.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t3052_pickup_id_collision.bats
-  type: called_by
-- target: tests/unit/t3052_pickup_id_collision.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-03-30
 created_by: unknown
 last_enriched: '2026-08-23'

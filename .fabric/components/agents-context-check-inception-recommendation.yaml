@@ -11,7 +11,7 @@ depends_on:
   type: calls
 depended_by:
 - target: tests/unit/check_inception_recommendation.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-06-04
 created_by: unknown
 last_enriched: '2026-09-03'

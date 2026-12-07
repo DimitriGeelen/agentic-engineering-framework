@@ -9,16 +9,16 @@ depends_on:
 - target: web/shared.py
   type: calls
 - target: web/shared.py
-  type: uses
+  type: imports
 depended_by:
 - target: C-003
   type: called_by
-- target: C-003
-  type: uses_by
 - target: web/blueprints/discovery.py
   type: called_by
+- target: C-003
+  type: imported_by
 - target: web/blueprints/discovery.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-09-03
 created_by: unknown
 last_enriched: '2026-09-03'

@@ -9,7 +9,7 @@ depends_on:
 - target: web/shared.py
   type: calls
 - target: web/shared.py
-  type: uses
+  type: imports
 depended_by:
 - target: web/blueprints/discoveries.py
   type: called_by

@@ -9,16 +9,16 @@ depends_on:
 - target: bin/fw
   type: calls
 depended_by:
-- target: tests/unit/test_termlink_worker.py
-  type: called_by
-- target: lib/reviewer/dispatch_cli.py
-  type: called_by
 - target: lib/ollama_loop.py
   type: called_by
 - target: lib/reviewer/dispatch_cli.py
-  type: uses_by
+  type: called_by
+- target: tests/unit/test_termlink_worker.py
+  type: called_by
+- target: lib/reviewer/dispatch_cli.py
+  type: imported_by
 - target: lib/spawn.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-05-12
 created_by: unknown
 last_enriched: '2026-08-23'

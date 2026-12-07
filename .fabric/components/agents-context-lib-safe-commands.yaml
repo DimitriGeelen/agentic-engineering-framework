@@ -11,48 +11,48 @@ depends_on:
 depended_by:
 - target: agents/context/check-active-task.sh
   type: called_by
-- target: tests/unit/context_safe_commands.bats
-  type: called_by
-- target: tests/unit/context_safe_commands.bats
-  type: tests_by
-- target: tests/unit/safe_commands_env_prefix.bats
-  type: called_by
-- target: tests/unit/safe_commands_env_prefix.bats
-  type: tests_by
-- target: tests/unit/test_safe_commands_git_commit.bats
-  type: called_by
-- target: tests/unit/test_safe_commands_git_commit.bats
-  type: tests_by
 - target: tests/unit/capture_verbs_nulltask.bats
   type: called_by
-- target: tests/unit/capture_verbs_nulltask.bats
-  type: tests_by
-- target: tests/unit/safe_commands_chain.bats
+- target: tests/unit/context_safe_commands.bats
   type: called_by
 - target: tests/unit/safe_commands_chain.bats
-  type: tests_by
-- target: tests/unit/t2936_bootstrap_quoted_redirect.bats
+  type: called_by
+- target: tests/unit/safe_commands_env_prefix.bats
   type: called_by
 - target: tests/unit/t2936_bootstrap_quoted_redirect.bats
-  type: tests_by
-- target: tests/unit/t2988_grouped_command_classification.bats
   type: called_by
 - target: tests/unit/t2988_grouped_command_classification.bats
-  type: tests_by
+  type: called_by
 - target: tests/unit/t3221_commit_exemption_clause.bats
-  type: tests_by
+  type: called_by
 - target: tests/unit/t3222_fetch_writes_file.bats
-  type: tests_by
+  type: called_by
+- target: tests/unit/test_safe_commands_git_commit.bats
+  type: called_by
+- target: tests/unit/capture_verbs_nulltask.bats
+  type: tested_by
+- target: tests/unit/context_safe_commands.bats
+  type: tested_by
+- target: tests/unit/safe_commands_chain.bats
+  type: tested_by
+- target: tests/unit/safe_commands_env_prefix.bats
+  type: tested_by
+- target: tests/unit/t2936_bootstrap_quoted_redirect.bats
+  type: tested_by
+- target: tests/unit/t2988_grouped_command_classification.bats
+  type: tested_by
+- target: tests/unit/t3221_commit_exemption_clause.bats
+  type: tested_by
+- target: tests/unit/t3222_fetch_writes_file.bats
+  type: tested_by
 - target: tests/unit/t3245_trailer_quote_strip.bats
-  type: tests_by
-- target: tests/unit/t3221_commit_exemption_clause.bats
-  type: called_by
-- target: tests/unit/t3222_fetch_writes_file.bats
-  type: called_by
+  type: tested_by
 - target: tests/unit/t3374_env_prefix_denylist.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t3425_sidecar_read_allowlist.bats
-  type: tests_by
+  type: tested_by
+- target: tests/unit/test_safe_commands_git_commit.bats
+  type: tested_by
 last_verified: 2026-03-28
 created_by: unknown
 last_enriched: '2026-09-22'

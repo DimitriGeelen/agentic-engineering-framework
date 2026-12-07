@@ -7,20 +7,20 @@ tags: []
 purpose: corpus_lint — per-map + cross-map lint for the designer corpus (T-2604).
 depends_on:
 - target: tools/corpus_spec.py
-  type: uses
+  type: imports
 - target: policy/designer-pin.yaml
   type: calls
 depended_by:
-- target: bin/fw
-  type: called_by
 - target: C-004
   type: called_by
-- target: tests/unit/audit_corpus_lint_findings.bats
-  type: called_by
-- target: tests/unit/audit_corpus_lint_findings.bats
-  type: tests_by
 - target: agents/audit/audit.sh
   type: called_by
+- target: bin/fw
+  type: called_by
+- target: tests/unit/audit_corpus_lint_findings.bats
+  type: called_by
+- target: tests/unit/audit_corpus_lint_findings.bats
+  type: tested_by
 last_verified: 2026-07-22
 created_by: unknown
 last_enriched: '2026-09-22'

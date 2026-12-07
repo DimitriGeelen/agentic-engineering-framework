@@ -11,7 +11,7 @@ depends_on:
 - target: web/shared.py
   type: calls
 - target: web/app.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-05-23
 created_by: unknown

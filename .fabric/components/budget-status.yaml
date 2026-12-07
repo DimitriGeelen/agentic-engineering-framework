@@ -35,5 +35,5 @@ depended_by:
 - target: C-008
   type: read_by
 - target: C-008
-  type: writes_by
+  type: written_by
 last_enriched: '2026-02-21'

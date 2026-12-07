@@ -11,22 +11,22 @@ depends_on:
 - target: lib/reviewer/overrides.py
   type: calls
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: lib/reviewer/overrides.py
-  type: uses
+  type: imports
 depended_by:
 - target: tests/unit/test_reviewer_audit_blueprint.py
   type: called_by
-- target: tests/unit/test_reviewer_audit_blueprint.py
-  type: registered_by
 - target: web/blueprints/__init__.py
   type: called_by
+- target: tests/unit/test_reviewer_audit_blueprint.py
+  type: imported_by
+- target: web/blueprints/__init__.py
+  type: imported_by
+- target: tests/unit/test_reviewer_audit_blueprint.py
+  type: registered_by
 - target: web/blueprints/__init__.py
   type: registered_by
-- target: tests/unit/test_reviewer_audit_blueprint.py
-  type: uses_by
-- target: web/blueprints/__init__.py
-  type: uses_by
 last_verified: 2026-04-25
 created_by: unknown
 last_enriched: '2026-08-23'

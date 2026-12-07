@@ -7,20 +7,20 @@ tags: []
 purpose: lib/branch-hygiene.sh — T-100143 (C2 of T-100139 branch/worktree lifecycle GO)
 depends_on: []
 depended_by:
+- target: C-004
+  type: called_by
+- target: agents/audit/audit.sh
+  type: called_by
 - target: agents/handover/handover.sh
   type: called_by
 - target: bin/fw
   type: called_by
-- target: C-004
-  type: called_by
 - target: lib/integrate.py
-  type: called_by
-- target: tests/unit/t3187_branch_identity_guard.bats
-  type: tests_by
-- target: agents/audit/audit.sh
   type: called_by
 - target: tools/ewcr-arc0-writeset-scoped-coverage.py
   type: called_by
+- target: tests/unit/t3187_branch_identity_guard.bats
+  type: tested_by
 last_verified: 2026-07-07
 created_by: unknown
 last_enriched: '2026-09-22'

@@ -7,7 +7,7 @@ tags: []
 purpose: Playwright test fixtures for Watchtower (T-969)
 depends_on:
 - target: tests/playwright/target.py
-  type: uses
+  type: imports
 depended_by:
 - target: tests/playwright/test_accessibility.py
   type: called_by
@@ -57,6 +57,8 @@ depended_by:
   type: called_by
 - target: tests/playwright/test_api_timeline_detail.py
   type: called_by
+- target: tests/playwright/test_arcs_renders_without_constituent_field.py
+  type: called_by
 - target: tests/playwright/test_ask.py
   type: called_by
 - target: tests/playwright/test_assumptions.py
@@ -72,6 +74,8 @@ depended_by:
 - target: tests/playwright/test_file_viewer.py
   type: called_by
 - target: tests/playwright/test_inception_page.py
+  type: called_by
+- target: tests/playwright/test_landing_arc_cards.py
   type: called_by
 - target: tests/playwright/test_nav_links.py
   type: called_by
@@ -90,10 +94,6 @@ depended_by:
 - target: tests/playwright/test_task_detail.py
   type: called_by
 - target: tests/playwright/test_task_detail_enhanced.py
-  type: called_by
-- target: tests/playwright/test_arcs_renders_without_constituent_field.py
-  type: called_by
-- target: tests/playwright/test_landing_arc_cards.py
   type: called_by
 - target: tests/unit/test_playwright_server_adoption.py
   type: called_by

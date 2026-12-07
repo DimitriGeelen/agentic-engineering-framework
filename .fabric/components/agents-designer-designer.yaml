@@ -4,7 +4,8 @@ type: script
 subsystem: watchtower
 location: agents/designer/designer.sh
 tags: []
-purpose: "fw designer: vendors and serves a pinned Workflow Designer release build via the Watchtower /designer blueprint (832-Workflow-designer is source of truth; T-2521)."
+purpose: 'fw designer: vendors and serves a pinned Workflow Designer release build via the Watchtower /designer blueprint
+  (832-Workflow-designer is source of truth; T-2521).'
 depends_on:
 - target: bin/fw
   type: calls
@@ -12,11 +13,13 @@ depends_on:
   type: calls
 - target: tools/corpus_spec.py
   type: calls
+- target: policy/designer-pin.yaml
+  type: reads
 depended_by:
 - target: bin/fw
   type: called_by
 - target: tests/unit/designer_sync_from_tag.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-07-10
 created_by: unknown
 last_enriched: '2026-07-27'

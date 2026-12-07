@@ -7,28 +7,26 @@ tags: []
 purpose: 'YAML manipulation helpers: Python-based read/write for YAML frontmatter in task files. Used by update-task.sh.'
 depends_on: []
 depended_by:
-- target: lib/paths.sh
-  type: called_by
-- target: tests/unit/lib_yaml.bats
-  type: called-by
-- target: tests/unit/lib_yaml.bats
-  type: called_by
-- target: tests/unit/healing_suggest.bats
-  type: called_by
-- target: tests/unit/healing_suggest.bats
-  type: tests_by
-- target: tests/unit/lib_yaml.bats
-  type: tests_by
-- target: tests/unit/yaml_pipefail.bats
-  type: called_by
-- target: tests/unit/yaml_pipefail.bats
-  type: tests_by
-- target: tests/unit/episodic_frontmatter_extraction.bats
-  type: called_by
-- target: tests/unit/episodic_frontmatter_extraction.bats
-  type: tests_by
 - target: agents/context/lib/episodic.sh
   type: called_by
+- target: lib/paths.sh
+  type: called_by
+- target: tests/unit/episodic_frontmatter_extraction.bats
+  type: called_by
+- target: tests/unit/healing_suggest.bats
+  type: called_by
+- target: tests/unit/lib_yaml.bats
+  type: called_by
+- target: tests/unit/yaml_pipefail.bats
+  type: called_by
+- target: tests/unit/episodic_frontmatter_extraction.bats
+  type: tested_by
+- target: tests/unit/healing_suggest.bats
+  type: tested_by
+- target: tests/unit/lib_yaml.bats
+  type: tested_by
+- target: tests/unit/yaml_pipefail.bats
+  type: tested_by
 last_verified: 2026-03-11
 created_by: unknown
 last_enriched: '2026-08-23'

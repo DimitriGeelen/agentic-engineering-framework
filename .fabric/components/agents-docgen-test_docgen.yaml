@@ -4,12 +4,12 @@ type: test
 subsystem: testing
 location: agents/docgen/test_docgen.py
 tags: []
-purpose: "Unit tests for the component reference doc generator agents/docgen/generate_component.py (T-387)."
+purpose: Unit tests for the component reference doc generator agents/docgen/generate_component.py (T-387).
 depends_on:
 - target: agents/docgen/generate_component.py
   type: calls
 - target: agents/docgen/generate_component.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-09-03
 created_by: unknown

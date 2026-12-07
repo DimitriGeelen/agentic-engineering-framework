@@ -8,9 +8,9 @@ purpose: arc-011 sidecar — out-of-band status of the consult channel.
 depends_on: []
 depended_by:
 - target: tests/unit/test_sidecar_status.py
-  type: uses_by
+  type: imported_by
 - target: tests/unit/test_sidecar_sweep.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-09-22
 created_by: unknown
 purpose_source: docstring

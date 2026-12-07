@@ -7,7 +7,7 @@ tags: []
 purpose: 'Child-2 forward compiler (first slice): BPMN process diagram -> AEF task skeletons.'
 depends_on: []
 depended_by:
-- target: tools/bpmn_promote.py
+- target: tests/unit/test_importer_fidelity.py
   type: called_by
 - target: tests/web/test_bpmn_frozen_v1_pin.py
   type: called_by
@@ -15,9 +15,9 @@ depended_by:
   type: called_by
 - target: tests/web/test_s4_exemplar_intake.py
   type: called_by
-- target: tests/unit/test_importer_fidelity.py
-  type: called_by
 - target: tools/aef_meta_census.py
+  type: called_by
+- target: tools/bpmn_promote.py
   type: called_by
 last_verified: 2026-07-11
 created_by: unknown

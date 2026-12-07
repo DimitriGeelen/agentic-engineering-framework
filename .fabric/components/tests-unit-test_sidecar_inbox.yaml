@@ -7,9 +7,9 @@ tags: []
 purpose: 'T-3406 — arc-011 sidecar inbox: cursor, dedupe, identity (slice 4).'
 depends_on:
 - target: lib/sidecar/outbox.py
-  type: uses
+  type: imports
 - target: lib/sidecar/inbox.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-09-21
 created_by: unknown

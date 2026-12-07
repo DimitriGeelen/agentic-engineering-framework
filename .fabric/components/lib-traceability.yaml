@@ -9,12 +9,12 @@ depends_on: []
 depended_by:
 - target: C-004
   type: called_by
-- target: tests/unit/audit_root_commit_traceability.bats
-  type: called_by
-- target: tests/unit/audit_root_commit_traceability.bats
-  type: tests_by
 - target: agents/audit/audit.sh
   type: called_by
+- target: tests/unit/audit_root_commit_traceability.bats
+  type: called_by
+- target: tests/unit/audit_root_commit_traceability.bats
+  type: tested_by
 last_verified: 2026-08-07
 created_by: unknown
 last_enriched: '2026-09-05'

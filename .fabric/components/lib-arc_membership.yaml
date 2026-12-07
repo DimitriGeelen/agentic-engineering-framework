@@ -23,12 +23,6 @@ depends_on:
 - target: web/blueprints/tasks.py
   type: calls
 depended_by:
-- target: web/blueprints/arcs.py
-  type: calls
-- target: web/blueprints/core.py
-  type: calls
-- target: web/blueprints/tasks.py
-  type: calls
 - target: tests/unit/test_arc_membership_shared.py
   type: called_by
 - target: web/blueprints/arcs.py
@@ -38,13 +32,13 @@ depended_by:
 - target: web/blueprints/tasks.py
   type: called_by
 - target: tests/unit/test_arc_membership_shared.py
-  type: uses_by
+  type: imported_by
 - target: web/blueprints/arcs.py
-  type: uses_by
+  type: imported_by
 - target: web/blueprints/core.py
-  type: uses_by
+  type: imported_by
 - target: web/blueprints/tasks.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-05-17
 created_by: T-1880
 last_enriched: '2026-08-23'

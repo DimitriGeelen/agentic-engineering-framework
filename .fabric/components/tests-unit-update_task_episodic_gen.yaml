@@ -17,8 +17,6 @@ depends_on:
   type: calls
 - target: agents/context/context.sh
   type: calls
-- target: C-001
-  type: calls
 - target: agents/task-create/update-task.sh
   type: tests
 - target: C-001

@@ -11,14 +11,14 @@ depends_on:
 - target: lib/branch-hygiene.sh
   type: calls
 depended_by:
-- target: tests/unit/t2399_integrate_check.bats
-  type: tests_by
-- target: tests/unit/t2473_union_resolve.bats
-  type: called_by
-- target: tests/unit/t2473_union_resolve.bats
-  type: tests_by
 - target: bin/fw
   type: called_by
+- target: tests/unit/t2473_union_resolve.bats
+  type: called_by
+- target: tests/unit/t2399_integrate_check.bats
+  type: tested_by
+- target: tests/unit/t2473_union_resolve.bats
+  type: tested_by
 last_verified: 2026-06-14
 created_by: unknown
 last_enriched: '2026-09-03'

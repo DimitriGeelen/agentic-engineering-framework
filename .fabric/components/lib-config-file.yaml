@@ -12,22 +12,16 @@ depends_on:
 - target: lib/config.sh
   type: calls
 depended_by:
-- target: lib/config-file.sh
-  type: called-by
-- target: tests/unit/lib_config_file.bats
-  type: called-by
-- target: tests/integration/fw_config.bats
-  type: tested_by
-- target: lib/config-file.sh
-  type: called_by
-- target: tests/integration/fw_config.bats
-  type: called_by
-- target: tests/unit/lib_config_file.bats
-  type: called_by
-- target: tests/unit/lib_config_file.bats
-  type: tests_by
 - target: bin/fw
   type: called_by
+- target: lib/config-file.sh
+  type: called_by
+- target: tests/integration/fw_config.bats
+  type: called_by
+- target: tests/unit/lib_config_file.bats
+  type: called_by
+- target: tests/unit/lib_config_file.bats
+  type: tested_by
 last_verified: 2026-04-05
 created_by: unknown
 last_enriched: '2026-08-23'

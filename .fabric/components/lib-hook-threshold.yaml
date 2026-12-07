@@ -13,16 +13,16 @@ depends_on:
 depended_by:
 - target: C-004
   type: called_by
-- target: tests/unit/hook_threshold.bats
-  type: called_by
-- target: tests/unit/hook_threshold.bats
-  type: tests_by
-- target: web/blueprints/hooks.py
+- target: agents/audit/audit.sh
   type: called_by
 - target: lib/write_set.py
   type: called_by
-- target: agents/audit/audit.sh
+- target: tests/unit/hook_threshold.bats
   type: called_by
+- target: web/blueprints/hooks.py
+  type: called_by
+- target: tests/unit/hook_threshold.bats
+  type: tested_by
 last_verified: 2026-05-01
 created_by: unknown
 last_enriched: '2026-09-05'

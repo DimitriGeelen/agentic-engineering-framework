@@ -16,9 +16,7 @@ depends_on:
   type: tests
 - target: bin/fw
   type: tests
-depended_by:
-- target: tools/bats-silent-skip-lint.py
-  type: tested-by_by
+depended_by: []
 last_verified: 2026-08-29
 created_by: T-3217
 last_enriched: '2026-09-03'

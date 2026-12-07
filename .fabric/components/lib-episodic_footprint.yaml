@@ -12,7 +12,7 @@ depended_by:
 - target: agents/git/lib/hooks.sh
   type: called_by
 - target: tests/unit/episodic_footprint_refresh.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-08-25
 created_by: unknown
 last_enriched: '2026-09-03'

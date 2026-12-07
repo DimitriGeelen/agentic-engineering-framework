@@ -15,28 +15,24 @@ depends_on:
 - target: web/templates/fabric_explorer.html
   type: renders
 - target: web/shared.py
-  type: uses
+  type: imports
 last_verified: 2026-02-20
 created_by: unknown
 last_enriched: '2026-08-23'
 depended_by:
-- target: web/app.py
-  type: called_by
-- target: web/app.py
-  type: registered_by
-- target: web/blueprints/__init__.py
-  type: called_by
-- target: web/blueprints/__init__.py
-  type: registered_by
-- target: web/templates/fabric_explorer.html
-  type: used-by
-- target: web/templates/fabric_explorer.html
-  type: rendered_by_by
-- target: tests/playwright/test_fabric.py
-  type: tests_by
 - target: tests/playwright/test_api_fabric_source.py
   type: called_by
 - target: tests/playwright/test_fabric_detail.py
   type: called_by
+- target: web/app.py
+  type: called_by
 - target: web/blueprints/__init__.py
-  type: uses_by
+  type: called_by
+- target: web/blueprints/__init__.py
+  type: imported_by
+- target: web/app.py
+  type: registered_by
+- target: web/blueprints/__init__.py
+  type: registered_by
+- target: tests/playwright/test_fabric.py
+  type: tested_by

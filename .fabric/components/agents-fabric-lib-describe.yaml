@@ -10,12 +10,12 @@ depends_on:
 - target: lib/render_surface.sh
   type: calls
 depended_by:
-- target: agents/fabric/lib/enrich.py
-  type: uses_by
-- target: agents/fabric/lib/underpopulated.py
-  type: uses_by
 - target: tests/unit/test_t3430_describe.py
   type: called_by
+- target: agents/fabric/lib/enrich.py
+  type: imported_by
+- target: agents/fabric/lib/underpopulated.py
+  type: imported_by
 last_verified: 2026-09-22
 created_by: unknown
 last_enriched: '2026-09-22'

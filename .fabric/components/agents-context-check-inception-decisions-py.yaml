@@ -13,9 +13,9 @@ depends_on:
 - target: agents/context/check-arc-id.py
   type: calls
 - target: lib/hook_paths.py
-  type: uses
+  type: imports
 - target: lib/inception_decisions.py
-  type: uses
+  type: imports
 depended_by:
 - target: agents/context/check-inception-decisions.sh
   type: called_by

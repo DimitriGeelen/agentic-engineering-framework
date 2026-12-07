@@ -19,11 +19,11 @@ depends_on:
 - target: web/templates/appearance.html
   type: calls
 - target: web/blueprints/settings.py
-  type: uses
+  type: imports
 - target: web/blueprints/__init__.py
-  type: uses
+  type: imports
 - target: web/app.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-05-24
 created_by: unknown

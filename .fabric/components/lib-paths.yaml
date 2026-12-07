@@ -23,39 +23,21 @@ depends_on:
 - target: lib/worktree-identity.sh
   type: calls
 depended_by:
+- target: C-001
+  type: called_by
+- target: C-004
+  type: called_by
+- target: C-007
+  type: called_by
+- target: C-008
+  type: called_by
 - target: agents/audit/audit.sh
-  type: calls
-- target: agents/context/context.sh
-  type: calls
-- target: agents/handover/handover.sh
-  type: calls
-- target: agents/git/git.sh
-  type: calls
-- target: agents/task-create/create-task.sh
-  type: calls
-- target: agents/task-create/update-task.sh
-  type: calls
-- target: agents/healing/healing.sh
-  type: calls
-- target: agents/fabric/fabric.sh
-  type: calls
-- target: agents/resume/resume.sh
-  type: calls
-- target: agents/context/checkpoint.sh
-  type: calls
-- target: agents/context/budget-gate.sh
-  type: calls
-- target: agents/context/check-active-task.sh
-  type: calls
-- target: agents/context/check-tier0.sh
-  type: calls
-- target: lib/ask.sh
-  type: calls
-- target: bin/watchtower.sh
-  type: calls
+  type: called_by
 - target: agents/audit/plugin-audit.sh
   type: called_by
 - target: agents/audit/self-audit.sh
+  type: called_by
+- target: agents/context/block-task-tools.sh
   type: called_by
 - target: agents/context/bus-handler.sh
   type: called_by
@@ -63,13 +45,29 @@ depended_by:
   type: called_by
 - target: agents/context/check-agent-dispatch.sh
   type: called_by
+- target: agents/context/check-arc-id.py
+  type: called_by
+- target: agents/context/check-inception-recommendation.py
+  type: called_by
+- target: agents/context/check-inception-schema.py
+  type: called_by
 - target: agents/context/check-project-boundary.sh
   type: called_by
+- target: agents/context/check-rail-mcp-label.sh
+  type: called_by
 - target: agents/context/check-tier0.sh
+  type: called_by
+- target: agents/context/check-visual-verification.sh
+  type: called_by
+- target: agents/context/check-worktree-governance-write.sh
+  type: called_by
+- target: agents/context/checkpoint.sh
   type: called_by
 - target: agents/context/post-compact-resume.sh
   type: called_by
 - target: agents/context/pre-compact.sh
+  type: called_by
+- target: agents/context/session-metrics.sh
   type: called_by
 - target: agents/docgen/generate-article.sh
   type: called_by
@@ -78,6 +76,12 @@ depended_by:
 - target: agents/fabric/fabric.sh
   type: called_by
 - target: agents/git/git.sh
+  type: called_by
+- target: agents/git/lib/hooks.sh
+  type: called_by
+- target: agents/git/lib/worktree-corpus-guard.sh
+  type: called_by
+- target: agents/handover/discard-manifest.sh
   type: called_by
 - target: agents/handover/handover.sh
   type: called_by
@@ -93,120 +97,84 @@ depended_by:
   type: called_by
 - target: agents/task-create/update-task.sh
   type: called_by
-- target: C-004
+- target: agents/termlink/termlink.sh
   type: called_by
 - target: bin/watchtower.sh
   type: called_by
-- target: C-007
-  type: called_by
-- target: C-008
-  type: called_by
-- target: C-001
+- target: capture-reader
   type: called_by
 - target: lib/ask.sh
   type: called_by
-- target: tests/unit/lib_paths.bats
-  type: called-by
-- target: agents/context/session-metrics.sh
-  type: called_by
-- target: tests/unit/lib_paths.bats
-  type: called_by
-- target: agents/context/block-task-tools.sh
-  type: called_by
-- target: agents/git/lib/hooks.sh
-  type: called_by
-- target: tests/unit/lib_paths.bats
-  type: tests_by
-- target: tests/unit/lib_review.bats
-  type: called_by
-- target: tests/unit/lib_review.bats
-  type: tests_by
-- target: tests/unit/lib_validate_init.bats
-  type: called_by
-- target: tests/unit/lib_validate_init.bats
-  type: tests_by
-- target: tests/unit/test_enrich_bats_parser.py
-  type: called_by
-- target: agents/context/check-visual-verification.sh
-  type: called_by
-- target: tests/unit/review_link_blocking_gate.bats
-  type: called_by
-- target: tests/unit/review_link_blocking_gate.bats
-  type: tests_by
-- target: agents/handover/discard-manifest.sh
-  type: called_by
-- target: capture-reader
-  type: called_by
-- target: tests/unit/t2380_transcript_dir_encoding.bats
-  type: tests_by
-- target: tests/unit/t2465_reanchor_from_cwd.bats
-  type: called_by
-- target: tests/unit/t2465_reanchor_from_cwd.bats
-  type: tests_by
-- target: lib/hook_paths.py
-  type: called_by
-- target: tools/bpmn_promote.py
-  type: called_by
-- target: agents/context/check-rail-mcp-label.sh
-  type: called_by
-- target: tests/governance/test_pretooluse_gates.bats
-  type: tests_by
-- target: tests/unit/drift_gate_not_shadowed_by_safelist.bats
-  type: tests_by
-- target: tests/unit/episodic_frontmatter_extraction.bats
-  type: tests_by
-- target: tests/unit/handover_digest.bats
-  type: tests_by
-- target: tests/unit/harvest_indent_agnostic.bats
-  type: called_by
-- target: tests/unit/harvest_indent_agnostic.bats
-  type: tests_by
-- target: tests/unit/note_capture_guard.bats
-  type: tests_by
-- target: tests/unit/note_exit_status.bats
-  type: tests_by
-- target: tests/unit/t3038_session_scoped_focus.bats
-  type: called_by
-- target: tests/unit/t3038_session_scoped_focus.bats
-  type: tests_by
-- target: tests/unit/t3053_multiref_traceability.bats
-  type: tests_by
-- target: tests/unit/t3111_worktree_reexec.bats
-  type: tests_by
-- target: agents/git/lib/worktree-corpus-guard.sh
-  type: called_by
 - target: lib/costs.sh
+  type: called_by
+- target: lib/hook_paths.py
   type: called_by
 - target: lib/inception.sh
   type: called_by
 - target: lib/review.sh
   type: called_by
+- target: tests/unit/harvest_indent_agnostic.bats
+  type: called_by
+- target: tests/unit/lib_paths.bats
+  type: called_by
+- target: tests/unit/lib_review.bats
+  type: called_by
+- target: tests/unit/lib_validate_init.bats
+  type: called_by
+- target: tests/unit/review_link_blocking_gate.bats
+  type: called_by
 - target: tests/unit/t2380_transcript_dir_encoding.bats
   type: called_by
-- target: agents/context/check-worktree-governance-write.sh
+- target: tests/unit/t2465_reanchor_from_cwd.bats
+  type: called_by
+- target: tests/unit/t3038_session_scoped_focus.bats
+  type: called_by
+- target: tests/unit/test_enrich_bats_parser.py
+  type: called_by
+- target: tools/bpmn_promote.py
   type: called_by
 - target: tests/lint/no-project-markers-above-bats-tmpdir.bats
-  type: tests_by
+  type: referenced_by
+- target: tests/governance/test_pretooluse_gates.bats
+  type: tested_by
+- target: tests/lint/no-project-markers-above-bats-tmpdir.bats
+  type: tested_by
+- target: tests/unit/drift_gate_not_shadowed_by_safelist.bats
+  type: tested_by
+- target: tests/unit/episodic_frontmatter_extraction.bats
+  type: tested_by
+- target: tests/unit/handover_digest.bats
+  type: tested_by
+- target: tests/unit/harvest_indent_agnostic.bats
+  type: tested_by
+- target: tests/unit/lib_paths.bats
+  type: tested_by
+- target: tests/unit/lib_review.bats
+  type: tested_by
+- target: tests/unit/lib_validate_init.bats
+  type: tested_by
+- target: tests/unit/note_capture_guard.bats
+  type: tested_by
+- target: tests/unit/note_exit_status.bats
+  type: tested_by
+- target: tests/unit/review_link_blocking_gate.bats
+  type: tested_by
+- target: tests/unit/t2380_transcript_dir_encoding.bats
+  type: tested_by
+- target: tests/unit/t2465_reanchor_from_cwd.bats
+  type: tested_by
+- target: tests/unit/t3038_session_scoped_focus.bats
+  type: tested_by
+- target: tests/unit/t3053_multiref_traceability.bats
+  type: tested_by
+- target: tests/unit/t3111_worktree_reexec.bats
+  type: tested_by
 - target: tests/unit/t3219_verification_count_reconciliation.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t3220_verification_gate_exits.bats
-  type: tests_by
-- target: tests/lint/no-project-markers-above-bats-tmpdir.bats
-  type: mirrors_by
-- target: agents/context/check-arc-id.py
-  type: called_by
-- target: agents/context/check-inception-recommendation.py
-  type: called_by
-- target: agents/context/check-inception-schema.py
-  type: called_by
-- target: agents/audit/audit.sh
-  type: called_by
-- target: agents/context/checkpoint.sh
-  type: called_by
-- target: agents/termlink/termlink.sh
-  type: called_by
+  type: tested_by
 - target: tests/unit/t3422_dispatch_seeds_focus.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-03-10
 created_by: T-412
 last_enriched: '2026-09-22'

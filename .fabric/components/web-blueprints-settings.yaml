@@ -14,16 +14,14 @@ depends_on:
   type: renders
 - target: web/templates/appearance.html
   type: renders
-- target: web/shared.py
-  type: uses
 - target: web/config.py
   type: calls
 - target: web/secrets_store.py
   type: calls
 - target: web/config.py
-  type: uses
+  type: imports
 - target: web/secrets_store.py
-  type: uses
+  type: imports
 - target: web/llm/ollama_provider.py
   type: calls
 - target: web/llm/manager.py
@@ -31,36 +29,36 @@ depends_on:
 - target: web/llm/openrouter_provider.py
   type: calls
 - target: web/llm/ollama_provider.py
-  type: uses
+  type: imports
 - target: web/llm/manager.py
-  type: uses
+  type: imports
 - target: web/llm/openrouter_provider.py
-  type: uses
+  type: imports
 depended_by:
-- target: web/blueprints/__init__.py
-  type: called_by
-- target: web/blueprints/__init__.py
-  type: registered_by
-- target: tests/playwright/test_settings.py
-  type: tests_by
 - target: tests/playwright/test_settings_models.py
   type: called_by
 - target: tests/unit/test_nav_layout_polish.py
   type: called_by
-- target: tests/unit/test_nav_layout_polish.py
-  type: registered_by
-- target: web/shared.py
+- target: web/blueprints/__init__.py
   type: called_by
 - target: web/shared.py
-  type: registered_by
-- target: tests/unit/test_render_surface_gate.bats
-  type: tests_by
+  type: called_by
 - target: tests/unit/test_nav_layout_polish.py
-  type: uses_by
+  type: imported_by
 - target: web/blueprints/__init__.py
-  type: uses_by
+  type: imported_by
 - target: web/shared.py
-  type: uses_by
+  type: imported_by
+- target: tests/unit/test_nav_layout_polish.py
+  type: registered_by
+- target: web/blueprints/__init__.py
+  type: registered_by
+- target: web/shared.py
+  type: registered_by
+- target: tests/playwright/test_settings.py
+  type: tested_by
+- target: tests/unit/test_render_surface_gate.bats
+  type: tested_by
 last_verified: 2026-03-09
 created_by: unknown
 last_enriched: '2026-09-22'

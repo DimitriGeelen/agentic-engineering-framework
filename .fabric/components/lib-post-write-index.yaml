@@ -14,7 +14,7 @@ depended_by:
 - target: tests/unit/t1719_post_write_index.bats
   type: called_by
 - target: tests/unit/t1719_post_write_index.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-08-16
 created_by: unknown
 last_enriched: '2026-08-23'

@@ -7,14 +7,14 @@ tags: []
 purpose: lib/corpus-id.sh — serialisation-independent max-id lookup for the YAML memory corpus
 depends_on: []
 depended_by:
-- target: tests/unit/corpus_id_allocator.bats
-  type: called_by
-- target: tests/unit/corpus_id_allocator.bats
-  type: tests_by
 - target: C-002
   type: called_by
 - target: agents/context/lib/learning.sh
   type: called_by
+- target: tests/unit/corpus_id_allocator.bats
+  type: called_by
+- target: tests/unit/corpus_id_allocator.bats
+  type: tested_by
 last_verified: 2026-08-10
 created_by: unknown
 last_enriched: '2026-09-05'

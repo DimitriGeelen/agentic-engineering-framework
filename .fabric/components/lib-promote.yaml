@@ -5,16 +5,16 @@ subsystem: framework-core
 location: lib/promote.sh
 tags: []
 purpose: Graduation Pipeline — fw promote
-depends_on: []
+depends_on:
+- target: .context/project/practices.yaml
+  type: reads
 last_verified: 2026-02-20
 created_by: unknown
 depended_by:
 - target: bin/fw
   type: called_by
 - target: tests/unit/lib_promote.bats
-  type: called-by
-- target: tests/unit/lib_promote.bats
   type: called_by
 - target: tests/unit/lib_promote.bats
-  type: tests_by
+  type: tested_by
 last_enriched: '2026-05-06'

@@ -12,13 +12,11 @@ depends_on:
   type: calls
 depended_by:
 - target: agents/docgen/generate-component.sh
-  type: calls
-- target: agents/docgen/generate-component.sh
   type: called_by
 - target: agents/docgen/test_docgen.py
   type: called_by
 - target: agents/docgen/test_docgen.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-03-12
 created_by: T-364
 last_enriched: '2026-09-03'

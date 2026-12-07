@@ -11,16 +11,12 @@ purpose: Tantivy BM25 full-text search engine — indexes all YAML/Markdown file
 depends_on:
 - target: web/shared.py
   type: imports
-- target: web/blueprints/discovery.py
-  type: imported_by
 - target: web/search_utils.py
   type: calls
 - target: web/shared.py
   type: calls
 - target: web/search_utils.py
-  type: uses
-- target: web/shared.py
-  type: uses
+  type: imports
 last_verified: 2026-02-21
 created_by: unknown
 last_enriched: '2026-08-23'
@@ -29,17 +25,17 @@ depended_by:
   type: called_by
 - target: web/blueprints/api.py
   type: called_by
-- target: web/embeddings.py
-  type: called_by
 - target: web/blueprints/discovery.py
+  type: called_by
+- target: web/embeddings.py
   type: called_by
 - target: web/search_utils.py
   type: called_by
 - target: C-003
-  type: uses_by
+  type: imported_by
 - target: web/blueprints/api.py
-  type: uses_by
+  type: imported_by
 - target: web/blueprints/discovery.py
-  type: uses_by
+  type: imported_by
 - target: web/embeddings.py
-  type: uses_by
+  type: imported_by

@@ -9,12 +9,12 @@ depends_on:
 - target: web/shared.py
   type: calls
 - target: web/shared.py
-  type: uses
+  type: imports
 depended_by:
 - target: web/watchtower/test_scan.py
   type: called_by
 - target: web/watchtower/test_scan.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-09-08
 created_by: unknown
 last_enriched: '2026-09-22'

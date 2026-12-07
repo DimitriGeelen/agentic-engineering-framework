@@ -7,7 +7,7 @@ tags: []
 purpose: 'T-1970: Pin badge contrast on /arcs surfaces against WCAG AA (4.5:1).'
 depends_on:
 - target: tests/playwright/target.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-05-21
 created_by: unknown

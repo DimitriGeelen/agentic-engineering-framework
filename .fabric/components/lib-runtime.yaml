@@ -10,15 +10,11 @@ depends_on:
   type: calls
 depended_by:
 - target: lib/runtime.sh
-  type: called-by
-- target: tests/unit/lib_runtime.bats
-  type: called-by
-- target: lib/runtime.sh
   type: called_by
 - target: tests/unit/lib_runtime.bats
   type: called_by
 - target: tests/unit/lib_runtime.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-03-27
 created_by: unknown
 last_enriched: '2026-05-06'

@@ -14,11 +14,11 @@ depends_on:
 - target: C-004
   type: calls
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/blueprints/arcs.py
-  type: uses
+  type: imports
 - target: web/app.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-05-01
 created_by: unknown

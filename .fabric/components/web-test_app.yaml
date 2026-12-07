@@ -15,18 +15,18 @@ depends_on:
 - target: web/blueprints/core.py
   type: registers
 - target: web/app.py
-  type: uses
+  type: imports
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/blueprints/core.py
-  type: uses
+  type: imports
 depended_by:
-- target: tests/lint/no-orphaned-test-dirs.bats
-  type: tests_by
 - target: web/app.py
   type: called_by
 - target: web/blueprints/quality.py
   type: called_by
+- target: tests/lint/no-orphaned-test-dirs.bats
+  type: tested_by
 last_verified: 2026-09-03
 created_by: unknown
 last_enriched: '2026-09-03'

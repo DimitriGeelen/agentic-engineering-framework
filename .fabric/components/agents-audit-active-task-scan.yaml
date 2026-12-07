@@ -14,26 +14,26 @@ depends_on:
 depended_by:
 - target: C-004
   type: called_by
-- target: tests/unit/audit_scan.bats
-  type: called_by
-- target: tests/unit/audit_scan.bats
-  type: tests_by
-- target: tests/unit/audit_ctl028_completed_status_consistency.bats
-  type: called_by
-- target: tests/unit/audit_ctl028_completed_status_consistency.bats
-  type: tests_by
-- target: tests/unit/audit_ctl030_completed_horizon_drift.bats
-  type: called_by
-- target: tests/unit/audit_ctl030_completed_horizon_drift.bats
-  type: tests_by
-- target: tests/unit/t3073_c001_recommendation_bearing_inceptions.bats
-  type: called_by
-- target: tests/unit/t3073_c001_recommendation_bearing_inceptions.bats
-  type: tests_by
-- target: lib/task_satisfaction.py
-  type: called_by
 - target: agents/audit/audit.sh
   type: called_by
+- target: lib/task_satisfaction.py
+  type: called_by
+- target: tests/unit/audit_ctl028_completed_status_consistency.bats
+  type: called_by
+- target: tests/unit/audit_ctl030_completed_horizon_drift.bats
+  type: called_by
+- target: tests/unit/audit_scan.bats
+  type: called_by
+- target: tests/unit/t3073_c001_recommendation_bearing_inceptions.bats
+  type: called_by
+- target: tests/unit/audit_ctl028_completed_status_consistency.bats
+  type: tested_by
+- target: tests/unit/audit_ctl030_completed_horizon_drift.bats
+  type: tested_by
+- target: tests/unit/audit_scan.bats
+  type: tested_by
+- target: tests/unit/t3073_c001_recommendation_bearing_inceptions.bats
+  type: tested_by
 last_verified: 2026-04-06
 created_by: unknown
 last_enriched: '2026-09-05'

@@ -7,7 +7,7 @@ tags: []
 purpose: Playwright tests for T-1910 — arc page parity (Slices 1+2+4 of T-1905).
 depends_on:
 - target: tests/playwright/target.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-05-18
 created_by: unknown

@@ -19,26 +19,24 @@ depends_on:
 - target: lib/review.sh
   type: calls
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/blueprints/tasks.py
-  type: uses
+  type: imports
 - target: web/blueprints/inception.py
-  type: uses
+  type: imports
+- target: web/templates/_review_error.html
+  type: renders
 depended_by:
-- target: web/blueprints/__init__.py
-  type: called_by
-- target: web/blueprints/__init__.py
-  type: registered_by
-- target: web/templates/_review_error.html
-  type: used-by
-- target: web/templates/_review_error.html
-  type: used-by_by
-- target: tests/playwright/test_review.py
-  type: tests_by
 - target: tests/playwright/test_review_acs.py
   type: called_by
 - target: web/blueprints/__init__.py
-  type: uses_by
+  type: called_by
+- target: web/blueprints/__init__.py
+  type: imported_by
+- target: web/blueprints/__init__.py
+  type: registered_by
+- target: tests/playwright/test_review.py
+  type: tested_by
 last_verified: 2026-03-28
 created_by: unknown
 last_enriched: '2026-08-23'

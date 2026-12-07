@@ -10,7 +10,7 @@ depended_by:
 - target: agents/git/git.sh
   type: called_by
 - target: tests/unit/git_worker_commits.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-09-03
 created_by: unknown
 last_enriched: '2026-09-03'

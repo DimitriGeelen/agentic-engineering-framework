@@ -7,10 +7,10 @@ tags: []
 purpose: Paused-dispatch helpers for the operator review queue.
 depends_on: []
 depended_by:
-- target: lib/pause_cli.py
-  type: uses_by
 - target: tests/unit/test_dispatch_pause.py
   type: called_by
+- target: lib/pause_cli.py
+  type: imported_by
 last_verified: 2026-05-13
 created_by: unknown
 last_enriched: '2026-05-15'

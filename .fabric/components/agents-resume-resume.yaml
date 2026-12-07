@@ -16,11 +16,9 @@ depended_by:
 - target: bin/fw
   type: called_by
 - target: tests/unit/resume.bats
-  type: tested_by
-- target: tests/unit/resume.bats
   type: called_by
 - target: tests/unit/resume.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t3431_fabric_session_start.bats
-  type: tests_by
+  type: tested_by
 last_enriched: '2026-09-22'

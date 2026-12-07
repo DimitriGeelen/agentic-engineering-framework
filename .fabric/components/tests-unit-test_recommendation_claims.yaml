@@ -9,7 +9,7 @@ depends_on:
 - target: lib/reviewer/recommendation_claims.py
   type: calls
 - target: lib/reviewer/recommendation_claims.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-07-04
 created_by: unknown

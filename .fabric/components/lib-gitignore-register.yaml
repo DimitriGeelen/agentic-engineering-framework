@@ -9,12 +9,12 @@ depends_on: []
 depended_by:
 - target: C-004
   type: called_by
-- target: tests/unit/t2994_gitignore_register.bats
-  type: called_by
-- target: tests/unit/t2994_gitignore_register.bats
-  type: tests_by
 - target: agents/audit/audit.sh
   type: called_by
+- target: tests/unit/t2994_gitignore_register.bats
+  type: called_by
+- target: tests/unit/t2994_gitignore_register.bats
+  type: tested_by
 last_verified: 2026-08-14
 created_by: unknown
 last_enriched: '2026-09-05'

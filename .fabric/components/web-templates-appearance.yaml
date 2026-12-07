@@ -8,10 +8,10 @@ purpose: 'arc-007 S1 (T-1988): Appearance picker — 6 presets + foundation axes
   base.html).'
 depends_on: []
 depended_by:
-- target: web/blueprints/settings.py
-  type: rendered_by
 - target: tests/unit/test_nav_layout_polish.py
   type: called_by
+- target: web/blueprints/settings.py
+  type: rendered_by
 last_verified: 2026-05-22
 created_by: unknown
 last_enriched: '2026-07-07'

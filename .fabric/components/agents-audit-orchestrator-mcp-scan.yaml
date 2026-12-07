@@ -6,30 +6,34 @@ location: agents/audit/orchestrator-mcp-scan.sh
 tags: []
 purpose: orchestrator-mcp-scan.sh — drift defense for MCP-tool task_id enforcement T-1646 (Arc C drift defense, parented under
   T-1644, originating in T-1641)
-depends_on: []
+depends_on:
+- target: cross-repo:termlink/crates/termlink-session/src/governance_subscriber.rs
+  type: references
+- target: cross-repo:termlink/crates/termlink-hub/src/router.rs
+  type: tests
 depended_by:
-- target: tests/unit/test_termlink_list_contract.py
+- target: C-004
   type: called_by
-- target: tests/unit/test_orchestrator_mcp_classify.py
-  type: called_by
-- target: tests/unit/test_reviewer_ac_evidence_untick.py
-  type: called_by
-- target: tools/check_termlink_tag_drift.py
+- target: agents/audit/audit.sh
   type: called_by
 - target: agents/mcp/manifest.py
   type: called_by
 - target: tests/integration/test_framework_mcp_server.bats
   type: called_by
-- target: tests/integration/test_framework_mcp_server.bats
-  type: tests_by
-- target: C-004
+- target: tests/unit/test_orchestrator_mcp_classify.py
+  type: called_by
+- target: tests/unit/test_reviewer_ac_evidence_untick.py
+  type: called_by
+- target: tests/unit/test_termlink_list_contract.py
+  type: called_by
+- target: tools/check_termlink_tag_drift.py
   type: called_by
 - target: web/blueprints/orchestrator.py
   type: called_by
+- target: tests/integration/test_framework_mcp_server.bats
+  type: tested_by
 - target: tests/unit/upgrade_fresh_machine_simulation.bats
-  type: tests_by
-- target: agents/audit/audit.sh
-  type: called_by
+  type: tested_by
 last_verified: 2026-05-01
 created_by: unknown
 last_enriched: '2026-09-05'

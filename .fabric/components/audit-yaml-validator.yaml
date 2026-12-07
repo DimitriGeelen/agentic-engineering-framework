@@ -18,8 +18,8 @@ location_detail:
 depends_on:
 - target: F-001
   type: reads
-  location: agents/audit/audit.sh:276
   contract: python3 yaml.safe_load() — checks parse, non-empty, is-dict
+  location: agents/audit/audit.sh:276
 - target: C-008
   type: calls
 - target: agents/context/check-tier0.sh
@@ -95,133 +95,131 @@ depends_on:
 - target: lib/fabric_doctor_facts.py
   type: calls
 depended_by:
-- target: cron-audit
-  type: triggers
-  note: Runs every 30 minutes via cron + on pre-push
 - target: agents/git/lib/hooks.sh
-  type: called_by
-- target: bin/fw
   type: called_by
 - target: agents/onboarding-test/test-onboarding.sh
   type: called_by
-- target: tests/unit/audit.bats
-  type: tested_by
-- target: tests/governance/test_git_hooks.bats
+- target: bin/fw
   type: called_by
-- target: tests/governance/test_git_hooks.bats
-  type: tests_by
-- target: tests/unit/audit.bats
-  type: called_by
-- target: tests/unit/audit.bats
-  type: tests_by
-- target: tests/unit/audit_flock.bats
-  type: called_by
-- target: tests/unit/audit_flock.bats
-  type: tests_by
-- target: tests/unit/audit_null_timestamp.bats
-  type: called_by
-- target: tests/unit/audit_null_timestamp.bats
-  type: tests_by
-- target: tests/unit/lib_pickup.bats
-  type: tests_by
-- target: tests/unit/test_enrich_bats_parser.py
-  type: called_by
-- target: tests/unit/test_arcs_routes.py
-  type: called_by
-- target: tests/unit/test_pre_push_monotonic_ancestor.bats
-  type: tests_by
-- target: tests/unit/audit_ctl028_completed_status_consistency.bats
-  type: called_by
-- target: tests/unit/audit_ctl028_completed_status_consistency.bats
-  type: tests_by
-- target: tests/unit/audit_ctl013_skip_nested_audit.bats
-  type: called_by
-- target: tests/unit/audit_ctl013_skip_nested_audit.bats
-  type: tests_by
-- target: tests/unit/arc_create_no_constituent_tasks.bats
-  type: tests_by
-- target: tests/unit/audit_anchor_task_existence.bats
-  type: called_by
-- target: tests/unit/audit_anchor_task_existence.bats
-  type: tests_by
-- target: tests/unit/audit_arc_progress_arc_id.bats
-  type: tests_by
-- target: tests/unit/audit_ctl_arc_tag_only_pattern.bats
-  type: tests_by
-- target: tests/unit/audit_stale_arc_warning.bats
-  type: called_by
-- target: tests/unit/audit_stale_arc_warning.bats
-  type: tests_by
-- target: web/blueprints/arcs.py
-  type: called_by
-- target: lib/reviewer/static_scan.py
-  type: called_by
-- target: tests/unit/audit_ctl030_completed_horizon_drift.bats
-  type: called_by
-- target: tests/unit/audit_ctl030_completed_horizon_drift.bats
-  type: tests_by
-- target: tests/unit/watchtower_health_verdict_identity.bats
-  type: called_by
-- target: tests/unit/watchtower_health_verdict_identity.bats
-  type: tests_by
-- target: lib/cron_dry_run.py
+- target: lib/audit_timing.py
   type: called_by
 - target: lib/comment_strip.py
   type: called_by
-- target: tests/unit/audit_corpus_lint_findings.bats
+- target: lib/cron_dry_run.py
+  type: called_by
+- target: lib/reviewer/static_scan.py
+  type: called_by
+- target: tests/governance/test_git_hooks.bats
+  type: called_by
+- target: tests/unit/audit.bats
+  type: called_by
+- target: tests/unit/audit_anchor_task_existence.bats
   type: called_by
 - target: tests/unit/audit_corpus_lint_findings.bats
-  type: tests_by
-- target: tests/unit/audit_graduation_counter.bats
+  type: called_by
+- target: tests/unit/audit_ctl013_skip_nested_audit.bats
+  type: called_by
+- target: tests/unit/audit_ctl028_completed_status_consistency.bats
+  type: called_by
+- target: tests/unit/audit_ctl030_completed_horizon_drift.bats
+  type: called_by
+- target: tests/unit/audit_flock.bats
   type: called_by
 - target: tests/unit/audit_graduation_counter.bats
-  type: tests_by
-- target: tests/unit/audit_root_commit_traceability.bats
-  type: tests_by
-- target: tests/unit/audit_seed_corpus_refs.bats
+  type: called_by
+- target: tests/unit/audit_null_timestamp.bats
   type: called_by
 - target: tests/unit/audit_seed_corpus_refs.bats
-  type: tests_by
-- target: tests/unit/fabric_coverage_single_source.bats
+  type: called_by
+- target: tests/unit/audit_stale_arc_warning.bats
   type: called_by
 - target: tests/unit/fabric_coverage_single_source.bats
-  type: tests_by
-- target: tests/unit/fabric_watch_pattern_fitness.bats
   type: called_by
 - target: tests/unit/fabric_watch_pattern_fitness.bats
-  type: tests_by
-- target: tests/unit/self_vendor_parity.bats
-  type: tests_by
-- target: tests/unit/t2927_observation_inbox_listing.bats
-  type: tests_by
-- target: tests/unit/t3049_fabric_url_location.bats
   type: called_by
 - target: tests/unit/t3049_fabric_url_location.bats
-  type: tests_by
-- target: tests/unit/t3053_multiref_traceability.bats
   type: called_by
 - target: tests/unit/t3053_multiref_traceability.bats
-  type: tests_by
+  type: called_by
+- target: tests/unit/test_arcs_routes.py
+  type: called_by
 - target: tests/unit/test_audit_frontmatter_variants.py
   type: called_by
-- target: tests/unit/test_index_doctor_rail.bats
+- target: tests/unit/test_enrich_bats_parser.py
   type: called_by
 - target: tests/unit/test_index_doctor_rail.bats
-  type: tests_by
-- target: lib/audit_timing.py
   type: called_by
-- target: web/blueprints/config.py
-  type: called_by
-- target: tests/unit/sidecar_audit_rail.bats
-  type: tests_by
-- target: tests/unit/t3421_prepush_lock_wait.bats
-  type: tests_by
-- target: tests/unit/t3430_fabric_audit_doctor.bats
-  type: tests_by
 - target: tests/unit/test_t3430_describe.py
+  type: called_by
+- target: tests/unit/watchtower_health_verdict_identity.bats
   type: called_by
 - target: tools/bats-dead-negation-lint.py
   type: called_by
+- target: web/blueprints/arcs.py
+  type: called_by
+- target: web/blueprints/config.py
+  type: called_by
+- target: tests/governance/test_git_hooks.bats
+  type: tested_by
+- target: tests/unit/arc_create_no_constituent_tasks.bats
+  type: tested_by
+- target: tests/unit/audit.bats
+  type: tested_by
+- target: tests/unit/audit_anchor_task_existence.bats
+  type: tested_by
+- target: tests/unit/audit_arc_progress_arc_id.bats
+  type: tested_by
+- target: tests/unit/audit_corpus_lint_findings.bats
+  type: tested_by
+- target: tests/unit/audit_ctl013_skip_nested_audit.bats
+  type: tested_by
+- target: tests/unit/audit_ctl028_completed_status_consistency.bats
+  type: tested_by
+- target: tests/unit/audit_ctl030_completed_horizon_drift.bats
+  type: tested_by
+- target: tests/unit/audit_ctl_arc_tag_only_pattern.bats
+  type: tested_by
+- target: tests/unit/audit_flock.bats
+  type: tested_by
+- target: tests/unit/audit_graduation_counter.bats
+  type: tested_by
+- target: tests/unit/audit_null_timestamp.bats
+  type: tested_by
+- target: tests/unit/audit_root_commit_traceability.bats
+  type: tested_by
+- target: tests/unit/audit_seed_corpus_refs.bats
+  type: tested_by
+- target: tests/unit/audit_stale_arc_warning.bats
+  type: tested_by
+- target: tests/unit/fabric_coverage_single_source.bats
+  type: tested_by
+- target: tests/unit/fabric_watch_pattern_fitness.bats
+  type: tested_by
+- target: tests/unit/lib_pickup.bats
+  type: tested_by
+- target: tests/unit/self_vendor_parity.bats
+  type: tested_by
+- target: tests/unit/sidecar_audit_rail.bats
+  type: tested_by
+- target: tests/unit/t2927_observation_inbox_listing.bats
+  type: tested_by
+- target: tests/unit/t3049_fabric_url_location.bats
+  type: tested_by
+- target: tests/unit/t3053_multiref_traceability.bats
+  type: tested_by
+- target: tests/unit/t3421_prepush_lock_wait.bats
+  type: tested_by
+- target: tests/unit/t3430_fabric_audit_doctor.bats
+  type: tested_by
+- target: tests/unit/test_index_doctor_rail.bats
+  type: tested_by
+- target: tests/unit/test_pre_push_monotonic_ancestor.bats
+  type: tested_by
+- target: tests/unit/watchtower_health_verdict_identity.bats
+  type: tested_by
+- target: cron-audit
+  type: triggered_by
+  note: Runs every 30 minutes via cron + on pre-push
 last_verified: 2026-02-20
 created_by: T-207
 last_enriched: '2026-09-22'

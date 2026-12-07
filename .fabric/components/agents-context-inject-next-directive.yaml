@@ -15,16 +15,16 @@ depended_by:
   type: called_by
 - target: tests/integration/continuous_loop.bats
   type: called_by
-- target: tests/integration/continuous_loop.bats
-  type: tests_by
 - target: tests/unit/test_inject_next_directive.py
   type: called_by
+- target: tests/integration/continuous_loop.bats
+  type: tested_by
 - target: tests/unit/t3233_arm_bounds.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t3253_preflight_brake.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t3254_driver_refusals.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-06-13
 created_by: unknown
 last_enriched: '2026-09-03'

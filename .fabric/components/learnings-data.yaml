@@ -32,20 +32,20 @@ coupling_note: 'Format change breaks readers silently. T-206 proved this: indent
 last_verified: 2026-02-20
 created_by: T-191
 depended_by:
-- target: C-002
-  type: writes_by
-- target: C-004
-  type: read_by
-- target: C-003
-  type: read_by
+- target: agents/context/consolidate.py
+  type: called_by
+- target: agents/context/lib/memory-recall.py
+  type: called_by
 - target: agents/docgen/generate_article.py
   type: called_by
 - target: agents/docgen/generate_component.py
   type: called_by
 - target: tests/playwright/test_api_context_capture.py
   type: called_by
-- target: agents/context/consolidate.py
-  type: called_by
-- target: agents/context/lib/memory-recall.py
-  type: called_by
+- target: C-003
+  type: read_by
+- target: C-004
+  type: read_by
+- target: C-002
+  type: written_by
 last_enriched: '2026-09-03'

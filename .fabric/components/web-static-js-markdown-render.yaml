@@ -8,8 +8,6 @@ purpose: Markdown rendering utility — converts markdown text to safe HTML usin
 depends_on: []
 depended_by:
 - target: web/static/js/chat.js
-  type: calls
-- target: web/static/js/chat.js
   type: called_by
 last_verified: 2026-03-11
 created_by: unknown

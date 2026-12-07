@@ -9,7 +9,7 @@ depends_on:
 - target: web/app.py
   type: tests
 - target: tests/playwright/target.py
-  type: uses
+  type: imports
 - target: web/smoke_test.py
   type: calls
 depended_by: []

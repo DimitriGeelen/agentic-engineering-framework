@@ -9,9 +9,9 @@ depends_on:
 - target: lib/aef_resolve.py
   type: calls
 - target: lib/aef_resolve.py
-  type: uses
+  type: imports
 - target: lib/aef_election.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-09-07
 created_by: unknown

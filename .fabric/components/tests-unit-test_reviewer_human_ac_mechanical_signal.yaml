@@ -9,7 +9,7 @@ depends_on:
 - target: lib/reviewer/__init__.py
   type: calls
 - target: lib/reviewer/__init__.py
-  type: uses
+  type: imports
 depended_by: []
 last_verified: 2026-05-18
 created_by: unknown

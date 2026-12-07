@@ -3,16 +3,18 @@ name: pl007-scanner
 type: script
 subsystem: context-fabric
 location: agents/context/pl007-scanner.sh
-tags: [hook, posttool, governance]
-purpose: PostToolUse hook scanning Bash output for bare-command leakage patterns
-  (PL-007); injects reminder when agent risks relaying raw commands to user instead
-  of using fw task review / termlink inject push-channels
+tags:
+- hook
+- posttool
+- governance
+purpose: PostToolUse hook scanning Bash output for bare-command leakage patterns (PL-007); injects reminder when agent risks
+  relaying raw commands to user instead of using fw task review / termlink inject push-channels
 depends_on:
-  - target: bin/fw
-    type: calls
+- target: bin/fw
+  type: calls
 depended_by:
-  - target: .claude/settings.json
-    type: registered_in
+- target: C-009
+  type: registered_by
 last_verified: 2026-04-24
 created_by: T-1187
 last_enriched: '2026-04-24'

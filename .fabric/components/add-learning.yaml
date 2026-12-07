@@ -13,35 +13,32 @@ purpose: Add a learning entry to project memory (learnings.yaml). Assigns next L
 depends_on:
 - target: F-001
   type: writes
-  location: agents/context/lib/learning.sh:88
   contract: 'YAML list item under ''learnings:'' key. Fields: id (L-XXX), learning, source, task, date, context, application.
     No indent on list dash.'
+  location: agents/context/lib/learning.sh:88
 - target: lib/corpus-id.sh
   type: calls
 depended_by:
 - target: C-001
-  type: calls
-  location: agents/context/context.sh:80
-- target: C-001
+  type: called_by
+- target: tests/unit/check_active_task_switch_focus.bats
   type: called_by
 - target: tests/unit/context_learning.bats
   type: called_by
-- target: tests/unit/context_learning.bats
-  type: tests_by
-- target: tests/unit/check_active_task_switch_focus.bats
+- target: tests/unit/learning_application_birth.bats
+  type: called_by
+- target: tests/unit/t1719_post_write_index.bats
   type: called_by
 - target: tests/unit/check_active_task_switch_focus.bats
-  type: tests_by
+  type: tested_by
+- target: tests/unit/context_learning.bats
+  type: tested_by
 - target: tests/unit/corpus_id_allocator.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/learning_application_birth.bats
-  type: called_by
-- target: tests/unit/learning_application_birth.bats
-  type: tests_by
+  type: tested_by
 - target: tests/unit/t1719_post_write_index.bats
-  type: called_by
-- target: tests/unit/t1719_post_write_index.bats
-  type: tests_by
+  type: tested_by
 last_verified: 2026-02-20
 created_by: T-191
 last_enriched: '2026-08-23'

@@ -4,18 +4,11 @@ type: script
 subsystem: tests
 location: tests/conformance/worker-contract/run_local.py
 tags: []
-
-purpose: "Run the shared worker-contract vectors against AEF's local backend (T-4520)."
+purpose: Run the shared worker-contract vectors against AEF's local backend (T-4520).
 purpose_source: docstring
-
 depends_on:
-  # Format: - target: <relative-path>
-  #          type: calls|reads|writes|triggers|renders
-  []
-
-depended_by:
-  # Same format as depends_on — filled by enrich.py or manually
-  []
-
+- target: lib/dispatch_records.py
+  type: calls
+depended_by: []
 last_verified: 2026-10-21
 created_by: unknown

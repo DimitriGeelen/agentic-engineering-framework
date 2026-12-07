@@ -1,6 +1,6 @@
 id: plugins/wezterm/termlink-chrome.lua
 name: termlink-chrome
-type: plugin
+type: script
 subsystem: termlink-integration
 location: plugins/wezterm/termlink-chrome.lua
 tags:

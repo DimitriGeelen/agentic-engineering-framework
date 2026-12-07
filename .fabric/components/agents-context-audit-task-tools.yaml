@@ -10,14 +10,14 @@ depends_on:
 - target: .claude/settings.json
   type: reads
 depended_by:
-- target: agents/context/block-task-tools.sh
-  type: complements
-- target: tests/unit/audit_task_tools.bats
-  type: called_by
-- target: tests/unit/audit_task_tools.bats
-  type: tests_by
 - target: C-009
   type: called_by
+- target: tests/unit/audit_task_tools.bats
+  type: called_by
+- target: agents/context/block-task-tools.sh
+  type: referenced_by
+- target: tests/unit/audit_task_tools.bats
+  type: tested_by
 last_verified: 2026-04-12
 created_by: unknown
 last_enriched: '2026-07-07'

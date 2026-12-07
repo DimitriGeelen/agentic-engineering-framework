@@ -13,26 +13,26 @@ depends_on:
 - target: bin/fw
   type: calls
 - target: web/shared.py
-  type: uses
+  type: imports
 - target: web/config.py
   type: calls
 - target: web/config.py
-  type: uses
+  type: imports
 - target: web/llm/ollama_provider.py
   type: calls
 - target: web/llm/ollama_provider.py
-  type: uses
+  type: imports
 depended_by:
-- target: web/blueprints/__init__.py
-  type: called_by
-- target: web/blueprints/__init__.py
-  type: registered_by
-- target: tests/playwright/test_cron.py
-  type: tests_by
 - target: tests/playwright/test_api_cron_jobs.py
   type: called_by
 - target: web/blueprints/__init__.py
-  type: uses_by
+  type: called_by
+- target: web/blueprints/__init__.py
+  type: imported_by
+- target: web/blueprints/__init__.py
+  type: registered_by
+- target: tests/playwright/test_cron.py
+  type: tested_by
 last_verified: 2026-03-12
 created_by: unknown
 last_enriched: '2026-09-22'

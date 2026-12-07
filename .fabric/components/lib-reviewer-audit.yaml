@@ -17,24 +17,28 @@ depends_on:
 - target: lib/reviewer/reverify.py
   type: calls
 - target: lib/reviewer/__init__.py
-  type: uses
+  type: imports
 - target: lib/reviewer/overrides.py
-  type: uses
+  type: imports
 - target: lib/reviewer/drift.py
-  type: uses
+  type: imports
 - target: lib/reviewer/static_scan.py
-  type: uses
+  type: imports
 - target: lib/reviewer/reverify.py
-  type: uses
+  type: imports
+- target: policy/anti-patterns.yaml
+  type: reads
+- target: policy/escalation-patterns.yaml
+  type: reads
 depended_by:
 - target: tests/unit/test_reviewer_audit_pass_a.py
   type: called_by
 - target: tests/unit/test_reviewer_audit_pass_b.py
   type: called_by
 - target: tests/unit/test_reviewer_audit_pass_a.py
-  type: uses_by
+  type: imported_by
 - target: tests/unit/test_reviewer_audit_pass_b.py
-  type: uses_by
+  type: imported_by
 last_verified: 2026-05-06
 created_by: unknown
 last_enriched: '2026-08-23'
