@@ -5834,6 +5834,36 @@ check_fabric_edge_shape() {
 }
 check_fabric_edge_shape
 
+# T-5608 (T-5563 GO). Edge kinds and node types come from one declared list
+# (agents/fabric/lib/vocabulary.py), and depended_by is generated from the
+# forward edges. FAIL on an undeclared kind or node type, or a depended_by that
+# differs from the generated one (a hand edit, or a writer outside the list).
+# Same predicate as `fw fabric vocab-check`. Silent without .fabric/components/.
+check_fabric_vocabulary() {
+    local _cdir="$PROJECT_ROOT/.fabric/components"
+    [ -d "$_cdir" ] || return 0
+    local _scanner="$FRAMEWORK_ROOT/agents/fabric/lib/normalize.py"
+    [ -f "$_scanner" ] || return 0
+    local _raw _rc=0 _n _first
+    _raw=$(python3 "$_scanner" "$_cdir" --lint --limit 3 2>&1) || _rc=$?
+    _n=$(sed -n 's/^##VOCAB_FINDINGS=\([0-9]*\)##$/\1/p' <<<"$_raw")
+    if [ -z "$_n" ]; then
+        fail "Fabric vocabulary check did not run" \
+             "normalize.py --lint exited $_rc without a result line" \
+             "Run: bin/fw fabric vocab-check"
+        return 0
+    fi
+    if [ "$_n" -eq 0 ]; then
+        pass "Fabric: every edge kind and node type is declared; depended_by matches the forward edges"
+        return 0
+    fi
+    _first=$({ grep '^  ! ' <<<"$_raw" || true; } | head -1 | sed 's/^ *! //')
+    fail "Fabric: $_n vocabulary finding(s)" \
+         "undeclared edge kind/node type or hand-edited depended_by${_first:+ — e.g. $_first}" \
+         "Run: bin/fw fabric normalize (dry run), then bin/fw fabric normalize --apply"
+}
+check_fabric_vocabulary
+
 # Design-conformance register (T-3691 items 3 + 5, T-3694)
 # Predicate: lib/design_register.py — the same module fw doctor, /approvals and the
 # update-task.sh close gate use. Registers are found via arc design_doc:/register_docs:

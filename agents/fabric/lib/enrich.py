@@ -107,21 +107,9 @@ def build_index(components_dir):
 # inverse here. A kind outside this table gets NO inverse and a warning: the
 # old fallback `f"{kind}_by"` appended `_by` to anything, inverses included,
 # which is where `called_by_by` and `wrapped_by_by` came from.
-REVERSE_EDGE_TYPE = {
-    "calls": "called_by",
-    "imports": "imported_by",
-    "reads": "read_by",
-    "writes": "written_by",
-    "tests": "tested_by",
-    "renders": "rendered_by",
-    "includes": "included_by",
-    "extends": "extended_by",
-    "registers": "registered_by",
-    "triggers": "triggered_by",
-    "wraps": "wrapped_by",
-    "implements": "implemented_by",
-    "references": "referenced_by",
-}
+# One declared list, shared with `fw fabric normalize` and the vocabulary lint
+# (T-5608): agents/fabric/lib/vocabulary.py.
+from vocabulary import REVERSE_EDGE_TYPE  # noqa: E402
 
 
 def reverse_edge_type(edge_type, card_path, warned):

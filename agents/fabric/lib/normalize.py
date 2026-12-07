@@ -1,0 +1,445 @@
+#!/usr/bin/env python3
+"""fw fabric normalize / vocab-check — bring cards onto the declared vocabulary (T-5608).
+
+T-5563 GO, slice 2. One pass over every card in a components directory:
+
+  * forward kinds are renamed (`uses` -> `imports`, one-offs per
+    vocabulary.FORWARD_ALIASES); an inverse-looking forward kind is flipped onto
+    the OTHER card with the forward kind ("A wrapped_by B" -> B wraps A);
+  * each `depended_by` entry is read as the relation "target -> this card"; when
+    a forward edge already carries that relation the entry is dropped, otherwise
+    it becomes a forward edge on the source card (or, when the source has no
+    card, stays in depended_by under the declared inverse name);
+  * `description` on an edge is folded into `note`;
+  * node types are mapped (vocabulary.NODE_TYPE_ALIASES);
+  * every card's `depended_by` is regenerated from all forward edges.
+
+It adds no relation and drops none: the number of relations (unordered pairs of
+components, and directed source->target pairs) is counted before and after and
+printed; if they differ nothing is written. A kind or node type it cannot map is
+listed, left untouched, and the command exits 1. Dry run by default; --apply
+writes. A second run changes nothing.
+
+`--lint` (fw fabric vocab-check, fw audit) reports an undeclared edge kind or
+node type and a depended_by that differs from the generated one; exit 1 on any.
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import glob
+import os
+import sys
+
+import yaml
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from vocabulary import (  # noqa: E402
+    EDGE_EXTRA_KEYS, EDGE_KINDS, EDGE_OVERRIDES, FORWARD_ALIASES, INVERSE_ALIASES,
+    NODE_TYPE_ALIASES, NODE_TYPES, REVERSE_EDGE_TYPE,
+)
+
+
+# ── card IO ──────────────────────────────────────────────────────────────────
+
+def load_cards(components_dir):
+    cards = {}
+    for path in sorted(glob.glob(os.path.join(components_dir, "*.yaml"))):
+        with open(path) as f:
+            data = yaml.safe_load(f)
+        if isinstance(data, dict):
+            cards[path] = data
+    return cards
+
+
+def save_card(path, data):
+    """Same format and atomic write as enrich.save_card (T-2457)."""
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        yaml.dump(data, f, default_flow_style=False, sort_keys=False,
+                  allow_unicode=True, width=120)
+    os.replace(tmp, path)
+
+
+# ── helpers ──────────────────────────────────────────────────────────────────
+
+class Index:
+    def __init__(self, cards):
+        self.by_id, self.by_loc = {}, {}
+        for path, d in cards.items():
+            cid, loc = d.get("id"), d.get("location")
+            if cid and cid not in self.by_id:
+                self.by_id[cid] = path
+            if loc and loc not in self.by_loc:
+                self.by_loc[loc] = path
+        self.cards = cards
+
+    def resolve(self, ref):
+        if not isinstance(ref, str):
+            return None
+        return self.by_id.get(ref) or self.by_loc.get(ref)
+
+    def node(self, ref):
+        """Identity of an edge end: its card path, else the raw string."""
+        return self.resolve(ref) or f"?{ref}"
+
+    def ref_of(self, path):
+        return self.cards[path].get("id") or self.cards[path].get("location")
+
+
+def _extras(edge):
+    """Optional keys of an edge in canonical order; description folded into note."""
+    out = {}
+    note = edge.get("note")
+    desc = edge.get("description")
+    if note and desc and desc != note:
+        out["note"] = f"{note}; {desc}"
+    elif note or desc:
+        out["note"] = note or desc
+    for k in EDGE_EXTRA_KEYS[1:]:
+        if k in edge:
+            out[k] = edge[k]
+    others = {k: v for k, v in edge.items()
+              if k not in ("target", "type", "description") and k not in EDGE_EXTRA_KEYS}
+    out.update(others)  # unknown keys are kept as they are (edge_shape reports them)
+    return out
+
+
+def _forward_mapping(kind):
+    return FORWARD_ALIASES.get(kind)
+
+
+def _inverse_mapping(kind):
+    """depended_by kind on C (target S) -> (declared kind, flip) of 'S -> C'.
+
+    flip=True means the relation is really 'C -> S'.
+    """
+    if kind in INVERSE_ALIASES:
+        return INVERSE_ALIASES[kind], False
+    if kind in EDGE_KINDS:          # forward name written into depended_by: "S kind C"
+        return kind, False
+    if isinstance(kind, str) and kind.endswith("_by") and kind[:-3] in FORWARD_ALIASES:
+        return FORWARD_ALIASES[kind[:-3]]   # writer-made inverse of "S <old> C"
+    return None
+
+
+# ── relation reading ─────────────────────────────────────────────────────────
+
+def read_relations(cards, idx):
+    """Every dict edge on every card as a relation.
+
+    Returns (relations, unmapped) where relation = dict(src, tgt, kind, extras,
+    origin=(side, card_path, position), authored=bool) with src/tgt as edge refs
+    (strings), and unmapped = list of (side, card_path, edge) left untouched.
+    """
+    rels, unmapped = [], []
+    for path, d in cards.items():
+        me = idx.ref_of(path)
+        for side in ("depends_on", "depended_by"):
+            edges = d.get(side) or []
+            if not isinstance(edges, list):
+                continue
+            for e in edges:
+                if not isinstance(e, dict) or "target" not in e:
+                    unmapped.append((side, path, e, "not a {target, type} edge"))
+                    continue
+                t, k = e.get("target"), e.get("type")
+                ov_key = (side, me, t, k)  # type: ignore[assignment]
+                if ov_key in EDGE_OVERRIDES:
+                    ov = EDGE_OVERRIDES[ov_key]
+                    if ov is None:
+                        continue
+                    src, tgt, kind = ov
+                elif side == "depends_on":
+                    m = _forward_mapping(k)
+                    if m is None:
+                        unmapped.append((side, path, e, f"undeclared kind '{k}'"))
+                        continue
+                    kind, flip = m
+                    src, tgt = (t, me) if flip else (me, t)
+                else:
+                    m = _inverse_mapping(k)
+                    if m is None:
+                        unmapped.append((side, path, e, f"undeclared inverse kind '{k}'"))
+                        continue
+                    kind, flip = m
+                    src, tgt = (me, t) if flip else (t, me)
+                rels.append({
+                    "src": src, "tgt": tgt, "kind": kind, "extras": _extras(e),
+                    "side": side, "card": path, "raw_target": t,
+                    "verbatim": side == "depends_on" and src == me and tgt == t,
+                })
+    return rels, unmapped
+
+
+def relation_counts(cards, idx, rels, unmapped):
+    """(unordered pairs, directed pairs) over mapped relations + untouched edges."""
+    directed, unordered = set(), set()
+    for r in rels:
+        a, b = idx.node(r["src"]), idx.node(r["tgt"])
+        directed.add((a, b))
+        unordered.add(frozenset((a, b)))
+    for side, path, e, _why in unmapped:
+        if not isinstance(e, dict):
+            continue
+        me, other = path, idx.node(e.get("target"))
+        pair = (me, other) if side == "depends_on" else (other, me)
+        directed.add(pair)
+        unordered.add(frozenset(pair))
+    return len(unordered), len(directed)
+
+
+def raw_pair_count(cards, idx):
+    """Unordered pairs straight off the cards, no interpretation at all."""
+    pairs = set()
+    for path, d in cards.items():
+        for side in ("depends_on", "depended_by"):
+            for e in d.get(side) or []:
+                if isinstance(e, dict) and "target" in e:
+                    pairs.add(frozenset((path, idx.node(e["target"]))))
+    return len(pairs)
+
+
+# ── normalize ────────────────────────────────────────────────────────────────
+
+def normalize(cards):
+    """Return (new_cards, report). Pure: `cards` is not modified."""
+    idx = Index(cards)
+    rels, unmapped = read_relations(cards, idx)
+    out = {p: copy.deepcopy(d) for p, d in cards.items()}
+    report = {"node_types": [], "unmapped": [], "moved": [], "external": [],
+              "renamed": {}, "dropped_duplicates": 0}
+
+    # node types
+    for path, d in out.items():
+        t = d.get("type")
+        if t in NODE_TYPE_ALIASES:
+            if NODE_TYPE_ALIASES[t] != t:
+                d["type"] = NODE_TYPE_ALIASES[t]
+                report["node_types"].append((path, t, d["type"]))
+        else:
+            report["unmapped"].append(("type", path, t, f"undeclared node type '{t}'"))
+
+    # forward edges: authored verbatim first (original order), then relations
+    # that only existed as inverses or as flipped forward edges.
+    forward = {p: [] for p in out}          # card -> list of edge dicts
+    fkeys = {p: {} for p in out}            # card -> {(node(target), kind): edge}
+    external = {p: [] for p in out}         # card -> kept depended_by entries
+
+    def add_forward(src_path, target_ref, kind, extras):
+        key = (idx.node(target_ref), kind)
+        if key in fkeys[src_path]:
+            edge = fkeys[src_path][key]
+            for k, v in extras.items():
+                if k not in edge:
+                    edge[k] = v
+            return False
+        edge = {"target": target_ref, "type": kind, **extras}
+        forward[src_path].append(edge)
+        fkeys[src_path][key] = edge
+        return True
+
+    ordered = sorted(rels, key=lambda r: (not r["verbatim"], r["side"] != "depends_on"))
+    pair_kinds = {}
+    for r in ordered:
+        a, b = idx.node(r["src"]), idx.node(r["tgt"])
+        pair_kinds.setdefault((a, b), set())
+        src_path = idx.resolve(r["src"])
+        if r["verbatim"]:
+            add_forward(r["card"], r["raw_target"], r["kind"], r["extras"])
+            pair_kinds[(a, b)].add(r["kind"])
+            continue
+        # inverse-derived or flipped: drop when the directed pair is already
+        # carried by a forward edge (any kind) — the relation is present.
+        if pair_kinds[(a, b)]:
+            report["dropped_duplicates"] += 1
+            # keep its notes on an existing edge of the same kind, if any
+            if src_path and (b, r["kind"]) in fkeys[src_path]:
+                add_forward(src_path, r["tgt"], r["kind"], r["extras"])
+            continue
+        if src_path:
+            tgt_path = idx.resolve(r["tgt"])
+            tref = idx.ref_of(tgt_path) if tgt_path else r["tgt"]
+            add_forward(src_path, tref, r["kind"], r["extras"])
+            pair_kinds[(a, b)].add(r["kind"])
+            report["moved"].append((src_path, r["kind"], tref, r["side"], r["card"]))
+        else:
+            tgt_path = idx.resolve(r["tgt"])
+            if tgt_path is None:
+                report["unmapped"].append((r["side"], r["card"], r["raw_target"],
+                                           "neither end has a card"))
+                continue
+            entry = {"target": r["src"], "type": REVERSE_EDGE_TYPE[r["kind"]], **r["extras"]}
+            if (entry["target"], entry["type"]) not in {(x["target"], x["type"]) for x in external[tgt_path]}:
+                external[tgt_path].append(entry)
+            pair_kinds[(a, b)].add(r["kind"])
+            report["external"].append((tgt_path, entry["type"], entry["target"]))
+
+    # unmapped edges stay exactly where they were
+    kept_unmapped = {p: {"depends_on": [], "depended_by": []} for p in out}
+    for side, path, e, why in unmapped:
+        kept_unmapped[path][side].append(e)
+        report["unmapped"].append((side, path, e.get("type") if isinstance(e, dict) else e, why))
+
+    # regenerate depended_by
+    generated = {p: [] for p in out}
+    for src_path, edges in forward.items():
+        src_ref = idx.ref_of(src_path)
+        for e in edges:
+            tgt_path = idx.resolve(e["target"])
+            if tgt_path is None:
+                continue
+            generated[tgt_path].append({"target": src_ref, "type": REVERSE_EDGE_TYPE[e["type"]]})
+
+    for path, d in out.items():
+        new_fwd = forward[path] + kept_unmapped[path]["depends_on"]
+        seen, gen = set(), []
+        for g in sorted(generated[path], key=lambda x: (x["type"], x["target"])):
+            key = (g["target"], g["type"])
+            if key not in seen:
+                seen.add(key)
+                gen.append(g)
+        new_by = gen + [x for x in external[path] if (x["target"], x["type"]) not in seen] \
+            + kept_unmapped[path]["depended_by"]
+        _set_list(d, "depends_on", new_fwd, cards[path])
+        _set_list(d, "depended_by", new_by, cards[path])
+
+    # renamed-kind tally (old forward kinds)
+    for path, d in cards.items():
+        for e in d.get("depends_on") or []:
+            if isinstance(e, dict) and e.get("type") not in EDGE_KINDS:
+                report["renamed"][e.get("type")] = report["renamed"].get(e.get("type"), 0) + 1
+
+    nidx = Index(out)
+    nrels, nunmapped = read_relations(out, nidx)
+    report["before"] = relation_counts(cards, idx, rels, unmapped)
+    report["after"] = relation_counts(out, nidx, nrels, nunmapped)
+    report["raw_pairs_before"] = raw_pair_count(cards, idx)
+    report["raw_pairs_after"] = raw_pair_count(out, nidx)
+    report["changed"] = sorted(p for p in out if out[p] != cards[p])
+    return out, report
+
+
+def _set_list(d, key, value, original):
+    """Write a list field; keep an absent/empty field absent/empty as it was."""
+    if value:
+        d[key] = value
+    elif key in original:
+        d[key] = [] if original.get(key) is not None else None
+
+
+# ── lint ─────────────────────────────────────────────────────────────────────
+
+def lint(cards):
+    """Vocabulary findings: list of (card_path, message)."""
+    idx = Index(cards)
+    findings = []
+    expected = {p: set() for p in cards}
+    for path, d in cards.items():
+        t = d.get("type")
+        if t not in NODE_TYPES:
+            findings.append((path, f"node type '{t}' is not declared"))
+        src_ref = idx.ref_of(path)
+        for e in d.get("depends_on") or []:
+            if not isinstance(e, dict):
+                continue
+            k = e.get("type")
+            if k not in EDGE_KINDS:
+                findings.append((path, f"edge kind '{k}' (-> {e.get('target')}) is not declared"))
+                continue
+            tgt = idx.resolve(e.get("target"))
+            if tgt:
+                expected[tgt].add((src_ref, REVERSE_EDGE_TYPE[k]))
+    for path, d in cards.items():
+        have = set()
+        for e in d.get("depended_by") or []:
+            if not isinstance(e, dict):
+                continue
+            k = e.get("type")
+            if k not in REVERSE_EDGE_TYPE.values():
+                findings.append((path, f"depended_by kind '{k}' (<- {e.get('target')}) is not declared"))
+            if idx.resolve(e.get("target")) is None:
+                continue        # source has no card: kept by hand, cannot be generated
+            have.add((e.get("target"), k))
+        if have != expected[path]:
+            extra = sorted(have - expected[path])
+            missing = sorted(expected[path] - have)
+            parts = []
+            if extra:
+                parts.append("not generated: " + ", ".join(f"{k} <- {t}" for t, k in extra[:3]))
+            if missing:
+                parts.append("missing: " + ", ".join(f"{k} <- {t}" for t, k in missing[:3]))
+            findings.append((path, "depended_by differs from the generated one ("
+                             + "; ".join(parts) + ")"))
+    return findings
+
+
+# ── CLI ──────────────────────────────────────────────────────────────────────
+
+def _rel(path, root):
+    return os.path.relpath(path, root) if root else path
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="fw fabric normalize",
+                                 description=(__doc__ or "").split("\n\n")[0])
+    ap.add_argument("components_dir", nargs="?", default=".fabric/components")
+    ap.add_argument("--apply", action="store_true", help="write the cards (default: dry run)")
+    ap.add_argument("--lint", action="store_true", help="vocabulary lint only (vocab-check)")
+    ap.add_argument("--limit", type=int, default=20, help="lines per listing")
+    a = ap.parse_args(argv)
+
+    if not os.path.isdir(a.components_dir):
+        print(f"fabric normalize: no components directory at {a.components_dir}", file=sys.stderr)
+        return 2
+    cards = load_cards(a.components_dir)
+    root = os.path.dirname(os.path.dirname(os.path.abspath(a.components_dir)))
+
+    if a.lint:
+        findings = lint(cards)
+        for path, msg in findings[: a.limit]:
+            print(f"  ! {_rel(path, root)}: {msg}")
+        if len(findings) > a.limit:
+            print(f"  ... {len(findings) - a.limit} more")
+        print(f"##VOCAB_FINDINGS={len(findings)}##")
+        if findings:
+            print("Fix: bin/fw fabric normalize (dry run), then --apply")
+        return 1 if findings else 0
+
+    out, rep = normalize(cards)
+    mode = "apply" if a.apply else "dry run"
+    print(f"fabric normalize ({mode}) — {len(cards)} cards in {a.components_dir}")
+    print(f"  relations (unordered pairs): before {rep['before'][0]}, after {rep['after'][0]}")
+    print(f"  relations (directed pairs):  before {rep['before'][1]}, after {rep['after'][1]}")
+    print(f"  raw component pairs:         before {rep['raw_pairs_before']}, after {rep['raw_pairs_after']}")
+    if rep["renamed"]:
+        print("  forward kinds renamed: " + ", ".join(
+            f"{k} x{n}" for k, n in sorted(rep["renamed"].items(), key=lambda x: -x[1])))
+    print(f"  node types mapped: {len(rep['node_types'])}")
+    for path, old, new in rep["node_types"][: a.limit]:
+        print(f"    {_rel(path, root)}: {old} -> {new}")
+    print(f"  edges moved onto their source card: {len(rep['moved'])}")
+    for src, kind, tref, side, card in rep["moved"][: a.limit]:
+        print(f"    {_rel(src, root)} {kind} {tref}  (from {side} of {_rel(card, root)})")
+    print(f"  inverse entries already carried by a forward edge (dropped): {rep['dropped_duplicates']}")
+    print(f"  depended_by entries kept (source has no card): {len(rep['external'])}")
+    print(f"  cards changed: {len(rep['changed'])}")
+    for side, path, what, why in rep["unmapped"]:
+        print(f"  ? unmapped {side} {_rel(path, root)}: {what} ({why})")
+    print(f"##UNMAPPED={len(rep['unmapped'])}## ##CHANGED={len(rep['changed'])}##")
+
+    if rep["before"] != rep["after"] or rep["raw_pairs_before"] != rep["raw_pairs_after"]:
+        print("REFUSED: relation count changed; nothing written", file=sys.stderr)
+        return 2
+    if a.apply:
+        for path in rep["changed"]:
+            save_card(path, out[path])
+        print(f"  wrote {len(rep['changed'])} card(s)")
+    elif rep["changed"]:
+        print("  dry run: nothing written; re-run with --apply")
+    return 1 if rep["unmapped"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

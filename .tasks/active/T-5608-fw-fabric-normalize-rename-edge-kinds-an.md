@@ -11,7 +11,7 @@ description: >
   from all forward edges. Adds or removes no edge. Run on our 1,893 cards and commit.
   A lint (audit + fabric) refuses undeclared kinds/node types and hand-edited depended_by.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T12:09:42Z
-last_update: '2026-12-07T12:15:48Z'
+last_update: 2026-12-07T12:29:37Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,20 +93,24 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5563 GO (operator, 2026-12-07) adopts the shared ontology's 13 forward edge kinds and 11 node types (docs/reports/T-5563-fabric-edge-vocabulary.md, §Proposed build slices, slice 2). Slice 1 (T-5607, commit 33c1085d8) changed the writers; the existing card data still carries the old names (457 `uses`, about 29 one-off forward kinds, ~50 inverse spellings including `_by_by`, 20 node types).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Cards written before T-5607 use undeclared kinds and node types, and `depended_by` holds inverses in several spellings that do not match the forward edges, so the ontology agent's validator refuses a share of our cards and any "each forward edge has one inverse" check fails.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** one idempotent verb, `fw fabric normalize` (dry-run default, `--apply` to write), that maps forward kinds and node types to the declared vocabulary (flipping inverse-looking forward kinds onto the other card), folds `description` into `note`, and regenerates every `depended_by` from the forward edges, without adding or dropping any relation; plus a lint that refuses undeclared kinds/types and a `depended_by` that differs from the generated one.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** our `.fabric/components` cards contain zero `uses`, zero `_by_by`, only declared kinds and node types, and a `depended_by` that is exactly what normalize generates; `fw fabric lint`/audit FAIL on any regression.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] One shared mapping module (`agents/fabric/lib/vocabulary.py`) declares the 13 kinds, their inverses (from REVERSE_EDGE_TYPE) and the 11 node types; normalize and the lint both read it
+- [ ] `fw fabric normalize` is dry-run by default, `--apply` writes; it maps forward kinds, flips inverse-looking forward kinds onto the other card, folds `description` into `note`, maps node types, regenerates `depended_by`; prints the relation count before/after (equal) and lists anything unmapped, exiting non-zero when something is unmapped
+- [ ] Fixture tests (failing on today's code): flip, idempotency (second run no change), relation-count invariant, unmappable kind left untouched with non-zero exit, description→note, depended_by regeneration
+- [ ] Lint (`fw fabric lint-vocabulary` and an `fw audit` structure check) FAILs on an undeclared edge kind or node type and on a `depended_by` differing from the generated one; tested on fixtures
+- [ ] Run on `.fabric/components`: dry-run report kept in this task, `--apply` committed separately; afterwards zero `uses`, zero `_by_by`, every kind and node type declared, lint clean
+- [ ] Fabric/enrich/edge_shape/traverse/drift tests pass; `bin/fw test invariants` green; no structure-audit FAIL from this task's commits
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -390,3 +394,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5608-fw-fabric-normalize-rename-edge-kinds-an.md
 - **Context:** Initial task creation
+
+### 2026-12-07T12:29:37Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

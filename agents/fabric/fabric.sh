@@ -13,6 +13,8 @@
 #   drift               Detect unregistered, orphaned, stale and under-populated components
 #   validate [id]       Deep-validate component edges
 #   lint [--strict]     Lint subsystem capability cards
+#   normalize [--apply] Rename edge kinds/node types to the declared vocabulary (T-5608)
+#   vocab-check         Undeclared kinds/types, hand-edited depended_by (T-5608)
 #   overview            Compact subsystem summary for onboarding
 #   subsystem <id>      Drill into one subsystem
 #   stats               Component count, edge count, coverage
@@ -72,6 +74,9 @@ show_usage() {
     echo "  drift                Detect unregistered/orphaned/stale"
     echo "  validate [id]        Deep-validate component edges"
     echo "  lint [--strict]      Lint subsystem capability cards (T-4153)"
+    echo "  normalize [--apply]  Map edge kinds/node types onto the declared vocabulary,"
+    echo "                       regenerate depended_by (dry run by default; T-5608)"
+    echo "  vocab-check          Undeclared edge kind/node type, hand-edited depended_by"
     echo ""
     echo "Enrichment:"
     echo "  enrich [--dry-run] [--subsystem X]  Auto-detect dependency edges"
@@ -98,6 +103,8 @@ verb_usage() {
         drift)        u="drift [--summary]                Detect unregistered/orphaned/stale components" ;;
         validate)     u="validate [id]                    Deep-validate component edges" ;;
         lint)         u="lint [--strict] [subsystems.yaml] Lint subsystem capability cards" ;;
+        normalize)    u="normalize [--apply]              Map edge kinds and node types onto the declared vocabulary and regenerate depended_by (dry run unless --apply)" ;;
+        vocab-check)  u="vocab-check                      Report undeclared edge kinds/node types and a depended_by that differs from the generated one" ;;
         overview)     u="overview                         Compact subsystem summary" ;;
         subsystem)    u="subsystem <id>                   Drill into one subsystem" ;;
         stats)        u="stats                            Component count, edge count, coverage" ;;
@@ -177,6 +184,14 @@ case "${1:-}" in
     lint)
         shift
         exec python3 -I "$LIB_DIR/cardlint.py" "$FABRIC_DIR/subsystems.yaml" "$@"
+        ;;
+    normalize)
+        shift
+        exec python3 -I "$LIB_DIR/normalize.py" "$COMPONENTS_DIR" "$@"
+        ;;
+    vocab-check)
+        shift
+        exec python3 -I "$LIB_DIR/normalize.py" "$COMPONENTS_DIR" --lint "$@"
         ;;
     overview)
         shift
