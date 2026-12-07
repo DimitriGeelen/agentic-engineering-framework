@@ -12,10 +12,10 @@ description: >
   (no silent side effect, D2). Tests: a dangling off-page link is reported at save
   time; no task file appears without a printed line.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T22:27:03Z
-last_update: '2026-12-07T22:46:02Z'
+last_update: 2026-12-07T22:46:59Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,20 +93,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** aef-greenfield-test, be.105 (msg 2bd08aaa): saving a corpus map whose off-page link names a workflow id that no longer exists created a human-owned task file (their T-2571 "ghost") during the save. The save response said nothing; they found it only through `fw doctor`'s "Untracked task files" line.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The task is created on purpose. `POST /api/save` (`web/blueprints/designer_api.py:save`) calls `sync_project_refs`, which records every off-page link to a workflow that does not exist as a "ghost" in the pending-ref registry (T-2574), and then `mint_ghost_tasks` (`web/designer_registry.py`, T-2577, operator sketch "in parallel create a task to document the workflow"), which runs `fw task create --owner human --horizon later` with `FW_TASK_ORIGIN=designer-ghost` for every ghost without a task. The behaviour is intended; the defect is that it is silent: `mint_ghost_tasks` builds a `minted` list but the save discards it and returns only `{ok, v}`, and the dangling links are not named either.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** No silent side effect (D2): keep the placeholder task, but make the save say what it did.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The save JSON carries `dangling_links` (each ghost this map references: workflow name/uuid, node, task id) and `created_tasks` (task ids minted by this save, with the link that caused each) and a one-line `message` naming both, so the caller learns of the new task at save time. A clean save keeps its `{ok, v}` shape. `fw corpus prove` prints the message. The designer page itself is the vendored 832 bundle (read-only here, `web/blueprints/designer.py` header): it shows only "Saved vN", so surfacing `message` in the editor UI is an upstream change in 832-Workflow-designer.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Root cause found by reading code and written in Context (deliberate ghost minting, response discarded the result)
+- [x] `mint_ghost_tasks` already returns the minted list; the save now uses it (it discarded it)
+- [x] `POST /api/save` with a fixture map holding a dangling off-page link returns `created_tasks` naming the minted task id, `dangling_links` naming the link, and a `message` naming both; a clean map keeps `{ok, v}` exactly
+- [x] New tests (4, `tests/web/test_t5629_save_reports_ghosts.py`) fail on the old code and pass on the new; existing designer web tests stay green (105 passed)
+- [x] Watchtower restarted and current; vendor sync clean for this task
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,6 +295,19 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/web/test_t5629_save_reports_ghosts.py tests/web/test_designer_ghost_minting.py tests/web/test_designer_registry_ghosts.py tests/web/test_designer_api_save_gate.py -q > /tmp/.t5629 2>&1; grep -q " passed" /tmp/.t5629 && ! grep -qE "[0-9]+ (failed|error)" /tmp/.t5629
+python3 -c "import ast; ast.parse(open('tools/corpus_spec.py').read())"
+bin/fw watchtower current
+bin/fw vendor self --check --task T-5629
+
+## Visual Verification
+
+JSON-only change: `/api/save` gains fields; the vendored editor (0.55.0-be.1) reads only `ok`/`v`, so the page is unchanged. Shots confirm the editor and its Save controls still render (`.context/visual/T-5629/designer-editor@{1024,1440,1920}.png`).
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| designer-editor | Save to project | ok | ok | ok | unchanged; response text not shown by the vendored editor (upstream) |
+| designer-editor | Save | ok | ok | ok | |
 
 ## RCA
 
@@ -309,6 +324,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** A consumer saved a map with an off-page link to a deleted workflow; a human-owned task file appeared, and the save said only `{ok, v}`. Found days later through `fw doctor`'s "Untracked task files" line.
+
+**Root cause:** Task creation is deliberate (T-2577: save-time documentation task for each ghost, operator sketch "in parallel create a task to document the workflow"). `mint_ghost_tasks` returns the tasks it created, but `designer_api.save` called it for its side effect only and dropped the return value, and never named the dangling link. A write with a side effect returned no trace of it (D2 reliability: no silent side effects).
+
+**Why structurally allowed:** The T-2577 tests checked that minting happens and that the save survives a failed mint, never what the save tells its caller. Two older tests pinned a clean save's response to exactly `{ok, v}`, so nothing asked for more. The editor UI is a vendored 832 bundle that reads only `ok` and `v`.
+
+**Prevention:** `tests/web/test_t5629_save_reports_ghosts.py` pins the response: a save that mints names the task and link (`created_tasks`, `dangling_links`, `message`), a re-save names the existing task, a failed mint still names the link, and a clean save keeps `{ok, v}`. The UI side (show `message` after "Saved vN") is an upstream 832 change, named for the parent to route.
 
 ## Evolution
 
@@ -390,3 +412,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5629-publishing-a-map-with-an-off-page-link-t.md
 - **Context:** Initial task creation
+
+### 2026-12-07T22:46:59Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

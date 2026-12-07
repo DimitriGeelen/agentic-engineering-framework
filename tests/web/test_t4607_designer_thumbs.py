@@ -84,7 +84,10 @@ def test_server_side_save_without_png_writes_version_png(monkeypatch, tmp_path):
     latest = json.loads((src / "meta.json").read_text())["latest"]
     xml = (src / f"v{latest}.bpmn").read_text()
     resp = c.post("/api/save", json={"id": "t4607-server-save", "bpmn": xml})
-    assert resp.get_json() == {"ok": True, "v": 1}
+    j = resp.get_json()
+    # T-5629: the map's off-page links point outside this empty store, so the save
+    # also reports them (dangling_links); only ok/v are this test's subject.
+    assert (j["ok"], j["v"]) == (True, 1)
     assert threads, "save without png did not start a thumbnail render"
     threads[0].join(timeout=180)
     png = store / "t4607-server-save" / "v1.png"

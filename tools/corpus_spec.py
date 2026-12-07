@@ -1389,6 +1389,8 @@ def cmd_prove(args) -> int:
         "note": args.note or f"fw corpus prove — identity-preserving recreate ({map_id})",
     })
     new_v = save_resp.get("v")
+    if save_resp.get("message"):  # T-5629: a save that created a task says so
+        print(f"prove: save: {save_resp['message']}")
 
     print(f"prove: fetching served regenerated v{new_v} ...")
     served_canon = canonical(_http_get(f"{url}/api/version?id={map_id}&v={new_v}"))

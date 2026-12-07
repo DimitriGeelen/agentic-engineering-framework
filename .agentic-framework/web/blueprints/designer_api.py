@@ -645,11 +645,52 @@ def save():
     # owner:human + captured; horizon:later so it never steals focus). Non-fatal
     # by contract: the save must succeed even when minting cannot — the ghost
     # persists with task:null and the audit sweep flags it.
+    minted = []
     try:
-        mint_ghost_tasks(_STORE)
+        minted = mint_ghost_tasks(_STORE) or []
     except Exception as e:
         print(f"designer-api: ghost task minting failed: {e}", file=sys.stderr)
-    return _ok(v=v)
+    # T-5629: no silent side effect. The save names every off-page link of THIS
+    # map that points at a missing workflow, and every task the save created.
+    return _ok(v=v, **_ghost_report(i, minted))
+
+
+def _ghost_report(map_id, minted):
+    """{dangling_links, created_tasks, message} for a save of ``map_id``; {} when clean (T-5629)."""
+    ghosts = load_registry(_STORE)["ghosts"]
+    by_uuid = {g["uuid"]: g for g in ghosts}
+    dangling = [
+        {"node": r["node"], "nodeName": r.get("nodeName"), "workflow": g["name"],
+         "uuid": g["uuid"], "task": g.get("task")}
+        for g in ghosts
+        for r in g["referenced_by"]
+        if r["id"] == map_id
+    ]
+    created = []
+    for m in minted:
+        g = by_uuid.get(m["uuid"], {})
+        created.append({"task": m["task"], "uuid": m["uuid"],
+                        "workflow": g.get("name"),
+                        "referenced_by": g.get("referenced_by", [])})
+    if not dangling and not created:
+        return {}  # clean save keeps the {ok, v} shape (T-2564/T-4607 pins)
+    out = {"dangling_links": dangling, "created_tasks": created}
+    lines = []
+    for t in created:
+        refs = ", ".join(f"{r['id']}:{r['node']}" for r in t["referenced_by"]) or "no referrer"
+        lines.append(f"created {t['task']} (owner human) to document missing workflow "
+                     f"'{t['workflow'] or t['uuid']}', linked from {refs}")
+    made = {t["task"] for t in created}
+    for d in dangling:
+        if d["task"] in made:
+            continue
+        what = (f"documentation task {d['task']}" if d["task"]
+                else "no task (minting failed; audit will flag it)")
+        lines.append(f"off-page link {d['node']} names missing workflow "
+                     f"'{d['workflow'] or d['uuid']}': {what}")
+    if lines:
+        out["message"] = "; ".join(lines)
+    return out
 
 
 @bp.route("/api/list")
