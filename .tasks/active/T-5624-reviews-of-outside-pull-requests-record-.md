@@ -105,10 +105,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A test shows that on today's code a verdict recorded for a task with `prs:` carries no `pr`/`pr_head`, so the T-5586 status does not reach review; after the fix the row carries both and the status reads review in progress
-- [ ] Fails closed: a PR head that moved since intake, or a head that cannot be read, refuses the record and writes no row
-- [ ] Negative controls: a task without `prs:` records as before with no `pr` fields; existing verdict-ledger and PR-process tests stay green
-- [ ] Vendored copies in sync; `bin/fw test invariants` and the range suite show no red from this task
+- [x] A test shows that on today's code a verdict recorded for a task with `prs:` carries no `pr`/`pr_head`, so the T-5586 status does not reach review; after the fix the row carries both and the status reads review in progress
+- [x] Fails closed: a PR head that moved since intake, or a head that cannot be read, refuses the record and writes no row
+- [x] Negative controls: a task without `prs:` records as before with no `pr` fields; existing verdict-ledger and PR-process tests stay green (2026-12-07: 295 passed across 9 files)
+- [x] Vendored copies in sync; `bin/fw test invariants` and the range suite show no red from this task (range 40/40 green; invariants' only red is untracked test files of T-5620/T-5621; structure audit 0 FAIL)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
