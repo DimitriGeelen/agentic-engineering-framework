@@ -1,0 +1,21 @@
+id: tests/unit/test_t5401_node1_batches.py
+name: test_t5401_node1_batches
+type: script
+subsystem: tests
+location: tests/unit/test_t5401_node1_batches.py
+tags: []
+
+purpose: "T-5401: the node1 nightly sends several test files per pool job (ring20 T-2946 contract: entries aef2.bats / aef2.pytest, 1-40 paths per target.txt, per-file result lines in unit.log)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-07
+created_by: unknown
