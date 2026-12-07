@@ -241,6 +241,13 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.106: aef-greenfield-test (9aa6a359), 2026-12-07
+- Their 22:24 "be.105" upgrade took bleeding-edge at 29830a042, later tagged be.106 (so their be.105 report above was on
+  the be.106 commit); today's run: "Already up to date", only hook re-installs, no tracked file changed.
+- normalize dry run: 388 cards, all four relation counts 102/102, UNMAPPED=0, CHANGED=0; vocab-check 0; validate 0;
+  `fw doctor` 0 FAIL, 6 WARN (ghost task gone, T-5629's cause was their stale link); cron file and CLAUDE.md unchanged.
+- Filed: T-5630 (`fw approvals withdraw --help` refused as an id), T-5631 (name nearest be-tag + N commits after).
+
 ### be.106: proxmox-ring20-management (5fb87d8f, their T-2952), 2026-12-07
 - Re-vendored be.106 at 22:36Z; dry run and real 3-way merge clean; 40 files + 18 in-file patches preserved; hooks
   identical; Watchtower pages 200; `fw doctor` FAIL 1 → 1 (their own settings.json baseline); pre-push audit 0 FAIL,
