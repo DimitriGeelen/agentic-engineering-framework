@@ -1460,6 +1460,16 @@ If you need a scratchpad during complex multi-step work, use conversation text o
 - **Structural enforcement:** PreToolUse hook `block-cross-session-messages` (matcher `SendMessage|SendToProject|SendToProjectContext`) refuses each with exit 2 and names the TermLink route. It fails closed on an unreadable payload and allows every other tool. `fw init` writes it and `fw upgrade` delivers it.
 - Sibling bans: the built-in task tools (`block-task-tools`) and the harness Agent tool (`FW_DISPATCH_LIMIT=0`, `fw termlink dispatch`).
 
+## Outside Pull Requests — Read as Text, Never Brought Here (T-5592)
+
+**Agents never bring an outside pull request's code onto this host.** Operator ruling 2026-12-05 (T-5577, decision 1). A PR's code in this checkout is one commit and one push away from `bleeding-edge`; only the isolated test host (T-5009) holds, builds or runs PR code.
+
+- **Allowed:** read a PR's description and diff as text in the session: `gh pr view N`, `gh pr diff N`, `gh api repos/<o>/<r>/pulls/N`, optionally piped to a read-only filter (`head`, `tail`, `grep`, `less`, `jq`, `wc`). Your own `git fetch` / `pull` / `push` of the configured remotes by name is unaffected.
+- **Refused (Tier 0, exit 2):** any git command naming a pull-request ref (`pull/N/head`, `refs/pull/*`, `merge-requests/N/head`; `git ls-remote` excepted); `gh pr checkout`; `gh run download`; downloading a PR's patch, diff file or source archive; saving PR text to a file, piping it into anything but a read-only filter (`git apply`, `git am`, `patch`, a shell, `tee`, `xargs`, …) or using it in a command or process substitution; `git fetch|pull <URL>` and `git remote add|set-url` (a contributor's fork is fetched that way).
+- **Fails closed:** a PR-related command that cannot be split into words is refused, and if `lib/pr_code_fetch.py` cannot load, a command naming a PR ref, PR URL or `gh pr|run` is refused. While python is broken the degraded Tier 0 path blocks the same keywords.
+- **Bypass, operator only:** the operator approves the exact command (`bin/fw tier0 approve` or Watchtower `/approvals`); the approval is logged like every Tier 0 approval. Agents never ask for one to "fix up a PR here": push review notes to the PR as text, or hand the PR to the test host.
+- **Enforcement:** `lib/pr_code_fetch.py`, called from the Tier 0 hook (`check-tier0.sh`), so it needs no settings change. Same scope as Tier 0 (T-2742): it reads the typed command only. A script, a word built at run time, or a fork cloned into another directory by URL is not seen. Pinned by `tests/unit/test_t5592_pr_code_gate.py`. Siblings: the GitHub write/token gate (T-5579) and the outside-commit push check (T-5580).
+
 ## Release-Train Branch Model (T-3185, keystone — supersedes T-100196)
 
 **Development runs on `bleeding-edge`. `master` is the release train: it receives

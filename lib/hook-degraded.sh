@@ -51,6 +51,9 @@ hook_degraded_tier0() {
     # T-5579: GitHub CLI and git credential commands are classified by lib/gh_command_risk.py;
     # with python broken nothing can tell a read from a write, so every one is blocked.
     pat+="|${b}gh[[:space:]]|credential"
+    # T-5592: pull-request refs/URLs and foreign remote URLs are classified by
+    # lib/pr_code_fetch.py; while python is broken every one is blocked.
+    pat+="|(pulls?|pull-requests|merge-requests)/|remote[[:space:]]+(add|set-url)|(fetch|pull)[[:space:]][^;|&]*(://|@)"
     # The fast path also scans a dequoted copy (tier""0) and sends ANSI-C quoting
     # ($'...') to python unread; while degraded, both are blocked here.
     local dq; dq=$(printf '%s' "$input" | tr -d "\"'\\\\\$")

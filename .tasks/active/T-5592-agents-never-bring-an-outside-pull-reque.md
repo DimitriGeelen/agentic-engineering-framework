@@ -18,7 +18,7 @@ description: >
   pull and push of bleeding-edge). Works together with T-5579 (GitHub write/token
   gate) and T-5580 (push check).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -52,7 +52,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T19:41:01Z
-last_update: '2026-12-05T19:45:51Z'
+last_update: 2026-12-07T00:01:27Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -99,20 +99,25 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The three-vendor review of the outside-contributions threat model (T-5577) asked how to stop an agent from pushing a contributor's code straight to `bleeding-edge`. Operator ruling 2026-12-05 (decision 1 of the T-5577 brief): agents never bring an outside pull request's code onto this host; they may read a PR's description and diff as text; only the isolated test host holds or runs PR code.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Nothing enforced that ruling. An agent session could fetch or check out a pull-request ref, download a PR's patch or source archive, or pipe a PR's diff into `git apply`; the PR's code would then sit in this checkout, one commit and push away from `bleeding-edge`. The Tier 0 gate refused `gh pr checkout` only as an unknown GitHub write (T-5579) and allowed the other forms.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The ruling is written where agents read it (CLAUDE.md), and a gate refuses, under agent control, the typed commands that would bring PR code here: failing closed, naming the allowed route, with an operator-only logged bypass.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Fetching or checking out a PR ref, downloading a PR patch or archive, saving a PR's diff to a file or feeding it to anything but a read-only filter, and pointing this repository at another remote URL are refused. The message names the allowed route (read the PR as text with `gh pr view`/`gh pr diff`; PR code runs on the isolated test host) and the operator's approval route. The agent's own fetch, pull and push of its branches, and reading GitHub, are unaffected.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A failing reproduction exists first: on fixtures, the Tier 0 hook allows `git fetch origin pull/7/head`, `curl -o p.patch https://github.com/o/r/pull/7.patch` and `gh pr diff 7 | git apply` before the fix
+- [x] The Tier 0 hook refuses, under agent control, every form in the description: any git subcommand naming a pull-request ref (except `git ls-remote` and commit/tag/log message or search text), `gh pr checkout`, downloading a PR's patch, diff file or source archive (curl/wget/gh api), saving PR text to a file or piping it into anything but a read-only filter, `git fetch|pull <URL>`, `git remote add|set-url`, and `gh run download`
+- [x] Fail closed: a PR-related command that cannot be split into words is refused; if the classifier module cannot load, a command naming a PR ref or PR URL is refused; while python is broken the degraded path blocks the same keywords
+- [x] The block message names the allowed route (read the PR as text with gh pr view/diff; PR code runs only on the isolated test host) and the operator-only, logged bypass (operator Tier 0 approval)
+- [x] Negative controls pass: `git fetch origin`, `git pull origin bleeding-edge`, `git push origin bleeding-edge`, `git ls-remote origin 'refs/pull/*'`, `gh pr view 7`, `gh pr diff 7`, `gh pr diff 7 | head -50`, `gh api repos/o/r/pulls/7` are not refused
+- [x] CLAUDE.md states the rule (allowed, refused, route, bypass), and the consumer template carries it where outside PRs apply
+- [ ] Existing Tier 0 tests and the degraded-class drift guard stay green; vendored copies in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -299,6 +304,13 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 900 python3 -m pytest tests/unit/test_t5592_pr_code_gate.py tests/unit/test_t5579_gh_tier0.py -q -p no:cacheprovider > /tmp/.t5592-py.out 2>&1 && grep -q passed /tmp/.t5592-py.out && ! grep -q failed /tmp/.t5592-py.out
+timeout 600 bats tests/unit/t4851_degraded_gate_classes.bats tests/unit/t4652_hook_fail_closed_degraded.bats tests/integration/check_tier0.bats > /tmp/.t5592-bats.out 2>&1 && ! grep -q "^not ok" /tmp/.t5592-bats.out
+test "$(grep -c '# skip' /tmp/.t5592-bats.out)" -eq 0
+grep -q "Outside Pull Requests — Read as Text, Never Brought Here (T-5592)" CLAUDE.md
+grep -q "T-5592" lib/templates/claude-project.md
+python3 lib/pr_code_fetch.py "gh pr diff 7 | git apply" > /tmp/.t5592-cli.out && grep -q "PULL REQUEST CODE" /tmp/.t5592-cli.out
+bin/fw vendor self --check --task T-5592
 
 ## RCA
 
@@ -315,6 +327,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** On fixtures, the Tier 0 hook let `git fetch origin pull/7/head`, `curl -o p.patch https://github.com/o/r/pull/7.patch` and `gh pr diff 7 | git apply` through (exit 0). `gh pr checkout` was blocked only as an unrecognised GitHub write.
+
+**Root cause:** The operator's ruling that PR code never comes onto this host had no enforcement point. The Tier 0 gate classified destructive git verbs and (since T-5579) GitHub writes, but it had no notion of where code came from. Fetching a ref, downloading a file or piping text into `git apply` all look like ordinary reads to it.
+
+**Why structurally allowed:** The threat model (T-5006) relied on agents behaving and on the push-time check (T-5580) catching the result. Nothing refused the step before that, where PR code lands in the working tree.
+
+**Prevention:** `lib/pr_code_fetch.py` in the Tier 0 hook, failing closed; the degraded-path keywords plus T-4851 drift-guard rows, so a broken python3 still blocks; `tests/unit/test_t5592_pr_code_gate.py` (45 refused forms, 28 controls, missing-module and unparseable cases); and the rule in CLAUDE.md and the consumer template.
 
 ## Evolution
 
@@ -339,6 +358,18 @@ bvp_scores_proposed:
      section exists but is empty/template-only. Use --skip-evolution to bypass
      (logged Tier-2). Non-arc tasks may leave this empty.
 -->
+
+## Decisions
+
+### 2026-12-07 — where the gate lives
+- **Chose:** a classifier module (`lib/pr_code_fetch.py`) called from the existing Tier 0 hook, like T-5579's `gh_command_risk.py`; the bypass is the operator's Tier 0 approval of the exact command.
+- **Why:** the Tier 0 hook is already wired in every session and delivered to consumers, so the gate is live at merge with no settings change by the operator. Tier 0 approval is operator-only, logged, and already named in every block message, so no new bypass mechanism or env var is needed (CLAUDE.md §Hook Bypass Contract Parity).
+- **Rejected:** a separate PreToolUse hook script. It would be inert until the operator wired it in `.claude/settings.json`, and would need a second bypass contract for the same class of decision.
+
+### 2026-12-07 — what counts as reading PR text
+- **Chose:** a PR's text (gh pr diff|view, gh api .../pulls, a PR URL fetched with curl) may go to stdout or through an allowlist of read-only filters. Saving it to a file, piping it into anything else, or using it in a substitution is refused. Foreign remote URLs (`git fetch|pull <URL>`, `git remote add|set-url`) are refused too.
+- **Why:** a saved diff can be applied in a later command the gate cannot connect to the PR; an allowlist fails closed where a denylist of appliers would miss the next one. A contributor's fork fetched by URL is the same code as the PR's head.
+- **Rejected:** refusing `git clone <URL>` into another directory. That code is not in this checkout, and cloning other repositories is ordinary work. It is named as a residual in CLAUDE.md.
 
 ## Recommendation
 
@@ -369,8 +400,6 @@ bvp_scores_proposed:
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
 
-## Decisions
-
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:
@@ -396,3 +425,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5592-agents-never-bring-an-outside-pull-reque.md
 - **Context:** Initial task creation
+
+### 2026-12-07T00:01:27Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

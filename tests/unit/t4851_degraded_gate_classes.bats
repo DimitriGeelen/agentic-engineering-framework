@@ -87,6 +87,10 @@ fw\\s.*--force	fw task update T-1 --status work-completed --force
 fw\\s.*inception\\s.*decide	fw inception decide T-1 go --rationale x
 \\bgh\\s	gh pr merge 7 --admin
 credential	git credential fill
+(pulls?|pull-requests|merge-requests)/	git fetch origin pull/7/head
+(pulls?|pull-requests|merge-requests)/	curl -o p.patch https://github.com/o/r/pull/7.patch
+remote\\s+(add|set-url)	git remote add fork https://github.com/c/fork
+(fetch|pull)\\s[^;|&]*(://|@)	git fetch https://github.com/c/fork main
 EOF
 )"
 

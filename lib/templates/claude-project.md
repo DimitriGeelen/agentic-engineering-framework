@@ -179,6 +179,8 @@ Captured → Started Work ↔ Issues → Work Completed
 | 2 | Human situational authorization | Single-use, mandatory logging | Partial (git --no-verify + bypass log) |
 | 3 | Pre-approved categories (health checks, status queries, git-status) | Configured | Spec only |
 
+**Outside pull requests are read as text, never brought here (T-5592).** If this project accepts pull requests from outside contributors, agents read a PR's description and diff as text (`gh pr view N`, `gh pr diff N`, optionally piped to `head`/`grep`/`less`) and never put its code on this host. The Tier 0 hook refuses fetching or checking out a pull-request ref, `gh pr checkout`, `gh run download`, downloading a PR's patch or archive, saving PR text to a file or piping it into `git apply`/`patch`/a shell, and `git fetch|pull <URL>` / `git remote add|set-url`. PR code is built and run only on an isolated test host. Bypass: the operator approves the exact command (`fw tier0 approve`, logged).
+
 ## Working with Tasks
 
 When starting work (**BEFORE reading code, editing files, or invoking skills**):
