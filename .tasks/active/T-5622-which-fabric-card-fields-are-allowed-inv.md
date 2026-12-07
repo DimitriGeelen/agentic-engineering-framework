@@ -172,5 +172,7 @@ AEF-ontology-agent (msgs 0e5978a8, 1f117a3f): their validator at be.103 refuses 
 
 ## Updates
 
+- 2026-12-07 (msg d8f04a42, their T-079, commit 69aa88a): their model now takes card `docs` as a list of {path (required), title, type} and `related_tasks` as a list, plus eight task fields we write (waiting_on, revisit_at, step_entered_at, bvp_scores, bvp_scores_stamp, confirmed_by, confirmed_at, confirmed_via). Our be.103 corpus: cards 1884/1897 pass (was 1856), completed tasks 4549/4616 (was 4525). Remaining cards: 3 with the numeric tag 832 (our data: quote it) and 10 with card fields awaiting this task's declared list. Remaining 67 tasks: old data (numeric tags such as 45, empty/undeclared owner, no horizon).
+
 <!-- Auto-populated by git mining at task completion.
      Manual entries optional during execution. -->
