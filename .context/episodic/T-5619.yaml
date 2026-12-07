@@ -1,0 +1,122 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5619: fw fabric normalize collapses two edge kinds to one target into one edge, silently dropping a relation kind
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T19:55:05Z
+# ============================================================================
+
+task_id: T-5619
+task_name: "fw fabric normalize collapses two edge kinds to one target into one edge, silently dropping a relation kind"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-07T19:33:46Z
+completed: 2026-12-07T19:54:35Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-07T20:43:59+01:00
+last_commit: 2026-12-07T20:43:59+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  fabric normalize keeps every (source, target, kind) relation; restore 29 dropped triples
+
+# Key outcomes
+outcomes:
+  - 'New tests (tests/unit/test_t5619_normalize_kinds.py) fail on the pre-fix code and pass after: calls+uses to one target -> calls+imports; calls + flipped called_by to one target keeps both kinds; identical kind twice -> one edge and a reported merge; triple count before == after; second run changes nothing'
+  - 'normalize counts (source, target, kind) triples before and after, prints them, and refuses (non-zero, nothing written) when any triple is lost'
+  - 'Merging two identical edges keeps both differing extra values (note) and reports the merge by card'
+  - 'The relations 9d770d7e4 dropped are restored: 29 (source, target, kind) triples, measured by card identity against 9d770d7e4^ (3348 -> 3325; now 3354 with later cards). The reported `update_task_episodic_gen.bats -> C-001 calls` was not lost: C-001 is agents/context/context.sh, already carried by an identical `calls` edge; `fw fabric normalize` dry run shows 0 changes and `fw fabric vocab-check` 0 findings'
+  - 'Existing fabric tests (t5608, t5609, t5614, edge_shape, enrich) and `bin/fw test invariants` pass'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/fabric/lib/normalize.py'
+  - '.fabric/components/agents-audit-self-audit.yaml'
+  - '.fabric/components/agents-context-check-active-completed-dup-sh.yaml'
+  - '.fabric/components/agents-context-check-active-completed-dup.yaml'
+  - '.fabric/components/agents-context-check-active-task.yaml'
+  - '.fabric/components/agents-context-check-dispatch.yaml'
+  - '.fabric/components/agents-context-check-project-boundary.yaml'
+  - '.fabric/components/agents-context-check-settings-edit.yaml'
+  - '.fabric/components/agents-context-check-tier0.yaml'
+  - '.fabric/components/agents-context-error-watchdog.yaml'
+  - '.fabric/components/agents-context-lib-focus.yaml'
+  - '.fabric/components/agents-context-lib-init.yaml'
+  - '.fabric/components/agents-context-post-compact-resume.yaml'
+  - '.fabric/components/agents-context-pre-compact.yaml'
+  - '.fabric/components/agents-context-session-metrics.yaml'
+  - '.fabric/components/agents-termlink-bvp-estimator-estimator.yaml'
+  - '.fabric/components/capture-skill.yaml'
+  - '.fabric/components/hook-config.yaml'
+  - '.fabric/components/lib-config-file.yaml'
+  - '.fabric/components/lib-config.yaml'
+  - '.fabric/components/lib-keylock-py.yaml'
+  - '.fabric/components/lib-ollama_thin_loop.yaml'
+  - '.fabric/components/lib-resolver.yaml'
+  - '.fabric/components/lib-spawn.yaml'
+  - '.fabric/components/policy-designer-pin.yaml'
+  - '.fabric/components/policy-value-drivers.yaml'
+  - '.fabric/components/tests-integration-fw_config.yaml'
+  - '.fabric/components/tools-corpus_lint.yaml'
+  - '.fabric/components/tools-corpus_spec.yaml'
+  - '.fabric/components/web-app.yaml'
+  - '.fabric/components/web-blueprints-bvp.yaml'
+  - '.fabric/components/web-blueprints-config.yaml'
+  - '.fabric/components/web-blueprints-designer.yaml'
+  - '.fabric/components/web-blueprints-fabric.yaml'
+  - '.fabric/components/web-blueprints-review.yaml'
+  - '.fabric/components/web-templates-_partials-badge.yaml'
+  - '.fabric/components/web-templates-_review_error.yaml'
+  - '.fabric/components/web-templates-base.yaml'
+  - '.fabric/components/web-templates-config.yaml'
+  - '.fabric/components/web-templates-fabric_explorer.yaml'
+  - '.tasks/active/T-5619-fw-fabric-normalize-collapses-two-edge-k.md'
+  - 'agents/fabric/lib/normalize.py'
+  - 'tests/unit/test_t5619_normalize_kinds.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T20:43:59'
+    action: 'T-5619: fabric normalize keeps every (source, target, kind) relation; restore 29 dropped triples'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 20 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 20
+  commits: 2
+  files_changed: 46
+  lines_added: 678
+  lines_removed: 49
+  footprint_refreshed_at: '2026-12-07T19:55:14Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5619-fw-fabric-normalize-collapses-two-edge-k.md
+generated_by: context-agent-hybrid

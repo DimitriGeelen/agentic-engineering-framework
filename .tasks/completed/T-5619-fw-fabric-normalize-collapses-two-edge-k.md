@@ -14,12 +14,12 @@ description: >
   calls+uses to one target stays calls+imports; identical duplicates collapse with
   a report line; triple count before = after.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [agents/fabric/lib/normalize.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -48,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T19:33:46Z
-last_update: '2026-12-07T19:45:28Z'
-date_finished:
+last_update: 2026-12-07T19:54:35Z
+date_finished: 2026-12-07T19:54:35Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -410,3 +410,21 @@ bin/fw fabric vocab-check > /tmp/.t5619vc 2>&1 && grep -q "##VOCAB_FINDINGS=0##"
 
 ### 2026-12-07T19:36:12Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-07T19:54:35Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-cd61ef85
+- **Timestamp:** 2026-12-07T19:54:51Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#4 (Agent)** — The relations 9d770d7e4 dropped are restored: 29 (source, target, kind) triples, measured by card identity against 9d770d7e4^ (3348 -> 3325; now 3354 with later cards). The reported `update_task_episo
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=agents/context/context.sh in: The relations 9d770d7e4 dropped are restored: 29 (source, target, kind) triples, measured by card identity against 9d770d7e4^ (3348 -> 3325; now 3354 `
