@@ -1,0 +1,86 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5614: fw fabric validate checks nothing and exits 0 (false green)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T17:11:45Z
+# ============================================================================
+
+task_id: T-5614
+task_name: "fw fabric validate checks nothing and exits 0 (false green)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-07T17:01:49Z
+completed: 2026-12-07T17:11:19Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-07T18:01:54+01:00
+last_commit: 2026-12-07T18:05:43+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — fw fabric validate checks nothing and exits 0 (832 be.101 report). fw fabric validate runs edge-shape + vocabulary checks, exits non-zero on findings
+
+# Key outcomes
+outcomes:
+  - '`fw fabric validate` on a corpus with a malformed edge or an undeclared edge kind exits non-zero and prints the finding (bats test)'
+  - '`fw fabric validate` on a clean corpus exits 0 and no longer prints "not yet implemented" (bats test)'
+  - '`fw fabric validate <id>` checks only that card: a bad card elsewhere does not fail it, and an unknown id exits non-zero (bats test)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/fabric/lib/drift.sh'
+  - '.agentic-framework/agents/fabric/lib/validate.py'
+  - '.fabric/components/agents-fabric-lib-validate.yaml'
+  - '.tasks/active/T-5614-fw-fabric-validate-checks-nothing-and-ex.md'
+  - 'agents/fabric/lib/drift.sh'
+  - 'agents/fabric/lib/validate.py'
+  - 'tests/unit/t5614_fabric_validate.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T18:01:54'
+    action: 'T-5614: filed — fw fabric validate checks nothing and exits 0 (832 be.101 report)'
+  - time: '2026-12-07T18:05:43'
+    action: 'T-5614: fw fabric validate runs edge-shape + vocabulary checks, exits non-zero on findings'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 9 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 9
+  commits: 3
+  files_changed: 10
+  lines_added: 877
+  lines_removed: 50
+  footprint_refreshed_at: '2026-12-07T17:11:53Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5614-fw-fabric-validate-checks-nothing-and-ex.md
+generated_by: context-agent-hybrid
