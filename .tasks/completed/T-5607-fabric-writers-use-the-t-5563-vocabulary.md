@@ -14,8 +14,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: []
 components: [agents/audit/audit.sh, agents/docgen/generate_component.py, 
       agents/fabric/lib/drift.sh, agents/fabric/lib/edge_shape.py, 
@@ -49,7 +49,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T12:09:41Z
-last_update: '2026-12-07T12:30:25Z'
+last_update: 2026-12-07T12:38:22Z
 date_finished: 2026-12-07T12:23:27Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -88,6 +88,7 @@ cost_estimate_proposed:
     rationale: blast_radius=7 (8-components-large-blast); tier=2 
       (workflow:build); effort=8 (lines=349,acs=8)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-07T12:38:22Z
 ---
 
 # T-5607: Fabric writers use the T-5563 vocabulary: imports not uses, complete inverse table, no _by appended
@@ -114,7 +115,7 @@ cost_estimate_proposed:
 - [x] Tests touching enrich.py, edge_shape.py, traverse.sh, generate_component.py, fabric.py pass; `bin/fw test invariants` green; no structure-audit FAIL from this task's commits
 
 ### Human
-- [ ] [REVIEW] Fabric component page still renders its dependency tables
+- [x] [REVIEW] Fabric component page still renders its dependency tables
   **Steps:**
   1. Open http://192.168.10.107:3000/fabric/component/enrich
   2. Look at the "Dependencies" and "Depended by" tables
@@ -164,6 +165,7 @@ cost_estimate_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+  **Reviewer verdict:** green V-20261207-40dc72be — reviewer-judge-t-5607-r5-codex-495ff8bd1f4f:codex (rung rung-5-panel:codex), digest 04f7e3a75f4a; dispatch judge-t-5607-r5-codex-495ff8bd1f4f; GREEN-DEGRADED: run run-t-5607-a4c9f6393c closed on 2 green seat(s) of distinct vendors (claude-code [anthropic], codex [openai]); unavailable: antigravity (exit 1, no verdict (dispatch judge-t-5607-r5-antigravity-f406cc751622)); evidence: .context/reviews/evidence/T-5607/AC1-judge-t-5607-r5-codex-495ff8bd1f4f.md, .context/reviews/evidence/T-5607/01-fabric-component-enrich-judge-t-5607-r5-codex-495ff8bd1f4f.png, .context/reviews/evidence/T-5607/02-fabric-judge-t-5607-r5-codex-495ff8bd1f4f.png, .context/reviews/evidence/T-5607/03-fabric-graph-judge-t-5607-r5-codex-495ff8bd1f4f.png, .context/reviews/evidence/T-5607/deps@1024-judge-t-5607-r5-codex-495ff8bd1f4f.png, .context/reviews/evidence/T-5607/deps@1440-judge-t-5607-r5-codex-495ff8bd1f4f.png, .context/reviews/evidence/T-5607/deps@1920-judge-t-5607-r5-codex-495ff8bd1f4f.png; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 

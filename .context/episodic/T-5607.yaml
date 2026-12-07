@@ -1,0 +1,155 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5607: Fabric writers use the T-5563 vocabulary: imports not uses, complete inverse table, no _by appended
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T12:38:51Z
+# ============================================================================
+
+task_id: T-5607
+task_name: "Fabric writers use the T-5563 vocabulary: imports not uses, complete inverse table, no _by appended"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-07T12:09:41Z
+completed: 2026-12-07T12:30:25Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-07T13:15:25+01:00
+last_commit: 2026-12-07T13:36:19+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  fabric writers use the T-5563 vocabulary — imports not uses, 13-kind inverse table, no _by appended. close — agent ACs and verification 8/8 green; partial-complete, [REVIEW] of fabric component page with operator. Visual Verification table and shots for the fabric component page. reviewer verdict. shots re-taken on a server build that contains the change (answers the stale-build amber). reviewer verdict (codex seat codex, recorded by the runtime)
+
+# Key outcomes
+outcomes:
+  - 'The three import detectors in enrich.py emit `imports` (test fails on today''s code, passes after)'
+  - 'REVERSE_EDGE_TYPE names an inverse for all 13 kinds; an unknown kind gets no inverse, never a `_by` suffix, and one warning line naming card and kind'
+  - 'Display/traversal defaults (traverse.sh, generate_component.py, web/blueprints/fabric.py, fabric_detail.html) and the edge_shape repair default use `imports`; traverse.sh blast-radius filter unchanged'
+  - 'edge_shape''s shape check reports an edge key other than target, type, note, contract, location, without rewriting the card'
+  - 'Tests touching enrich.py, edge_shape.py, traverse.sh, generate_component.py, fabric.py pass; `bin/fw test invariants` green; no structure-audit FAIL from this task''s commits'
+  - '[REVIEW] Fabric component page still renders its dependency tables'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.agentic-framework/agents/docgen/generate_component.py'
+  - '.agentic-framework/agents/fabric/lib/drift.sh'
+  - '.agentic-framework/agents/fabric/lib/edge_shape.py'
+  - '.agentic-framework/agents/fabric/lib/enrich.py'
+  - '.agentic-framework/agents/fabric/lib/traverse.sh'
+  - '.agentic-framework/web/blueprints/fabric.py'
+  - '.agentic-framework/web/templates/fabric_detail.html'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-5607/01-fabric-component-enrich-0_0_1280_2132-crop.png'
+  - '.context/reviews/evidence/T-5607/01-fabric-component-enrich-380_2055_520_30-crop.png'
+  - '.context/reviews/evidence/T-5607/01-fabric-component-enrich-40_1150_1200_575-crop.png'
+  - '.context/reviews/evidence/T-5607/01-fabric-component-enrich-40_1150_1200_820-crop.png'
+  - '.context/reviews/evidence/T-5607/01-fabric-component-enrich-40_1750_1200_205-crop.png'
+  - '.context/reviews/evidence/T-5607/01-fabric-component-enrich-judge-t-5607-r5-claude-code-40696056936b.png'
+  - '.context/reviews/evidence/T-5607/01-fabric-component-enrich-judge-t-5607-r5-claude-code-e5daad12d913.png'
+  - '.context/reviews/evidence/T-5607/01-fabric-component-enrich-judge-t-5607-r5-codex-495ff8bd1f4f.png'
+  - '.context/reviews/evidence/T-5607/02-fabric-0_0_1280_2740-crop.png'
+  - '.context/reviews/evidence/T-5607/02-fabric-judge-t-5607-r5-claude-code-40696056936b.png'
+  - '.context/reviews/evidence/T-5607/02-fabric-judge-t-5607-r5-claude-code-e5daad12d913.png'
+  - '.context/reviews/evidence/T-5607/02-fabric-judge-t-5607-r5-codex-495ff8bd1f4f.png'
+  - '.context/reviews/evidence/T-5607/03-fabric-graph-0_0_1280_1205-crop.png'
+  - '.context/reviews/evidence/T-5607/03-fabric-graph-judge-t-5607-r5-claude-code-40696056936b.png'
+  - '.context/reviews/evidence/T-5607/03-fabric-graph-judge-t-5607-r5-claude-code-e5daad12d913.png'
+  - '.context/reviews/evidence/T-5607/03-fabric-graph-judge-t-5607-r5-codex-495ff8bd1f4f.png'
+  - '.context/reviews/evidence/T-5607/AC1-judge-t-5607-r5-claude-code-40696056936b.md'
+  - '.context/reviews/evidence/T-5607/AC1-judge-t-5607-r5-claude-code-e5daad12d913.md'
+  - '.context/reviews/evidence/T-5607/AC1-judge-t-5607-r5-codex-495ff8bd1f4f.md'
+  - '.context/reviews/evidence/T-5607/deps@1024-0_0_1024_2264-crop.png'
+  - '.context/reviews/evidence/T-5607/deps@1024-35_1290_955_560-crop.png'
+  - '.context/reviews/evidence/T-5607/deps@1024-37_1280_950_810-crop.png'
+  - '.context/reviews/evidence/T-5607/deps@1024-judge-t-5607-r5-claude-code-40696056936b.png'
+  - '.context/reviews/evidence/T-5607/deps@1024-judge-t-5607-r5-claude-code-e5daad12d913.png'
+  - '.context/reviews/evidence/T-5607/deps@1024-judge-t-5607-r5-codex-495ff8bd1f4f.png'
+  - '.context/reviews/evidence/T-5607/deps@1440-0_0_1440_2202-crop.png'
+  - '.context/reviews/evidence/T-5607/deps@1440-120_1220_1200_810-crop.png'
+  - '.context/reviews/evidence/T-5607/deps@1440-120_1230_1200_800-crop.png'
+  - '.context/reviews/evidence/T-5607/deps@1440-judge-t-5607-r5-claude-code-40696056936b.png'
+  - '.context/reviews/evidence/T-5607/deps@1440-judge-t-5607-r5-claude-code-e5daad12d913.png'
+  - '.context/reviews/evidence/T-5607/deps@1440-judge-t-5607-r5-codex-495ff8bd1f4f.png'
+  - '.context/reviews/evidence/T-5607/deps@1920-0_0_1920_2202-crop.png'
+  - '.context/reviews/evidence/T-5607/deps@1920-235_1220_1450_810-crop.png'
+  - '.context/reviews/evidence/T-5607/deps@1920-235_1230_1450_800-crop.png'
+  - '.context/reviews/evidence/T-5607/deps@1920-judge-t-5607-r5-claude-code-40696056936b.png'
+  - '.context/reviews/evidence/T-5607/deps@1920-judge-t-5607-r5-claude-code-e5daad12d913.png'
+  - '.context/reviews/evidence/T-5607/deps@1920-judge-t-5607-r5-codex-495ff8bd1f4f.png'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/refusals-interim.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.tasks/active/T-5607-fabric-writers-use-the-t-5563-vocabulary.md'
+  - 'agents/audit/audit.sh'
+  - 'agents/docgen/generate_component.py'
+  - 'agents/fabric/lib/drift.sh'
+  - 'agents/fabric/lib/edge_shape.py'
+  - 'agents/fabric/lib/enrich.py'
+  - 'agents/fabric/lib/traverse.sh'
+  - 'tests/unit/t5532_fabric_edge_shape.bats'
+  - 'tests/unit/test_t5607_fabric_vocabulary.py'
+  - 'web/blueprints/fabric.py'
+  - 'web/templates/fabric_detail.html'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T13:15:25'
+    action: 'T-5607: fabric writers use the T-5563 vocabulary — imports not uses, 13-kind inverse table, no _by appended'
+  - time: '2026-12-07T13:24:07'
+    action: 'T-5607: close — agent ACs and verification 8/8 green; partial-complete, [REVIEW] of fabric component page with operator'
+  - time: '2026-12-07T13:28:30'
+    action: 'T-5607: Visual Verification table and shots for the fabric component page'
+  - time: '2026-12-07T13:30:48'
+    action: 'T-5607: reviewer verdict'
+  - time: '2026-12-07T13:33:13'
+    action: 'T-5607: shots re-taken on a server build that contains the change (answers the stale-build amber)'
+  - time: '2026-12-07T13:34:51'
+    action: 'T-5607: reviewer verdict'
+  - time: '2026-12-07T13:36:19'
+    action: 'T-5607: reviewer verdict (codex seat codex, recorded by the runtime)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 7 commit(s), 20 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 20
+  commits: 8
+  files_changed: 66
+  lines_added: 794
+  lines_removed: 64
+  footprint_refreshed_at: '2026-12-07T12:39:11Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5607-fabric-writers-use-the-t-5563-vocabulary.md
+generated_by: context-agent-hybrid

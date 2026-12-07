@@ -62798,3 +62798,47 @@ scan_id: R-f8b6ea43
 task_id: T-5606
 payload:
   task_file: .tasks/active/T-5606-outside-commit-push-check-treats-a-commi.md
+---
+kind: scan_emitted
+timestamp: '2026-12-07T12:09:11Z'
+scan_id: R-295a0770
+task_id: T-5563
+payload:
+  overall: CONCERN
+  finding_count: 4
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-07T12:09:11Z'
+scan_id: R-295a0770
+task_id: T-5563
+payload:
+  task_file: .tasks/active/T-5563-fabric-edge-vocabulary-a-declared-set-of.md
+---
+kind: recommendation_claims_verdict
+timestamp: '2026-12-07T12:09:11Z'
+scan_id: RC-06412da1
+task_id: T-5563
+payload:
+  overall: CONFIRMED
+  claim_count: 3
+---
+kind: scan_emitted
+timestamp: '2026-12-07T12:23:44Z'
+scan_id: R-dff26954
+task_id: T-5607
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-07T12:23:44Z'
+scan_id: R-dff26954
+task_id: T-5607
+payload:
+  task_file: .tasks/active/T-5607-fabric-writers-use-the-t-5563-vocabulary.md
