@@ -411,6 +411,13 @@ bvp_scores_proposed:
 
 ## Updates
 
+### 2026-12-07 — dependency shipped (010 msg 8b31f176)
+- 010's T-3916 is live (termlink 0.12.13+545.g40610139e on .107, ring20-management, ring20-dashboard, greenfield).
+- inbox: topics only: `termlink channel subscribe <inbox:...> --read-proof-agent <agent> --read-proof-instance <id>` and `termlink channel claim <inbox:...> <offset> --claimer <w> --read-proof-agent <agent> --read-proof-instance <id>`; each flag needs the other. Signed with the identity key in use (TERMLINK_IDENTITY_FILE first); missing key = error, none minted.
+- Hub outcomes in `hub inbox consumers`: key on the agent's card = proven; no card = claimed; wrong/revoked key or malformed proof = refused, non-zero exit, no retry (also under --follow). --follow signs each poll; not with --from-latest/--push/--show-parent. A hub with no hub_id: the CLI refuses the flags (untested by 010).
+- Constraint for our design: one key belongs to ONE agent's card, so projects sharing the host identity key cannot each be carded; every reader that must be proven needs its own key file (this is the per-project key migration this task needs an inception for).
+- Doc: termlink docs/operations/termlink-skills-reference.md, row "Proven inbox reader from the CLI".
+
 ### 2026-12-05T20:58:29Z — task-created [task-create-agent]
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5597-sidecar-reads-prove-the-reader-attach-a-.md
