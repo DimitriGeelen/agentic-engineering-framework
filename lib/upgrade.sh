@@ -1004,6 +1004,82 @@ _self_vendor_designer() {
     return 0
 }
 
+# T-5609 (T-5563 GO, slice 3): bring the consumer's component cards onto the
+# declared fabric vocabulary, once per upgrade, with the consumer's OWN vendored
+# normalizer (agents/fabric/lib/normalize.py, T-5608) — the copy step 4b just
+# wrote. Called only after the vendor step succeeded.
+#
+# A live run applies; --dry-run previews with the framework's normalizer (the
+# one the vendor step would deliver) and writes nothing. Unmapped kinds or node
+# types are left as they are and listed with the command to inspect them. The
+# step never fails the upgrade: the new framework is already written, and a
+# failure here would leave a half-state. Nothing is committed in the consumer;
+# changed cards join the "commit these" list (T-4697).
+#
+# Inputs: $1 — target project dir; $2 — dry_run ("true"/"false")
+# Return: 0 always.
+_t5609_fabric_normalize() {
+    local target_dir="$1" dry_run="${2:-false}"
+    local comps="$target_dir/.fabric/components" norm out rc=0 changed unmapped
+    local inspect="cd $(_fw_quote_word "$target_dir") && .agentic-framework/bin/fw fabric normalize"
+    if [ ! -d "$comps" ]; then
+        echo -e "  ${CYAN}SKIP${NC}  no .fabric/components — nothing to normalize"
+        return 0
+    fi
+    if [ "$dry_run" = true ]; then
+        norm="$FRAMEWORK_ROOT/agents/fabric/lib/normalize.py"
+    else
+        norm="$target_dir/.agentic-framework/agents/fabric/lib/normalize.py"
+    fi
+    if [ ! -f "$norm" ]; then
+        echo -e "  ${CYAN}SKIP${NC}  the vendored framework has no fabric normalizer ($norm)"
+        return 0
+    fi
+    if ! command -v python3 >/dev/null 2>&1; then
+        echo -e "  ${YELLOW}WARN${NC}  python3 not found — cards not normalized. Later: $inspect --apply"
+        return 0
+    fi
+    out=$(mktemp "${TMPDIR:-/tmp}/fw-upgrade-normalize.XXXXXX") || {
+        echo -e "  ${YELLOW}WARN${NC}  could not create a temp file — cards not normalized. Later: $inspect --apply"
+        return 0
+    }
+    if [ "$dry_run" = true ]; then
+        ( cd "$target_dir" && python3 -I "$norm" .fabric/components --limit 10 ) > "$out" 2>&1 || rc=$?
+    else
+        ( cd "$target_dir" && python3 -I "$norm" .fabric/components --apply --limit 10 ) > "$out" 2>&1 || rc=$?
+    fi
+    changed=$(sed -n 's/.*##CHANGED=\([0-9]*\)##.*/\1/p' "$out" | tail -1)
+    unmapped=$(sed -n 's/.*##UNMAPPED=\([0-9]*\)##.*/\1/p' "$out" | tail -1)
+    if [ -z "$changed" ] || { [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; }; then
+        # Refused (relation count would change) or crashed: nothing was written.
+        echo -e "  ${YELLOW}WARN${NC}  fabric normalize did not run to completion (exit $rc) — no card written:"
+        awk 'NR<=8 {print "    " $0}' "$out"
+        echo "    Inspect: $inspect"
+        rm -f "$out"
+        return 0
+    fi
+    if [ "$dry_run" = true ]; then
+        if [ "$changed" -gt 0 ]; then
+            echo -e "  ${CYAN}WOULD UPDATE${NC}  fabric normalize would change $changed card(s) in .fabric/components"
+        else
+            echo -e "  ${GREEN}OK${NC}  0 cards changed — cards already on the declared vocabulary"
+        fi
+    elif [ "$changed" -gt 0 ]; then
+        _t4697_wrote .fabric/components/
+        echo -e "  ${GREEN}UPDATED${NC}  $changed cards changed — edge kinds/node types renamed, depended_by regenerated (relations unchanged)"
+        echo "    The cards changed in your working tree and are not committed: review and commit .fabric/components"
+    else
+        echo -e "  ${GREEN}OK${NC}  0 cards changed — cards already on the declared vocabulary"
+    fi
+    if [ "${unmapped:-0}" -gt 0 ]; then
+        echo -e "  ${YELLOW}NOTE${NC}  $unmapped unmapped edge kind(s)/node type(s) left as they are (upgrade continues):"
+        grep '^  ? unmapped' "$out" | sed 's/^  /    /'
+        echo "    Inspect: $inspect"
+    fi
+    rm -f "$out"
+    return 0
+}
+
 # T-4672: re-install the pinned Workflow Designer into a CONSUMER after step 4b
 # refreshed its vendored copy. A consumer holds two copies: the vendored build in
 # .agentic-framework/vendor/designer/ (do_vendor refreshes it) and the INSTALLED
@@ -2673,6 +2749,7 @@ CRONREGEOF
     echo -e "${YELLOW}[4b/9] Vendored framework scripts${NC}"
 
     local vendored_dir="$target_dir/.agentic-framework"
+    local _t5609_vendor=absent   # T-5609: absent | ok | failed — gates step 4d
     if [ -d "$vendored_dir" ]; then
         # T-2093 F5 fix: capture do_vendor's exit via PIPESTATUS — the pipe
         # through `sed` always exits 0 and used to mask vendor failures
@@ -2708,6 +2785,7 @@ CRONREGEOF
             fi
         fi
         changes=$((changes + 1))
+        if [ "$_vendor_rc" -eq 0 ]; then _t5609_vendor=ok; else _t5609_vendor=failed; fi
         # T-4672: the vendored pin may have moved; bring the installed designer with it.
         if [ "$_vendor_rc" -eq 0 ] && declare -F fw_init_install_designer >/dev/null; then
             _t4672_sync_designer "$target_dir" "$dry_run"
@@ -2816,6 +2894,14 @@ CRONREGEOF
     # residue is indistinguishable from a supported install, and bin/fw-router
     # no longer consults it at all. Detection stays in `fw doctor`, which
     # reports the directory and the rm -rf to run.
+
+    # ── 4d. Component fabric vocabulary (T-5609, T-5563 slice 3) ──
+    echo -e "${YELLOW}[4d/9] Component fabric vocabulary (.fabric/components)${NC}"
+    case "$_t5609_vendor" in
+        ok)     _t5609_fabric_normalize "$target_dir" "$dry_run" ;;
+        failed) echo -e "  ${CYAN}SKIP${NC}  the vendor step did not succeed — cards not normalized" ;;
+        *)      echo -e "  ${CYAN}SKIP${NC}  no vendored framework (.agentic-framework/) to normalize with" ;;
+    esac
 
     # T-3836: snapshot .mcp.json before step 5 — settings regeneration runs
     # lib/init.sh code that has rewritten it before. Step 6 compares against this.

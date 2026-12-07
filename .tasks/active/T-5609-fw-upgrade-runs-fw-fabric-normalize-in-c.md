@@ -6,10 +6,10 @@ description: >
   own cards once, prints what changed, safe to re-run; tests/unit/upgrade_fresh_machine_simulation.bats
   stays green; a consumer without .fabric is skipped.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -40,7 +40,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T12:09:42Z
-last_update: '2026-12-07T12:15:48Z'
+last_update: 2026-12-07T12:58:47Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -88,20 +88,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5563 GO, slice 3. Slice 1 (T-5607) made the fabric writers use the declared edge/node vocabulary; slice 2 (T-5608) shipped `fw fabric normalize` / `fw fabric vocab-check` (agents/fabric/lib/normalize.py) and normalized this repo's own cards.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Consumer projects carry `.fabric/components` cards written with the old edge kinds and node types. `fw upgrade` delivers the new vocabulary and the normalize tool, but nothing runs it on the consumer's cards, so their fabric stays on the old vocabulary until someone notices `vocab-check` findings.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** `fw upgrade` runs the consumer's own vendored `fw fabric normalize --apply` once, after a successful vendor step, and reports what changed — safe to re-run, never failing the upgrade.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** After upgrading, a consumer with old-vocabulary cards has them normalized and is told to commit them; a consumer without `.fabric/components` sees one skip line; unmapped cards are listed with the inspect command but the upgrade still exits 0; a second upgrade prints "0 cards changed"; `--dry-run` previews only.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `fw upgrade` on a fixture consumer with old-vocabulary cards normalizes them via the consumer's vendored normalize and prints the cards-changed summary plus a "commit them" note; nothing is committed in the consumer
+- [ ] A consumer without `.fabric/components` gets one SKIP line; unmapped kinds/types are listed with the inspect command and the upgrade still exits 0; a second upgrade prints "0 cards changed"
+- [ ] `fw upgrade --dry-run` changes no card (preview only); the step does not run when the vendor step failed
+- [ ] New bats suite green; upgrade_fresh_machine_simulation + t4278/t4498/t4232/t5516/t4833/t4821 upgrade suites stay green; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -288,6 +290,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n lib/upgrade.sh
+timeout 600 bats tests/unit/t5609_upgrade_fabric_normalize.bats > /tmp/.t5609.out 2>&1 && ! grep -q "^not ok" /tmp/.t5609.out && grep -q "^ok 7 " /tmp/.t5609.out
+test "$(grep -c '# skip' /tmp/.t5609.out)" -eq 0
+timeout 900 bats tests/unit/upgrade_fresh_machine_simulation.bats > /tmp/.t5609-fm.out 2>&1 && ! grep -q "^not ok" /tmp/.t5609-fm.out && grep -q "^ok 1 " /tmp/.t5609-fm.out
+bin/fw vendor self --check --task T-5609
 
 ## RCA
 
@@ -385,3 +392,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5609-fw-upgrade-runs-fw-fabric-normalize-in-c.md
 - **Context:** Initial task creation
+
+### 2026-12-07T12:58:47Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
