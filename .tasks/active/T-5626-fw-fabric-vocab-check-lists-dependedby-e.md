@@ -10,10 +10,10 @@ description: >
   (then normalize regenerates them) or drop the entry. 28 forward edges to non-card
   targets are legitimate and stay unreported.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: later
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T20:50:04Z
-last_update: '2026-12-07T21:01:14Z'
+last_update: 2026-12-07T23:46:19Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,20 +92,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The AEF-ontology-agent measured our fabric at be.105 (msg 4a446831): 18 `depended_by` entries name a source that is not a card, by id or by location. T-5608 kept them on purpose ("source has no card": `normalize.py` keeps them, `lint()` skips them silently).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** No forward edge stands behind such an entry, so normalize cannot regenerate it and nobody is ever told it is there. `fw fabric vocab-check` and `fw fabric validate` skip it without a word, so the hand-kept entries can only grow stale.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Both commands list each such entry as a finding class of its own (informational), with the remedy: register the source card (normalize then regenerates the entry) or drop the entry. The exit code does not change because of them. Forward edges to non-card targets (28 today) are legitimate and stay unreported.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `fw fabric vocab-check` and `fw fabric validate` print an `i` line per unbacked entry plus a count marker, exit as before, and the audit vocabulary check stays PASS on our corpus.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `normalize.py` has one predicate (`unbacked_inverse`) that returns every `depended_by` entry whose target resolves to no card; `lint()` findings are unchanged
+- [ ] `fw fabric vocab-check` lists them as `i <card>: depended_by <kind> <- <source>: source has no card` lines with the remedy and a `##VOCAB_UNBACKED=N##` marker; exit code and `##VOCAB_FINDINGS##` unchanged by them
+- [ ] `fw fabric validate` lists them the same way (scoped to a named component), not counted in its findings, exit code unchanged, with `##FABRIC_VALIDATE_UNBACKED=N##`
+- [ ] Forward edges to non-card targets are not reported; covered by a fixture test (tests/unit/test_t5626_fabric_unbacked_inverse.py) that failed on the pre-change code
+- [ ] The current corpus's unbacked entries are listed in this task; audit vocabulary check stays PASS
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -153,7 +156,35 @@ bvp_scores_proposed:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
 
+### Unbacked depended_by entries in our corpus (2026-12-08, 18)
+
+Card | entry (kind <- source with no card):
+- agents/context/block-plan-mode.sh | registered_by <- settings-json
+- agents/context/check-onboarding-gate.sh | read_by <- tests/unit/check_onboarding_gate.bats
+- agents/context/session-silent-scanner.sh | triggered_by <- /etc/cron.d/agentic-framework
+- agents/session-capture/AGENT.md | referenced_by <- CLAUDE.md
+- C-004 | triggered_by <- cron-audit
+- bin/claude-fw-router | called_by <- install.sh
+- F-004 | read_by <- budget-gate
+- C-001 | called_by <- fw-cli
+- .context/project/metrics-history.yaml | read_by <- metrics.sh
+- docs/reports/T-1067-horizon-status-invariants.md | tested_by <- tests/unit/update-task.bats
+- lib/ollama_thin_loop.py | read_by <- tests/unit/test_ollama_thin_loop.py
+- lib/outside_commits.py | called_by <- lib/operator_pending.py
+- lib/release.sh | triggered_by <- .context/cron-registry.yaml
+- F-002 | read_by <- learnings-route
+- policy/capability-overlay/tool-set.yaml | triggered_by <- agents/mcp/framework-mcp-manifest.json
+- tests/fixtures/bpmn/typed-event-sample.bpmn | read_by <- tests/unit/test_bpmn_to_tasks.py
+- web/blueprints/arcs.py | called_by <- tests/playwright/test_arcs_lifecycle_tabs.py
+- web/static/js/utils.js | called_by <- web/static/js/search.js
+
 ## Verification
+
+python3 -m pytest tests/unit/test_t5626_fabric_unbacked_inverse.py tests/unit/test_t5608_fabric_normalize.py tests/unit/test_t5619_normalize_kinds.py tests/unit/test_t5620_normalize_legacy.py tests/unit/test_t5627_fabric_validate_contract.py -q > /tmp/.t5626-py.out 2>&1 && grep -q passed /tmp/.t5626-py.out
+timeout 300 bats tests/unit/t5614_fabric_validate.bats tests/unit/t5627_fabric_validate_abstain.bats > /tmp/.t5626-bats.out 2>&1 && ! grep -q "^not ok" /tmp/.t5626-bats.out
+test "$(grep -c '# skip' /tmp/.t5626-bats.out)" -eq 0
+bin/fw fabric vocab-check > /tmp/.t5626-vc.out 2>&1 && grep -q "^##VOCAB_FINDINGS=0##" /tmp/.t5626-vc.out && grep -q "^##VOCAB_UNBACKED=[0-9]*##" /tmp/.t5626-vc.out
+bin/fw vendor self --check --task T-5626
 
 <!-- T-4906: guidance is an HTML comment so GitHub does not render its `#` lines as
      headings; the completion gate strips HTML comments before running anything.
@@ -389,3 +420,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5626-fw-fabric-vocab-check-lists-dependedby-e.md
 - **Context:** Initial task creation
+
+### 2026-12-07T23:40:19Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: later → now (auto-sync)

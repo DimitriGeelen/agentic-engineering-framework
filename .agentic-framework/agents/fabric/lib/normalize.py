@@ -472,6 +472,29 @@ def lint(cards):
     return findings
 
 
+# T-5626: a depended_by entry whose source is no card has no forward edge behind
+# it, so normalize keeps it by hand and cannot regenerate it. Listed as its own
+# informational class, never a finding: forward edges to non-card targets are
+# legitimate and are not looked at here.
+UNBACKED_REMEDY = (f"register the source card ({_fwc('fabric register <path>')}; normalize "
+                   "then regenerates the entry) or drop the entry")
+
+
+def unbacked_inverse(cards):
+    """depended_by entries whose target resolves to no card: [(path, target, kind)]."""
+    idx = Index(cards)
+    out = []
+    for path in sorted(cards):
+        for e in cards[path].get("depended_by") or []:
+            if isinstance(e, dict) and idx.resolve(e.get("target")) is None:
+                out.append((path, e.get("target"), e.get("type")))
+    return out
+
+
+def unbacked_line(kind, target):
+    return f"depended_by {kind} <- {target}: source has no card"
+
+
 # ── CLI ──────────────────────────────────────────────────────────────────────
 
 def _rel(path, root):
@@ -504,6 +527,15 @@ def main(argv=None):
         print(f"##VOCAB_FINDINGS={len(findings)}##")
         if findings:
             print(f"Fix: {_fwc('fabric normalize')}   (dry run), then add --apply")
+        unbacked = unbacked_inverse(cards)
+        for path, tgt, kind in unbacked[: a.limit]:
+            print(f"  i {_rel(path, root)}: {unbacked_line(kind, tgt)}")
+        if len(unbacked) > a.limit:
+            print(f"  ... {len(unbacked) - a.limit} more")
+        if unbacked:
+            print(f"  {len(unbacked)} depended_by entr{'y' if len(unbacked) == 1 else 'ies'} "
+                  f"with no card behind the source (info, not a finding): {UNBACKED_REMEDY}")
+        print(f"##VOCAB_UNBACKED={len(unbacked)}##")
         return 1 if findings else 0
 
     converted = []

@@ -29,7 +29,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     import yaml
     from edge_shape import EDGE_KEYS, edge_problem, extra_keys  # noqa: E402
-    from normalize import lint  # noqa: E402
+    from normalize import (UNBACKED_REMEDY, lint, unbacked_inverse,  # noqa: E402
+                           unbacked_line)
 except ImportError as _exc:  # T-5627: abstain, do not crash with rc 1
     print(f"fabric validate: cannot judge: PyYAML not importable ({_exc})",
           file=sys.stderr)
@@ -139,11 +140,20 @@ def main(argv):
     findings += [f for f in duplicate_findings(cards) if f[0] in scope]
     findings += [f for f in lint(cards) if f[0] in scope]
 
+    # T-5626: informational, never counted as a finding, never changes the exit
+    unbacked = [u for u in unbacked_inverse(cards) if u[0] in scope]
+
     for path, msg in findings:
         print(f"  ! {os.path.basename(path)}: {msg}")
+    for path, tgt, kind in unbacked:
+        print(f"  i {os.path.basename(path)}: {unbacked_line(kind, tgt)}")
+    if unbacked:
+        print(f"  {len(unbacked)} depended_by entr{'y' if len(unbacked) == 1 else 'ies'} "
+              f"with no card behind the source (info, not a finding): {UNBACKED_REMEDY}")
     checks = "readability, required fields, unique ids, edge shape, vocabulary"
     print(f"Validated {len(scope)} card(s) ({checks}): {len(findings)} finding(s)")
     print(f"##FABRIC_VALIDATE_FINDINGS={len(findings)}##")
+    print(f"##FABRIC_VALIDATE_UNBACKED={len(unbacked)}##")
     return 1 if findings else 0
 
 
