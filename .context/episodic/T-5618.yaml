@@ -1,0 +1,81 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5618: Security-analysis pre-push guard FAILs in consumer projects; the publication ruling binds the framework repo
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T19:22:38Z
+# ============================================================================
+
+task_id: T-5618
+task_name: "Security-analysis pre-push guard FAILs in consumer projects; the publication ruling binds the framework repo"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-07T19:21:00Z
+completed: 2026-12-07T19:22:11Z
+duration_days: 0
+updates_count: 2
+first_commit: 2026-12-07T20:22:07+01:00
+last_commit: 2026-12-07T20:22:07+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  security-analysis pre-push guard WARNs in consumer projects, FAILs only in the framework repo; learning recorded
+
+# Key outcomes
+outcomes:
+  - 'In a consumer layout a security-analysis finding (rc 2) and an unrunnable guard both produce WARN and no FAIL'
+  - 'In the framework repo layout both still produce FAIL'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.context/project/learnings.yaml'
+  - '.tasks/active/T-5618-security-analysis-pre-push-guard-fails-i.md'
+  - 'agents/audit/audit.sh'
+  - 'tests/unit/t5618_security_guard_consumer_warn.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T20:22:07'
+    action: 'T-5618: security-analysis pre-push guard WARNs in consumer projects, FAILs only in the framework repo; learning recorded'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 1 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1
+  commits: 2
+  files_changed: 8
+  lines_added: 579
+  lines_removed: 11
+  footprint_refreshed_at: '2026-12-07T19:22:51Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5618-security-analysis-pre-push-guard-fails-i.md
+generated_by: context-agent-hybrid
