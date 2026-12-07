@@ -8,10 +8,10 @@ description: >
   the T-5006 threat model; detail in the private synthesis (.context/private/security/T-5006/synthesis.md,
   A-5). Do not describe exploit steps in this public file.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, security]
 components: []
 related_tasks: [T-5006, T-5577]
@@ -42,7 +42,7 @@ related_tasks: [T-5006, T-5577]
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T18:14:31Z
-last_update: '2026-12-05T18:30:50Z'
+last_update: 2026-12-07T19:26:13Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -89,20 +89,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5577 three-vendor review of the T-5006 outside-contributions threat model added a gap (A-5 in the private synthesis): the read-only export a harness review seat (codex, opencode, antigravity, vibe) reads is built with `git archive`, which applies the reviewed tree's own `.gitattributes`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Because the export tool applies repository attributes, content in the reviewed commit can make the seat's export differ from the commit, so a seat can vote on something other than what is merged. Nothing compares the export with the commit; the existing T-3986 check only proves the seat did not change the export during its run.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The tree every harness seat reads holds exactly the files of the reviewed commit (minus `.context/`, as before), byte for byte, whatever the repository's attributes say, and any difference voids the seat.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The export is written straight from git objects, with no attribute processing, and is checked against the commit before the seat starts; a mismatch, or an export that cannot be built or checked, stops the seat with exit 1 and a message that names the cause, so none of its greens count.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A harness seat's export contains every file of the reviewed commit outside `.context/`, even when the commit's `.gitattributes` marks files `export-ignore` (reproduction test fails on the pre-fix code, passes after)
+- [ ] File contents in the export equal the commit's blobs byte for byte when `.gitattributes` asks for `export-subst` or text/eol conversion
+- [ ] The export is verified against the commit (path set, blob hashes, executable bit, symlink targets) before the seat launches; any mismatch, extra file, or failure to build or check the export stops the seat with exit 1 and a FATAL line naming T-5585 (fail closed)
+- [ ] Negative controls: an ordinary commit exports and the seat runs green; the T-3986 post-run fingerprint and the T-4933 evidence copy still work; existing harness-seat tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -386,3 +388,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5585-review-export-given-to-harness-seats-mat.md
 - **Context:** Initial task creation
+
+### 2026-12-07T19:26:13Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

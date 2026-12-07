@@ -2158,20 +2158,41 @@ if [ "$WORKER_KIND" = "ollama-loop" ]; then
         [ ! -f "$WDIR/exit_code" ] && echo "$EXIT_CODE" > "$WDIR/exit_code"
     fi
 elif [ -n "$HARNESS" ]; then
-    # T-3582: a harness reviewer (codex / opencode / antigravity) runs READ-ONLY in a `git archive`
-    # export of the reviewed revision, never in the shared working tree: what it loads (AGENTS.md,
+    # T-3582: a harness reviewer (codex / opencode / antigravity) runs READ-ONLY in an exact export
+    # (T-5585, lib/review_export.py) of the reviewed revision, never in the shared working tree: what it loads (AGENTS.md,
     # project config) IS the reviewed revision, a concurrent session's dirty file cannot reach it,
     # and the antigravity user (who cannot read the root-owned project) can read it. Binary and
     # model are the registered ones; no caller flag or env reaches the command line. It PRINTS
     # its verdicts; result.md is normalised to the final text, and the runtime records them below.
     EXIT_CODE=1
     TREE="$WDIR/tree"
+    # T-5585: the export holds exactly the reviewed commit's files (minus .context/), byte for byte.
+    # `git archive` applied the reviewed tree's own .gitattributes, so a commit could change or hide
+    # what its own reviewers read. lib/review_export.py writes raw blobs from git objects (no
+    # attributes, filters or substitution), then checks the export against the commit (paths, blob
+    # ids, executable bit, link targets) BEFORE the evidence copy and before the seat starts. A
+    # missing module, a refused export or any difference stops the seat: no fallback to git archive.
+    _fw_seat_export() {
+        local mod="$FRAMEWORK_ROOT/lib/review_export.py" rev="${FW_REVIEW_REVISION:-HEAD}"
+        if [ ! -f "$mod" ]; then
+            echo "FATAL: $mod missing, so the $WORKER_KIND export cannot be built and checked (T-5585); run fw upgrade" >> "$WDIR/stderr.log"
+            return 1
+        fi
+        if ! python3 "$mod" export "$PROJECT_DIR" "$rev" "$TREE" >> "$WDIR/stderr.log" 2>&1; then
+            echo "FATAL: cannot export revision $rev for the $WORKER_KIND worker (T-5585)" >> "$WDIR/stderr.log"
+            return 1
+        fi
+        if ! python3 "$mod" verify "$PROJECT_DIR" "$rev" "$TREE" >> "$WDIR/stderr.log" 2>&1; then
+            echo "FATAL: the $WORKER_KIND export does not match revision $rev (T-5585) — the seat was not started" >> "$WDIR/stderr.log"
+            return 1
+        fi
+    }
     if [ "$TASK_TYPE" != "review" ] || [ -z "$WORKER_BIN" ]; then
         echo "FATAL: $WORKER_KIND worker not launched (a harness kind runs only as a started review dispatch)" >> "$WDIR/stderr.log"
     elif ! _fw_seat_github_probe "$WORKER_KIND" "$WDIR"; then
         :   # T-5579: reason already in stderr.log; EXIT_CODE stays 1
-    elif ! { mkdir -p "$TREE" && git -C "$PROJECT_DIR" archive --format=tar "${FW_REVIEW_REVISION:-HEAD}" -- . ':(exclude).context' | tar -x -C "$TREE"; }; then
-        echo "FATAL: cannot export revision ${FW_REVIEW_REVISION:-HEAD} for the $WORKER_KIND worker" >> "$WDIR/stderr.log"
+    elif ! _fw_seat_export; then
+        :   # T-5585: reason already in stderr.log; EXIT_CODE stays 1
     else
         # T-4933: the export has no `.context/`, so the screenshots the brief cites were not
         # there, and opencode refuses reads outside its directory: every render judge ended

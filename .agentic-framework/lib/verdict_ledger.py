@@ -732,7 +732,7 @@ PROJECT_CONFIG = ("CLAUDE.md", "CLAUDE.local.md", ".claude", ".mcp.json")
 #:                 CLAUDE.md, .claude/ agents, commands, skills or settings, and no .mcp.json
 #:                 (probed 2026-10-01 with marker files: user-only NONE, default launch found them).
 #:   ollama-loop — reads its worker directory only.
-#:   codex, opencode, antigravity, vibe (HARNESS_KINDS) — run in a `git archive` export of the pinned
+#:   codex, opencode, antigravity, vibe (HARNESS_KINDS) — run in an exact export (T-5585) of the pinned
 #:                 revision, never in the working tree: what they load IS the reviewed revision.
 #: A kind not listed here is checked against all of PROJECT_CONFIG (fail closed).
 WORKTREE_CONFIG: dict[str, tuple[str, ...]] = {
@@ -1816,7 +1816,7 @@ def review_env(dispatch_id: str, *, wdir: str, root: Path | None = None) -> dict
 
 # ── T-3582: harness worker kinds (codex, opencode, antigravity) ──────────────────────────────
 #
-# A harness reviewer runs read-only in a `git archive` export of the reviewed revision: it cannot
+# A harness reviewer runs read-only in an exact export (T-5585) of the reviewed revision: it cannot
 # run `fw reviewer verdict record` or commit. It PRINTS its verdicts in the brief's output format;
 # after it exits, run.sh (the runtime, authenticated exactly like `start`/`complete`) calls
 # `record_for_worker`, which records each printed verdict on the worker's behalf, under the

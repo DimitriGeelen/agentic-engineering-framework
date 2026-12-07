@@ -1,0 +1,21 @@
+id: lib/review_export.py
+name: review_export
+type: script
+subsystem: framework-core
+location: lib/review_export.py
+tags: []
+
+purpose: "T-5585: write the reviewed commit into a harness seat's export, exactly, and prove it."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-07
+created_by: unknown

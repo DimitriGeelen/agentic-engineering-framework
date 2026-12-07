@@ -1,7 +1,7 @@
 """Copy the evidence a review brief cites into a harness seat's export (T-4933).
 
-A harness reviewer (codex, opencode, antigravity) runs inside `$WDIR/tree`, a `git archive`
-export of the reviewed revision that excludes `.context/` (T-3582). The brief names its
+A harness reviewer (codex, opencode, antigravity) runs inside `$WDIR/tree`, an exact export (T-5585,
+lib/review_export.py) of the reviewed revision that excludes `.context/` (T-3582). The brief names its
 screenshots by `.context/...` paths, so inside the export they did not exist, and opencode
 refuses reads outside its working directory: every render judge ended with no verdict.
 
