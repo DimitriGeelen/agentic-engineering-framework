@@ -124,7 +124,15 @@ def withdraw(root: str, ref: str, reason: str, by: str) -> dict:
     return rec
 
 
+USAGE = ("usage: approval_withdraw.py withdraw <card-id|command-hash> --reason \"why\"\n"
+         "  Withdraws one pending Tier 0 request (removes it, approves nothing; logged).")
+
+
 def _main(argv: list[str]) -> int:
+    # T-5630: help is answered before any id parsing, wherever the flag sits.
+    if argv[:1] == ["withdraw"] and any(a in ("--help", "-h") for a in argv[1:]):
+        print(USAGE)
+        return 0
     if len(argv) < 2 or argv[0] != "withdraw":
         print("usage: approval_withdraw.py withdraw <card-id|command-hash> --reason \"…\"", file=sys.stderr)
         return 2

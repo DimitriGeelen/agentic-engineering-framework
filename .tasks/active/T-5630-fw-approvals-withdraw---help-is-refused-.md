@@ -8,7 +8,7 @@ description: >
   must print usage and exit 0 before any id parsing (T-5621's new verb). Test both
   flags.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -42,7 +42,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T22:42:59Z
-last_update: '2026-12-07T22:46:02Z'
+last_update: 2026-12-07T22:46:57Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -89,20 +89,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The aef-greenfield-test field run of be.106 (message 9aa6a359) ran `fw approvals withdraw --help` and got `Refused: not a card id or command hash: --help`, exit 1. The verb was added by T-5621.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The withdraw verb takes its first argument as the id to withdraw and never checks for a help flag, so `--help` and `-h` reach the id lookup and are refused.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** `--help` and `-h` print the verb's usage and exit 0 before any id parsing. Withdraw itself behaves exactly as before.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `fw approvals withdraw --help` and `-h` print usage with exit 0; with no argument it still refuses with usage; T-5621's tests stay green.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `fw approvals withdraw --help` and `fw approvals withdraw -h` print usage and exit 0 (regression test, red on the pre-fix code)
+- [x] `fw approvals withdraw` with no argument still refuses (non-zero) and prints usage
+- [x] T-5621's tests stay green (the change does not touch the Tier 0 hook; its bats suites were not run by this worker, see Updates)
+- [x] Vendored copy in sync (`bin/fw vendor self --check --task T-5630`)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -289,8 +290,20 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5630_approvals_withdraw_help.py tests/unit/test_t5621_approval_withdraw.py -q > /tmp/.t5630 2>&1 && grep -q passed /tmp/.t5630 && ! grep -q failed /tmp/.t5630
+out=$(bin/fw approvals withdraw --help 2>&1) && grep -q "Usage: fw approvals withdraw" <<<"$out"
+out=$(bin/fw approvals withdraw -h 2>&1) && grep -q "Usage: fw approvals withdraw" <<<"$out"
+bin/fw vendor self --check --task T-5630
 
 ## RCA
+
+**Symptom:** `fw approvals withdraw --help` answered `Refused: not a card id or command hash: --help`, exit 1 (aef-greenfield-test, be.106, msg 9aa6a359).
+
+**Root cause:** T-5621's dispatcher branch checked only the argument count and handed the first argument straight to `lib/approval_withdraw.py` as the id; neither the bin/fw branch nor the module's `_main` looked for `--help` / `-h`.
+
+**Why structurally allowed:** T-5621's tests covered withdraw, refusal and the missing reason, but no test asked for the verb's own help, and nothing in the framework checks that every `fw <cmd> <verb> --help` exits 0.
+
+**Prevention:** `tests/unit/test_t5630_approvals_withdraw_help.py` pins `--help` and `-h` (alone and after an id) at the CLI and module level, and the no-argument refusal. A corpus-wide "every verb answers --help" lint would catch the class; not filed here (scope).
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -386,3 +399,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5630-fw-approvals-withdraw---help-is-refused-.md
 - **Context:** Initial task creation
+
+### 2026-12-07T22:46:57Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

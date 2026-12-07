@@ -9834,6 +9834,17 @@ print(f'              {risk}')
                 # T-5621: withdraw ONE pending request (the requester's own, e.g. a
                 # refused probe). Removes the request only; never approves anything.
                 # Agent-usable on purpose; refuses approved/resolved/unknown requests.
+                # T-5630: --help / -h answer before any id parsing.
+                for _wd_arg in "$@"; do
+                    case "$_wd_arg" in
+                        --help|-h)
+                            echo "Usage: fw approvals withdraw <card-id|command-hash> --reason \"why\""
+                            echo "  Withdraws one pending Tier 0 request you caused (e.g. a refused probe)."
+                            echo "  Removes the request only, never approves anything; logged to"
+                            echo "  .context/working/tier0-withdrawals.jsonl."
+                            exit 0 ;;
+                    esac
+                done
                 if [ $# -lt 1 ]; then
                     echo "Usage: fw approvals withdraw <card-id|command-hash> --reason \"why\"" >&2
                     exit 2
