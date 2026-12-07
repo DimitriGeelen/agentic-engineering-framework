@@ -1,0 +1,94 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5585: Review export given to harness seats matches the reviewed commit byte for byte
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T19:47:43Z
+# ============================================================================
+
+task_id: T-5585
+task_name: "Review export given to harness seats matches the reviewed commit byte for byte"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-05T18:14:31Z
+completed: 2026-12-07T19:46:58Z
+duration_days: 2
+updates_count: 3
+first_commit: 2026-12-07T20:31:51+01:00
+last_commit: 2026-12-07T20:46:56+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  harness seat export written from git objects and verified against the reviewed commit. pin the evidence-copy order to the exact export step; tighten the clean-seat assertion. RCA, verification, Agent ACs ticked
+
+# Key outcomes
+outcomes:
+  - 'A harness seat''s export contains every file of the reviewed commit outside `.context/`, even when the commit''s `.gitattributes` marks files `export-ignore` (reproduction test fails on the pre-fix code, passes after)'
+  - 'File contents in the export equal the commit''s blobs byte for byte when `.gitattributes` asks for `export-subst` or text/eol conversion'
+  - 'The export is verified against the commit (path set, blob hashes, executable bit, symlink targets) before the seat launches; any mismatch, extra file, or failure to build or check the export stops the seat with exit 1 and a FATAL line naming T-5585 (fail closed)'
+  - 'Negative controls: an ordinary commit exports and the seat runs green; the T-3986 post-run fingerprint and the T-4933 evidence copy still work; existing harness-seat tests stay green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/termlink/termlink.sh'
+  - '.agentic-framework/lib/review_export.py'
+  - '.agentic-framework/lib/review_seat_evidence.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.fabric/components/lib-review_export.yaml'
+  - '.tasks/active/T-5585-review-export-given-to-harness-seats-mat.md'
+  - 'agents/termlink/termlink.sh'
+  - 'lib/review_export.py'
+  - 'lib/review_seat_evidence.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/t4933_review_seat_evidence_test.py'
+  - 'tests/unit/t5585_review_export_exact_test.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T20:31:51'
+    action: 'T-5585: harness seat export written from git objects and verified against the reviewed commit'
+  - time: '2026-12-07T20:39:32'
+    action: 'T-5585: pin the evidence-copy order to the exact export step; tighten the clean-seat assertion'
+  - time: '2026-12-07T20:46:56'
+    action: 'T-5585: RCA, verification, Agent ACs ticked'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 2972 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, security]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 2972
+  commits: 4
+  files_changed: 15
+  lines_added: 1007
+  lines_removed: 36
+  footprint_refreshed_at: '2026-12-07T19:47:52Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5585-review-export-given-to-harness-seats-mat.md
+generated_by: context-agent-hybrid
