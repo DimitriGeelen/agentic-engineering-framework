@@ -1,8 +1,15 @@
 ---
 id: T-5608
-name: "fw fabric normalize: rename edge kinds and node types to the T-5563 vocabulary and regenerate depended_by; run it on our cards"
+name: "fw fabric normalize: rename edge kinds and node types to the T-5563 vocabulary
+  and regenerate depended_by; run it on our cards"
 description: >
-  T-5563 GO slice 2, after slice 1. New verb, dry-run by default, idempotent, prints a report: maps forward kinds (457 uses -> imports, 29 one-off kinds mapped per card using the peer mapping in .context/peer-files/T-5563/T-013-fabric-vocabulary.md, direction read from the card), folds description into note, maps node types to the 11 (documentation -> document, nine one-offs per card), regenerates depended_by from all forward edges. Adds or removes no edge. Run on our 1,893 cards and commit. A lint (audit + fabric) refuses undeclared kinds/node types and hand-edited depended_by.
+  T-5563 GO slice 2, after slice 1. New verb, dry-run by default, idempotent, prints
+  a report: maps forward kinds (457 uses -> imports, 29 one-off kinds mapped per card
+  using the peer mapping in .context/peer-files/T-5563/T-013-fabric-vocabulary.md,
+  direction read from the card), folds description into note, maps node types to the
+  11 (documentation -> document, nine one-offs per card), regenerates depended_by
+  from all forward edges. Adds or removes no edge. Run on our 1,893 cards and commit.
+  A lint (audit + fabric) refuses undeclared kinds/node types and hand-edited depended_by.
 
 status: captured
 workflow_type: build
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T12:09:42Z
-last_update: 2026-12-07T12:09:42Z
-date_finished: null
+last_update: '2026-12-07T12:15:23Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-07T12:15:23Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5608: fw fabric normalize: rename edge kinds and node types to the T-5563 vocabulary and regenerate depended_by; run it on our cards

@@ -2,7 +2,9 @@
 id: T-5609
 name: "fw upgrade runs fw fabric normalize in consumer projects (report, idempotent)"
 description: >
-  T-5563 GO slice 3, after slice 2. fw upgrade runs the normalisation on the consumer's own cards once, prints what changed, safe to re-run; tests/unit/upgrade_fresh_machine_simulation.bats stays green; a consumer without .fabric is skipped.
+  T-5563 GO slice 3, after slice 2. fw upgrade runs the normalisation on the consumer's
+  own cards once, prints what changed, safe to re-run; tests/unit/upgrade_fresh_machine_simulation.bats
+  stays green; a consumer without .fabric is skipped.
 
 status: captured
 workflow_type: build
@@ -38,8 +40,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T12:09:42Z
-last_update: 2026-12-07T12:09:42Z
-date_finished: null
+last_update: '2026-12-07T12:15:23Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +52,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-07T12:15:23Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5609: fw upgrade runs fw fabric normalize in consumer projects (report, idempotent)
