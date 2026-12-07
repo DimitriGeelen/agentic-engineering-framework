@@ -1,8 +1,16 @@
 ---
 id: T-5631
-name: "fw upgrade names the nearest be-tag and 'N commits after' when the source is between tags"
+name: "fw upgrade names the nearest be-tag and 'N commits after' when the source is
+  between tags"
 description: >
-  aef-greenfield-test be.106 report (msg 9aa6a359): a consumer upgrading from the bleeding-edge head between two be-tags runs a build whose tag does not exist yet (their 'be.105' run was on the commit later tagged be.106), so field reports can name the wrong build. Building on T-5615 (be-tag shown when exactly on one): when not exactly on a tag, the upgrade summary, fw version and fw doctor print the nearest earlier be-tag and how many commits after it (git describe --tags --match 'v*-be.*' in the source repo at upgrade time), without changing the release-based version string.
+  aef-greenfield-test be.106 report (msg 9aa6a359): a consumer upgrading from the
+  bleeding-edge head between two be-tags runs a build whose tag does not exist yet
+  (their 'be.105' run was on the commit later tagged be.106), so field reports can
+  name the wrong build. Building on T-5615 (be-tag shown when exactly on one): when
+  not exactly on a tag, the upgrade summary, fw version and fw doctor print the nearest
+  earlier be-tag and how many commits after it (git describe --tags --match 'v*-be.*'
+  in the source repo at upgrade time), without changing the release-based version
+  string.
 
 status: captured
 workflow_type: build
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T22:43:00Z
-last_update: 2026-12-07T22:43:00Z
-date_finished: null
+last_update: '2026-12-07T22:45:28Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-07T22:45:28Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5631: fw upgrade names the nearest be-tag and 'N commits after' when the source is between tags

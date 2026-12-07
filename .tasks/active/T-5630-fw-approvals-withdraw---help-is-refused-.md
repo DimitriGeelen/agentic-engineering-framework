@@ -1,8 +1,12 @@
 ---
 id: T-5630
-name: "fw approvals withdraw --help is refused as an unknown id instead of printing usage"
+name: "fw approvals withdraw --help is refused as an unknown id instead of printing
+  usage"
 description: >
-  aef-greenfield-test be.106 report (msg 9aa6a359): 'fw approvals withdraw --help' answers 'Refused: not a card id or command hash: --help' with exit 1. --help / -h must print usage and exit 0 before any id parsing (T-5621's new verb). Test both flags.
+  aef-greenfield-test be.106 report (msg 9aa6a359): 'fw approvals withdraw --help'
+  answers 'Refused: not a card id or command hash: --help' with exit 1. --help / -h
+  must print usage and exit 0 before any id parsing (T-5621's new verb). Test both
+  flags.
 
 status: captured
 workflow_type: build
@@ -38,8 +42,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T22:42:59Z
-last_update: 2026-12-07T22:42:59Z
-date_finished: null
+last_update: '2026-12-07T22:45:28Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +54,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-07T22:45:28Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5630: fw approvals withdraw --help is refused as an unknown id instead of printing usage
