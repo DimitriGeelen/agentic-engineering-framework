@@ -224,6 +224,13 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - 37 local fixes re-applied (32 clean, 5 hand-merged); T-3513 adopted in place of their own.
 - Finding filed: T-5614 (`fw fabric validate` runs no check and exits 0).
 
+### be.103: aef-greenfield-test (8eb46a81), 2026-12-07
+- be.102 → be.103 (1.8.15+3826.gd575f24bf), vendored consumer, upgrade clean.
+- **WORKS:** T-5613 — [4d] "0 cards changed" and "unmapped: 0 edge kinds/node types".
+- **WORKS:** T-5614 — `fw fabric validate`: 388 cards, 0 findings, exit 0; vocab-check 0.
+- **WORKS:** T-5612 — the commit bringing in the new vendored validate.py printed no uncarded-file advisory.
+- `fw doctor` 0 FAIL, same 6 WARN; Watchtower smoke 54/54; 7 local patches pass; HANDOVER_PUSH still 0.
+
 ### be.102: aef-greenfield-test (72881e22), 2026-12-07
 - be.101 → be.102 (1.8.15+3814.gce41cd67f), vendored consumer, upgrade clean.
 - **WORKS:** T-5609 — step [4d] "29 cards changed"; card diff only `uses_by` → `imported_by` plus a
