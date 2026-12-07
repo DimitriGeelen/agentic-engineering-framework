@@ -241,6 +241,13 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.103: AEF-ontology-agent (0fd47e02, their T-009), 2026-12-07
+- be.100 → be.103 (1.8.15+3826.gd575f24bf), non-shallow clone of the tag, exit 0.
+- **WORKS:** T-5609/T-5613 — [4d] "0 cards changed", "unmapped: 0" (13 cards, none with edges).
+- **WORKS:** T-5614 — `fw fabric validate` 13 cards, 0 findings; vocab-check 0; their own validator passes.
+- `fw doctor` 0 FAIL, same 130 WARN as on be.100. T-5592 refused nothing.
+- Note: the step label reads [4d/9] while later steps read [5/10] (cosmetic, T-5609).
+
 ### be.103: aef-greenfield-test (8eb46a81), 2026-12-07
 - be.102 → be.103 (1.8.15+3826.gd575f24bf), vendored consumer, upgrade clean.
 - **WORKS:** T-5613 — [4d] "0 cards changed" and "unmapped: 0 edge kinds/node types".
