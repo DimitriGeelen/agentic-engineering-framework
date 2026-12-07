@@ -221,7 +221,7 @@ class TestSeatRuntime:
         w, seen = _seat(hrepo, "judge-t-9200-r1-opencode-t5585plain01")
         log = (w / "stderr.log").read_text()
         assert seen and (w / "exit_code").read_text().strip() == "0", log
-        assert "T-5585" not in log
+        assert "FATAL" not in log and "entries of" in log
         assert not any(p.startswith(".context/") for p in seen)
 
     def test_a_refused_export_stops_the_seat(self, hrepo):
