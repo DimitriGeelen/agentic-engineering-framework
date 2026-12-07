@@ -63,6 +63,29 @@ release_be_upgrade_notice() {
     echo "  Check your git hooks: be.3/be.1 commented out your own lines in .git/hooks (G-122); fw doctor names them — uncomment yours."
 }
 
+# release_be_announce_gate <tag>  — T-5595: may field projects be asked to test <tag>?
+#   Prints the verdict; returns 0 (yes), 1 (held: a merged outside change touches protected files
+#   and no passing throwaway run is recorded), 2 (held: cannot decide), 3 (usage / refused bypass).
+release_be_announce_gate() {
+    PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}" python3 "$(dirname "${BASH_SOURCE[0]}")/be_tag_gate.py" announce "$@"
+}
+
+# release_be_announce <tag> [--since REV] [--bypass --reason R [--i-am-human]] — fw release be-announce
+#   The announcement step: prints the field-project upgrade notice only when the gate allows it.
+release_be_announce() {
+    local tag="${1:-}"
+    case "$tag" in
+        ""|-h|--help)
+            echo "Usage: fw release be-announce <tag> [--since REV] [--bypass --reason \"<why>\"]"
+            echo "Prints the field-test notice for <tag> only when no throwaway run is needed or one passed (T-5595)."
+            [ -n "$tag" ]; return $? ;;
+    esac
+    local rc=0
+    release_be_announce_gate "$@" || rc=$?
+    [ "$rc" -eq 0 ] || return "$rc"
+    release_be_upgrade_notice "$tag"
+}
+
 # release_tag_remotes <root>  — every remote a release tag must reach (T-4673):
 #   all remotes, github included, except those whose push URL is the `no_push`
 #   sentinel. Branch pushes skip mirrors because OneDev's PushRepository job
@@ -174,8 +197,8 @@ release_be_tag() {
             echo -e "${RED}$existing is NOT on every remote${NC}" >&2
             return 1
         fi
-        release_be_upgrade_notice "$existing"
-        return 0
+        _release_be_notice_or_hold "$existing"
+        return $?
     fi
 
     local tag
@@ -195,5 +218,17 @@ release_be_tag() {
     else
         echo "Push when ready: fw release be-tag --push (pushes $tag to every remote, github included)"
     fi
-    release_be_upgrade_notice "$tag"
+    _release_be_notice_or_hold "$tag"
+}
+
+# _release_be_notice_or_hold <tag> — T-5595: the be-tag output addresses field projects only when
+#   the announcement gate allows it; otherwise it prints the hold and returns 3 (tag made, notice held).
+_release_be_notice_or_hold() {
+    local rc=0
+    release_be_announce_gate "$1" || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        echo "  ($1 is tagged; only the field-test notice is held. exit 3)" >&2
+        return 3
+    fi
+    release_be_upgrade_notice "$1"
 }

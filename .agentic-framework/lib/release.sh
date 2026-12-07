@@ -965,6 +965,12 @@ release_main() {
         be-tag)
             release_be_tag "$@"
             ;;
+        be-announce)
+            release_be_announce "$@"
+            ;;
+        throwaway-run)
+            PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}" bash "$(dirname "${BASH_SOURCE[0]}")/be-throwaway-run.sh" "$@"
+            ;;
         status)
             release_status
             ;;
@@ -978,7 +984,13 @@ Subcommands:
                     unattended runs refuse without one for that version (T-4364)
   status            Show current tag and remote state
   be-tag            Tag HEAD of bleeding-edge as vX.Y.Z-be.N (annotated; refuses on
-                    master). --version X.Y.Z, --dry-run, --push (T-4431)
+                    master). --version X.Y.Z, --dry-run, --push (T-4431). Exit 3:
+                    tagged, but the field-test notice is held (T-5595)
+  be-announce TAG   Print the field-test notice for TAG only when no throwaway run is
+                    needed or one passed; else hold (exit 1/2). Operator-only:
+                    --bypass --reason "..." (logged Tier 2) (T-5595)
+  throwaway-run TAG Upgrade + test TAG once in a fresh container with --network none and
+                    no credentials; records the result (--build-image builds the image)
 
 Flags (for tag-and-release):
   --dry-run         Show what would happen, change nothing

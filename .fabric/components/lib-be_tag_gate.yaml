@@ -1,0 +1,21 @@
+id: lib/be_tag_gate.py
+name: be_tag_gate
+type: script
+subsystem: framework-core
+location: lib/be_tag_gate.py
+tags: []
+
+purpose: "be_tag_gate.py — hold the field-test announcement of a be-tag that carries a merged outside change to protected files until one credential-free throwaway run has passed (T-5595)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-07
+created_by: unknown

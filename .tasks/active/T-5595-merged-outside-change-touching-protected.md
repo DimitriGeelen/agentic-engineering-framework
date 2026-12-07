@@ -18,7 +18,7 @@ description: >
   outside changes and tags without outside changes are unaffected. State in the record
   what the run does not prove.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -52,7 +52,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T19:47:04Z
-last_update: '2026-12-05T20:01:08Z'
+last_update: 2026-12-07T00:01:27Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -99,20 +99,33 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The three-vendor review of the outside-contributions threat model (T-5577)
+found that peers field-test be-tags on their real hosts, with their real credentials. The operator
+ruled (2026-12-05, decision 2 of the T-5577 brief, answer "1") that a be-tag containing a merged
+outside change that touches protected files is first run once in a throwaway environment with no
+credentials, and peers are asked to test only after that passes.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Nothing distinguishes such a be-tag today. `fw release be-tag` prints the
+"Field projects: upgrade from …" notice for every tag, so a merged outside change to framework code
+reaches peers' hosts with only the PR review standing in front of it.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Detect a be-tag whose range holds an outside change to protected paths (verified PR
+membership, T-5580; protected list, T-5581; never author e-mail), provide the credential-free
+throwaway run and its record, and hold the field-test announcement until a passing record exists.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** For such a tag the be-tag output and the announcement step refuse to address
+field projects and say what to run; documentation-only outside changes and tags without outside
+changes are announced as before; when GitHub cannot be asked the announcement is held, not let through.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Detection: for a tag, the range since the previous be-tag (or release tag) is scanned; a commit that changes a protected path (lib/protected_paths.py) and that GitHub places in a merged pull request makes the run required. Author e-mail plays no part. Documentation-only commits and commits GitHub has never seen do not.
+- [ ] Fails closed: when GitHub cannot be asked about a commit that changes protected paths, or the range cannot be read, the verdict is "cannot decide" and the announcement is held with the command to run.
+- [ ] Throwaway run: one verb clones the tag from this repository (no network beyond that clone), runs a fixture-consumer init + upgrade and the consumer-facing test in a fresh container with `--network none`, no host environment and no credential mounts, and appends a record (tag, tag commit, result, what the run does not prove) to a tracked ledger.
+- [ ] Announcement: `fw release be-tag` and `fw release be-announce <tag>` print the field-project notice only when the run is not required or a passing record for that tag's commit exists; otherwise they print the hold and exit non-zero. An operator-only bypass (`--bypass --reason`, refused under CLAUDECODE=1 without `--i-am-human`) is logged Tier 2 and named in the block message.
+- [ ] Tests on fixtures (stubbed gh, no container): the reproduction (protected outside change → held) fails on the pre-change code and passes now; negative controls (docs-only outside change, internal-only range, no-policy repo, passing record) are announced; the existing be-tag tests stay green.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -299,6 +312,12 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 bats tests/unit/t5595_be_tag_throwaway_gate.bats > /tmp/.t5595-v1 2>&1 && ! grep -q "^not ok" /tmp/.t5595-v1
+test "$(grep -c '# skip' /tmp/.t5595-v1)" -eq 0
+timeout 600 bats tests/unit/t4431_be_tags.bats tests/unit/t4500_be_notice_non_shallow.bats > /tmp/.t5595-v2 2>&1 && ! grep -q "^not ok" /tmp/.t5595-v2
+python3 -m pytest -q tests/unit/test_t5581_protected_paths.py > /tmp/.t5595-v3 2>&1 && grep -q passed /tmp/.t5595-v3
+bash -n lib/be-throwaway-run.sh && python3 -m py_compile lib/be_tag_gate.py
+bin/fw vendor self --check --task T-5595
 
 ## RCA
 
@@ -315,6 +334,21 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** Every be-tag was announced to field projects the same way, including a tag carrying a
+merged outside change to framework code; peers would run it first, on hosts with real credentials.
+
+**Root cause:** The be-tag path (`release_be_tag` → `release_be_upgrade_notice`) had no notion of
+where the tag's changes came from. Outside-change knowledge (verified PR membership, T-5580) and the
+protected-path list (T-5581) existed, but nothing joined them at the point peers are addressed.
+
+**Why structurally allowed:** The outside-contributions threat model treated "PR review" as the
+control before peers; the T-5577 review showed peer field tests are a second execution surface
+with credentials, and no gate sat on it.
+
+**Prevention:** `lib/be_tag_gate.py` is now consulted by both `fw release be-tag` and
+`fw release be-announce`; the notice is printed only on a "not required" verdict or a passing
+throwaway-run record for the tag's commit; "cannot decide" holds. Pinned by
+`tests/unit/t5595_be_tag_throwaway_gate.bats` (16 of 17 fail on the pre-change code).
 
 ## Evolution
 
@@ -379,6 +413,19 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-12-07 — what counts as an outside change
+- **Chose:** any commit in the range that touches a protected path AND that GitHub places in a merged pull request (association, merge sha, or PR commit list), whoever merged it and whatever its author e-mail.
+- **Why:** the ruling says "verified PR membership, not e-mail"; internal work lands by direct push, so PR membership is the signal. Over-detecting an internal PR only costs one throwaway run.
+- **Rejected:** author e-mail against internal-identities (forgeable, explicitly excluded); only operator-merged PRs (a PR merged by someone else is worse, not better).
+
+### 2026-12-07 — hold, not refuse to tag
+- **Chose:** `fw release be-tag` still creates/pushes the tag but withholds the field-project notice and exits 3; `fw release be-announce` is the announcement step.
+- **Why:** the ruling gates asking peers, not tagging; a tag is also what the throwaway run clones.
+- **Rejected:** refusing the tag (blocks the run it needs).
+
+### 2026-12-07 — the run's network
+- **Chose:** `--network none`, the clone mounted read-only, no host env, cap-drop ALL, unprivileged user; the image is prebuilt (`--build-image`) because nothing can be installed with no network.
+- **Why:** arc016_capture.sh installs packages at run time, which would give unreviewed code a network path.
 
 ## Decision
 
@@ -396,3 +443,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5595-merged-outside-change-touching-protected.md
 - **Context:** Initial task creation
+
+### 2026-12-07T00:01:27Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
