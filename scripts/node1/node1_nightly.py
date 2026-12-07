@@ -16,13 +16,24 @@ One run:
   3. build the bundle of HEAD (`bin/fw test bundle`, lib/test-bundle.sh) into
      .context/scratch/node1-bundles/ with node1's 64 MB stage cap, and stage it once
      through the relay (pool:stage; falls back to `pool-client ref-put`, as in the trial);
-  4. submit one job per file with `pool-client submit-cmd` (entry aef2.bats / aef2.pytest,
-     env aef-unit-2, ref repo.bundle=<sha>), never more than NODE1_MAX_OPEN open (default 3,
-     T-5600: room for ring20's canary). The feed health is read again before EVERY submission;
-     not healthy = pause sending (same hold loop and limits), each pause in health_holds.
-     Files the previous run left unsent (LATEST.yaml not_sent) are sent first, so the
-     wall-clock cap does not leave the same tail untested every night;
-  5. collect every result (`pool-client wait`, which unpacks unit.log) or name its absence;
+  4. T-5401: batch the files per job (ring20 T-2946 contract, entries aef2.bats / aef2.pytest,
+     runner aef-run-unit): one kind per job, at most 40 paths, each checked locally against the
+     contract (pattern, no `..`, no duplicates, present in the bundle's commit) so a target.txt
+     node1 would refuse is never sent; batches are sized from the per-file durations of earlier
+     runs (durations.json in the report folder, seeded from the last single-file run) to about
+     NODE1_BATCH_TARGET_S, NODE1_BATCH_FALLBACK files when a file has no history.
+     NODE1_BATCH=0 falls back to one file per job (NODE1_SINGLE_ENTRY_* / NODE1_SINGLE_ENV).
+     Submit with `pool-client submit-cmd` (env aef-unit-2, ref repo.bundle=<sha>), never more
+     than NODE1_MAX_OPEN jobs open (default 3, T-5600: room for ring20's canary). The feed
+     health is read again before EVERY submission; not healthy = pause sending (same hold loop
+     and limits), each pause in health_holds. Files the previous run left unsent or did not
+     get a result for (LATEST.yaml not_sent, not_collected) are sent first, so the wall-clock
+     cap does not leave the same tail untested every night;
+  5. collect every result (`pool-client wait`, which unpacks unit.log) or name its absence.
+     A batch's unit.log is read per file (`aef-run-unit: result PATH rc=RC s=SECONDS`): one
+     verdict per file; rc=not-run is not collected (carried over), never passed; a log that
+     cannot be read in full (a file without its result line, no summary, counts or exit that
+     do not agree) makes every file of the batch not collected — never green;
   6. write .context/audits/unit-suite/node1/<UTC date>.yaml and LATEST.yaml: counts
      (discovered, excluded, submitted, passed, failed, timed out, not collected, not sent)
      and the failing files, each marked NEW unless it is on the exclusion list; the run
@@ -71,6 +82,15 @@ CFG_DEFAULTS = {
     "NODE1_ENTRY_BATS": "aef2.bats",
     "NODE1_ENTRY_PYTEST": "aef2.pytest",
     "NODE1_ENV": "aef-unit-2",
+    # T-5401: several files per job (ring20 T-2946). 0 = one file per job on the single entries.
+    "NODE1_BATCH": "1",
+    "NODE1_BATCH_MAX": "40",                    # contract maximum of paths per target.txt
+    "NODE1_BATCH_TARGET_S": "1500",             # about 25 min per job (job budget 1680 s)
+    "NODE1_JOB_OVERHEAD_S": "120",              # clone + install-hooks per job, kept out of the target
+    "NODE1_BATCH_FALLBACK": "10",               # files per job when they have no recorded duration
+    "NODE1_SINGLE_ENTRY_BATS": "aef2.bats",     # what this runner sent before T-5401: one path per
+    "NODE1_SINGLE_ENTRY_PYTEST": "aef2.pytest", # target.txt (ring20: a one-line target behaves
+    "NODE1_SINGLE_ENV": "aef-unit-2",           # exactly as before)
     # T-5600: our jobs open on node1 at once. Was 10 (ring20 msg 1c9ce548, node1's own limit is 12),
     # which left a canary 2 slots and queued it behind our batch (ring20 T-2901). 3 leaves node1 9.
     "NODE1_MAX_OPEN": "3",
@@ -149,8 +169,10 @@ def carry_over_first(to_send: Sequence[str], previous_not_sent: Iterable[str]) -
 
 
 def previous_not_sent(report_path: Path) -> List[str]:
-    """The not_sent files of the last report (LATEST.yaml); [] when absent or unreadable:
-    an unreadable report only loses the reordering, never sends anything extra."""
+    """The files of the last report (LATEST.yaml) that got no verdict: not_sent, then (T-5401)
+    not_collected, which holds a batch's not-run files and a batch whose log could not be read.
+    [] when absent or unreadable: an unreadable report only loses the reordering, never sends
+    anything extra."""
     try:
         text = report_path.read_text()
         try:
@@ -158,9 +180,217 @@ def previous_not_sent(report_path: Path) -> List[str]:
             doc = yaml.safe_load(text)
         except ImportError:
             doc = json.loads(text)
-        return [str(x["file"]) for x in (doc.get("not_sent") or []) if isinstance(x, dict) and x.get("file")]
+        out: List[str] = []
+        for key in ("not_sent", "not_collected"):
+            for x in (doc.get(key) or []):
+                if isinstance(x, dict) and x.get("file") and str(x["file"]) not in out:
+                    out.append(str(x["file"]))
+        return out
     except Exception:                          # noqa: BLE001 — any unreadable report = no carry-over
         return []
+
+
+# ── T-5401: several files per job (ring20 T-2946 contract) ──────────────────────────
+
+CONTRACT_PATH = re.compile(r"^tests/unit/[A-Za-z0-9_][A-Za-z0-9._/-]*$")
+CONTRACT_MAX = 40                               # ring20: 1-40 paths per target.txt
+KIND_SUFFIX = {"bats": ".bats", "pytest": ".py"}
+
+
+def kind_of(path: str) -> Optional[str]:
+    """bats for .bats, pytest for .py, else None (node1 has no entry for it)."""
+    for k, suf in KIND_SUFFIX.items():
+        if path.endswith(suf):
+            return k
+    return None
+
+
+def contract_problem(path: str, kind: Optional[str] = None,
+                     bundle_files: Optional[Iterable[str]] = None) -> Optional[str]:
+    """Why node1 would refuse this path in a target.txt; None when it is acceptable.
+    bundle_files None = membership not checked (callers that send always pass it)."""
+    if not CONTRACT_PATH.match(path):
+        return "does not match tests/unit/[A-Za-z0-9_][A-Za-z0-9._/-]*"
+    if ".." in path.split("/") or ".." in path:
+        return "contains '..'"
+    k = kind_of(path)
+    if k is None:
+        return "neither .bats nor .py"
+    if kind is not None and k != kind:
+        return f"is {k}, the job is {kind}"
+    if bundle_files is not None and path not in bundle_files:
+        return "not in the bundle's commit"
+    return None
+
+
+def batch_problems(paths: Sequence[str], kind: str, bundle_files: Optional[Iterable[str]]) -> List[str]:
+    """Every reason node1 would refuse this target.txt; [] = it may be sent."""
+    probs: List[str] = []
+    if not paths:
+        probs.append("empty batch")
+    if len(paths) > min(CONTRACT_MAX, max(1, int(cfg("NODE1_BATCH_MAX")))):
+        probs.append(f"{len(paths)} paths, more than {CONTRACT_MAX}")
+    seen = set()
+    for p in paths:
+        if p in seen:
+            probs.append(f"{p}: duplicate")
+        seen.add(p)
+        why = contract_problem(p, kind, bundle_files)
+        if why:
+            probs.append(f"{p}: {why}")
+    return probs
+
+
+def target_text(paths: Sequence[str]) -> str:
+    return "".join(f"{p}\n" for p in paths)
+
+
+def plan_batches(files: Sequence[str], durations: Dict[str, float], *, batch: bool = True,
+                 target_s: Optional[float] = None, overhead_s: Optional[float] = None,
+                 max_files: Optional[int] = None, fallback: Optional[int] = None
+                 ) -> List[Tuple[str, List[str]]]:
+    """[(kind, files)] in the order the files came (carry-over first stays first): one kind per
+    batch, at most max_files (<= 40), the files' estimated seconds summing to at most
+    target_s - overhead_s. A file with no recorded duration is estimated at that budget over
+    `fallback`, so with no history at all a batch holds `fallback` files; a file estimated over
+    the budget goes alone. batch False = one file per job. Files with no kind are left out
+    (contract_problem names them)."""
+    target_s = float(target_s if target_s is not None else cfg("NODE1_BATCH_TARGET_S"))
+    overhead_s = float(overhead_s if overhead_s is not None else cfg("NODE1_JOB_OVERHEAD_S"))
+    max_files = min(CONTRACT_MAX, max(1, int(max_files if max_files is not None else cfg("NODE1_BATCH_MAX"))))
+    fallback = max(1, int(fallback if fallback is not None else cfg("NODE1_BATCH_FALLBACK")))
+    budget = max(1.0, target_s - overhead_s)
+    unknown = budget / fallback
+    if not batch:
+        return [(k, [f]) for f in files for k in [kind_of(f)] if k]
+    out: List[Tuple[int, str, List[str]]] = []          # (first index, kind, files)
+    cur: Dict[str, Tuple[int, List[str], float]] = {}
+    for i, f in enumerate(files):
+        k = kind_of(f)
+        if k is None:
+            continue
+        est = float(durations.get(f, unknown))
+        if k in cur:
+            first, fl, tot = cur[k]
+            if len(fl) < max_files and tot + est <= budget + 1e-9:
+                fl.append(f)
+                cur[k] = (first, fl, tot + est)
+                continue
+            out.append((first, k, fl))
+        cur[k] = (i, [f], est)
+    out.extend((first, k, fl) for k, (first, fl, _t) in cur.items())
+    out.sort(key=lambda t: t[0])
+    return [(k, fl) for _i, k, fl in out]
+
+
+def estimate_s(files: Sequence[str], durations: Dict[str, float]) -> float:
+    budget = max(1.0, float(cfg("NODE1_BATCH_TARGET_S")) - float(cfg("NODE1_JOB_OVERHEAD_S")))
+    unknown = budget / max(1, int(cfg("NODE1_BATCH_FALLBACK")))
+    return sum(float(durations.get(f, unknown)) for f in files)
+
+
+RESULT_LINE = re.compile(r"^aef-run-unit: result (\S+) rc=(\S+) s=(\S+)\s*$", re.M)
+FILE_LINE = re.compile(r"^aef-run-unit: file (\d+)/(\d+) (\S+)\s*$", re.M)
+SUMMARY_LINE = re.compile(r"^aef-run-unit: summary files=(\d+) pass=(\d+) fail=(\d+) not-run=(\d+)\s*$", re.M)
+EXIT_LINE = re.compile(r"^aef-run-unit: exit (\d+)\s*$", re.M)
+
+
+def parse_batch_log(log: str, files: Sequence[str]) -> Tuple[Optional[Dict[str, dict]], str]:
+    """A batch job's unit.log → ({file: {status, detail, seconds}}, "") or (None, why) when it
+    cannot be read in full. status: passed | failed | timeout | not-run. Fail closed: every file
+    of the batch needs exactly one result line, the summary must be present and agree, and the
+    job's exit line must agree with the per-file verdicts."""
+    results = RESULT_LINE.findall(log)
+    seen: Dict[str, Tuple[str, str]] = {}
+    for path, rc, secs in results:
+        if path not in files:
+            return None, f"result for a file not in this job: {path}"
+        if path in seen:
+            return None, f"two result lines for {path}"
+        seen[path] = (rc, secs)
+    missing = [f for f in files if f not in seen]
+    if missing:
+        return None, f"no result line for {len(missing)} file(s), first {missing[0]} (log truncated?)"
+    sm = SUMMARY_LINE.search(log)
+    if not sm:
+        return None, "no summary line (log truncated?)"
+    ex = EXIT_LINE.findall(log)
+    if not ex:
+        return None, "no exit line (log truncated?)"
+    # per-file sections: from `file I/N PATH` to that file's result line
+    starts = {m.group(3): m.end() for m in FILE_LINE.finditer(log)}
+    ends = {m.group(1): m.start() for m in RESULT_LINE.finditer(log)}
+    out: Dict[str, dict] = {}
+    for f in files:
+        rc, secs = seen[f]
+        try:
+            seconds: Optional[float] = float(secs)
+        except ValueError:
+            seconds = None
+        if rc == "not-run":
+            out[f] = {"status": "not-run", "detail": "not run on node1 (job time budget)", "seconds": None}
+            continue
+        if not rc.lstrip("-").isdigit():
+            return None, f"unreadable rc={rc} for {f}"
+        section = log[starts.get(f, 0):ends.get(f, 0)] if f in starts else ""
+        notok = len(re.findall(r"^not ok ", section, re.M))
+        failed = len(re.findall(r"^FAILED ", section, re.M))
+        code = int(rc)
+        if code == 124:
+            out[f] = {"status": "timeout", "detail": "per-file cap hit (rc 124)", "seconds": seconds}
+        elif code == 0 and not notok and not failed:
+            out[f] = {"status": "passed", "detail": "", "seconds": seconds}
+        else:
+            parts = [f"rc {code}"] + ([f"{notok} not ok"] if notok else []) + ([f"{failed} FAILED"] if failed else [])
+            out[f] = {"status": "failed", "detail": ", ".join(parts), "seconds": seconds}
+    n, npass, nfail, nrun = (int(x) for x in sm.groups())
+    got = {s: sum(1 for o in out.values() if o["status"] == s) for s in ("passed", "not-run")}
+    if (n != len(files) or npass != got["passed"] or nrun != got["not-run"]
+            or nfail != len(files) - got["passed"] - got["not-run"]):
+        return None, (f"summary files={n} pass={npass} fail={nfail} not-run={nrun} does not agree "
+                      f"with the result lines")
+    code = int(ex[-1])
+    if (code == 0) != all(o["status"] == "passed" for o in out.values()):
+        return None, f"exit {code} does not agree with the per-file results"
+    return out, ""
+
+
+def load_durations(report_dir: Path, scratch_dir: Optional[Path] = None) -> Dict[str, float]:
+    """file → seconds of its last recorded run on node1 (report_dir/durations.json). With no
+    such file, seeded from the single-file runs under scratch_dir, newest run first per file
+    (node_times.run_s of each job: clone included, so an over-estimate, which only makes
+    batches smaller)."""
+    try:
+        d = json.loads((report_dir / "durations.json").read_text())
+        if isinstance(d, dict) and d:
+            return {str(k): float(v) for k, v in d.items() if isinstance(v, (int, float))}
+    except (OSError, ValueError):
+        pass
+    out: Dict[str, float] = {}
+    if scratch_dir is None or not scratch_dir.is_dir():
+        return out
+    for run in sorted((p for p in scratch_dir.iterdir() if p.is_dir()), reverse=True):
+        for res in sorted((run / "results").glob("*/pool-result.json")):
+            try:
+                target = (run / "jobs" / res.parent.name / "target.txt").read_text().split()
+                secs = json.loads(res.read_text())["node_times"]["run_s"]
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+            if len(target) == 1 and isinstance(secs, (int, float)):
+                out.setdefault(target[0], float(secs))      # newest run wins
+    return out
+
+
+def save_durations(report_dir: Path, old: Dict[str, float], outcomes: Dict[str, dict]) -> Dict[str, float]:
+    """Merge this run's per-file seconds into durations.json (only files that ran)."""
+    new = dict(old)
+    for f, o in outcomes.items():
+        s = o.get("seconds")
+        if isinstance(s, (int, float)) and o.get("status") in ("passed", "failed", "timeout"):
+            new[f] = float(s)
+    report_dir.mkdir(parents=True, exist_ok=True)
+    write_atomic(report_dir / "durations.json", json.dumps(dict(sorted(new.items())), indent=0) + "\n")
+    return new
 
 
 def parse_ts(s: str) -> Optional[float]:
@@ -220,6 +450,11 @@ def job_name(run_id: str, path: str) -> str:
     return f"aef-n1-{run_id}-{slug(path)}"[:100]
 
 
+def batch_job_name(run_id: str, index: int, kind: str) -> str:
+    """T-5401: a job of several files is named by its place in the run and its kind."""
+    return f"aef-n1-{run_id}-b{index:04d}-{kind}"
+
+
 def build_report(*, run_id: str, commit: str, bundle_sha: str, discovered: int,
                  excluded: Sequence[str], exclusions: Iterable[str], to_send: Sequence[str],
                  outcomes: Dict[str, dict], not_sent: Dict[str, str], holds: List[dict],
@@ -227,13 +462,15 @@ def build_report(*, run_id: str, commit: str, bundle_sha: str, discovered: int,
                  exclude_file: str = "", exclude_sha256: str = "",
                  pool_client_sha256: str = "",
                  pinned_files_sha256: Optional[Dict[str, str]] = None) -> dict:
-    """outcomes: file → {status: passed|failed|timeout|not-collected, detail, name}.
+    """outcomes: file → {status: passed|failed|timeout|not-collected|not-run, detail, name}.
+    not-run (T-5401: a batch ran out of job time before the file) counts as not collected.
     A failed or timed-out file not on the exclusion list is NEW. status is `incomplete`
     when any file was not sent or not collected: such a run is never green."""
     ex = set(exclusions)
     failures = []
     counts = {"discovered": discovered, "excluded": len(excluded), "submitted": 0, "passed": 0,
-              "failed": 0, "timeout": 0, "not_collected": 0, "not_sent": len(not_sent), "new_failures": 0}
+              "failed": 0, "timeout": 0, "not_collected": 0, "not_run": 0, "not_sent": len(not_sent),
+              "new_failures": 0}
     not_collected = []
     for f in to_send:
         if f in not_sent:
@@ -249,8 +486,9 @@ def build_report(*, run_id: str, commit: str, bundle_sha: str, discovered: int,
             counts["new_failures"] += int(new)
             failures.append({"file": f, "status": st, "detail": o.get("detail", ""), "new": new,
                              "job": o.get("name", "")})
-        else:
+        else:                                   # not-collected, and (T-5401) not-run: never passed
             counts["not_collected"] += 1
+            counts["not_run"] += int(st == "not-run")
             not_collected.append({"file": f, "reason": o.get("detail", "no result"), "job": o.get("name", "")})
     incomplete = bool(counts["not_sent"] or counts["not_collected"])
     return {
@@ -607,6 +845,9 @@ class Node1Run:
             raise SetupError(f"bundle build printed no sha256/file: {r.stdout[:300]}")
         return f["sha256"], Path(f["file"]), f.get("source_ref", "")
 
+    def bundle_files(self, commit: str) -> List[str]:
+        return bundle_files_at(self.root, commit)
+
     def prune_bundles(self, keep: Path, n: int = 3) -> None:
         olds = sorted(self.bundles.glob("aef-unit-suite-*.bundle"), key=lambda p: p.stat().st_mtime, reverse=True)
         for p in [p for p in olds if p != keep][n - 1:]:
@@ -650,8 +891,31 @@ class Node1Run:
                 return d
         return None
 
-    def collect_one(self, name: str, out_dir: Path) -> Optional[dict]:
-        """None while the result has not arrived; else {status, detail, name}."""
+    def collect_batch(self, name: str, files: Sequence[str], out_dir: Path) -> Optional[Dict[str, dict]]:
+        """T-5401: None while the result has not arrived; else {file: {status, detail, name,
+        seconds}} for every file of the job. A one-file job whose log has no per-file result
+        line is graded as before (grade); any other log that cannot be read in full makes every
+        file not-collected — never passed."""
+        if len(files) == 1:
+            one = self.collect_one(name, out_dir, batch_file=files[0])
+            return None if one is None else {files[0]: one}
+        if not (self.state / "results" / f"{name}.json").exists():
+            return None
+        self.pc("wait", name, "--timeout", "5", "--dir", str(out_dir), timeout=60)
+        log_p = out_dir / name / "unit.log"
+        try:
+            log = log_p.read_text(errors="replace")
+        except OSError:
+            log = None
+        per, why = (None, "no unit.log") if log is None else parse_batch_log(log, files)
+        if per is None:
+            return {f: {"status": "not-collected", "name": name, "detail": f"batch log unreadable: {why}"}
+                    for f in files}
+        return {f: {**o, "name": name} for f, o in per.items()}
+
+    def collect_one(self, name: str, out_dir: Path, batch_file: Optional[str] = None) -> Optional[dict]:
+        """None while the result has not arrived; else {status, detail, name}. With
+        batch_file (T-5401) a log carrying the per-file result line is read strictly."""
         if not (self.state / "results" / f"{name}.json").exists():
             return None
         self.pc("wait", name, "--timeout", "5", "--dir", str(out_dir), timeout=60)
@@ -668,7 +932,13 @@ class Node1Run:
             ec = int((d / "exit_code").read_text().strip())
         except (OSError, ValueError):
             ec = None
-        st, detail = grade(ec, log_p.read_text(errors="replace"))
+        text = log_p.read_text(errors="replace")
+        if batch_file is not None and RESULT_LINE.search(text):
+            per, why = parse_batch_log(text, [batch_file])
+            if per is None:
+                return {"status": "not-collected", "name": name, "detail": f"log unreadable: {why}"}
+            return {**per[batch_file], "name": name}
+        st, detail = grade(ec, text)
         return {"status": st, "detail": detail, "name": name}
 
 
@@ -685,67 +955,135 @@ def git_head(root: Path) -> str:
     return r.stdout.strip() if r.returncode == 0 else "unknown"
 
 
-def submit_and_collect(nr: Node1Run, to_send: List[str], run_id: str, sha: str, jobs_dir: Path,
-                       out_dir: Path, holds: List[dict], deadline: float
+Batch = Tuple[str, List[str]]                   # (kind, files) — one pool job
+
+
+def entries_for(kind: str) -> Tuple[str, str]:
+    """(entry, env) for a job of this kind: the aef2 batch entries, or with NODE1_BATCH=0 the
+    single-file ones (T-5401 fallback)."""
+    if cfg("NODE1_BATCH") == "0":
+        return (cfg("NODE1_SINGLE_ENTRY_BATS") if kind == "bats" else cfg("NODE1_SINGLE_ENTRY_PYTEST"),
+                cfg("NODE1_SINGLE_ENV"))
+    return (cfg("NODE1_ENTRY_BATS") if kind == "bats" else cfg("NODE1_ENTRY_PYTEST"), cfg("NODE1_ENV"))
+
+
+def as_batches(items: Sequence) -> List[Batch]:
+    """A plain list of paths = one file per job (the pre-T-5401 call); (kind, files) as given."""
+    out: List[Batch] = []
+    for it in items:
+        if isinstance(it, str):
+            out.append((kind_of(it) or "pytest", [it]))
+        else:
+            k, fl = it
+            out.append((k, list(fl)))
+    return out
+
+
+def submit_and_collect(nr: Node1Run, to_send: Sequence, run_id: str, sha: str, jobs_dir: Path,
+                       out_dir: Path, holds: List[dict], deadline: float,
+                       bundle_files: Optional[Iterable[str]] = None,
                        ) -> Tuple[Dict[str, dict], Dict[str, str], Optional[str]]:
+    """to_send: [(kind, files)] — one pool job each — or a plain list of paths (one per job).
+    Outcomes and not_sent are per file. Every target.txt is checked against ring20's contract
+    right before it is written; one that would be refused is not sent (its files not_sent)."""
     outcomes: Dict[str, dict] = {}
     not_sent: Dict[str, str] = {}
-    open_: Dict[str, str] = {}                 # name → file
-    queue = list(to_send)
+    open_: Dict[str, List[str]] = {}           # name → files
+    queue: List[Tuple[int, Batch]] = list(enumerate(as_batches(to_send), 1))
+    bundle = set(bundle_files) if bundle_files is not None else None
     gave_up: Optional[str] = None
     max_open = int(cfg("NODE1_MAX_OPEN"))
+
+    def unsend(items, why):
+        for _i, (_k, fl) in items:
+            for f in fl:
+                not_sent[f] = why
+
+    def uncollect(why):
+        for name, fl in open_.items():
+            for f in fl:
+                outcomes[f] = {"status": "not-collected", "name": name, "detail": why}
+
     while queue or open_:
         if nr.pin_broken:                       # T-5410: the client changed mid-run; run nothing more
             gave_up = f"pool client changed mid-run: {nr.pin_broken}"
-            for f in queue:
-                not_sent[f] = gave_up
-            for name, f in open_.items():
-                outcomes[f] = {"status": "not-collected", "name": name, "detail": gave_up}
+            unsend(queue, gave_up)
+            uncollect(gave_up)
             break
         if nr.now() >= deadline:
-            for f in queue:
-                not_sent[f] = "run wall-clock cap reached before sending"
-            for name, f in open_.items():
-                outcomes[f] = {"status": "not-collected", "name": name,
-                               "detail": "no result before the run's wall-clock cap"}
+            unsend(queue, "run wall-clock cap reached before sending")
+            uncollect("no result before the run's wall-clock cap")
             break
         while queue and len(open_) < max_open and not gave_up:
             # T-5600: the feed is read before every submission, not once per refill; not
             # healthy pauses sending (jobs already open are still collected afterwards).
             gave_up = nr.wait_healthy(holds, deadline, phase="mid-run")
             if gave_up:
-                for f in queue:
-                    not_sent[f] = gave_up
+                unsend(queue, gave_up)
                 queue = []
                 break
-            f = queue.pop(0)
-            name = job_name(run_id, f)
+            idx, (kind, files) = queue.pop(0)
+            probs = batch_problems(files, kind, bundle)
+            if probs:                           # T-5401: never send what node1 would refuse
+                why = "refused locally (node1 contract): " + "; ".join(probs)[:300]
+                for f in files:
+                    not_sent[f] = why
+                continue
+            name = job_name(run_id, files[0]) if len(files) == 1 else batch_job_name(run_id, idx, kind)
             jd = jobs_dir / name
             jd.mkdir(parents=True, exist_ok=True)
-            (jd / "target.txt").write_text(f + "\n")
-            entry = cfg("NODE1_ENTRY_BATS") if f.endswith(".bats") else cfg("NODE1_ENTRY_PYTEST")
+            (jd / "target.txt").write_text(target_text(files))
+            entry, env = entries_for(kind)
             r = nr.pc("submit-cmd", str(jd), "--client", cfg("NODE1_CLIENT"), "--entry", entry,
-                      "--env", cfg("NODE1_ENV"), "--name", name, "--unit", f"aef-nightly-{sha[:12]}",
+                      "--env", env, "--name", name, "--unit", f"aef-nightly-{sha[:12]}",
                       "--step", "n1", "--task", "T-5392", "--ref", f"repo.bundle={sha}", timeout=180)
             if r.returncode == 3:                # window full (pool-client's own count): retry later
-                queue.insert(0, f)
+                queue.insert(0, (idx, (kind, files)))
                 break
             if r.returncode == 126 and nr.pin_broken:
-                queue.insert(0, f)
+                queue.insert(0, (idx, (kind, files)))
                 break
             if r.returncode != 0:
-                not_sent[f] = f"submit-cmd exit {r.returncode}: {(r.stderr or r.stdout).strip()[:200]}"
+                why = f"submit-cmd exit {r.returncode}: {(r.stderr or r.stdout).strip()[:200]}"
+                for f in files:
+                    not_sent[f] = why
                 continue
-            open_[name] = f
+            open_[name] = files
         if open_:
             nr.drain()
             for name in list(open_):
-                o = nr.collect_one(name, out_dir)
+                o = nr.collect_batch(name, open_[name], out_dir)
                 if o is not None:
-                    outcomes[open_.pop(name)] = o
+                    open_.pop(name)
+                    outcomes.update(o)
         if open_ or (queue and not gave_up):
             nr.sleep(int(cfg("NODE1_POLL_S")))
     return outcomes, not_sent, gave_up
+
+
+def bundle_files_at(root: Path, commit: str) -> List[str]:
+    """tests/unit paths in the commit the bundle carries (the contract's `in the bundle`)."""
+    r = default_runner(["git", "-C", str(root), "ls-tree", "-r", "--name-only", commit, "--", "tests/unit"],
+                       timeout=60)
+    if r.returncode != 0:
+        raise SetupError(f"cannot list tests/unit at {commit[:12]}: {(r.stderr or r.stdout).strip()[:200]}")
+    return [ln for ln in r.stdout.splitlines() if ln]
+
+
+def prepare_batches(to_send: Sequence[str], bundle_files: Iterable[str], durations: Dict[str, float]
+                    ) -> Tuple[List[Batch], Dict[str, str]]:
+    """(batches, refused): files node1 would refuse are left out, with the reason; the rest
+    are planned into jobs (several files each unless NODE1_BATCH=0)."""
+    bundle = set(bundle_files)
+    refused: Dict[str, str] = {}
+    ok: List[str] = []
+    for f in to_send:
+        why = contract_problem(f, None, bundle)
+        if why:
+            refused[f] = f"refused locally (node1 contract): {f} {why}"
+        elif f not in ok:
+            ok.append(f)
+    return plan_batches(ok, durations, batch=cfg("NODE1_BATCH") != "0"), refused
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -795,6 +1133,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     n_first = len(set(carried) & set(to_send))
     print(f"node1-nightly: at most {cfg('NODE1_MAX_OPEN')} jobs open on node1; "
           f"{n_first} file(s) left unsent by the last run go first")
+    durations = load_durations(nr.report_dir, root / ".context/scratch/node1-nightly")
+    print(f"node1-nightly: {'several files per job (aef2 batch entries)' if cfg('NODE1_BATCH') != '0' else 'one file per job (NODE1_BATCH=0)'}; "
+          f"recorded durations for {len(set(durations) & set(to_send))} of {len(to_send)} file(s)")
     pin = check_pool_client()
     print(f"node1-nightly: pool client pin {pin['state']}: {pin['path'] or pin['client']} "
           f"found {pin['found'] or '(none)'} pinned {pin['pinned'] or '(none)'}")
@@ -804,8 +1145,27 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if o.dry_run:
         if pin["state"] != "match":
             print(f"node1-nightly: a real run would stop here (exit 2): {pin_message(pin)}")
-        for f in to_send:
-            print(f"  would send  {f}")
+        head = git_head(root)
+        try:
+            bundle = nr.bundle_files(head)
+        except SetupError as e:
+            print(f"node1-nightly: {e}; bundle membership not checked in this dry run")
+            bundle = list(to_send)
+        batches, refused = prepare_batches(to_send, bundle, durations)
+        for f, why in refused.items():
+            print(f"  would NOT send  {f}  ({why})")
+        total = 0.0
+        for i, (kind, fl) in enumerate(batches, 1):
+            est = estimate_s(fl, durations)
+            total += est + float(cfg("NODE1_JOB_OVERHEAD_S"))
+            entry, env = entries_for(kind)
+            print(f"  job {i:4d}  {entry} {env}  {len(fl)} file(s)  ~{int(est)}s")
+            for f in fl:
+                print(f"      would send  {f}")
+        mo = max(1, int(cfg("NODE1_MAX_OPEN")))
+        print(f"node1-nightly: {len(batches)} job(s) for {sum(len(b) for _k, b in batches)} file(s); "
+              f"estimated ~{total / 3600:.1f} h of node1 time, ~{total / mo / 3600:.1f} h with {mo} open "
+              f"(queue waits not included); nothing contacted")
         return 0
 
     started_t = nr.now()
@@ -834,8 +1194,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             nr.prune_bundles(path)
             how = nr.stage(path, sha)
             nr.log(f"bundle {path.name} sha256 {sha[:12]} staged via {how}")
-            outcomes, not_sent, gave_up = submit_and_collect(nr, to_send, run_id, sha, work / "jobs",
-                                                             work / "results", holds, deadline)
+            bundle = nr.bundle_files(commit)
+            batches, refused = prepare_batches(to_send, bundle, durations)
+            for f, why in refused.items():
+                nr.log(f"not sending {f}: {why}")
+            nr.log(f"{len(batches)} job(s) for {sum(len(b) for _k, b in batches)} file(s)")
+            outcomes, not_sent, gave_up = submit_and_collect(nr, batches, run_id, sha, work / "jobs",
+                                                             work / "results", holds, deadline,
+                                                             bundle_files=bundle)
+            not_sent.update(refused)
+            try:
+                save_durations(nr.report_dir, durations, outcomes)
+            except OSError as e:
+                nr.log(f"durations not saved: {e}")
     except SetupError as e:
         print(f"node1-nightly: SETUP ERROR — {e}", file=sys.stderr)
         not_sent = {f: f"setup error: {e}" for f in to_send}

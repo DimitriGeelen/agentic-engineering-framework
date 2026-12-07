@@ -9,10 +9,10 @@ description: >
   by the day's commits is fine as is. Until this lands the node1 run is weekly (Sat
   02:30Z). Runner: scripts/node1/ (T-5392).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: later
+horizon: now
 tags: [node1, ring20, tests]
 components: []
 related_tasks: []
@@ -43,7 +43,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-24T17:33:03Z
-last_update: '2026-12-07T11:15:44Z'
+last_update: '2026-12-07T23:46:47Z'
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -83,6 +83,22 @@ bvp_scores_proposed:
       (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
       (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+  - ts: '2026-12-07T23:46:47Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 2
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=2 
+      (body:env-class-handled); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5401: node1 runner: batch 20-40 test files per pool job (and a touched-tests nightly), so the full run fits node1
@@ -90,20 +106,32 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** ring20 (msg e869a338, 2026-11-24) reported that our node1 nightly sends one test file per
+pool job: ~1,760 jobs and 12-20 h per full run (16.6 h measured for 1,368 jobs; median 283 s per job, mostly fixed
+clone/install overhead). ring20 T-2946 (msgs 293635cb, 1f1016c1, 2026-12-08) now accepts 1-40 files per job on new
+entries `aef2.bats` / `aef2.pytest` with a per-file result line in unit.log (contract in Updates below).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `scripts/node1/node1_nightly.py` (T-5392, T-5600) still submits one file per job on the old
+entries, so the fixed per-job overhead is paid ~1,800 times and a full run does not fit a night.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** submit batches of files per job on the aef2 entries, sized from recorded per-file durations so a job fits
+about 25 minutes, validated locally against the contract, while keeping T-5600's holds (3 open jobs, feed re-read
+before each submission, pause when unhealthy, carry-over first) and one verdict per file.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** a full run needs on the order of 60-100 jobs instead of ~1,800; the run report and unit-suite
+baseline still see one verdict per file; a not-run or unparseable result is never counted green; a config switch
+restores one file per job on the old entries.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Files are grouped by kind (.bats → aef2.bats, .py → aef2.pytest), batches hold at most 40 paths, and every path is validated against the contract (pattern, no `..`, no duplicates, in the bundle) before a target.txt is written; a bad path is refused locally and never sent
+- [x] Batch size comes from recorded per-file durations (target ~25 min per job) with a conservative fallback count when there is no history
+- [x] unit.log is parsed per file (`aef-run-unit: result PATH rc=RC s=SECONDS`): pass/fail per file, rc=not-run → carried over (not passed), unparseable/truncated log → whole batch not-collected and carried over
+- [x] T-5600 holds still apply to batches (at most 3 open jobs, feed re-read before every submission, pause when unhealthy, carry-over first)
+- [x] A registered config switch falls back to one file per job on the old entries
+- [x] New tests (fixtures + stubbed pool client) cover the above and fail on the pre-change code; `--dry-run` prints the batches and contacts nothing
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -290,6 +318,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5401_node1_batches.py tests/unit/test_t5392_node1_nightly.py -q -p no:cacheprovider > /tmp/.t5401-v1 2>&1 && grep -q passed /tmp/.t5401-v1
+python3 scripts/node1/node1_nightly.py --dry-run > /tmp/.t5401-v2 2>&1 && grep -q "nothing contacted" /tmp/.t5401-v2 && grep -q "aef2.bats aef-unit-2" /tmp/.t5401-v2
 
 ## RCA
 
@@ -371,6 +401,15 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-08 — which entries the one-file-per-job fallback uses
+- **Chose:** `NODE1_BATCH=0` sends one path per target.txt on `NODE1_SINGLE_ENTRY_BATS/PYTEST` + `NODE1_SINGLE_ENV`, defaulting to `aef2.bats`/`aef2.pytest`/`aef-unit-2`, the entries this runner has sent since T-5392 (job results record `model: cmd:aef2.bats`).
+- **Why:** ring20 calls aef2.* "new" and aef-unit-1 "old", but our runner was already on aef2.* with one path; ring20 says a one-line target behaves exactly as before there. So the default fallback is what worked last night; aef.bats/aef-unit-1 is one env override away.
+- **Rejected:** hard-coding aef.bats/aef-unit-1 (not what we ran last; ring20 may retire it).
+
+### 2026-12-08 — duration history
+- **Chose:** `durations.json` in the report folder, merged after each run from the per-file `s=` values; with no file, seeded from earlier single-file runs' `node_times.run_s` (newest run first per file). Batches are packed to 1500 s minus 120 s per-job overhead, max 40; a file with no history counts as 1/10 of that budget (10 per job).
+- **Why:** the seed includes clone time, so it overestimates and batches err small; real per-file seconds replace it after the first batched run.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -411,3 +450,7 @@ Our submitter decides the batching (ring20's reference client still sends one fi
 
 ### 2026-11-24T17:33:52Z — status-update [task-update-agent]
 - **Change:** horizon: next → later
+
+### 2026-12-07T23:46:44Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: later → now (auto-sync)

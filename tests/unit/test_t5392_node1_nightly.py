@@ -216,6 +216,29 @@ def test_job_name_is_stable_and_bounded():
     assert len(nn.job_name("2026", "tests/unit/" + "x" * 300 + ".py")) == 100
 
 
+def batch_log(paths, fail=(), not_run=(), secs=7):
+    """T-5401: a unit.log as ring20's aef-run-unit writes it for a job of several files."""
+    out, npass, nfail, nnr, ec = [], 0, 0, 0, 0
+    for i, pth in enumerate(paths, 1):
+        out.append(f"aef-run-unit: file {i}/{len(paths)} {pth}")
+        if pth in not_run:
+            out.append(f"aef-run-unit: result {pth} rc=not-run s=0")
+            nnr += 1
+            ec = ec or 124
+            continue
+        bad = pth in fail
+        out.append("not ok 1 x" if bad else "ok 1 x")
+        out.append(f"aef-run-unit: result {pth} rc={1 if bad else 0} s={secs}")
+        nfail += int(bad)
+        npass += int(not bad)
+        if bad and ec in (0, 124):
+            ec = 1
+    out.append(f"aef-run-unit: summary files={len(paths)} pass={npass} fail={nfail} not-run={nnr}")
+    out.append("aef-run-unit: install-hooks ok")
+    out.append(f"aef-run-unit: exit {ec}")
+    return "\n".join(out) + "\n", ec
+
+
 class FakePool(FakeRun):
     """Feed reads healthy; pool-client submit-cmd/status/wait simulated on disk. A job's
     result arrives two polls after submission; never more than max_open in flight."""
@@ -248,6 +271,13 @@ class FakePool(FakeRun):
             target = self.inflight.pop(name)[1]
             d = out / name
             d.mkdir(parents=True, exist_ok=True)
+            paths = target.split("\n")
+            if len(paths) > 1:                  # T-5401: the aef-run-unit batch log, per file
+                log, ec = batch_log(paths, fail=self.fail)
+                (d / "exit_code").write_text(f"{ec}\n")
+                (d / "unit.log").write_text(log)
+                (d / "pool-result.json").write_text('{"outcome": "done"}')
+                return subprocess.CompletedProcess(cmd, 0, "", "")
             bad = target in self.fail
             (d / "exit_code").write_text("1\n" if bad else "0\n")
             (d / "unit.log").write_text(("not ok 1 x\n" if bad else "ok 1 x\n")
@@ -319,6 +349,9 @@ class MainRun(nn.Node1Run):
 
     def prune_bundles(self, keep, n=3):
         pass
+
+    def bundle_files(self, commit):              # T-5401: the bundle holds the fixture's files
+        return nn.discover(self.root / "tests/unit", self.root)
 
     def stage(self, path, sha):
         return "stub"
