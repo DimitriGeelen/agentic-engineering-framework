@@ -18,12 +18,12 @@ description: >
   pull and push of bleeding-edge). Works together with T-5579 (GitHub write/token
   gate) and T-5580 (push check).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [security]
-components: []
+components: [agents/context/check-tier0.sh, lib/pr_code_fetch.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -52,8 +52,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T19:41:01Z
-last_update: '2026-12-07T00:31:03Z'
-date_finished:
+last_update: 2026-12-07T00:33:56Z
+date_finished: 2026-12-07T00:33:56Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -142,7 +142,7 @@ bvp_scores_proposed:
 - [x] The block message names the allowed route (read the PR as text with gh pr view/diff; PR code runs only on the isolated test host) and the operator-only, logged bypass (operator Tier 0 approval)
 - [x] Negative controls pass: `git fetch origin`, `git pull origin bleeding-edge`, `git push origin bleeding-edge`, `git ls-remote origin 'refs/pull/*'`, `gh pr view 7`, `gh pr diff 7`, `gh pr diff 7 | head -50`, `gh api repos/o/r/pulls/7` are not refused
 - [x] CLAUDE.md states the rule (allowed, refused, route, bypass), and the consumer template carries it where outside PRs apply
-- [ ] Existing Tier 0 tests and the degraded-class drift guard stay green; vendored copies in sync
+- [x] Existing Tier 0 tests and the degraded-class drift guard stay green; vendored copies in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -453,3 +453,21 @@ bin/fw vendor self --check --task T-5592
 
 ### 2026-12-07T00:01:27Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-07T00:33:56Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-e02ef776
+- **Timestamp:** 2026-12-07T00:38:11Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — A failing reproduction exists first: on fixtures, the Tier 0 hook allows `git fetch origin pull/7/head`, `curl -o p.patch https://github.com/o/r/pull/7.patch` and `gh pr diff 7 | git apply` before the
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=github.com/o/r/pull/7.patch in: A failing reproduction exists first: on fixtures, the Tier 0 hook allows `git fetch origin pull/7/head`, `curl -o p.patch https://github.com/o/r/pull/`

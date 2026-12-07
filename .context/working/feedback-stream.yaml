@@ -62726,3 +62726,21 @@ scan_id: R-5418788d
 task_id: T-5595
 payload:
   task_file: .tasks/active/T-5595-merged-outside-change-touching-protected.md
+---
+kind: scan_emitted
+timestamp: '2026-12-07T00:38:11Z'
+scan_id: R-e02ef776
+task_id: T-5592
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-07T00:38:11Z'
+scan_id: R-e02ef776
+task_id: T-5592
+payload:
+  task_file: .tasks/active/T-5592-agents-never-bring-an-outside-pull-reque.md
