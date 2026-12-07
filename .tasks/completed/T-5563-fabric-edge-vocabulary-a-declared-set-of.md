@@ -6,18 +6,18 @@ description: >
   Inception: Fabric edge vocabulary: a declared set of forward kinds with derived
   inverses (ontology agent proposal)?
 
-status: started-work
+status: work-completed
 workflow_type: inception
 owner: human
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-12
 created: 2026-12-05T01:21:42Z
-last_update: 2026-12-07T11:08:50Z
-date_finished:
+last_update: 2026-12-07T12:09:09Z
+date_finished: 2026-12-07T12:09:09Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -149,15 +149,15 @@ Done 2026-12-07: inventory of edge kinds, extra edge keys and node types on all 
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
-- [ ] Recommendation written with rationale
+- [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -221,7 +221,13 @@ Background — AEF-ontology-agent (msg 7296e1ef, 2026-12-05, their inception T-0
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: GO
+
+**Rationale**: Adopt their vocabulary unchanged, so our cards and the shared model (which will live at policy/ontology/aef-core.yaml in this repo) never diverge. The one name that differs from ours, `uses`, is in fact an import relation: all 457 `uses` edges point at Python files and only the three import detectors write them, so their name `imports` is the more accurate one. Edges are authored forward only; `depended_by` stays on the card as generated output (rewritten by fw fabric, hand edits refused), so the nine programs that read it need no change. 486 forward edges are renamed (457 `uses` + 29 one-offs), all inverses are regenerated, and the writer that produced the doubled `_by_by` kinds is fixed. Edges may carry only note, contract and location besides target and type. Consumers' cards are renamed once by fw upgrade, idempotently, with a report. Splitting the `script` node type (85% of cards) is left to a separate task. Build in four slices (report §Proposed build slices); the ontology agent is told the ruling and the three optional edge fields.
+
+Background — AEF-ontology-agent (msg 7296e1ef, 2026-12-05, their inception T-013): the fabric has 62 edge kind values at be.69 (68 at HEAD by our count), with no single rule for inverses (called_by 1740, called-by 110; tests_by vs tested_by; uses_by vs used-by; read_by vs reads) and doubled suffixes (called_by_by, wrapped_by_by, produced-by_by) that show a writer appending _by to an inverse; forward and inverse counts differ (calls 1800 forward vs 1852 inverse spellings). Proposal: declare 14 forward kinds (calls, uses, reads, writes, tests, renders, includes, extends, imports, registers, triggers, wraps, implements, references) and map the rest onto them; author only the forward kind in depends_on and DERIVE depended_by; tidy node types (merge documentation into document, ratify or map nine one-off values, decide separately on splitting script, 85% of cards). To explore: which code reads edge kinds (blast-radius, impact, deps, Watchtower graph, audit, T-5532's shape check) and what breaks if depended_by becomes derived; which writer produces _by_by; whether 14 kinds lose anything we use (deep-dive 27, complements, related, htmx); migration cost and how consumers' cards migrate on fw upgrade.
+
+**Date**: 2026-12-07T12:09:09Z
 
 ## Updates
 
@@ -234,3 +240,48 @@ Background — AEF-ontology-agent (msg 7296e1ef, 2026-12-05, their inception T-0
 
 ### 2026-12-07T11:08:50Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-07T12:09:09Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** Adopt their vocabulary unchanged, so our cards and the shared model (which will live at policy/ontology/aef-core.yaml in this repo) never diverge. The one name that differs from ours, `uses`, is in fact an import relation: all 457 `uses` edges point at Python files and only the three import detectors write them, so their name `imports` is the more accurate one. Edges are authored forward only; `depended_by` stays on the card as generated output (rewritten by fw fabric, hand edits refused), so the nine programs that read it need no change. 486 forward edges are renamed (457 `uses` + 29 one-offs), all inverses are regenerated, and the writer that produced the doubled `_by_by` kinds is fixed. Edges may carry only note, contract and location besides target and type. Consumers' cards are renamed once by fw upgrade, idempotently, with a report. Splitting the `script` node type (85% of cards) is left to a separate task. Build in four slices (report §Proposed build slices); the ontology agent is told the ruling and the three optional edge fields.
+
+Background — AEF-ontology-agent (msg 7296e1ef, 2026-12-05, their inception T-013): the fabric has 62 edge kind values at be.69 (68 at HEAD by our count), with no single rule for inverses (called_by 1740, called-by 110; tests_by vs tested_by; uses_by vs used-by; read_by vs reads) and doubled suffixes (called_by_by, wrapped_by_by, produced-by_by) that show a writer appending _by to an inverse; forward and inverse counts differ (calls 1800 forward vs 1852 inverse spellings). Proposal: declare 14 forward kinds (calls, uses, reads, writes, tests, renders, includes, extends, imports, registers, triggers, wraps, implements, references) and map the rest onto them; author only the forward kind in depends_on and DERIVE depended_by; tidy node types (merge documentation into document, ratify or map nine one-off values, decide separately on splitting script, 85% of cards). To explore: which code reads edge kinds (blast-radius, impact, deps, Watchtower graph, audit, T-5532's shape check) and what breaks if depended_by becomes derived; which writer produces _by_by; whether 14 kinds lose anything we use (deep-dive 27, complements, related, htmx); migration cost and how consumers' cards migrate on fw upgrade.
+
+### 2026-12-07T12:09:09Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-295a0770
+- **Timestamp:** 2026-12-07T12:09:11Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 4
+
+**Verification-level findings:**
+
+  1. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-1
+     - evidence: `IW-1 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+  2. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-2
+     - evidence: `IW-2 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+  3. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-3
+     - evidence: `IW-3 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+  4. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-5
+     - evidence: `IW-5 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-06412da1
+- **Timestamp:** 2026-12-07T12:09:11Z
+- **Overall:** CONFIRMED
+- **Claims:** 3
+
+| Claim | Type | Status |
+|-------|------|--------|
+| `T-013` | task | ✓ pass |
+| `T-5532` | task | ✓ pass |
+| `T-016` | task | ✓ pass |
