@@ -46,6 +46,6 @@ TESTHOST_PVE_VMID_RANGE: 9501-9509
 SIDECAR_KEEP_RUNNING: 'on'
 TERMLINK_SIDECAR_SOCKET: /var/lib/termlink/sidecar/aef-meter.send.sock
 TERMLINK_ADAPTER2: 1
-VIEWABLE_DIRS: scripts
+VIEWABLE_DIRS: scripts .context/private
 ISSUES_PR_PROCESS_COMMENT: 1
 SIDECAR_INBOX_ALIASES: agentic-engineering-framework

@@ -1470,6 +1470,29 @@ If you need a scratchpad during complex multi-step work, use conversation text o
 - **Bypass, operator only:** the operator approves the exact command (`bin/fw tier0 approve` or Watchtower `/approvals`); the approval is logged like every Tier 0 approval. Agents never ask for one to "fix up a PR here": push review notes to the PR as text, or hand the PR to the test host.
 - **Enforcement:** `lib/pr_code_fetch.py`, called from the Tier 0 hook (`check-tier0.sh`), so it needs no settings change. Same scope as Tier 0 (T-2742): it reads the typed command only. A script, a word built at run time, or a fork cloned into another directory by URL is not seen. Pinned by `tests/unit/test_t5592_pr_code_gate.py`. Siblings: the GitHub write/token gate (T-5579) and the outside-commit push check (T-5580).
 
+## Security Analyses Stay Private Until Fixed (T-5578)
+
+**A security analysis (threat model, list of uncontrolled attack paths, exploit reproduction,
+review of one) is written to `.context/private/security/T-XXX/` and stays out of the public
+repository until its fixes land.** Operator ruling 2026-12-05 (T-5577, D-1143). Origin: the
+T-5006 threat model, listing attack paths with no control yet, was pushed to the public mirror
+with be.98; it stays there by the same ruling, and its corrections are kept private.
+
+- **Location:** `.context/private/` is git-ignored by a tracked `.gitignore` rule; Watchtower
+  serves it to the operator at `/file/.context/private/…` (`VIEWABLE_DIRS` in `.framework.yaml`).
+  Never `git add -f` it.
+- **Public text names the property, not the recipe:** a task, commit message or report says
+  *what* must hold; the evidence and reproduction stay in the private file.
+- **Pre-push check:** the structure audit runs `lib/security_analysis_guard.py` on the pushed
+  commits and FAILs (push refused) when one adds or changes a file under `.context/private/`, a
+  file named like `threat-model` / `attack-path`, or a file whose YAML front matter says
+  `visibility: private-until-fixed` (put that marker on any analysis, whatever its name). When it
+  cannot decide, it refuses. Deleting such a file passes.
+- **Release after the fix (operator only):** moving an analysis to `docs/reports/` is a release
+  step: `FW_ALLOW_SECURITY_ANALYSIS_PUSH=1 FW_BYPASS_RATIONALE="…" git push`, logged Tier-2 to
+  `.context/working/.gate-bypass-log.yaml`, refused under `CLAUDECODE=1`. Same scope as every
+  client-side hook: `--no-verify` skips it.
+
 ## Release-Train Branch Model (T-3185, keystone — supersedes T-100196)
 
 **Development runs on `bleeding-edge`. `master` is the release train: it receives

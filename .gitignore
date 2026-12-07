@@ -44,6 +44,11 @@ __pycache__/
 # Recall-usage runtime telemetry (T-3019 slice 6a) — same class as dispatches.jsonl.
 .context/working/recall-telemetry.jsonl
 .context/secrets/
+# T-5578 (D-1143, operator ruling 2026-12-05): security analyses (threat models, attack-path
+# lists, exploit reproductions) stay out of the public repo until their fixes land. Write them
+# under .context/private/security/; the pre-push structure audit refuses to publish one
+# (lib/security_analysis_guard.py). Watchtower serves the folder via VIEWABLE_DIRS.
+.context/private/
 .context/settings.yaml
 
 # Ephemeral working-state files (T-1751):

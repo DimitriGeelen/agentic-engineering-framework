@@ -86,6 +86,15 @@ When done, your final message should be ≤ 5 lines:
   One-sentence summary
 ```
 
+### Security analyses go to the private location (T-5578)
+
+If your output is a security analysis (threat model, list of attack paths without a control,
+exploit reproduction, or a review of one), write it to `.context/private/security/T-XXX/`, NOT to
+`docs/reports/`, and open it with YAML front matter carrying `visibility: private-until-fixed`.
+That folder is git-ignored: never `git add -f` it, and never copy its evidence into a task file,
+commit message or tracked report — public text says what must hold, not how to break it. The
+pre-push audit refuses to publish such a file. Your final message names the private path.
+
 ### Never background a job — a worker has no next turn (T-3440)
 
 You are a `claude -p` worker. When your turn ends, your process ends. There is no

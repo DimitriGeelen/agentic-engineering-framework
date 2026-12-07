@@ -17,7 +17,7 @@ description: >
   dispatch preamble: security analysis output goes to the private location. When a
   fix lands, the document may move to docs/reports/ (a release step).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -51,7 +51,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T15:19:51Z
-last_update: '2026-12-05T15:30:49Z'
+last_update: 2026-12-07T18:32:43Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -98,20 +98,36 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5006 threat model (`docs/reports/T-5006-threat-model.md`), which lists attack
+paths that had no control yet, was committed and pushed to the public GitHub mirror with be.98. The operator
+ruled on 2026-12-05 (recorded under T-5577, D-1143) that security analyses stay out of the public repository
+until their fixes land; the published model stays where it is and its gaps are fixed quickly. The three-vendor
+review of that model (T-5577) is already kept under `.context/private/`, but only through a per-clone
+`.git/info/exclude` line.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Nothing in the repository stops a security analysis from being committed and pushed.
+The private location exists only on this clone (another clone or worker would commit it), no rule tells an agent
+where such a document goes, and no check at push time looks at what a push publishes.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** One tracked private location, a written rule (CLAUDE.md, the consumer template, the worker preamble),
+and a pre-push check that refuses to publish a document that declares itself a security analysis or sits in the
+private location.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A security analysis written under `.context/private/security/` is never tracked, is
+readable in Watchtower, and a push that would publish one (by marker, by name, or by location) is refused with a
+message that names the location and the operator-only bypass. Ordinary pushes are unaffected.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `.context/private/` is ignored by a tracked `.gitignore` rule (`git check-ignore` passes on a fresh path there without relying on `.git/info/exclude`)
+- [ ] `lib/security_analysis_guard.py` refuses (exit 2) a pushed commit range that adds or changes a file under `.context/private/`, a file whose name says threat model or attack path, or a file whose front matter carries `visibility: private-until-fixed`; it passes (exit 0) a range with ordinary changes and deletions; it exits 3 when it cannot decide (bad range, git error)
+- [ ] The structure audit runs the guard with the pre-push range, so a refused range FAILs the pre-push audit; a missing guard module is a FAIL, never a pass
+- [ ] Bypass `FW_ALLOW_SECURITY_ANALYSIS_PUSH=1` is honoured only outside agent control (refused when `CLAUDECODE=1`) and every honoured use is logged Tier-2 to `.context/working/.gate-bypass-log.yaml`; the refusal message names the location and the bypass
+- [ ] Watchtower serves `.context/private/` to the operator (`VIEWABLE_DIRS` in `.framework.yaml`, no web/ code change)
+- [ ] The rule and the location are written in CLAUDE.md, `lib/templates/claude-project.md` and `agents/dispatch/preamble.md`
+- [ ] Unit tests (fixture repos) cover refusal by location, name and marker, the passing controls, the fail-closed exit and the bypass; they pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -298,6 +314,12 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5578_security_analysis_guard.py -q > /tmp/.t5578-pytest.out 2>&1 && grep -q passed /tmp/.t5578-pytest.out
+git check-ignore -q --no-index .context/private/security/probe.md && grep -qx '.context/private/' .gitignore
+python3 lib/security_analysis_guard.py audit > /tmp/.t5578-tree.out 2>&1 && grep -q "none in the tracked tree" /tmp/.t5578-tree.out
+grep -q "Security Analyses Stay Private Until Fixed (T-5578)" CLAUDE.md && grep -q "Security Analyses Stay Private Until Fixed (T-5578)" lib/templates/claude-project.md && grep -q "Security analyses go to the private location (T-5578)" agents/dispatch/preamble.md
+grep -q "_audit_prefetch sag" agents/audit/audit.sh && grep -q "^VIEWABLE_DIRS: .*\.context/private" .framework.yaml
+bin/fw vendor self --check --task T-5578
 
 ## RCA
 
@@ -314,6 +336,21 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** The T-5006 threat model, listing attack paths with no control yet, reached the public GitHub
+mirror with be.98.
+
+**Root cause:** The repository had no notion of a document that must not be published: no private location
+under version-control rules, no marker a document could carry, and no push-time check on what a push publishes.
+Writing an analysis to `docs/reports/` was the documented default for every report.
+
+**Why structurally allowed:** Every push-time control judged authorship, history shape or tests, never the
+sensitivity of a file's content; the only private location was a per-clone `.git/info/exclude` line added
+after the fact, which another clone or worker does not have.
+
+**Prevention:** A tracked `.gitignore` rule for `.context/private/`, the structure audit's
+`lib/security_analysis_guard.py` judging every pushed commit (location, name, front-matter marker; fail closed
+when it cannot decide), the rule in CLAUDE.md, the consumer template and the worker preamble, and fixture tests
+`tests/unit/test_t5578_security_analysis_guard.py`.
 
 ## Evolution
 
@@ -378,6 +415,23 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-12-07 — where the push check lives
+- **Chose:** a module run by the pre-push structure audit, reading the hook's existing `FW_PUSH_RANGE` (same
+  route as the outside-commit check, T-5580).
+- **Why:** no change to the installed hook body (no hook version bump, no reinstall on consumers); a ref-scoped
+  audit FAIL already refuses the push, and "could not run" already maps to FAIL.
+- **Rejected:** a new block in the pre-push hook script (duplicates range parsing, needs every clone to
+  reinstall hooks); a pre-commit check (does not see what a push publishes, and blocks local private drafts).
+
+### 2026-12-07 — Watchtower access
+- **Chose:** `VIEWABLE_DIRS: scripts .context/private` in `.framework.yaml` (T-5172 mechanism).
+- **Why:** no web/ code change; the project decides, consumers expose nothing by default.
+- **Rejected:** adding the folder to the built-in list in `web/shared.py` (every consumer would serve it).
+
+### 2026-12-07 — what the tree-mode audit judges
+- **Chose:** without a push range, judge tracked files by location and marker only, not by name.
+- **Why:** the operator ruling left the published T-5006 model in place; a name rule over the whole tree would
+  FAIL every audit on it. Changes to it are still judged at push time.
 
 ## Decision
 
@@ -395,3 +449,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5578-security-analyses-stay-out-of-the-public.md
 - **Context:** Initial task creation
+
+### 2026-12-07T18:32:43Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

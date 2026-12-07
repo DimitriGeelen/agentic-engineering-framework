@@ -80,6 +80,19 @@ been a repeated source of damage: branch/worktree divergence, commits stranded i
 directories later torn down, and handed-off `cd …/worktrees/…` commands that fail
 because the path is gone.
 
+## Security Analyses Stay Private Until Fixed (T-5578)
+
+**A security analysis (threat model, list of uncontrolled attack paths, exploit reproduction)
+is written to `.context/private/security/T-XXX/` and stays out of the repository's public
+history until its fixes land.** Add `.context/private/` to `.gitignore` if it is not there, and
+`.context/private` to `VIEWABLE_DIRS` (`.agentic-framework/bin/fw config set VIEWABLE_DIRS …`)
+so Watchtower serves it. Public text (tasks, commits) names the property that must hold, not the
+recipe. The pre-push structure audit (`lib/security_analysis_guard.py`) refuses a push that adds
+or changes a file under `.context/private/`, a file named like `threat-model` / `attack-path`,
+or a file whose YAML front matter says `visibility: private-until-fixed`. Releasing one after
+its fix is the operator's step: `FW_ALLOW_SECURITY_ANALYSIS_PUSH=1 FW_BYPASS_RATIONALE="…" git
+push` (logged Tier-2, refused under agent control).
+
 ## Task System
 
 ### File Structure
