@@ -63184,3 +63184,21 @@ scan_id: R-bb8e10c5
 task_id: T-5627
 payload:
   task_file: .tasks/active/T-5627-fw-fabric-validate-also-checks-required-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-07T22:56:43Z'
+scan_id: R-e5f3670c
+task_id: T-5630
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-07T22:56:43Z'
+scan_id: R-e5f3670c
+task_id: T-5630
+payload:
+  task_file: .tasks/active/T-5630-fw-approvals-withdraw---help-is-refused-.md
