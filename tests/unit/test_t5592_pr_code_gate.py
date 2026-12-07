@@ -75,6 +75,18 @@ BLOCKED = [
     "git pull git@github.com:contributor/fork.git main",
     "git remote add fork https://github.com/contributor/fork",
     "git remote set-url origin https://github.com/contributor/fork",
+    # T-5605: set-url forms that do (or may) change the FETCH url stay refused
+    "git remote set-url --add origin https://github.com/contributor/fork",
+    "git remote set-url --delete origin https://github.com/o/r",
+    "git remote set-url --push --no-push origin https://github.com/contributor/fork",
+    "git remote set-url --pu origin https://github.com/contributor/fork",     # abbreviation: fail closed
+    "git remote set-url --push=1 origin https://github.com/contributor/fork",
+    "git remote set-url origin -- --push https://github.com/contributor/fork",
+    "git remote set-url --push -- origin https://github.com/contributor/fork",
+    "git remote set-url --push origin",                                         # malformed: fail closed
+    "git remote set-url --push",
+    "git remote add --push fork https://github.com/contributor/fork",
+    "git remote -v set-url origin https://github.com/contributor/fork",
 ]
 ALLOWED = [
     "git fetch origin",
@@ -87,6 +99,16 @@ ALLOWED = [
     "git log --oneline -5",
     "git status",
     "git remote -v",
+    # T-5605: a push URL only changes where pushes go; fetch/pull keep the fetch URL
+    "git remote set-url --push origin no-push://disabled",
+    "git remote set-url --push origin https://github.com/o/r",
+    "git remote set-url origin --push https://github.com/o/r",
+    "git remote set-url --delete --push origin no-push://disabled",
+    "git remote set-url --push --delete origin no-push://disabled",
+    "git remote set-url --add --push origin https://github.com/o/r",
+    "git remote set-url --push origin new://x old://y",
+    "git -C /tmp/x remote set-url --push origin no-push://disabled",
+    "cd /tmp && git remote set-url --push origin no-push://disabled && git remote -v",
     "git fetch /tmp/local-bundle.git main",
     "gh pr view 7",
     "gh pr view 7 --json title,body",

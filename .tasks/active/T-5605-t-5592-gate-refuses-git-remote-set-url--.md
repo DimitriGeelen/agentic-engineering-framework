@@ -1,10 +1,18 @@
 ---
 id: T-5605
-name: "T-5592 gate refuses 'git remote set-url --push'; a push-URL-only change brings no outside code in"
+name: "T-5592 gate refuses 'git remote set-url --push'; a push-URL-only change brings
+  no outside code in"
 description: >
-  aef-greenfield-test (msg 5407ab15, 2026-12-07): their agent sets the push URL of its own origin to an unusable value as a temporary guard while testing HANDOVER_PUSH=0, then unsets it. Verified: lib/pr_code_fetch.py (T-5592) refuses 'git remote set-url --push origin <v>' (exit 2) like a fetch-URL change. A push URL only changes where pushes go; fetch and pull still use the fetch URL, so it cannot bring a pull request's code onto the host. Let 'git remote set-url --push' (and --delete --push) through; keep the fetch-URL forms, git remote add, and git fetch/pull <URL> refused. Tests: the push-only forms pass, every currently refused fetch form still refuses.
+  aef-greenfield-test (msg 5407ab15, 2026-12-07): their agent sets the push URL of
+  its own origin to an unusable value as a temporary guard while testing HANDOVER_PUSH=0,
+  then unsets it. Verified: lib/pr_code_fetch.py (T-5592) refuses 'git remote set-url
+  --push origin <v>' (exit 2) like a fetch-URL change. A push URL only changes where
+  pushes go; fetch and pull still use the fetch URL, so it cannot bring a pull request's
+  code onto the host. Let 'git remote set-url --push' (and --delete --push) through;
+  keep the fetch-URL forms, git remote add, and git fetch/pull <URL> refused. Tests:
+  the push-only forms pass, every currently refused fetch form still refuses.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T08:24:31Z
-last_update: 2026-12-07T08:24:31Z
-date_finished: null
+last_update: '2026-12-07T08:25:12Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-07T08:25:12Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5605: T-5592 gate refuses 'git remote set-url --push'; a push-URL-only change brings no outside code in
@@ -57,20 +82,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** aef-greenfield-test (sidecar msg 5407ab15, 2026-12-07) reported that its agent, testing HANDOVER_PUSH=0, sets the push URL of its own origin to an unusable value as a temporary guard and unsets it afterwards. The T-5592 PR-code gate (lib/pr_code_fetch.py, run from the Tier 0 hook) refuses `git remote set-url --push origin <v>` with exit 2, the same as a fetch-URL change.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `_git()` treats every `git remote set-url` as RISK_FOREIGN without reading its options. A push URL (remote.<name>.pushurl) only changes where pushes go; fetch and pull keep using remote.<name>.url, so a push-URL-only change cannot bring a pull request's code onto the host. The refusal is a false positive.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Let push-URL-only forms of `git remote set-url` through (`--push`, `--delete --push`, `--add --push`, options in any order git accepts), while every form that can change the fetch URL (set-url without --push, `--no-push`, unknown or abbreviated options, `git remote add`, `git fetch|pull <URL>`) stays refused, failing closed on anything unparsed.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The greenfield agent's push-URL guard runs without a Tier 0 approval; the PR-code gate refuses exactly what it refused before for fetch URLs.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `git remote set-url --push origin <url>`, `--delete --push`, `--add --push`, and `origin --push <url>` pass the Tier 0 hook (new ALLOWED cases in tests/unit/test_t5592_pr_code_gate.py)
+- [ ] set-url without --push, `--add` without --push, `--push --no-push`, abbreviated `--pu`, `--push=1`, `-- --push`, and `git remote add` stay refused (new BLOCKED cases; all existing BLOCKED cases unchanged)
+- [ ] Tier 0 bats suites, `bin/fw test invariants` and the unit-suite range run show no new failure
+- [ ] CLAUDE.md §Outside Pull Requests says `git remote set-url --push` is allowed
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +284,9 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5592_pr_code_gate.py -q > /tmp/.t5605-pytest.out 2>&1 && grep -q passed /tmp/.t5605-pytest.out
+grep -q "set-url --push. (also with" CLAUDE.md
+bin/fw vendor self --check --task T-5605
 
 ## RCA
 
@@ -273,6 +303,13 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** `git remote set-url --push origin <v>` was refused by the Tier 0 hook as PULL REQUEST CODE, although a push URL cannot bring code in (aef-greenfield-test msg 5407ab15).
+
+**Root cause:** `lib/pr_code_fetch.py:_git()` flagged every `git remote set-url` by subcommand name alone, without reading whether `--push` limited it to `remote.<name>.pushurl`.
+
+**Why structurally allowed:** T-5592's test matrix had one set-url case (the fetch-URL form) and no push-URL case, so the over-reach had nothing to fail against. While probing git's parsing a second, opposite gap showed up: the hook's cheap pre-filter (`remote\s+(add|set-url)` in check-tier0.sh, and the fail-closed PR_HINT) did not match `git remote -v set-url <url>` / `git remote --verbose add`, which git accepts and which change the fetch URL — the classifier was never asked.
+
+**Prevention:** the classifier now allows set-url only when `--push` is present and every option is exactly `--push`/`--add`/`--delete` with 2–3 positionals (git permutes options, verified on git 2.43: `--no-push` undoes `--push`, `--pu` abbreviates; both stay refused, fail closed). Both pre-filters accept options between `remote` and the subcommand. tests/unit/test_t5592_pr_code_gate.py pins 9 allowed push-URL forms and 11 refused look-alikes, including `git remote -v set-url`.
 
 ## Evolution
 
@@ -354,3 +391,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5605-t-5592-gate-refuses-git-remote-set-url--.md
 - **Context:** Initial task creation
+
+### 2026-12-07T08:25:10Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

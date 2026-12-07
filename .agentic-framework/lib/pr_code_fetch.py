@@ -18,7 +18,8 @@ Flagged (each a separate risk line):
     file, or piped into anything but a read-only filter (head, grep, less, jq, ...), or used in a
     command or process substitution; wget saves by default;
   * this repository pointed at another remote URL: `git fetch|pull <URL>`, `git remote
-    add|set-url` (a contributor's fork is fetched that way).
+    add|set-url` (a contributor's fork is fetched that way). `git remote set-url --push`
+    (also with --add/--delete) is not flagged: it sets only the push URL (T-5605).
 Fail closed: a command that names a PR ref, a PR URL or `gh pr` and cannot be split into words
 is refused (RISK_UNPARSED).
 
@@ -230,9 +231,26 @@ def _git(args: list[str]) -> list[str]:
             risks.append(RISK_FOREIGN)
     elif sub == "remote":
         pos = _positional(rest, {"-t", "-m", "--track", "--master"})
-        if pos and pos[0] in ("add", "set-url"):
+        if pos and pos[0] == "add":
+            risks.append(RISK_FOREIGN)
+        elif pos and pos[0] == "set-url" and not _push_url_only(rest[rest.index("set-url") + 1:]):
             risks.append(RISK_FOREIGN)
     return risks
+
+
+# T-5605: `git remote set-url --push` writes remote.<name>.pushurl only; fetch and pull keep
+# remote.<name>.url, so no outside code can arrive through it. git permutes options, so
+# `--push` may sit anywhere before `--`. Anything else is refused (fail closed): a missing
+# --push, `--no-push` (it undoes --push), abbreviations (`--pu`), `--opt=value`, `--`, any
+# other option, or a positional count set-url itself would reject.
+SET_URL_PUSH_OPTS = {"--push", "--add", "--delete"}
+
+
+def _push_url_only(args: list[str]) -> bool:
+    opts = [a for a in args if a.startswith("-")]
+    pos = [a for a in args if not a.startswith("-")]
+    return ("--push" in opts and all(o in SET_URL_PUSH_OPTS for o in opts)
+            and 2 <= len(pos) <= 3)
 
 
 def _gh(args: list[str]) -> tuple[list[str], bool]:
