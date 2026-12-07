@@ -104,8 +104,8 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A new bats test in `tests/unit/t3740_postcommit_fabric_map.bats` commits a new `.agentic-framework/...` file plus a new consumer source file and asserts only the consumer file is listed; it fails before the fix
-- [ ] The T-247 skip list in `agents/git/lib/hooks.sh` excludes `.agentic-framework/*`, and the whole t3740 bats file passes
+- [x] A new bats test in `tests/unit/t3740_postcommit_fabric_map.bats` commits a new `.agentic-framework/...` file plus a new consumer source file and asserts only the consumer file is listed; it fails before the fix
+- [x] The T-247 skip list in `agents/git/lib/hooks.sh` excludes `.agentic-framework/*`, and the whole t3740 bats file passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +292,10 @@ cost_estimate_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t3740_postcommit_fabric_map.bats > /tmp/.t5612.out 2>&1 && ! grep -q "^not ok" /tmp/.t5612.out
+test "$(grep -c '# skip' /tmp/.t5612.out)" -eq 0
+grep -q '\.agentic-framework/\*|\.context/\*' agents/git/lib/hooks.sh
+bin/fw vendor self --check --task T-5612
 
 ## RCA
 
@@ -308,6 +312,13 @@ cost_estimate_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** In a consumer, the post-commit hook told the operator that newly vendored framework files (`.agentic-framework/agents/fabric/lib/normalize.py`, `vocabulary.py`) were new files without component cards and should be registered.
+
+**Root cause:** The T-247 new-file advisory in the generated post-commit hook (`agents/git/lib/hooks.sh`) filters by a hard-coded skip list of framework-state directories. `.agentic-framework/`, the vendored framework tree that `fw upgrade` writes into every consumer, was never in it.
+
+**Why structurally allowed:** The advisory was written and tested only in the framework repo's own shape, where there is no `.agentic-framework/` tree to commit new files into. The only test (t3740) had no vendored path in its fixture, and most upgrades add no new framework files, so the noise appeared only when a release introduced new vendored files (be.102).
+
+**Prevention:** New t3740 test with a consumer fixture that commits newly vendored files next to a real new consumer file and asserts only the consumer file is listed. It failed before the fix.
 
 ## Evolution
 
