@@ -1,0 +1,86 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5587: Outside-contributor reviews never step down a rung under the spend ceiling
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T21:04:29Z
+# ============================================================================
+
+task_id: T-5587
+task_name: "Outside-contributor reviews never step down a rung under the spend ceiling"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-05T18:14:32Z
+completed: 2026-12-07T21:02:48Z
+duration_days: 2
+updates_count: 3
+first_commit: 2026-12-07T21:48:55+01:00
+last_commit: 2026-12-07T21:48:55+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  outside-work reviews never step down a rung under the spend ceiling (R-21)
+
+# Key outcomes
+outcomes:
+  - 'A test on fixtures shows an outside-work task (tag or `prs:`) granted the full due rung when spend is over the ceiling (fails on the code before this task)'
+  - 'Re-verifying a step-down decision recorded for an outside-work task returns a refusal naming R-21'
+  - 'When the task''s outside status cannot be decided (task file unreadable / frontmatter malformed), no step-down is granted (fail closed)'
+  - 'Negative control: an internal task over the ceiling still steps down exactly as before; existing ceiling tests stay green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/review_policy.py'
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.tasks/active/T-5587-outside-contributor-reviews-never-step-d.md'
+  - 'lib/review_policy.py'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t5587_outside_no_step_down.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T21:48:55'
+    action: 'T-5587: outside-work reviews never step down a rung under the spend ceiling (R-21)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 3048 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, security]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 3048
+  commits: 2
+  files_changed: 11
+  lines_added: 483
+  lines_removed: 20
+  footprint_refreshed_at: '2026-12-07T21:04:49Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5587-outside-contributor-reviews-never-step-d.md
+generated_by: context-agent-hybrid
