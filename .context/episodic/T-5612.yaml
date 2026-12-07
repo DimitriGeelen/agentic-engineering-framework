@@ -1,0 +1,82 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5612: Post-commit fabric advisory flags vendored .agentic-framework files as consumer files without cards
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T16:24:02Z
+# ============================================================================
+
+task_id: T-5612
+task_name: "Post-commit fabric advisory flags vendored .agentic-framework files as consumer files without cards"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-07T16:04:46Z
+completed: 2026-12-07T16:23:37Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-07T17:13:12+01:00
+last_commit: 2026-12-07T17:23:35+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  post-commit new-file fabric advisory skips vendored .agentic-framework/ paths. RCA, verification, ACs ticked
+
+# Key outcomes
+outcomes:
+  - 'A new bats test in `tests/unit/t3740_postcommit_fabric_map.bats` commits a new `.agentic-framework/...` file plus a new consumer source file and asserts only the consumer file is listed; it fails before the fix'
+  - 'The T-247 skip list in `agents/git/lib/hooks.sh` excludes `.agentic-framework/*`, and the whole t3740 bats file passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/git/lib/hooks.sh'
+  - '.tasks/active/T-5612-post-commit-fabric-advisory-flags-vendor.md'
+  - 'agents/git/lib/hooks.sh'
+  - 'tests/unit/t3740_postcommit_fabric_map.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T17:13:12'
+    action: 'T-5612: post-commit new-file fabric advisory skips vendored .agentic-framework/ paths'
+  - time: '2026-12-07T17:23:35'
+    action: 'T-5612: RCA, verification, ACs ticked'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 18 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 18
+  commits: 3
+  files_changed: 7
+  lines_added: 188
+  lines_removed: 21
+  footprint_refreshed_at: '2026-12-07T16:24:13Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5612-post-commit-fabric-advisory-flags-vendor.md
+generated_by: context-agent-hybrid

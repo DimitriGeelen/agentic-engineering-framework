@@ -62878,3 +62878,21 @@ scan_id: R-86a4363e
 task_id: T-5609
 payload:
   task_file: .tasks/active/T-5609-fw-upgrade-runs-fw-fabric-normalize-in-c.md
+---
+kind: scan_emitted
+timestamp: '2026-12-07T16:23:48Z'
+scan_id: R-a06c9ca1
+task_id: T-5612
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-07T16:23:48Z'
+scan_id: R-a06c9ca1
+task_id: T-5612
+payload:
+  task_file: .tasks/active/T-5612-post-commit-fabric-advisory-flags-vendor.md
