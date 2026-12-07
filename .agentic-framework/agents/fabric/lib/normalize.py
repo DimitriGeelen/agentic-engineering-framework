@@ -15,8 +15,12 @@ T-5563 GO, slice 2. One pass over every card in a components directory:
   * every card's `depended_by` is regenerated from all forward edges.
 
 It adds no relation and drops none: the number of relations (unordered pairs of
-components, and directed source->target pairs) is counted before and after and
-printed; if they differ nothing is written. A kind or node type it cannot map is
+components, directed source->target pairs, and (source, target, kind) triples) is
+counted before and after and printed; if any differs, or any triple present
+before is missing after, nothing is written (T-5619: two kinds between the same
+two cards are two relations). Only edges with the same target and the same mapped
+kind are merged into one; each such merge is listed by card, and differing extra
+fields of the merged edges are kept in `note`. A kind or node type it cannot map is
 listed, left untouched, and the command exits 1. Dry run by default; --apply
 writes. A second run changes nothing.
 
@@ -204,6 +208,37 @@ def relation_counts(cards, idx, rels, unmapped):
     return len(unordered), len(directed)
 
 
+def relation_triples(idx, rels, unmapped):
+    """(source, target, kind) of every mapped relation and untouched edge (T-5619)."""
+    out = set()
+    for r in rels:
+        out.add((idx.node(r["src"]), idx.node(r["tgt"]), r["kind"]))
+    for side, path, e, _why in unmapped:
+        if not isinstance(e, dict):
+            continue
+        other = idx.node(e.get("target"))
+        a, b = (path, other) if side == "depends_on" else (other, path)
+        out.add((a, b, f"?{side}:{e.get('type')}"))
+    return out
+
+
+def invariants(before_cards, after_cards):
+    """Relation counts before and after; `lost` = triples present before only."""
+    bidx, aidx = Index(before_cards), Index(after_cards)
+    brels, bun = read_relations(before_cards, bidx)
+    arels, aun = read_relations(after_cards, aidx)
+    tb, ta = relation_triples(bidx, brels, bun), relation_triples(aidx, arels, aun)
+    return {
+        "before": relation_counts(before_cards, bidx, brels, bun),
+        "after": relation_counts(after_cards, aidx, arels, aun),
+        "raw_pairs_before": raw_pair_count(before_cards, bidx),
+        "raw_pairs_after": raw_pair_count(after_cards, aidx),
+        "triples_before": len(tb),
+        "triples_after": len(ta),
+        "lost": sorted(tb - ta),
+    }
+
+
 def raw_pair_count(cards, idx):
     """Unordered pairs straight off the cards, no interpretation at all."""
     pairs = set()
@@ -223,7 +258,7 @@ def normalize(cards):
     rels, unmapped = read_relations(cards, idx)
     out = {p: copy.deepcopy(d) for p, d in cards.items()}
     report = {"node_types": [], "unmapped": [], "moved": [], "external": [],
-              "renamed": {}, "dropped_duplicates": 0}
+              "renamed": {}, "dropped_duplicates": 0, "merged": []}
 
     # node types
     for path, d in out.items():
@@ -241,13 +276,32 @@ def normalize(cards):
     fkeys = {p: {} for p in out}            # card -> {(node(target), kind): edge}
     external = {p: [] for p in out}         # card -> kept depended_by entries
 
-    def add_forward(src_path, target_ref, kind, extras):
+    def add_forward(src_path, target_ref, kind, extras, authored=False):
+        """Add an edge, or merge into the one with the same target and kind.
+
+        Only identical (target, kind) merge. A differing extra value is never
+        dropped: it is appended to `note` (T-5619). A merge of an authored
+        forward edge is reported by card, with the conflicts it resolved.
+        """
         key = (idx.node(target_ref), kind)
         if key in fkeys[src_path]:
             edge = fkeys[src_path][key]
+            conflicts = []
             for k, v in extras.items():
                 if k not in edge:
                     edge[k] = v
+                elif edge[k] != v:
+                    conflicts.append(f"{k}: {edge[k]!r} / {v!r}")
+                    extra = v if k == "note" else f"{k}: {v}"
+                    if extra not in str(edge.get("note") or ""):
+                        edge["note"] = f"{edge['note']}; {extra}" if edge.get("note") else extra
+            if "note" in edge:          # keep canonical key order: note first
+                note = edge.pop("note")
+                rest = {k: edge.pop(k) for k in list(edge) if k not in ("target", "type")}
+                edge["note"] = note
+                edge.update(rest)
+            if authored:
+                report["merged"].append((src_path, kind, target_ref, conflicts))
             return False
         edge = {"target": target_ref, "type": kind, **extras}
         forward[src_path].append(edge)
@@ -261,14 +315,15 @@ def normalize(cards):
         pair_kinds.setdefault((a, b), set())
         src_path = idx.resolve(r["src"])
         if r["verbatim"]:
-            add_forward(r["card"], r["raw_target"], r["kind"], r["extras"])
+            add_forward(r["card"], r["raw_target"], r["kind"], r["extras"], authored=True)
             pair_kinds[(a, b)].add(r["kind"])
             continue
-        # inverse-derived or flipped: drop when the directed pair is already
-        # carried by a forward edge (any kind) — the relation is present.
-        if pair_kinds[(a, b)]:
+        # inverse-derived or flipped: drop only when the same relation (same
+        # directed pair AND same kind) is already carried. Another kind between
+        # the same two cards is another relation and is kept (T-5619).
+        if r["kind"] in pair_kinds[(a, b)]:
             report["dropped_duplicates"] += 1
-            # keep its notes on an existing edge of the same kind, if any
+            # keep its notes on the existing edge of the same kind
             if src_path and (b, r["kind"]) in fkeys[src_path]:
                 add_forward(src_path, r["tgt"], r["kind"], r["extras"])
             continue
@@ -325,12 +380,7 @@ def normalize(cards):
             if isinstance(e, dict) and e.get("type") not in EDGE_KINDS:
                 report["renamed"][e.get("type")] = report["renamed"].get(e.get("type"), 0) + 1
 
-    nidx = Index(out)
-    nrels, nunmapped = read_relations(out, nidx)
-    report["before"] = relation_counts(cards, idx, rels, unmapped)
-    report["after"] = relation_counts(out, nidx, nrels, nunmapped)
-    report["raw_pairs_before"] = raw_pair_count(cards, idx)
-    report["raw_pairs_after"] = raw_pair_count(out, nidx)
+    report.update(invariants(cards, out))
     report["changed"] = sorted(p for p in out if out[p] != cards[p])
     return out, report
 
@@ -427,6 +477,7 @@ def main(argv=None):
     print(f"  relations (unordered pairs): before {rep['before'][0]}, after {rep['after'][0]}")
     print(f"  relations (directed pairs):  before {rep['before'][1]}, after {rep['after'][1]}")
     print(f"  raw component pairs:         before {rep['raw_pairs_before']}, after {rep['raw_pairs_after']}")
+    print(f"  relations (source, target, kind): before {rep['triples_before']}, after {rep['triples_after']}")
     if rep["renamed"]:
         print("  forward kinds renamed: " + ", ".join(
             f"{k} x{n}" for k, n in sorted(rep["renamed"].items(), key=lambda x: -x[1])))
@@ -436,6 +487,10 @@ def main(argv=None):
     print(f"  edges moved onto their source card: {len(rep['moved'])}")
     for src, kind, tref, side, card in rep["moved"][: a.limit]:
         print(f"    {_rel(src, root)} {kind} {tref}  (from {side} of {_rel(card, root)})")
+    print(f"  identical edges merged: {len(rep['merged'])}")
+    for src, kind, tref, conflicts in rep["merged"][: a.limit]:
+        extra = f"  (kept in note: {'; '.join(conflicts)})" if conflicts else ""
+        print(f"    {_rel(src, root)} {kind} {tref}{extra}")
     print(f"  inverse entries already carried by a forward edge (dropped): {rep['dropped_duplicates']}")
     print(f"  depended_by entries kept (source has no card): {len(rep['external'])}")
     print(f"  cards changed: {len(rep['changed'])}")
@@ -443,8 +498,11 @@ def main(argv=None):
         print(f"  ? unmapped {side} {_rel(path, root)}: {what} ({why})")
     print(f"##UNMAPPED={len(rep['unmapped'])}## ##CHANGED={len(rep['changed'])}##")
 
-    if rep["before"] != rep["after"] or rep["raw_pairs_before"] != rep["raw_pairs_after"]:
+    if (rep["before"] != rep["after"] or rep["raw_pairs_before"] != rep["raw_pairs_after"]
+            or rep["triples_before"] != rep["triples_after"] or rep["lost"]):
         print("REFUSED: relation count changed; nothing written", file=sys.stderr)
+        for s, t, k in rep["lost"][: a.limit]:
+            print(f"  lost: {_rel(s, root)} {k} {_rel(t, root)}", file=sys.stderr)
         return 2
     if a.apply:
         for path in rep["changed"]:

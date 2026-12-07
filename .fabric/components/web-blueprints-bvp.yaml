@@ -16,6 +16,8 @@ depends_on:
   type: imports
 - target: policy/value-drivers.yaml
   type: calls
+- target: policy/value-drivers.yaml
+  type: reads
 depended_by:
 - target: tests/unit/test_driver_rubrics.py
   type: called_by

@@ -19,7 +19,13 @@ depended_by:
   type: called_by
 - target: agents/audit/audit.sh
   type: read_by
+- target: agents/termlink/bvp-estimator/estimator.py
+  type: read_by
 - target: lib/bvp.sh
+  type: read_by
+- target: lib/resolver.py
+  type: read_by
+- target: web/blueprints/bvp.py
   type: read_by
 - target: lib/init.sh
   type: written_by

@@ -12,6 +12,8 @@ purpose: Thin wrapper (T-2517) the fw hook dispatcher loads for the active/compl
 depends_on:
 - target: agents/context/check-active-completed-dup.py
   type: calls
+- target: agents/context/check-active-completed-dup.py
+  type: triggers
 depended_by:
 - target: C-009
   type: called_by

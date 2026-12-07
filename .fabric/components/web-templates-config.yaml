@@ -12,6 +12,12 @@ depends_on:
   type: reads
 - target: web/templates/base.html
   type: renders
+- target: lib/config.sh
+  type: imports
+- target: web/blueprints/config.py
+  type: imports
+- target: web/templates/base.html
+  type: imports
 depended_by:
 - target: web/blueprints/config.py
   type: rendered_by

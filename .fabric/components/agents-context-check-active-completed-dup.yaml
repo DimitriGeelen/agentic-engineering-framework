@@ -22,6 +22,8 @@ depended_by:
   type: called_by
 - target: C-009
   type: rendered_by
+- target: agents/context/check-active-completed-dup.sh
+  type: triggered_by
 last_verified: 2026-07-10
 created_by: T-2517
 last_enriched: '2026-09-03'

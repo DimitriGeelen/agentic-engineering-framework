@@ -17,6 +17,8 @@ depended_by:
   type: called_by
 - target: agents/audit/audit.sh
   type: called_by
+- target: C-009
+  type: imported_by
 - target: agents/audit/self-audit.sh
   type: read_by
 - target: C-009

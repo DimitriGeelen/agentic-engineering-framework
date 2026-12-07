@@ -17,6 +17,10 @@ depends_on:
 - target: lib/spawn.py
   type: calls
 depended_by:
+- target: lib/resolver.py
+  type: called_by
+- target: lib/spawn.py
+  type: called_by
 - target: lib/message_router.py
   type: imported_by
 - target: lib/resolver.py

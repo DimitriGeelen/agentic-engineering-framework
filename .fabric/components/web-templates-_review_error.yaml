@@ -8,6 +8,8 @@ purpose: 'htmx partial: review error message — displayed when task review acti
 depends_on: []
 depended_by:
 - target: web/blueprints/review.py
+  type: imported_by
+- target: web/blueprints/review.py
   type: rendered_by
 last_verified: 2026-03-28
 created_by: unknown

@@ -22,6 +22,10 @@ depends_on:
   type: imports
 - target: lib/termlink_worker.py
   type: imports
+- target: lib/keylock.py
+  type: calls
+- target: lib/ollama_thin_loop.py
+  type: calls
 depended_by:
 - target: lib/keylock.py
   type: called_by

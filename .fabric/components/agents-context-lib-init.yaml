@@ -14,6 +14,8 @@ depended_by:
 - target: tests/unit/context_init.bats
   type: called_by
 - target: agents/context/session-metrics.sh
+  type: imported_by
+- target: agents/context/session-metrics.sh
   type: read_by
 - target: tests/lint/no-bare-fw-in-gate-scripts.bats
   type: tested_by

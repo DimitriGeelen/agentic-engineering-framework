@@ -30,6 +30,8 @@ depended_by:
   type: called_by
 - target: web/blueprints/__init__.py
   type: imported_by
+- target: web/templates/config.html
+  type: imported_by
 - target: web/blueprints/__init__.py
   type: registered_by
 - target: web/templates/config.html

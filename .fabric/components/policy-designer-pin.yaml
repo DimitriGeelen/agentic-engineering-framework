@@ -20,6 +20,12 @@ depended_by:
   type: called_by
 - target: agents/designer/designer.sh
   type: read_by
+- target: tools/corpus_lint.py
+  type: read_by
+- target: tools/corpus_spec.py
+  type: read_by
+- target: web/blueprints/designer.py
+  type: read_by
 - target: lib/init.sh
   type: written_by
 - target: lib/upgrade.sh

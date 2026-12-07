@@ -75,6 +75,8 @@ depended_by:
 - target: web/search_utils.py
   type: called_by
 - target: web/templates/config.html
+  type: imported_by
+- target: web/templates/config.html
   type: read_by
 - target: tests/unit/fabric.bats
   type: tested_by

@@ -36,6 +36,8 @@ depended_by:
   type: tested_by
 - target: tests/unit/test_boundary_hook_arguments.bats
   type: tested_by
+- target: C-009
+  type: triggered_by
 last_verified: 2026-03-28
 created_by: T-559
 last_enriched: '2026-08-23'

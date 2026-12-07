@@ -22,6 +22,10 @@ depends_on:
   type: imports
 - target: policy/value-drivers.yaml
   type: calls
+- target: lib/keylock.py
+  type: calls
+- target: policy/value-drivers.yaml
+  type: reads
 depended_by:
 - target: bin/fw
   type: called_by

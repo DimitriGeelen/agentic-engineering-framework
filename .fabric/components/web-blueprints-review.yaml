@@ -26,6 +26,8 @@ depends_on:
   type: imports
 - target: web/templates/_review_error.html
   type: renders
+- target: web/templates/_review_error.html
+  type: imports
 depended_by:
 - target: tests/playwright/test_review_acs.py
   type: called_by

@@ -93,6 +93,8 @@ depends_on:
 - target: web/templates/_error.html
   type: renders
   note: Rendered via _wrapper.html include for 403, 404, 500 error handlers
+- target: web/templates/_partials/badge.html
+  type: imports
 last_verified: 2026-02-20
 created_by: T-227
 last_enriched: '2026-09-03'

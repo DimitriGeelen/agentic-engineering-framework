@@ -34,5 +34,7 @@ depended_by:
 - target: web/templates/reviewer_overrides.html
   type: extended_by
 - target: web/templates/config.html
+  type: imported_by
+- target: web/templates/config.html
   type: rendered_by
 last_enriched: '2026-07-07'

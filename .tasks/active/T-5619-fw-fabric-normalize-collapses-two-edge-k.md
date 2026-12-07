@@ -1,10 +1,20 @@
 ---
 id: T-5619
-name: "fw fabric normalize collapses two edge kinds to one target into one edge, silently dropping a relation kind"
+name: "fw fabric normalize collapses two edge kinds to one target into one edge, silently
+  dropping a relation kind"
 description: >
-  150-skills-manager be.103 report (msg 0184fdfd): a card with two forward edges to the same target (calls + uses) came out of normalize as a single imports edge; the calls kind was lost silently, while the summary said 'relations unchanged' because the invariant counts (source, target) pairs, not (source, target, kind). Measured on our own cards (commit 9d770d7e4): 1 declared-kind triple lost (tests/unit/update_task_episodic_gen.bats -> C-001 calls). Fix: normalize keeps one edge per distinct mapped kind per target (dedupe only identical kinds), the invariant and report count (source, target, kind) triples, and any merge is listed by card. Restore the lost edge on our card. Tests: calls+uses to one target stays calls+imports; identical duplicates collapse with a report line; triple count before = after.
+  150-skills-manager be.103 report (msg 0184fdfd): a card with two forward edges to
+  the same target (calls + uses) came out of normalize as a single imports edge; the
+  calls kind was lost silently, while the summary said 'relations unchanged' because
+  the invariant counts (source, target) pairs, not (source, target, kind). Measured
+  on our own cards (commit 9d770d7e4): 1 declared-kind triple lost (tests/unit/update_task_episodic_gen.bats
+  -> C-001 calls). Fix: normalize keeps one edge per distinct mapped kind per target
+  (dedupe only identical kinds), the invariant and report count (source, target, kind)
+  triples, and any merge is listed by card. Restore the lost edge on our card. Tests:
+  calls+uses to one target stays calls+imports; identical duplicates collapse with
+  a report line; triple count before = after.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T19:33:46Z
-last_update: 2026-12-07T19:33:46Z
-date_finished: null
+last_update: '2026-12-07T19:36:15Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,24 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-07T19:36:15Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 1
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=1 
+      (body/components:component-fabric-incidental)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5619: fw fabric normalize collapses two edge kinds to one target into one edge, silently dropping a relation kind
@@ -57,20 +85,23 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The 150-skills-manager agent reported on be.103 (msg 0184fdfd) that `fw fabric normalize` (T-5608, run on every consumer by `fw upgrade` since T-5609) turned a card's two edges to one target (calls + uses) into a single `imports` edge. On our own cards, commit 9d770d7e4 lost one relation the same way: `tests/unit/update_task_episodic_gen.bats -> C-001 calls`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `normalize()` drops an inverse-derived or flipped relation when the directed pair (source, target) is already carried by a forward edge of ANY kind, so a second kind between the same two cards disappears. The "relations unchanged" check counts (source, target) pairs, not (source, target, kind) triples, so it cannot see the loss and reports success.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Normalize keeps every distinct (source, target, kind) relation; it merges only edges with identical target and mapped kind, reports each merge, and refuses to write if any triple is lost.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Running normalize on any consumer's cards never drops a relation kind; the summary prints triple counts before and after; our lost `calls` edge is back on the card and normalize/vocab-check are clean.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] New tests (tests/unit/test_t5619_normalize_kinds.py) fail on the pre-fix code and pass after: calls+uses to one target -> calls+imports; calls + flipped called_by to one target keeps both kinds; identical kind twice -> one edge and a reported merge; triple count before == after; second run changes nothing
+- [x] normalize counts (source, target, kind) triples before and after, prints them, and refuses (non-zero, nothing written) when any triple is lost
+- [x] Merging two identical edges keeps both differing extra values (note) and reports the merge by card
+- [x] The relations 9d770d7e4 dropped are restored: 29 (source, target, kind) triples, measured by card identity against 9d770d7e4^ (3348 -> 3325; now 3354 with later cards). The reported `update_task_episodic_gen.bats -> C-001 calls` was not lost: C-001 is agents/context/context.sh, already carried by an identical `calls` edge; `fw fabric normalize` dry run shows 0 changes and `fw fabric vocab-check` 0 findings
+- [x] Existing fabric tests (t5608, t5609, t5614, edge_shape, enrich) and `bin/fw test invariants` pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,8 +288,20 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bin/fw vendor self --check --task T-5619
+python3 -m pytest tests/unit/test_t5619_normalize_kinds.py tests/unit/test_t5608_fabric_normalize.py -q > /tmp/.t5619v 2>&1 && grep -q passed /tmp/.t5619v
+bin/fw fabric normalize > /tmp/.t5619n 2>&1 && grep -q "##CHANGED=0##" /tmp/.t5619n
+bin/fw fabric vocab-check > /tmp/.t5619vc 2>&1 && grep -q "##VOCAB_FINDINGS=0##" /tmp/.t5619vc
 
 ## RCA
+
+**Symptom:** `fw fabric normalize` (T-5608) turned one card's two relations to one target (on another consumer: calls + uses) into a single edge, then printed "relations unchanged". On our corpus, commit 9d770d7e4 dropped 29 (source, target, kind) triples (3348 -> 3325, measured by card identity). Examples: `hook-config imports check-tier0.sh`, `lib/spawn.py calls lib/keylock.py`.
+
+**Root cause:** `normalize()` dropped an inverse-derived or flipped relation whenever its directed pair already had a forward edge of ANY kind (`if pair_kinds[(a, b)]`). So a second kind was discarded as "already present" whenever a card carried it only as a `depended_by` entry on the other card, or as an inverse-looking forward kind.
+
+**Why structurally allowed:** The safety invariant counted unordered and directed (source, target) PAIRS. A lost kind between two cards that stayed connected never changed a count. The tests covered only one kind per pair. The first measurement in this task (1 triple lost) compared raw target strings. It missed the 29 real losses, and it reported an alias as a loss (C-001 is agents/context/context.sh).
+
+**Prevention:** The invariant now also compares the before and after SETS of (source, target, kind) triples. If any triple is missing after the run, the write is refused (exit 2) and the missing triples are listed. A relation is dropped only when one of the same kind is already carried. Merges of identical edges are reported by card, and differing extra values are kept in `note`. tests/unit/test_t5619_normalize_kinds.py (9 tests) fails on the old code.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -354,3 +397,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5619-fw-fabric-normalize-collapses-two-edge-k.md
 - **Context:** Initial task creation
+
+### 2026-12-07T19:36:12Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

@@ -44,6 +44,12 @@ depends_on:
   type: calls
 - target: bin/fw
   type: calls
+- target: agents/context/check-active-task.sh
+  type: tests
+  note: self-audit checks existence and executable bit
+- target: agents/context/check-dispatch.sh
+  type: tests
+  note: self-audit checks existence and executable bit
 last_verified: 2026-03-01
 created_by: T-286
 last_enriched: '2026-07-07'

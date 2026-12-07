@@ -16,6 +16,8 @@ depends_on:
   type: renders
 - target: web/shared.py
   type: imports
+- target: web/templates/fabric_explorer.html
+  type: imports
 last_verified: 2026-02-20
 created_by: unknown
 last_enriched: '2026-08-23'

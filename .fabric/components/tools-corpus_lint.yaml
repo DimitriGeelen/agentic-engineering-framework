@@ -10,6 +10,8 @@ depends_on:
   type: imports
 - target: policy/designer-pin.yaml
   type: calls
+- target: policy/designer-pin.yaml
+  type: reads
 depended_by:
 - target: C-004
   type: called_by

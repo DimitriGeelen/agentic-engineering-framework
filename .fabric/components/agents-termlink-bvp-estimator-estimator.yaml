@@ -21,6 +21,8 @@ depends_on:
   type: calls
 - target: lib/bvp-scorability.sh
   type: calls
+- target: policy/value-drivers.yaml
+  type: reads
 depended_by:
 - target: lib/bvp.sh
   type: called_by

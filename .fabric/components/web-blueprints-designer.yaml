@@ -32,6 +32,8 @@ depends_on:
   type: calls
 - target: web/templates/designer_overlay.html
   type: renders
+- target: policy/designer-pin.yaml
+  type: reads
 depended_by:
 - target: web/blueprints/__init__.py
   type: called_by

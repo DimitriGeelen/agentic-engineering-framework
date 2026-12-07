@@ -22,6 +22,8 @@ depended_by:
 - target: web/embed_health.py
   type: called_by
 - target: capture-skill
+  type: imported_by
+- target: capture-skill
   type: read_by
 - target: tests/unit/context_focus.bats
   type: tested_by
