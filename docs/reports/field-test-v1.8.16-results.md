@@ -208,6 +208,9 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - `fw doctor`: 6 WARN, 0 FAIL, the same 6 as before the upgrade. Watchtower restarted, health check passed.
 - **WORKS:** T-5051/T-5507 — `HANDOVER_PUSH=0` held: `fw handover --commit` committed locally and
   printed "Push skipped"; unpushed 58 → 60, nothing pushed.
+- **WORKS:** T-5051/T-5507 on the automatic path (a1351ab9) — a real /compact ran the PreCompact
+  handover with `HANDOVER_PUSH=0`: "Push skipped", unpushed 68 → 69, nothing pushed. Budget-stop and
+  claude-fw restart paths not run separately.
 - **WORKS:** T-5605 — `git remote set-url --push origin <v>` ran under agent control without a
   Tier 0 prompt; `git config --unset remote.origin.pushurl` restored it.
 - **WORKS (no false refusal):** T-5592 — the upgrade's own `git clone --branch bleeding-edge
