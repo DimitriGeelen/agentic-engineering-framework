@@ -63202,3 +63202,21 @@ scan_id: R-e5f3670c
 task_id: T-5630
 payload:
   task_file: .tasks/active/T-5630-fw-approvals-withdraw---help-is-refused-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-07T23:10:37Z'
+scan_id: R-2ddef524
+task_id: T-5615
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-07T23:10:37Z'
+scan_id: R-2ddef524
+task_id: T-5615
+payload:
+  task_file: .tasks/active/T-5615-fw-version-shows-the-be-tag-a-consumer-r.md
