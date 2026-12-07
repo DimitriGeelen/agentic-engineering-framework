@@ -101,10 +101,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A harness seat's export contains every file of the reviewed commit outside `.context/`, even when the commit's `.gitattributes` marks files `export-ignore` (reproduction test fails on the pre-fix code, passes after)
-- [ ] File contents in the export equal the commit's blobs byte for byte when `.gitattributes` asks for `export-subst` or text/eol conversion
-- [ ] The export is verified against the commit (path set, blob hashes, executable bit, symlink targets) before the seat launches; any mismatch, extra file, or failure to build or check the export stops the seat with exit 1 and a FATAL line naming T-5585 (fail closed)
-- [ ] Negative controls: an ordinary commit exports and the seat runs green; the T-3986 post-run fingerprint and the T-4933 evidence copy still work; existing harness-seat tests stay green
+- [x] A harness seat's export contains every file of the reviewed commit outside `.context/`, even when the commit's `.gitattributes` marks files `export-ignore` (reproduction test fails on the pre-fix code, passes after)
+- [x] File contents in the export equal the commit's blobs byte for byte when `.gitattributes` asks for `export-subst` or text/eol conversion
+- [x] The export is verified against the commit (path set, blob hashes, executable bit, symlink targets) before the seat launches; any mismatch, extra file, or failure to build or check the export stops the seat with exit 1 and a FATAL line naming T-5585 (fail closed)
+- [x] Negative controls: an ordinary commit exports and the seat runs green; the T-3986 post-run fingerprint and the T-4933 evidence copy still work; existing harness-seat tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -291,6 +291,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/t5585_review_export_exact_test.py -q > /tmp/.t5585 2>&1 && grep -q passed /tmp/.t5585 && ! grep -q failed /tmp/.t5585
+python3 -m pytest tests/unit/t4835_review_seat_pycache_test.py tests/unit/t4933_review_seat_evidence_test.py -q > /tmp/.t5585b 2>&1 && grep -q passed /tmp/.t5585b && ! grep -q failed /tmp/.t5585b
+bash -n agents/termlink/termlink.sh
+! grep -n "archive --format" agents/termlink/termlink.sh
+bin/fw vendor self --check --task T-5585
 
 ## RCA
 
@@ -307,6 +312,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** A harness review seat could be shown a tree that differs from the commit it votes on (found by the T-5577 three-vendor review, A-5 in the private synthesis).
+
+**Root cause:** The seat export was built with `git archive`, which is an export tool, not a copy tool: it applies the exported tree's own `.gitattributes`, so content of the reviewed commit decided what its reviewers received. The export step assumed "archive of revision R" means "the files of R".
+
+**Why structurally allowed:** The only check on the export (T-3986) compared the tree before and after the seat ran, which proves the seat did not change it, not that it matched the commit. Nothing compared the export with the commit, and no test used a commit carrying attributes.
+
+**Prevention:** The export is now written from git objects with no attribute path (`lib/review_export.py`) and an independent verify (path set, blob ids hashed from disk, executable bit, link targets) runs before the seat starts; a refusal or any difference stops the seat. `tests/unit/t5585_review_export_exact_test.py` pins this with an attribute-carrying commit through the real run.sh, a library-level reproduction showing `git archive` fails the verify, and each fail-closed branch of the run.sh step.
 
 ## Evolution
 
