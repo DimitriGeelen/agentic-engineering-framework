@@ -135,4 +135,8 @@ NODE_TYPE_ALIASES = {
     "blueprint": "route",       # web/blueprints/*.py, as fw fabric register types them
     "vendor-lib": "library",    # web/static/d3.v7.min.js
     "protocol": "library",      # web/terminal/adapters/base.py, an abstract base
+    # legacy consumer types (T-5620, 150-skills-manager be.103 report)
+    "docs": "document",
+    "runtime": "source",        # runtime code: a source file, like the .rs cards typed source
+    "module": "source",         # a code module: a source file
 }

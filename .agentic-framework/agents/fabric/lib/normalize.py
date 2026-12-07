@@ -14,6 +14,12 @@ T-5563 GO, slice 2. One pass over every card in a components directory:
   * node types are mapped (vocabulary.NODE_TYPE_ALIASES);
   * every card's `depended_by` is regenerated from all forward edges.
 
+Plain-string edges (`depends_on: [b.py]`) carry no kind. They are reported and
+left alone unless --convert-plain-edges is given (T-5620): then each becomes
+`{target, type: references}` (in depended_by, `referenced_by`) before the pass,
+and every converted edge is listed. The relation invariant is checked between
+the converted cards and the result.
+
 It adds no relation and drops none: the number of relations (unordered pairs of
 components, directed source->target pairs, and (source, target, kind) triples) is
 counted before and after and printed; if any differs, or any triple present
@@ -250,6 +256,33 @@ def raw_pair_count(cards, idx):
     return len(pairs)
 
 
+# ── plain-string edges (T-5620) ──────────────────────────────────────────────
+
+PLAIN_EDGE_KIND = "references"
+
+
+def convert_plain_edges(cards):
+    """Return (new_cards, converted). Opt-in; `cards` is not modified.
+
+    Each plain-string entry becomes {target, type: references} in depends_on, or
+    {target, type: referenced_by} in depended_by. converted = list of
+    (card_path, side, target), one per edge.
+    """
+    out = copy.deepcopy(cards)
+    converted = []
+    for path, d in out.items():
+        for side in ("depends_on", "depended_by"):
+            edges = d.get(side)
+            if not isinstance(edges, list):
+                continue
+            kind = PLAIN_EDGE_KIND if side == "depends_on" else REVERSE_EDGE_TYPE[PLAIN_EDGE_KIND]
+            for i, e in enumerate(edges):
+                if isinstance(e, str) and e.strip():
+                    edges[i] = {"target": e, "type": kind}
+                    converted.append((path, side, e))
+    return out, converted
+
+
 # ── normalize ────────────────────────────────────────────────────────────────
 
 def normalize(cards):
@@ -452,6 +485,8 @@ def main(argv=None):
     ap.add_argument("--apply", action="store_true", help="write the cards (default: dry run)")
     ap.add_argument("--lint", action="store_true", help="vocabulary lint only (vocab-check)")
     ap.add_argument("--limit", type=int, default=20, help="lines per listing")
+    ap.add_argument("--convert-plain-edges", action="store_true",
+                    help="turn plain-string edges into {target, type: references}, listing each (T-5620)")
     a = ap.parse_args(argv)
 
     if not os.path.isdir(a.components_dir):
@@ -471,7 +506,12 @@ def main(argv=None):
             print(f"Fix: {_fwc('fabric normalize')}   (dry run), then add --apply")
         return 1 if findings else 0
 
+    converted = []
+    if a.convert_plain_edges:
+        cards, converted = convert_plain_edges(cards)
     out, rep = normalize(cards)
+    if converted:   # the converted cards differ from disk even where normalize changes nothing
+        rep["changed"] = sorted(set(rep["changed"]) | {p for p, _s, _t in converted})
     mode = "apply" if a.apply else "dry run"
     print(f"fabric normalize ({mode}) — {len(cards)} cards in {a.components_dir}")
     print(f"  relations (unordered pairs): before {rep['before'][0]}, after {rep['after'][0]}")
@@ -493,9 +533,23 @@ def main(argv=None):
         print(f"    {_rel(src, root)} {kind} {tref}{extra}")
     print(f"  inverse entries already carried by a forward edge (dropped): {rep['dropped_duplicates']}")
     print(f"  depended_by entries kept (source has no card): {len(rep['external'])}")
+    if a.convert_plain_edges:
+        print(f"  plain-string edges converted: {len(converted)}")
+        for path, side, tgt in converted[: a.limit]:
+            me = cards[path].get("id") or cards[path].get("location")
+            line = f"{me} {PLAIN_EDGE_KIND} {tgt}" if side == "depends_on" \
+                else f"{tgt} {PLAIN_EDGE_KIND} {me}"
+            print(f"    {line}  (from {side} of {_rel(path, root)})")
+        if len(converted) > a.limit:
+            print(f"    ... {len(converted) - a.limit} more")
     print(f"  cards changed: {len(rep['changed'])}")
+    plain = 0
     for side, path, what, why in rep["unmapped"]:
         print(f"  ? unmapped {side} {_rel(path, root)}: {what} ({why})")
+        plain += why == "not a {target, type} edge"
+    if plain:
+        print(f"  {plain} plain-string edge(s) left as they are; to turn each into "
+              f"{{target, type: {PLAIN_EDGE_KIND}}}: {_fwc('fabric normalize --convert-plain-edges')}")
     print(f"##UNMAPPED={len(rep['unmapped'])}## ##CHANGED={len(rep['changed'])}##")
 
     if (rep["before"] != rep["after"] or rep["raw_pairs_before"] != rep["raw_pairs_after"]

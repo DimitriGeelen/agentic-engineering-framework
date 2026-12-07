@@ -10,10 +10,10 @@ description: >
   model first) and an opt-in conversion of plain-string edges to {target, type: references}
   with a report, never silent; keep unmapped reporting for everything else.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T19:33:53Z
-last_update: '2026-12-07T19:45:53Z'
+last_update: 2026-12-07T20:48:15Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,20 +92,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The 150-skills-manager agent reported on be.103 (msg 0184fdfd) that `fw fabric normalize` left 27 items unmapped on their cards: 18 plain-string edges (`depends_on: [foo.py]` instead of `{target, type}` maps) and the node types `docs`, `runtime` and `module`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** normalize (T-5608) only maps names listed in `agents/fabric/lib/vocabulary.py`. Those three legacy node types are not listed, and a plain-string edge has no kind at all, so normalize can only report it. Every consumer with older cards has to fix these by hand.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Map `docs` -> `document`, `runtime` -> `source`, `module` -> `source` (each checked against the 11 declared node types), and give normalize an opt-in flag that turns plain-string edges into `{target, type: references}`, listing every edge it converts. Without the flag plain strings stay as they are and are still reported.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A consumer with these legacy cards gets them mapped by `fw fabric normalize`, and can convert plain-string edges explicitly with the flag; nothing is converted silently, and the (source, target, kind) invariant from T-5619 still holds. Our own corpus still shows 0 changes.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] NODE_TYPE_ALIASES maps docs -> document, runtime -> source, module -> source; a test fails on the pre-change code
+- [ ] Without the flag, plain-string edges are left unchanged and reported as unmapped (exit 1)
+- [ ] With `--convert-plain-edges`, each plain-string edge becomes `{target, type: references}` (depended_by strings become the inverse relation), every conversion is listed, and the triple invariant holds (no REFUSED)
+- [ ] Existing fabric tests (t5608, t5619, t5609, t5614) still pass and `fw fabric normalize` on our corpus still reports 0 changes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +294,12 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5620_normalize_legacy.py tests/unit/test_t5608_fabric_normalize.py tests/unit/test_t5619_normalize_kinds.py -q > /tmp/.t5620-py.out 2>&1 && grep -q passed /tmp/.t5620-py.out
+timeout 600 bats tests/unit/t5609_upgrade_fabric_normalize.bats tests/unit/t5614_fabric_validate.bats > /tmp/.t5620-bats.out 2>&1 && ! grep -q "^not ok" /tmp/.t5620-bats.out
+test "$(grep -c '# skip' /tmp/.t5620-bats.out)" -eq 0
+python3 -c "import sys; sys.path.insert(0,'agents/fabric/lib'); from vocabulary import NODE_TYPE_ALIASES as A, NODE_TYPES as N; assert A['docs']=='document' and A['runtime']=='source' and A['module']=='source' and set(A.values())<=N"
+bash -n agents/fabric/fabric.sh
+bin/fw vendor self --check --task T-5620
 
 ## RCA
 
@@ -389,3 +397,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5620-fw-fabric-normalize-aliases-for-common-l.md
 - **Context:** Initial task creation
+
+### 2026-12-07T20:48:15Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

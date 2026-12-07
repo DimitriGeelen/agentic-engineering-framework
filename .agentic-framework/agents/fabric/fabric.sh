@@ -76,6 +76,7 @@ show_usage() {
     echo "  lint [--strict]      Lint subsystem capability cards (T-4153)"
     echo "  normalize [--apply]  Map edge kinds/node types onto the declared vocabulary,"
     echo "                       regenerate depended_by (dry run by default; T-5608)"
+    echo "                       --convert-plain-edges: plain-string edges -> references, listed (T-5620)"
     echo "  vocab-check          Undeclared edge kind/node type, hand-edited depended_by"
     echo ""
     echo "Enrichment:"
@@ -103,7 +104,7 @@ verb_usage() {
         drift)        u="drift [--summary]                Detect unregistered/orphaned/stale components" ;;
         validate)     u="validate [id]                    Deep-validate component edges" ;;
         lint)         u="lint [--strict] [subsystems.yaml] Lint subsystem capability cards" ;;
-        normalize)    u="normalize [--apply]              Map edge kinds and node types onto the declared vocabulary and regenerate depended_by (dry run unless --apply)" ;;
+        normalize)    u="normalize [--apply] [--convert-plain-edges]  Map edge kinds and node types onto the declared vocabulary and regenerate depended_by (dry run unless --apply); --convert-plain-edges turns plain-string edges into references and lists each" ;;
         vocab-check)  u="vocab-check                      Report undeclared edge kinds/node types and a depended_by that differs from the generated one" ;;
         overview)     u="overview                         Compact subsystem summary" ;;
         subsystem)    u="subsystem <id>                   Drill into one subsystem" ;;
