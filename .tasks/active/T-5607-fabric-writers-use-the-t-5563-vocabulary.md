@@ -12,12 +12,12 @@ description: >
   fabric_detail.html:107); edge_shape.py:154 repair default. Edge extra keys limited
   to note, contract, location. Tests first.
 
-status: started-work
+status: work-completed
 workflow_type: build
-owner: agent
+owner: human
 horizon: now
 tags: []
-components: []
+components: [agents/audit/audit.sh, agents/docgen/generate_component.py, agents/fabric/lib/drift.sh, agents/fabric/lib/edge_shape.py, agents/fabric/lib/enrich.py, agents/fabric/lib/traverse.sh, web/blueprints/fabric.py, web/templates/fabric_detail.html]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -46,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T12:09:41Z
-last_update: '2026-12-07T12:10:28Z'
-date_finished:
+last_update: 2026-12-07T12:23:27Z
+date_finished: 2026-12-07T12:23:27Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -98,9 +98,15 @@ bvp_scores_proposed:
 - [x] REVERSE_EDGE_TYPE names an inverse for all 13 kinds; an unknown kind gets no inverse, never a `_by` suffix, and one warning line naming card and kind
 - [x] Display/traversal defaults (traverse.sh, generate_component.py, web/blueprints/fabric.py, fabric_detail.html) and the edge_shape repair default use `imports`; traverse.sh blast-radius filter unchanged
 - [x] edge_shape's shape check reports an edge key other than target, type, note, contract, location, without rewriting the card
-- [ ] Tests touching enrich.py, edge_shape.py, traverse.sh, generate_component.py, fabric.py pass; `bin/fw test invariants` green; no structure-audit FAIL from this task's commits
+- [x] Tests touching enrich.py, edge_shape.py, traverse.sh, generate_component.py, fabric.py pass; `bin/fw test invariants` green; no structure-audit FAIL from this task's commits
 
 ### Human
+- [ ] [REVIEW] Fabric component page still renders its dependency tables
+  **Steps:**
+  1. Open http://192.168.10.107:3000/fabric/component/enrich
+  2. Look at the "Dependencies" and "Depended by" tables
+  **Expected:** Both tables render as before; each row shows its edge type (e.g. `calls`, `imports`), with no blank type cell and no layout break. The only code change on this page is the fallback label for an edge with no type (`uses` → `imports`).
+  **If not:** Note the table and row that looks wrong and reopen T-5607.
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -362,6 +368,13 @@ bin/fw vendor self --check --task T-5607
      for Human Review). If the artefact is complete and you still don't want to
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
+**Recommendation:** GO
+**Rationale:** Slice 1 of T-5563 is in place. The writers emit only the declared vocabulary, all agent tests pass, and the page change is one fallback string, so the risk to the render is minimal.
+**Evidence:**
+- tests/unit/test_t5607_fabric_vocabulary.py: 10 tests, all failed on the old code, all pass now
+- 181 pytest + 50 bats in the fabric/docgen/web suites pass; range run 40/40 files green; `bin/fw test invariants` 0 not-ok
+- `bin/fw audit --section structure`: no FAIL
+- http://192.168.10.107:3000/fabric/component/enrich returns 200 after `bin/fw watchtower restart`; `bin/fw watchtower current` passes
 
 ## Decisions
 
@@ -393,3 +406,16 @@ bin/fw vendor self --check --task T-5607
 
 ### 2026-12-07T12:10:26Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-07T12:23:27Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-dff26954
+- **Timestamp:** 2026-12-07T12:23:44Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
