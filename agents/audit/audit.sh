@@ -3316,6 +3316,8 @@ _audit_collect() {
     _audit_prefetch am env PROJECT_ROOT="$PROJECT_ROOT" python3 "$FRAMEWORK_ROOT/lib/accepted_miss.py" audit
 [ -f "$FRAMEWORK_ROOT/lib/outside_commits.py" ] && \
     _audit_prefetch oc env PROJECT_ROOT="$PROJECT_ROOT" python3 "$FRAMEWORK_ROOT/lib/outside_commits.py" audit
+[ -f "$FRAMEWORK_ROOT/lib/security_analysis_guard.py" ] && \
+    _audit_prefetch sag env PROJECT_ROOT="$PROJECT_ROOT" python3 "$FRAMEWORK_ROOT/lib/security_analysis_guard.py" audit
 [ -f "$FRAMEWORK_ROOT/lib/watchtower_decision_revert.py" ] && \
     _audit_prefetch wdr python3 -I "$FRAMEWORK_ROOT/lib/watchtower_decision_revert.py" --repo "$PROJECT_ROOT"
 [ -f "$FRAMEWORK_ROOT/lib/index_reconcile.py" ] && \
@@ -3491,6 +3493,31 @@ if [ -f "$FRAMEWORK_ROOT/lib/outside_commits.py" ]; then
              "$(echo "$_oc_out" | tail -2 | tr '\n' ';')" \
              "Run: python3 lib/outside_commits.py audit"
     fi
+fi
+
+# T-5578 (D-1143): a security analysis stays out of the public repo until its fix lands. At
+# pre-push the hook's FW_PUSH_RANGE (inherited by the prefetch) makes the guard judge every file
+# the pushed commits add or change (location .context/private/, name, front-matter marker);
+# otherwise the tracked tree is judged by location and marker. Could not decide = FAIL.
+if [ -f "$FRAMEWORK_ROOT/lib/security_analysis_guard.py" ]; then
+    _audit_collect sag
+    _sag_out=$_PF_OUT
+    _sag_rc=$_PF_RC
+    if [ "$_sag_rc" -eq 0 ]; then
+        pass "$(echo "$_sag_out" | tail -1)"
+    elif [ "$_sag_rc" -eq 2 ]; then
+        fail "$(echo "$_sag_out" | tail -1)" \
+             "$(echo "$_sag_out" | grep '^FAIL' | head -3 | tr '\n' ';')" \
+             "Move it to .context/private/security/ (git rm --cached; amend or revert the commit); operator release: FW_ALLOW_SECURITY_ANALYSIS_PUSH=1 (logged Tier-2)"
+    else
+        fail "Security analyses: check could not run (rc=$_sag_rc) — push UNVERIFIED" \
+             "$(echo "$_sag_out" | tail -2 | tr '\n' ';')" \
+             "Run: python3 lib/security_analysis_guard.py audit"
+    fi
+else
+    fail "Security analyses: lib/security_analysis_guard.py is missing — publishing UNVERIFIED" \
+         "detector code unavailable" \
+         "Restore it: bin/fw vendor self (or fw upgrade)"
 fi
 
 # T-5061 (G-130): a runaway file under .context/working/ filled a host disk (183 GB, Greenfield
@@ -5858,9 +5885,21 @@ check_fabric_vocabulary() {
         return 0
     fi
     _first=$({ grep '^  ! ' <<<"$_raw" || true; } | head -1 | sed 's/^ *! //')
-    fail "Fabric: $_n vocabulary finding(s)" \
-         "undeclared edge kind/node type or hand-edited depended_by${_first:+ — e.g. $_first}" \
-         "Run: bin/fw fabric normalize (dry run), then bin/fw fabric normalize --apply"
+    # T-5616: the core vocabulary binds the framework's own fabric. A consumer may
+    # describe its own domain (ring20: ct, vm, host, mesh-uplink) and has no way yet to
+    # declare it, so there the finding is a WARN, never a pre-push FAIL.
+    local _fw_real _pr_real
+    _fw_real=$(cd "$FRAMEWORK_ROOT" 2>/dev/null && pwd -P)
+    _pr_real=$(cd "$PROJECT_ROOT" 2>/dev/null && pwd -P)
+    if [ -n "$_fw_real" ] && [ "$_fw_real" = "$_pr_real" ]; then
+        fail "Fabric: $_n vocabulary finding(s)" \
+             "undeclared edge kind/node type or hand-edited depended_by${_first:+ — e.g. $_first}" \
+             "Run: bin/fw fabric normalize (dry run), then bin/fw fabric normalize --apply"
+    else
+        warn "Fabric: $_n vocabulary finding(s) against the AEF core vocabulary" \
+             "undeclared edge kind/node type or hand-edited depended_by${_first:+ — e.g. $_first}; a project's own domain kinds land here until it can declare them" \
+             "Inspect: $(_emit_user_command "fabric vocab-check") — fix drift with $(_emit_user_command "fabric normalize"); domain kinds need no action"
+    fi
 }
 check_fabric_vocabulary
 
