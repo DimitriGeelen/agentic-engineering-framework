@@ -1,0 +1,21 @@
+id: agents/fabric/lib/validate.py
+name: validate
+type: script
+subsystem: component-fabric
+location: agents/fabric/lib/validate.py
+tags: []
+
+purpose: "fw fabric validate — run the fabric card checks and exit non-zero on a problem."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-07
+created_by: unknown

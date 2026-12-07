@@ -2,9 +2,17 @@
 id: T-5614
 name: "fw fabric validate checks nothing and exits 0 (false green)"
 description: >
-  832 be.101 field report (msg 03c01788): agents/fabric/lib/drift.sh do_validate (l.267-286) prints 'checking...' per card, runs no check (two TODOs), prints 'Deep validation not yet implemented' and returns 0, so fw fabric validate reports success having validated nothing (832 carried a local fix returning rc). Make it real: run the existing checks, agents/fabric/lib/edge_shape.py and fw fabric vocab-check (T-5608, vocabulary.py), on all cards or the named one, print their findings, and exit non-zero when any finds a problem; never print 'checking...' for a check that does not run. Tests: a bad card makes validate exit non-zero; a clean corpus exits 0; a named component is checked alone.
+  832 be.101 field report (msg 03c01788): agents/fabric/lib/drift.sh do_validate (l.267-286)
+  prints 'checking...' per card, runs no check (two TODOs), prints 'Deep validation
+  not yet implemented' and returns 0, so fw fabric validate reports success having
+  validated nothing (832 carried a local fix returning rc). Make it real: run the
+  existing checks, agents/fabric/lib/edge_shape.py and fw fabric vocab-check (T-5608,
+  vocabulary.py), on all cards or the named one, print their findings, and exit non-zero
+  when any finds a problem; never print 'checking...' for a check that does not run.
+  Tests: a bad card makes validate exit non-zero; a clean corpus exits 0; a named
+  component is checked alone.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T17:01:49Z
-last_update: 2026-12-07T17:01:49Z
-date_finished: null
+last_update: '2026-12-07T17:02:12Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,24 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-07T17:02:12Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 1
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=1 
+      (body/components:component-fabric-incidental)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5614: fw fabric validate checks nothing and exits 0 (false green)
@@ -57,20 +83,21 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 832's be.101 field report (msg 03c01788) found that `fw fabric validate` prints "checking..." for each card and then exits 0. 832 had been carrying a local fix.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `do_validate` in `agents/fabric/lib/drift.sh` contains only two TODOs. It runs no check, prints "Deep validation not yet implemented" and returns 0. So the command reports success while validating nothing (a false green).
 
-**Goal:** <what we are trying to achieve>
+**Goal:** make validate run the checks that already exist: edge shape (`edge_shape.py`) and the vocabulary lint (`normalize.py --lint`, as used by vocab-check). Run them on all cards or on one named component, print their findings, and exit non-zero when any check finds a problem.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** a bad card makes `fw fabric validate` exit non-zero and name the problem. A clean corpus exits 0. Naming a component checks that card alone. No "checking..." line is printed for a check that does not run.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `fw fabric validate` on a corpus with a malformed edge or an undeclared edge kind exits non-zero and prints the finding (bats test)
+- [x] `fw fabric validate` on a clean corpus exits 0 and no longer prints "not yet implemented" (bats test)
+- [x] `fw fabric validate <id>` checks only that card: a bad card elsewhere does not fail it, and an unknown id exits non-zero (bats test)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +284,11 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5614_fabric_validate.bats > /tmp/.t5614v 2>&1 && ! grep -q "^not ok" /tmp/.t5614v
+test "$(grep -c '# skip' /tmp/.t5614v)" -eq 0
+timeout 300 bats tests/unit/t5532_fabric_edge_shape.bats > /tmp/.t5614e 2>&1 && ! grep -q "^not ok" /tmp/.t5614e
+bin/fw fabric validate > /tmp/.t5614live 2>&1 && grep -q "FABRIC_VALIDATE_FINDINGS=0" /tmp/.t5614live
+bin/fw vendor self --check --task T-5614
 
 ## RCA
 
@@ -273,6 +305,14 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** `fw fabric validate` printed "checking..." for each card and "Deep validation not yet implemented", then exited 0 on any corpus, broken cards included (832 be.101, msg 03c01788).
+
+**Root cause:** `do_validate` (agents/fabric/lib/drift.sh) was a stub with two TODOs and a hard-coded `return 0`. Real checks were added later as separate predicates: edge shape (`edge_shape.py`, T-5532) and the vocabulary lint (`normalize.py` lint, T-5608). Nobody wired them into validate.
+
+**Why structurally allowed:** no test exercised `fw fabric validate` at all, and the help text advertised it as "Deep-validate component edges". A stub that exits 0 looks the same as a passing check, so it was a false green that nothing would ever flag.
+
+**Prevention:** tests/unit/t5614_fabric_validate.bats pins the behaviour: a bad card exits non-zero, a clean corpus exits 0, a named card is checked alone, and an unreadable card counts as a finding. validate.py imports the same predicates that drift, audit and vocab-check use, so the four cannot disagree.
 
 ## Evolution
 
@@ -354,3 +394,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5614-fw-fabric-validate-checks-nothing-and-ex.md
 - **Context:** Initial task creation
+
+### 2026-12-07T17:02:10Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
