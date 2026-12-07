@@ -2,7 +2,14 @@
 id: T-5615
 name: "fw version shows the be-tag a consumer runs, alongside the release-based version"
 description: >
-  AEF-ontology-agent be.100 report (msg e60d84cd): after upgrading from the be.100 tag, VERSION and fw version read 1.8.15+3777.g277042c72, so a field tester cannot read back which be-tag they run. bin/fw:42 derives the version with git describe --match 'v[0-9]*' --exclude '*-be.*' on purpose (version comparisons stay release-based). Keep that string unchanged; add the be-tag the vendored commit carries, when it is exactly at one (git tag --points-at, recorded at fw upgrade time in .framework.yaml or VERSION metadata), to fw version and fw doctor output, e.g. '1.8.15+3777.g277042c72 (v1.8.16-be.100)'. Version comparison code must not read the new field.
+  AEF-ontology-agent be.100 report (msg e60d84cd): after upgrading from the be.100
+  tag, VERSION and fw version read 1.8.15+3777.g277042c72, so a field tester cannot
+  read back which be-tag they run. bin/fw:42 derives the version with git describe
+  --match 'v[0-9]*' --exclude '*-be.*' on purpose (version comparisons stay release-based).
+  Keep that string unchanged; add the be-tag the vendored commit carries, when it
+  is exactly at one (git tag --points-at, recorded at fw upgrade time in .framework.yaml
+  or VERSION metadata), to fw version and fw doctor output, e.g. '1.8.15+3777.g277042c72
+  (v1.8.16-be.100)'. Version comparison code must not read the new field.
 
 status: captured
 workflow_type: build
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T18:36:14Z
-last_update: 2026-12-07T18:36:14Z
-date_finished: null
+last_update: '2026-12-07T18:45:36Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-07T18:45:36Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5615: fw version shows the be-tag a consumer runs, alongside the release-based version
