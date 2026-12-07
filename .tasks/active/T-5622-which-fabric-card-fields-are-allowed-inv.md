@@ -1,8 +1,10 @@
 ---
 id: T-5622
-name: "Which fabric card fields are allowed: inventory, keep/rename/drop, declared list for the shared model"
+name: "Which fabric card fields are allowed: inventory, keep/rename/drop, declared
+  list for the shared model"
 description: >
-  Inception: Which fabric card fields are allowed: inventory, keep/rename/drop, declared list for the shared model
+  Inception: Which fabric card fields are allowed: inventory, keep/rename/drop, declared
+  list for the shared model
 
 status: captured
 workflow_type: inception
@@ -14,8 +16,8 @@ related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-14
 created: 2026-12-07T19:40:24Z
-last_update: 2026-12-07T19:40:24Z
-date_finished: null
+last_update: '2026-12-07T19:45:28Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -24,6 +26,16 @@ target_blast_radius: 3            # int 0..9. Anticipated component count of the
                                   # Guide: 0=docs only, 1=single file, 3=small subsystem (S), 5=cross-subsystem (M), 7=multi-arc (L), 9=framework-wide (XL).
 voi_score: 0.5                    # float 0..1. Value of Information — expected value of resolving this question,
                                   # independent of build cost. Higher when answer affects many tasks or unblocks a strategic decision. Required.
+cost_estimate_proposed:
+  - ts: '2026-12-07T19:45:28Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 3
+      tier: 4
+      effort: 6
+    rationale: blast_radius=3 (target_blast_radius:inception-T-2189); tier=4 
+      (workflow:inception); effort=6 (lines=120,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5622: Which fabric card fields are allowed: inventory, keep/rename/drop, declared list for the shared model

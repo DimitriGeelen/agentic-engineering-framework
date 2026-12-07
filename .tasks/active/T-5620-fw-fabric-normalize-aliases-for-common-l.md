@@ -1,8 +1,14 @@
 ---
 id: T-5620
-name: "fw fabric normalize: aliases for common legacy node types and a fix-up path for plain-string edges"
+name: "fw fabric normalize: aliases for common legacy node types and a fix-up path
+  for plain-string edges"
 description: >
-  150-skills-manager be.103 report (msg 0184fdfd): their 27 unmapped items were legacy cards: 18 plain-string edges (not {target,type} maps) and node types docs, runtime, module. normalize leaves both alone, so every such project hand-fixes them. Add aliases docs->document, runtime->source, module->source (check against the shared model first) and an opt-in conversion of plain-string edges to {target, type: references} with a report, never silent; keep unmapped reporting for everything else.
+  150-skills-manager be.103 report (msg 0184fdfd): their 27 unmapped items were legacy
+  cards: 18 plain-string edges (not {target,type} maps) and node types docs, runtime,
+  module. normalize leaves both alone, so every such project hand-fixes them. Add
+  aliases docs->document, runtime->source, module->source (check against the shared
+  model first) and an opt-in conversion of plain-string edges to {target, type: references}
+  with a report, never silent; keep unmapped reporting for everything else.
 
 status: captured
 workflow_type: build
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T19:33:53Z
-last_update: 2026-12-07T19:33:53Z
-date_finished: null
+last_update: '2026-12-07T19:45:28Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-07T19:45:28Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5620: fw fabric normalize: aliases for common legacy node types and a fix-up path for plain-string edges
