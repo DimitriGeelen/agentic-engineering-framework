@@ -1,0 +1,96 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5624: Reviews of outside pull requests record pr and pr_head in the verdict row
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T21:30:44Z
+# ============================================================================
+
+task_id: T-5624
+task_name: "Reviews of outside pull requests record pr and pr_head in the verdict row"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-07T20:28:05Z
+completed: 2026-12-07T21:28:34Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-07T21:28:13+01:00
+last_commit: 2026-12-07T22:28:23+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — verdict rows for outside PRs record pr and pr_head (T-5586 follow-up). verdicts on outside-PR tasks record pr and pr_head; intake records the head it read. register pr_review_binding fabric card; Agent ACs ticked
+
+# Key outcomes
+outcomes:
+  - 'A test shows that on today''s code a verdict recorded for a task with `prs:` carries no `pr`/`pr_head`, so the T-5586 status does not reach review; after the fix the row carries both and the status reads review in progress'
+  - 'Fails closed: a PR head that moved since intake, or a head that cannot be read, refuses the record and writes no row'
+  - 'Negative controls: a task without `prs:` records as before with no `pr` fields; existing verdict-ledger and PR-process tests stay green (2026-12-07: 295 passed across 9 files)'
+  - 'Vendored copies in sync; `bin/fw test invariants` and the range suite show no red from this task (range 40/40 green; invariants'' only red is untracked test files of T-5620/T-5621; structure audit 0 FAIL)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-07 — what "the head at intake" is, and multi-PR tasks'
+    chose: 'the intake records `pr_heads: {N: sha}` — the head the PR list showed, kept only when a `.head.sha` read after the diff still agrees; a failed or unconfirmed read drops that PR''s entry. `verdict record` binds from `pr_heads:` at the reviewed revision and refuses a task linking more than one PR.'
+    rationale: 'the head must be the one the paths (and so the T-5581 rating) were read at; a review bound to any other head reviews code the rating never saw. One row has one `pr` field, so a multi-PR task cannot be bound honestly by one row.'
+    alternatives_rejected: ['binding to whatever the head is at record time (no tie to the rated paths); a `--pr` option for multi-PR tasks (wider change; no multi-PR task exists yet, refusal is fail-closed).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/issues.py'
+  - '.agentic-framework/lib/pr_intake_paths.py'
+  - '.agentic-framework/lib/pr_review_binding.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.fabric/components/lib-pr_review_binding.yaml'
+  - '.tasks/active/T-5624-reviews-of-outside-pull-requests-record-.md'
+  - 'lib/issues.py'
+  - 'lib/pr_intake_paths.py'
+  - 'lib/pr_review_binding.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t5624_pr_verdict_binding.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T21:28:13'
+    action: 'T-5624: filed — verdict rows for outside PRs record pr and pr_head (T-5586 follow-up)'
+  - time: '2026-12-07T22:15:44'
+    action: 'T-5624: verdicts on outside-PR tasks record pr and pr_head; intake records the head it read'
+  - time: '2026-12-07T22:28:23'
+    action: 'T-5624: register pr_review_binding fabric card; Agent ACs ticked'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 60 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 60
+  commits: 4
+  files_changed: 14
+  lines_added: 984
+  lines_removed: 37
+  footprint_refreshed_at: '2026-12-07T21:30:58Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5624-reviews-of-outside-pull-requests-record-.md
+generated_by: context-agent-hybrid
