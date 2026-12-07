@@ -12,12 +12,12 @@ description: >
   keep the fetch-URL forms, git remote add, and git fetch/pull <URL> refused. Tests:
   the push-only forms pass, every currently refused fetch form still refuses.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [agents/context/check-tier0.sh, lib/pr_code_fetch.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -46,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T08:24:31Z
-last_update: '2026-12-07T08:45:27Z'
-date_finished:
+last_update: 2026-12-07T08:58:44Z
+date_finished: 2026-12-07T08:58:44Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -104,10 +104,10 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `git remote set-url --push origin <url>`, `--delete --push`, `--add --push`, and `origin --push <url>` pass the Tier 0 hook (new ALLOWED cases in tests/unit/test_t5592_pr_code_gate.py)
-- [ ] set-url without --push, `--add` without --push, `--push --no-push`, abbreviated `--pu`, `--push=1`, `-- --push`, and `git remote add` stay refused (new BLOCKED cases; all existing BLOCKED cases unchanged)
-- [ ] Tier 0 bats suites, `bin/fw test invariants` and the unit-suite range run show no new failure
-- [ ] CLAUDE.md §Outside Pull Requests says `git remote set-url --push` is allowed
+- [x] `git remote set-url --push origin <url>`, `--delete --push`, `--add --push`, and `origin --push <url>` pass the Tier 0 hook (new ALLOWED cases in tests/unit/test_t5592_pr_code_gate.py)
+- [x] set-url without --push, `--add` without --push, `--push --no-push`, abbreviated `--pu`, `--push=1`, `-- --push`, and `git remote add` stay refused (new BLOCKED cases; all existing BLOCKED cases unchanged)
+- [x] Tier 0 bats suites, `bin/fw test invariants` and the unit-suite range run show no new failure
+- [x] CLAUDE.md §Outside Pull Requests says `git remote set-url --push` is allowed
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -296,6 +296,8 @@ cost_estimate_proposed:
 -->
 python3 -m pytest tests/unit/test_t5592_pr_code_gate.py -q > /tmp/.t5605-pytest.out 2>&1 && grep -q passed /tmp/.t5605-pytest.out
 grep -q "set-url --push. (also with" CLAUDE.md
+timeout 600 bats tests/unit/t4851_degraded_gate_classes.bats > /tmp/.t5605-bats.out 2>&1 && ! grep -q "^not ok" /tmp/.t5605-bats.out
+test "$(grep -c '# skip' /tmp/.t5605-bats.out)" -eq 0
 bin/fw vendor self --check --task T-5605
 
 ## RCA
@@ -404,3 +406,16 @@ bin/fw vendor self --check --task T-5605
 
 ### 2026-12-07T08:25:10Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-07T08:58:44Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-111f32ad
+- **Timestamp:** 2026-12-07T09:03:01Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
