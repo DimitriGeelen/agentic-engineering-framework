@@ -2,7 +2,13 @@
 id: T-5626
 name: "fw fabric vocab-check lists depended_by entries whose source is not a card"
 description: >
-  AEF-ontology-agent measurement at be.105 (msg 4a446831): 18 depended_by entries on our cards name a source that is not a card (by id or location), so no forward edge stands behind them and they cannot be generated output (T-5608 kept them knowingly as 'source has no card'). Make vocab-check / validate list them as a finding class of their own (INFO or WARN, not FAIL), with the remedy: register the source card (then normalize regenerates them) or drop the entry. 28 forward edges to non-card targets are legitimate and stay unreported.
+  AEF-ontology-agent measurement at be.105 (msg 4a446831): 18 depended_by entries
+  on our cards name a source that is not a card (by id or location), so no forward
+  edge stands behind them and they cannot be generated output (T-5608 kept them knowingly
+  as 'source has no card'). Make vocab-check / validate list them as a finding class
+  of their own (INFO or WARN, not FAIL), with the remedy: register the source card
+  (then normalize regenerates them) or drop the entry. 28 forward edges to non-card
+  targets are legitimate and stay unreported.
 
 status: captured
 workflow_type: build
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T20:50:04Z
-last_update: 2026-12-07T20:50:04Z
-date_finished: null
+last_update: '2026-12-07T21:00:35Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-07T21:00:35Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5626: fw fabric vocab-check lists depended_by entries whose source is not a card
