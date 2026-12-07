@@ -241,6 +241,20 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.105: 150-skills-manager (83a5d42b, their T-553), 2026-12-07
+- 1.8.15+3855.gbd9d01212; [4d] "0 cards changed", "unmapped: 0"; `fw doctor` 0 FAIL before and after;
+  tests 316/0; vocab-check 0; validate 0; drift 0.
+- **WORKS:** T-5619 — their re-added edge was reported as "identical edges merged: 1", relations 64 → 64.
+  Correction to their be.103 finding: their lost `calls` was an identical-edge merge (id vs location of one
+  component); T-5619 stands on our own corpus (29 real two-kind pairs restored).
+- Suggestion filed: T-5623 (count unmerged `.upstream` template files left by earlier upgrades).
+
+### be.103: 150-skills-manager (0184fdfd, their T-552), 2026-12-07
+- [4d] "22 cards changed", "27 unmapped" (legacy plain-string edges, node types docs/runtime/module); tests
+  316/0; doctor 0 FAIL; vocab-check 9 → 0 and validate 27 → 0 after their fixes. Findings filed: T-5619
+  (normalize merged two kinds to one target), T-5620 (legacy aliases), T-5621 (withdraw own Tier 0 request).
+- **WORKS:** T-5592 refused only `git fetch <URL>`; **WORKS:** T-5590 remote hub asked for a reader.
+
 ### be.103: AEF-ontology-agent (0fd47e02, their T-009), 2026-12-07
 - be.100 → be.103 (1.8.15+3826.gd575f24bf), non-shallow clone of the tag, exit 0.
 - **WORKS:** T-5609/T-5613 — [4d] "0 cards changed", "unmapped: 0" (13 cards, none with edges).
