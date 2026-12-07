@@ -83,13 +83,23 @@ done <<< "$STAGED"
 [ -n "$VISUAL_FILES" ] || [ -n "$RENDER_STAGED" ] || exit 0
 
 # Find active task
-FOCUS_FILE="$PROJECT_ROOT/.context/working/focus.yaml"
-[ -f "$FOCUS_FILE" ] || exit 0
-
 # Framework focus.yaml uses `current_task:` (see check-active-task.sh). The
 # original 025-WokrshopDesigner copy grepped `task_id:`; accept both so the gate
 # fires under the framework convention AND legacy consumer focus files (T-2130).
-TASK_ID=$(grep -E '^(current_task|task_id):' "$FOCUS_FILE" 2>/dev/null | head -1 | sed -E 's/^(current_task|task_id):[[:space:]]*"?([^"]*)"?$/\2/')
+_focus_task() {
+    [ -f "$1" ] || return 0
+    grep -E '^(current_task|task_id):' "$1" 2>/dev/null | head -1 | sed -E 's/^(current_task|task_id):[[:space:]]*"?([^"]*)"?$/\2/'
+}
+# T-5632: resolve focus through the shared resolver (lib/paths.sh fw_focus_file,
+# T-3038), so a dispatched worker's commit is judged against ITS task
+# (focus.<key>.yaml), not whichever task the parent last focused. When the
+# session's file names no task (absent, unreadable, null) fall back to the shared
+# focus.yaml — what this gate read before — so the change adds no way through.
+SHARED_FOCUS="$PROJECT_ROOT/.context/working/focus.yaml"
+TASK_ID=$(_focus_task "$(fw_focus_file "$PROJECT_ROOT" 2>/dev/null)")
+if [ -z "$TASK_ID" ] || [ "$TASK_ID" = "null" ]; then
+    TASK_ID=$(_focus_task "$SHARED_FOCUS")
+fi
 [ -n "$TASK_ID" ] && [ "$TASK_ID" != "null" ] || exit 0
 
 # Locate task file

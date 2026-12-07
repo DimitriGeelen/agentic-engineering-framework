@@ -1,10 +1,18 @@
 ---
 id: T-5632
-name: "Visual-verification commit gate reads the shared focus, not the committing worker's own focus file"
+name: "Visual-verification commit gate reads the shared focus, not the committing
+  worker's own focus file"
 description: >
-  Found by the T-5629 worker (2026-12-08): agents/.../check-visual-verification.sh (~line 86) reads the shared .context/working/focus.yaml, which named another task (T-4940), and ignores the worker's own focus.<worker>.yaml, so it refused the worker's commit of a render-touching change even though that task carried a Visual Verification table and shots. With several workers running, any worker's render commit is judged against whichever task the parent last focused. Resolve focus the way the other gates do for workers (per-worker focus file first, shared second); test with two focus files naming different tasks.
+  Found by the T-5629 worker (2026-12-08): agents/.../check-visual-verification.sh
+  (~line 86) reads the shared .context/working/focus.yaml, which named another task
+  (T-4940), and ignores the worker's own focus.<worker>.yaml, so it refused the worker's
+  commit of a render-touching change even though that task carried a Visual Verification
+  table and shots. With several workers running, any worker's render commit is judged
+  against whichever task the parent last focused. Resolve focus the way the other
+  gates do for workers (per-worker focus file first, shared second); test with two
+  focus files naming different tasks.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T23:38:18Z
-last_update: 2026-12-07T23:38:18Z
-date_finished: null
+last_update: '2026-12-07T23:40:18Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-07T23:40:18Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5632: Visual-verification commit gate reads the shared focus, not the committing worker's own focus file
@@ -57,20 +82,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5629 worker (2026-12-08) had its render-surface commit refused by the visual-verification commit gate, although T-5629 carried a Visual Verification table and screenshots. The gate had judged the commit against T-4940, the task named in the shared `.context/working/focus.yaml`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `agents/context/check-visual-verification.sh` hard-codes `$PROJECT_ROOT/.context/working/focus.yaml`. A dispatched worker runs with session-scoped focus (`FW_SESSION_SCOPED_FOCUS=1`, `focus.<key>.yaml`), which the other gates read through `fw_focus_file` in `lib/paths.sh`. This gate never calls that resolver, so it reads the parent's focus.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The gate judges a commit against the committing session's own focused task, using the same resolver as the other gates.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** With a per-worker focus file naming task A and the shared focus naming task B, the gate checks task A. With no per-worker file, or no scoping, it behaves exactly as today; a missing or unreadable focus still lets the commit through exactly as today (no new path through, no new block).
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] check-visual-verification.sh resolves focus through `fw_focus_file` first; the shared focus.yaml is read only as the fallback when the session's file names no task
+- [x] New bats test: scoped worker focus naming A + shared focus naming B → gate judges A (blocks when A lacks evidence, allows when A has it while B lacks it); fails on the old code
+- [x] New bats test: no scoping / no per-worker file → shared focus used as before; missing focus → allow as before
+- [ ] Vendored copy in sync (`bin/fw vendor self --check --task T-5632`)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +284,10 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5632_visual_gate_scoped_focus.bats tests/unit/t4213_visual_checklist.bats > /tmp/.t5632v 2>&1 && ! grep -q "^not ok" /tmp/.t5632v
+test "$(grep -c '# skip' /tmp/.t5632v)" -eq 0
+grep -q 'fw_focus_file' agents/context/check-visual-verification.sh
+bin/fw vendor self --check --task T-5632
 
 ## RCA
 
@@ -273,6 +304,13 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** The T-5629 worker's render-surface commit was refused for missing Visual Verification evidence, although T-5629 had the table and shots; the refusal named T-4940, the parent's focused task.
+
+**Root cause:** `check-visual-verification.sh` hard-coded `$PROJECT_ROOT/.context/working/focus.yaml`. T-3038 moved worker focus to `focus.<key>.yaml` behind `fw_focus_file` and migrated check-active-task and check-paid-backend, but this gate (adopted from a consumer, T-2128, before T-3038's resolver) kept its own path.
+
+**Why structurally allowed:** Nothing enumerates the focus readers; each gate builds its own path, and no test ran this gate with two focus files naming different tasks. Single-session use (every existing test) cannot tell the two files apart.
+
+**Prevention:** `tests/unit/t5632_visual_gate_scoped_focus.bats` pins the two-file case (fails on the old code: tests 1 and 2) and the fallback cases, so a regression back to the hard-coded path goes red. The gate now goes through the one resolver, with a shared-file fallback that keeps every previous refusal.
 
 ## Evolution
 
@@ -354,3 +392,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5632-visual-verification-commit-gate-reads-th.md
 - **Context:** Initial task creation
+
+### 2026-12-07T23:40:12Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
