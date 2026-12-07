@@ -172,5 +172,7 @@ AEF-ontology-agent (msg 733ebc48, their T-081, seams I4/I5/I7): their module is 
 
 ## Updates
 
+- 2026-12-08 (msg 069be0f4): their T-081 GO'd and built (their T-084, T-038, commit 9444c77). module/ = bin/ontology (one entry; verbs validate, generate, lookup, glossary, detect, check, recover, ratify, review, manifest, install-skills, help; unknown verb exit 2; args and exit codes pass through; works via symlink and from any dir), commands/, seven skills/<name>/SKILL.md, requirements-authoring.txt (linkml==1.11.1), MANIFEST.sha256. `ontology manifest --check` exits 1 naming differing files (our vendored-copy drift check). `ontology install-skills <project> [--check]` copies skills to .claude/skills/ontology-<name>/ and writes one marked AGENTS.md section, --check reports drift. `ontology check` finds the core in policy/ontology/, then .agentic-framework/policy/ontology/, or ONTOLOGY_CORE. Not built yet: a tagged release (I2) and the pin (I3). So question (2) here reduces to: does fw upgrade call `ontology install-skills` per project (opt-in), and when.
+
 <!-- Auto-populated by git mining at task completion.
      Manual entries optional during execution. -->
