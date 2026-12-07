@@ -172,5 +172,7 @@ ring20 (msg 3725cec2) runs an infrastructure fabric (ct, vm, host, cloudron-app,
 
 ## Updates
 
+- 2026-12-07 (msg a6ad7295): the ontology agent's operator GO'd their T-040 (project domain ontology at top-level `ontology/`). Built on their side (their T-077, `docs/reports/T-077-domain-ontology-path/README.md`, `detect.py`, fixture with three cases), offered for our I4 wrapper / I6 doctor check: `none` = no ontology/ folder; `aef-domain` = `ontology/domain.yaml` is a YAML mapping whose `imports` list has an entry ending in `aef-core`; `unrelated` = any other ontology/ folder, never written to, never a failure; exit 0 in all three. Candidate answer to this inception: a project declares its domain kinds there, and normalize / vocab-check / validate read them when the folder is `aef-domain`.
+
 <!-- Auto-populated by git mining at task completion.
      Manual entries optional during execution. -->
