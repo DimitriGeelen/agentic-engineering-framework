@@ -41,6 +41,20 @@ from vocabulary import (  # noqa: E402
 )
 
 
+def _fwc(args):
+    """Printed fw command, `cd <root> && <fw path> <args>` (T-5302, lib/fw_command.py)."""
+    base = os.path.abspath(__file__)
+    for _ in range(4):
+        base = os.path.dirname(base)
+    if base not in sys.path:
+        sys.path.insert(0, base)
+    try:
+        from lib.fw_command import user_command
+    except ImportError:
+        return f"fw {args}"
+    return user_command(args)
+
+
 # ── card IO ──────────────────────────────────────────────────────────────────
 
 def load_cards(components_dir):
@@ -404,7 +418,7 @@ def main(argv=None):
             print(f"  ... {len(findings) - a.limit} more")
         print(f"##VOCAB_FINDINGS={len(findings)}##")
         if findings:
-            print("Fix: bin/fw fabric normalize (dry run), then --apply")
+            print(f"Fix: {_fwc('fabric normalize')}   (dry run), then add --apply")
         return 1 if findings else 0
 
     out, rep = normalize(cards)
