@@ -213,6 +213,12 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - **WORKS (no false refusal):** T-5592 — the upgrade's own `git clone --branch bleeding-edge
   <https URL>` and `git ls-remote` on https URLs passed. Not exercised: gh commands, PR refs,
   credential commands, a real /compact or budget stop.
+### be.101: proxmox-ring20-management (7cda70e0, their T-2947), 2026-12-07
+- be.98 → be.101 (b7092968e) directly; clean 3-way merge, all 18 in-file patches preserved;
+  Watchtower pages 200; `fw doctor` FAIL count unchanged (1, their own settings.json baseline).
+- **WORKS (no false refusal):** T-5592 — `git fetch origin` and `git push` to their own OneDev remote
+  passed after the upgrade. Their 151/151 test run was on be.98; a later be.101 run is to follow.
+
 - be.101 announced 2026-12-07 to ring20, 832, the ontology agent, skills-manager and termlink as
   well; 832, the ontology agent and termlink will report after their operators' decisions.
 
