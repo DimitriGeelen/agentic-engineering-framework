@@ -161,3 +161,13 @@ _snap() { MASTER0="$(git -C "$REPO" rev-parse master)"; }
     [ "$status" -eq 0 ]
     [[ "$output" == *"No valid release decision for v1.0.1"* ]]
 }
+
+@test "fails closed when the key is too short" {
+    _decide v1.0.1 --by field-evidence --ref "'T-4345 field test'"
+    printf 'short\n' > "$KEY"
+    _snap
+    _fw_release tag-and-release
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"shorter than"* ]]
+    _unchanged
+}

@@ -109,11 +109,11 @@ key tracked in git, git unreadable) it refuses. Dry-run and interactive (operato
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `fw release decide` writes rows carrying the bound commit and an HMAC signature from a git-ignored host key, created 0600 on first use
-- [ ] An unattended release refuses an unsigned row, a row signed with another key, an edited row, and a row bound to a different commit (only changes to the decisions file itself may follow the bound commit); each refusal changes no tag, VERSION or master
-- [ ] It fails closed when the key is missing, is a symlink, is too short, or is tracked in git, and names the remedy
-- [ ] A row recorded by `fw release decide` at HEAD still authorises the unattended release (also after committing only the decisions file); dry-run and interactive runs are not refused
-- [ ] Existing release-decision tests stay green (fixtures that wrote raw rows now record via `fw release decide`); vendored copies in sync
+- [x] `fw release decide` writes rows carrying the bound commit and an HMAC signature from a git-ignored host key, created 0600 on first use
+- [x] An unattended release refuses an unsigned row, a row signed with another key, an edited row, and a row bound to a different commit (only changes to the decisions file itself may follow the bound commit); each refusal changes no tag, VERSION or master
+- [x] It fails closed when the key is missing, is a symlink, is too short, or is tracked in git, and names the remedy
+- [x] A row recorded by `fw release decide` at HEAD still authorises the unattended release (also after committing only the decisions file); dry-run and interactive runs are not refused
+- [x] Existing release-decision tests stay green (fixtures that wrote raw rows now record via `fw release decide`); vendored copies in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
