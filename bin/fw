@@ -1773,6 +1773,19 @@ source "$FW_LIB_DIR/compat.sh" 2>/dev/null || true
 # resolve the SAME function — VERSION is a resetting tag counter, so `sort -V`
 # cannot order it and must not be re-derived per site.
 source "$FW_LIB_DIR/version-relation.sh" 2>/dev/null || true
+# T-5615: be-tag display helpers (display only; never read by a comparison).
+source "$FW_LIB_DIR/version-tag.sh" 2>/dev/null || true
+
+# Print "<FW_VERSION> (<be-tag>)", or FW_VERSION alone when no be-tag applies.
+_fw_build_label() {
+    local _tag=""
+    if declare -f fw_version_tag >/dev/null 2>&1; then
+        _tag="$(fw_version_tag "$FRAMEWORK_ROOT" "${PROJECT_ROOT:-}" "$FW_VERSION")" || _tag=""
+        fw_version_display "$FW_VERSION" "$_tag"
+    else
+        echo "$FW_VERSION"
+    fi
+}
 
 # --- Printed fw command builder (T-5303, T-5304) ---
 # Every command bin/fw PRINTS for a person or agent goes through _emit_user_command
@@ -2006,6 +2019,8 @@ show_version() {
         echo "Commit:    (none — vendored copy; VERSION file is the only identity)"
     fi
 
+    # T-5615: the be-tag this build sits on (line 1 above stays byte-identical).
+    echo "Build:     $(_fw_build_label)"
     echo "Framework: $FRAMEWORK_ROOT"
     echo "Mode:      $(_detect_fw_mode)"
     echo "Project:   $PROJECT_ROOT"
@@ -2281,6 +2296,8 @@ do_doctor() {
             _doctor_warn_host "Active mode: $_mode ($FRAMEWORK_ROOT)"
             ;;
     esac
+    # T-5615: show the build, with the be-tag it sits on (informational only).
+    echo -e "  ${CYAN}INFO${NC}  Version: $(_fw_build_label)"
 
     # Check 1c (T-3242): VERSION vs latest release tag parity — tag-as-canonical.
     # VERSION was synced from a resetting commit counter and DECREASED across

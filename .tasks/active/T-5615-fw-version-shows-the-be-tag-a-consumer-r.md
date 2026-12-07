@@ -11,10 +11,10 @@ description: >
   or VERSION metadata), to fw version and fw doctor output, e.g. '1.8.15+3777.g277042c72
   (v1.8.16-be.100)'. Version comparison code must not read the new field.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T18:36:14Z
-last_update: '2026-12-07T18:46:17Z'
+last_update: 2026-12-07T22:34:11Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,20 +92,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** AEF-ontology-agent reported after upgrading from the be.100 tag (msg e60d84cd) that VERSION and `fw version` read `1.8.15+3777.g277042c72`, so a field tester cannot tell which be-tag they run.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `_derive_version` (bin/fw) excludes `*-be.*` tags on purpose so version comparisons stay release-based (T-4431). Nothing else records the be-tag, and a vendored consumer copy has no git tags to read it back from.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Show the be-tag a build sits exactly on, next to the unchanged release-based version, in `fw version` and `fw doctor`, without any version comparison reading it.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `fw upgrade` records `version_tag:` in the consumer's `.framework.yaml` (removed when the source is not on a be-tag); `fw version` prints `Build:     1.8.15+3777.g277042c72 (v1.8.16-be.100)` and `fw doctor` prints the same as an INFO line. Line 1 of `fw version` and `FW_VERSION` are byte-identical to before.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `fw upgrade` writes `version_tag: <be-tag>` beside `version_sha:` when the source HEAD carries a `v*-be.*` tag, and removes a stale `version_tag:` when it does not (tests/unit/t5615_version_build_tag.bats)
+- [x] `fw version` and `fw doctor` show `<FW_VERSION> (<be-tag>)` from the recorded field (vendored) or from `git tag --points-at HEAD` (git checkout); no tag → no suffix
+- [x] `FW_VERSION` and line 1 of `fw version` are byte-identical to before; no version comparison reads `version_tag` (grep of readers recorded in Decisions)
+- [ ] upgrade_fresh_machine_simulation.bats and the version/upgrade suites stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +294,13 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5615_version_build_tag.bats > /tmp/.t5615-v1 2>&1 && ! grep -q "^not ok" /tmp/.t5615-v1
+test "$(grep -c '# skip' /tmp/.t5615-v1)" -eq 0
+timeout 300 bats tests/unit/fw_version_output.bats tests/unit/version_relation.bats tests/unit/t4431_be_tags.bats tests/unit/fw_derive_version_symlink.bats > /tmp/.t5615-v2 2>&1 && ! grep -q "^not ok" /tmp/.t5615-v2
+out=$(bin/fw version 2>&1); grep -q "^Build:     " <<<"$out" && grep -q "^fw v" <<<"$out"
+! grep -n "version_tag" lib/version-relation.sh lib/release-tags.sh
+bash -n bin/fw && bash -n lib/upgrade.sh && bash -n lib/version-tag.sh
+bin/fw vendor self --check --task T-5615
 
 ## RCA
 
@@ -373,6 +382,12 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-07 — where the tag is shown and who reads it
+- **Chose:** a new `Build:` line in `fw version` (`<FW_VERSION> (<be-tag>)`) and an INFO `Version:` line in `fw doctor`; `fw upgrade` records `version_tag:` in the consumer's `.framework.yaml` beside `version_sha:` (both call sites of `fw_record_version_sha`), and removes it when the source HEAD is on no be-tag. A git checkout reads `git tag --points-at HEAD` live. A vendored copy shows the recorded tag only while the pinned `version:` equals the running version.
+- **Why:** line 1 of `fw version` is grepped (`fw v…` prefix) and `FW_VERSION` feeds every comparison; leaving both byte-identical keeps the change display-only.
+- **Rejected:** appending the tag to line 1 (changes what scripts parse); a tag file inside `.agentic-framework/` (the task asked for it beside the existing version fields).
+- **Readers of the version (grep, 2026-12-07):** `fw_version_relation` (lib/version-relation.sh) in bin/fw show_version, doctor consumer-fleet check, lib/upgrade.sh header/precheck/step 9/auto-clone guard; `release_version_tag_parity` (lib/release.sh); doctor's pinned≠installed WARN; lib/release-tags.sh. All read `version:`/`version_sha:`/FW_VERSION/git describe. Only lib/version-tag.sh reads `version_tag`; a test pins that version-relation.sh and release-tags.sh never mention it and bin/fw never parses `version_tag:` itself.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -389,3 +404,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5615-fw-version-shows-the-be-tag-a-consumer-r.md
 - **Context:** Initial task creation
+
+### 2026-12-07T22:34:11Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

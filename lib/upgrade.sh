@@ -16,6 +16,9 @@ if ! declare -f fw_version_relation >/dev/null 2>&1; then
     # shellcheck source=version-relation.sh
     source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/version-relation.sh"
 fi
+# T-5615: be-tag recorder (display only; no comparison reads version_tag).
+declare -f fw_record_version_tag >/dev/null 2>&1 || \
+    source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/version-tag.sh" 2>/dev/null || true
 
 # T-1481: Opt-in remediation for OBS-023's structural cause. Removes
 # framework hooks from $HOME/.claude/settings.json that duplicate
@@ -3735,6 +3738,8 @@ MCPJSON
             # otherwise a same-version consumer stays permanently undecidable.
             if [ "$dry_run" != true ]; then
                 fw_record_version_sha "$yaml_file" "$FRAMEWORK_ROOT"
+                # T-5615: the be-tag the vendored commit sits on, for display.
+                if declare -f fw_record_version_tag >/dev/null 2>&1; then fw_record_version_tag "$yaml_file" "$FRAMEWORK_ROOT"; fi
             fi
         else
             # T-1839: silent-downgrade guard. If consumer's pinned version is
@@ -3777,6 +3782,8 @@ MCPJSON
                 # VERSION resets, so it can never answer "does the framework
                 # contain this consumer's code?". A SHA can, via git ancestry.
                 fw_record_version_sha "$yaml_file" "$FRAMEWORK_ROOT"
+                # T-5615: the be-tag the vendored commit sits on, for display.
+                if declare -f fw_record_version_tag >/dev/null 2>&1; then fw_record_version_tag "$yaml_file" "$FRAMEWORK_ROOT"; fi
                 # Record last_upgrade timestamp
                 local upgrade_ts
                 upgrade_ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
