@@ -224,6 +224,14 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - 37 local fixes re-applied (32 clean, 5 hand-merged); T-3513 adopted in place of their own.
 - Finding filed: T-5614 (`fw fabric validate` runs no check and exits 0).
 
+### be.100: AEF-ontology-agent (e60d84cd, their T-009), 2026-12-07
+- 1.8.15+3059.g549ed1bc3 → 1.8.15+3777.g277042c72, non-shallow clone of the tag, exit 0.
+- `fw doctor` 0 FAIL before and after; WARN 127 → 130 (BVP cost coverage, Watchtower and claude-fw older
+  than their source, both expected until restart). Their own checks unchanged.
+- **WORKS (no false refusal):** T-5592 — clone of the tag by URL, commits and sidecar sends passed.
+- Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
+  tester cannot read back which be-tag they run.
+
 ### be.103: aef-greenfield-test (8eb46a81), 2026-12-07
 - be.102 → be.103 (1.8.15+3826.gd575f24bf), vendored consumer, upgrade clean.
 - **WORKS:** T-5613 — [4d] "0 cards changed" and "unmapped: 0 edge kinds/node types".
