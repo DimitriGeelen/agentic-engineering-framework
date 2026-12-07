@@ -30,13 +30,14 @@ setup() {
     GH_LOG="$TEST_TEMP_DIR/gh.args"
     printf '#!/bin/sh\nprintf "%%s\\n" "$@" >> "%s"\nexit 0\n' "$GH_LOG" > "$STUB_BIN/gh"; chmod +x "$STUB_BIN/gh"
     LIB="$FRAMEWORK_ROOT/lib/release.sh"
-    # the decision gate is not under test here
-    env PROJECT_ROOT="$REPO" bash -c "source '$LIB'; release_decide v1.0.1 --by operator --ref 'test decision'" >/dev/null 2>&1
 }
 
 teardown() { rm -rf "$TEST_TEMP_DIR"; }
 
 _fw_release() {
+    # the decision gate is not under test here; a decision binds to HEAD (T-5584), so record it
+    # just before each run, after the test's own commits
+    env PROJECT_ROOT="$REPO" bash -c "source '$LIB'; release_decide v1.0.1 --by operator --ref 'test decision'" >/dev/null 2>&1 </dev/null
     run env PATH="$STUB_BIN:$PATH" PROJECT_ROOT="$REPO" RELEASE_TAG_RETRY_SLEEP=0 \
         bash -c "source '$LIB'; release_main $*" 2>&1 </dev/null
 }

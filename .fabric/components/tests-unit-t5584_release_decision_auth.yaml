@@ -1,0 +1,21 @@
+id: tests/unit/t5584_release_decision_auth.bats
+name: t5584_release_decision_auth
+type: script
+subsystem: tests
+location: tests/unit/t5584_release_decision_auth.bats
+tags: []
+
+purpose: "T-5584: an unattended `fw release` counts only a release decision that `fw release decide` wrote with this host's git-ignored key, bound to the commit the release starts from."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-07
+created_by: unknown

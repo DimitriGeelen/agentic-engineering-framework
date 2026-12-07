@@ -84,10 +84,9 @@ _prune() {
 
 @test "tag-and-release prunes shipped lanes after a published release" {
     echo more > "$REPO/g"; git -C "$REPO" add g; git -C "$REPO" commit -qm c2
-    # bats stdin is no TTY, so the run is unattended: record the decision (T-4364)
-    mkdir -p "$REPO/.context/releases"
-    echo '{"version": "v1.8.13", "decided_by": "operator", "ref": "t4703 fixture", "ts": "x"}' \
-        > "$REPO/.context/releases/decisions.jsonl"
+    # bats stdin is no TTY, so the run is unattended: record the decision (T-4364),
+    # signed and bound to HEAD by `fw release decide` (T-5584)
+    PROJECT_ROOT="$REPO" bash -c "source '$LIB'; release_decide v1.8.13 --by operator --ref 't4703 fixture row'" </dev/null
     run env PATH="$STUB_BIN:$PATH" PROJECT_ROOT="$REPO" \
         bash -c "source '$LIB'; release_tag_and_release --offline" 2>&1
     git -C "$REPO" rev-parse -q --verify refs/tags/v1.8.13 >/dev/null

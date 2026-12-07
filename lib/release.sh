@@ -395,31 +395,21 @@ release_scratch_prune() {
 
 # ---------------------------------------------------------------------------
 # Release decision record (T-4364) — .context/releases/decisions.jsonl, append-only.
-#   Row: {version, decided_by: operator|field-evidence, ref, ts}
+#   Row: {version, decided_by: operator|field-evidence, ref, ts, commit, sig}
 #   An unattended run (no TTY on stdin, FW_UNATTENDED=1, or cron) refuses without
-#   a row for THAT version. Policy: CLAUDE.md §Release-Train (only verified-working
+#   a VALID row for THAT version. Policy: CLAUDE.md §Release-Train (only verified-working
 #   fixes reach master; T-4020, T-4146). Written by `fw release decide`.
+#   T-5584: the file is tracked repository content, so a row counts only when it is
+#   signed with this host's git-ignored key (.context/secrets/release-decision.key)
+#   and bound to the commit the release starts from. Logic: lib/release_decision.py.
 # ---------------------------------------------------------------------------
 release_decisions_file() { echo "${1:-${PROJECT_ROOT:-$(pwd)}}/.context/releases/decisions.jsonl"; }
+_RELEASE_DECISION_PY="$(dirname "${BASH_SOURCE[0]}")/release_decision.py"
 
-# release_decision_for <root> <vX.Y.Z>  — prints the newest matching row, rc 1 when none
+# release_decision_for <root> <vX.Y.Z>  — prints the newest VALID row (rc 0), or why
+# no row counts (rc 1). Fails closed: an unreadable key or git means rc 1.
 release_decision_for() {
-    local f; f="$(release_decisions_file "$1")"
-    [ -s "$f" ] || return 1
-    python3 -I - "$f" "$2" <<'PY'
-import json, sys
-last = None
-for line in open(sys.argv[1]):
-    try:
-        row = json.loads(line)
-    except ValueError:
-        continue
-    if row.get("version") == sys.argv[2] and row.get("decided_by") in ("operator", "field-evidence") and row.get("ref"):
-        last = row
-if not last:
-    sys.exit(1)
-print("%s by %s (%s) at %s" % (last["version"], last["decided_by"], last["ref"], last.get("ts", "?")))
-PY
+    python3 -I "$_RELEASE_DECISION_PY" check "$1" "$2"
 }
 
 release_is_unattended() {
@@ -458,16 +448,14 @@ release_decide() {
             return 1
         fi
     fi
-    local f; f="$(release_decisions_file "$root")"
-    mkdir -p "$(dirname "$f")"
-    python3 -I - "$f" "$version" "$by" "$ref" <<'PY'
-import json, sys, datetime
-row = {"version": sys.argv[2], "decided_by": sys.argv[3], "ref": sys.argv[4],
-       "ts": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
-with open(sys.argv[1], "a") as fh:
-    fh.write(json.dumps(row) + "\n")
-PY
-    echo -e "${GREEN}Recorded release decision:${NC} $version by $by ($ref)"
+    local bound
+    # T-5584: signed with the host key and bound to HEAD (the commit the release starts from).
+    bound="$(python3 -I "$_RELEASE_DECISION_PY" sign "$root" "$version" "$by" "$ref")" || {
+        echo -e "${RED}REFUSING:${NC} the release decision was not recorded (see above)." >&2
+        return 1
+    }
+    echo -e "${GREEN}Recorded release decision:${NC} $version by $by ($ref), bound to ${bound:0:12}"
+    echo "  It covers a release from this commit; any later change except to $(basename "$(release_decisions_file "$root")") voids it."
 }
 
 # ---------------------------------------------------------------------------
@@ -545,16 +533,18 @@ release_tag_and_release() {
         if decision="$(release_decision_for "$root" "$next")"; then
             echo "Release decision covering $next: $decision"
         elif $dry_run; then
-            echo -e "${YELLOW}No recorded release decision for $next${NC} (an unattended run would refuse)"
+            echo -e "${YELLOW}No valid release decision for $next${NC}: $decision (an unattended run would refuse)"
         elif release_is_unattended; then
-            echo -e "${RED}REFUSING to release $next:${NC} unattended run (no TTY / cron / FW_UNATTENDED) with no recorded release decision." >&2
+            echo -e "${RED}REFUSING to release $next:${NC} unattended run (no TTY / cron / FW_UNATTENDED) with no valid release decision." >&2
+            echo "  Why: $decision" >&2
+            echo "  A decision counts only when \`fw release decide\` signed it on this host and it is bound to HEAD (T-5584)." >&2
             echo "  Policy: CLAUDE.md §Release-Train — only verified-working fixes reach master (T-4020, T-4146);" >&2
             echo "  a release needs the operator's yes or positive field-test evidence, and no scheduled release exists." >&2
             echo "  Record one: $(_emit_user_command "release decide $next --by operator|field-evidence --ref \"<operator's words | T-XXXX>\"")" >&2
             echo "  No tag, VERSION or master change was made." >&2
             return 1
         else
-            echo -e "${YELLOW}WARN: no recorded release decision for $next${NC} — record one: $(_emit_user_command "release decide $next --by operator --ref \"...\"")" >&2
+            echo -e "${YELLOW}WARN: no valid release decision for $next${NC} ($decision) — record one: $(_emit_user_command "release decide $next --by operator --ref \"...\"")" >&2
         fi
     fi
 

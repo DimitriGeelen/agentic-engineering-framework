@@ -1,0 +1,21 @@
+id: lib/release_decision.py
+name: release_decision
+type: script
+subsystem: framework-core
+location: lib/release_decision.py
+tags: []
+
+purpose: "Authenticated, commit-bound release decisions (T-5584; T-4364 record)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-07
+created_by: unknown

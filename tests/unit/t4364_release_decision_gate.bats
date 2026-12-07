@@ -72,7 +72,7 @@ _has_tag() { git -C "$1" rev-parse -q --verify "refs/tags/$2" >/dev/null 2>&1; }
 @test "dry-run is never refused and reports the missing decision" {
     _fw_release tag-and-release --dry-run
     [ "$status" -eq 0 ]
-    [[ "$output" == *"No recorded release decision for v1.0.1"* ]]
+    [[ "$output" == *"No valid release decision for v1.0.1"* ]]
     if _has_tag "$REPO" v1.0.1; then false; fi
 }
 

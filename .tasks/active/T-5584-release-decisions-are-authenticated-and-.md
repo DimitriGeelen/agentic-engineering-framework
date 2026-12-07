@@ -8,10 +8,10 @@ description: >
   review of the T-5006 threat model; detail in the private synthesis (.context/private/security/T-5006/synthesis.md,
   A-3). Do not describe exploit steps in this public file.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, security]
 components: []
 related_tasks: [T-5006, T-5577]
@@ -42,7 +42,7 @@ related_tasks: [T-5006, T-5577]
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T18:14:31Z
-last_update: '2026-12-05T18:30:50Z'
+last_update: 2026-12-07T19:26:12Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -89,20 +89,31 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5577 three-vendor review of the T-5006 outside-contributions threat model
+found that the release-decision gate (T-4364) trusts `.context/releases/decisions.jsonl` as plain tracked
+repository content (private synthesis, item A-3).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** An unattended `fw release tag-and-release` proceeds when that file holds a row for
+the version with a recognised `decided_by` and any `ref`. Rows are neither authenticated as written by
+`fw release decide` on this host nor bound to a commit, so repository content alone (and a decision recorded
+for an earlier state of the branch) can authorise an unattended release.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** An unattended release counts only a decision row that was written by `fw release decide` with a
+host-local secret (never tracked in git) and that is bound to the exact commit the release starts from.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Unsigned, wrongly signed, or differently bound rows do not authorise an unattended
+release; the refusal names why and how to record a valid decision. When the check cannot decide (key missing,
+key tracked in git, git unreadable) it refuses. Dry-run and interactive (operator present) runs are unchanged.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `fw release decide` writes rows carrying the bound commit and an HMAC signature from a git-ignored host key, created 0600 on first use
+- [ ] An unattended release refuses an unsigned row, a row signed with another key, an edited row, and a row bound to a different commit (only changes to the decisions file itself may follow the bound commit); each refusal changes no tag, VERSION or master
+- [ ] It fails closed when the key is missing, is a symlink, is too short, or is tracked in git, and names the remedy
+- [ ] A row recorded by `fw release decide` at HEAD still authorises the unattended release (also after committing only the decisions file); dry-run and interactive runs are not refused
+- [ ] Existing release-decision tests stay green (fixtures that wrote raw rows now record via `fw release decide`); vendored copies in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -289,6 +300,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5584_release_decision_auth.bats > /tmp/.t5584-v1 2>&1 && ! grep -q "^not ok" /tmp/.t5584-v1
+test "$(grep -c '# skip' /tmp/.t5584-v1)" -eq 0
+timeout 600 bats tests/unit/t4364_release_decision_gate.bats tests/unit/t4899_release_notes_gate.bats tests/unit/t4703_scratch_retention.bats > /tmp/.t5584-v2 2>&1 && ! grep -q "^not ok" /tmp/.t5584-v2
+python3 -I lib/release_decision.py check /nonexistent v9.9.9; test $? -eq 1
+bin/fw vendor self --check --task T-5584
 
 ## RCA
 
@@ -305,6 +321,22 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** The T-5577 review found that an unattended `fw release tag-and-release` accepted any row in the
+tracked file `.context/releases/decisions.jsonl` that named the version, a recognised `decided_by` and a `ref`.
+
+**Root cause:** T-4364 stored the release decision as plain repository content and checked only its fields.
+Nothing tied a row to the host that wrote it (`fw release decide`) or to the code it approved, so a row from
+repository content, or one recorded before later commits, read the same as a fresh operator decision.
+
+**Why structurally allowed:** The gate was designed against an agent releasing on its own schedule (the
+v1.8.12 cron release), not against repository content as an input; the file being tracked looked like an audit
+trail, not an attack surface. No threat model covered tracked `.context/` state until T-5006.
+
+**Prevention:** `lib/release_decision.py` signs each row with a git-ignored host key and binds it to HEAD;
+the release refuses rows that fail either check and fails closed when the key or git cannot be read (key tracked
+in git, symlink, missing, short). `tests/unit/t5584_release_decision_auth.bats` (12 cases) pins it, starting
+with the raw-row reproduction. Residual (as T-3581): a local same-user process can read the key; this closes
+the repository-content and stale-decision paths, not local forgery.
 
 ## Evolution
 
@@ -386,3 +418,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5584-release-decisions-are-authenticated-and-.md
 - **Context:** Initial task creation
+
+### 2026-12-07T19:26:12Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
