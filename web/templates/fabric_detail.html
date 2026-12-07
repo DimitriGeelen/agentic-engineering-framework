@@ -104,7 +104,7 @@
             {% if dep is mapping %}
             {% set resolved_name = id_to_name.get(dep.target, '') if id_to_name is defined else '' %}
             <tr>
-                <td><span class="text-sm">{{ dep.type | default('uses') }}</span></td>
+                <td><span class="text-sm">{{ dep.type | default('imports') }}</span></td>
                 <td>
                     {% if resolved_name %}
                     <a href="/fabric/component/{{ resolved_name }}" hx-target="#content" hx-swap="innerHTML" hx-push-url="true">{{ resolved_name }}</a>

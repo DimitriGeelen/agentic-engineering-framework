@@ -5827,7 +5827,7 @@ check_fabric_edge_shape() {
         pass "Fabric: every card edge is a {target, type} mapping"
         return 0
     fi
-    _first=$({ grep -v '^##' <<<"$_raw" || true; } | head -1 | sed 's/^ *! //')
+    _first=$({ grep '^  ! ' <<<"$_raw" || true; } | head -1 | sed 's/^ *! //')
     warn "Fabric: $_n malformed edge(s) (not {target, type})" \
          "every fabric reader skips them${_first:+ — e.g. $_first}" \
          "Run: python3 agents/fabric/lib/edge_shape.py .fabric/components --fix"

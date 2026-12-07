@@ -101,7 +101,7 @@ assert d["depends_on"] == [
     {"target": "lib/b.sh", "type": "invokes"},
     {"target": "lib/b.sh", "type": "calls"},
 ], d["depends_on"]
-assert d["depended_by"] == [{"target": "tests/unit/a.bats", "type": "tests_by"}], d["depended_by"]
+assert d["depended_by"] == [{"target": "tests/unit/a.bats", "type": "tested_by"}], d["depended_by"]  # T-5607 vocabulary
 assert d["id"] == "lib/a.sh" and d["location"] == "lib/a.sh"
 print("OK")
 EOF

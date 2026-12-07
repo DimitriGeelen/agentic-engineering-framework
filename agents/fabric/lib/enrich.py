@@ -102,14 +102,36 @@ def build_index(components_dir):
 # Reverse edge type mapping
 # ---------------------------------------------------------------------------
 
+# The 13 forward kinds of the shared vocabulary (T-5563 GO, slice 1 T-5607;
+# docs/reports/T-5563-fabric-edge-vocabulary.md). Every forward kind names its
+# inverse here. A kind outside this table gets NO inverse and a warning: the
+# old fallback `f"{kind}_by"` appended `_by` to anything, inverses included,
+# which is where `called_by_by` and `wrapped_by_by` came from.
 REVERSE_EDGE_TYPE = {
     "calls": "called_by",
-    "renders": "rendered_by",
+    "imports": "imported_by",
     "reads": "read_by",
-    "extends": "extended_by",
+    "writes": "written_by",
+    "tests": "tested_by",
+    "renders": "rendered_by",
     "includes": "included_by",
+    "extends": "extended_by",
     "registers": "registered_by",
+    "triggers": "triggered_by",
+    "wraps": "wrapped_by",
+    "implements": "implemented_by",
+    "references": "referenced_by",
 }
+
+
+def reverse_edge_type(edge_type, card_path, warned):
+    """Inverse of a declared kind, else None with one warning per (card, kind)."""
+    rev = REVERSE_EDGE_TYPE.get(edge_type)
+    if rev is None and (card_path, edge_type) not in warned:
+        warned.add((card_path, edge_type))
+        print(f"fabric enrich: {card_path}: edge kind '{edge_type}' is not in the "
+              f"declared vocabulary; no inverse written (T-5607)", file=sys.stderr)
+    return rev
 
 
 # ---------------------------------------------------------------------------
@@ -964,7 +986,7 @@ def detect_generic_python_imports(content, source_location, project_root):
         # Never a self-edge, never a duplicate target from one file
         if target and target != source_location and target not in seen:
             seen.add(target)
-            edges.append((target, "uses"))
+            edges.append((target, "imports"))
 
     # Pattern: from module.path import something
     for m in re.finditer(r'^[ \t]*from\s+([\w.]+)\s+import\b', content, re.MULTILINE):
@@ -1131,7 +1153,7 @@ def detect_ts_js_imports(content, source_location, project_root):
             candidate = resolved + ext
             if os.path.exists(os.path.join(project_root, candidate)):
                 if candidate != source_location:
-                    edges.append((candidate, "uses"))
+                    edges.append((candidate, "imports"))
                 break
 
     return edges
@@ -1259,7 +1281,7 @@ def detect_sys_path_imports(content, source_location, project_root):
             if hit:
                 if hit != source_location and hit not in seen:
                     seen.add(hit)
-                    edges.append((hit, "uses"))
+                    edges.append((hit, "imports"))
                 break
     return edges
 
@@ -1461,6 +1483,7 @@ def compute_reverse_edges(forward_edges, cards, id_to_card):
     Returns: dict of card_path -> list of edge dicts to ADD to depended_by
     """
     reverse = defaultdict(list)  # card_path -> [edge_dicts]
+    warned = set()  # (card_path, kind) already reported — one line each
 
     for source_path, edges in forward_edges.items():
         source_data = cards[source_path]
@@ -1469,9 +1492,9 @@ def compute_reverse_edges(forward_edges, cards, id_to_card):
         for edge in edges:
             target_id = edge["target"]
             edge_type = edge["type"]
-            rev_type = REVERSE_EDGE_TYPE.get(edge_type, f"{edge_type}_by")
+            rev_type = reverse_edge_type(edge_type, source_path, warned)
             target_card_path = id_to_card.get(target_id)
-            if not target_card_path:
+            if not rev_type or not target_card_path:
                 continue
             reverse[target_card_path].append({
                 "target": source_id,
@@ -1490,9 +1513,9 @@ def compute_reverse_edges(forward_edges, cards, id_to_card):
                 continue
             target_id = edge.get("target", "")
             edge_type = edge.get("type", "")
-            rev_type = REVERSE_EDGE_TYPE.get(edge_type, f"{edge_type}_by")
+            rev_type = reverse_edge_type(edge_type, card_path, warned)
             target_card_path = id_to_card.get(target_id)
-            if not target_card_path:
+            if not rev_type or not target_card_path:
                 continue
             reverse[target_card_path].append({
                 "target": source_id,

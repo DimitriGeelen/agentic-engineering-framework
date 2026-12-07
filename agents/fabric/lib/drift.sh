@@ -235,7 +235,8 @@ PYEOF
     _me_raw=$(python3 "$LIB_DIR/edge_shape.py" "$COMPONENTS_DIR" --limit 20 2>/dev/null || true)
     if [ -n "$_me_raw" ]; then
         local _me_lines
-        _me_lines=$({ printf '%s\n' "$_me_raw" | grep -v '^##MALFORMED_EDGES=' || true; })
+        # Only malformed (`!`) lines here; `?` lines are undeclared edge keys (T-5607).
+        _me_lines=$({ printf '%s\n' "$_me_raw" | grep '^  ! ' || true; })
         [ -n "$_me_lines" ] && printf '%s\n' "$_me_lines"
         malformed=$(printf '%s\n' "$_me_raw" | sed -n 's/^##MALFORMED_EDGES=\([0-9]*\)##$/\1/p')
     fi

@@ -268,7 +268,7 @@ def generate_doc(card_path, framework_root, output_dir, card_index=None):
         for dep in depends_on:
             if isinstance(dep, dict):
                 target = dep.get("target", "?")
-                dtype = dep.get("type", "uses")
+                dtype = dep.get("type", "imports")
                 note = dep.get("note", "")
                 display, desc = _resolve_target(target, card_index)
                 # Prefer the resolved card purpose; fall back to the edge note.

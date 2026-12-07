@@ -180,7 +180,7 @@ def component_detail(name):
             if target in (cid, cname, cloc):
                 reverse_deps.append({
                     "name": c.get("name", "?"),
-                    "type": dep.get("type", "uses"),
+                    "type": dep.get("type", "imports"),
                     "location": dep.get("location", ""),
                 })
 

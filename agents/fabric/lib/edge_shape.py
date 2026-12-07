@@ -24,11 +24,17 @@ Usage:
 byte-for-byte) using these rules:
   - `- id: X` + `relationship: Y`  ->  `- target: X` + `type: Y` (values kept)
   - `- <path>` string               ->  `- target: <path>` + `type: <inferred>`
-      depends_on:  `tests` when the card's own location is under tests/, else `uses`
-      depended_by: `tests_by` when <path> is under tests/, else `uses_by`
+      depends_on:  `tests` when the card's own location is under tests/, else `imports`
+      depended_by: `tested_by` when <path> is under tests/, else `imported_by`
+      (T-5607: the T-5563 vocabulary; `uses` was always an import.)
   - a string whose target already has a proper edge under the same key is
     removed rather than duplicated.
 Anything --fix cannot rewrite is reported and left in place.
+
+T-5607: an edge may carry only target, type, note, contract and location
+(T-5563 IW-4). Any other key is reported (`?` lines, ##EXTRA_EDGE_KEYS=N##)
+and never rewritten; it does not count as malformed, so the existing
+MALFORMED_EDGES verdict for fw audit / fw fabric drift is unchanged.
 """
 
 import glob
@@ -42,6 +48,7 @@ import yaml
 _SafeLoader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 EDGE_KEYS = ("depends_on", "depended_by")
+ALLOWED_EDGE_FIELDS = ("target", "type", "note", "contract", "location")
 
 
 def edge_problem(edge):
@@ -86,6 +93,40 @@ def scan(components_dir):
     counts["malformed"] = len(rows)
     counts["cards"] = len(bad_cards)
     return rows, counts
+
+
+def extra_keys(edge):
+    """Keys of a mapping edge outside ALLOWED_EDGE_FIELDS (T-5607), sorted."""
+    if not isinstance(edge, dict):
+        return []
+    return sorted(str(k) for k in edge if k not in ALLOWED_EDGE_FIELDS)
+
+
+def scan_extra_keys(components_dir):
+    """Return (rows, counts) for edges carrying a key outside ALLOWED_EDGE_FIELDS.
+
+    rows: [(card_file, key, edge_repr, reason)]. Report only: cards are never
+    rewritten here (T-5563 slice 2 owns data changes).
+    """
+    rows = []
+    for card_path in sorted(glob.glob(os.path.join(components_dir, "*.yaml"))):
+        try:
+            with open(card_path) as fh:
+                data = yaml.load(fh, Loader=_SafeLoader) or {}
+        except Exception:
+            continue
+        if not isinstance(data, dict):
+            continue
+        for key in EDGE_KEYS:
+            edges = data.get(key) or []
+            if not isinstance(edges, list):
+                continue
+            for edge in edges:
+                extra = extra_keys(edge)
+                if extra:
+                    rows.append((os.path.basename(card_path), key, repr(edge)[:80],
+                                 "undeclared key(s) " + ",".join(extra)))
+    return rows, {"extra_keys": len(rows)}
 
 
 _TOP_KEY = re.compile(r"^([A-Za-z_][\w-]*):")
@@ -151,9 +192,9 @@ def fix_text(text, card_location):
                     i += 1
                     continue
                 if key == "depends_on":
-                    etype = "tests" if loc_is_test else "uses"
+                    etype = "tests" if loc_is_test else "imports"
                 else:
-                    etype = "tests_by" if target.startswith("tests/") else "uses_by"
+                    etype = "tested_by" if target.startswith("tests/") else "imported_by"
                 out.append(f"{indent}- target: {target}")
                 out.append(f"{cont}type: {etype}")
                 existing[key].add(target)
@@ -196,14 +237,22 @@ def main(argv):
         print(f"normalised {n} edge(s); {counts['malformed']} malformed remain")
         return 0 if counts["malformed"] == 0 else 1
     rows, counts = scan(cdir)
+    xrows, xcounts = scan_extra_keys(cdir)
+    counts.update(xcounts)
     shown = rows if limit is None else rows[:limit]
+    xshown = xrows if limit is None else xrows[:limit]
     if "--json" in args:
         print(json.dumps({"counts": counts, "offenders": [
-            {"card": c, "key": k, "edge": e, "reason": r} for c, k, e, r in shown]}))
+            {"card": c, "key": k, "edge": e, "reason": r} for c, k, e, r in shown],
+            "extra_keys": [
+            {"card": c, "key": k, "edge": e, "reason": r} for c, k, e, r in xshown]}))
         return 0
     for c, k, e, r in shown:
         print(f"  ! {c} {k}: {e} ({r})")
+    for c, k, e, r in xshown:
+        print(f"  ? {c} {k}: {e} ({r})")
     print(f"##MALFORMED_EDGES={counts['malformed']}##")
+    print(f"##EXTRA_EDGE_KEYS={counts['extra_keys']}##")
     return 0
 
 

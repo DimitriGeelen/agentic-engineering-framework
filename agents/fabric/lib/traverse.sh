@@ -133,7 +133,7 @@ def traverse(component_data, depth, prefix=''):
             if target in (my_id, my_name, loc) and dep.get('type') in ('renders', 'calls', 'triggers'):
                 dep_loc = data.get('location', cid)
                 dep_name = data.get('name', cid)
-                dtype = dep.get('type', 'uses')
+                dtype = dep.get('type', 'imports')
                 print(f'{prefix}  {dtype} \u2192 {dep_loc} ({dep_name})')
                 total[0] += 1
                 traverse(data, depth + 1, prefix + '  ')
