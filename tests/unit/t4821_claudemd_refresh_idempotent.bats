@@ -24,6 +24,8 @@ setup() {
     mkdir -p "$HOME"
     source "$FRAMEWORK_ROOT/lib/colors.sh"
     source "$FRAMEWORK_ROOT/lib/upgrade.sh"
+    # T-5604: do_vendor lives in bin/fw; stub it like the other upgrade harnesses do.
+    do_vendor() { return 0; }
 
     TEMPLATE="$FRAMEWORK_ROOT/lib/templates/claude-project.md"
     PROJ="$TEST_TEMP_DIR/proj"

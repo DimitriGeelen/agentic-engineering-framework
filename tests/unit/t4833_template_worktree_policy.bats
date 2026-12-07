@@ -18,6 +18,8 @@ setup() {
     mkdir -p "$HOME"
     source "$FRAMEWORK_ROOT/lib/colors.sh"
     source "$FRAMEWORK_ROOT/lib/upgrade.sh"
+    # T-5604: do_vendor lives in bin/fw; stub it like the other upgrade harnesses do.
+    do_vendor() { return 0; }
 
     TEMPLATE="$FRAMEWORK_ROOT/lib/templates/claude-project.md"
     PROJ="$TEST_TEMP_DIR/proj"
@@ -79,4 +81,15 @@ stock_consumer_without_policy() {
     [ "$status" -eq 0 ]
     cmp "$PROJ/CLAUDE.md" "$TEST_TEMP_DIR/after1.md"
     [ "$(grep -c '^## Worktree Policy' "$PROJ/CLAUDE.md")" -eq 1 ]
+}
+
+@test "T-5604: without do_vendor the upgrade refuses before any write and names the cause" {
+    stock_consumer_without_policy
+    cp "$PROJ/CLAUDE.md" "$TEST_TEMP_DIR/before.md"
+    unset -f do_vendor
+    run do_upgrade "$PROJ"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"do_vendor is not loaded"* ]]
+    [[ "$output" != *"local files under .agentic-framework"* ]]
+    cmp "$PROJ/CLAUDE.md" "$TEST_TEMP_DIR/before.md"
 }

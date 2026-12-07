@@ -2053,6 +2053,13 @@ do_upgrade() {
     # 0-4 had written: ring20 got the new CLAUDE.md governance over the old code.
     # Ask for the same verdict here, before the first write. Same flags as step 4b.
     if [ "$dry_run" != true ] && [ -d "$target_dir/.agentic-framework" ]; then
+        # T-5604: do_vendor lives in bin/fw. Without it the precheck cannot decide, so
+        # refuse (fail closed) and say so, instead of the local-files message below.
+        if ! declare -F do_vendor >/dev/null; then
+            echo -e "${RED}REFUSED${NC}  The vendor precheck cannot run: do_vendor is not loaded (it is defined in bin/fw)." >&2
+            echo -e "          Run the upgrade through fw (fw upgrade), not by sourcing lib/upgrade.sh alone: nothing was changed." >&2
+            return 1
+        fi
         local _pre_vendor_rc=0 _pre_vendor_out
         # Capture, then print: `|| rc=` keeps errexit+pipefail from exiting bin/fw,
         # and T-5516 reads the output for edited framework files below.

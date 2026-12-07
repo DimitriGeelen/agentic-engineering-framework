@@ -8,10 +8,10 @@ description: >
   (T-5516 preflight) which calls do_vendor, defined only in bin/fw, then REFUSED (T-3850).
   Not in the unit-suite baseline.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -42,7 +42,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T00:33:46Z
-last_update: '2026-12-07T00:45:51Z'
+last_update: 2026-12-07T01:46:52Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -89,20 +89,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5592 worker's range run (2026-12-07) found 5 reds: t4833_template_worktree_policy.bats (1) and t4821_claudemd_refresh_idempotent.bats (4). They are not in the unit-suite baseline, so the pre-push audit blocks every push whose range selects them (it blocked the T-5592/T-5595 push).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Both files source lib/upgrade.sh without bin/fw and call do_upgrade on a fixture consumer that has `.agentic-framework/`. Since T-5516 (2026-12-04) the T-4278 vendor precheck at lib/upgrade.sh:2059 calls do_vendor, which only bin/fw defines, so it fails with "command not found" and do_upgrade REFUSES. Production is not affected (do_upgrade always runs inside bin/fw), so the fault is the tests' harness, or a precheck that cannot tell "vendor would refuse" from "vendor is not loaded".
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The two test files pass again without weakening the precheck in production.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Both files green; a missing do_vendor in production still refuses (fail closed) and says why, instead of the misleading "local files" message.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] t4833_template_worktree_policy.bats and t4821_claudemd_refresh_idempotent.bats pass
+- [x] When do_vendor is not defined, do_upgrade still refuses before any write, with a message naming the missing vendor function (not the local-files message)
+- [x] The existing upgrade/vendor precheck tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -289,8 +290,21 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 bats tests/unit/t4833_template_worktree_policy.bats tests/unit/t4821_claudemd_refresh_idempotent.bats > /tmp/.t5604a 2>&1 && ! grep -q "^not ok" /tmp/.t5604a
+test "$(grep -c '# skip' /tmp/.t5604a)" -eq 0
+timeout 600 bats tests/unit/t4278_upgrade_refusal_atomic.bats tests/unit/t4498_refused_upgrade_no_self_vendor.bats tests/unit/t4232_claudemd_governance_consumer_edits.bats tests/unit/t5516_refusal_reverse_patch_hint.bats > /tmp/.t5604b 2>&1 && ! grep -q "^not ok" /tmp/.t5604b
+bash -n lib/upgrade.sh
+bin/fw vendor self --check --task T-5604
 
 ## RCA
+
+**Symptom:** t4833 (1) and t4821 (4) red since 2026-12-04, blocking pushes whose range selects them (blocked the T-5592/T-5595 push on 2026-12-07).
+
+**Root cause:** both harnesses source lib/upgrade.sh alone and run do_upgrade on a consumer fixture with `.agentic-framework/`; the T-4278 vendor precheck calls do_vendor, defined only in bin/fw, so it failed with "command not found" and do_upgrade refused with the misleading local-files message. The other upgrade harnesses stub do_vendor; these two did not.
+
+**Why structurally allowed:** the precheck could not tell "vendor would refuse" from "vendor is not loaded", so a missing function looked like a real refusal; and the two files were not in the range selected when T-5516 landed, so the red surfaced two days later on another task's push.
+
+**Prevention:** do_upgrade now checks `declare -F do_vendor` first and refuses with a message naming the cause (new test in t4833 pins it), so a future harness without the stub fails with an obvious message instead of a misleading one.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -386,3 +400,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5604-t4833t4821-red-libupgradesh-calls-dovend.md
 - **Context:** Initial task creation
+
+### 2026-12-07T01:46:52Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
