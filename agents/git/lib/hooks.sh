@@ -1091,8 +1091,9 @@ if [ -d "$FABRIC_DIR" ]; then
     UNREG_COUNT=0
     while IFS= read -r file; do
         [ -z "$file" ] && continue
+        # T-5612: .agentic-framework/ is the vendored framework, carded upstream, not here.
         case "$file" in
-            .context/*|.fabric/*|.tasks/*|.claude/*|.git/*|docs/*|*.md|*.yaml|*.yml|*.json) continue ;;
+            .agentic-framework/*|.context/*|.fabric/*|.tasks/*|.claude/*|.git/*|docs/*|*.md|*.yaml|*.yml|*.json) continue ;;
         esac
         if [ -z "${_FAB_LOC[$file]:-}" ]; then
             UNREG_COUNT=$((UNREG_COUNT + 1))

@@ -51,6 +51,19 @@ _install_and_run_post_commit() {
     [[ "$output" == *"new file(s) without component cards: src/b.sh"* ]]
 }
 
+@test "T-5612: newly vendored .agentic-framework files are not listed as uncarded consumer files" {
+    mkdir -p "$PROJ/.agentic-framework/agents/fabric/lib"
+    echo x > "$PROJ/.agentic-framework/agents/fabric/lib/normalize.py"
+    echo y > "$PROJ/.agentic-framework/agents/fabric/lib/vocabulary.py"
+    echo c > "$PROJ/src/c.sh"
+    git -C "$PROJ" add -A
+    git -C "$PROJ" commit -q -m "T-0001: upgrade"   # hooks not installed yet
+    run _install_and_run_post_commit
+    echo "$output" | tail -20
+    [[ "$output" == *"1 new file(s) without component cards: src/c.sh"* ]]
+    [[ "$output" != *".agentic-framework/"* ]]
+}
+
 @test "re-vendor sized commit: 1500 files x 500 cards finishes in under 10 s with a summary line" {
     for i in $(seq 1 500); do _card "$i" "src/f$i.sh"; done
     for i in $(seq 1 1500); do echo "$i" > "$PROJ/src/f$i.sh"; done
