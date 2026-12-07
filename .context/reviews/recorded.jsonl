@@ -365,3 +365,4 @@
 {"ac":1,"outcome":"amber","task":"T-5607","ts":"2026-12-07T12:30:48Z","verdict_id":"V-20261207-2493525f"}
 {"ac":1,"outcome":"green","task":"T-5607","ts":"2026-12-07T12:34:50Z","verdict_id":"V-20261207-7c52bcc3"}
 {"ac":1,"outcome":"green","task":"T-5607","ts":"2026-12-07T12:36:19Z","verdict_id":"V-20261207-40dc72be"}
+{"ac":1,"outcome":"amber","task":"T-5629","ts":"2026-12-07T23:39:55Z","verdict_id":"V-20261207-4fa50947"}
