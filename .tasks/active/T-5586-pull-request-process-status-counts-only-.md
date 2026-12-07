@@ -9,10 +9,10 @@ description: >
   private synthesis (.context/private/security/T-5006/synthesis.md, A-10). Do not
   describe exploit steps in this public file.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, security]
 components: []
 related_tasks: [T-5006, T-5577]
@@ -43,7 +43,7 @@ related_tasks: [T-5006, T-5577]
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T18:14:31Z
-last_update: '2026-12-05T18:30:50Z'
+last_update: 2026-12-07T20:09:36Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -90,20 +90,29 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5577 three-vendor review of the T-5006 threat model found that the
+process comment `fw issues sync` posts on an outside pull request can say "review in progress" when no
+review of that pull request exists (private synthesis, A-10).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The comment's review status is derived from the verdict ledger by task id
+alone. A verdict on the task, made about other work, is not evidence that this pull request, at the
+commit it now points to, was reviewed.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The process comment reports a pull request as reviewed only when a verdict exists for that
+pull request number at its current head commit.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A verdict for the task with no pull-request binding, for another pull request, or
+for an older head of the same pull request does not move the comment to the review step. When the head
+cannot be read, the comment does not claim a review.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A test reproduces the gap on fixtures: a task-only verdict row marks the pull request reviewed on the code before the fix
+- [ ] The review status counts only a verdict row naming the same pull request number and its current head commit; rows for another pull request, an older head, or with no binding do not count
+- [ ] Fails closed: an unreadable or missing pull-request head, or an unreadable ledger, yields "not reviewed"
+- [ ] Negative controls: a correctly bound verdict still yields the review step; recommendation/merge steps unchanged; existing PR process comment tests stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -290,8 +299,26 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+out=$(python3 -m pytest tests/unit/t5586_pr_review_head_binding_test.py tests/unit/t5396_pr_process_comment_test.py -q 2>&1); grep -q passed <<<"$out" && ! grep -q failed <<<"$out"
+grep -q "headRefOid" lib/issues.py
+bin/fw vendor self --check --task T-5586
 
 ## RCA
+
+**Symptom:** The process comment on an outside pull request could report "review in progress" when no
+review of that pull request existed (T-5577 review finding A-10, private synthesis).
+
+**Root cause:** `lib/issues.py:_review_row` decided the review status from the verdict ledger by task id
+alone. The task comes from the issue the pull request cites, so any verdict on that task, made about
+other work, counted for the pull request, at any head.
+
+**Why structurally allowed:** The verdict ledger binds a verdict to a criterion and to our own repo
+revision, not to a pull request or its head; the consumer treated "a row for this task exists" as
+"this pull request was reviewed". No test asserted the binding.
+
+**Prevention:** `_review_row` now requires `pr` == the pull request number and `pr_head` == the pull
+request's current `headRefOid` (full sha), and fails closed on anything it cannot read.
+`tests/unit/t5586_pr_review_head_binding_test.py` pins each refusal and the positive control.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -387,3 +414,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5586-pull-request-process-status-counts-only-.md
 - **Context:** Initial task creation
+
+### 2026-12-07T20:09:36Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

@@ -928,9 +928,39 @@ def _pr_task_link(issue, rows: list):
     return None
 
 
-def _review_row(tid: str) -> bool:
+_HEAD_RE = re.compile(r"^[0-9a-f]{40}$")
+
+
+def _review_row(tid: str, pr_number, head) -> bool:
+    """T-5586: a pull request counts as reviewed only when a verdict row names its task, this
+    pull request's number (`pr`) and its current head commit (`pr_head`, full 40-hex sha). A row
+    keyed by the task alone, for another pull request, or for an older head is not evidence that
+    this pull request at this head was reviewed. Fails closed: no task, an unreadable head or an
+    unreadable ledger is "not reviewed"."""
+    head = head.lower() if isinstance(head, str) else ""
+    if not tid or not _HEAD_RE.match(head):
+        return False
+    try:
+        n = int(pr_number)
+    except (TypeError, ValueError):
+        return False
     p = _project_root() / ".context" / "reviews" / "verdicts.jsonl"
-    return bool(tid) and any(r.get("task") == tid for r in _read_rows(p))
+    try:
+        rows = _read_rows(p)
+    except (OSError, UnicodeDecodeError):
+        return False
+    for r in rows:
+        if not isinstance(r, dict) or r.get("task") != tid:
+            continue
+        rh, rp = r.get("pr_head"), r.get("pr")
+        if not isinstance(rh, str) or rh.lower() != head or isinstance(rp, bool):
+            continue
+        try:
+            if int(rp) == n:
+                return True
+        except (TypeError, ValueError):
+            continue
+    return False
 
 
 def _be_tag(commit: str) -> str:
@@ -950,10 +980,14 @@ def _comment_id(cm: dict) -> str:
     return m.group(1) if m else ""
 
 
+# T-5586: headRefOid binds the review status to the commit the pull request points at now.
+_PR_LIST_FIELDS = "number,author,state,body,statusCheckRollup,mergeCommit,comments,headRefOid"
+
+
 def _list_prs() -> list:
     """Open pull requests, plus the most recent merged/closed ones (revisited only when they
     already carry our comment, so a merge or a be-tag still updates it)."""
-    fields = "number,author,state,body,statusCheckRollup,mergeCommit,comments"
+    fields = _PR_LIST_FIELDS
     seen, prs = set(), []
     for state, limit in (("open", 500), ("all", PR_RECENT_LIMIT)):
         p = _gh(["pr", "list", "--repo", _repo(), "--state", state, "--limit", str(limit),
@@ -1014,7 +1048,8 @@ def _pr_process(rows: list, dry_run: bool) -> list:
         facts = {"state": state, "checks": pr_checks_state(pr.get("statusCheckRollup")),
                  "recommendation": any(PR_RECOMMENDATION_MARKER in (c.get("body") or "")
                                        for c in ours),
-                 "review": _review_row(link[0]) if link else False,
+                 "review": (_review_row(link[0], n, pr.get("headRefOid"))
+                            if link else False),
                  "be_tag": (_be_tag((pr.get("mergeCommit") or {}).get("oid") or "")
                             if state == "MERGED" else "")}
         step, status = pr_step(facts)
