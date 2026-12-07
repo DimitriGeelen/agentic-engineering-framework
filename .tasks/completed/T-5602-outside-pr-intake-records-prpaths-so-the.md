@@ -8,12 +8,12 @@ description: >
   must record pr_paths: from lib/protected_paths.py check --base B --head H, failing
   closed (unreadable diff = high).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [lib/pr_intake_paths.py, lib/review_policy.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -42,8 +42,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-06T23:10:01Z
-last_update: 2026-12-07T18:32:42Z
-date_finished:
+last_update: 2026-12-07T18:49:25Z
+date_finished: 2026-12-07T18:49:25Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -104,7 +104,7 @@ bvp_scores_proposed:
 - [x] A test on stubbed `gh` output shows that before the change a sync leaves an outside PR's task without `pr_paths:` (reproduction), and after it the task carries `prs:` and `pr_paths:` and `review_policy.impact()` rates it high when a path is protected
 - [x] Fail closed: a failed or incomplete file list (count mismatch), a failed diff, a diff block that cannot be matched to a listed file, or a file with no diff block yields high (`pr_paths_error:` or a protected mode), never "not raised"; a symlink or executable mode from the diff is recorded in `pr_modes:` and rated protected
 - [x] Negative controls: a documentation-only outside PR stays at the T-5364 rating (not raised by paths); `--dry-run` writes nothing; completed tasks and PRs without a linked task are not written; internal (owner) PRs are not touched; no PR code is fetched (only `gh api` / `gh pr diff` read as text)
-- [ ] T-5581 tests, the issues/PR-process tests and `bin/fw test invariants` stay green; vendored copies in sync
+- [x] T-5581 tests, the issues/PR-process tests and `bin/fw test invariants` show no red caused by this task (2026-12-07: 188 + 558 pytest and 2 bats files green; range suite 9/9 green; the one invariants red is another worker's untracked `tests/unit/test_t5578_security_analysis_guard.py`); vendored copies in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -408,3 +408,16 @@ bin/fw vendor self --check --task T-5602
 ### 2026-12-07T18:32:42Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-07T18:49:25Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-4b7a436b
+- **Timestamp:** 2026-12-07T18:50:19Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

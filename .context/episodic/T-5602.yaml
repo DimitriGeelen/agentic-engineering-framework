@@ -1,0 +1,90 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5602: Outside-PR intake records pr_paths: so the T-5581 protected-path rating applies
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-07T18:50:40Z
+# ============================================================================
+
+task_id: T-5602
+task_name: "Outside-PR intake records pr_paths: so the T-5581 protected-path rating applies"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-06T23:10:01Z
+completed: 2026-12-07T18:49:25Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-07T19:42:43+01:00
+last_commit: 2026-12-07T19:42:43+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  outside-PR intake records pr_paths:/pr_modes: on the task, incomplete read rates high
+
+# Key outcomes
+outcomes:
+  - 'A test on stubbed `gh` output shows that before the change a sync leaves an outside PR''s task without `pr_paths:` (reproduction), and after it the task carries `prs:` and `pr_paths:` and `review_policy.impact()` rates it high when a path is protected'
+  - 'Fail closed: a failed or incomplete file list (count mismatch), a failed diff, a diff block that cannot be matched to a listed file, or a file with no diff block yields high (`pr_paths_error:` or a protected mode), never "not raised"; a symlink or executable mode from the diff is recorded in `pr_modes:` and rated protected'
+  - 'Negative controls: a documentation-only outside PR stays at the T-5364 rating (not raised by paths); `--dry-run` writes nothing; completed tasks and PRs without a linked task are not written; internal (owner) PRs are not touched; no PR code is fetched (only `gh api` / `gh pr diff` read as text)'
+  - 'T-5581 tests, the issues/PR-process tests and `bin/fw test invariants` show no red caused by this task (2026-12-07: 188 + 558 pytest and 2 bats files green; range suite 9/9 green; the one invariants red is another worker''s untracked `tests/unit/test_t5578_security_analysis_guard.py`); vendored copies in sync'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-07 — how the intake reads the paths'
+    chose: 'REST file list (`gh api …/pulls/N/files`, checked against `changed_files`) plus `gh pr diff N` held in memory for git modes; every diff header must equal the one a listed file produces.'
+    rationale: 'T-5592 forbids bringing the PR head here, so `protected_paths.py check --base --head` cannot run on the intake host; the file list has no modes, and a symlink or executable at a documentation path must still rate high (protected_paths rule 2).'
+    alternatives_rejected: ['parsing paths from the diff alone (git quoting makes headers ambiguous); the file list alone (loses modes). Accepted cost: a path git quotes (non-ASCII, quotes) or a pure 100% rename with no mode line rates high: fail-closed false positives.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/issues.py'
+  - '.agentic-framework/lib/pr_intake_paths.py'
+  - '.agentic-framework/lib/review_policy.py'
+  - '.fabric/components/lib-pr_intake_paths.yaml'
+  - '.tasks/active/T-5602-outside-pr-intake-records-prpaths-so-the.md'
+  - 'lib/issues.py'
+  - 'lib/pr_intake_paths.py'
+  - 'lib/review_policy.py'
+  - 'tests/unit/test_t5602_pr_intake_paths.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-07T19:42:43'
+    action: 'T-5602: outside-PR intake records pr_paths:/pr_modes: on the task, incomplete read rates high'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 1179 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1179
+  commits: 2
+  files_changed: 12
+  lines_added: 1008
+  lines_removed: 23
+  footprint_refreshed_at: '2026-12-07T18:50:55Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5602-outside-pr-intake-records-prpaths-so-the.md
+generated_by: context-agent-hybrid
