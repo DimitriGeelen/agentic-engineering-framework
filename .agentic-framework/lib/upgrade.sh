@@ -1075,6 +1075,9 @@ _t5609_fabric_normalize() {
         echo -e "  ${YELLOW}NOTE${NC}  $unmapped unmapped edge kind(s)/node type(s) left as they are (upgrade continues):"
         grep '^  ? unmapped' "$out" | sed 's/^  /    /'
         echo "    Inspect: $inspect"
+    else
+        # T-5613: state the zero, so "nothing unmapped" is not left to inference.
+        echo "    unmapped: 0 edge kinds/node types"
     fi
     rm -f "$out"
     return 0

@@ -2,9 +2,12 @@
 id: T-5613
 name: "fw upgrade step [4d] prints 'unmapped: 0' when nothing is unmapped"
 description: >
-  aef-greenfield-test be.102 report (msg 72881e22): the [4d/9] fabric normalize line printed 'UPDATED 29 cards changed ...' and no unmapped list, so a reader has to infer that nothing was unmapped. Print the unmapped count explicitly in every case (0 included), in lib/upgrade.sh step 4d; extend tests/unit/t5609_upgrade_fabric_normalize.bats.
+  aef-greenfield-test be.102 report (msg 72881e22): the [4d/9] fabric normalize line
+  printed 'UPDATED 29 cards changed ...' and no unmapped list, so a reader has to
+  infer that nothing was unmapped. Print the unmapped count explicitly in every case
+  (0 included), in lib/upgrade.sh step 4d; extend tests/unit/t5609_upgrade_fabric_normalize.bats.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +41,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T16:04:46Z
-last_update: 2026-12-07T16:04:46Z
-date_finished: null
+last_update: '2026-12-07T16:05:23Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +53,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-07T16:05:23Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5613: fw upgrade step [4d] prints 'unmapped: 0' when nothing is unmapped
@@ -57,20 +77,21 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** aef-greenfield-test field report on be.102 (msg 72881e22): the `fw upgrade` step [4d/9] line read `UPDATED 29 cards changed ...` with no unmapped list.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `_t5609_fabric_normalize` in `lib/upgrade.sh` prints the unmapped section only when the count is above 0. When nothing is unmapped it prints nothing, so a reader cannot tell "0 unmapped" from "unmapped was not checked".
 
-**Goal:** <what we are trying to achieve>
+**Goal:** step 4d states the unmapped count in every case where the normalizer ran, 0 included.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** a clean run prints a line like `unmapped: 0 edge kinds/node types`; a run with unmapped kinds still prints the NOTE, the list and the inspect command.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Step 4d prints `unmapped: 0` when the normalizer ran and found nothing unmapped (live and --dry-run)
+- [ ] With unmapped kinds, the NOTE line, the list and the inspect command are still printed, and the upgrade exits 0
+- [ ] tests/unit/t5609_upgrade_fabric_normalize.bats has a test for the 0 case that fails on the pre-fix code; the whole file passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +278,10 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5609_upgrade_fabric_normalize.bats > /tmp/.t5613v 2>&1 && ! grep -q "^not ok" /tmp/.t5613v && grep -q "T-5613: nothing unmapped" /tmp/.t5613v
+test "$(grep -c '# skip' /tmp/.t5613v)" -eq 0
+grep -q 'unmapped: 0 edge kinds/node types' lib/upgrade.sh
+bin/fw vendor self --check --task T-5613
 
 ## RCA
 
@@ -273,6 +298,13 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** `fw upgrade` step [4d/9] on a consumer with no unmapped kinds printed only `UPDATED N cards changed ...`. The unmapped result was not shown, so the reader had to infer it (aef-greenfield-test, be.102).
+
+**Root cause:** `_t5609_fabric_normalize` (lib/upgrade.sh) printed the unmapped section inside `if [ unmapped -gt 0 ]` with no else branch, so a zero result printed nothing.
+
+**Why structurally allowed:** the T-5609 tests checked the unmapped>0 path and the changed-count lines, but nothing checked what the zero-unmapped path prints. An absent line passed every assertion.
+
+**Prevention:** new bats test `T-5613: nothing unmapped is stated as 'unmapped: 0'` (fails on the pre-fix code) pins the zero line in live and --dry-run runs. A sibling test pins that the zero line does not appear beside a real unmapped list.
 
 ## Evolution
 
@@ -354,3 +386,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5613-fw-upgrade-step-4d-prints-unmapped-0-whe.md
 - **Context:** Initial task creation
+
+### 2026-12-07T16:05:21Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

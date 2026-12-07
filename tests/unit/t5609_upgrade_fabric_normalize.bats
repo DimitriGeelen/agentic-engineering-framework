@@ -125,6 +125,27 @@ EOF
     grep -q 'type: imports' "$PROJ/.fabric/components/a.yaml"
 }
 
+@test "T-5613: nothing unmapped is stated as 'unmapped: 0', live and --dry-run" {
+    old_vocab_cards
+    run do_upgrade "$PROJ" --dry-run
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"unmapped: 0"* ]]
+    run do_upgrade "$PROJ"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"2 cards changed"* ]]
+    [[ "$output" == *"unmapped: 0"* ]]
+    [[ "$output" != *"NOTE"*"unmapped edge kind"* ]]
+}
+
+@test "T-5613: with unmapped kinds, no 'unmapped: 0' line appears" {
+    old_vocab_cards
+    unmapped_card
+    run do_upgrade "$PROJ"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"unmapped: 0"* ]]
+    [[ "$output" == *"1 unmapped edge kind"* ]]
+}
+
 @test "T-5609: --dry-run previews and changes no card" {
     old_vocab_cards
     cp -r "$PROJ/.fabric/components" "$TEST_TEMP_DIR/before"
