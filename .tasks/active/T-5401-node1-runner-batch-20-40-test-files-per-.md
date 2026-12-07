@@ -1,8 +1,13 @@
 ---
 id: T-5401
-name: "node1 runner: batch 20-40 test files per pool job (and a touched-tests nightly), so the full run fits node1"
+name: "node1 runner: batch 20-40 test files per pool job (and a touched-tests nightly),
+  so the full run fits node1"
 description: >
-  ring20 msg e869a338 (2026-11-24): one file per job means ~1,760 jobs, 12-20 h per full run (measured 16.6 h for 1,368 jobs; per-job median 283 s, mostly fixed overhead). Asks: batch 20-40 files per job (~45-90 jobs); a nightly run of only the tests touched by the day's commits is fine as is. Until this lands the node1 run is weekly (Sat 02:30Z). Runner: scripts/node1/ (T-5392).
+  ring20 msg e869a338 (2026-11-24): one file per job means ~1,760 jobs, 12-20 h per
+  full run (measured 16.6 h for 1,368 jobs; per-job median 283 s, mostly fixed overhead).
+  Asks: batch 20-40 files per job (~45-90 jobs); a nightly run of only the tests touched
+  by the day's commits is fine as is. Until this lands the node1 run is weekly (Sat
+  02:30Z). Runner: scripts/node1/ (T-5392).
 
 status: captured
 workflow_type: build
@@ -38,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-24T17:33:03Z
-last_update: 2026-11-24T17:33:52Z
-date_finished: null
+last_update: '2026-12-07T11:15:21Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +55,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-07T11:15:21Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=309,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5401: node1 runner: batch 20-40 test files per pool job (and a touched-tests nightly), so the full run fits node1
