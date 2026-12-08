@@ -1,8 +1,13 @@
 ---
 id: T-5634
-name: "Bug-class rule exempts workflow types (request, feature, enhancement) that do not exist"
+name: "Bug-class rule exempts workflow types (request, feature, enhancement) that
+  do not exist"
 description: >
-  AEF-ontology-agent (msg bddeff17, their T-014): the bug-class RCA rule in agents/task-create/update-task.sh exempts workflow types named request, feature and enhancement, which are not declared in lib/enums.sh and cannot be set through fw task create. Dead branches that read as if those types existed. Remove them (or declare the types if a real need is found), with a test that the exemption list equals the declared non-bug types.
+  AEF-ontology-agent (msg bddeff17, their T-014): the bug-class RCA rule in agents/task-create/update-task.sh
+  exempts workflow types named request, feature and enhancement, which are not declared
+  in lib/enums.sh and cannot be set through fw task create. Dead branches that read
+  as if those types existed. Remove them (or declare the types if a real need is found),
+  with a test that the exemption list equals the declared non-bug types.
 
 status: captured
 workflow_type: build
@@ -38,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-08T16:13:42Z
-last_update: 2026-12-08T16:13:42Z
-date_finished: null
+last_update: '2026-12-08T16:15:23Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +55,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-08T16:15:23Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5634: Bug-class rule exempts workflow types (request, feature, enhancement) that do not exist
