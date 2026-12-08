@@ -12,10 +12,10 @@ description: >
   in the source repo at upgrade time), without changing the release-based version
   string.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T22:43:00Z
-last_update: '2026-12-07T22:46:02Z'
+last_update: 2026-12-08T00:58:22Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,20 +93,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** aef-greenfield-test's be.106 report (msg 9aa6a359): a consumer that upgraded from the bleeding-edge head between two be-tags reported its run as "be.105", but the commit it ran was later tagged be.106. T-5615 shows a be-tag only when the source commit is exactly on one.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Between tags, `fw version` / `fw doctor` show the bare release-based version (`1.8.15+3881.g29830a042`), so testers guess the build name from the last tag they saw and field reports can name the wrong build.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** When the source commit is not exactly on a be-tag, record at upgrade time (git describe --tags --match 'v*-be.*' in the source repo) and show the nearest earlier be-tag and the commit distance; leave the release-based version string and every version comparison untouched.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `Build: 1.8.15+3881.g29830a042 (v1.8.16-be.105 + 3 commits)` in `fw version`, the same label in the `fw doctor` Version INFO line and a build line in the upgrade summary; unchanged output exactly on a tag; nothing extra when no be-tag is reachable.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `fw upgrade` records `version_tag: <nearest be-tag>` plus `version_tag_distance: <N>` when the source HEAD is N>0 commits after a be-tag; exactly on a tag it writes only `version_tag:` (and drops a stale distance); with no reachable be-tag both fields are removed (tests/unit/t5631_version_tag_distance.bats)
+- [ ] `fw version` Build line and `fw doctor` Version INFO show `<FW_VERSION> (<tag> + N commits)` (live `git describe` in a git checkout, recorded fields in a vendored copy); exactly on a tag unchanged from T-5615; no be-tag → no suffix; the upgrade summary prints a build line when a label exists
+- [ ] `FW_VERSION` and line 1 of `fw version` stay byte-identical; no version comparison reads `version_tag_distance` (T-5615 guard test extended)
+- [ ] upgrade_fresh_machine_simulation.bats, the T-5615 suite, and the suites sourcing lib/upgrade.sh or lib/version-tag.sh stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,6 +295,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5631_version_tag_distance.bats tests/unit/t5615_version_build_tag.bats tests/unit/t4431_be_tags.bats > /tmp/.t5631v 2>&1 && ! grep -q "^not ok" /tmp/.t5631v
+test "$(grep -c '# skip' /tmp/.t5631v)" -eq 0
+bash -n lib/version-tag.sh && bash -n lib/upgrade.sh
+! grep -n "version_tag" lib/version-relation.sh lib/release-tags.sh
+bin/fw vendor self --check --task T-5631
 
 ## RCA
 
@@ -374,6 +381,16 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-08 — where the distance lives
+- **Chose:** a separate `version_tag_distance:` field beside `version_tag:` (omitted when 0); the label "<tag> + N commits" is built at display time by `fw_tag_label`.
+- **Why:** `version_tag:` stays a real tag name (T-5615 contract unchanged); exactly on a tag the file and output are byte-identical to T-5615.
+- **Rejected:** putting "<tag> + N commits" into `version_tag:` — turns a tag field into free text.
+
+### 2026-12-08 — T-4431 describe guard
+- **Chose:** exempt `lib/version-tag.sh` in t4431's "every describe --tags excludes -be" guard, only for a line that uses `--match 'v[0-9]*-be.*'`; t5631 pins that every describe in that file matches be-tags only.
+- **Why:** this describe is display-only and is the point of the task; the guard protects version derivation, which it does not touch.
+- **Rejected:** rewording the command so the guard's regex misses it — that would hide the exception instead of stating it.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -390,3 +407,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5631-fw-upgrade-names-the-nearest-be-tag-and-.md
 - **Context:** Initial task creation
+
+### 2026-12-08T00:58:22Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

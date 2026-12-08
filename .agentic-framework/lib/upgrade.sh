@@ -3793,6 +3793,12 @@ MCPJSON
                     echo "last_upgrade: $upgrade_ts" >> "$yaml_file"
                 fi
                 echo -e "  ${GREEN}UPDATED${NC}  version: ${current_pinned:-<none>} → $fw_version"
+                # T-5631: name the build (be-tag, or nearest be-tag + N commits).
+                if declare -f fw_version_tag >/dev/null 2>&1; then
+                    local _build_label
+                    _build_label="$(fw_version_tag "$FRAMEWORK_ROOT" "$target_dir" "$fw_version")" || _build_label=""
+                    [ -z "$_build_label" ] || echo -e "          build: $(fw_version_display "$fw_version" "$_build_label")"
+                fi
             fi
         fi
     else

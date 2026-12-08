@@ -109,7 +109,10 @@ rel() { ( cd "$REPO"; source "$ROOT/lib/release.sh"; "$@" ); }
     bad="$(grep -rnE 'describe[^|;]*--tags' "$ROOT/lib" "$ROOT/bin/fw" "$ROOT/agents" \
         --include='*.sh' --include='*.py' --include=fw 2>/dev/null \
         | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' \
-        | grep -v "release-tags.sh" | grep -v -- "--exclude '\*-be\.\*'" || true)"
+        | grep -v "release-tags.sh" | grep -v -- "--exclude '\*-be\.\*'" \
+        | grep -vE "/lib/version-tag\.sh:[0-9]+:.*--match 'v\[0-9\]\*-be\.\*'" || true)"
+    # T-5631: lib/version-tag.sh's describe is display-only and matches ONLY be-tags
+    # (pinned there by t5631_version_tag_distance.bats); it never derives a version.
     [ -z "$bad" ] || { echo "$bad"; false; }
 }
 
