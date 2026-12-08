@@ -3966,6 +3966,8 @@ EOF
         # above, not after the doctor advisory where the be.15 field run found it.
         _t4692_emit_commit_list "$target_dir" "$_t4692_before" "$_t4697_log" "$_t4717_why"
         _t4814_emit_upstream_list "$target_dir" ${_t4814_upstream[@]+"${_t4814_upstream[@]}"}
+        # T-5623: count every .upstream in the project, not only this run's.
+        _t5623_emit_upstream_count "$target_dir" ${_t4814_upstream[@]+"${_t4814_upstream[@]}"}
         # T-4870: lost in-file patches are repeated here, after the counters, so
         # they are not one WARN line in the middle of the log (1409, twice).
         if [ -f "$FRAMEWORK_ROOT/lib/vendor_preserve.py" ]; then
@@ -4070,6 +4072,21 @@ _t4814_emit_upstream_list() {
         q=$(printf '%q' "$f")
         echo "    diff -u $q $q.upstream"
     done < <(printf '%s\n' "$@" | awk '!seen[$0]++')
+    return 0
+}
+
+# T-5623: one line counting every <file>.upstream in the project, split into new
+# from this run and left from earlier runs, with the command to list them
+# (150-skills-manager be.105: be.94/be.97 copies were never shown again and were
+# later committed). $1 = target_dir, $@ = root-relative files this run KEPT or
+# PRESERVED (the .upstream is beside each). Silent when none. Always returns 0.
+_t5623_emit_upstream_count() {
+    local root="${1:-}" f; shift || true
+    local _fr="${FRAMEWORK_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+    local -a _new=()
+    for f in "$@"; do [ -n "$f" ] && _new+=(--new "$f"); done
+    [ -d "$root" ] && [ -f "$_fr/lib/upstream_leftovers.py" ] || return 0
+    python3 "$_fr/lib/upstream_leftovers.py" summary "$root" ${_new[@]+"${_new[@]}"} 2>/dev/null || true
     return 0
 }
 

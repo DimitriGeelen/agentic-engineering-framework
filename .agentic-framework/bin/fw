@@ -4282,6 +4282,13 @@ else:
         fi
     fi
 
+    # T-5623: <file>.upstream template copies left by earlier fw upgrade runs.
+    # Consumers only in practice (the framework repo has none); WARN, never FAIL.
+    if [ -f "$FRAMEWORK_ROOT/lib/doctor-upstream-leftovers.sh" ]; then
+        source "$FRAMEWORK_ROOT/lib/doctor-upstream-leftovers.sh"
+        doctor_upstream_leftovers "$PROJECT_ROOT" "$(fw_config UPSTREAM_LEFTOVER_WARN_DAYS)"
+    fi
+
     # T-4846: /tmp here is a RAM tmpfs shared by every project on the host; it
     # filled to 0 MB and writes failed quietly. One df; du only when over.
     if [ -f "$FRAMEWORK_ROOT/lib/tmp-hygiene.sh" ]; then

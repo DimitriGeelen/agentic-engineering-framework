@@ -10,10 +10,10 @@ description: >
   new from this run vs left from earlier runs, with the path list command; WARN in
   doctor when any is older than N days.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T20:19:48Z
-last_update: '2026-12-07T20:31:24Z'
+last_update: 2026-12-07T23:40:07Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -91,22 +91,32 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager reported on be.105 (TermLink msg 83a5d42b) that `fw upgrade` writes `<file>.upstream` beside consumer-customised templates (TermLink scripts, `.claude/commands` docs). Their `.upstream` files from be.94 and be.97 sat unmerged and were later committed by accident.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The upgrade summary (T-4814) lists only the `.upstream` files *this* run wrote. Files left from earlier runs are never mentioned again, and `fw doctor` does not look at them, so they pile up until someone commits them.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Every upgrade summary and every `fw doctor` run says how many `.upstream` files are in the project, so leftovers stay visible until they are resolved.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The upgrade summary prints one line counting `.upstream` files in the project, split into new from this run and left from earlier runs, with the command to list them. `fw doctor` reports the same count: WARN when any is older than `UPSTREAM_LEFTOVER_WARN_DAYS` (default 14), INFO otherwise, nothing when there are none. The check binds consumer projects (the framework repo itself never has these files) and is advisory only: WARN, never FAIL.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `lib/upstream_leftovers.py` counts `*.upstream` files under a project root, skipping `.git/`, `.agentic-framework/` (its `.upstream` sentinel) and `node_modules/` (tests/unit/t5623_upstream_leftovers.bats)
+- [ ] The upgrade summary prints one line `N .upstream file(s) in this project: X new from this run, Y left from earlier runs` with a list command; silent when there are none (bats: function level and one end-to-end `fw upgrade`)
+- [ ] `fw doctor` prints WARN when any `.upstream` is older than `UPSTREAM_LEFTOVER_WARN_DAYS`, INFO when all are newer, nothing when none; the key is registered in `lib/config.sh` (bats)
+- [ ] Existing upgrade/doctor suites still pass (upgrade_fresh_machine_simulation, t4814, invariants)
+- [ ] The key is listed in `web/blueprints/config.py` (config-registry parity lint) and the restarted Watchtower serves it on /config
 
 ### Human
+- [ ] [REVIEW] The new UPSTREAM_LEFTOVER_WARN_DAYS row on the config page reads in line with its neighbours
+  **Steps:**
+  1. Open http://192.168.10.107:3000/config
+  2. Find the row UPSTREAM_LEFTOVER_WARN_DAYS (next to SCRATCH_WARN_GB and TMP_USE_WARN_PCT)
+  **Expected:** default 14, description fits the row like its neighbours, no layout break
+  **If not:** note what breaks; the text lives in web/blueprints/config.py
+
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -291,6 +301,19 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 900 bats tests/unit/t5623_upstream_leftovers.bats > /tmp/.t5623.out 2>&1 && ! grep -q "^not ok" /tmp/.t5623.out
+test "$(grep -c '# skip' /tmp/.t5623.out)" -eq 0
+timeout 900 bats tests/unit/t4814_upgrade_upstream_guidance.bats > /tmp/.t5623b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5623b.out
+timeout 300 bats tests/lint/config-registry-parity.bats > /tmp/.t5623c.out 2>&1 && ! grep -q "^not ok" /tmp/.t5623c.out
+python3 lib/upstream_leftovers.py list . > /tmp/.t5623d.out && test ! -s /tmp/.t5623d.out
+bin/fw watchtower current
+bin/fw vendor self --check --task T-5623
+
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| config | UPSTREAM_LEFTOVER_WARN_DAYS row (key, value 14, default 14, DEFAULT badge, description) | ok | ok | ok | row read at each width from the shot; wraps like its neighbours SCRATCH_WARN_GB / TMP_USE_WARN_PCT |
 
 ## RCA
 
@@ -388,3 +411,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5623-fw-upgrade-summary-counts-upstream-templ.md
 - **Context:** Initial task creation
+
+### 2026-12-07T23:40:07Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
