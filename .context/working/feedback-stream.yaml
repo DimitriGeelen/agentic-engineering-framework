@@ -63373,3 +63373,21 @@ scan_id: R-53672dda
 task_id: T-5633
 payload:
   task_file: .tasks/active/T-5633-node1-nightly-is-blocked-by-lost-jobs-fr.md
+---
+kind: scan_emitted
+timestamp: '2026-12-08T18:18:19Z'
+scan_id: R-ba8081ba
+task_id: T-5637
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-08T18:18:19Z'
+scan_id: R-ba8081ba
+task_id: T-5637
+payload:
+  task_file: .tasks/active/T-5637-watchtower-terminal-off-by-default-behin.md

@@ -1,0 +1,190 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5637: Watchtower terminal off by default behind a setting; when off the server spawns no shell
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-08T19:18:14Z
+# ============================================================================
+
+task_id: T-5637
+task_name: "Watchtower terminal off by default behind a setting; when off the server spawns no shell"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-08T17:41:16Z
+completed: 2026-12-08T18:18:02Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-08T18:41:34+01:00
+last_commit: 2026-12-08T20:17:21+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — Watchtower terminal off by default behind a setting (urgent slice of T-5635). Watchtower terminal off by default behind TERMINAL_ENABLED. vendor self — terminal setting. project-nav tests compare the full menu with the terminal turned on. partial-complete — Agent ACs done, Terminal-page [REVIEW] to the independent reviewer. reviewer verdict. reviewer verdict (codex seat codex, recorded by the runtime). Architecture menu shown expanded with the terminal off, at three widths (reviewer evidence). reviewer verdict (antigravity seat antigravity, recorded by the runtime)
+
+# Key outcomes
+outcomes:
+  - '`TERMINAL_ENABLED` is registered in `lib/config.sh` FW_CONFIG_REGISTRY (default 0) and in the Watchtower config page list; the config-registry parity lint stays green'
+  - 'With the setting 0: socket `create_session` and `attach_termlink` spawn/attach nothing, the terminal socket connection is refused, `POST /api/sessions` and the other `/api/sessions` and `/api/termlink/sessions` routes answer 403 with a JSON reason naming the setting (tests in tests/web/test_t5637_terminal_setting.py)'
+  - 'With the setting 0: `/terminal` renders a disabled page carrying the enable command built by the fw-command helper, and the menu has no Terminal entry'
+  - 'With the setting 1: the socket handlers and routes behave as before (same tests, enabled leg)'
+  - '`fw doctor` prints an INFO line when the terminal is off and a WARN when it is on'
+  - 'Existing terminal tests, `bin/fw test invariants` and the range unit suite pass'
+  - '[REVIEW] The disabled Terminal page reads clearly and the menu has no Terminal entry'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/config.sh'
+  - '.agentic-framework/lib/doctor-terminal.sh'
+  - '.agentic-framework/web/app.py'
+  - '.agentic-framework/web/blueprints/config.py'
+  - '.agentic-framework/web/blueprints/terminal.py'
+  - '.agentic-framework/web/project_extensions.py'
+  - '.agentic-framework/web/shared.py'
+  - '.agentic-framework/web/templates/terminal_disabled.html'
+  - '.agentic-framework/web/terminal_gate.py'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-5637/01-terminal-39_184_1202_337-crop.png'
+  - '.context/reviews/evidence/T-5637/01-terminal-40_180_1200_340-crop.png'
+  - '.context/reviews/evidence/T-5637/01-terminal-40_184_1200_337-crop.png'
+  - '.context/reviews/evidence/T-5637/01-terminal-judge-t-5637-r5-antigravity-336c99832b88.png'
+  - '.context/reviews/evidence/T-5637/01-terminal-judge-t-5637-r5-claude-code-d5a5ed48b1c5.png'
+  - '.context/reviews/evidence/T-5637/01-terminal-judge-t-5637-r5-claude-code-e409807b271b.png'
+  - '.context/reviews/evidence/T-5637/01-terminal-judge-t-5637-r5-codex-4711f2fd4a31.png'
+  - '.context/reviews/evidence/T-5637/02-config-0_0_180_100-crop.png'
+  - '.context/reviews/evidence/T-5637/02-config-0_0_180_200-crop.png'
+  - '.context/reviews/evidence/T-5637/02-config-judge-t-5637-r5-antigravity-336c99832b88.png'
+  - '.context/reviews/evidence/T-5637/02-config-judge-t-5637-r5-claude-code-d5a5ed48b1c5.png'
+  - '.context/reviews/evidence/T-5637/02-config-judge-t-5637-r5-claude-code-e409807b271b.png'
+  - '.context/reviews/evidence/T-5637/02-config-judge-t-5637-r5-codex-4711f2fd4a31.png'
+  - '.context/reviews/evidence/T-5637/AC1-judge-t-5637-r5-antigravity-336c99832b88.md'
+  - '.context/reviews/evidence/T-5637/AC1-judge-t-5637-r5-claude-code-d5a5ed48b1c5.md'
+  - '.context/reviews/evidence/T-5637/AC1-judge-t-5637-r5-claude-code-e409807b271b.md'
+  - '.context/reviews/evidence/T-5637/AC1-judge-t-5637-r5-codex-4711f2fd4a31.md'
+  - '.context/reviews/evidence/T-5637/AC1-judge-t-5637-r5-codex-65fc797d57df.md'
+  - '.context/reviews/evidence/T-5637/arch-menu-open@1024-526_38_161_201-crop.png'
+  - '.context/reviews/evidence/T-5637/arch-menu-open@1024-527_38_160_200-crop.png'
+  - '.context/reviews/evidence/T-5637/arch-menu-open@1024-judge-t-5637-r5-antigravity-336c99832b88.png'
+  - '.context/reviews/evidence/T-5637/arch-menu-open@1024-judge-t-5637-r5-claude-code-e409807b271b.png'
+  - '.context/reviews/evidence/T-5637/arch-menu-open@1024-judge-t-5637-r5-codex-4711f2fd4a31.png'
+  - '.context/reviews/evidence/T-5637/arch-menu-open@1440-526_38_161_201-crop.png'
+  - '.context/reviews/evidence/T-5637/arch-menu-open@1440-527_38_160_200-crop.png'
+  - '.context/reviews/evidence/T-5637/arch-menu-open@1440-judge-t-5637-r5-antigravity-336c99832b88.png'
+  - '.context/reviews/evidence/T-5637/arch-menu-open@1440-judge-t-5637-r5-claude-code-e409807b271b.png'
+  - '.context/reviews/evidence/T-5637/arch-menu-open@1440-judge-t-5637-r5-codex-4711f2fd4a31.png'
+  - '.context/reviews/evidence/T-5637/arch-menu-open@1920-526_38_161_201-crop.png'
+  - '.context/reviews/evidence/T-5637/arch-menu-open@1920-527_38_160_200-crop.png'
+  - '.context/reviews/evidence/T-5637/arch-menu-open@1920-judge-t-5637-r5-antigravity-336c99832b88.png'
+  - '.context/reviews/evidence/T-5637/arch-menu-open@1920-judge-t-5637-r5-claude-code-e409807b271b.png'
+  - '.context/reviews/evidence/T-5637/arch-menu-open@1920-judge-t-5637-r5-codex-4711f2fd4a31.png'
+  - '.context/reviews/evidence/T-5637/disabled@1024-0_0_1024_1000-crop.png'
+  - '.context/reviews/evidence/T-5637/disabled@1024-37_240_950_345-crop.png'
+  - '.context/reviews/evidence/T-5637/disabled@1024-37_246_950_337-crop.png'
+  - '.context/reviews/evidence/T-5637/disabled@1024-judge-t-5637-r5-antigravity-336c99832b88.png'
+  - '.context/reviews/evidence/T-5637/disabled@1024-judge-t-5637-r5-claude-code-d5a5ed48b1c5.png'
+  - '.context/reviews/evidence/T-5637/disabled@1024-judge-t-5637-r5-claude-code-e409807b271b.png'
+  - '.context/reviews/evidence/T-5637/disabled@1024-judge-t-5637-r5-codex-4711f2fd4a31.png'
+  - '.context/reviews/evidence/T-5637/disabled@1440-0_0_1440_1000-crop.png'
+  - '.context/reviews/evidence/T-5637/disabled@1440-120_180_1200_340-crop.png'
+  - '.context/reviews/evidence/T-5637/disabled@1440-120_184_1200_337-crop.png'
+  - '.context/reviews/evidence/T-5637/disabled@1440-judge-t-5637-r5-antigravity-336c99832b88.png'
+  - '.context/reviews/evidence/T-5637/disabled@1440-judge-t-5637-r5-claude-code-d5a5ed48b1c5.png'
+  - '.context/reviews/evidence/T-5637/disabled@1440-judge-t-5637-r5-claude-code-e409807b271b.png'
+  - '.context/reviews/evidence/T-5637/disabled@1440-judge-t-5637-r5-codex-4711f2fd4a31.png'
+  - '.context/reviews/evidence/T-5637/disabled@1920-0_0_1920_1000-crop.png'
+  - '.context/reviews/evidence/T-5637/disabled@1920-235_180_1450_340-crop.png'
+  - '.context/reviews/evidence/T-5637/disabled@1920-235_184_1450_337-crop.png'
+  - '.context/reviews/evidence/T-5637/disabled@1920-judge-t-5637-r5-antigravity-336c99832b88.png'
+  - '.context/reviews/evidence/T-5637/disabled@1920-judge-t-5637-r5-claude-code-d5a5ed48b1c5.png'
+  - '.context/reviews/evidence/T-5637/disabled@1920-judge-t-5637-r5-claude-code-e409807b271b.png'
+  - '.context/reviews/evidence/T-5637/disabled@1920-judge-t-5637-r5-codex-4711f2fd4a31.png'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/refusals-interim.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.fabric/components/lib-doctor-terminal.yaml'
+  - '.fabric/components/web-templates-terminal_disabled.yaml'
+  - '.fabric/components/web-terminal_gate.yaml'
+  - '.tasks/active/T-5637-watchtower-terminal-off-by-default-behin.md'
+  - 'bin/fw'
+  - 'lib/config.sh'
+  - 'lib/doctor-terminal.sh'
+  - 'tests/unit/t5637_doctor_terminal_setting.bats'
+  - 'tests/web/test_t5146_nav_full_load.py'
+  - 'tests/web/test_t5261_project_nav.py'
+  - 'tests/web/test_t5637_terminal_setting.py'
+  - 'web/app.py'
+  - 'web/blueprints/config.py'
+  - 'web/blueprints/terminal.py'
+  - 'web/project_extensions.py'
+  - 'web/shared.py'
+  - 'web/templates/terminal_disabled.html'
+  - 'web/terminal_gate.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-08T18:41:34'
+    action: 'T-5637: filed — Watchtower terminal off by default behind a setting (urgent slice of T-5635)'
+  - time: '2026-12-08T18:52:13'
+    action: 'T-5637: Watchtower terminal off by default behind TERMINAL_ENABLED'
+  - time: '2026-12-08T18:53:01'
+    action: 'T-5637: vendor self — terminal setting'
+  - time: '2026-12-08T19:17:36'
+    action: 'T-5637: project-nav tests compare the full menu with the terminal turned on'
+  - time: '2026-12-08T19:18:38'
+    action: 'T-5637: partial-complete — Agent ACs done, Terminal-page [REVIEW] to the independent reviewer'
+  - time: '2026-12-08T20:05:45'
+    action: 'T-5637: reviewer verdict'
+  - time: '2026-12-08T20:06:50'
+    action: 'T-5637: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-08T20:08:15'
+    action: 'T-5637: Architecture menu shown expanded with the terminal off, at three widths (reviewer evidence)'
+  - time: '2026-12-08T20:09:49'
+    action: 'T-5637: reviewer verdict'
+  - time: '2026-12-08T20:11:03'
+    action: 'T-5637: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-08T20:17:21'
+    action: 'T-5637: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 11 commit(s), 36 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 36
+  commits: 12
+  files_changed: 92
+  lines_added: 1566
+  lines_removed: 33
+  footprint_refreshed_at: '2026-12-08T19:18:28Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5637-watchtower-terminal-off-by-default-behin.md
+generated_by: context-agent-hybrid

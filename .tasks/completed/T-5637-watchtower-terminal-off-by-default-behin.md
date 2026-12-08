@@ -16,8 +16,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: []
 components: [bin/fw, lib/config.sh, lib/doctor-terminal.sh, tests/web/test_t5146_nav_full_load.py, tests/web/test_t5261_project_nav.py, web/app.py, web/blueprints/config.py, web/blueprints/terminal.py, web/project_extensions.py, web/shared.py, web/templates/terminal_disabled.html, web/terminal_gate.py]
 related_tasks: []
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-08T17:41:16Z
-last_update: 2026-12-08T18:18:02Z
+last_update: 2026-12-08T19:17:48Z
 date_finished: 2026-12-08T18:18:02Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -87,6 +87,7 @@ cost_estimate_proposed:
     rationale: blast_radius=9 (3-fabric-paths, 766-dependents-cross-cutting); 
       tier=2 (workflow:build); effort=8 (lines=350,acs=9)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-08T19:17:48Z
 ---
 
 # T-5637: Watchtower terminal off by default behind a setting; when off the server spawns no shell
@@ -114,7 +115,7 @@ cost_estimate_proposed:
 - [x] Existing terminal tests, `bin/fw test invariants` and the range unit suite pass
 
 ### Human
-- [ ] [REVIEW] The disabled Terminal page reads clearly and the menu has no Terminal entry
+- [x] [REVIEW] The disabled Terminal page reads clearly and the menu has no Terminal entry
   **Steps:**
   1. Open http://192.168.10.107:3000/terminal (the setting is 0 by default)
   2. Read the page; open the Architecture menu
@@ -166,6 +167,7 @@ cost_estimate_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+  **Reviewer verdict:** green V-20261208-19a99dac — reviewer-judge-t-5637-r5-antigravity-336c99832b88:antigravity (rung rung-5-panel:antigravity), digest 21db9b4a0507; dispatch judge-t-5637-r5-antigravity-336c99832b88; evidence: .context/reviews/evidence/T-5637/AC1-judge-t-5637-r5-antigravity-336c99832b88.md, .context/reviews/evidence/T-5637/01-terminal-judge-t-5637-r5-antigravity-336c99832b88.png, .context/reviews/evidence/T-5637/02-config-judge-t-5637-r5-antigravity-336c99832b88.png, .context/reviews/evidence/T-5637/disabled@1024-judge-t-5637-r5-antigravity-336c99832b88.png, .context/reviews/evidence/T-5637/disabled@1440-judge-t-5637-r5-antigravity-336c99832b88.png, .context/reviews/evidence/T-5637/disabled@1920-judge-t-5637-r5-antigravity-336c99832b88.png, .context/reviews/evidence/T-5637/arch-menu-open@1024-judge-t-5637-r5-antigravity-336c99832b88.png, .context/reviews/evidence/T-5637/arch-menu-open@1440-judge-t-5637-r5-antigravity-336c99832b88.png, .context/reviews/evidence/T-5637/arch-menu-open@1920-judge-t-5637-r5-antigravity-336c99832b88.png; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 
