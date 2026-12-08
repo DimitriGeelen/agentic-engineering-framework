@@ -58,3 +58,27 @@ operator ruling that security analyses stay private until fixed.
   none (explicit opt-out, loopback only, doctor WARN), password (level 1, built in), passkey (level 2, plugin, e.g. 055's
   edge/OIDC passkey); read-only panes with explicit unlock on every level; (c) sequence: the on/off setting now as an
   urgent fix (closes the hole for every project), the security levels and plugin as this inception's design.
+  Urgent slice filed and dispatched: T-5637 (terminal off by default; when off, no shell is spawned).
+- 2026-12-08, operator: "we also should be able to configure whether it's accessible only from local host or only from
+  LAN or specific IP addresses." Agent recommendation: a reach setting — localhost (default) / lan / an allow-list of
+  addresses or ranges — enforced on the server per request and per socket, independent of and combined with the security
+  level; anything reachable beyond localhost requires at least the password level.
+- 2026-12-08, 055 (msg 0447fafa) on their security implementation:
+  (1) remote operators use ring20's edge URL (LAN and VPN only, not the internet), which forwards to a LAN listener on
+      this host; deep links survive a passkey step-up; after the FIRST sign-in the fragment survival is untested.
+  (2) not a separate layer: the checks live in one module of the cockpit server (`cockpit_auth.py`: OIDC code flow
+      with PKCE, state/nonce, private_key_jwt client auth, ID-token checks incl. acr view/act and auth_time, HttpOnly
+      sessions, constant-time edge-secret header, remote vs loopback decided per request, actions = POSTs and typing
+      sockets). Ring20 provides a Keycloak realm (passkey-only), an edge route that sets the secret header, and TLS. For
+      Watchtower: our own OIDC client in that realm (ring20 sets it up), an edge route + secret, a LAN listener that
+      accepts only the edge hosts (firewall), loopback unchanged, the same checks. Reusing cockpit_auth.py is possible in
+      principle (Python + PyJWT) but written against their handler and not packaged; ring20 owns the edge and realm side.
+  (3) read-only is enforced on the SERVER per WebSocket: keystroke frames are written only on a mode=rw socket, and
+      opening rw from a remote session is itself an action needing the fresh-passkey window ("a client-side block is not a
+      boundary", their T-159/T-311).
+  (4) design and reviews in their repo: T-035 (auth boundary design, phone access route, ring20 edge reuse guide),
+      T-721 (OIDC sign-in), T-722 (fresh passkey per action), T-723 (LAN listener + edge + firewall), T-779 (15-minute
+      window), each with review files.
+  Consequence for the design: the "passkey" level = a plugin built on 055's model (OIDC via ring20's realm + edge secret
+  + server-side action gating), ideally from a packaged version of their module rather than a copy. Asked 055 (reply to
+  0447fafa) whether they would package it, and to report the first-sign-in fragment test.
