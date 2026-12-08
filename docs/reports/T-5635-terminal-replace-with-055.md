@@ -21,6 +21,25 @@ Can ours be replaced by theirs (or linked to it), so there is one terminal surfa
 3. Does it cover ours: new local shell, Claude Code session with a profile, list/reattach/close.
 4. What they want in return.
 
+## 055's answer (msg 5b82c075)
+
+- One WebSocket per pane (`/ws/terminal?session=…&mode=r|rw`), xterm.js. Behind it: tmux attach for fleet sessions,
+  TermLink pty stream for registered agents, joining a live agent's session, one local root shell per cockpit, and agents
+  on other hosts over ssh to a cockpit-gate there.
+- Access: listens on 127.0.0.1:8090 only; every pane opens read-only, typing needs an explicit unlock; from outside only
+  through ring20's edge with OIDC passkey sign-in and a fresh passkey (15-minute window) before actions.
+- Reuse: deep links `http://127.0.0.1:8090/terminals#one=<fleet session>` / `#open=`; iframe untested; the WebSocket is
+  internal, no stability promise. They would pin the link format with a test if we link.
+- Coverage: one shared local shell (not many); start/restart/stop Claude Code per fleet project with its profile, extra
+  instances; list and reattach everything in the fleet; stop/close. Not covered: ad-hoc sessions outside fleet projects,
+  many local shells.
+
+## Access controls compared
+
+055's terminal has loopback-only listening, read-only panes by default and passkey-gated remote access; ours has
+weaker access control. Detail is in the private analysis (.context/private/security/T-5635/), not in this file, per the
+operator ruling that security analyses stay private until fixed.
+
 ## Dialogue log
 
 - 2026-12-08, operator: "we have in architecture ... a terminal capability ... can we please discuss with 055, if we can
