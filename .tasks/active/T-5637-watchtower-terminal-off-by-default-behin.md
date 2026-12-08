@@ -14,12 +14,12 @@ description: >
   / attach / POST /api/sessions; on works; nav hidden when off. Public text names
   the setting and the behaviour only, not how the old default could be misused.
 
-status: started-work
+status: work-completed
 workflow_type: build
-owner: agent
+owner: human
 horizon: now
 tags: []
-components: []
+components: [bin/fw, lib/config.sh, lib/doctor-terminal.sh, tests/web/test_t5146_nav_full_load.py, tests/web/test_t5261_project_nav.py, web/app.py, web/blueprints/config.py, web/blueprints/terminal.py, web/project_extensions.py, web/shared.py, web/templates/terminal_disabled.html, web/terminal_gate.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -48,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-08T17:41:16Z
-last_update: '2026-12-08T18:00:39Z'
-date_finished:
+last_update: 2026-12-08T18:18:02Z
+date_finished: 2026-12-08T18:18:02Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -111,10 +111,10 @@ cost_estimate_proposed:
 - [x] With the setting 0: `/terminal` renders a disabled page carrying the enable command built by the fw-command helper, and the menu has no Terminal entry
 - [x] With the setting 1: the socket handlers and routes behave as before (same tests, enabled leg)
 - [x] `fw doctor` prints an INFO line when the terminal is off and a WARN when it is on
-- [ ] Existing terminal tests, `bin/fw test invariants` and the range unit suite pass
+- [x] Existing terminal tests, `bin/fw test invariants` and the range unit suite pass
 
 ### Human
-- [ ] [REVIEW] The disabled /terminal page reads clearly and the menu has no Terminal entry
+- [ ] [REVIEW] The disabled Terminal page reads clearly and the menu has no Terminal entry
   **Steps:**
   1. Open http://192.168.10.107:3000/terminal (the setting is 0 by default)
   2. Read the page; open the Architecture menu
@@ -438,3 +438,16 @@ bin/fw vendor self --check --task T-5637
 
 ### 2026-12-08T17:41:47Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-08T18:18:02Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-ba8081ba
+- **Timestamp:** 2026-12-08T18:18:19Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
