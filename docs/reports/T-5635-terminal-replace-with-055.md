@@ -50,3 +50,11 @@ operator ruling that security analyses stay private until fixed.
   055 (reply to 5b82c075): edge URL for remote operators and whether deep links survive sign-in; whether their protection
   (edge listener + OIDC passkey + edge secret header) can front Watchtower too; whether read-only panes are enforced on
   the server; where the design is documented.
+- 2026-12-08, operator: "standard should then be enabled right or should be disabled also this needs to be configurable
+  setting into the AF framework. The page needs to be enabled and disabled and also the security setting needs to be
+  able to be disabled. Maybe simple password is one level and passcode is a second level as a plugin."
+  Agent recommendation recorded with it: (a) terminal OFF by default (setting to enable; when off the page explains, the
+  menu entry hides, the server refuses to spawn); (b) security setting, ON by default whenever the terminal is on, levels:
+  none (explicit opt-out, loopback only, doctor WARN), password (level 1, built in), passkey (level 2, plugin, e.g. 055's
+  edge/OIDC passkey); read-only panes with explicit unlock on every level; (c) sequence: the on/off setting now as an
+  urgent fix (closes the hole for every project), the security levels and plugin as this inception's design.
