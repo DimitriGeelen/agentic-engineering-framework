@@ -1,0 +1,88 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5633: Node1 nightly is blocked by lost jobs from an earlier run that still fill the pool client's open window
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-08T18:02:28Z
+# ============================================================================
+
+task_id: T-5633
+task_name: "Node1 nightly is blocked by lost jobs from an earlier run that still fill the pool client's open window"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-08T04:19:48Z
+completed: 2026-12-08T18:01:48Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-08T05:19:55+01:00
+last_commit: 2026-12-08T18:54:29+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — node1 nightly blocked by lost jobs from an earlier run filling the pool client window. jobs were delayed by ring20's relay backlog, not lost; fix shape is collect-at-start, no withdraw. node1 nightly collects earlier runs' delayed jobs, counts them in the window, reports a full window by name
+
+# Key outcomes
+outcomes:
+  - 'At run start the client''s open jobs from earlier runs are listed and collected with a short wait; a result that arrives is recorded in that earlier run''s report (file moved from not_collected to passed/failed/timeout, counts and status updated, a `late_results` entry), and LATEST.yaml too when it is that run (stub test)'
+  - 'Earlier-run jobs that are still open are re-tried between submissions; one that arrives mid-run is recorded and frees its slot, and sending continues (stub test)'
+  - 'Earlier-run jobs count against NODE1_MAX_OPEN while open: our open jobs plus theirs never exceed it, so no submit is sent into a full window (stub test)'
+  - 'When the window stays full of earlier jobs (or the client refuses a submit with exit 3) longer than NODE1_WINDOW_FULL_MIN minutes, a `window_holds` entry with reason and job names is in the run report and printed; files left unsent at the wall cap name that reason (stub test)'
+  - 'No code path calls `pool-client withdraw` (stub test over a whole run) and `--dry-run` contacts nothing'
+  - 'Existing node1 tests (test_t5392, test_t5401) still pass'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'jobs were delayed by ring20''s relay backlog, not lost; fix shape is collect-at-start, no withdraw'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5633-node1-nightly-is-blocked-by-lost-jobs-fr.md'
+  - 'scripts/node1/node1_nightly.py'
+  - 'tests/unit/test_t5633_node1_earlier_jobs.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-08T05:19:55'
+    action: 'T-5633: filed — node1 nightly blocked by lost jobs from an earlier run filling the pool client window'
+  - time: '2026-12-08T18:44:58'
+    action: 'T-5633: jobs were delayed by ring20''s relay backlog, not lost; fix shape is collect-at-start, no withdraw'
+  - time: '2026-12-08T18:54:29'
+    action: 'T-5633: node1 nightly collects earlier runs'' delayed jobs, counts them in the window, reports a full window by name'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 822 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 822
+  commits: 4
+  files_changed: 6
+  lines_added: 1137
+  lines_removed: 20
+  footprint_refreshed_at: '2026-12-08T18:02:41Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5633-node1-nightly-is-blocked-by-lost-jobs-fr.md
+generated_by: context-agent-hybrid
