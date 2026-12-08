@@ -63310,3 +63310,48 @@ scan_id: R-ac6c90e8
 task_id: T-5631
 payload:
   task_file: .tasks/active/T-5631-fw-upgrade-names-the-nearest-be-tag-and-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-08T06:18:17Z'
+scan_id: R-bcfd39c0
+task_id: T-3046
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-08T06:18:17Z'
+scan_id: R-bcfd39c0
+task_id: T-3046
+payload:
+  task_file: .tasks/active/T-3046-message-triage-slice-1--static-msgtype-r.md
+---
+kind: override_expired
+timestamp: '2026-12-08T06:18:17Z'
+scan_id: R-bcfd39c0
+task_id: T-3046
+payload:
+  id: OV-d067b2d0
+  pattern_id: human-ac-mechanical-signal
+  expired_at: '2026-11-14T19:59:19Z'
+---
+kind: scan_emitted
+timestamp: '2026-12-08T17:59:48Z'
+scan_id: R-641a8897
+task_id: T-5634
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-08T17:59:48Z'
+scan_id: R-641a8897
+task_id: T-5634
+payload:
+  task_file: .tasks/active/T-5634-bug-class-rule-exempts-workflow-types-re.md
