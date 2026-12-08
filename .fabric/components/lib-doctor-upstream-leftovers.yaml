@@ -1,0 +1,21 @@
+id: lib/doctor-upstream-leftovers.sh
+name: doctor-upstream-leftovers
+type: script
+subsystem: framework-core
+location: lib/doctor-upstream-leftovers.sh
+tags: []
+
+purpose: "lib/doctor-upstream-leftovers.sh — T-5623"
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-08
+created_by: unknown

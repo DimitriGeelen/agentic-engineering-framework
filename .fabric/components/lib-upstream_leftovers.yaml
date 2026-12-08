@@ -1,0 +1,21 @@
+id: lib/upstream_leftovers.py
+name: upstream_leftovers
+type: script
+subsystem: framework-core
+location: lib/upstream_leftovers.py
+tags: []
+
+purpose: "T-5623: count the <file>.upstream template copies left in a project."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-08
+created_by: unknown
