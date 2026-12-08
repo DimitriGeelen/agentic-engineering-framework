@@ -26,6 +26,13 @@ STATE = Path(".context") / "working" / "watchtower-extensions.json"
 FRAMEWORK_TITLES = [name for name, _ in NAV_GROUPS]
 
 
+@pytest.fixture(autouse=True)
+def _terminal_on(monkeypatch):
+    """T-5637: the Terminal entry is hidden while TERMINAL_ENABLED is 0 (the
+    default); these tests compare the menu with the framework's full list."""
+    monkeypatch.setenv("FW_TERMINAL_ENABLED", "1")
+
+
 def _entry(eid, kind, *paths):
     return {"id": eid, "kind": kind, "paths": list(paths), "words": "fixture decision",
             "decided_by": "operator", "date": "2026-11-19"}
