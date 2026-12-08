@@ -6,6 +6,11 @@ added by T-967 (provider registry + session profiles).
 
 import json
 
+import pytest
+
+# T-5638: these exercise the terminal itself; skipped with the reason while it is off.
+pytestmark = pytest.mark.usefixtures("require_terminal")
+
 
 class TestSessionProfiles:
     """Tests for /api/sessions/profiles endpoint."""

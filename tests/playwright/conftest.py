@@ -377,6 +377,22 @@ def base_url(watchtower_server):
     return TEST_URL
 
 
+_TERMINAL_STATE = {}
+
+
+@pytest.fixture
+def require_terminal(base_url):
+    """T-5638: skip, with the reason, when the web terminal is off on the server under
+    test (TERMINAL_ENABLED=0, the default since T-5637). Asked once per session. An
+    unknown answer does not skip: the test then fails on its own request, loudly."""
+    from tests.playwright import terminal_state
+
+    if base_url not in _TERMINAL_STATE:
+        _TERMINAL_STATE[base_url] = terminal_state.probe(base_url)
+    if _TERMINAL_STATE[base_url] == "off":
+        pytest.skip(terminal_state.SKIP_REASON)
+
+
 # --- Timing report hook ---
 
 _test_durations = []

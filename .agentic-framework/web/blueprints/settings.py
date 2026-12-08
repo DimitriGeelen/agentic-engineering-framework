@@ -158,6 +158,19 @@ def _valid_pin_endpoints() -> dict:
     return {ep: label for (label, ep, _icon) in NAV_ITEMS}
 
 
+def _hidden_pin_endpoints() -> set:
+    """Pinnable endpoints that are switched off right now and so must not show as a
+    pin or offer a pin toggle (T-5638): the terminal while TERMINAL_ENABLED is 0, the
+    same rule that hides its menu entry (T-5637). The stored pin is kept, so it comes
+    back when the setting is turned on again. Never raises."""
+    try:
+        from web.terminal_gate import ENDPOINT, terminal_enabled
+
+        return set() if terminal_enabled() else {ENDPOINT}
+    except Exception:
+        return set()
+
+
 def _load_pins() -> list:
     """Current user's pinned endpoints, filtered to the valid set, de-duped,
     order preserved. Never raises."""
@@ -178,7 +191,7 @@ def _toggle_pin(endpoint: str) -> bool:
     """Add/remove `endpoint` from the current user's pins. Returns the new
     pinned state. Raises ValueError if `endpoint` is not a pinnable nav leaf."""
     valid = _valid_pin_endpoints()
-    if endpoint not in valid:
+    if endpoint not in valid or endpoint in _hidden_pin_endpoints():
         raise ValueError("not a pinnable page")
     uid = _wt_uid()
     data = _load_prefs(uid)
@@ -200,8 +213,11 @@ def _pinned_items() -> list:
     from flask import url_for
 
     valid = _valid_pin_endpoints()
+    hidden = _hidden_pin_endpoints()
     out = []
     for ep in _load_pins():
+        if ep in hidden:
+            continue
         try:
             url = url_for(ep)
         except Exception:
@@ -252,7 +268,7 @@ def pin_state_for(endpoint) -> dict | None:
     if not endpoint:
         return None
     valid = _valid_pin_endpoints()
-    if endpoint not in valid:
+    if endpoint not in valid or endpoint in _hidden_pin_endpoints():
         return None
     return {"endpoint": endpoint, "label": valid[endpoint], "pinned": endpoint in _load_pins()}
 

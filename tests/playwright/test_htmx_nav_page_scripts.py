@@ -30,7 +30,8 @@ class TestBoostedNavigationRunsPageScriptsInOrder:
         assert not [e for e in errors if "is not defined" in e], errors
         assert full, "a page that brings its own library should be a full load"
 
-    def test_terminal_has_socketio_when_reached_through_the_nav(self, page: Page):
+    def test_terminal_has_socketio_when_reached_through_the_nav(self, page: Page, require_terminal):
+        # T-5638: with the terminal off /terminal is the disabled page, which loads no socket.io.
         errors, full = _navigate(page, "/terminal")
         assert not [e for e in errors if "is not defined" in e], errors
 

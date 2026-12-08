@@ -9,6 +9,9 @@ from playwright.sync_api import Page
 
 from tests.playwright.target import TEST_URL
 
+# T-5638: these exercise the terminal itself; skipped with the reason while it is off.
+pytestmark = pytest.mark.usefixtures("require_terminal")
+
 
 def _url(path: str) -> str:
     return f"{TEST_URL}{path}"

@@ -4,6 +4,11 @@ Tests /api/termlink/sessions endpoint
 from web/blueprints/terminal.py.
 """
 
+import pytest
+
+# T-5638: these exercise the terminal itself; skipped with the reason while it is off.
+pytestmark = pytest.mark.usefixtures("require_terminal")
+
 
 class TestTermlinkSessions:
     """Tests for /api/termlink/sessions endpoint."""

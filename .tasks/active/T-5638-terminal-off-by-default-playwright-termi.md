@@ -11,10 +11,10 @@ description: >
   (or skip with a stated reason when off), hide the stale pin when the terminal is
   off, and settle the breadcrumb wording.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-08T19:04:32Z
-last_update: '2026-12-08T19:30:52Z'
+last_update: 2026-12-08T20:55:47Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,20 +92,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5637 (2026-12-08) put the Watchtower terminal behind `TERMINAL_ENABLED`, default 0: the page shows a "disabled" notice and the nav entry is hidden. Its worker reported three loose ends it did not change: the Playwright terminal tests, a Terminal pin saved earlier in the top bar, and the breadcrumb on the disabled page.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** (1) The Playwright terminal tests assume the terminal is on; against a default server they either fail or, worse, pass against the disabled page. (2) A pin to `/terminal` saved in the top bar before T-5637 still shows while the terminal is off, so the menu rule (hidden when off) has a hole. (3) The disabled page keeps the breadcrumb "Architecture > Terminal"; whether that is right depends on where the page actually sits in the nav.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Terminal Playwright tests run against an enabled terminal or skip with a stated reason; a saved Terminal pin is hidden while the setting is 0; the breadcrumb on the disabled page is settled and the choice recorded.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** No terminal test can silently pass against the disabled page, the top bar never links to a disabled terminal, and the breadcrumb matches the page's real place. Terminal behaviour when on and the socket/session code are unchanged.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Playwright terminal tests check the server's terminal state first and skip with a reason naming `TERMINAL_ENABLED` when it is off (or run it on); none asserts terminal behaviour against the disabled page
+- [ ] A saved top-bar pin to `/terminal` is not rendered while `TERMINAL_ENABLED` is 0 and is rendered when 1 (unit test under tests/web/)
+- [ ] The disabled page's breadcrumb is settled and the choice with its reason is written under `## Decisions`
+- [ ] Socket/session code (T-5637) and enabled-terminal behaviour unchanged: T-5637 tests, touched web tests, `bin/fw test invariants` and the range unit suite pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,8 +294,21 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q tests/web/test_t5638_terminal_off_pins.py tests/web/test_t5637_terminal_setting.py tests/unit/test_pins.py
+python3 -c "import ast,sys; [ast.parse(open(f).read()) for f in sys.argv[1:]]" tests/playwright/terminal_state.py tests/playwright/conftest.py tests/playwright/test_terminal.py tests/playwright/test_session_api.py tests/playwright/test_api_termlink.py tests/playwright/test_htmx_nav_page_scripts.py
+grep -q 'usefixtures("require_terminal")' tests/playwright/test_terminal.py && grep -q 'usefixtures("require_terminal")' tests/playwright/test_session_api.py && grep -q 'usefixtures("require_terminal")' tests/playwright/test_api_termlink.py
+bin/fw watchtower current
+bin/fw vendor self --check --task T-5638
 
 ## RCA
+
+**Symptom:** after T-5637 turned the terminal off by default, the Playwright terminal tests would fail or pass against the disabled page, a Terminal pin saved earlier still showed in the top bar, and the breadcrumb question was open.
+
+**Root cause:** T-5637 hid the terminal at the menu (`nav_groups`) only; pins are resolved from the unfiltered `NAV_ITEMS` whitelist (`web/blueprints/settings.py`), and the Playwright tests had no notion of the setting.
+
+**Why structurally allowed:** the "is this page reachable from the chrome" rule lives in two places (menu, pins) with no shared predicate.
+
+**Prevention:** `_hidden_pin_endpoints()` reads the same `terminal_enabled()` as the menu, pinned by tests/web/test_t5638_terminal_off_pins.py; the Playwright `require_terminal` fixture skips with a stated reason instead of asserting against the disabled page.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -373,6 +388,19 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-08 — Playwright terminal tests: skip when off, do not switch on
+- **Chose:** a `require_terminal` fixture asks the server once (`GET /api/sessions`); on the T-5637 403 it skips with a reason naming `TERMINAL_ENABLED` and how to run them on (`FW_TERMINAL_ENABLED=1` in the pytest run's environment, which conftest passes to the test server it starts).
+- **Why:** the suite may adopt an already-running Watchtower it does not own, and turning a shell-capable terminal on is exactly what T-5635 says needs a deliberate choice. An unknown answer does not skip, so an unreachable server still fails loudly.
+- **Rejected:** forcing `FW_TERMINAL_ENABLED=1` in the fixture's server env (does nothing for an adopted server, and enables a shell on a network-bound test port by default).
+
+### 2026-12-08 — Saved Terminal pin while off: hide, keep stored
+- **Chose:** pins resolve through `_hidden_pin_endpoints()` (same `terminal_enabled()` as the menu): not rendered, no pin toggle on the disabled page, toggle route refuses it; the stored pin stays in the prefs file and returns when the setting is 1.
+- **Rejected:** dropping it from `_valid_pin_endpoints()` — the next unrelated pin toggle would then erase it from disk for good.
+
+### 2026-12-08 — Breadcrumb on the disabled page: keep "Architecture > Terminal"
+- **Chose:** unchanged. The page lives at /terminal under the Architecture group in `NAV_GROUPS`; the setting hides the menu entry but does not move the page, and the disabled notice is that page. The crumb tells the reader where the terminal will be once turned on.
+- **Rejected:** dropping the crumb (the page would look orphaned) or a new label such as "Terminal (off)" (the page header already says it is off; two places would then need to agree).
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -389,3 +417,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5638-terminal-off-by-default-playwright-termi.md
 - **Context:** Initial task creation
+
+### 2026-12-08T20:55:47Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
