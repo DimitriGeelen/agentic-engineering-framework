@@ -669,10 +669,12 @@ check_rca_for_bugfix() {
     task_type=$(grep '^workflow_type:' "$TASK_FILE" | head -1 | sed 's/workflow_type:[[:space:]]*//' | tr -d '"' | tr -d "'" || true)
     task_tags=$(grep '^tags:' "$TASK_FILE" | head -1 | sed 's/tags:[[:space:]]*//' || true)
 
-    # Non-bug workflow types never gate on RCA, regardless of title keywords
-    # (T-2132: "fix request" / "feature request" tasks are not bug fixes).
+    # Non-bug workflow types never gate on RCA, regardless of title keywords.
+    # Only declared types (status-transitions.yaml) belong here (T-5634); the
+    # "feature request" / "fix request" wording is handled by the tag rule and
+    # title stripping below (T-2132). Pinned by tests/unit/t5634_rca_exempt_types.bats.
     case "$task_type" in
-        inception|specification|design|request|feature|enhancement|decommission) return 0 ;;
+        inception|specification|design|decommission) return 0 ;;
     esac
 
     # Explicit feature/request tags also suppress bug-class (T-2132).

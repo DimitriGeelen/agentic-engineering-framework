@@ -9,10 +9,10 @@ description: >
   as if those types existed. Remove them (or declare the types if a real need is found),
   with a test that the exemption list equals the declared non-bug types.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -43,7 +43,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-08T16:13:42Z
-last_update: '2026-12-08T16:15:47Z'
+last_update: 2026-12-08T17:46:04Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -90,20 +90,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** AEF-ontology-agent (msg bddeff17, their T-014) reported that the bug-class RCA check in `agents/task-create/update-task.sh` exempts workflow types `request`, `feature` and `enhancement`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Those three names are not declared workflow types in `lib/enums.sh` and cannot be set via `fw task create`, so the case branch is dead code that reads as if they existed. Nothing ties the exempt list to the declared types, so it drifted.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The exempt type list contains only declared non-bug workflow types; the tag rule and the "feature request"/"fix request" title stripping keep working.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A test pins the exempt type list to the declared types in `lib/enums.sh`; the dead names are gone; behaviour for tagged and "fix request" tasks is unchanged.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Every type in the bug-class exempt `case` is a declared workflow type in lib/enums.sh (request/feature/enhancement removed)
+- [x] A test pins that, failing on the pre-fix code
+- [x] A build task tagged `feature` still skips the RCA gate (test)
+- [x] A build task titled "fix request ..." still skips the RCA gate (test)
+- [x] Existing RCA/bug-class tests still pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -290,6 +293,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 bats tests/unit/t5634_rca_exempt_types.bats tests/unit/rca_gate.bats > /tmp/.t5634v 2>&1 && ! grep -q "^not ok" /tmp/.t5634v
+test "$(grep -c '# skip' /tmp/.t5634v)" -eq 0
+! grep -qE 'request\|feature\|enhancement\|decommission\) return 0' agents/task-create/update-task.sh
+bin/fw vendor self --check --task T-5634
 
 ## RCA
 
@@ -306,6 +313,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** The RCA gate's exempt `case` in check_rca_for_bugfix listed workflow types `request`, `feature`, `enhancement` that do not exist (reported by AEF-ontology-agent, msg bddeff17).
+
+**Root cause:** T-2132 fixed "feature request" / "fix request" false positives three ways (type, tag, title stripping); the type leg named wording as if it were a workflow type, without checking status-transitions.yaml.
+
+**Why structurally allowed:** The exempt list was a hand-written literal with no link to the declared types, and rca_gate.bats T-9012 pinned the dead branch with a fixture using `workflow_type: request`, so the test made the dead code look live.
+
+**Prevention:** tests/unit/t5634_rca_exempt_types.bats asserts the exempt list equals the declared types minus build/test/refactor (read from lib/enums.sh), so adding an undeclared type, or a new declared type, fails a test. T-9012 now asserts an undeclared type is not exempt.
 
 ## Evolution
 
@@ -387,3 +401,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5634-bug-class-rule-exempts-workflow-types-re.md
 - **Context:** Initial task creation
+
+### 2026-12-08T17:46:04Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

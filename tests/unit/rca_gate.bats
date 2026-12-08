@@ -181,15 +181,17 @@ EOF
     [[ "$output" != *"## RCA section is"* ]]
 }
 
-@test "workflow_type 'request' with bug-keyword title → PASSES (type override)" {
+# T-5634: 'request' is not a declared workflow type, so it no longer exempts.
+# (Was "type override → PASSES", pinning a dead branch.)
+@test "undeclared workflow_type 'request' with bug-keyword title → BLOCKED (no type override)" {
     cd "$PROJECT_ROOT"
     local body
     body="$(_body_minimal)"
     _make_task "T-9012" "Fix the broken widget" "request" "[]" "$body" >/dev/null
     run "$FRAMEWORK_ROOT/agents/task-create/update-task.sh" T-9012 \
         --status work-completed --skip-acceptance-criteria --reason "T-3586 fixture: operator bypass"
-    [ "$status" -eq 0 ]
-    [[ "$output" != *"## RCA section is"* ]]
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"## RCA section is missing"* ]]
 }
 
 @test "tags [feature] with bug-keyword title → PASSES (tag override)" {
