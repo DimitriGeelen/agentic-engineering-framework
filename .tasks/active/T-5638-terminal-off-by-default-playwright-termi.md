@@ -104,12 +104,19 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Playwright terminal tests check the server's terminal state first and skip with a reason naming `TERMINAL_ENABLED` when it is off (or run it on); none asserts terminal behaviour against the disabled page
-- [ ] A saved top-bar pin to `/terminal` is not rendered while `TERMINAL_ENABLED` is 0 and is rendered when 1 (unit test under tests/web/)
-- [ ] The disabled page's breadcrumb is settled and the choice with its reason is written under `## Decisions`
-- [ ] Socket/session code (T-5637) and enabled-terminal behaviour unchanged: T-5637 tests, touched web tests, `bin/fw test invariants` and the range unit suite pass
+- [x] Playwright terminal tests check the server's terminal state first and skip with a reason naming `TERMINAL_ENABLED` when it is off (or run it on); none asserts terminal behaviour against the disabled page
+- [x] A saved top-bar pin to `/terminal` is not rendered while `TERMINAL_ENABLED` is 0 and is rendered when 1 (unit test under tests/web/)
+- [x] The disabled page's breadcrumb is settled and the choice with its reason is written under `## Decisions`
+- [x] Socket/session code (T-5637) and enabled-terminal behaviour unchanged: T-5637 tests, touched web tests, `bin/fw test invariants` and the range unit suite pass
 
 ### Human
+- [ ] [REVIEW] The disabled Terminal page shows no pin star and keeps its breadcrumb; the top bar shows no Terminal pin
+  **Steps:**
+  1. Open http://192.168.10.107:3000/terminal (TERMINAL_ENABLED is 0 by default)
+  2. Look at the breadcrumb row and the top bar; then open http://192.168.10.107:3000/tasks
+  3. Compare with the shots under `## Visual Verification`
+  **Expected:** Breadcrumb reads "Architecture › Terminal" with no pin star at its right; neither page shows a Terminal pin in the top bar; layout as before at 1024/1440/1920
+  **If not:** Note the page, width and what is out of place on the task
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -299,6 +306,15 @@ python3 -c "import ast,sys; [ast.parse(open(f).read()) for f in sys.argv[1:]]" t
 grep -q 'usefixtures("require_terminal")' tests/playwright/test_terminal.py && grep -q 'usefixtures("require_terminal")' tests/playwright/test_session_api.py && grep -q 'usefixtures("require_terminal")' tests/playwright/test_api_termlink.py
 bin/fw watchtower current
 bin/fw vendor self --check --task T-5638
+
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| disabled-terminal | breadcrumb (no pin star) | ok | ok | ok | Architecture › Terminal kept (Decisions); star gone while off |
+| top-bar | pin strip | ok | ok | ok | no Terminal pin while TERMINAL_ENABLED=0 |
+
+Shots: `.context/visual/T-5638/`.
 
 ## RCA
 
