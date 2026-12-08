@@ -1,0 +1,94 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5631: fw upgrade names the nearest be-tag and 'N commits after' when the source is between tags
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-08T02:36:14Z
+# ============================================================================
+
+task_id: T-5631
+task_name: "fw upgrade names the nearest be-tag and 'N commits after' when the source is between tags"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-07T22:43:00Z
+completed: 2026-12-08T02:35:36Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-08T03:35:12+01:00
+last_commit: 2026-12-08T03:35:34+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  fw version / upgrade / doctor name the nearest be-tag and 'N commits after' when the source sits between tags. Agent ACs ticked (t5631 + t5615 23/23, t4431 + fresh-machine 31/31)
+
+# Key outcomes
+outcomes:
+  - '`fw upgrade` records `version_tag: <nearest be-tag>` plus `version_tag_distance: <N>` when the source HEAD is N>0 commits after a be-tag; exactly on a tag it writes only `version_tag:` (and drops a stale distance); with no reachable be-tag both fields are removed (tests/unit/t5631_version_tag_distance.bats)'
+  - '`fw version` Build line and `fw doctor` Version INFO show `<FW_VERSION> (<tag> + N commits)` (live `git describe` in a git checkout, recorded fields in a vendored copy); exactly on a tag unchanged from T-5615; no be-tag → no suffix; the upgrade summary prints a build line when a label exists'
+  - '`FW_VERSION` and line 1 of `fw version` stay byte-identical; no version comparison reads `version_tag_distance` (T-5615 guard test extended)'
+  - 'upgrade_fresh_machine_simulation.bats, the T-5615 suite, and the suites sourcing lib/upgrade.sh or lib/version-tag.sh stay green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-08 — where the distance lives'
+    chose: 'a separate `version_tag_distance:` field beside `version_tag:` (omitted when 0); the label "<tag> + N commits" is built at display time by `fw_tag_label`.'
+    rationale: '`version_tag:` stays a real tag name (T-5615 contract unchanged); exactly on a tag the file and output are byte-identical to T-5615.'
+    alternatives_rejected: ['putting "<tag> + N commits" into `version_tag:` — turns a tag field into free text.']
+  - decision: '2026-12-08 — T-4431 describe guard'
+    chose: 'exempt `lib/version-tag.sh` in t4431''s "every describe --tags excludes -be" guard, only for a line that uses `--match ''v[0-9]*-be.*''`; t5631 pins that every describe in that file matches be-tags only.'
+    rationale: 'this describe is display-only and is the point of the task; the guard protects version derivation, which it does not touch.'
+    alternatives_rejected: ['rewording the command so the guard''s regex misses it — that would hide the exception instead of stating it.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/upgrade.sh'
+  - '.agentic-framework/lib/version-tag.sh'
+  - '.tasks/active/T-5631-fw-upgrade-names-the-nearest-be-tag-and-.md'
+  - 'lib/upgrade.sh'
+  - 'lib/version-tag.sh'
+  - 'tests/unit/t4431_be_tags.bats'
+  - 'tests/unit/t5631_version_tag_distance.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-08T03:35:12'
+    action: 'T-5631: fw version / upgrade / doctor name the nearest be-tag and ''N commits after'' when the source sits between tags'
+  - time: '2026-12-08T03:35:34'
+    action: 'T-5631: Agent ACs ticked (t5631 + t5615 23/23, t4431 + fresh-machine 31/31)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 232 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 232
+  commits: 3
+  files_changed: 10
+  lines_added: 452
+  lines_removed: 29
+  footprint_refreshed_at: '2026-12-08T02:36:28Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5631-fw-upgrade-names-the-nearest-be-tag-and-.md
+generated_by: context-agent-hybrid
