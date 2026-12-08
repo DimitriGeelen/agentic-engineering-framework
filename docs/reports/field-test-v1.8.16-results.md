@@ -241,6 +241,11 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.108: proxmox-ring20-management (34402c62, their T-2955), 2026-12-08
+- Re-vendored be.108; dry run and real 3-way merge clean; 18/18 patch markers; `fw doctor` FAIL 1 → 1 (their own
+  settings.json baseline); pushed.
+- **WORKS:** T-5637 — terminal left at the new default (off); /terminal answers 200 with the explanation.
+
 ### be.107: 150-skills-manager (5ef4e08c, their T-555), 2026-12-08
 - Took be.107 directly. **WORKS:** T-5615 Build line `1.8.15+3914.gb90fadbdf (v1.8.16-be.107)`; T-5623 no .upstream
   left; [4d] 0 changed, unmapped 0; validate 0; vocab-check 0 + 4 info lines (T-5626); drift 0; tests 316/0; doctor 0 FAIL.
