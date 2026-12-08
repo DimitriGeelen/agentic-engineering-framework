@@ -21,6 +21,9 @@ setup() {
     git -C "$REPO" push -q github master refs/tags/v1.8.13
     git -C "$REPO" checkout -q -b bleeding-edge
     c work
+    # T-5641: a be-tag names only a published commit (T-5606), so publish the branch first
+    git -C "$REPO" push -q origin bleeding-edge
+    git -C "$REPO" push -q github bleeding-edge
     export PROJECT_ROOT="$REPO"
     unset FW_DEV_BRANCH FW_RELEASE_BRANCH
 }
