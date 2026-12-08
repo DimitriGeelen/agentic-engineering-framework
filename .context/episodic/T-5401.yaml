@@ -1,0 +1,99 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5401: node1 runner: batch 20-40 test files per pool job (and a touched-tests nightly), so the full run fits node1
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-08T00:03:03Z
+# ============================================================================
+
+task_id: T-5401
+task_name: "node1 runner: batch 20-40 test files per pool job (and a touched-tests nightly), so the full run fits node1"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-11-24T17:33:03Z
+completed: 2026-12-08T00:02:41Z
+duration_days: 14
+updates_count: 6
+first_commit: 2026-11-24T18:33:09+01:00
+last_commit: 2026-12-08T00:55:13+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — batch files per node1 job (ring20 msg e869a338). blocked on ring20 T-2946 (multi-file jobs on node1); keep one file per job until they release. unblocked — ring20 T-2946 multi-file node1 jobs live (aef2.bats/aef2.pytest), contract recorded. node1 nightly batches files per job on aef2 — contract-checked target.txt (<=40, one kind, in bundle), sized from recorded per-file durations to ~25 min, per-file unit.log verdicts (not-run carried over, unreadable log fails closed), NODE1_BATCH=0 falls back to one file per job. fabric card for the batch tests
+
+# Key outcomes
+outcomes:
+  - 'Files are grouped by kind (.bats → aef2.bats, .py → aef2.pytest), batches hold at most 40 paths, and every path is validated against the contract (pattern, no `..`, no duplicates, in the bundle) before a target.txt is written; a bad path is refused locally and never sent'
+  - 'Batch size comes from recorded per-file durations (target ~25 min per job) with a conservative fallback count when there is no history'
+  - 'unit.log is parsed per file (`aef-run-unit: result PATH rc=RC s=SECONDS`): pass/fail per file, rc=not-run → carried over (not passed), unparseable/truncated log → whole batch not-collected and carried over'
+  - 'T-5600 holds still apply to batches (at most 3 open jobs, feed re-read before every submission, pause when unhealthy, carry-over first)'
+  - 'A registered config switch falls back to one file per job on the old entries'
+  - 'New tests (fixtures + stubbed pool client) cover the above and fail on the pre-change code; `--dry-run` prints the batches and contacts nothing'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-08 — which entries the one-file-per-job fallback uses'
+    chose: '`NODE1_BATCH=0` sends one path per target.txt on `NODE1_SINGLE_ENTRY_BATS/PYTEST` + `NODE1_SINGLE_ENV`, defaulting to `aef2.bats`/`aef2.pytest`/`aef-unit-2`, the entries this runner has sent since T-5392 (job results record `model: cmd:aef2.bats`).'
+    rationale: 'ring20 calls aef2.* "new" and aef-unit-1 "old", but our runner was already on aef2.* with one path; ring20 says a one-line target behaves exactly as before there. So the default fallback is what worked last night; aef.bats/aef-unit-1 is one env override away.'
+    alternatives_rejected: ['hard-coding aef.bats/aef-unit-1 (not what we ran last; ring20 may retire it).']
+  - decision: '2026-12-08 — duration history'
+    chose: '`durations.json` in the report folder, merged after each run from the per-file `s=` values; with no file, seeded from earlier single-file runs'' `node_times.run_s` (newest run first per file). Batches are packed to 1500 s minus 120 s per-job overhead, max 40; a file with no history counts as 1/10 of that budget (10 per job).'
+    rationale: 'the seed includes clone time, so it overestimates and batches err small; real per-file seconds replace it after the first batched run.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.fabric/components/tests-unit-test_t5401_node1_batches.yaml'
+  - '.tasks/active/T-5401-node1-runner-batch-20-40-test-files-per-.md'
+  - 'scripts/node1/node1_nightly.py'
+  - 'tests/unit/test_t5392_node1_nightly.py'
+  - 'tests/unit/test_t5401_node1_batches.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-11-24T18:33:09'
+    action: 'T-5401: filed — batch files per node1 job (ring20 msg e869a338)'
+  - time: '2026-12-07T12:14:31'
+    action: 'T-5401: blocked on ring20 T-2946 (multi-file jobs on node1); keep one file per job until they release'
+  - time: '2026-12-08T00:45:34'
+    action: 'T-5401: unblocked — ring20 T-2946 multi-file node1 jobs live (aef2.bats/aef2.pytest), contract recorded'
+  - time: '2026-12-08T00:55:03'
+    action: 'T-5401: node1 nightly batches files per job on aef2 — contract-checked target.txt (<=40, one kind, in bundle), sized from recorded per-file durations to ~25 min, per-file unit.log verdicts (not-run carried over, unreadable log fails closed), NODE1_BATCH=0 falls back to one file per job'
+  - time: '2026-12-08T00:55:13'
+    action: 'T-5401: fabric card for the batch tests'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 5 commit(s), 19109 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [node1, ring20, tests]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 19109
+  commits: 6
+  files_changed: 8
+  lines_added: 1389
+  lines_removed: 62
+  footprint_refreshed_at: '2026-12-08T00:03:11Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5401-node1-runner-batch-20-40-test-files-per-.md
+generated_by: context-agent-hybrid

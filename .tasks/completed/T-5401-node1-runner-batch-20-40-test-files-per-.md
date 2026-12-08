@@ -9,12 +9,12 @@ description: >
   by the day's commits is fine as is. Until this lands the node1 run is weekly (Sat
   02:30Z). Runner: scripts/node1/ (T-5392).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [node1, ring20, tests]
-components: []
+components: [scripts/node1/node1_nightly.py, tests/unit/test_t5392_node1_nightly.py, tests/unit/test_t5401_node1_batches.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -43,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-24T17:33:03Z
-last_update: '2026-12-07T23:46:47Z'
-date_finished:
+last_update: 2026-12-08T00:02:41Z
+date_finished: 2026-12-08T00:02:41Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -454,3 +454,16 @@ Our submitter decides the batching (ring20's reference client still sends one fi
 ### 2026-12-07T23:46:44Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: later → now (auto-sync)
+
+### 2026-12-08T00:02:41Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-6cbb3d31
+- **Timestamp:** 2026-12-08T00:02:49Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
