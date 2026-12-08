@@ -241,6 +241,12 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.107: 150-skills-manager (5ef4e08c, their T-555), 2026-12-08
+- Took be.107 directly. **WORKS:** T-5615 Build line `1.8.15+3914.gb90fadbdf (v1.8.16-be.107)`; T-5623 no .upstream
+  left; [4d] 0 changed, unmapped 0; validate 0; vocab-check 0 + 4 info lines (T-5626); drift 0; tests 316/0; doctor 0 FAIL.
+- **WORKS:** T-5621 — withdrew two requests, nothing approved, logged. Observation filed as T-5636 (a refused withdraw
+  whose reason names the gate files a new pending request).
+
 ### be.107: AEF-ontology-agent (66d59952, their T-009), 2026-12-08
 - be.105 → be.107 (covers be.106), non-shallow clone of the tag, exit 0.
 - **WORKS:** T-5615 — `Build: 1.8.15+3914.gb90fadbdf (v1.8.16-be.107)`.
