@@ -1,0 +1,79 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5639: t4711 control-leg test hard-codes PID 4246, which is live on this host, so it fails
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-08T19:50:26Z
+# ============================================================================
+
+task_id: T-5639
+task_name: "t4711 control-leg test hard-codes PID 4246, which is live on this host, so it fails"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-08T19:48:47Z
+completed: 2026-12-08T19:50:06Z
+duration_days: 0
+updates_count: 2
+first_commit: 2026-12-08T20:50:03+01:00
+last_commit: 2026-12-08T20:50:03+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  t4711 uses pids of processes that have exited, not fixed numbers that can be live on the host
+
+# Key outcomes
+outcomes:
+  - 'No test in t4711_watchtower_systemd_defer.bats hard-codes a pid for a process that must not be running (a helper returns the pid of a process that has just exited)'
+  - 't4711_watchtower_systemd_defer.bats passes in full, with no skips'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 't4711 uses pids of processes that have exited, not fixed numbers that can be live on the host'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5639-t4711-control-leg-test-hard-codes-pid-42.md'
+  - 'tests/unit/t4711_watchtower_systemd_defer.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-08T20:50:03'
+    action: 'T-5639: t4711 uses pids of processes that have exited, not fixed numbers that can be live on the host'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 1 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1
+  commits: 2
+  files_changed: 5
+  lines_added: 492
+  lines_removed: 9
+  footprint_refreshed_at: '2026-12-08T19:50:37Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5639-t4711-control-leg-test-hard-codes-pid-42.md
+generated_by: context-agent-hybrid
