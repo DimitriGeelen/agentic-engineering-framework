@@ -1,8 +1,15 @@
 ---
 id: T-5638
-name: "Terminal off by default: Playwright terminal tests, breadcrumb and saved pins still assume it is on"
+name: "Terminal off by default: Playwright terminal tests, breadcrumb and saved pins
+  still assume it is on"
 description: >
-  Follow-up of T-5637 (terminal off by default behind TERMINAL_ENABLED). Its worker reported: the Playwright terminal tests in tests/playwright/ will fail against a server where the terminal is off (not run or changed); while off, the breadcrumb still reads 'Architecture > Terminal' and a Terminal pin saved earlier may still show in the top bar. Make the Playwright tests turn the terminal on for their run (or skip with a stated reason when off), hide the stale pin when the terminal is off, and settle the breadcrumb wording.
+  Follow-up of T-5637 (terminal off by default behind TERMINAL_ENABLED). Its worker
+  reported: the Playwright terminal tests in tests/playwright/ will fail against a
+  server where the terminal is off (not run or changed); while off, the breadcrumb
+  still reads 'Architecture > Terminal' and a Terminal pin saved earlier may still
+  show in the top bar. Make the Playwright tests turn the terminal on for their run
+  (or skip with a stated reason when off), hide the stale pin when the terminal is
+  off, and settle the breadcrumb wording.
 
 status: captured
 workflow_type: build
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-08T19:04:32Z
-last_update: 2026-12-08T19:04:32Z
-date_finished: null
+last_update: '2026-12-08T19:30:26Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-08T19:30:26Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5638: Terminal off by default: Playwright terminal tests, breadcrumb and saved pins still assume it is on
