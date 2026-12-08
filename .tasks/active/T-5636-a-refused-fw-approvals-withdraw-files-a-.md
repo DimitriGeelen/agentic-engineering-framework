@@ -15,10 +15,10 @@ description: >
   spellings and reassembled forms stay refused; no pending request is filed for a
   refused withdraw.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -49,7 +49,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-08T17:38:23Z
-last_update: '2026-12-08T17:45:56Z'
+last_update: 2026-12-08T20:55:41Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -96,20 +96,25 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager reported on be.107 (msg 5ef4e08c) that `fw approvals withdraw <id> --reason "…"` was refused by the Tier 0 text gate when the reason text named the gate, and the refusal filed a NEW pending request while the agent was withdrawing the first one. A plain read naming the gate in an argument did the same.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The self-approval word rule in `agents/context/check-tier0.sh` fires on any command whose dequoted text contains the gate word, unless the whole command is a plain read-only form. A withdraw's `--reason` is data, but the rule cannot tell. Every refusal by that rule then writes an approval card and pending hash, even when the word is only inside a quoted argument, so the operator gets a request nobody wants approved.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Let a plainly spelled `fw approvals withdraw <id> --reason <one argument>` through (the reason is data; withdraw cannot approve, T-5621), and stop filing a card for a refusal whose only occurrence of the word is inside a quoted argument. Every approve / approve-pending form stays exactly as strict.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The plain withdraw passes whatever its reason says; any other shape (wrappers, chaining, substitution, other id shapes) is judged exactly as before. A command refused only because a quoted argument names the gate is still refused, but writes no card and no pending hash, only one audit line.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A plainly spelled `fw approvals withdraw <12|64-hex id> --reason "<text naming the gate>"` (single-, double-quoted or plain-word reason, optional `cd PATH &&`, any fw path) passes the hook (exit 0) and files no card or pending hash (test red on the pre-fix code)
+- [x] A withdraw that is chained (`;`, `&&` after, `|`, `&`), wrapped (sudo, bash -c, env), uses `$(…)`/backticks in the reason, has a non-hex id or extra arguments is judged exactly as before (refused when it names the gate)
+- [x] Every approve / approve-pending spelling and reassembled form (quotes, `$'…'`, split words, sudo, bash -c, env/CLAUDECODE strip, module path) stays refused, and those with the word outside a quoted argument still file a card
+- [x] A command refused only by the word rule whose every occurrence of the word is inside a quoted argument is still refused (exit 2) but writes no card and no pending hash, and appends one audit line (test red on the pre-fix code)
+- [ ] Existing hook suites green (t3593 rounds, t4953, t5621/t5630 tests); `bin/fw test invariants` green
+- [x] CLAUDE.md "Who may approve" names the plain withdraw form and the no-card quoted case
+- [ ] Vendored copy in sync (`bin/fw vendor self --check --task T-5636`)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -296,8 +301,23 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 900 bats tests/unit/t5636_withdraw_reason_and_quoted_word.bats > /tmp/.t5636-v1 2>&1 && ! grep -q "^not ok" /tmp/.t5636-v1
+test "$(grep -c '# skip' /tmp/.t5636-v1)" -eq 0
+timeout 1800 bats tests/unit/t4953_readonly_pipe_no_card.bats tests/unit/t3593_round5_grammar.bats > /tmp/.t5636-v2 2>&1 && ! grep -q "^not ok" /tmp/.t5636-v2
+python3 -m pytest -q tests/unit/test_t5621_approval_withdraw.py tests/unit/test_t5630_approvals_withdraw_help.py > /tmp/.t5636-v3 2>&1 && grep -q passed /tmp/.t5636-v3
+bash -n agents/context/check-tier0.sh
+grep -q "fw approvals withdraw <12- or 64-hex id>" CLAUDE.md
+bin/fw vendor self --check --task T-5636
 
 ## RCA
+
+**Symptom:** `fw approvals withdraw <id> --reason "…"` with a reason that named the gate was refused by the Tier 0 text gate and filed a new pending request, while the agent was withdrawing the first one (150-skills-manager, be.107, msg 5ef4e08c).
+
+**Root cause:** The round-5 word rule in `agents/context/check-tier0.sh` (`matches()`) tests the dequoted text of the whole command for the gate word and allows only the plain read-only forms. Dequoting deliberately turns quoted text into command text (so `bash -c '…'` and `tier""0` are seen), so it cannot tell a data argument from a command word. T-5621 added a verb whose natural argument names the gate, but the allowlist was not extended. Separately, every refusal took the card-filing path, so a refusal caused only by a message or pattern still queued a request for the operator.
+
+**Why structurally allowed:** T-5621's tests exercised the withdraw module and CLI, never the Tier 0 hook with a withdraw command, so the hook's view of the new verb was untested. The no-card path existed only for the one shape T-4953 named (read-only form plus a pipe).
+
+**Prevention:** `tests/unit/t5636_withdraw_reason_and_quoted_word.bats` feeds the hook the plain withdraw (with gate-naming reasons), 21 withdraw lookalikes, 15 approve spellings that must keep their card, the quoted-only refusals that must not, and quoted words beside a second risk. Red on the pre-fix hook (tests 1 and 5).
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -393,3 +413,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5636-a-refused-fw-approvals-withdraw-files-a-.md
 - **Context:** Initial task creation
+
+### 2026-12-08T20:55:41Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

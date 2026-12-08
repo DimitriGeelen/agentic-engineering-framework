@@ -514,7 +514,9 @@ through without consuming anything, and is admitted even when the lock could not
 **Who may approve:** any typed command whose text — quotes, backslashes and the `$` of `$'…'`
 removed, and ANSI-C quoting (`$'tier\x30'`, `\NNN`, `\uHHHH`, `\cX`, …) decoded the way
 bash decodes it, including the cut at a decoded NUL (`$'tier\0junk'0` is `tier0`) — contains the word `tier0` is Tier 0 unless it is a plainly spelled bare
-`fw tier0` or `fw tier0 status|list|help|--help|-h` (optionally after one `cd PATH &&`). That covers `sudo`, `su`, `runuser`, `tmux`, `screen`, `setsid`, `nohup`,
+`fw tier0` or `fw tier0 status|list|help|--help|-h` (optionally after one `cd PATH &&`), or a
+plainly spelled `fw approvals withdraw <12- or 64-hex id> --reason <one argument>` with nothing
+after it, whose reason is data and is not read (withdraw approves nothing, T-5621/T-5636). That covers `sudo`, `su`, `runuser`, `tmux`, `screen`, `setsid`, `nohup`,
 `env -i`, `bash -c`, and reassembled verbs (`` `echo approve` ``, `appr{o,}ve`, `tier""0`,
 `X=tier0; … $X approve`); executing or importing `tier0_action` is Tier 0 too. The cost: a
 read-only command that names the bare word `tier0` (a grep for it, a commit message using it)
@@ -522,7 +524,11 @@ is blocked; write "Tier 0" or name the file instead. A plain read-only form foll
 one inert filter (`| grep|head|tail|wc` with plain words, optionally after a literal
 `2>&1`) is still refused, but writes no approval card and no pending hash, only a line in
 `.context/working/tier0-read-refusals.jsonl` (T-4953, operator option 1): re-run it without
-the pipe. Any other shape, or any second risk, keeps its card. The module itself refuses
+the pipe. A command refused only by this word rule, whose every occurrence of the word is
+inside a single-quoted string or a double-quoted string without `$`, backtick or backslash (a
+commit message, a grep pattern, `bash -c '…'`), is also refused with no card and no pending
+hash, one line in the same log (T-5636): rephrase it. Any other shape, or any second risk,
+keeps its card. The module itself refuses
 `approve-pending` under `CLAUDECODE=1`; `--i-am-human` overrides it and the record says
 `approved_by: agent-override`. **What this does NOT claim:** every agent here runs as the
 same user with write access to the repo, so an agent can write an approval record into

@@ -542,7 +542,23 @@ def pr_code_risks(raw, dq):
             return [PR_UNDECIDED]
         return []
 
+# T-5636 (150-skills-manager be.107): a plainly spelled withdraw is judged WITHOUT its
+# --reason value. Withdraw removes a pending request and approves nothing (T-5621), and
+# the reason is data: naming the gate in it filed a new request while withdrawing one.
+# Whole command, fail closed: optional cd PATH &&, a fw path, the 12- or 64-hex id, and
+# ONE reason argument (single-quoted, double-quoted with no dollar, backtick or
+# backslash, or a plain word), nothing else. Any other shape is judged as before.
+WITHDRAW_PLAIN = re.compile(
+    r'(?P<head>(?:cd\s+[A-Za-z0-9._/-]+\s+&&\s+)?(?:[A-Za-z0-9._/-]*/)?fw\s+approvals\s+withdraw\s+'
+    r'[0-9a-f]{12}(?:[0-9a-f]{52})?)\s+--reason\s+(?:'
+    + SQ + '[^' + SQ + r'\n\r]*' + SQ + '|'
+    + DQ + '[^' + DQ + DOLLAR + BTICK + BS * 2 + r'\n\r]*' + DQ + '|'
+    + r'[A-Za-z0-9._:=@+%,/-]+)')
+
 def matches(raw):
+    w = WITHDRAW_PLAIN.fullmatch(raw.strip())
+    if w:
+        raw = w.group('head') + ' --reason x'
     t = strip_comments(strip_quotes(raw))
     dq = dequote(raw)
     found = ([d for p, d in PATTERNS if re.search(p, t)]
@@ -577,9 +593,52 @@ def read_only_pipe(raw, found):
     left = re.sub(r'[ \t]+2>&1[ \t]*' + chr(36), '', s[:bar].rstrip())
     return bool(TIER0_READONLY.fullmatch(left) and READ_FILTER.fullmatch(s[bar:]))
 
+# T-5636: a command refused ONLY by the word rule, whose every occurrence of the word
+# sits inside a quoted argument (a commit message, an echo, a grep pattern, bash -c),
+# is still refused but files no card: the operator would be asked to approve a
+# message. Test: neutralise the word inside single-quoted strings and inside
+# double-quoted strings with no dollar, backtick or backslash (nothing there runs or
+# reassembles), then the WHOLE matcher must find nothing. A word built across quotes
+# (tier quote-quote 0), ANSI-C quoting, a substitution or an unbalanced quote keeps
+# the card: fail closed, the card is what every refusal did before.
+def neutralise_quoted(raw):
+    out, i, n = [], 0, len(raw)
+    while i < n:
+        c = raw[i]
+        if c == BS:
+            out.append(raw[i:i + 2])
+            i += 2
+            continue
+        if c == SQ or c == DQ or (c == DOLLAR and raw[i + 1:i + 2] == SQ):
+            q = SQ if c == DOLLAR else c
+            j = i + (2 if c == DOLLAR else 1)
+            esc = c != SQ
+            while j < n and raw[j] != q:
+                j += 2 if esc and raw[j] == BS else 1
+            if j >= n:
+                return None
+            seg = raw[(i + 2 if c == DOLLAR else i + 1):j]
+            if c == SQ or (c == DQ and not any(x in seg for x in (DOLLAR, BTICK, BS))):
+                seg = re.sub(TIER0_WORD, 'tierX', seg)
+            out.append((DOLLAR + SQ if c == DOLLAR else q) + seg + q)
+            i = j + 1
+            continue
+        out.append(c)
+        i += 1
+    return ''.join(out)
+
+def quoted_word_only(cmd, found):
+    if found != [SELF_APPROVAL_WORD]:
+        return False
+    neutral = neutralise_quoted(strip_heredocs(cmd))
+    return neutral is not None and neutral != strip_heredocs(cmd) and not matches(neutral)
+
 found = matches(strip_heredocs(command))
 if found and read_only_pipe(command, found):
     print('READ-REFUSED|' + found[0])
+    sys.exit(0)
+if found and quoted_word_only(command, found):
+    print('QUOTED-REFUSED|' + found[0])
     sys.exit(0)
 if found:
     # Every matching risk is shown, not only the first: a force push that also
@@ -639,6 +698,32 @@ print(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         echo ""
         echo "  Only the plain forms run unattended: 'fw <gate> status', 'list' or 'help',"
         echo "  with nothing after them. Re-run it without the pipe and read the output."
+        echo "  No approval was requested; the operator's queue is untouched."
+        echo ""
+    } >&2
+    exit 2
+fi
+
+# T-5636: refused only because a quoted argument names the gate word. Still blocked,
+# but no approval card and no pending hash: the fix is to rephrase, not to approve.
+if [ "${MATCH_RESULT#QUOTED-REFUSED|}" != "$MATCH_RESULT" ]; then
+    T0_READ_LOG="$PROJECT_ROOT/.context/working/tier0-read-refusals.jsonl"
+    mkdir -p "${T0_READ_LOG%/*}" 2>/dev/null
+    T0_CMD="$COMMAND" python3 -c '
+import json, os, sys, time
+print(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                  "command": os.environ["T0_CMD"][:300], "card": False,
+                  "reason": "gate word only inside a quoted argument (T-5636)"}))
+' >> "$T0_READ_LOG" 2>/dev/null || true
+    {
+        echo ""
+        echo "  TIER 0: refused because a quoted argument names the gate (T-5636)"
+        echo "  Risk: ${MATCH_RESULT#QUOTED-REFUSED|}"
+        echo "  Command: ${COMMAND:0:120}"
+        echo ""
+        echo "  The word appears only inside quotes (a message, pattern or bash -c text)."
+        echo "  Write 'Tier 0' or name the file instead, and run it again. A withdraw"
+        echo "  spelled plainly (fw approvals withdraw <id> --reason \"...\") passes as is."
         echo "  No approval was requested; the operator's queue is untouched."
         echo ""
     } >&2
