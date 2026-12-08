@@ -17,6 +17,15 @@ from flask import url_for  # noqa: E402
 from web.app import app  # noqa: E402
 from web.shared import NAV_FULL_LOAD_ENDPOINTS, NAV_GROUPS, _nav_flatten  # noqa: E402
 
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _terminal_on(monkeypatch):
+    """T-5637: the terminal is off by default; this test needs its full page."""
+    monkeypatch.setenv("FW_TERMINAL_ENABLED", "1")
+
+
 SRC = re.compile(r'<script\b[^>]*\bsrc\s*=\s*["\']([^"\']+)["\']', re.I)
 
 

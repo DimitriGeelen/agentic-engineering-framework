@@ -6,6 +6,7 @@ import subprocess
 from flask import Blueprint, jsonify, request
 
 from web.shared import render_page
+from web.terminal_gate import DISABLED_REASON, terminal_enabled
 from web.terminal.adapters.local_shell import LocalShellAdapter
 from web.terminal.adapters.claude_code import ClaudeCodeAdapter
 from web.terminal.profiles import load_profiles, profile_to_config, profile_provider, profile_type
@@ -35,9 +36,21 @@ def _get_adapter(provider_name: str):
     return _adapters.get(provider_name)
 
 
+@bp.before_request
+def _terminal_setting_gate():
+    """T-5637: with TERMINAL_ENABLED=0 every session and TermLink route answers 403
+    before any adapter, registry or subprocess is touched. The page itself renders
+    the disabled notice (terminal_page)."""
+    if terminal_enabled() or request.endpoint == "terminal.terminal_page":
+        return None
+    return jsonify({"error": DISABLED_REASON}), 403
+
+
 @bp.route("/terminal")
 def terminal_page():
-    """Render the interactive terminal page."""
+    """Render the interactive terminal page, or the disabled notice (T-5637)."""
+    if not terminal_enabled():
+        return render_page("terminal_disabled.html", page_title="Terminal")
     return render_page(
         "terminal.html",
         page_title="Terminal",

@@ -310,13 +310,18 @@ def build_project_nav(app, project_root, framework_root, base_groups, entries=No
 def nav_groups(base_groups, app=None):
     """The merged menu for the current app, at render time. Falls back to the
     framework's own list outside an app or before the merge ran."""
+    from web.terminal_gate import terminal_enabled, without_terminal  # T-5637
+
+    def _gate(groups):
+        return groups if terminal_enabled() else without_terminal(groups)
+
     if app is None:
         try:
             from flask import current_app
             app = current_app._get_current_object()
         except Exception:  # noqa: BLE001 - no app context
-            return base_groups
-    return (app.extensions.get(APP_KEY) or {}).get("nav_groups") or base_groups
+            return _gate(base_groups)
+    return _gate((app.extensions.get(APP_KEY) or {}).get("nav_groups") or base_groups)
 
 
 # ------------------------------------------------------- CSRF exemptions (T-5262)

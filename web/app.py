@@ -318,10 +318,18 @@ def create_app() -> Flask:
     # Map SocketIO sid → set of session_ids (multi-session per connection)
     _client_sessions = {}
 
+    # T-5637: the socket exists only for the terminal, so with TERMINAL_ENABLED=0
+    # the connection is refused and every handler that spawns, attaches or writes
+    # does nothing. Checked per event, so a connection opened while it was 1 gets
+    # nothing once it is 0.
+    from web.terminal_gate import terminal_enabled as _terminal_enabled
+
     @socketio.on("connect")
     def handle_connect():
-        """Track the WebSocket connection."""
+        """Track the WebSocket connection (refused while the terminal is off)."""
         from flask import request as req
+        if not _terminal_enabled():
+            return False
         _client_sessions[req.sid] = set()
 
     @socketio.on("disconnect")
@@ -335,6 +343,8 @@ def create_app() -> Flask:
     @socketio.on("create_session")
     def handle_create_session(data):
         """Spawn a new PTY for a named terminal session."""
+        if not _terminal_enabled():
+            return
         from flask import request as req
         session_id = data.get("session_id", req.sid)
         join_room(session_id)
@@ -356,6 +366,8 @@ def create_app() -> Flask:
     @socketio.on("attach_termlink")
     def handle_attach_termlink(data):
         """Attach to an existing TermLink session for observation (T-966)."""
+        if not _terminal_enabled():
+            return
         from flask import request as req
         session_id = data.get("session_id")
         tl_name = data.get("tl_name")
@@ -367,6 +379,8 @@ def create_app() -> Flask:
     @socketio.on("pty_input")
     def handle_pty_input(data):
         """Forward browser keystrokes to the PTY."""
+        if not _terminal_enabled():
+            return
         session_id = data.get("session_id")
         if session_id:
             if term_mgr.is_termlink_session(session_id):
@@ -377,6 +391,8 @@ def create_app() -> Flask:
     @socketio.on("resize")
     def handle_resize(data):
         """Resize the PTY to match the browser terminal dimensions."""
+        if not _terminal_enabled():
+            return
         session_id = data.get("session_id")
         rows = data.get("rows", 24)
         cols = data.get("cols", 80)

@@ -1,0 +1,21 @@
+id: web/terminal_gate.py
+name: terminal_gate
+type: script
+subsystem: watchtower
+location: web/terminal_gate.py
+tags: []
+
+purpose: "TERMINAL_ENABLED: whether the Watchtower web terminal runs (T-5637)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-08
+created_by: unknown

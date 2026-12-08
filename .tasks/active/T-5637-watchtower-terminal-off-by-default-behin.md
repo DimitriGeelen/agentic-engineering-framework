@@ -1,10 +1,20 @@
 ---
 id: T-5637
-name: "Watchtower terminal off by default behind a setting; when off the server spawns no shell"
+name: "Watchtower terminal off by default behind a setting; when off the server spawns
+  no shell"
 description: >
-  Urgent slice of T-5635 (operator 2026-12-08: the terminal page must be configurable on/off). Detail of the reason is private (.context/private/security/T-5635/). Add a registered config key (e.g. TERMINAL_ENABLED, default 0). When off: every terminal socket handler and every /api/sessions route refuses (no shell, no TermLink attach), /terminal renders a short 'disabled — enable with <fw config set ...>' page, the nav entry hides; fw doctor reports the state (INFO when off, WARN when on until T-5635's security levels exist). When on: behaviour as today. Applies to the framework repo and every consumer (they inherit the default). Tests: off refuses create_session / attach / POST /api/sessions; on works; nav hidden when off. Public text names the setting and the behaviour only, not how the old default could be misused.
+  Urgent slice of T-5635 (operator 2026-12-08: the terminal page must be configurable
+  on/off). Detail of the reason is private (.context/private/security/T-5635/). Add
+  a registered config key (e.g. TERMINAL_ENABLED, default 0). When off: every terminal
+  socket handler and every /api/sessions route refuses (no shell, no TermLink attach),
+  /terminal renders a short 'disabled — enable with <fw config set ...>' page, the
+  nav entry hides; fw doctor reports the state (INFO when off, WARN when on until
+  T-5635's security levels exist). When on: behaviour as today. Applies to the framework
+  repo and every consumer (they inherit the default). Tests: off refuses create_session
+  / attach / POST /api/sessions; on works; nav hidden when off. Public text names
+  the setting and the behaviour only, not how the old default could be misused.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-08T17:41:16Z
-last_update: 2026-12-08T17:41:16Z
-date_finished: null
+last_update: '2026-12-08T17:41:50Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-08T17:41:50Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5637: Watchtower terminal off by default behind a setting; when off the server spawns no shell
@@ -57,22 +84,34 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** On 2026-12-08 the operator asked that the Watchtower terminal page be configurable on and off (T-5635). Until now the web terminal is always available on every install: the page, its WebSocket handlers and the /api/sessions routes are registered unconditionally. Details of the reason are kept private until T-5635's security levels exist.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** There is no setting to turn the terminal off, so every install, consumers included, runs it whether or not anyone uses it, and Watchtower has no access control of its own yet.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A registered setting, `TERMINAL_ENABLED`, default 0. When 0 the server refuses every terminal operation (no shell spawned, no TermLink session attached), the page says it is disabled and how to enable it, and the menu entry is hidden. When 1, behaviour is unchanged.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A fresh or upgraded install has the terminal off until the operator turns it on with `fw config set TERMINAL_ENABLED 1`; `fw doctor` reports which state it is in.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `TERMINAL_ENABLED` is registered in `lib/config.sh` FW_CONFIG_REGISTRY (default 0) and in the Watchtower config page list; the config-registry parity lint stays green
+- [x] With the setting 0: socket `create_session` and `attach_termlink` spawn/attach nothing, the terminal socket connection is refused, `POST /api/sessions` and the other `/api/sessions` and `/api/termlink/sessions` routes answer 403 with a JSON reason naming the setting (tests in tests/web/test_t5637_terminal_setting.py)
+- [x] With the setting 0: `/terminal` renders a disabled page carrying the enable command built by the fw-command helper, and the menu has no Terminal entry
+- [x] With the setting 1: the socket handlers and routes behave as before (same tests, enabled leg)
+- [x] `fw doctor` prints an INFO line when the terminal is off and a WARN when it is on
+- [ ] Existing terminal tests, `bin/fw test invariants` and the range unit suite pass
 
 ### Human
+- [ ] [REVIEW] The disabled /terminal page reads clearly and the menu has no Terminal entry
+  **Steps:**
+  1. Open http://192.168.10.107:3000/terminal (the setting is 0 by default)
+  2. Read the page; open the Architecture menu
+  3. Compare with the shots under `## Visual Verification`
+  **Expected:** The page says the terminal is off and shows one copy-pasteable `cd … && bin/fw config set TERMINAL_ENABLED 1` line; no terminal pane, no error; the Architecture menu lists no Terminal entry
+  **If not:** Note what is unclear or out of place (wording, layout at 1024/1440/1920) on the task
+
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -257,6 +296,13 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 python3 -m pytest tests/web/test_t5637_terminal_setting.py -q > /tmp/.t5637-a 2>&1 && grep -q "9 passed" /tmp/.t5637-a && ! grep -q failed /tmp/.t5637-a
+timeout 300 bats tests/unit/t5637_doctor_terminal_setting.bats > /tmp/.t5637-b 2>&1 && ! grep -q "^not ok" /tmp/.t5637-b && grep -q "^ok 3 " /tmp/.t5637-b
+test "$(grep -c '# skip' /tmp/.t5637-b)" -eq 0
+timeout 300 bats tests/lint/config-registry-parity.bats > /tmp/.t5637-c 2>&1 && ! grep -q "^not ok" /tmp/.t5637-c
+bash -c 'source lib/config.sh; test "$(FW_TERMINAL_ENABLED= _fw_registry_default TERMINAL_ENABLED)" = 0'
+bin/fw watchtower current
+bin/fw vendor self --check --task T-5637
 
 ## RCA
 
@@ -273,6 +319,13 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** The Watchtower web terminal could not be turned off: every install, consumers included, served the terminal page, its socket handlers and the /api/sessions routes unconditionally.
+
+**Root cause:** The terminal (T-964, T-966, T-967) was registered as an ordinary Watchtower page with no setting in front of it, at a time when Watchtower was meant for a single trusted machine. Watchtower has no access control of its own, so whether the terminal should run is a deployment decision, and there was no place to make it.
+
+**Why structurally allowed:** The config registry (`lib/config.sh`) had no key for it, and nothing in `fw doctor` reported whether the terminal was reachable, so the state was never visible to the operator.
+
+**Prevention:** `TERMINAL_ENABLED` (default 0) is checked by every terminal socket handler, the blueprint's before-request gate and the menu. `tests/web/test_t5637_terminal_setting.py` pins both states (off refuses and spawns nothing; on behaves as before), and `fw doctor` WARNs for as long as the terminal is on, until T-5635's access levels exist.
 
 ## Evolution
 
@@ -297,6 +350,16 @@ date_finished: null
      section exists but is empty/template-only. Use --skip-evolution to bypass
      (logged Tier-2). Non-arc tasks may leave this empty.
 -->
+
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| disabled | enable command | ok | ok | ok | /terminal with TERMINAL_ENABLED=0 |
+
+- .context/visual/T-5637/disabled@1024.png
+- .context/visual/T-5637/disabled@1440.png
+- .context/visual/T-5637/disabled@1920.png
 
 ## Recommendation
 
@@ -326,6 +389,14 @@ date_finished: null
      for Human Review). If the artefact is complete and you still don't want to
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
+**Recommendation:** GO
+
+**Rationale:** The terminal is now off unless `TERMINAL_ENABLED` is 1. When it is off, the server refuses every terminal operation before anything is spawned or attached, the page explains how to turn it on, and the menu entry is hidden. When it is on, behaviour is unchanged. Tests cover both states. The one remaining question is how the disabled page reads, and that goes to the independent reviewer.
+
+**Evidence:**
+- tests/web/test_t5637_terminal_setting.py: 9 tests (6 failed on the code before the change, all 9 pass now)
+- tests/unit/t5637_doctor_terminal_setting.bats: 3 tests for the INFO and WARN lines
+- config-registry parity lint green; tests/web/test_t5146_nav_full_load.py updated to turn the terminal on for its full-page check
 
 ## Decisions
 
@@ -354,3 +425,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5637-watchtower-terminal-off-by-default-behin.md
 - **Context:** Initial task creation
+
+### 2026-12-08T17:41:47Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

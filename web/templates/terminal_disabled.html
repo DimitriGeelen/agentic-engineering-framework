@@ -1,0 +1,13 @@
+{# T-5637: /terminal page shown while TERMINAL_ENABLED is 0 (the default) — says the web terminal is off and prints the command that turns it on. #}
+<div class="page-header">
+    <h1>Terminal</h1>
+    <p>The web terminal is turned off on this Watchtower.</p>
+</div>
+<article>
+    <p>The terminal is off by default (setting <code>TERMINAL_ENABLED</code>, T-5637).
+       Watchtower has no access control of its own yet (T-5635), so turn it on only
+       where you control who can reach this page.</p>
+    <p>To turn it on, run:</p>
+    <pre><code>{{ fw_cmd("config set TERMINAL_ENABLED 1") }}</code></pre>
+    <p>The change applies on the next page load; no restart is needed.</p>
+</article>

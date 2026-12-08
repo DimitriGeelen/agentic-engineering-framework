@@ -307,8 +307,11 @@ def palette_destinations():
     """
     from flask import url_for
 
+    from web.terminal_gate import terminal_enabled, without_terminal  # T-5637
+
+    groups = NAV_GROUPS if terminal_enabled() else without_terminal(NAV_GROUPS)
     out = []
-    for gname, items in NAV_GROUPS:
+    for gname, items in groups:
         for label, ep, _icon in _nav_flatten(items):
             try:
                 url = url_for(ep)
@@ -3228,6 +3231,7 @@ def render_page(template_name, **context):
         from web.project_extensions import nav_groups as _merged_nav  # T-5261
         context["nav_groups"] = _merged_nav(NAV_GROUPS)
     context.setdefault("nav_items", NAV_ITEMS)
+    # T-5637: nav_groups() above drops the Terminal entry while TERMINAL_ENABLED is 0.
     context.setdefault("active_endpoint", request.endpoint)
     context.setdefault("project_root", str(PROJECT_ROOT))
     context.setdefault("ambient", build_ambient())

@@ -1,0 +1,21 @@
+id: web/templates/terminal_disabled.html
+name: terminal_disabled
+type: template
+subsystem: watchtower
+location: web/templates/terminal_disabled.html
+tags: []
+
+purpose: "/terminal page shown while TERMINAL_ENABLED is 0: says the web terminal is off and prints the command that turns it on (T-5637)"
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-08
+created_by: unknown
