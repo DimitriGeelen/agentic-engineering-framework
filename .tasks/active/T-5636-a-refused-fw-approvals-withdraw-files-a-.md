@@ -1,8 +1,19 @@
 ---
 id: T-5636
-name: "A refused 'fw approvals withdraw' files a new Tier 0 request of its own; withdraw cannot approve, so it should pass the self-approval text pattern"
+name: "A refused 'fw approvals withdraw' files a new Tier 0 request of its own; withdraw
+  cannot approve, so it should pass the self-approval text pattern"
 description: >
-  150-skills-manager be.107 report (msg 5ef4e08c): the self-approval text pattern fires on any command whose text names the Tier 0 gate's word, so (a) a plain read of the gate's pending-state files and (b) an 'fw approvals withdraw' whose --reason mentioned the gate were refused AND each filed a new pending request, the second while withdrawing the first. Withdraw cannot approve anything (T-5621). Let a plainly spelled 'fw approvals withdraw <id> --reason ...' through the pattern (reason text is data), keeping every approve form exactly as strict; and a refused command that only names the word in a quoted argument should not file a pending request at all. Tests: a withdraw whose reason names the gate passes and approves nothing; approve/approve-pending spellings and reassembled forms stay refused; no pending request is filed for a refused withdraw.
+  150-skills-manager be.107 report (msg 5ef4e08c): the self-approval text pattern
+  fires on any command whose text names the Tier 0 gate's word, so (a) a plain read
+  of the gate's pending-state files and (b) an 'fw approvals withdraw' whose --reason
+  mentioned the gate were refused AND each filed a new pending request, the second
+  while withdrawing the first. Withdraw cannot approve anything (T-5621). Let a plainly
+  spelled 'fw approvals withdraw <id> --reason ...' through the pattern (reason text
+  is data), keeping every approve form exactly as strict; and a refused command that
+  only names the word in a quoted argument should not file a pending request at all.
+  Tests: a withdraw whose reason names the gate passes and approves nothing; approve/approve-pending
+  spellings and reassembled forms stay refused; no pending request is filed for a
+  refused withdraw.
 
 status: captured
 workflow_type: build
@@ -38,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-08T17:38:23Z
-last_update: 2026-12-08T17:38:23Z
-date_finished: null
+last_update: '2026-12-08T17:45:28Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +61,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-08T17:45:28Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5636: A refused 'fw approvals withdraw' files a new Tier 0 request of its own; withdraw cannot approve, so it should pass the self-approval text pattern
