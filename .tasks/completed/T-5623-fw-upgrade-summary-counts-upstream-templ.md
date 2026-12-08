@@ -12,8 +12,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: []
 components: [bin/fw, lib/config.sh, lib/doctor-upstream-leftovers.sh, lib/upgrade.sh, lib/upstream_leftovers.py, web/blueprints/config.py]
 related_tasks: []
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T20:19:48Z
-last_update: 2026-12-08T00:15:28Z
+last_update: 2026-12-08T00:37:54Z
 date_finished: 2026-12-08T00:15:28Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -84,6 +84,7 @@ bvp_scores_proposed:
       (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
       (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-08T00:37:54Z
 ---
 
 # T-5623: fw upgrade summary counts .upstream template updates left unmerged from earlier upgrades
@@ -110,7 +111,7 @@ bvp_scores_proposed:
 - [x] The key is listed in `web/blueprints/config.py` (config-registry parity lint) and the restarted Watchtower serves it on its config page
 
 ### Human
-- [ ] [REVIEW] The new UPSTREAM_LEFTOVER_WARN_DAYS row on the config page reads in line with its neighbours
+- [x] [REVIEW] The new UPSTREAM_LEFTOVER_WARN_DAYS row on the config page reads in line with its neighbours
   **Steps:**
   1. Open http://192.168.10.107:3000/config
   2. Find the row UPSTREAM_LEFTOVER_WARN_DAYS (next to SCRATCH_WARN_GB and TMP_USE_WARN_PCT)
@@ -161,6 +162,7 @@ bvp_scores_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+  **Reviewer verdict:** green V-20261208-438a5a60 — reviewer-judge-t-5623-r5-antigravity-30d2b3096bb0:antigravity (rung rung-5-panel:antigravity), digest ba8170daa44c; dispatch judge-t-5623-r5-antigravity-30d2b3096bb0; evidence: .context/reviews/evidence/T-5623/AC1-judge-t-5623-r5-antigravity-30d2b3096bb0.md, .context/reviews/evidence/T-5623/01-config-judge-t-5623-r5-antigravity-30d2b3096bb0.png, .context/reviews/evidence/T-5623/config@1024-judge-t-5623-r5-antigravity-30d2b3096bb0.png, .context/reviews/evidence/T-5623/config@1440-judge-t-5623-r5-antigravity-30d2b3096bb0.png, .context/reviews/evidence/T-5623/config@1920-judge-t-5623-r5-antigravity-30d2b3096bb0.png; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 
