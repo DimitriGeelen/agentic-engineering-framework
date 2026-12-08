@@ -13,8 +13,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: []
 components: [tests/playwright/conftest.py, tests/playwright/test_api_termlink.py, tests/playwright/test_htmx_nav_page_scripts.py, tests/playwright/test_session_api.py, tests/playwright/test_terminal.py, web/blueprints/settings.py]
 related_tasks: []
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-08T19:04:32Z
-last_update: 2026-12-08T21:13:49Z
+last_update: 2026-12-08T22:38:50Z
 date_finished: 2026-12-08T21:13:49Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -85,6 +85,7 @@ bvp_scores_proposed:
       (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
       (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-08T22:38:50Z
 ---
 
 # T-5638: Terminal off by default: Playwright terminal tests, breadcrumb and saved pins still assume it is on
@@ -110,7 +111,7 @@ bvp_scores_proposed:
 - [x] Socket/session code (T-5637) and enabled-terminal behaviour unchanged: T-5637 tests, touched web tests, `bin/fw test invariants` and the range unit suite pass
 
 ### Human
-- [ ] [REVIEW] The disabled Terminal page shows no pin star and keeps its breadcrumb; the top bar shows no Terminal pin
+- [x] [REVIEW] The disabled Terminal page shows no pin star and keeps its breadcrumb; the top bar shows no Terminal pin
   **Steps:**
   1. Open http://192.168.10.107:3000/terminal (TERMINAL_ENABLED is 0 by default)
   2. Look at the breadcrumb row and the top bar; then open http://192.168.10.107:3000/tasks
@@ -161,6 +162,7 @@ bvp_scores_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+  **Reviewer verdict:** green V-20261208-faf73e46 — reviewer-judge-t-5638-r5-codex-b893822385df:codex (rung rung-5-panel:codex), digest 71125f4abe7d; dispatch judge-t-5638-r5-codex-b893822385df; evidence: .context/reviews/evidence/T-5638/AC1-judge-t-5638-r5-codex-b893822385df.md, .context/reviews/evidence/T-5638/01-terminal-judge-t-5638-r5-codex-b893822385df.png, .context/reviews/evidence/T-5638/02-tasks-judge-t-5638-r5-codex-b893822385df.png, .context/reviews/evidence/T-5638/03-settings-judge-t-5638-r5-codex-b893822385df.png, .context/reviews/evidence/T-5638/04-settings-judge-t-5638-r5-codex-b893822385df.png, .context/reviews/evidence/T-5638/05-settings-appearance-judge-t-5638-r5-codex-b893822385df.png, .context/reviews/evidence/T-5638/disabled-terminal@1024-judge-t-5638-r5-codex-b893822385df.png, .context/reviews/evidence/T-5638/disabled-terminal@1440-judge-t-5638-r5-codex-b893822385df.png, .context/reviews/evidence/T-5638/disabled-terminal@1920-judge-t-5638-r5-codex-b893822385df.png, .context/reviews/evidence/T-5638/top-bar@1024-judge-t-5638-r5-codex-b893822385df.png, .context/reviews/evidence/T-5638/top-bar@1440-judge-t-5638-r5-codex-b893822385df.png, .context/reviews/evidence/T-5638/top-bar@1920-judge-t-5638-r5-codex-b893822385df.png; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 

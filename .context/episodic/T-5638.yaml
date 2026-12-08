@@ -1,0 +1,172 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5638: Terminal off by default: Playwright terminal tests, breadcrumb and saved pins still assume it is on
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-08T22:39:44Z
+# ============================================================================
+
+task_id: T-5638
+task_name: "Terminal off by default: Playwright terminal tests, breadcrumb and saved pins still assume it is on"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-08T19:04:32Z
+completed: 2026-12-08T21:13:49Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-08T20:18:32+01:00
+last_commit: 2026-12-08T23:38:13+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — Playwright terminal tests, breadcrumb and saved pins assume the terminal is on. saved Terminal pin hidden while TERMINAL_ENABLED=0; Playwright terminal tests skip with a stated reason when off; breadcrumb kept. Visual Verification, reviewer criterion, Agent ACs ticked. partial-complete — Agent ACs done, render [REVIEW] to the independent reviewer. reviewer verdict. reviewer verdict (codex seat codex, recorded by the runtime). reviewer verdict (antigravity seat antigravity, recorded by the runtime)
+
+# Key outcomes
+outcomes:
+  - 'Playwright terminal tests check the server''s terminal state first and skip with a reason naming `TERMINAL_ENABLED` when it is off (or run it on); none asserts terminal behaviour against the disabled page'
+  - 'A saved top-bar pin to `/terminal` is not rendered while `TERMINAL_ENABLED` is 0 and is rendered when 1 (unit test under tests/web/)'
+  - 'The disabled page''s breadcrumb is settled and the choice with its reason is written under `## Decisions`'
+  - 'Socket/session code (T-5637) and enabled-terminal behaviour unchanged: T-5637 tests, touched web tests, `bin/fw test invariants` and the range unit suite pass'
+  - '[REVIEW] The disabled Terminal page shows no pin star and keeps its breadcrumb; the top bar shows no Terminal pin'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-08 — Playwright terminal tests: skip when off, do not switch on'
+    chose: 'a `require_terminal` fixture asks the server once (`GET /api/sessions`); on the T-5637 403 it skips with a reason naming `TERMINAL_ENABLED` and how to run them on (`FW_TERMINAL_ENABLED=1` in the pytest run''s environment, which conftest passes to the test server it starts).'
+    rationale: 'the suite may adopt an already-running Watchtower it does not own, and turning a shell-capable terminal on is exactly what T-5635 says needs a deliberate choice. An unknown answer does not skip, so an unreachable server still fails loudly.'
+    alternatives_rejected: ['forcing `FW_TERMINAL_ENABLED=1` in the fixture''s server env (does nothing for an adopted server, and enables a shell on a network-bound test port by default).']
+  - decision: '2026-12-08 — Saved Terminal pin while off: hide, keep stored'
+    chose: 'pins resolve through `_hidden_pin_endpoints()` (same `terminal_enabled()` as the menu): not rendered, no pin toggle on the disabled page, toggle route refuses it; the stored pin stays in the prefs file and returns when the setting is 1.'
+    alternatives_rejected: ['dropping it from `_valid_pin_endpoints()` — the next unrelated pin toggle would then erase it from disk for good.']
+  - decision: '2026-12-08 — Breadcrumb on the disabled page: keep "Architecture > Terminal"'
+    chose: 'unchanged. The page lives at /terminal under the Architecture group in `NAV_GROUPS`; the setting hides the menu entry but does not move the page, and the disabled notice is that page. The crumb tells the reader where the terminal will be once turned on.'
+    alternatives_rejected: ['dropping the crumb (the page would look orphaned) or a new label such as "Terminal (off)" (the page header already says it is off; two places would then need to agree).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/web/blueprints/settings.py'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-5638/01-terminal-0_0_1280_520-crop.png'
+  - '.context/reviews/evidence/T-5638/01-terminal-0_0_900_220-crop.png'
+  - '.context/reviews/evidence/T-5638/01-terminal-30_140_1220_30-crop.png'
+  - '.context/reviews/evidence/T-5638/01-terminal-judge-t-5638-r5-claude-code-889f45a00a6f.png'
+  - '.context/reviews/evidence/T-5638/01-terminal-judge-t-5638-r5-codex-b893822385df.png'
+  - '.context/reviews/evidence/T-5638/02-tasks-0_0_1280_135-crop.png'
+  - '.context/reviews/evidence/T-5638/02-tasks-0_0_1280_320-crop.png'
+  - '.context/reviews/evidence/T-5638/02-tasks-0_0_900_120-crop.png'
+  - '.context/reviews/evidence/T-5638/02-tasks-judge-t-5638-r5-claude-code-889f45a00a6f.png'
+  - '.context/reviews/evidence/T-5638/02-tasks-judge-t-5638-r5-codex-b893822385df.png'
+  - '.context/reviews/evidence/T-5638/03-settings-0_0_1280_135-crop.png'
+  - '.context/reviews/evidence/T-5638/03-settings-0_0_1280_1710-crop.png'
+  - '.context/reviews/evidence/T-5638/03-settings-0_0_900_120-crop.png'
+  - '.context/reviews/evidence/T-5638/03-settings-judge-t-5638-r5-claude-code-889f45a00a6f.png'
+  - '.context/reviews/evidence/T-5638/03-settings-judge-t-5638-r5-codex-b893822385df.png'
+  - '.context/reviews/evidence/T-5638/04-settings-0_0_1280_135-crop.png'
+  - '.context/reviews/evidence/T-5638/04-settings-0_0_1280_1710-crop.png'
+  - '.context/reviews/evidence/T-5638/04-settings-0_0_900_120-crop.png'
+  - '.context/reviews/evidence/T-5638/04-settings-judge-t-5638-r5-claude-code-889f45a00a6f.png'
+  - '.context/reviews/evidence/T-5638/04-settings-judge-t-5638-r5-codex-b893822385df.png'
+  - '.context/reviews/evidence/T-5638/05-settings-appearance-0_0_1280_135-crop.png'
+  - '.context/reviews/evidence/T-5638/05-settings-appearance-0_0_1280_1442-crop.png'
+  - '.context/reviews/evidence/T-5638/05-settings-appearance-0_0_900_120-crop.png'
+  - '.context/reviews/evidence/T-5638/05-settings-appearance-judge-t-5638-r5-claude-code-889f45a00a6f.png'
+  - '.context/reviews/evidence/T-5638/05-settings-appearance-judge-t-5638-r5-codex-b893822385df.png'
+  - '.context/reviews/evidence/T-5638/AC1-judge-t-5638-r5-antigravity-3d364d60f15e.md'
+  - '.context/reviews/evidence/T-5638/AC1-judge-t-5638-r5-claude-code-889f45a00a6f.md'
+  - '.context/reviews/evidence/T-5638/AC1-judge-t-5638-r5-codex-b893822385df.md'
+  - '.context/reviews/evidence/T-5638/disabled-terminal@1024-0_0_1024_1000-crop.png'
+  - '.context/reviews/evidence/T-5638/disabled-terminal@1024-0_0_1024_250-crop.png'
+  - '.context/reviews/evidence/T-5638/disabled-terminal@1024-0_200_1024_40-crop.png'
+  - '.context/reviews/evidence/T-5638/disabled-terminal@1024-judge-t-5638-r5-claude-code-889f45a00a6f.png'
+  - '.context/reviews/evidence/T-5638/disabled-terminal@1024-judge-t-5638-r5-codex-b893822385df.png'
+  - '.context/reviews/evidence/T-5638/disabled-terminal@1440-0_0_1440_1000-crop.png'
+  - '.context/reviews/evidence/T-5638/disabled-terminal@1440-0_0_1440_220-crop.png'
+  - '.context/reviews/evidence/T-5638/disabled-terminal@1440-0_140_1440_30-crop.png'
+  - '.context/reviews/evidence/T-5638/disabled-terminal@1440-judge-t-5638-r5-claude-code-889f45a00a6f.png'
+  - '.context/reviews/evidence/T-5638/disabled-terminal@1440-judge-t-5638-r5-codex-b893822385df.png'
+  - '.context/reviews/evidence/T-5638/disabled-terminal@1920-0_0_1920_1000-crop.png'
+  - '.context/reviews/evidence/T-5638/disabled-terminal@1920-0_0_1920_220-crop.png'
+  - '.context/reviews/evidence/T-5638/disabled-terminal@1920-0_140_1920_30-crop.png'
+  - '.context/reviews/evidence/T-5638/disabled-terminal@1920-judge-t-5638-r5-claude-code-889f45a00a6f.png'
+  - '.context/reviews/evidence/T-5638/disabled-terminal@1920-judge-t-5638-r5-codex-b893822385df.png'
+  - '.context/reviews/evidence/T-5638/top-bar@1024-0_0_1024_195-crop.png'
+  - '.context/reviews/evidence/T-5638/top-bar@1024-0_0_1024_320-crop.png'
+  - '.context/reviews/evidence/T-5638/top-bar@1024-judge-t-5638-r5-claude-code-889f45a00a6f.png'
+  - '.context/reviews/evidence/T-5638/top-bar@1024-judge-t-5638-r5-codex-b893822385df.png'
+  - '.context/reviews/evidence/T-5638/top-bar@1440-0_0_1440_135-crop.png'
+  - '.context/reviews/evidence/T-5638/top-bar@1440-0_0_1440_320-crop.png'
+  - '.context/reviews/evidence/T-5638/top-bar@1440-judge-t-5638-r5-claude-code-889f45a00a6f.png'
+  - '.context/reviews/evidence/T-5638/top-bar@1440-judge-t-5638-r5-codex-b893822385df.png'
+  - '.context/reviews/evidence/T-5638/top-bar@1920-0_0_1920_135-crop.png'
+  - '.context/reviews/evidence/T-5638/top-bar@1920-0_0_1920_320-crop.png'
+  - '.context/reviews/evidence/T-5638/top-bar@1920-judge-t-5638-r5-claude-code-889f45a00a6f.png'
+  - '.context/reviews/evidence/T-5638/top-bar@1920-judge-t-5638-r5-codex-b893822385df.png'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/refusals-interim.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.tasks/active/T-5638-terminal-off-by-default-playwright-termi.md'
+  - 'tests/playwright/conftest.py'
+  - 'tests/playwright/terminal_state.py'
+  - 'tests/playwright/test_api_termlink.py'
+  - 'tests/playwright/test_htmx_nav_page_scripts.py'
+  - 'tests/playwright/test_session_api.py'
+  - 'tests/playwright/test_terminal.py'
+  - 'tests/web/test_t5638_terminal_off_pins.py'
+  - 'web/blueprints/settings.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-08T20:18:32'
+    action: 'T-5638: filed — Playwright terminal tests, breadcrumb and saved pins assume the terminal is on'
+  - time: '2026-12-08T22:08:33'
+    action: 'T-5638: saved Terminal pin hidden while TERMINAL_ENABLED=0; Playwright terminal tests skip with a stated reason when off; breadcrumb kept'
+  - time: '2026-12-08T22:12:58'
+    action: 'T-5638: Visual Verification, reviewer criterion, Agent ACs ticked'
+  - time: '2026-12-08T22:14:50'
+    action: 'T-5638: partial-complete — Agent ACs done, render [REVIEW] to the independent reviewer'
+  - time: '2026-12-08T23:33:05'
+    action: 'T-5638: reviewer verdict'
+  - time: '2026-12-08T23:35:06'
+    action: 'T-5638: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-08T23:38:13'
+    action: 'T-5638: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 7 commit(s), 129 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 129
+  commits: 8
+  files_changed: 74
+  lines_added: 1110
+  lines_removed: 27
+  footprint_refreshed_at: '2026-12-08T22:40:03Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5638-terminal-off-by-default-playwright-termi.md
+generated_by: context-agent-hybrid
