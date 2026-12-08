@@ -63445,3 +63445,21 @@ scan_id: R-4d71c894
 task_id: T-5636
 payload:
   task_file: .tasks/active/T-5636-a-refused-fw-approvals-withdraw-files-a-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-08T23:05:02Z'
+scan_id: R-f3636cdc
+task_id: T-5641
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-08T23:05:02Z'
+scan_id: R-f3636cdc
+task_id: T-5641
+payload:
+  task_file: .tasks/active/T-5641-t4673-be-tag-tests-fail-fixture-never-pu.md
