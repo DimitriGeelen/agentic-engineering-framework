@@ -48,6 +48,12 @@ _pid_in() {   # _pid_in <pid> <cgroup-path> — fake /proc/<pid>/cgroup + triple
     echo "$1" > "$PROJECT_ROOT/.context/working/watchtower.pid"
 }
 
+_dead_pid() {   # T-5639: a pid that is not running (a hard-coded number can be live on the host)
+    sh -c 'exit 0' & local p=$!
+    wait "$p" 2>/dev/null || true
+    echo "$p"
+}
+
 _unit_file() {   # _unit_file <name> <workdir> <execstart>
     printf '[Service]\nWorkingDirectory=%s\nExecStart=%s\nRestart=on-failure\n' "$2" "$3" \
         > "$FW_WATCHTOWER_UNIT_DIRS/$1"
@@ -56,7 +62,7 @@ _unit_file() {   # _unit_file <name> <workdir> <execstart>
 _starts() { [ -f "$CALLS" ] || { echo 0; return; }; grep -c '^start$' "$CALLS" || true; }
 
 @test "t4711: pid in a *watchtower*.service cgroup -> unit named, ensure skips with one line" {
-    _pid_in 4242 /system.slice/ring20-watchtower.service
+    _pid_in "$(_dead_pid)" /system.slice/ring20-watchtower.service
     run fw_watchtower_systemd_unit
     [ "$status" -eq 0 ]
     [ "$output" = "ring20-watchtower.service" ]
@@ -88,7 +94,7 @@ _starts() { [ -f "$CALLS" ] || { echo 0; return; }; grep -c '^start$' "$CALLS" |
 }
 
 @test "t4711: own-scope pid (aef-watchtower-*.scope) -> normal: ensure starts a dead one" {
-    _pid_in 4243 /aef.slice/aef-watchtower-1-2.scope
+    _pid_in "$(_dead_pid)" /aef.slice/aef-watchtower-1-2.scope
     run fw_watchtower_systemd_unit
     [ "$status" -eq 1 ]
     run fw_watchtower_ensure
@@ -96,11 +102,11 @@ _starts() { [ -f "$CALLS" ] || { echo 0; return; }; grep -c '^start$' "$CALLS" |
 }
 
 @test "t4711: a launcher's unit (cockpit/cron) is not 'managed'; the caller's own unit never is" {
-    _pid_in 4244 /system.slice/agentic-fleet-cockpit.service
+    _pid_in "$(_dead_pid)" /system.slice/agentic-fleet-cockpit.service
     run fw_watchtower_systemd_unit
     [ "$status" -eq 1 ]
     # a unit whose OWN ExecStart runs `watchtower.sh start` must be able to start it
-    _pid_in 4245 /system.slice/wt.service
+    _pid_in "$(_dead_pid)" /system.slice/wt.service
     _unit_file wt.service "$PROJECT_ROOT" "$PROJECT_ROOT/bin/watchtower.sh start"
     echo "0::/system.slice/wt.service" > "$FW_WATCHTOWER_SELF_CGROUP"
     run fw_watchtower_systemd_unit
@@ -154,7 +160,7 @@ _starts() { [ -f "$CALLS" ] || { echo 0; return; }; grep -c '^start$' "$CALLS" |
 }
 
 @test "t4711: own-scope pid -> start is not refused (control leg)" {
-    _pid_in 4246 /aef.slice/aef-watchtower-1-2.scope
+    _pid_in "$(_dead_pid)" /aef.slice/aef-watchtower-1-2.scope
     mkdir -p "$TEST_TEMP_DIR/bin"
     printf '#!/bin/sh\nexit 1\n' > "$TEST_TEMP_DIR/bin/python3"   # stop do_start at the module pre-flight
     chmod +x "$TEST_TEMP_DIR/bin/python3"
