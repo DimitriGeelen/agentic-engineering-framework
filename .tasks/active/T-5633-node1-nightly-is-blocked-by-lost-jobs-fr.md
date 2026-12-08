@@ -390,6 +390,8 @@ bvp_scores_proposed:
 
 ## Updates
 
+- 2026-12-08 (ring20 msg c962ed80): the three jobs were not lost but delayed: ring20's relay spent ~29 of 40 h waiting on two dead LAN pool nodes, pool:in fell ~22 h behind (also the cause of node1's CANARY); fixed on their side 17:41Z (per-node breaker). All three results collected 2026-12-08 ~17:50Z with `pool-client wait` (exit 0 each); window empty. Ring20: do NOT withdraw such jobs, collect again. So the fix here is: at run start, collect earlier runs' open jobs (short wait each) and keep waiting/re-collecting them during the run rather than treating them as lost; count only what is truly open; report "window full by earlier jobs" as an explicit reason, never a silent hold. No withdraw.
+
 ### 2026-12-08T04:19:48Z — task-created [task-create-agent]
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5633-node1-nightly-is-blocked-by-lost-jobs-fr.md
