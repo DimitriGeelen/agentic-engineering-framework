@@ -3644,6 +3644,13 @@ PY
         fi
     fi
 
+    # Check: Watchtower terminal setting (T-5637). INFO when off, WARN when on.
+    if [ -f "$FRAMEWORK_ROOT/lib/doctor-terminal.sh" ]; then
+        # shellcheck source=/dev/null
+        source "$FRAMEWORK_ROOT/lib/doctor-terminal.sh"
+        doctor_check_terminal_setting
+    fi
+
     # Check: Session supervision (T-2499) — is the auto-restart loop armed?
     # The arc-012 continuous-run loop (budget-critical → auto-handover →
     # .restart-requested → claude-fw restart → directive re-injection) only fires
