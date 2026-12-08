@@ -63463,3 +63463,21 @@ scan_id: R-f3636cdc
 task_id: T-5641
 payload:
   task_file: .tasks/active/T-5641-t4673-be-tag-tests-fail-fixture-never-pu.md
+---
+kind: scan_emitted
+timestamp: '2026-12-08T23:07:02Z'
+scan_id: R-d91574c7
+task_id: T-5642
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-08T23:07:02Z'
+scan_id: R-d91574c7
+task_id: T-5642
+payload:
+  task_file: .tasks/active/T-5642-tier0-withdrawalsjsonl-missing-from-cons.md
