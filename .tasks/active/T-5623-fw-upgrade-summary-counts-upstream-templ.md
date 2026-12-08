@@ -10,12 +10,12 @@ description: >
   new from this run vs left from earlier runs, with the path list command; WARN in
   doctor when any is older than N days.
 
-status: started-work
+status: work-completed
 workflow_type: build
-owner: agent
+owner: human
 horizon: now
 tags: []
-components: []
+components: [bin/fw, lib/config.sh, lib/doctor-upstream-leftovers.sh, lib/upgrade.sh, lib/upstream_leftovers.py, web/blueprints/config.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -44,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T20:19:48Z
-last_update: 2026-12-07T23:40:07Z
-date_finished:
+last_update: 2026-12-08T00:15:28Z
+date_finished: 2026-12-08T00:15:28Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -103,11 +103,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `lib/upstream_leftovers.py` counts `*.upstream` files under a project root, skipping `.git/`, `.agentic-framework/` (its `.upstream` sentinel) and `node_modules/` (tests/unit/t5623_upstream_leftovers.bats)
-- [ ] The upgrade summary prints one line `N .upstream file(s) in this project: X new from this run, Y left from earlier runs` with a list command; silent when there are none (bats: function level and one end-to-end `fw upgrade`)
-- [ ] `fw doctor` prints WARN when any `.upstream` is older than `UPSTREAM_LEFTOVER_WARN_DAYS`, INFO when all are newer, nothing when none; the key is registered in `lib/config.sh` (bats)
-- [ ] Existing upgrade/doctor suites still pass (upgrade_fresh_machine_simulation, t4814, invariants)
-- [ ] The key is listed in `web/blueprints/config.py` (config-registry parity lint) and the restarted Watchtower serves it on /config
+- [x] `lib/upstream_leftovers.py` counts `*.upstream` files under a project root, skipping `.git/`, `.agentic-framework/` (its `.upstream` sentinel) and `node_modules/` (tests/unit/t5623_upstream_leftovers.bats)
+- [x] The upgrade summary prints one line `N .upstream file(s) in this project: X new from this run, Y left from earlier runs` with a list command; silent when there are none (bats: function level and one end-to-end `fw upgrade`)
+- [x] `fw doctor` prints WARN when any `.upstream` is older than `UPSTREAM_LEFTOVER_WARN_DAYS`, INFO when all are newer, nothing when none; the key is registered in `lib/config.sh` (bats)
+- [x] Existing upgrade/doctor suites still pass (upgrade_fresh_machine_simulation, t4814, invariants)
+- [x] The key is listed in `web/blueprints/config.py` (config-registry parity lint) and the restarted Watchtower serves it on its config page
 
 ### Human
 - [ ] [REVIEW] The new UPSTREAM_LEFTOVER_WARN_DAYS row on the config page reads in line with its neighbours
@@ -383,6 +383,12 @@ bin/fw vendor self --check --task T-5623
      for Human Review). If the artefact is complete and you still don't want to
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
+**Recommendation:** GO
+**Rationale:** The upgrade summary and fw doctor now count every `.upstream` copy in a project, not only the ones the current run wrote, so the be.94/be.97 leftovers 150-skills-manager reported would have been shown on each later upgrade and doctor run. The only open item is the render check of the one new row on http://192.168.10.107:3000/config.
+**Evidence:**
+- tests/unit/t5623_upstream_leftovers.bats: 8/8 ok, including a real `fw upgrade` that prints "2 .upstream file(s) in this project: 1 new from this run, 1 left from earlier runs"
+- Upgrade-sourcing suites + upgrade_fresh_machine_simulation: 651 ok, 0 real failures; invariants green after the config.py row; range run 39/40 (the one red, t4711, hit a live PID 4246 on the host, unrelated)
+- The row is live on http://192.168.10.107:3000/config (Watchtower restarted, `bin/fw watchtower current` exit 0); shots at 1024/1440/1920 read row by row
 
 ## Decisions
 
@@ -415,3 +421,26 @@ bin/fw vendor self --check --task T-5623
 ### 2026-12-07T23:40:07Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-08T00:15:28Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-bd967998
+- **Timestamp:** 2026-12-08T00:17:36Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 2
+
+**Per-AC findings:**
+
+- **AC#5 (Agent)** — The key is listed in `web/blueprints/config.py` (config-registry parity lint) and the restarted Watchtower serves it on its config page
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=web/blueprints/config.py in: The key is listed in `web/blueprints/config.py` (config-registry parity lint) and the restarted Watchtower serves it on its config page`
+
+**Verification-level findings:**
+
+  1. **mock-only-integration** (partial, heuristic) @ AC vs Verification cross-check
+     - evidence: `timeout 900 bats tests/unit/t5623_upstream_leftovers.bats > /tmp/.t5623.out 2>&1 && ! grep -q "^not ok" /tmp/.t5623.out`
