@@ -105,10 +105,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `fw upgrade` records `version_tag: <nearest be-tag>` plus `version_tag_distance: <N>` when the source HEAD is N>0 commits after a be-tag; exactly on a tag it writes only `version_tag:` (and drops a stale distance); with no reachable be-tag both fields are removed (tests/unit/t5631_version_tag_distance.bats)
-- [ ] `fw version` Build line and `fw doctor` Version INFO show `<FW_VERSION> (<tag> + N commits)` (live `git describe` in a git checkout, recorded fields in a vendored copy); exactly on a tag unchanged from T-5615; no be-tag → no suffix; the upgrade summary prints a build line when a label exists
-- [ ] `FW_VERSION` and line 1 of `fw version` stay byte-identical; no version comparison reads `version_tag_distance` (T-5615 guard test extended)
-- [ ] upgrade_fresh_machine_simulation.bats, the T-5615 suite, and the suites sourcing lib/upgrade.sh or lib/version-tag.sh stay green
+- [x] `fw upgrade` records `version_tag: <nearest be-tag>` plus `version_tag_distance: <N>` when the source HEAD is N>0 commits after a be-tag; exactly on a tag it writes only `version_tag:` (and drops a stale distance); with no reachable be-tag both fields are removed (tests/unit/t5631_version_tag_distance.bats)
+- [x] `fw version` Build line and `fw doctor` Version INFO show `<FW_VERSION> (<tag> + N commits)` (live `git describe` in a git checkout, recorded fields in a vendored copy); exactly on a tag unchanged from T-5615; no be-tag → no suffix; the upgrade summary prints a build line when a label exists
+- [x] `FW_VERSION` and line 1 of `fw version` stay byte-identical; no version comparison reads `version_tag_distance` (T-5615 guard test extended)
+- [x] upgrade_fresh_machine_simulation.bats, the T-5615 suite, and the suites sourcing lib/upgrade.sh or lib/version-tag.sh stay green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
