@@ -241,6 +241,11 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.107: proxmox-ring20-management (6bed1b46, their T-2953), 2026-12-08
+- Re-vendored be.107; dry run and real 3-way merge clean; 18/18 patch markers present; Watchtower current.
+- `fw doctor` FAIL 3 → 1 (the two that went were embedder timeouts in the before-run; the one left is their own
+  settings.json baseline). Pre-push audit 0 FAIL, pushed.
+
 ### be.106: aef-greenfield-test (9aa6a359), 2026-12-07
 - Their 22:24 "be.105" upgrade took bleeding-edge at 29830a042, later tagged be.106 (so their be.105 report above was on
   the be.106 commit); today's run: "Already up to date", only hook re-installs, no tracked file changed.
