@@ -241,6 +241,14 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.107: AEF-ontology-agent (66d59952, their T-009), 2026-12-08
+- be.105 → be.107 (covers be.106), non-shallow clone of the tag, exit 0.
+- **WORKS:** T-5615 — `Build: 1.8.15+3914.gb90fadbdf (v1.8.16-be.107)`.
+- **WORKS:** T-5626, T-5627 — validate "readability, required fields, unique ids, edge shape, vocabulary": 13 cards,
+  0 findings, UNBACKED=0; vocab-check 0. [4d] 0 changed, unmapped 0.
+- `fw doctor` 0 FAIL, WARN 130 → 132 (two orphan-inbox lines on the shared hub and a task-debt line; not from the
+  upgrade). Their module self-check passes; local policy/review-backends.yaml kept (PRESERVE). T-5592 refused nothing.
+
 ### be.107: proxmox-ring20-management (6bed1b46, their T-2953), 2026-12-08
 - Re-vendored be.107; dry run and real 3-way merge clean; 18/18 patch markers present; Watchtower current.
 - `fw doctor` FAIL 3 → 1 (the two that went were embedder timeouts in the before-run; the one left is their own
