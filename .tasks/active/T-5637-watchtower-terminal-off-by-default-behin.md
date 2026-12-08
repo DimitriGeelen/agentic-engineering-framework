@@ -366,10 +366,14 @@ bin/fw vendor self --check --task T-5637
 | state | control | 1024 | 1440 | 1920 | note |
 |-------|---------|------|------|------|------|
 | disabled | enable command | ok | ok | ok | /terminal with TERMINAL_ENABLED=0 |
+| arch-menu-open | Architecture menu | ok | ok | ok | menu expanded with TERMINAL_ENABLED=0: Fabric, Explorer, Designer, Sessions; no Terminal (answers the codex seat's amber) |
 
 - .context/visual/T-5637/disabled@1024.png
 - .context/visual/T-5637/disabled@1440.png
 - .context/visual/T-5637/disabled@1920.png
+- .context/visual/T-5637/arch-menu-open@1024.png
+- .context/visual/T-5637/arch-menu-open@1440.png
+- .context/visual/T-5637/arch-menu-open@1920.png
 
 ## Recommendation
 
