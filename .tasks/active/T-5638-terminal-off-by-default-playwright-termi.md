@@ -11,12 +11,12 @@ description: >
   (or skip with a stated reason when off), hide the stale pin when the terminal is
   off, and settle the breadcrumb wording.
 
-status: started-work
+status: work-completed
 workflow_type: build
-owner: agent
+owner: human
 horizon: now
 tags: []
-components: []
+components: [tests/playwright/conftest.py, tests/playwright/test_api_termlink.py, tests/playwright/test_htmx_nav_page_scripts.py, tests/playwright/test_session_api.py, tests/playwright/test_terminal.py, web/blueprints/settings.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -45,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-08T19:04:32Z
-last_update: 2026-12-08T20:55:47Z
-date_finished:
+last_update: 2026-12-08T21:13:49Z
+date_finished: 2026-12-08T21:13:49Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -393,6 +393,14 @@ Shots: `.context/visual/T-5638/`.
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
 
+**Recommendation:** GO
+**Rationale:** The three T-5637 loose ends are closed without touching the socket/session code: a saved Terminal pin is hidden (and kept on disk) while TERMINAL_ENABLED is 0, the disabled page offers no pin star, Playwright terminal tests skip with a stated reason instead of asserting against the disabled page, and the breadcrumb "Architecture › Terminal" is kept as the page's real place (see Decisions). The remaining criterion is a render check for the independent reviewer.
+**Evidence:**
+- tests/web/test_t5638_terminal_off_pins.py: 10 passed with the fix, 2 red without it; T-5637 tests + tests/unit/test_pins.py green (29 passed together)
+- Playwright terminal modules against the default server: 22 skipped with the TERMINAL_ENABLED reason; htmx nav module 2 passed, 1 skipped
+- Shots at 1024/1440/1920 in .context/visual/T-5638/; `bin/fw watchtower current` green after restart
+- Range unit suite green; invariants' one red is T-5636's untracked bats file, not this task
+
 ## Decisions
 
 <!-- Record decisions ONLY when choosing between alternatives.
@@ -437,3 +445,16 @@ Shots: `.context/visual/T-5638/`.
 ### 2026-12-08T20:55:47Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-08T21:13:49Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-ac5381ca
+- **Timestamp:** 2026-12-08T21:14:25Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
