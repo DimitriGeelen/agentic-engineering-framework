@@ -23,15 +23,15 @@ handshake) → update this pin from the announce → `fw designer sync --from-ta
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [designer](/docs/generated/agents-designer-designer) | reads | fw designer: vendors and serves a pinned Workflow Designer release build via the Watchtower /designer blueprint (832-Workflow-designer is source of truth; T-2521). |
-| [designer](/docs/generated/web-blueprints-designer) | reads | Designer blueprint — serves the pinned Workflow Designer build (T-2521). |
-| [corpus_lint](/docs/generated/tools-corpus_lint) | reads | corpus_lint — per-map + cross-map lint for the designer corpus (T-2604). |
-| [corpus_spec](/docs/generated/tools-corpus_spec) | reads | corpus_spec — declarative spec ⇄ designer-corpus BPMN (T-2603, arc T-2602 GO). |
-| [init](/docs/generated/lib-init) | writes | fw init - Bootstrap a new project with the Agentic Engineering Framework |
-| [upgrade](/docs/generated/lib-upgrade) | writes | fw upgrade - Sync framework improvements to a consumer project |
 | [corpus_lint](/docs/generated/tools-corpus_lint) | called_by | corpus_lint — per-map + cross-map lint for the designer corpus (T-2604). |
 | [corpus_spec](/docs/generated/tools-corpus_spec) | called_by | corpus_spec — declarative spec ⇄ designer-corpus BPMN (T-2603, arc T-2602 GO). |
 | [designer](/docs/generated/web-blueprints-designer) | called_by | Designer blueprint — serves the pinned Workflow Designer build (T-2521). |
+| [designer](/docs/generated/agents-designer-designer) | read_by | fw designer: vendors and serves a pinned Workflow Designer release build via the Watchtower /designer blueprint (832-Workflow-designer is source of truth; T-2521). |
+| [corpus_lint](/docs/generated/tools-corpus_lint) | read_by | corpus_lint — per-map + cross-map lint for the designer corpus (T-2604). |
+| [corpus_spec](/docs/generated/tools-corpus_spec) | read_by | corpus_spec — declarative spec ⇄ designer-corpus BPMN (T-2603, arc T-2602 GO). |
+| [designer](/docs/generated/web-blueprints-designer) | read_by | Designer blueprint — serves the pinned Workflow Designer build (T-2521). |
+| [init](/docs/generated/lib-init) | written_by | fw init - Bootstrap a new project with the Agentic Engineering Framework |
+| [upgrade](/docs/generated/lib-upgrade) | written_by | fw upgrade - Sync framework improvements to a consumer project |
 
 ---
 *Auto-generated from Component Fabric. Card: `policy-designer-pin.yaml`*

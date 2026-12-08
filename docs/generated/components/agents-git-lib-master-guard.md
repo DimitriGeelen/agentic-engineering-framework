@@ -28,7 +28,7 @@ Bypass:  FW_ALLOW_MASTER_COMMIT=1 git commit ...   (Tier-2, WARN to stderr)
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [hooks](/docs/generated/agents-git-lib-hooks) | called_by | Git Agent - Hook installation subcommand |
-| [upgrade_fresh_machine_simulation](/docs/generated/tests-unit-upgrade_fresh_machine_simulation) | tests_by | T-1635: fresh-machine simulation guard for fw upgrade. |
+| [upgrade_fresh_machine_simulation](/docs/generated/tests-unit-upgrade_fresh_machine_simulation) | tested_by | T-1635: fresh-machine simulation guard for fw upgrade. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-git-lib-master-guard.yaml`*

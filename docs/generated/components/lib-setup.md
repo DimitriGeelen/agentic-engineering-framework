@@ -28,15 +28,14 @@ Steps:
 | [fw](/docs/generated/bin-fw) | calls | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [git-identity](/docs/generated/lib-git-identity) | calls | lib/git-identity.sh — one answer to "can this machine commit?" (T-2883) |
 
-## Used By (5)
+## Used By (4)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
-| [lib_setup](/docs/generated/tests-unit-lib_setup) | called-by | Unit tests for setup (2 tests) |
 | [lib_setup](/docs/generated/tests-unit-lib_setup) | called_by | Unit tests for setup (2 tests) |
-| [lib_setup](/docs/generated/tests-unit-lib_setup) | tests_by | Unit tests for setup (2 tests) |
-| [git_identity_check](/docs/generated/tests-unit-git_identity_check) | tests_by | T-2883 — "can this machine commit?" must be answered the way git answers it. |
+| [git_identity_check](/docs/generated/tests-unit-git_identity_check) | tested_by | T-2883 — "can this machine commit?" must be answered the way git answers it. |
+| [lib_setup](/docs/generated/tests-unit-lib_setup) | tested_by | Unit tests for setup (2 tests) |
 
 ## Related
 

@@ -12,7 +12,7 @@
 |-----------|--------------|-------------|
 | [tasks](/docs/generated/web-blueprints-tasks) | calls | Flask blueprint: Tasks |
 | [tasks](/docs/generated/web-blueprints-tasks) | registers | Flask blueprint: Tasks |
-| [tasks](/docs/generated/web-blueprints-tasks) | uses | Flask blueprint: Tasks |
+| [tasks](/docs/generated/web-blueprints-tasks) | imports | Flask blueprint: Tasks |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-unit-test_ac_body_html_comment.yaml`*

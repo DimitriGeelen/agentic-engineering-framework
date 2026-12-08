@@ -10,8 +10,8 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [shared](/docs/generated/web-shared) | uses | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
-| [inception](/docs/generated/web-blueprints-inception) | uses | Blueprint 'inception' — routes: /inception |
+| [shared](/docs/generated/web-shared) | imports | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
+| [inception](/docs/generated/web-blueprints-inception) | imports | Blueprint 'inception' — routes: /inception |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-unit-test_inception_commit_rename_paths.yaml`*

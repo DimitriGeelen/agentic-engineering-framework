@@ -14,8 +14,8 @@ pre-1.8.2 shape, refused by deliver — tests that want it ask explicitly.
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [outbox](/docs/generated/lib-sidecar-outbox) | uses | arc-011 sidecar — same-host outbox message/flag/ack substrate. |
-| [delivery](/docs/generated/lib-sidecar-delivery) | uses | arc-011 sidecar — uniform delivery transport for the outbox. |
+| [outbox](/docs/generated/lib-sidecar-outbox) | imports | arc-011 sidecar — same-host outbox message/flag/ack substrate. |
+| [delivery](/docs/generated/lib-sidecar-delivery) | imports | arc-011 sidecar — uniform delivery transport for the outbox. |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-unit-test_sidecar_delivery.yaml`*

@@ -17,10 +17,10 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [t2399_integrate_check](/docs/generated/tests-unit-t2399_integrate_check) | tests_by | T-2399: fw integrate check — L2 serialized-integration preflight (read-only). |
-| [t2473_union_resolve](/docs/generated/tests-unit-t2473_union_resolve) | called_by | T-2473 — fw integrate run: true per-class UNION at both-sided conflicts. |
-| [t2473_union_resolve](/docs/generated/tests-unit-t2473_union_resolve) | tests_by | T-2473 — fw integrate run: true per-class UNION at both-sided conflicts. |
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
+| [t2473_union_resolve](/docs/generated/tests-unit-t2473_union_resolve) | called_by | T-2473 — fw integrate run: true per-class UNION at both-sided conflicts. |
+| [t2399_integrate_check](/docs/generated/tests-unit-t2399_integrate_check) | tested_by | T-2399: fw integrate check — L2 serialized-integration preflight (read-only). |
+| [t2473_union_resolve](/docs/generated/tests-unit-t2473_union_resolve) | tested_by | T-2473 — fw integrate run: true per-class UNION at both-sided conflicts. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-integrate.yaml`*

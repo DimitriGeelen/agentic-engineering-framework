@@ -16,19 +16,13 @@ Steps:
 2. fw context init (start session)
 3. Explain next steps (create task, commit, audit, handover)
 
-## Dependencies (1)
-
-| Component | Relationship | Description |
-|-----------|--------------|-------------|
-| [init](/docs/generated/lib-init) | invoked-by | fw init - Bootstrap a new project with the Agentic Engineering Framework |
-
 ## Used By (3)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [lib_first_run](/docs/generated/tests-unit-lib_first_run) | called-by | Unit tests for lib/first-run.sh (4 tests) |
+| [init](/docs/generated/lib-init) | called_by | fw init - Bootstrap a new project with the Agentic Engineering Framework |
 | [lib_first_run](/docs/generated/tests-unit-lib_first_run) | called_by | Unit tests for lib/first-run.sh (4 tests) |
-| [lib_first_run](/docs/generated/tests-unit-lib_first_run) | tests_by | Unit tests for lib/first-run.sh (4 tests) |
+| [lib_first_run](/docs/generated/tests-unit-lib_first_run) | tested_by | Unit tests for lib/first-run.sh (4 tests) |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-first-run.yaml`*

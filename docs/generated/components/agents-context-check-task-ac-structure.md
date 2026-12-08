@@ -22,7 +22,7 @@ The fw hook dispatcher (bin/fw) loads .sh files; actual logic in check-task-ac-s
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [check_task_ac_structure](/docs/generated/tests-unit-check_task_ac_structure) | called_by | T-2420: check-task-ac-structure PreToolUse hook — unit tests. |
-| [check_task_ac_structure](/docs/generated/tests-unit-check_task_ac_structure) | tests_by | T-2420: check-task-ac-structure PreToolUse hook — unit tests. |
+| [check_task_ac_structure](/docs/generated/tests-unit-check_task_ac_structure) | tested_by | T-2420: check-task-ac-structure PreToolUse hook — unit tests. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-check-task-ac-structure.yaml`*

@@ -23,12 +23,12 @@ external test-smell literature, internal corpus, and peer-agent dispatch.
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [static_scan](/docs/generated/lib-reviewer-static_scan) | reads | Static-scan reviewer (T-1443 v1.0 → v1.5). |
-| [audit](/docs/generated/lib-reviewer-audit) | reads | Layer 3 audit cron (T-1443 v1.2, T-1484 v1.5b). |
-| [verify-acs](/docs/generated/lib-verify-acs) | reads | Scans work-completed tasks with unchecked Human ACs and runs automated evidence collection where programmatic verification is possible |
-| [review_link_validator](/docs/generated/lib-review_link_validator) | reads | Validate Watchtower review/inception handoff links at the moment of handoff. |
-| [update-task](/docs/generated/agents-task-create-update-task) | reads | Task Update Agent - Status transitions with auto-triggers |
-| [upgrade](/docs/generated/lib-upgrade) | writes | fw upgrade - Sync framework improvements to a consumer project |
+| [update-task](/docs/generated/agents-task-create-update-task) | read_by | Task Update Agent - Status transitions with auto-triggers |
+| [review_link_validator](/docs/generated/lib-review_link_validator) | read_by | Validate Watchtower review/inception handoff links at the moment of handoff. |
+| [audit](/docs/generated/lib-reviewer-audit) | read_by | Layer 3 audit cron (T-1443 v1.2, T-1484 v1.5b). |
+| [static_scan](/docs/generated/lib-reviewer-static_scan) | read_by | Static-scan reviewer (T-1443 v1.0 → v1.5). |
+| [verify-acs](/docs/generated/lib-verify-acs) | read_by | Scans work-completed tasks with unchecked Human ACs and runs automated evidence collection where programmatic verification is possible |
+| [upgrade](/docs/generated/lib-upgrade) | written_by | fw upgrade - Sync framework improvements to a consumer project |
 
 ---
 *Auto-generated from Component Fabric. Card: `policy-anti-patterns.yaml`*

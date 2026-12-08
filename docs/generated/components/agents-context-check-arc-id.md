@@ -20,10 +20,10 @@ lives in check-arc-id.py to keep YAML parsing + arc resolution clean.
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [arc_id_validation_guard](/docs/generated/tests-unit-arc_id_validation_guard) | called_by | T-1849: arc_id task-frontmatter validation guard — unit tests. |
-| [arc_id_validation_guard](/docs/generated/tests-unit-arc_id_validation_guard) | tests_by | T-1849: arc_id task-frontmatter validation guard — unit tests. |
 | [hook-config](/docs/generated/hook-config) | called_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
+| [arc_id_validation_guard](/docs/generated/tests-unit-arc_id_validation_guard) | called_by | T-1849: arc_id task-frontmatter validation guard — unit tests. |
 | [settings_regenerate_preserves_hooks](/docs/generated/tests-unit-settings_regenerate_preserves_hooks) | called_by | T-2710: a forced .claude/settings.json regenerate must not silently delete hooks that `fw hook-enable` added after init. |
+| [arc_id_validation_guard](/docs/generated/tests-unit-arc_id_validation_guard) | tested_by | T-1849: arc_id task-frontmatter validation guard — unit tests. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-check-arc-id.yaml`*

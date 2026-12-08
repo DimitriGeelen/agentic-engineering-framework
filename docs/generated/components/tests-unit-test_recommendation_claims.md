@@ -13,7 +13,7 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [recommendation_claims](/docs/generated/lib-reviewer-recommendation_claims) | calls | T-100187: Recommendation-claims validator (T-100186 GO slice A). |
-| [recommendation_claims](/docs/generated/lib-reviewer-recommendation_claims) | uses | T-100187: Recommendation-claims validator (T-100186 GO slice A). |
+| [recommendation_claims](/docs/generated/lib-reviewer-recommendation_claims) | imports | T-100187: Recommendation-claims validator (T-100186 GO slice A). |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-unit-test_recommendation_claims.yaml`*

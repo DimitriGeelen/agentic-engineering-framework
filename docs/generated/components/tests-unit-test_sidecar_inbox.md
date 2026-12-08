@@ -10,8 +10,8 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [outbox](/docs/generated/lib-sidecar-outbox) | uses | arc-011 sidecar — same-host outbox message/flag/ack substrate. |
-| [inbox](/docs/generated/lib-sidecar-inbox) | uses | arc-011 sidecar — inbox: consults addressed to this agent. |
+| [outbox](/docs/generated/lib-sidecar-outbox) | imports | arc-011 sidecar — same-host outbox message/flag/ack substrate. |
+| [inbox](/docs/generated/lib-sidecar-inbox) | imports | arc-011 sidecar — inbox: consults addressed to this agent. |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-unit-test_sidecar_inbox.yaml`*

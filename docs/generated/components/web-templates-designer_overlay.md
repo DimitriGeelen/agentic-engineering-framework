@@ -10,7 +10,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [designer](/docs/generated/web-blueprints-designer) | renders | Designer blueprint — serves the pinned Workflow Designer build (T-2521). |
+| [designer](/docs/generated/web-blueprints-designer) | rendered_by | Designer blueprint — serves the pinned Workflow Designer build (T-2521). |
 
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-designer_overlay.yaml`*

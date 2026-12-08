@@ -40,22 +40,19 @@ arc_tasks_with_arc_id <slug>     → T-IDs whose `arc_id:` matches slug
 | `.tasks/active/` | reads | — |
 | `.tasks/completed/` | reads | — |
 
-## Used By (12)
+## Used By (9)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [arc](/docs/generated/lib-arc) | calls | lib/arc.sh — Arc system (T-1653 Phase 1 / T-1661 / T-1848) |
-| [handover](/docs/generated/agents-handover-handover) | calls | Handover Agent - Mechanical Operations |
-| [evolution_log](/docs/generated/lib-evolution_log) | calls | Detection helper for the T-1717 Q4 rigidity-vs-evolution pattern (T-1718 implementation). Mirrors lib/inception_recommendation.sh (T-1716) shape exactly: detection helper extracted so it can be tested without spinning up update-task.sh. |
 | [handover](/docs/generated/agents-handover-handover) | called_by | Handover Agent - Mechanical Operations |
-| [arc_membership_shared](/docs/generated/tests-unit-arc_membership_shared) | tests_by | T-1880 (T-NEW-15): pin shared shell API for arc-membership scans. Sibling to tests/unit/arc_membership_agent_surfaces.bats (which pins consumer-site behaviour). This file pins the SHARED LIBRARY itself. |
-| [audit_ctl_arc_tag_only_pattern](/docs/generated/tests-unit-audit_ctl_arc_tag_only_pattern) | called_by | T-1881 (T-NEW-16): pin the ctl-arc-tag-only-pattern audit check. |
-| [audit_ctl_arc_tag_only_pattern](/docs/generated/tests-unit-audit_ctl_arc_tag_only_pattern) | tests_by | T-1881 (T-NEW-16): pin the ctl-arc-tag-only-pattern audit check. |
-| [arc_membership_dual_id](/docs/generated/tests-unit-arc_membership_dual_id) | tests_by | tests/unit/arc_membership_dual_id.bats — T-1913 |
 | [arc](/docs/generated/lib-arc) | called_by | lib/arc.sh — Arc system (T-1653 Phase 1 / T-1661 / T-1848) |
 | [evolution_log](/docs/generated/lib-evolution_log) | called_by | Detection helper for the T-1717 Q4 rigidity-vs-evolution pattern (T-1718 implementation). Mirrors lib/inception_recommendation.sh (T-1716) shape exactly: detection helper extracted so it can be tested without spinning up update-task.sh. |
 | [arc_membership_dual_id](/docs/generated/tests-unit-arc_membership_dual_id) | called_by | tests/unit/arc_membership_dual_id.bats — T-1913 |
 | [arc_membership_shared](/docs/generated/tests-unit-arc_membership_shared) | called_by | T-1880 (T-NEW-15): pin shared shell API for arc-membership scans. Sibling to tests/unit/arc_membership_agent_surfaces.bats (which pins consumer-site behaviour). This file pins the SHARED LIBRARY itself. |
+| [audit_ctl_arc_tag_only_pattern](/docs/generated/tests-unit-audit_ctl_arc_tag_only_pattern) | called_by | T-1881 (T-NEW-16): pin the ctl-arc-tag-only-pattern audit check. |
+| [arc_membership_dual_id](/docs/generated/tests-unit-arc_membership_dual_id) | tested_by | tests/unit/arc_membership_dual_id.bats — T-1913 |
+| [arc_membership_shared](/docs/generated/tests-unit-arc_membership_shared) | tested_by | T-1880 (T-NEW-15): pin shared shell API for arc-membership scans. Sibling to tests/unit/arc_membership_agent_surfaces.bats (which pins consumer-site behaviour). This file pins the SHARED LIBRARY itself. |
+| [audit_ctl_arc_tag_only_pattern](/docs/generated/tests-unit-audit_ctl_arc_tag_only_pattern) | tested_by | T-1881 (T-NEW-16): pin the ctl-arc-tag-only-pattern audit check. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-arc_membership-sh.yaml`*

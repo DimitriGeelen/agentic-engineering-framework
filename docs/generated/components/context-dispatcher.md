@@ -19,7 +19,7 @@ generate-episodic  Generate episodic summary for completed task
 focus         Set or show current focus
 Usage:
 
-## Dependencies (11)
+## Dependencies (13)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -34,27 +34,29 @@ Usage:
 | [focus](/docs/generated/agents-context-lib-focus) | calls | Context Agent - focus command |
 | [paths](/docs/generated/lib-paths) | calls | Centralized path resolution for the framework. Sets FRAMEWORK_ROOT, PROJECT_ROOT, TASKS_DIR, CONTEXT_DIR. Replaces the 3-line SCRIPT_DIR/FRAMEWORK_ROOT/PROJECT_ROOT pattern previously duplicated across 25+ agent scripts. Also sources lib/compat.sh for cross-platform helpers. |
 | [learning](/docs/generated/agents-context-lib-learning) | calls | Context Agent - add-learning command Add a learning to project memory |
+| [decisions](/docs/generated/context-project-decisions) | reads | Decision log recording architectural and process decisions with rationale and rejected alternatives. |
+| [errors](/docs/generated/lib-errors) | calls | Consistent error/warning/info output functions with TTY-aware coloring. Provides die(), error(), warn(), info(), success(), block() with standardized exit codes (0=ok, 1=error, 2=blocking). Auto-sourced by lib/paths.sh. |
 
 ## Used By (16)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| `fw-cli` | calls | bin/fw routes 'context' subcommand here |
+| [create-task](/docs/generated/agents-task-create-create-task) | called_by | Task Creation Agent - Mechanical Operations |
 | [update-task](/docs/generated/agents-task-create-update-task) | called_by | Task Update Agent - Status transitions with auto-triggers |
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
-| [setup](/docs/generated/lib-setup) | called_by | fw setup - Guided onboarding wizard for new projects |
 | [init](/docs/generated/lib-init) | called_by | fw init - Bootstrap a new project with the Agentic Engineering Framework |
-| [context_status](/docs/generated/tests-unit-context_status) | called-by | Unit tests for context status (7 tests) |
-| [context_focus](/docs/generated/tests-unit-context_focus) | called-by | Unit tests for context focus (15 tests) |
-| [context_safe_commands](/docs/generated/tests-unit-context_safe_commands) | called-by | Unit tests for context safe_commands (35 tests) |
-| [context_decision](/docs/generated/tests-unit-context_decision) | called-by | Unit tests for context decision (11 tests) |
-| [context_init](/docs/generated/tests-unit-context_init) | called-by | Unit tests for context init (16 tests) |
-| [context_learning](/docs/generated/tests-unit-context_learning) | called-by | Unit tests for context learning (10 tests) |
-| [context_episodic](/docs/generated/tests-unit-context_episodic) | called-by | Unit tests for context episodic (11 tests) |
-| [context_pattern](/docs/generated/tests-unit-context_pattern) | called-by | Unit tests for context pattern (11 tests) |
+| [setup](/docs/generated/lib-setup) | called_by | fw setup - Guided onboarding wizard for new projects |
+| [context_decision](/docs/generated/tests-unit-context_decision) | called_by | Unit tests for context decision (11 tests) |
+| [context_episodic](/docs/generated/tests-unit-context_episodic) | called_by | Unit tests for context episodic (11 tests) |
+| [context_focus](/docs/generated/tests-unit-context_focus) | called_by | Unit tests for context focus (15 tests) |
+| [context_init](/docs/generated/tests-unit-context_init) | called_by | Unit tests for context init (16 tests) |
+| [context_learning](/docs/generated/tests-unit-context_learning) | called_by | Unit tests for context learning (10 tests) |
+| [context_pattern](/docs/generated/tests-unit-context_pattern) | called_by | Unit tests for context pattern (11 tests) |
+| [context_safe_commands](/docs/generated/tests-unit-context_safe_commands) | called_by | Unit tests for context safe_commands (35 tests) |
+| [context_status](/docs/generated/tests-unit-context_status) | called_by | Unit tests for context status (7 tests) |
 | [update_task_episodic_gen](/docs/generated/tests-unit-update_task_episodic_gen) | called_by | Regression test — episodic auto-gen on status: work-completed. Four tasks in one session (T-1363/1364/1366/1367) transitioned to work-completed (date_finished set, [task-update-agent] Updates entry) yet no episodic was generated. Pins the happy path so any regression surfaces. |
-| [update_task_episodic_gen](/docs/generated/tests-unit-update_task_episodic_gen) | tests_by | Regression test — episodic auto-gen on status: work-completed. Four tasks in one session (T-1363/1364/1366/1367) transitioned to work-completed (date_finished set, [task-update-agent] Updates entry) yet no episodic was generated. Pins the happy path so any regression surfaces. |
-| [create-task](/docs/generated/agents-task-create-create-task) | called_by | Task Creation Agent - Mechanical Operations |
+| [update_task_episodic_gen](/docs/generated/tests-unit-update_task_episodic_gen) | tested_by | Regression test — episodic auto-gen on status: work-completed. Four tasks in one session (T-1363/1364/1366/1367) transitioned to work-completed (date_finished set, [task-update-agent] Updates entry) yet no episodic was generated. Pins the happy path so any regression surfaces. |
+| `fw-cli` | called_by | bin/fw routes 'context' subcommand here |
 
 ---
 *Auto-generated from Component Fabric. Card: `context-dispatcher.yaml`*

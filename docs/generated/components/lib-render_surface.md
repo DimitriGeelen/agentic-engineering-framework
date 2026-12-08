@@ -21,12 +21,12 @@ one [REVIEW] Human AC so the human review path catches the visual
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [update-task](/docs/generated/agents-task-create-update-task) | called_by | Task Update Agent - Status transitions with auto-triggers |
-| [test_render_surface_gate](/docs/generated/tests-unit-test_render_surface_gate) | called_by | T-1766 — render-surface Human-AC gate (P-013). |
-| [test_render_surface_gate](/docs/generated/tests-unit-test_render_surface_gate) | tests_by | T-1766 — render-surface Human-AC gate (P-013). |
-| [check_render_surface_human_ac_sigpipe](/docs/generated/tests-unit-check_render_surface_human_ac_sigpipe) | tests_by | T-1900: render-surface gate error path used to die with SIGPIPE (exit 141) under set -eo pipefail when `render_surface_files_in \| head -N` produced more lines than head consumed. |
-| [check_render_surface_human_ac_sigpipe](/docs/generated/tests-unit-check_render_surface_human_ac_sigpipe) | called_by | T-1900: render-surface gate error path used to die with SIGPIPE (exit 141) under set -eo pipefail when `render_surface_files_in \| head -N` produced more lines than head consumed. |
 | [describe](/docs/generated/agents-fabric-lib-describe) | called_by | Derive a component card's `purpose` and `subsystem` from the source file itself. |
+| [update-task](/docs/generated/agents-task-create-update-task) | called_by | Task Update Agent - Status transitions with auto-triggers |
+| [check_render_surface_human_ac_sigpipe](/docs/generated/tests-unit-check_render_surface_human_ac_sigpipe) | called_by | T-1900: render-surface gate error path used to die with SIGPIPE (exit 141) under set -eo pipefail when `render_surface_files_in \| head -N` produced more lines than head consumed. |
+| [test_render_surface_gate](/docs/generated/tests-unit-test_render_surface_gate) | called_by | T-1766 — render-surface Human-AC gate (P-013). |
+| [check_render_surface_human_ac_sigpipe](/docs/generated/tests-unit-check_render_surface_human_ac_sigpipe) | tested_by | T-1900: render-surface gate error path used to die with SIGPIPE (exit 141) under set -eo pipefail when `render_surface_files_in \| head -N` produced more lines than head consumed. |
+| [test_render_surface_gate](/docs/generated/tests-unit-test_render_surface_gate) | tested_by | T-1766 — render-surface Human-AC gate (P-013). |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-render_surface.yaml`*

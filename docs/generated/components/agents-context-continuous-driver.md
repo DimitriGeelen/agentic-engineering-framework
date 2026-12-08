@@ -21,8 +21,8 @@ M2 (budget compact-resume) fires only at budget-critical — the wrong trigger f
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [t3254_driver_refusals](/docs/generated/tests-unit-t3254_driver_refusals) | tests_by | T-3254 (arc-012) — the outside driver must refuse on every armed condition. |
 | [t3257-build-order-gate](/docs/generated/tools-t3257-build-order-gate) | called_by | T-3257 build-order gate: may real live-fire work proceed? |
+| [t3254_driver_refusals](/docs/generated/tests-unit-t3254_driver_refusals) | tested_by | T-3254 (arc-012) — the outside driver must refuse on every armed condition. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-continuous-driver.yaml`*

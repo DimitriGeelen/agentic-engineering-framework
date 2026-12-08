@@ -17,7 +17,7 @@ agents/audit/self-audit.sh /path/to/project # Audit a specific project
 agents/audit/self-audit.sh --quiet          # Machine-readable (no color)
 Exit codes: 0=pass, 1=warnings, 2=failures
 
-## Dependencies (12)
+## Dependencies (14)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -33,6 +33,8 @@ Exit codes: 0=pass, 1=warnings, 2=failures
 | [post-compact-resume](/docs/generated/agents-context-post-compact-resume) | reads | Session Resume Hook — Reinject structured context on session recovery — _Verifies hook script exists, is executable, and parses (Layer 1)_ |
 | [paths](/docs/generated/lib-paths) | calls | Centralized path resolution for the framework. Sets FRAMEWORK_ROOT, PROJECT_ROOT, TASKS_DIR, CONTEXT_DIR. Replaces the 3-line SCRIPT_DIR/FRAMEWORK_ROOT/PROJECT_ROOT pattern previously duplicated across 25+ agent scripts. Also sources lib/compat.sh for cross-platform helpers. |
 | [fw](/docs/generated/bin-fw) | calls | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
+| [check-active-task](/docs/generated/agents-context-check-active-task) | tests | Task-First Enforcement Hook — PreToolUse gate for Write/Edit tools — _self-audit checks existence and executable bit_ |
+| [check-dispatch](/docs/generated/agents-context-check-dispatch) | tests | Dispatch Guard — PostToolUse hook for Task/TaskOutput result size. Warns when sub-agent results exceed safe thresholds (G-008 enforcement). — _self-audit checks existence and executable bit_ |
 
 ## Used By (4)
 
@@ -40,8 +42,8 @@ Exit codes: 0=pass, 1=warnings, 2=failures
 |-----------|--------------|-------------|
 | [test-onboarding](/docs/generated/agents-onboarding-test-test-onboarding) | called_by | End-to-end onboarding flow test with 8 checkpoints: scaffold, hooks, first task, task gate, first commit, audit, self-audit, handover. Validates that fw init produces a working project. |
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
-| [audit_blocks_review_and_decide](/docs/generated/tests-integration-audit_blocks_review_and_decide) | tests_by | Integration tests for the placeholder audit chokepoint (T-1111/T-1113). |
-| [audit_scan](/docs/generated/tests-unit-audit_scan) | tests_by | Unit tests for audit scan scripts (T-961) |
+| [audit_blocks_review_and_decide](/docs/generated/tests-integration-audit_blocks_review_and_decide) | tested_by | Integration tests for the placeholder audit chokepoint (T-1111/T-1113). |
+| [audit_scan](/docs/generated/tests-unit-audit_scan) | tested_by | Unit tests for audit scan scripts (T-961) |
 
 ## Related
 

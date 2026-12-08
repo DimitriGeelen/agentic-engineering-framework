@@ -13,11 +13,11 @@ Pin the hub anchor: without it circuit.hub_id() shells out to the live
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [outbox](/docs/generated/lib-sidecar-outbox) | uses | arc-011 sidecar — same-host outbox message/flag/ack substrate. |
-| [delivery](/docs/generated/lib-sidecar-delivery) | uses | arc-011 sidecar — uniform delivery transport for the outbox. |
-| [inbox](/docs/generated/lib-sidecar-inbox) | uses | arc-011 sidecar — inbox: consults addressed to this agent. |
-| [status](/docs/generated/lib-sidecar-status) | uses | arc-011 sidecar — out-of-band status of the consult channel. |
-| [sidecar_cli](/docs/generated/lib-sidecar_cli) | uses | `fw sidecar` — the callable surface of the arc-011 peer-consult sidecar. |
+| [outbox](/docs/generated/lib-sidecar-outbox) | imports | arc-011 sidecar — same-host outbox message/flag/ack substrate. |
+| [delivery](/docs/generated/lib-sidecar-delivery) | imports | arc-011 sidecar — uniform delivery transport for the outbox. |
+| [inbox](/docs/generated/lib-sidecar-inbox) | imports | arc-011 sidecar — inbox: consults addressed to this agent. |
+| [status](/docs/generated/lib-sidecar-status) | imports | arc-011 sidecar — out-of-band status of the consult channel. |
+| [sidecar_cli](/docs/generated/lib-sidecar_cli) | imports | `fw sidecar` — the callable surface of the arc-011 peer-consult sidecar. |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-unit-test_sidecar_sweep.yaml`*

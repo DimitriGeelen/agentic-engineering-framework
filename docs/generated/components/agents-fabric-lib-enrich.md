@@ -9,7 +9,7 @@
 T-3430: the describe pass. Imported by path because enrich.py is run as a
 script from an arbitrary cwd, so a plain `import describe` is not reliable.
 
-## Dependencies (12)
+## Dependencies (13)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -24,15 +24,16 @@ script from an arbitrary cwd, so a plain `import describe` is not reliable.
 | [pause](/docs/generated/lib-pause) | calls | Thin shim — routes `fw pause` to lib/pause_cli.py. Origin: T-1809 (dispatch-safety slice 5). |
 | [worktree](/docs/generated/lib-worktree) | calls | lib/worktree.sh — fw worktree topology observability. |
 | [check-inception-schema](/docs/generated/agents-context-check-inception-schema) | calls | T-2188: inception frontmatter schema validation hook (bash wrapper for Python). The fw hook dispatcher loads .sh files; logic lives in check-inception-schema.py. |
-| [describe](/docs/generated/agents-fabric-lib-describe) | uses | Derive a component card's `purpose` and `subsystem` from the source file itself. |
+| [describe](/docs/generated/agents-fabric-lib-describe) | imports | Derive a component card's `purpose` and `subsystem` from the source file itself. |
+| [vocabulary](/docs/generated/agents-fabric-lib-vocabulary) | imports | Fabric vocabulary — the one declared list of edge kinds and node types (T-5608). |
 
 ## Used By (3)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [t2457_fabric_atomic_card_write](/docs/generated/tests-unit-t2457_fabric_atomic_card_write) | tests_by | T-2457 / OBS-080: fabric card writes must be atomic. |
 | [test_enrich_unresolved_targets](/docs/generated/tests-unit-test_enrich_unresolved_targets) | called_by | T-2736 — enrich must not drop unresolvable and ignorable edges through one silent branch. |
 | [test_t3430_enrich_describe](/docs/generated/tests-unit-test_t3430_enrich_describe) | called_by | T-3430 — `fw fabric enrich --describe`: fill the placeholders, never overwrite. |
+| [t2457_fabric_atomic_card_write](/docs/generated/tests-unit-t2457_fabric_atomic_card_write) | tested_by | T-2457 / OBS-080: fabric card writes must be atomic. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-fabric-lib-enrich.yaml`*

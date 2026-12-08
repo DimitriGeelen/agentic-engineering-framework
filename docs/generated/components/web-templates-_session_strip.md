@@ -10,7 +10,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [session](/docs/generated/web-blueprints-session) | rendered_by | Flask blueprint: Session — _HTMX fragment rendered by /api/session/status endpoint_ |
+| [session](/docs/generated/web-blueprints-session) | rendered_by | Flask blueprint: Session |
 
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-_session_strip.yaml`*

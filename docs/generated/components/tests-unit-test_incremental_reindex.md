@@ -17,7 +17,7 @@ E._embed with a fake. The host-routing test needs the real one — routing is
 | [embeddings](/docs/generated/web-embeddings) | calls | sqlite-vec semantic search — embeds framework knowledge files (874 docs) using all-MiniLM-L6-v2, provides semantic + hybrid (RRF) search |
 | [search_utils](/docs/generated/web-search_utils) | calls | Watchtower search utilities: full-text search across tasks, learnings, decisions for the search page. |
 | [config](/docs/generated/web-config) | calls | Environment-based configuration for Watchtower. |
-| [config](/docs/generated/web-config) | uses | Environment-based configuration for Watchtower. |
+| [config](/docs/generated/web-config) | imports | Environment-based configuration for Watchtower. |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-unit-test_incremental_reindex.yaml`*

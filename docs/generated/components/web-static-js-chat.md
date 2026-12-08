@@ -16,11 +16,10 @@
 | [markdown-render](/docs/generated/web-static-js-markdown-render) | calls | Markdown rendering utility — converts markdown text to safe HTML using marked.js and DOMPurify |
 | [discovery_blueprint](/docs/generated/web-blueprints-discovery) | calls | Watchtower discovery page — decisions, learnings, gaps, search, graduation |
 
-## Used By (2)
+## Used By (1)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [chat_tab](/docs/generated/web-templates-_partials-chat_tab) | renders | Ask AI chat tab HTML partial — message thread, input bar, model/provider selector, scope filter, saved conversations sidebar |
 | [chat_tab](/docs/generated/web-templates-_partials-chat_tab) | rendered_by | Ask AI chat tab HTML partial — message thread, input bar, model/provider selector, scope filter, saved conversations sidebar |
 
 ---

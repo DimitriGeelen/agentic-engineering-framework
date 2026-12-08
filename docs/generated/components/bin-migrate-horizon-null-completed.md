@@ -22,8 +22,8 @@ frontmatter and the value is non-null/non-empty.
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [update_task_horizon_null_on_close](/docs/generated/tests-unit-update_task_horizon_null_on_close) | called_by | T-2163 / arc-009 Slice 4: write-side horizon-null at full close. |
-| [update_task_horizon_null_on_close](/docs/generated/tests-unit-update_task_horizon_null_on_close) | tests_by | T-2163 / arc-009 Slice 4: write-side horizon-null at full close. |
-| [self_vendor_parity](/docs/generated/tests-unit-self_vendor_parity) | tests_by | T-2711: the self-vendor PRODUCER and the audit GATE must cover the same files. |
+| [self_vendor_parity](/docs/generated/tests-unit-self_vendor_parity) | tested_by | T-2711: the self-vendor PRODUCER and the audit GATE must cover the same files. |
+| [update_task_horizon_null_on_close](/docs/generated/tests-unit-update_task_horizon_null_on_close) | tested_by | T-2163 / arc-009 Slice 4: write-side horizon-null at full close. |
 
 ---
 *Auto-generated from Component Fabric. Card: `bin-migrate-horizon-null-completed.yaml`*

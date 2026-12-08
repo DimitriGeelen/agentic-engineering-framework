@@ -2,7 +2,7 @@
 
 > Installation guide and configuration reference for the WezTerm TermLink chrome plugin
 
-**Type:** documentation | **Subsystem:** termlink-integration | **Location:** `plugins/wezterm/README.md`
+**Type:** document | **Subsystem:** termlink-integration | **Location:** `plugins/wezterm/README.md`
 
 **Tags:** `wezterm`, `termlink`, `documentation`
 

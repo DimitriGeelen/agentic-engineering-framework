@@ -13,7 +13,7 @@ In-memory cache of active sessions (pid/fd are not persisted across restarts)
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [session](/docs/generated/web-terminal-session) | calls | Provider-neutral dataclass defining the terminal session descriptor schema with metadata, capabilities, and process info |
-| [session](/docs/generated/web-terminal-session) | uses | Provider-neutral dataclass defining the terminal session descriptor schema with metadata, capabilities, and process info |
+| [session](/docs/generated/web-terminal-session) | imports | Provider-neutral dataclass defining the terminal session descriptor schema with metadata, capabilities, and process info |
 
 ## Used By (4)
 
@@ -21,8 +21,8 @@ In-memory cache of active sessions (pid/fd are not persisted across restarts)
 |-----------|--------------|-------------|
 | [sessions](/docs/generated/web-blueprints-sessions) | called_by | Flask blueprint that renders the terminal session management page listing active and historical sessions |
 | [terminal](/docs/generated/web-blueprints-terminal) | called_by | Flask blueprint providing the interactive web terminal API with session creation, I/O, resize, and profile-based configuration |
-| [sessions](/docs/generated/web-blueprints-sessions) | uses_by | Flask blueprint that renders the terminal session management page listing active and historical sessions |
-| [terminal](/docs/generated/web-blueprints-terminal) | uses_by | Flask blueprint providing the interactive web terminal API with session creation, I/O, resize, and profile-based configuration |
+| [sessions](/docs/generated/web-blueprints-sessions) | imported_by | Flask blueprint that renders the terminal session management page listing active and historical sessions |
+| [terminal](/docs/generated/web-blueprints-terminal) | imported_by | Flask blueprint providing the interactive web terminal API with session creation, I/O, resize, and profile-based configuration |
 
 ## Related
 

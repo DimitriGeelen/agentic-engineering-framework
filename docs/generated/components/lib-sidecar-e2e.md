@@ -17,7 +17,7 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [sidecar_cli](/docs/generated/lib-sidecar_cli) | called_by | `fw sidecar` — the callable surface of the arc-011 peer-consult sidecar. |
-| [test_sidecar_e2e](/docs/generated/tests-unit-test_sidecar_e2e) | uses_by | T-3423 — arc-011 sidecar slice 9: the end-to-end harness state machine. |
+| [test_sidecar_e2e](/docs/generated/tests-unit-test_sidecar_e2e) | imported_by | T-3423 — arc-011 sidecar slice 9: the end-to-end harness state machine. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-sidecar-e2e.yaml`*

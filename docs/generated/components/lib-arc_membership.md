@@ -33,21 +33,18 @@ leaking through nine sites again.
 | [arcs](/docs/generated/web-blueprints-arcs) | calls | Watchtower /arcs (index) + /arcs/<id> (detail) blueprint — generic operator-facing arc surface. Reads .context/arcs/*.yaml registry + .context/working/arc-focus.yaml. Detail page shows constituent task table + section Arc Completion Discipline three-question check + fw arc close snippet for in-progress arcs. |
 | [tasks](/docs/generated/web-blueprints-tasks) | calls | Flask blueprint: Tasks |
 
-## Used By (11)
+## Used By (8)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [arcs](/docs/generated/web-blueprints-arcs) | calls | Watchtower /arcs (index) + /arcs/<id> (detail) blueprint — generic operator-facing arc surface. Reads .context/arcs/*.yaml registry + .context/working/arc-focus.yaml. Detail page shows constituent task table + section Arc Completion Discipline three-question check + fw arc close snippet for in-progress arcs. |
-| [core](/docs/generated/web-blueprints-core) | calls | Flask blueprint: Core |
-| [tasks](/docs/generated/web-blueprints-tasks) | calls | Flask blueprint: Tasks |
 | [test_arc_membership_shared](/docs/generated/tests-unit-test_arc_membership_shared) | called_by | T-1880 (T-NEW-15): pin shared Python API for arc-membership scans. |
 | [arcs](/docs/generated/web-blueprints-arcs) | called_by | Watchtower /arcs (index) + /arcs/<id> (detail) blueprint — generic operator-facing arc surface. Reads .context/arcs/*.yaml registry + .context/working/arc-focus.yaml. Detail page shows constituent task table + section Arc Completion Discipline three-question check + fw arc close snippet for in-progress arcs. |
 | [core](/docs/generated/web-blueprints-core) | called_by | Flask blueprint: Core |
 | [tasks](/docs/generated/web-blueprints-tasks) | called_by | Flask blueprint: Tasks |
-| [test_arc_membership_shared](/docs/generated/tests-unit-test_arc_membership_shared) | uses_by | T-1880 (T-NEW-15): pin shared Python API for arc-membership scans. |
-| [arcs](/docs/generated/web-blueprints-arcs) | uses_by | Watchtower /arcs (index) + /arcs/<id> (detail) blueprint — generic operator-facing arc surface. Reads .context/arcs/*.yaml registry + .context/working/arc-focus.yaml. Detail page shows constituent task table + section Arc Completion Discipline three-question check + fw arc close snippet for in-progress arcs. |
-| [core](/docs/generated/web-blueprints-core) | uses_by | Flask blueprint: Core |
-| [tasks](/docs/generated/web-blueprints-tasks) | uses_by | Flask blueprint: Tasks |
+| [test_arc_membership_shared](/docs/generated/tests-unit-test_arc_membership_shared) | imported_by | T-1880 (T-NEW-15): pin shared Python API for arc-membership scans. |
+| [arcs](/docs/generated/web-blueprints-arcs) | imported_by | Watchtower /arcs (index) + /arcs/<id> (detail) blueprint — generic operator-facing arc surface. Reads .context/arcs/*.yaml registry + .context/working/arc-focus.yaml. Detail page shows constituent task table + section Arc Completion Discipline three-question check + fw arc close snippet for in-progress arcs. |
+| [core](/docs/generated/web-blueprints-core) | imported_by | Flask blueprint: Core |
+| [tasks](/docs/generated/web-blueprints-tasks) | imported_by | Flask blueprint: Tasks |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-arc_membership.yaml`*

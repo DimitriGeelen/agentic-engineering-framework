@@ -12,7 +12,7 @@
 |-----------|--------------|-------------|
 | [spawn](/docs/generated/lib-spawn) | called_by | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
 | [test_pi_worker](/docs/generated/tests-unit-test_pi_worker) | called_by | T-1701: Unit tests for PiWorker (mocked subprocess). |
-| [spawn](/docs/generated/lib-spawn) | uses_by | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
+| [spawn](/docs/generated/lib-spawn) | imported_by | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-pi_worker.yaml`*

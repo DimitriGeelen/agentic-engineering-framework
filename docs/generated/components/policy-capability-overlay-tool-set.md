@@ -23,12 +23,12 @@ enforce focus/active-task/budget). Expose with
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [manifest](/docs/generated/agents-mcp-manifest) | reads | Manifest emission for the framework MCP server (T-2265): derives framework-mcp-manifest.json from policy/capability-overlay/tool-set.yaml, emitting the {name, gated} contract consumed by orchestrator-mcp-scan. |
-| [framework_mcp_server](/docs/generated/agents-mcp-framework_mcp_server) | reads | Framework MCP server (arc-010 Slice 2, T-2265): reads policy/capability-overlay/tool-set.yaml at startup, emits framework-mcp-manifest.json, and registers an MCP tool per read_only and agent_authority entry. |
-| [govd_policy](/docs/generated/lib-govd_policy) | reads | govd_policy — proxy-policy emit / install / drift (arc-013 / T-2432, design §4c). |
-| [audit-yaml-validator](/docs/generated/audit-yaml-validator) | reads | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
-| `agents/mcp/framework-mcp-manifest.json` | triggers | — |
-| [upgrade](/docs/generated/lib-upgrade) | writes | fw upgrade - Sync framework improvements to a consumer project |
+| [audit-yaml-validator](/docs/generated/audit-yaml-validator) | read_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
+| [framework_mcp_server](/docs/generated/agents-mcp-framework_mcp_server) | read_by | Framework MCP server (arc-010 Slice 2, T-2265): reads policy/capability-overlay/tool-set.yaml at startup, emits framework-mcp-manifest.json, and registers an MCP tool per read_only and agent_authority entry. |
+| [manifest](/docs/generated/agents-mcp-manifest) | read_by | Manifest emission for the framework MCP server (T-2265): derives framework-mcp-manifest.json from policy/capability-overlay/tool-set.yaml, emitting the {name, gated} contract consumed by orchestrator-mcp-scan. |
+| [govd_policy](/docs/generated/lib-govd_policy) | read_by | govd_policy — proxy-policy emit / install / drift (arc-013 / T-2432, design §4c). |
+| [upgrade](/docs/generated/lib-upgrade) | written_by | fw upgrade - Sync framework improvements to a consumer project |
+| `agents/mcp/framework-mcp-manifest.json` | triggered_by | — |
 
 ---
 *Auto-generated from Component Fabric. Card: `policy-capability-overlay-tool-set.yaml`*

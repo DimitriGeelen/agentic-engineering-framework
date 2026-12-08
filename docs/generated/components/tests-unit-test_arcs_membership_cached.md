@@ -12,7 +12,7 @@
 |-----------|--------------|-------------|
 | [__init__](/docs/generated/web-blueprints-__init__) | calls | Flask blueprint:   Init |
 | [shared](/docs/generated/web-shared) | calls | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
-| [__init__](/docs/generated/web-blueprints-__init__) | uses | Flask blueprint:   Init |
+| [__init__](/docs/generated/web-blueprints-__init__) | imports | Flask blueprint:   Init |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-unit-test_arcs_membership_cached.yaml`*

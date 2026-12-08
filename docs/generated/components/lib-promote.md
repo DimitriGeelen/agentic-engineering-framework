@@ -17,14 +17,19 @@ Usage:
 fw promote suggest
 fw promote status
 
-## Used By (4)
+## Dependencies (1)
+
+| Component | Relationship | Description |
+|-----------|--------------|-------------|
+| [practices](/docs/generated/context-project-practices) | reads | Graduated practices promoted from learnings. Codified ways of working that have proven effective across multiple tasks. |
+
+## Used By (3)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
-| [lib_promote](/docs/generated/tests-unit-lib_promote) | called-by | Unit tests for lib/promote.sh |
 | [lib_promote](/docs/generated/tests-unit-lib_promote) | called_by | Unit tests for lib/promote.sh |
-| [lib_promote](/docs/generated/tests-unit-lib_promote) | tests_by | Unit tests for lib/promote.sh |
+| [lib_promote](/docs/generated/tests-unit-lib_promote) | tested_by | Unit tests for lib/promote.sh |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-promote.yaml`*

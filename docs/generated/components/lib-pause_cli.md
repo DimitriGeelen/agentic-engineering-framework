@@ -12,8 +12,8 @@ Put lib/ on path so siblings import cleanly.
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [dispatch_pause](/docs/generated/lib-dispatch_pause) | uses | Paused-dispatch helpers for the operator review queue. |
-| [pause_resolve](/docs/generated/lib-pause_resolve) | uses | Pause re-dispatch chain — capture operator's answer + fire a retry via Resolver. |
+| [dispatch_pause](/docs/generated/lib-dispatch_pause) | imports | Paused-dispatch helpers for the operator review queue. |
+| [pause_resolve](/docs/generated/lib-pause_resolve) | imports | Pause re-dispatch chain — capture operator's answer + fire a retry via Resolver. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-pause_cli.yaml`*

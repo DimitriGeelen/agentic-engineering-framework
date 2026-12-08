@@ -21,7 +21,7 @@ Outputs: .context/monitors/liveness.jsonl (append-only), liveness-latest.yaml (s
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [cron_exec_bit](/docs/generated/lib-cron_exec_bit) | called_by | T-3380: scripts a deployed crontab invokes DIRECTLY must be executable. |
-| [t3380_cron_exec_bit](/docs/generated/tests-unit-t3380_cron_exec_bit) | tests_by | T-3380 — a script the deployed crontab execs DIRECTLY must be executable. |
+| [t3380_cron_exec_bit](/docs/generated/tests-unit-t3380_cron_exec_bit) | tested_by | T-3380 — a script the deployed crontab execs DIRECTLY must be executable. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-monitor-liveness-check.yaml`*

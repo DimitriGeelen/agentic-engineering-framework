@@ -27,7 +27,7 @@ When fixing a bug discovered through real-world usage (user testing, production 
 
 *(truncated — see CLAUDE.md for full section)*
 
-## Dependencies (5)
+## Dependencies (7)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -36,15 +36,17 @@ When fixing a bug discovered through real-world usage (user testing, production 
 | [compat](/docs/generated/lib-compat) | calls | Compatibility shims: bash 3.2 (macOS) POSIX-safe replacements for declare -A and other bashisms. |
 | [handover](/docs/generated/agents-handover-handover) | calls | Handover Agent - Mechanical Operations |
 | [context_tokens](/docs/generated/lib-context_tokens) | calls | Shared "how many tokens does THIS conversation currently hold" scan. |
+| [chat-bare-path-scan](/docs/generated/agents-context-chat-bare-path-scan) | calls | Stop hook — chat bare-path scanner (T-2183, Slice 2 of T-2181) |
+| [commit-cadence](/docs/generated/agents-context-commit-cadence) | references | PostToolUse hook: monitor time since last commit — warns when commit cadence exceeds threshold (P-009 budget management). |
 
 ## Used By (4)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [commit-cadence](/docs/generated/agents-context-commit-cadence) | read_by | PostToolUse hook: monitor time since last commit — warns when commit cadence exceeds threshold (P-009 budget management). |
 | [session-metrics](/docs/generated/agents-context-session-metrics) | called_by | Extract per-session quality metrics (CPT, error rate, edit bursts) from JSONL transcript |
 | [checkpoint](/docs/generated/tests-unit-checkpoint) | called_by | Unit tests for agents/context/checkpoint.sh |
 | [handover_push_timeout](/docs/generated/tests-unit-handover_push_timeout) | called_by | Unit tests for T-1277 — verify handover.sh wraps git push with timeout so an unreachable remote (e.g. onedev VPN down) cannot stall the auto-handover hook. Default bound 15s, override via FW_HANDOVER_PUSH_TIMEOUT. |
+| [commit-cadence](/docs/generated/agents-context-commit-cadence) | read_by | PostToolUse hook: monitor time since last commit — warns when commit cadence exceeds threshold (P-009 budget management). |
 
 ## Related
 

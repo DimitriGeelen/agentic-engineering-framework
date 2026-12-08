@@ -13,6 +13,12 @@ Exercises both paths:
 Runs in an isolated temp dir (does NOT pollute real .context/working) and uses a
 synthesized transcript JSONL file.
 
+## Dependencies (1)
+
+| Component | Relationship | Description |
+|-----------|--------------|-------------|
+| [subagent-stop](/docs/generated/agents-context-subagent-stop) | calls | SubagentStop hook — captures sub-agent returns. Reads sub-agent transcript from payload.transcript_path, appends telemetry line to .context/working/subagent-returns.jsonl, and if bytes > THRESHOLD posts the full message to fw bus as a blob so later turns can read via R-NNN without re-ingesting. Exits 0 always (capture-and-log, not interceptor). |
+
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-tests-subagent-stop-stub-test.yaml`*
 *Last verified: 2026-09-08*

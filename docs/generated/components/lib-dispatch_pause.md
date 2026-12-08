@@ -10,8 +10,8 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [pause_cli](/docs/generated/lib-pause_cli) | uses_by | CLI dispatcher for `fw pause`. T-1809 (dispatch-safety slice 5). |
 | [test_dispatch_pause](/docs/generated/tests-unit-test_dispatch_pause) | called_by | Tests for lib/dispatch_pause.py — operator review-queue surface for paused |
+| [pause_cli](/docs/generated/lib-pause_cli) | imported_by | CLI dispatcher for `fw pause`. T-1809 (dispatch-safety slice 5). |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-dispatch_pause.yaml`*

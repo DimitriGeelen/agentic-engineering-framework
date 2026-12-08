@@ -18,11 +18,11 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [worker_kinds_parity](/docs/generated/lib-worker_kinds_parity) | called_by | T-1946 — Worker-kinds parity check helper. |
-| [worker_kinds_parity](/docs/generated/lib-worker_kinds_parity) | uses_by | T-1946 — Worker-kinds parity check helper. |
 | [test_doctor_scope_tags](/docs/generated/tests-unit-test_doctor_scope_tags) | called_by | T-1707 / G-065 Stream 2 — fw doctor scope tagging. |
-| [test_doctor_scope_tags](/docs/generated/tests-unit-test_doctor_scope_tags) | tests_by | T-1707 / G-065 Stream 2 — fw doctor scope tagging. |
 | [test_workflow_schema_pause_lint](/docs/generated/tests-unit-test_workflow_schema_pause_lint) | called_by | Tests for the workflow schema linter (lib/workflow_lint.py). |
-| [t1719_ask_routing](/docs/generated/tests-unit-t1719_ask_routing) | tests_by | T-1719 A3 — `fw ask` routes through the Resolver, with a cloud fallback. |
+| [worker_kinds_parity](/docs/generated/lib-worker_kinds_parity) | imported_by | T-1946 — Worker-kinds parity check helper. |
+| [t1719_ask_routing](/docs/generated/tests-unit-t1719_ask_routing) | tested_by | T-1719 A3 — `fw ask` routes through the Resolver, with a cloud fallback. |
+| [test_doctor_scope_tags](/docs/generated/tests-unit-test_doctor_scope_tags) | tested_by | T-1707 / G-065 Stream 2 — fw doctor scope tagging. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-workflow_lint.yaml`*

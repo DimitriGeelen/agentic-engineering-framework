@@ -21,7 +21,7 @@ Analyze task issues and suggest recovery actions
 |-----------|--------------|-------------|
 | [healing](/docs/generated/agents-healing-healing) | called_by | Healing Agent - Antifragile error recovery and pattern learning |
 | [healing_diagnose](/docs/generated/tests-unit-healing_diagnose) | called_by | Unit tests for healing diagnose (26 tests) |
-| [healing_diagnose](/docs/generated/tests-unit-healing_diagnose) | tests_by | Unit tests for healing diagnose (26 tests) |
+| [healing_diagnose](/docs/generated/tests-unit-healing_diagnose) | tested_by | Unit tests for healing diagnose (26 tests) |
 
 ## Documentation
 

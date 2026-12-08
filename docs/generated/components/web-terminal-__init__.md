@@ -13,7 +13,7 @@ Singleton adapter for backward compatibility
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [local_shell](/docs/generated/web-terminal-adapters-local_shell) | calls | Terminal adapter that spawns local shell sessions via PTY fork for interactive shell access in the web terminal |
-| [local_shell](/docs/generated/web-terminal-adapters-local_shell) | uses | Terminal adapter that spawns local shell sessions via PTY fork for interactive shell access in the web terminal |
+| [local_shell](/docs/generated/web-terminal-adapters-local_shell) | imports | Terminal adapter that spawns local shell sessions via PTY fork for interactive shell access in the web terminal |
 
 ## Related
 

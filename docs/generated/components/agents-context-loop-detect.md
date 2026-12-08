@@ -21,8 +21,8 @@ Exit: 0=ok/warning, 2=block
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [error-watchdog](/docs/generated/agents-context-error-watchdog) | complements | Error Watchdog — PostToolUse hook for Bash error detection |
 | [hook-config](/docs/generated/hook-config) | called_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
+| [error-watchdog](/docs/generated/agents-context-error-watchdog) | referenced_by | Error Watchdog — PostToolUse hook for Bash error detection |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-loop-detect.yaml`*

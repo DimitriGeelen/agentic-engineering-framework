@@ -30,12 +30,12 @@ Git Agent - Hook installation subcommand
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [git](/docs/generated/agents-git-git) | called_by | Git Agent - Structural Enforcement for Git Operations |
-| [no-bare-fw-in-gate-scripts](/docs/generated/tests-lint-no-bare-fw-in-gate-scripts) | tests_by | Invariant: gate scripts must not emit bare 'fw' COMMANDS — use bin/fw, or the _emit_user_command/_fw_cmd helpers that resolve the right path per project. Origin: T-1146 GO / T-1203 — bare commands are not copy-pasteable and violate PL-007. |
 | [inception_commit_counter](/docs/generated/tests-unit-inception_commit_counter) | called_by | Unit tests for _count_inception_exploration_commits (T-2195) |
-| [inception_commit_counter](/docs/generated/tests-unit-inception_commit_counter) | tests_by | Unit tests for _count_inception_exploration_commits (T-2195) |
-| [hook_version_marker_parity](/docs/generated/tests-unit-hook_version_marker_parity) | tests_by | T-2852 — install-hooks must compare the installed commit-msg hook's `# VERSION=` marker against the TEMPLATE's version, not against the git agent's own version. |
-| [episodic_footprint_refresh](/docs/generated/tests-unit-episodic_footprint_refresh) | tests_by | T-3130 — the episodic's git footprint is mined before the commit it describes. |
-| [t3421_prepush_lock_wait](/docs/generated/tests-unit-t3421_prepush_lock_wait) | tests_by | T-3421 — the pre-push audit-lock wait is derived from the measured audit. |
+| [no-bare-fw-in-gate-scripts](/docs/generated/tests-lint-no-bare-fw-in-gate-scripts) | tested_by | Invariant: gate scripts must not emit bare 'fw' COMMANDS — use bin/fw, or the _emit_user_command/_fw_cmd helpers that resolve the right path per project. Origin: T-1146 GO / T-1203 — bare commands are not copy-pasteable and violate PL-007. |
+| [episodic_footprint_refresh](/docs/generated/tests-unit-episodic_footprint_refresh) | tested_by | T-3130 — the episodic's git footprint is mined before the commit it describes. |
+| [hook_version_marker_parity](/docs/generated/tests-unit-hook_version_marker_parity) | tested_by | T-2852 — install-hooks must compare the installed commit-msg hook's `# VERSION=` marker against the TEMPLATE's version, not against the git agent's own version. |
+| [inception_commit_counter](/docs/generated/tests-unit-inception_commit_counter) | tested_by | Unit tests for _count_inception_exploration_commits (T-2195) |
+| [t3421_prepush_lock_wait](/docs/generated/tests-unit-t3421_prepush_lock_wait) | tested_by | T-3421 — the pre-push audit-lock wait is derived from the measured audit. |
 
 ## Related
 

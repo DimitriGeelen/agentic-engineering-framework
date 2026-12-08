@@ -24,9 +24,9 @@ The absent==empty contract above is correct for the *dated* population and was
 | [handover](/docs/generated/agents-handover-handover) | called_by | Handover Agent - Mechanical Operations |
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [revisit_signal_untracked](/docs/generated/tests-unit-revisit_signal_untracked) | called_by | T-2866 — the revisit signal files must never be tracked by git. |
-| [revisit_signal_untracked](/docs/generated/tests-unit-revisit_signal_untracked) | tests_by | T-2866 — the revisit signal files must never be tracked by git. |
 | [revisit_undated_signal](/docs/generated/tests-unit-revisit_undated_signal) | called_by | T-2865 — DEFER decisions carrying no revisit date must be surfaced, separately. |
-| [revisit_undated_signal](/docs/generated/tests-unit-revisit_undated_signal) | tests_by | T-2865 — DEFER decisions carrying no revisit date must be surfaced, separately. |
+| [revisit_signal_untracked](/docs/generated/tests-unit-revisit_signal_untracked) | tested_by | T-2866 — the revisit signal files must never be tracked by git. |
+| [revisit_undated_signal](/docs/generated/tests-unit-revisit_undated_signal) | tested_by | T-2865 — DEFER decisions carrying no revisit date must be surfaced, separately. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-revisit-due-scan.yaml`*

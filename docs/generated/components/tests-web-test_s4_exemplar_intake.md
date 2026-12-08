@@ -15,8 +15,8 @@
 | [test_designer_registry_ghosts](/docs/generated/tests-web-test_designer_registry_ghosts) | calls | T-2574 (T-2571 S2): pending-ref registry — ghost capture at save. |
 | [designer_registry](/docs/generated/web-designer_registry) | calls | Pending-ref registry for off-page workflow connectors (T-2574, T-2571 S2). |
 | [bpmn_to_tasks](/docs/generated/tools-bpmn_to_tasks) | calls | Child-2 forward compiler (first slice): BPMN process diagram -> AEF task skeletons. |
-| [test_designer_registry_ghosts](/docs/generated/tests-web-test_designer_registry_ghosts) | uses | T-2574 (T-2571 S2): pending-ref registry — ghost capture at save. |
-| [designer_registry](/docs/generated/web-designer_registry) | uses | Pending-ref registry for off-page workflow connectors (T-2574, T-2571 S2). |
+| [test_designer_registry_ghosts](/docs/generated/tests-web-test_designer_registry_ghosts) | imports | T-2574 (T-2571 S2): pending-ref registry — ghost capture at save. |
+| [designer_registry](/docs/generated/web-designer_registry) | imports | Pending-ref registry for off-page workflow connectors (T-2574, T-2571 S2). |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-web-test_s4_exemplar_intake.yaml`*

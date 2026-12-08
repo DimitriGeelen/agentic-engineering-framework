@@ -22,7 +22,7 @@ cwd — falls back to FRAMEWORK_ROOT. The job then audits the *framework repo*
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
-| [t3281_cron_orphan_scan](/docs/generated/tests-unit-t3281_cron_orphan_scan) | tests_by | T-3281: orphaned cron.d entries — deployed jobs whose declared PROJECT_ROOT is gone. |
+| [t3281_cron_orphan_scan](/docs/generated/tests-unit-t3281_cron_orphan_scan) | tested_by | T-3281: orphaned cron.d entries — deployed jobs whose declared PROJECT_ROOT is gone. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-cron-orphans.yaml`*

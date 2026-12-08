@@ -2,7 +2,7 @@
 
 > Research report: horizon/status invariant rules. Defines the consistency rules enforced by update-task.sh (T-1068).
 
-**Type:** report | **Subsystem:** task-system | **Location:** `docs/reports/T-1067-horizon-status-invariants.md`
+**Type:** document | **Subsystem:** task-system | **Location:** `docs/reports/T-1067-horizon-status-invariants.md`
 
 **Tags:** `research`, `invariants`
 
@@ -20,7 +20,7 @@ T-1067: Horizon-Status Invariant Enforcement
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| `tests/unit/update-task.bats` | tests | — |
+| `tests/unit/update-task.bats` | tested_by | — |
 
 ---
 *Auto-generated from Component Fabric. Card: `docs-reports-T-1067-horizon-status-invariants.yaml`*

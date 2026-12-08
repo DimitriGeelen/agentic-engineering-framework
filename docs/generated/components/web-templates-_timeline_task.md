@@ -10,7 +10,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [timeline](/docs/generated/web-blueprints-timeline) | rendered_by | Blueprint 'timeline' — routes: /timeline — _HTMX fragment rendered by timeline task detail endpoint_ |
+| [timeline](/docs/generated/web-blueprints-timeline) | rendered_by | Blueprint 'timeline' — routes: /timeline |
 
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-_timeline_task.yaml`*

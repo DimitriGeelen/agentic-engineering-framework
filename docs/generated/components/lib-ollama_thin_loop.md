@@ -18,9 +18,9 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [spawn](/docs/generated/lib-spawn) | calls | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
-| `tests/unit/test_ollama_thin_loop.py` | reads | — |
-| [spawn](/docs/generated/lib-spawn) | uses_by | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
+| [spawn](/docs/generated/lib-spawn) | called_by | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
+| [spawn](/docs/generated/lib-spawn) | imported_by | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
+| `tests/unit/test_ollama_thin_loop.py` | read_by | — |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-ollama_thin_loop.yaml`*

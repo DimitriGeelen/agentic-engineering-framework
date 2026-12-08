@@ -18,9 +18,9 @@ The exact string register.sh writes. Anything equal to it — or any purpose
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [enrich](/docs/generated/agents-fabric-lib-enrich) | uses_by | Fabric enrichment engine — auto-detect dependency edges from source analysis. |
-| [underpopulated](/docs/generated/agents-fabric-lib-underpopulated) | uses_by | Scan component cards for the under-populated class — a card that says nothing. |
 | [test_t3430_describe](/docs/generated/tests-unit-test_t3430_describe) | called_by | T-3430 — the fabric card deriver: what a file says about itself, or a refusal. |
+| [enrich](/docs/generated/agents-fabric-lib-enrich) | imported_by | Fabric enrichment engine — auto-detect dependency edges from source analysis. |
+| [underpopulated](/docs/generated/agents-fabric-lib-underpopulated) | imported_by | Scan component cards for the under-populated class — a card that says nothing. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-fabric-lib-describe.yaml`*

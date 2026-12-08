@@ -22,7 +22,7 @@ IMMEDIATELY after the `related_tasks:` line.
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [audit_ctl_arc_tag_only_pattern](/docs/generated/tests-unit-audit_ctl_arc_tag_only_pattern) | called_by | T-1881 (T-NEW-16): pin the ctl-arc-tag-only-pattern audit check. |
-| [audit_ctl_arc_tag_only_pattern](/docs/generated/tests-unit-audit_ctl_arc_tag_only_pattern) | tests_by | T-1881 (T-NEW-16): pin the ctl-arc-tag-only-pattern audit check. |
+| [audit_ctl_arc_tag_only_pattern](/docs/generated/tests-unit-audit_ctl_arc_tag_only_pattern) | tested_by | T-1881 (T-NEW-16): pin the ctl-arc-tag-only-pattern audit check. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-migrations-arc-id-migration.yaml`*

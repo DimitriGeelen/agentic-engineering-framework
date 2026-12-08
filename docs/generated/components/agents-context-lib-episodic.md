@@ -19,24 +19,23 @@ task file owns AC + decisions, episodic merges both automatically.
 | [yaml](/docs/generated/lib-yaml) | calls | YAML manipulation helpers: Python-based read/write for YAML frontmatter in task files. Used by update-task.sh. |
 | [compat](/docs/generated/lib-compat) | calls | Compatibility shims: bash 3.2 (macOS) POSIX-safe replacements for declare -A and other bashisms. |
 
-## Used By (14)
+## Used By (13)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [context-dispatcher](/docs/generated/context-dispatcher) | called_by | Central dispatcher for all context agent commands (init, focus, add-learning, add-pattern, add-decision, status, generate-episodic) |
-| [context-dispatcher](/docs/generated/context-dispatcher) | called-by | Central dispatcher for all context agent commands (init, focus, add-learning, add-pattern, add-decision, status, generate-episodic) |
-| [context_episodic](/docs/generated/tests-unit-context_episodic) | called_by | Unit tests for context episodic (11 tests) |
-| [context_episodic](/docs/generated/tests-unit-context_episodic) | tests_by | Unit tests for context episodic (11 tests) |
-| [episodic_yaml_decision_escape](/docs/generated/tests-unit-episodic_yaml_decision_escape) | called_by | T-1871 — episodic generator must emit valid YAML when ## Decisions content contains YAML-double-quote-hostile characters (backticks, backslashes, embedded quotes, escape sequences). |
-| [episodic_yaml_decision_escape](/docs/generated/tests-unit-episodic_yaml_decision_escape) | tests_by | T-1871 — episodic generator must emit valid YAML when ## Decisions content contains YAML-double-quote-hostile characters (backticks, backslashes, embedded quotes, escape sequences). |
-| [episodic_frontmatter_extraction](/docs/generated/tests-unit-episodic_frontmatter_extraction) | called_by | T-2731 — frontmatter extraction must be scoped to the frontmatter and must not truncate multi-line scalars. |
-| [episodic_frontmatter_extraction](/docs/generated/tests-unit-episodic_frontmatter_extraction) | tests_by | T-2731 — frontmatter extraction must be scoped to the frontmatter and must not truncate multi-line scalars. |
-| [episodic_yaml_timeline_escape](/docs/generated/tests-unit-episodic_yaml_timeline_escape) | called_by | T-2729 — the episodic generator's git-timeline rows must survive a commit subject containing YAML-hostile characters. |
-| [episodic_yaml_timeline_escape](/docs/generated/tests-unit-episodic_yaml_timeline_escape) | tests_by | T-2729 — the episodic generator's git-timeline rows must survive a commit subject containing YAML-hostile characters. |
-| [t1719_post_write_index](/docs/generated/tests-unit-t1719_post_write_index) | called_by | T-1719 A1 — the post-write index hook, and the boundary of where it may be wired. |
-| [t1719_post_write_index](/docs/generated/tests-unit-t1719_post_write_index) | tests_by | T-1719 A1 — the post-write index hook, and the boundary of where it may be wired. |
 | [episodic_footprint](/docs/generated/lib-episodic_footprint) | called_by | Re-mine an episodic's git footprint AFTER the completion commit exists (T-3130). |
-| [episodic_worktree_mining](/docs/generated/tests-unit-episodic_worktree_mining) | tests_by | T-3129 — episodic git mining in a LINKED GIT WORKTREE, and the shape of a skipped measurement. |
+| [context_episodic](/docs/generated/tests-unit-context_episodic) | called_by | Unit tests for context episodic (11 tests) |
+| [episodic_frontmatter_extraction](/docs/generated/tests-unit-episodic_frontmatter_extraction) | called_by | T-2731 — frontmatter extraction must be scoped to the frontmatter and must not truncate multi-line scalars. |
+| [episodic_yaml_decision_escape](/docs/generated/tests-unit-episodic_yaml_decision_escape) | called_by | T-1871 — episodic generator must emit valid YAML when ## Decisions content contains YAML-double-quote-hostile characters (backticks, backslashes, embedded quotes, escape sequences). |
+| [episodic_yaml_timeline_escape](/docs/generated/tests-unit-episodic_yaml_timeline_escape) | called_by | T-2729 — the episodic generator's git-timeline rows must survive a commit subject containing YAML-hostile characters. |
+| [t1719_post_write_index](/docs/generated/tests-unit-t1719_post_write_index) | called_by | T-1719 A1 — the post-write index hook, and the boundary of where it may be wired. |
+| [context_episodic](/docs/generated/tests-unit-context_episodic) | tested_by | Unit tests for context episodic (11 tests) |
+| [episodic_frontmatter_extraction](/docs/generated/tests-unit-episodic_frontmatter_extraction) | tested_by | T-2731 — frontmatter extraction must be scoped to the frontmatter and must not truncate multi-line scalars. |
+| [episodic_worktree_mining](/docs/generated/tests-unit-episodic_worktree_mining) | tested_by | T-3129 — episodic git mining in a LINKED GIT WORKTREE, and the shape of a skipped measurement. |
+| [episodic_yaml_decision_escape](/docs/generated/tests-unit-episodic_yaml_decision_escape) | tested_by | T-1871 — episodic generator must emit valid YAML when ## Decisions content contains YAML-double-quote-hostile characters (backticks, backslashes, embedded quotes, escape sequences). |
+| [episodic_yaml_timeline_escape](/docs/generated/tests-unit-episodic_yaml_timeline_escape) | tested_by | T-2729 — the episodic generator's git-timeline rows must survive a commit subject containing YAML-hostile characters. |
+| [t1719_post_write_index](/docs/generated/tests-unit-t1719_post_write_index) | tested_by | T-1719 A1 — the post-write index hook, and the boundary of where it may be wired. |
 
 ## Documentation
 

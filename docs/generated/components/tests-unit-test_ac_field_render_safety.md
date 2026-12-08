@@ -15,7 +15,7 @@ Tags the framework's own renderer is allowed to emit.
 | [tasks](/docs/generated/web-blueprints-tasks) | calls | Flask blueprint: Tasks |
 | [shared](/docs/generated/web-shared) | calls | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
 | [tasks](/docs/generated/web-blueprints-tasks) | registers | Flask blueprint: Tasks |
-| [tasks](/docs/generated/web-blueprints-tasks) | uses | Flask blueprint: Tasks |
+| [tasks](/docs/generated/web-blueprints-tasks) | imports | Flask blueprint: Tasks |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-unit-test_ac_field_render_safety.yaml`*

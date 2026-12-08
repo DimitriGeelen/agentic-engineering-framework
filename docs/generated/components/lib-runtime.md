@@ -18,15 +18,13 @@ fw_run_ts "fw-util" yaml-get "$file" "$key"
 |-----------|--------------|-------------|
 | [runtime](/docs/generated/lib-runtime) | calls | Runtime environment detection: OS type, shell version, Python availability, brew/apt package manager resolution. |
 
-## Used By (5)
+## Used By (3)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [runtime](/docs/generated/lib-runtime) | called-by | Runtime environment detection: OS type, shell version, Python availability, brew/apt package manager resolution. |
-| [lib_runtime](/docs/generated/tests-unit-lib_runtime) | called-by | Unit tests for runtime (5 tests) |
 | [runtime](/docs/generated/lib-runtime) | called_by | Runtime environment detection: OS type, shell version, Python availability, brew/apt package manager resolution. |
 | [lib_runtime](/docs/generated/tests-unit-lib_runtime) | called_by | Unit tests for runtime (5 tests) |
-| [lib_runtime](/docs/generated/tests-unit-lib_runtime) | tests_by | Unit tests for runtime (5 tests) |
+| [lib_runtime](/docs/generated/tests-unit-lib_runtime) | tested_by | Unit tests for runtime (5 tests) |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-runtime.yaml`*

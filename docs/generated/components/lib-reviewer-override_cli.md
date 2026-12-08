@@ -11,7 +11,7 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [overrides](/docs/generated/lib-reviewer-overrides) | calls | Reviewer override mechanism (T-1443 v1.4). |
-| [overrides](/docs/generated/lib-reviewer-overrides) | uses | Reviewer override mechanism (T-1443 v1.4). |
+| [overrides](/docs/generated/lib-reviewer-overrides) | imports | Reviewer override mechanism (T-1443 v1.4). |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-reviewer-override_cli.yaml`*

@@ -21,7 +21,7 @@ When a new arc is created (via `fw arc create` or `fw work-on` of an arc anchor 
 |-----------|--------------|-------------|
 | [healing](/docs/generated/agents-healing-healing) | called_by | Healing Agent - Antifragile error recovery and pattern learning |
 | [healing_suggest](/docs/generated/tests-unit-healing_suggest) | called_by | Unit tests for healing suggest (9 tests) |
-| [healing_suggest](/docs/generated/tests-unit-healing_suggest) | tests_by | Unit tests for healing suggest (9 tests) |
+| [healing_suggest](/docs/generated/tests-unit-healing_suggest) | tested_by | Unit tests for healing suggest (9 tests) |
 
 ## Related
 

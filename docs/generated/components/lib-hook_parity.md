@@ -20,9 +20,9 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [t3111_worktree_reexec](/docs/generated/tests-unit-t3111_worktree_reexec) | tests_by | T-3111: fw re-execs the AUTHORITY's binary from a linked worktree (R7 leg L2). |
-| [t3112_worktree_hook_parity](/docs/generated/tests-unit-t3112_worktree_hook_parity) | tests_by | T-3112: fw doctor audits linked worktrees for enforcement drift (R7 leg L3). |
-| [t3113_upgrade_worktree_advisory](/docs/generated/tests-unit-t3113_upgrade_worktree_advisory) | tests_by | T-3113: `fw upgrade` names which linked worktrees are behind (R7 leg L4). |
+| [t3111_worktree_reexec](/docs/generated/tests-unit-t3111_worktree_reexec) | tested_by | T-3111: fw re-execs the AUTHORITY's binary from a linked worktree (R7 leg L2). |
+| [t3112_worktree_hook_parity](/docs/generated/tests-unit-t3112_worktree_hook_parity) | tested_by | T-3112: fw doctor audits linked worktrees for enforcement drift (R7 leg L3). |
+| [t3113_upgrade_worktree_advisory](/docs/generated/tests-unit-t3113_upgrade_worktree_advisory) | tested_by | T-3113: `fw upgrade` names which linked worktrees are behind (R7 leg L4). |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-hook_parity.yaml`*

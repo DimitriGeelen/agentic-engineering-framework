@@ -13,27 +13,28 @@ forcing a full re-walk of 1000+ handover files (parse_frontmatter @ ~4ms ea =
 instantly from memory; only added/modified files pay parse cost.
 T-2109: migrated from local stat+cache logic to shared.mtime_cached_get.
 
-## Dependencies (4)
+## Dependencies (5)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [shared](/docs/generated/web-shared) | calls | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
 | [timeline](/docs/generated/web-templates-timeline) | renders | Page template: Timeline |
 | [timeline_session](/docs/generated/web-templates-timeline_session) | renders | Single-session timeline detail (full task list), rendered by web/blueprints/timeline.py:timeline_session. |
-| [shared](/docs/generated/web-shared) | uses | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
+| [shared](/docs/generated/web-shared) | imports | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
+| [_timeline_task](/docs/generated/web-templates-_timeline_task) | renders | HTMX fragment: individual task card for the timeline view — _HTMX fragment rendered by timeline task detail endpoint_ |
 
 ## Used By (8)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [app](/docs/generated/web-app) | called_by | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
-| [app](/docs/generated/web-app) | registered_by | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
-| [__init__](/docs/generated/web-blueprints-__init__) | called_by | Flask blueprint:   Init |
-| [__init__](/docs/generated/web-blueprints-__init__) | registered_by | Flask blueprint:   Init |
-| [test_timeline](/docs/generated/tests-playwright-test_timeline) | tests_by | Playwright tests for Timeline page (T-981) |
 | [test_api_timeline_detail](/docs/generated/tests-playwright-test_api_timeline_detail) | called_by | Playwright tests for timeline task detail API (T-1025). |
+| [app](/docs/generated/web-app) | called_by | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
+| [__init__](/docs/generated/web-blueprints-__init__) | called_by | Flask blueprint:   Init |
 | [shared](/docs/generated/web-shared) | called_by | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
-| [__init__](/docs/generated/web-blueprints-__init__) | uses_by | Flask blueprint:   Init |
+| [__init__](/docs/generated/web-blueprints-__init__) | imported_by | Flask blueprint:   Init |
+| [app](/docs/generated/web-app) | registered_by | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
+| [__init__](/docs/generated/web-blueprints-__init__) | registered_by | Flask blueprint:   Init |
+| [test_timeline](/docs/generated/tests-playwright-test_timeline) | tested_by | Playwright tests for Timeline page (T-981) |
 
 ## Related
 

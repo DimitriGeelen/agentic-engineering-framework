@@ -11,7 +11,7 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [risks](/docs/generated/web-blueprints-risks) | tests | Flask blueprint 'risks' serving routes: /risks |
-| [target](/docs/generated/tests-playwright-target) | uses | The one place the Playwright suite decides what it is talking to (T-2784). |
+| [target](/docs/generated/tests-playwright-target) | imports | The one place the Playwright suite decides what it is talking to (T-2784). |
 
 ## Related
 

@@ -11,17 +11,12 @@
 Block built-in EnterPlanMode — bypasses framework governance (T-242)
 Use /plan skill instead (requires active task, writes to docs/plans/)
 
-## Dependencies (1)
-
-| Component | Relationship | Description |
-|-----------|--------------|-------------|
-| `settings-json` | configured-by | — |
-
-## Used By (1)
+## Used By (2)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [hook-config](/docs/generated/hook-config) | called_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
+| `settings-json` | registered_by | — |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-block-plan-mode.yaml`*

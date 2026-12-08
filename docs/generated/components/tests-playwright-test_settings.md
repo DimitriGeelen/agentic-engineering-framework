@@ -11,7 +11,7 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [settings](/docs/generated/web-blueprints-settings) | tests | Watchtower settings blueprint: framework configuration display — shows hooks, cron config, notification state. |
-| [target](/docs/generated/tests-playwright-target) | uses | The one place the Playwright suite decides what it is talking to (T-2784). |
+| [target](/docs/generated/tests-playwright-target) | imports | The one place the Playwright suite decides what it is talking to (T-2784). |
 
 ## Related
 

@@ -2,7 +2,7 @@
 
 > Session capture checklist — ensures all work, decisions, and learnings are recorded before session end
 
-**Type:** agent | **Subsystem:** agents | **Location:** `agents/session-capture/AGENT.md`
+**Type:** document | **Subsystem:** agents | **Location:** `agents/session-capture/AGENT.md`
 
 **Tags:** `agent`, `session-capture`, `checklist`
 
@@ -20,7 +20,7 @@ Session Capture Agent
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| `CLAUDE.md` | references | — |
+| `CLAUDE.md` | referenced_by | — |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-session-capture.yaml`*

@@ -17,7 +17,7 @@ Usage:
 ./agents/healing/healing.sh resolve T-015 --mitigation "Added retry logic"
 ./agents/healing/healing.sh patterns
 
-## Dependencies (5)
+## Dependencies (6)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -26,15 +26,14 @@ Usage:
 | [patterns](/docs/generated/agents-healing-lib-patterns) | calls | Healing Agent - patterns command |
 | [suggest](/docs/generated/agents-healing-lib-suggest) | calls | Healing Agent - suggest command |
 | [paths](/docs/generated/lib-paths) | calls | Centralized path resolution for the framework. Sets FRAMEWORK_ROOT, PROJECT_ROOT, TASKS_DIR, CONTEXT_DIR. Replaces the 3-line SCRIPT_DIR/FRAMEWORK_ROOT/PROJECT_ROOT pattern previously duplicated across 25+ agent scripts. Also sources lib/compat.sh for cross-platform helpers. |
+| [errors](/docs/generated/lib-errors) | calls | Consistent error/warning/info output functions with TTY-aware coloring. Provides die(), error(), warn(), info(), success(), block() with standardized exit codes (0=ok, 1=error, 2=blocking). Auto-sourced by lib/paths.sh. |
 
-## Used By (6)
+## Used By (4)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [update-task](/docs/generated/agents-task-create-update-task) | called_by | Task Update Agent - Status transitions with auto-triggers |
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
-| [healing_diagnose](/docs/generated/tests-unit-healing_diagnose) | called-by | Unit tests for healing diagnose (26 tests) |
-| [healing_suggest](/docs/generated/tests-unit-healing_suggest) | called-by | Unit tests for healing suggest (9 tests) |
 | [healing_diagnose](/docs/generated/tests-unit-healing_diagnose) | called_by | Unit tests for healing diagnose (26 tests) |
 | [healing_suggest](/docs/generated/tests-unit-healing_suggest) | called_by | Unit tests for healing suggest (9 tests) |
 

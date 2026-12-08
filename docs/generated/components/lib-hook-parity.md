@@ -23,8 +23,8 @@ Subject (2) is the R7 discovery: rules are enforced by code, code is tracked
 |-----------|--------------|-------------|
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [hook_parity](/docs/generated/lib-hook_parity) | called_by | Hook-set extraction and comparison — ONE definition, every caller (T-3112/T-3113). |
-| [t3111_worktree_reexec](/docs/generated/tests-unit-t3111_worktree_reexec) | tests_by | T-3111: fw re-execs the AUTHORITY's binary from a linked worktree (R7 leg L2). |
-| [t3112_worktree_hook_parity](/docs/generated/tests-unit-t3112_worktree_hook_parity) | tests_by | T-3112: fw doctor audits linked worktrees for enforcement drift (R7 leg L3). |
+| [t3111_worktree_reexec](/docs/generated/tests-unit-t3111_worktree_reexec) | tested_by | T-3111: fw re-execs the AUTHORITY's binary from a linked worktree (R7 leg L2). |
+| [t3112_worktree_hook_parity](/docs/generated/tests-unit-t3112_worktree_hook_parity) | tested_by | T-3112: fw doctor audits linked worktrees for enforcement drift (R7 leg L3). |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-hook-parity.yaml`*

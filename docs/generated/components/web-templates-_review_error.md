@@ -6,11 +6,12 @@
 
 ## What It Does
 
-## Dependencies (1)
+## Used By (2)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [review](/docs/generated/web-blueprints-review) | used-by | Watchtower review blueprint: task review page — shows ACs, research artifacts, recommendation, approval actions. |
+| [review](/docs/generated/web-blueprints-review) | imported_by | Watchtower review blueprint: task review page — shows ACs, research artifacts, recommendation, approval actions. |
+| [review](/docs/generated/web-blueprints-review) | rendered_by | Watchtower review blueprint: task review page — shows ACs, research artifacts, recommendation, approval actions. |
 
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-_review_error.yaml`*

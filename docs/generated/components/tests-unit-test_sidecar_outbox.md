@@ -10,7 +10,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [outbox](/docs/generated/lib-sidecar-outbox) | uses | arc-011 sidecar — same-host outbox message/flag/ack substrate. |
+| [outbox](/docs/generated/lib-sidecar-outbox) | imports | arc-011 sidecar — same-host outbox message/flag/ack substrate. |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-unit-test_sidecar_outbox.yaml`*

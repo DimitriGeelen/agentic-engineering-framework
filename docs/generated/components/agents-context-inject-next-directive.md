@@ -23,11 +23,11 @@ which would otherwise bind `lib` to a namespace portion first.
 |-----------|--------------|-------------|
 | [post-compact-resume](/docs/generated/agents-context-post-compact-resume) | called_by | Session Resume Hook — Reinject structured context on session recovery |
 | [continuous_loop](/docs/generated/tests-integration-continuous_loop) | called_by | T-2368 (arc-012 S-test): end-to-end continuous-loop integration test. |
-| [continuous_loop](/docs/generated/tests-integration-continuous_loop) | tests_by | T-2368 (arc-012 S-test): end-to-end continuous-loop integration test. |
 | [test_inject_next_directive](/docs/generated/tests-unit-test_inject_next_directive) | called_by | T-2364/T-2365 (T-2158 S2+S3) — unit tests for inject-next-directive.py. |
-| [t3233_arm_bounds](/docs/generated/tests-unit-t3233_arm_bounds) | tests_by | T-3233 — `fw continuous arm` must not report a bound it does not enforce. |
-| [t3253_preflight_brake](/docs/generated/tests-unit-t3253_preflight_brake) | tests_by | T-3253 AC3 — the breaching session is never launched. |
-| [t3254_driver_refusals](/docs/generated/tests-unit-t3254_driver_refusals) | tests_by | T-3254 (arc-012) — the outside driver must refuse on every armed condition. |
+| [continuous_loop](/docs/generated/tests-integration-continuous_loop) | tested_by | T-2368 (arc-012 S-test): end-to-end continuous-loop integration test. |
+| [t3233_arm_bounds](/docs/generated/tests-unit-t3233_arm_bounds) | tested_by | T-3233 — `fw continuous arm` must not report a bound it does not enforce. |
+| [t3253_preflight_brake](/docs/generated/tests-unit-t3253_preflight_brake) | tested_by | T-3253 AC3 — the breaching session is never launched. |
+| [t3254_driver_refusals](/docs/generated/tests-unit-t3254_driver_refusals) | tested_by | T-3254 (arc-012) — the outside driver must refuse on every armed condition. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-inject-next-directive.yaml`*

@@ -14,7 +14,7 @@
 | [test_incremental_reindex](/docs/generated/tests-unit-test_incremental_reindex) | called_by | Incremental reindex — T-3014, slice 5 of T-3005. |
 | [test_index_freshness](/docs/generated/tests-unit-test_index_freshness) | called_by | Index freshness is a property of the index, not of the handle — T-3012. |
 | [embeddings](/docs/generated/web-embeddings) | called_by | sqlite-vec semantic search — embeds framework knowledge files (874 docs) using all-MiniLM-L6-v2, provides semantic + hybrid (RRF) search |
-| [embeddings](/docs/generated/web-embeddings) | uses_by | sqlite-vec semantic search — embeds framework knowledge files (874 docs) using all-MiniLM-L6-v2, provides semantic + hybrid (RRF) search |
+| [embeddings](/docs/generated/web-embeddings) | imported_by | sqlite-vec semantic search — embeds framework knowledge files (874 docs) using all-MiniLM-L6-v2, provides semantic + hybrid (RRF) search |
 
 ---
 *Auto-generated from Component Fabric. Card: `web-corpus_manifest.yaml`*

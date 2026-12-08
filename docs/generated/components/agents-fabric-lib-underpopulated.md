@@ -13,7 +13,7 @@ T-4386: libyaml when present — the pure-Python loader cost ~5 s of every
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [describe](/docs/generated/agents-fabric-lib-describe) | uses | Derive a component card's `purpose` and `subsystem` from the source file itself. |
+| [describe](/docs/generated/agents-fabric-lib-describe) | imports | Derive a component card's `purpose` and `subsystem` from the source file itself. |
 
 ## Used By (3)
 
@@ -21,7 +21,7 @@ T-4386: libyaml when present — the pure-Python loader cost ~5 s of every
 |-----------|--------------|-------------|
 | [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
 | [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
-| [t3430_fabric_audit_doctor](/docs/generated/tests-unit-t3430_fabric_audit_doctor) | tests_by | T-3430: the audit + doctor surfaces for under-populated fabric cards. |
+| [t3430_fabric_audit_doctor](/docs/generated/tests-unit-t3430_fabric_audit_doctor) | tested_by | T-3430: the audit + doctor surfaces for under-populated fabric cards. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-fabric-lib-underpopulated.yaml`*

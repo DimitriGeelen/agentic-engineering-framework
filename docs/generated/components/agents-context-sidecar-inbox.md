@@ -21,9 +21,9 @@ case costs the turn nothing.
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [preamble](/docs/generated/agents-dispatch-preamble) | called_by | Mandatory dispatch preamble — output rules for sub-agents to prevent context explosion (T-073). Requires disk writes, <=5 line responses. |
 | [hook-config](/docs/generated/hook-config) | called_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
-| [sidecar_inbox_hook](/docs/generated/tests-unit-sidecar_inbox_hook) | tests_by | T-3407 — sidecar-inbox UserPromptSubmit hook: silent-when-empty, surfaces when pending, peeks (never consumes), fails open. |
+| [preamble](/docs/generated/agents-dispatch-preamble) | called_by | Mandatory dispatch preamble — output rules for sub-agents to prevent context explosion (T-073). Requires disk writes, <=5 line responses. |
+| [sidecar_inbox_hook](/docs/generated/tests-unit-sidecar_inbox_hook) | tested_by | T-3407 — sidecar-inbox UserPromptSubmit hook: silent-when-empty, surfaces when pending, peeks (never consumes), fails open. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-sidecar-inbox.yaml`*

@@ -10,7 +10,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [t3393_ewcr_traceability](/docs/generated/tests-unit-t3393_ewcr_traceability) | tests_by | T-3393 — the §13 invariant traceability matrix resolves, and its fence bites. |
+| [t3393_ewcr_traceability](/docs/generated/tests-unit-t3393_ewcr_traceability) | tested_by | T-3393 — the §13 invariant traceability matrix resolves, and its fence bites. |
 
 ---
 *Auto-generated from Component Fabric. Card: `tools-ewcr-trace-check.yaml`*

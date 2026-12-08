@@ -11,7 +11,7 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [__init__](/docs/generated/web-blueprints-__init__) | calls | Flask blueprint:   Init |
-| [__init__](/docs/generated/web-blueprints-__init__) | uses | Flask blueprint:   Init |
+| [__init__](/docs/generated/web-blueprints-__init__) | imports | Flask blueprint:   Init |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-unit-test_bvp_blueprint_cost.yaml`*

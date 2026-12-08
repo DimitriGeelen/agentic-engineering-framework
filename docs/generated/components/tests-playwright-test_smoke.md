@@ -13,7 +13,7 @@ Populated from conftest.py base_url fixture
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [app](/docs/generated/web-app) | tests | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
-| [target](/docs/generated/tests-playwright-target) | uses | The one place the Playwright suite decides what it is talking to (T-2784). |
+| [target](/docs/generated/tests-playwright-target) | imports | The one place the Playwright suite decides what it is talking to (T-2784). |
 | [smoke_test](/docs/generated/web-smoke_test) | calls | Watchtower smoke test — runtime route discovery + content validation. |
 
 ## Related

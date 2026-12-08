@@ -29,7 +29,7 @@ Detection strategy:
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [hook-config](/docs/generated/hook-config) | registered_in | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
+| [hook-config](/docs/generated/hook-config) | registered_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-pl007-scanner.yaml`*

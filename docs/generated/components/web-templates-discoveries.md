@@ -8,12 +8,6 @@
 
 ## What It Does
 
-## Dependencies (1)
-
-| Component | Relationship | Description |
-|-----------|--------------|-------------|
-| [discoveries](/docs/generated/web-blueprints-discoveries) | rendered-by | Flask blueprint serving /discoveries route. Displays audit discovery findings with WARN/FAIL status from cron and manual audits. |
-
 ## Used By (1)
 
 | Component | Relationship | Description |

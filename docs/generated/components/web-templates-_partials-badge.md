@@ -6,11 +6,12 @@
 
 ## What It Does
 
-## Dependencies (1)
+## Used By (2)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [app](/docs/generated/web-app) | used-by | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
+| [app](/docs/generated/web-app) | imported_by | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
+| [app](/docs/generated/web-app) | rendered_by | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
 
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-_partials-badge.yaml`*

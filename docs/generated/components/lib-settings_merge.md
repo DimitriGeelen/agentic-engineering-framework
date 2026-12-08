@@ -19,7 +19,7 @@ matching a binary merely ENDING in fw (e.g. "myfw hook x").
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [settings_regenerate_preserves_hooks](/docs/generated/tests-unit-settings_regenerate_preserves_hooks) | tests_by | T-2710: a forced .claude/settings.json regenerate must not silently delete hooks that `fw hook-enable` added after init. |
+| [settings_regenerate_preserves_hooks](/docs/generated/tests-unit-settings_regenerate_preserves_hooks) | tested_by | T-2710: a forced .claude/settings.json regenerate must not silently delete hooks that `fw hook-enable` added after init. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-settings_merge.yaml`*

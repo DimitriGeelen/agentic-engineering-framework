@@ -11,7 +11,7 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [static_scan](/docs/generated/lib-reviewer-static_scan) | calls | Static-scan reviewer (T-1443 v1.0 → v1.5). |
-| [static_scan](/docs/generated/lib-reviewer-static_scan) | uses | Static-scan reviewer (T-1443 v1.0 → v1.5). |
+| [static_scan](/docs/generated/lib-reviewer-static_scan) | imports | Static-scan reviewer (T-1443 v1.0 → v1.5). |
 
 ---
 *Auto-generated from Component Fabric. Card: `tools-audit-swallowed-errors.yaml`*

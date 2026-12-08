@@ -9,7 +9,7 @@
 Task Creation Agent - Mechanical Operations
 Creates properly structured tasks following the framework specification
 
-## Dependencies (4)
+## Dependencies (5)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -17,8 +17,9 @@ Creates properly structured tasks following the framework specification
 | [enums](/docs/generated/lib-enums) | calls | Single source of truth for framework enumerations — valid statuses, workflow types, horizons, and status transitions. Provides is_valid_status(), is_valid_type(), is_valid_horizon(), is_valid_transition() functions. Replaces hardcoded lists previously duplicated across 6+ files. |
 | [keylock](/docs/generated/lib-keylock) | calls | Advisory file locking: task-level lock files in .context/locks/ to prevent concurrent task modifications. |
 | [context-dispatcher](/docs/generated/context-dispatcher) | calls | Central dispatcher for all context agent commands (init, focus, add-learning, add-pattern, add-decision, status, generate-episodic) |
+| [errors](/docs/generated/lib-errors) | calls | Consistent error/warning/info output functions with TTY-aware coloring. Provides die(), error(), warn(), info(), success(), block() with standardized exit codes (0=ok, 1=error, 2=blocking). Auto-sourced by lib/paths.sh. |
 
-## Used By (17)
+## Used By (16)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -26,19 +27,18 @@ Creates properly structured tasks following the framework specification
 | [observe](/docs/generated/agents-observe-observe) | called_by | Observe Agent - Lightweight observation capture |
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [setup](/docs/generated/lib-setup) | called_by | fw setup - Guided onboarding wizard for new projects |
-| [create_task](/docs/generated/tests-unit-create_task) | tested_by | Unit tests for agents/task-create/create-task.sh (17 tests) |
 | [create_task](/docs/generated/tests-unit-create_task) | called_by | Unit tests for agents/task-create/create-task.sh (17 tests) |
-| [task_id_race](/docs/generated/tests-unit-task_id_race) | called_by | Regression test — concurrent fw work-on invocations must allocate distinct task IDs. Prior bug: generate_id() read max_id then (later) wrote the file; N parallel invocations all observed the same max_id and wrote T-${max+1}. Fix: keylock around read-compute-write sequence. |
-| [create_task](/docs/generated/tests-unit-create_task) | tests_by | Unit tests for agents/task-create/create-task.sh (17 tests) |
-| [task_id_race](/docs/generated/tests-unit-task_id_race) | tests_by | Regression test — concurrent fw work-on invocations must allocate distinct task IDs. Prior bug: generate_id() read max_id then (later) wrote the file; N parallel invocations all observed the same max_id and wrote T-${max+1}. Fix: keylock around read-compute-write sequence. |
-| [update_task](/docs/generated/tests-unit-update_task) | called_by | Unit tests for agents/task-create/update-task.sh (11 tests) |
-| [update_task](/docs/generated/tests-unit-update_task) | tests_by | Unit tests for agents/task-create/update-task.sh (11 tests) |
-| [readme_five_minute_by_hand](/docs/generated/tests-integration-readme_five_minute_by_hand) | tests_by | T-2719 (arc-016) — the README's five-minute walkthrough, run as the BY-HAND persona: a person at a terminal with no AI agent attached. |
 | [create_task_owner_gate](/docs/generated/tests-unit-create_task_owner_gate) | called_by | T-2674 — creation-side owner validation (residual G-040 hole). |
-| [create_task_owner_gate](/docs/generated/tests-unit-create_task_owner_gate) | tests_by | T-2674 — creation-side owner validation (residual G-040 hole). |
 | [create_task_status_guard](/docs/generated/tests-unit-create_task_status_guard) | called_by | T-2675 — creation-side status invariant guard (companion to T-2674's owner leg; 832 rail-316: "two independent holes with separate root causes"). |
-| [create_task_status_guard](/docs/generated/tests-unit-create_task_status_guard) | tests_by | T-2675 — creation-side status invariant guard (companion to T-2674's owner leg; 832 rail-316: "two independent holes with separate root causes"). |
+| [task_id_race](/docs/generated/tests-unit-task_id_race) | called_by | Regression test — concurrent fw work-on invocations must allocate distinct task IDs. Prior bug: generate_id() read max_id then (later) wrote the file; N parallel invocations all observed the same max_id and wrote T-${max+1}. Fix: keylock around read-compute-write sequence. |
 | [test_task_create_description_yaml](/docs/generated/tests-unit-test_task_create_description_yaml) | called_by | T-2778: `fw task create` must emit parseable frontmatter for multi-line descriptions. |
+| [update_task](/docs/generated/tests-unit-update_task) | called_by | Unit tests for agents/task-create/update-task.sh (11 tests) |
+| [readme_five_minute_by_hand](/docs/generated/tests-integration-readme_five_minute_by_hand) | tested_by | T-2719 (arc-016) — the README's five-minute walkthrough, run as the BY-HAND persona: a person at a terminal with no AI agent attached. |
+| [create_task](/docs/generated/tests-unit-create_task) | tested_by | Unit tests for agents/task-create/create-task.sh (17 tests) |
+| [create_task_owner_gate](/docs/generated/tests-unit-create_task_owner_gate) | tested_by | T-2674 — creation-side owner validation (residual G-040 hole). |
+| [create_task_status_guard](/docs/generated/tests-unit-create_task_status_guard) | tested_by | T-2675 — creation-side status invariant guard (companion to T-2674's owner leg; 832 rail-316: "two independent holes with separate root causes"). |
+| [task_id_race](/docs/generated/tests-unit-task_id_race) | tested_by | Regression test — concurrent fw work-on invocations must allocate distinct task IDs. Prior bug: generate_id() read max_id then (later) wrote the file; N parallel invocations all observed the same max_id and wrote T-${max+1}. Fix: keylock around read-compute-write sequence. |
+| [update_task](/docs/generated/tests-unit-update_task) | tested_by | Unit tests for agents/task-create/update-task.sh (11 tests) |
 
 ## Documentation
 

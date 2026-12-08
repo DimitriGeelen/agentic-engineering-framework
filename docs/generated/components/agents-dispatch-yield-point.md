@@ -21,8 +21,8 @@ Design properties:
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [orchestrator-graph](/docs/generated/agents-orchestrator-orchestrator-graph) | called_by | Orchestrator-graph (arc-011 M1, T-2339): builds a write-set-overlap and dependency graph over active tasks and emits (task_id, parallel\|serial) dispatch decisions; consumes lib.write_set.compare and yield-point.sh. |
 | [enrich](/docs/generated/agents-fabric-lib-enrich) | called_by | Fabric enrichment engine — auto-detect dependency edges from source analysis. |
+| [orchestrator-graph](/docs/generated/agents-orchestrator-orchestrator-graph) | called_by | Orchestrator-graph (arc-011 M1, T-2339): builds a write-set-overlap and dependency graph over active tasks and emits (task_id, parallel\|serial) dispatch decisions; consumes lib.write_set.compare and yield-point.sh. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-dispatch-yield-point.yaml`*

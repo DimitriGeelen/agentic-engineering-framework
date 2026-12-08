@@ -17,10 +17,10 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [learnings-route](/docs/generated/learnings-route) | called_by | Serve the /learnings page showing all project learnings, patterns, and practices. |
-| [g066_readiness](/docs/generated/tests-unit-g066_readiness) | tests_by | T-2198: G-066 closure-readiness gauge — covers READY against live repo, NOT_READY when each wiring leg is absent, and --strict exit-code semantics. |
 | [discovery_blueprint](/docs/generated/web-blueprints-discovery) | called_by | Watchtower discovery page — decisions, learnings, gaps, search, graduation |
-| [learnings-route](/docs/generated/learnings-route) | uses_by | Serve the /learnings page showing all project learnings, patterns, and practices. |
-| [discovery_blueprint](/docs/generated/web-blueprints-discovery) | uses_by | Watchtower discovery page — decisions, learnings, gaps, search, graduation |
+| [learnings-route](/docs/generated/learnings-route) | imported_by | Serve the /learnings page showing all project learnings, patterns, and practices. |
+| [discovery_blueprint](/docs/generated/web-blueprints-discovery) | imported_by | Watchtower discovery page — decisions, learnings, gaps, search, graduation |
+| [g066_readiness](/docs/generated/tests-unit-g066_readiness) | tested_by | T-2198: G-066 closure-readiness gauge — covers READY against live repo, NOT_READY when each wiring leg is absent, and --strict exit-code semantics. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-gaps.yaml`*

@@ -28,10 +28,10 @@ Public functions:
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [update-task](/docs/generated/agents-task-create-update-task) | called_by | Task Update Agent - Status transitions with auto-triggers |
-| [evolution_log_gate](/docs/generated/tests-unit-evolution_log_gate) | called_by | T-1718 Slice 1: Evolution-log gate |
-| [evolution_log_gate](/docs/generated/tests-unit-evolution_log_gate) | tests_by | T-1718 Slice 1: Evolution-log gate |
-| [arc_membership_agent_surfaces](/docs/generated/tests-unit-arc_membership_agent_surfaces) | tests_by | T-1879 (T-NEW-14): silent-corpus #2 sweep — agent-side surfaces must read both `arc_id:` frontmatter (T-1849 canonical, T-1850 migrated) AND legacy `arc:<slug>` tag. |
 | [arc_membership_agent_surfaces](/docs/generated/tests-unit-arc_membership_agent_surfaces) | called_by | T-1879 (T-NEW-14): silent-corpus #2 sweep — agent-side surfaces must read both `arc_id:` frontmatter (T-1849 canonical, T-1850 migrated) AND legacy `arc:<slug>` tag. |
+| [evolution_log_gate](/docs/generated/tests-unit-evolution_log_gate) | called_by | T-1718 Slice 1: Evolution-log gate |
+| [arc_membership_agent_surfaces](/docs/generated/tests-unit-arc_membership_agent_surfaces) | tested_by | T-1879 (T-NEW-14): silent-corpus #2 sweep — agent-side surfaces must read both `arc_id:` frontmatter (T-1849 canonical, T-1850 migrated) AND legacy `arc:<slug>` tag. |
+| [evolution_log_gate](/docs/generated/tests-unit-evolution_log_gate) | tested_by | T-1718 Slice 1: Evolution-log gate |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-evolution_log.yaml`*

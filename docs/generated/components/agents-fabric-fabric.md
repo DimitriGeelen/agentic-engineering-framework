@@ -25,7 +25,7 @@ The Component Fabric (`.fabric/`) is a structural topology map of every signific
 
 *(truncated — see CLAUDE.md for full section)*
 
-## Dependencies (7)
+## Dependencies (8)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -36,17 +36,17 @@ The Component Fabric (`.fabric/`) is a structural topology map of every signific
 | [drift](/docs/generated/agents-fabric-lib-drift) | calls | Fabric Agent - drift detection commands |
 | [summary](/docs/generated/agents-fabric-lib-summary) | calls | Fabric Agent - summary and onboarding commands |
 | [paths](/docs/generated/lib-paths) | calls | Centralized path resolution for the framework. Sets FRAMEWORK_ROOT, PROJECT_ROOT, TASKS_DIR, CONTEXT_DIR. Replaces the 3-line SCRIPT_DIR/FRAMEWORK_ROOT/PROJECT_ROOT pattern previously duplicated across 25+ agent scripts. Also sources lib/compat.sh for cross-platform helpers. |
+| [normalize](/docs/generated/agents-fabric-lib-normalize) | calls | fw fabric normalize / vocab-check — bring cards onto the declared vocabulary (T-5608). |
 
-## Used By (6)
+## Used By (5)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
+| [check-fabric-new-file](/docs/generated/agents-context-check-fabric-new-file) | called_by | PostToolUse hook: detect new files created by Write tool — prompts fabric registration for structural tracking. |
 | [post-compact-resume](/docs/generated/agents-context-post-compact-resume) | called_by | Session Resume Hook — Reinject structured context on session recovery |
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
-| [check-fabric-new-file](/docs/generated/agents-context-check-fabric-new-file) | called_by | PostToolUse hook: detect new files created by Write tool — prompts fabric registration for structural tracking. |
-| [fabric](/docs/generated/tests-unit-fabric) | tested_by | Unit tests for agents/fabric/fabric.sh (10 tests) |
 | [fabric](/docs/generated/tests-unit-fabric) | called_by | Unit tests for agents/fabric/fabric.sh (10 tests) |
-| [fabric](/docs/generated/tests-unit-fabric) | tests_by | Unit tests for agents/fabric/fabric.sh (10 tests) |
+| [fabric](/docs/generated/tests-unit-fabric) | tested_by | Unit tests for agents/fabric/fabric.sh (10 tests) |
 
 ## Documentation
 

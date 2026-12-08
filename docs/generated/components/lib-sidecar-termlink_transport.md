@@ -10,7 +10,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [test_sidecar_termlink_transport](/docs/generated/tests-unit-test_sidecar_termlink_transport) | uses_by | T-3405 — arc-011 sidecar real TermLink transport + hub probe (Amendment 5, slice 3). |
+| [test_sidecar_termlink_transport](/docs/generated/tests-unit-test_sidecar_termlink_transport) | imported_by | T-3405 — arc-011 sidecar real TermLink transport + hub probe (Amendment 5, slice 3). |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-sidecar-termlink_transport.yaml`*

@@ -17,7 +17,7 @@ audit.sh --cron                       # Shorthand for --output .context/audits/c
 audit.sh schedule install|remove|status  # Manage cron schedule
 Sections: structure, compliance, quality, traceability, enforcement,
 
-## Dependencies (37)
+## Dependencies (49)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -58,14 +58,26 @@ Sections: structure, compliance, quality, traceability, enforcement,
 | [bats-dead-negation-lint](/docs/generated/tools-bats-dead-negation-lint) | calls | T-3138: find bats assertions that cannot fail. |
 | [underpopulated](/docs/generated/agents-fabric-lib-underpopulated) | calls | Scan component cards for the under-populated class — a card that says nothing. |
 | [fabric_doctor_facts](/docs/generated/lib-fabric_doctor_facts) | calls | Flatten `underpopulated.py --json` into one tab-separated line for `fw doctor`. |
+| [normalize](/docs/generated/agents-fabric-lib-normalize) | calls | fw fabric normalize / vocab-check — bring cards onto the declared vocabulary (T-5608). |
+| [assumptions](/docs/generated/context-project-assumptions) | reads | Project assumption register. Tracks assumptions made during inception and build tasks, with validation status and evidence. |
+| [concerns](/docs/generated/context-project-concerns) | reads | Unified concerns register (gaps + risks) tracking spec-reality gaps, identified risks, severity, mitigation plans, and resolution status. Consolidated from gaps.yaml, issues.yaml, and risks.yaml by T-397. |
+| [controls](/docs/generated/context-project-controls) | reads | Control register tracking framework enforcement mechanisms (gates, hooks, checks) and their implementation status. |
+| [decisions](/docs/generated/context-project-decisions) | reads | Decision log recording architectural and process decisions with rationale and rejected alternatives. |
+| [governance](/docs/generated/context-project-governance) | reads | Risk-based governance declarations — machine-readable predictability x blast-radius matrix mapping operations to enforcement levels. Created by T-511. |
+| [metrics-history](/docs/generated/context-project-metrics-history) | reads | Historical metrics snapshots tracking task completion rates, commit velocity, and project health over time. |
+| [practices](/docs/generated/context-project-practices) | reads | Graduated practices promoted from learnings. Codified ways of working that have proven effective across multiple tasks. |
+| [codex_render_backing](/docs/generated/lib-codex_render_backing) | calls | T-5341 (Risk R-NEW-3): is every committed codex render green backed by a viewing peer? |
+| [outside_commits](/docs/generated/lib-outside_commits) | calls | Outside-commit alarm (T-5049, requirement R-58). |
+| [capability-overlay-tool-set](/docs/generated/policy-capability-overlay-tool-set) | reads | Framework MCP tool catalogue (arc-010): source of truth for the capability overlay from which agents/mcp/manifest.py emits framework-mcp-manifest.json. Content drift vs the emitted manifest is gated by fw doctor and the T-2290 verification rule. |
+| [value-drivers](/docs/generated/policy-value-drivers) | reads | BVP value-driver registry (T-1918, arc-006): constitutional directives D1-D4 plus free drivers with weights, rubrics, and retire_when conditions. Drives BVP scoring, ranking, the estimator worker, and the audit retire_when advisory rail. |
 
 ## Used By (3)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [audit](/docs/generated/tests-unit-audit) | called_by | Unit tests for agents/audit/audit.sh (11 tests) |
-| [audit_d10_html_comment_blindness](/docs/generated/tests-unit-audit_d10_html_comment_blindness) | tests_by | Bats unit tests pinning D10 audit ("Decision-without-Dialogue") behaviour against HTML-comment-blindness false positives (T-1889). 4 cases verify: template-stub-only Human section is silent, real unchecked AC outside comments fires, checked AC is silent, mixed comments+real AC doesn't double-count. Forward-pins the strip-comments call added to audit.sh D10 block — future refactors that remove it fail test #1. |
 | [audit_null_timestamp](/docs/generated/tests-unit-audit_null_timestamp) | called_by | Regression test — audit.sh METRICS_EOF heredoc must not crash when .context/project/metrics-history.yaml contains a null timestamp. Origin: handover S-2026-0423-1623 AttributeError: 'NoneType' at <stdin>:108. |
+| [audit_d10_html_comment_blindness](/docs/generated/tests-unit-audit_d10_html_comment_blindness) | tested_by | Bats unit tests pinning D10 audit ("Decision-without-Dialogue") behaviour against HTML-comment-blindness false positives (T-1889). 4 cases verify: template-stub-only Human section is silent, real unchecked AC outside comments fires, checked AC is silent, mixed comments+real AC doesn't double-count. Forward-pins the strip-comments call added to audit.sh D10 block — future refactors that remove it fail test #1. |
 
 ## Related
 

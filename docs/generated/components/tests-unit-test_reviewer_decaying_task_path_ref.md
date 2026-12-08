@@ -14,7 +14,7 @@ detector's walk up to `.tasks/`.
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [__init__](/docs/generated/lib-reviewer-__init__) | calls | Reviewer agent (T-1443 v1.0). |
-| [__init__](/docs/generated/lib-reviewer-__init__) | uses | Reviewer agent (T-1443 v1.0). |
+| [__init__](/docs/generated/lib-reviewer-__init__) | imports | Reviewer agent (T-1443 v1.0). |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-unit-test_reviewer_decaying_task_path_ref.yaml`*

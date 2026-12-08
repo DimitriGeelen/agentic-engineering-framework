@@ -11,7 +11,7 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [sidecar_cli](/docs/generated/lib-sidecar_cli) | called_by | `fw sidecar` — the callable surface of the arc-011 peer-consult sidecar. |
-| [sidecar_cli](/docs/generated/lib-sidecar_cli) | uses_by | `fw sidecar` — the callable surface of the arc-011 peer-consult sidecar. |
+| [sidecar_cli](/docs/generated/lib-sidecar_cli) | imported_by | `fw sidecar` — the callable surface of the arc-011 peer-consult sidecar. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-sidecar-__init__.yaml`*

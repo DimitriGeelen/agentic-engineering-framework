@@ -17,9 +17,9 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [test_ollama_loop](/docs/generated/tests-unit-test_ollama_loop) | called_by | T-1775: Unit tests for OllamaLoopWorker (mocked subprocess). |
 | [spawn](/docs/generated/lib-spawn) | called_by | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
-| [spawn](/docs/generated/lib-spawn) | uses_by | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
+| [test_ollama_loop](/docs/generated/tests-unit-test_ollama_loop) | called_by | T-1775: Unit tests for OllamaLoopWorker (mocked subprocess). |
+| [spawn](/docs/generated/lib-spawn) | imported_by | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-ollama_loop.yaml`*

@@ -13,7 +13,7 @@ Should list subsystems or components
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [fabric](/docs/generated/web-blueprints-fabric) | tests | Flask blueprint: Fabric |
-| [target](/docs/generated/tests-playwright-target) | uses | The one place the Playwright suite decides what it is talking to (T-2784). |
+| [target](/docs/generated/tests-playwright-target) | imports | The one place the Playwright suite decides what it is talking to (T-2784). |
 
 ## Related
 

@@ -22,9 +22,9 @@ trace_is_root_commit "$repo_dir" "$sha"   # rc 0 = root commit
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
-| [audit_root_commit_traceability](/docs/generated/tests-unit-audit_root_commit_traceability) | called_by | T-2851 — the audit's commit-traceability check must exempt ROOT commits. |
-| [audit_root_commit_traceability](/docs/generated/tests-unit-audit_root_commit_traceability) | tests_by | T-2851 — the audit's commit-traceability check must exempt ROOT commits. |
 | [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
+| [audit_root_commit_traceability](/docs/generated/tests-unit-audit_root_commit_traceability) | called_by | T-2851 — the audit's commit-traceability check must exempt ROOT commits. |
+| [audit_root_commit_traceability](/docs/generated/tests-unit-audit_root_commit_traceability) | tested_by | T-2851 — the audit's commit-traceability check must exempt ROOT commits. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-traceability.yaml`*

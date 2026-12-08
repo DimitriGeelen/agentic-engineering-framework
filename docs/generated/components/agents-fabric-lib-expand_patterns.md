@@ -21,7 +21,7 @@ drift.sh again.
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [fabric_coverage_single_source](/docs/generated/tests-unit-fabric_coverage_single_source) | tests_by | T-2735 — "which watched source files have no fabric card?" must have exactly ONE answer in audit.sh, and it must be the canonical expander's. |
+| [fabric_coverage_single_source](/docs/generated/tests-unit-fabric_coverage_single_source) | tested_by | T-2735 — "which watched source files have no fabric card?" must have exactly ONE answer in audit.sh, and it must be the canonical expander's. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-fabric-lib-expand_patterns.yaml`*

@@ -12,10 +12,10 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [risks](/docs/generated/web-blueprints-risks) | read_by | Flask blueprint 'risks' serving routes: /risks |
+| [t3257-build-order-gate](/docs/generated/tools-t3257-build-order-gate) | called_by | T-3257 build-order gate: may real live-fire work proceed? |
 | [audit-yaml-validator](/docs/generated/audit-yaml-validator) | read_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
 | [handover](/docs/generated/agents-handover-handover) | read_by | Handover Agent - Mechanical Operations |
-| [t3257-build-order-gate](/docs/generated/tools-t3257-build-order-gate) | called_by | T-3257 build-order gate: may real live-fire work proceed? |
+| [risks](/docs/generated/web-blueprints-risks) | read_by | Flask blueprint 'risks' serving routes: /risks |
 
 ---
 *Auto-generated from Component Fabric. Card: `context-project-concerns.yaml`*

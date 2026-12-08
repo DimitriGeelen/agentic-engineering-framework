@@ -12,7 +12,7 @@
 |-----------|--------------|-------------|
 | [embeddings](/docs/generated/web-embeddings) | calls | sqlite-vec semantic search — embeds framework knowledge files (874 docs) using all-MiniLM-L6-v2, provides semantic + hybrid (RRF) search |
 | [config](/docs/generated/web-config) | calls | Environment-based configuration for Watchtower. |
-| [config](/docs/generated/web-config) | uses | Environment-based configuration for Watchtower. |
+| [config](/docs/generated/web-config) | imports | Environment-based configuration for Watchtower. |
 
 ## Used By (2)
 

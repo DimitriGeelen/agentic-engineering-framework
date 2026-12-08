@@ -23,8 +23,8 @@ Allowed exceptions (Bash + Write):
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [check-tier0](/docs/generated/agents-context-check-tier0) | related | Tier 0 Enforcement Hook — PreToolUse gate for Bash tool |
-| [check-active-task](/docs/generated/agents-context-check-active-task) | related | Task-First Enforcement Hook — PreToolUse gate for Write/Edit tools |
+| [check-tier0](/docs/generated/agents-context-check-tier0) | references | Tier 0 Enforcement Hook — PreToolUse gate for Bash tool |
+| [check-active-task](/docs/generated/agents-context-check-active-task) | references | Task-First Enforcement Hook — PreToolUse gate for Write/Edit tools |
 | [paths](/docs/generated/lib-paths) | calls | Centralized path resolution for the framework. Sets FRAMEWORK_ROOT, PROJECT_ROOT, TASKS_DIR, CONTEXT_DIR. Replaces the 3-line SCRIPT_DIR/FRAMEWORK_ROOT/PROJECT_ROOT pattern previously duplicated across 25+ agent scripts. Also sources lib/compat.sh for cross-platform helpers. |
 | [config](/docs/generated/lib-config) | calls | Resolves framework configuration values using 3-tier precedence — explicit argument, FW_* environment variable, then hardcoded default |
 
@@ -32,15 +32,15 @@ Allowed exceptions (Bash + Write):
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [hook-config](/docs/generated/hook-config) | triggers | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
-| [no-bare-fw-in-gate-scripts](/docs/generated/tests-lint-no-bare-fw-in-gate-scripts) | tests_by | Invariant: gate scripts must not emit bare 'fw' COMMANDS — use bin/fw, or the _emit_user_command/_fw_cmd helpers that resolve the right path per project. Origin: T-1146 GO / T-1203 — bare commands are not copy-pasteable and violate PL-007. |
-| [test_boundary_hook_arguments](/docs/generated/tests-unit-test_boundary_hook_arguments) | called_by | T-1702 / G-065 — Pattern 4 (read-side outside-path arguments). |
-| [test_boundary_hook_arguments](/docs/generated/tests-unit-test_boundary_hook_arguments) | tests_by | T-1702 / G-065 — Pattern 4 (read-side outside-path arguments). |
-| [g065_readiness](/docs/generated/tests-unit-g065_readiness) | tests_by | T-2299: G-065 closure-readiness gauge — covers READY against live repo, NOT_READY when each wiring leg is absent, and --strict exit-code semantics. |
-| [g065-readiness](/docs/generated/tools-g065-readiness) | called_by | G-065 closure-readiness gauge — wiring-presence check. |
 | [hook-config](/docs/generated/hook-config) | called_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
 | [t2920_boundary_heredoc_strip_order](/docs/generated/tests-unit-t2920_boundary_heredoc_strip_order) | called_by | T-2920 — the project-boundary hook must not read a heredoc BODY as a command. |
-| [t2920_boundary_heredoc_strip_order](/docs/generated/tests-unit-t2920_boundary_heredoc_strip_order) | tests_by | T-2920 — the project-boundary hook must not read a heredoc BODY as a command. |
+| [test_boundary_hook_arguments](/docs/generated/tests-unit-test_boundary_hook_arguments) | called_by | T-1702 / G-065 — Pattern 4 (read-side outside-path arguments). |
+| [g065-readiness](/docs/generated/tools-g065-readiness) | called_by | G-065 closure-readiness gauge — wiring-presence check. |
+| [no-bare-fw-in-gate-scripts](/docs/generated/tests-lint-no-bare-fw-in-gate-scripts) | tested_by | Invariant: gate scripts must not emit bare 'fw' COMMANDS — use bin/fw, or the _emit_user_command/_fw_cmd helpers that resolve the right path per project. Origin: T-1146 GO / T-1203 — bare commands are not copy-pasteable and violate PL-007. |
+| [g065_readiness](/docs/generated/tests-unit-g065_readiness) | tested_by | T-2299: G-065 closure-readiness gauge — covers READY against live repo, NOT_READY when each wiring leg is absent, and --strict exit-code semantics. |
+| [t2920_boundary_heredoc_strip_order](/docs/generated/tests-unit-t2920_boundary_heredoc_strip_order) | tested_by | T-2920 — the project-boundary hook must not read a heredoc BODY as a command. |
+| [test_boundary_hook_arguments](/docs/generated/tests-unit-test_boundary_hook_arguments) | tested_by | T-1702 / G-065 — Pattern 4 (read-side outside-path arguments). |
+| [hook-config](/docs/generated/hook-config) | triggered_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
 
 ## Related
 

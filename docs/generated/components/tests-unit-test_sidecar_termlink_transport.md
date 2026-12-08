@@ -12,9 +12,9 @@ T-3806: the remote probe reads ~/.termlink/hubs.toml — never the real one here
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [outbox](/docs/generated/lib-sidecar-outbox) | uses | arc-011 sidecar — same-host outbox message/flag/ack substrate. |
-| [delivery](/docs/generated/lib-sidecar-delivery) | uses | arc-011 sidecar — uniform delivery transport for the outbox. |
-| [termlink_transport](/docs/generated/lib-sidecar-termlink_transport) | uses | arc-011 sidecar — real TermLink transport and hub capability probe. |
+| [outbox](/docs/generated/lib-sidecar-outbox) | imports | arc-011 sidecar — same-host outbox message/flag/ack substrate. |
+| [delivery](/docs/generated/lib-sidecar-delivery) | imports | arc-011 sidecar — uniform delivery transport for the outbox. |
+| [termlink_transport](/docs/generated/lib-sidecar-termlink_transport) | imports | arc-011 sidecar — real TermLink transport and hub capability probe. |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-unit-test_sidecar_termlink_transport.yaml`*

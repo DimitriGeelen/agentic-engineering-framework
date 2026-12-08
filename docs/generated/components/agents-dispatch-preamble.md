@@ -16,13 +16,12 @@ Mandatory Dispatch Preamble
 |-----------|--------------|-------------|
 | [sidecar-inbox](/docs/generated/agents-context-sidecar-inbox) | calls | sidecar-inbox.sh — UserPromptSubmit hook: surface pending peer consults. |
 
-## Used By (3)
+## Used By (2)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [check-dispatch](/docs/generated/agents-context-check-dispatch) | referenced_by | Dispatch Guard — PostToolUse hook for Task/TaskOutput result size. Warns when sub-agent results exceed safe thresholds (G-008 enforcement). — _check-dispatch.sh warning messages direct users to this preamble_ |
-| [check-dispatch](/docs/generated/agents-context-check-dispatch) | references_by | Dispatch Guard — PostToolUse hook for Task/TaskOutput result size. Warns when sub-agent results exceed safe thresholds (G-008 enforcement). |
 | [check-dispatch-pre](/docs/generated/agents-context-check-dispatch-pre) | read_by | PreToolUse hook: gate agent dispatch count — blocks Agent tool when parallel limit reached (max 5). Prevents T-073-class context explosions. |
+| [check-dispatch](/docs/generated/agents-context-check-dispatch) | referenced_by | Dispatch Guard — PostToolUse hook for Task/TaskOutput result size. Warns when sub-agent results exceed safe thresholds (G-008 enforcement). |
 
 ## Related
 

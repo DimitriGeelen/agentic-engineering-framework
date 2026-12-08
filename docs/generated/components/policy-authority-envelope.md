@@ -19,13 +19,12 @@ Evaluation (lib/govd_envelope.py): effective rule = {**global, **overrides[type]
 (per-type keys win). A decision commits autonomously iff every bound is satisfied;
 any breach, or a non-delegable type, routes to the human. Tier-0 and directive
 
-## Used By (3)
+## Used By (2)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [govd_holder](/docs/generated/lib-govd_holder) | reads | govd_holder — the privileged state-holder daemon `aef-govd` (arc-013 / T-2430). |
-| [govd](/docs/generated/agents-govd-govd) | reads | Privileged state-holder agent (arc-013/T-2430). Agent-safe subcommands emit specs and evaluate who-commits decisions with no side effects (evaluate/propose/emit-install). The cage/daemon INSTALL (aef-gov uid, RO bind-mounts, systemd unit) is Lock-1 human/root — never run by the agent. |
 | [govd](/docs/generated/agents-govd-govd) | read_by | Privileged state-holder agent (arc-013/T-2430). Agent-safe subcommands emit specs and evaluate who-commits decisions with no side effects (evaluate/propose/emit-install). The cage/daemon INSTALL (aef-gov uid, RO bind-mounts, systemd unit) is Lock-1 human/root — never run by the agent. |
+| [govd_holder](/docs/generated/lib-govd_holder) | read_by | govd_holder — the privileged state-holder daemon `aef-govd` (arc-013 / T-2430). |
 
 ---
 *Auto-generated from Component Fabric. Card: `policy-authority-envelope.yaml`*

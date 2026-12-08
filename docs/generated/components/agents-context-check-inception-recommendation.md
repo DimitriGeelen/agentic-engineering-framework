@@ -21,7 +21,7 @@ check-arc-id.sh / check-inception-decisions.sh).
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [check_inception_recommendation](/docs/generated/tests-unit-check_inception_recommendation) | tests_by | T-2205: PreToolUse Write/Edit hook tests for check-inception-recommendation. |
+| [check_inception_recommendation](/docs/generated/tests-unit-check_inception_recommendation) | tested_by | T-2205: PreToolUse Write/Edit hook tests for check-inception-recommendation. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-check-inception-recommendation.yaml`*

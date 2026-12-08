@@ -20,8 +20,8 @@ tests/unit/worker_identity.py and tests/unit/git_identity_worker_env.bats.
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [resolver](/docs/generated/lib-resolver) | uses_by | Resolver — workflow lookup, prompt assembly, variant selection, telemetry. |
-| [git_worker_commits](/docs/generated/tests-unit-git_worker_commits) | tests_by | Unit tests for agents/git/lib/worker-commits.sh (T-2917) |
+| [resolver](/docs/generated/lib-resolver) | imported_by | Resolver — workflow lookup, prompt assembly, variant selection, telemetry. |
+| [git_worker_commits](/docs/generated/tests-unit-git_worker_commits) | tested_by | Unit tests for agents/git/lib/worker-commits.sh (T-2917) |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-worker_identity.yaml`*

@@ -6,16 +6,22 @@
 
 ## What It Does
 
+## Dependencies (1)
+
+| Component | Relationship | Description |
+|-----------|--------------|-------------|
+| [base](/docs/generated/web-terminal-adapters-base) | implements | SessionAdapter protocol — defines the interface for terminal session backends (local shell, Claude Code). Used by terminal blueprint. |
+
 ## Used By (6)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [terminal](/docs/generated/web-blueprints-terminal) | called_by | Flask blueprint providing the interactive web terminal API with session creation, I/O, resize, and profile-based configuration |
 | [__init__](/docs/generated/web-terminal-__init__) | called_by | Package entry point that manages PTY processes and bridges them to Flask-SocketIO WebSocket connections for the web terminal |
-| [terminal](/docs/generated/web-blueprints-terminal) | uses_by | Flask blueprint providing the interactive web terminal API with session creation, I/O, resize, and profile-based configuration |
-| [__init__](/docs/generated/web-terminal-__init__) | uses_by | Package entry point that manages PTY processes and bridges them to Flask-SocketIO WebSocket connections for the web terminal |
 | [__init__](/docs/generated/web-terminal-adapters-__init__) | called_by | Provider adapters for terminal session management (T-967). |
-| [__init__](/docs/generated/web-terminal-adapters-__init__) | uses_by | Provider adapters for terminal session management (T-967). |
+| [terminal](/docs/generated/web-blueprints-terminal) | imported_by | Flask blueprint providing the interactive web terminal API with session creation, I/O, resize, and profile-based configuration |
+| [__init__](/docs/generated/web-terminal-__init__) | imported_by | Package entry point that manages PTY processes and bridges them to Flask-SocketIO WebSocket connections for the web terminal |
+| [__init__](/docs/generated/web-terminal-adapters-__init__) | imported_by | Provider adapters for terminal session management (T-967). |
 
 ## Related
 

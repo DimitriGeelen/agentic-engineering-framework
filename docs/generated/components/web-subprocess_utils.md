@@ -14,17 +14,12 @@
 |-----------|--------------|-------------|
 | [shared](/docs/generated/web-shared) | calls | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
 | [fw](/docs/generated/bin-fw) | calls | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
-| [shared](/docs/generated/web-shared) | uses | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
+| [shared](/docs/generated/web-shared) | imports | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
 
-## Used By (20)
+## Used By (15)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [session](/docs/generated/web-blueprints-session) | calls | Flask blueprint: Session |
-| [core](/docs/generated/web-blueprints-core) | calls | Flask blueprint: Core |
-| [quality](/docs/generated/web-blueprints-quality) | calls | Flask blueprint: Quality |
-| [tasks](/docs/generated/web-blueprints-tasks) | calls | Flask blueprint: Tasks |
-| [metrics](/docs/generated/web-blueprints-metrics) | calls | Flask blueprint: Metrics |
 | [cockpit](/docs/generated/web-blueprints-cockpit) | called_by | Flask blueprint: Cockpit |
 | [core](/docs/generated/web-blueprints-core) | called_by | Flask blueprint: Core |
 | [inception](/docs/generated/web-blueprints-inception) | called_by | Blueprint 'inception' — routes: /inception |
@@ -32,14 +27,14 @@
 | [quality](/docs/generated/web-blueprints-quality) | called_by | Flask blueprint: Quality |
 | [session](/docs/generated/web-blueprints-session) | called_by | Flask blueprint: Session |
 | [tasks](/docs/generated/web-blueprints-tasks) | called_by | Flask blueprint: Tasks |
-| [test_inception_decide_hardening](/docs/generated/tests-web-test_inception_decide_hardening) | uses_by | T-1470: Watchtower /inception/decide hardens against side-effect failure. |
-| [cockpit](/docs/generated/web-blueprints-cockpit) | uses_by | Flask blueprint: Cockpit |
-| [core](/docs/generated/web-blueprints-core) | uses_by | Flask blueprint: Core |
-| [inception](/docs/generated/web-blueprints-inception) | uses_by | Blueprint 'inception' — routes: /inception |
-| [metrics](/docs/generated/web-blueprints-metrics) | uses_by | Flask blueprint: Metrics |
-| [quality](/docs/generated/web-blueprints-quality) | uses_by | Flask blueprint: Quality |
-| [session](/docs/generated/web-blueprints-session) | uses_by | Flask blueprint: Session |
-| [tasks](/docs/generated/web-blueprints-tasks) | uses_by | Flask blueprint: Tasks |
+| [test_inception_decide_hardening](/docs/generated/tests-web-test_inception_decide_hardening) | imported_by | T-1470: Watchtower /inception/decide hardens against side-effect failure. |
+| [cockpit](/docs/generated/web-blueprints-cockpit) | imported_by | Flask blueprint: Cockpit |
+| [core](/docs/generated/web-blueprints-core) | imported_by | Flask blueprint: Core |
+| [inception](/docs/generated/web-blueprints-inception) | imported_by | Blueprint 'inception' — routes: /inception |
+| [metrics](/docs/generated/web-blueprints-metrics) | imported_by | Flask blueprint: Metrics |
+| [quality](/docs/generated/web-blueprints-quality) | imported_by | Flask blueprint: Quality |
+| [session](/docs/generated/web-blueprints-session) | imported_by | Flask blueprint: Session |
+| [tasks](/docs/generated/web-blueprints-tasks) | imported_by | Flask blueprint: Tasks |
 
 ---
 *Auto-generated from Component Fabric. Card: `web-subprocess_utils.yaml`*

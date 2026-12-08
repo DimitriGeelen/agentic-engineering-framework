@@ -12,7 +12,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [run_local](/docs/generated/tests-conformance-worker-contract-run_local) | calls | Run the shared worker-contract vectors against AEF's local backend (T-4520). |
+| [run_local](/docs/generated/tests-conformance-worker-contract-run_local) | called_by | Run the shared worker-contract vectors against AEF's local backend (T-4520). |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-dispatch_records.yaml`*

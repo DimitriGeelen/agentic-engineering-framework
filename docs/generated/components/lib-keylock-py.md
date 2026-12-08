@@ -20,12 +20,12 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [spawn](/docs/generated/lib-spawn) | called_by | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
 | [resolver](/docs/generated/lib-resolver) | called_by | Resolver — workflow lookup, prompt assembly, variant selection, telemetry. |
-| [test_spawn](/docs/generated/tests-unit-test_spawn) | tests_by | T-1773: Unit tests for lib/spawn.py. |
-| [message_router](/docs/generated/lib-message_router) | uses_by | T-3046 — static ``msg_type`` router for recovered hub messages (slice 1 of T-3044). |
-| [resolver](/docs/generated/lib-resolver) | uses_by | Resolver — workflow lookup, prompt assembly, variant selection, telemetry. |
-| [spawn](/docs/generated/lib-spawn) | uses_by | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
+| [spawn](/docs/generated/lib-spawn) | called_by | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
+| [message_router](/docs/generated/lib-message_router) | imported_by | T-3046 — static ``msg_type`` router for recovered hub messages (slice 1 of T-3044). |
+| [resolver](/docs/generated/lib-resolver) | imported_by | Resolver — workflow lookup, prompt assembly, variant selection, telemetry. |
+| [spawn](/docs/generated/lib-spawn) | imported_by | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
+| [test_spawn](/docs/generated/tests-unit-test_spawn) | tested_by | T-1773: Unit tests for lib/spawn.py. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-keylock-py.yaml`*

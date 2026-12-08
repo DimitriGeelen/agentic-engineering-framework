@@ -11,10 +11,10 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [audit](/docs/generated/lib-reviewer-audit) | called_by | Layer 3 audit cron (T-1443 v1.2, T-1484 v1.5b). |
-| [reverify_cli](/docs/generated/lib-reviewer-reverify_cli) | called_by | CLI shim for re-verification (T-1483 v1.5 Pass B). |
 | [drift](/docs/generated/lib-reviewer-drift) | called_by | Pass A drift detection (T-1483 v1.5). |
-| [audit](/docs/generated/lib-reviewer-audit) | uses_by | Layer 3 audit cron (T-1443 v1.2, T-1484 v1.5b). |
-| [reverify_cli](/docs/generated/lib-reviewer-reverify_cli) | uses_by | CLI shim for re-verification (T-1483 v1.5 Pass B). |
+| [reverify_cli](/docs/generated/lib-reviewer-reverify_cli) | called_by | CLI shim for re-verification (T-1483 v1.5 Pass B). |
+| [audit](/docs/generated/lib-reviewer-audit) | imported_by | Layer 3 audit cron (T-1443 v1.2, T-1484 v1.5b). |
+| [reverify_cli](/docs/generated/lib-reviewer-reverify_cli) | imported_by | CLI shim for re-verification (T-1483 v1.5 Pass B). |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-reviewer-reverify.yaml`*

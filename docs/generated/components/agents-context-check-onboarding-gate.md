@@ -22,8 +22,8 @@ lives in check-onboarding-gate.py to keep parsing clean.
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| `tests/unit/check_onboarding_gate.bats` | reads | — |
 | [hook-config](/docs/generated/hook-config) | called_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
+| `tests/unit/check_onboarding_gate.bats` | read_by | — |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-check-onboarding-gate.yaml`*

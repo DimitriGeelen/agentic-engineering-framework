@@ -16,10 +16,10 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [test_fw_gaps_closure_check](/docs/generated/tests-unit-test_fw_gaps_closure_check) | tests_by | T-1752 — `fw gaps` honours optional closure_check_command field. |
+| [gaps](/docs/generated/lib-gaps) | called_by | Gap-register closure helpers. |
 | [test_enrich_bats_parser](/docs/generated/tests-unit-test_enrich_bats_parser) | called_by | T-1754 — Regression tests for fabric enrich's .bats parser. |
 | [test_g064_readiness](/docs/generated/tests-unit-test_g064_readiness) | called_by | T-1750 — Regression tests for tools/g064-readiness.py. |
-| [gaps](/docs/generated/lib-gaps) | called_by | Gap-register closure helpers. |
+| [test_fw_gaps_closure_check](/docs/generated/tests-unit-test_fw_gaps_closure_check) | tested_by | T-1752 — `fw gaps` honours optional closure_check_command field. |
 
 ---
 *Auto-generated from Component Fabric. Card: `tools-g064-readiness.yaml`*

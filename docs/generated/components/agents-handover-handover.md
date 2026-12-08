@@ -16,7 +16,7 @@ Creates handover documents for session continuity
 - When generating handover: fill in ALL [TODO] sections immediately in the same operation
 - For mid-session checkpoints: `fw handover --checkpoint`
 
-## Dependencies (14)
+## Dependencies (17)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -34,41 +34,42 @@ Creates handover documents for session continuity
 | [fw](/docs/generated/bin-fw) | calls | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [config](/docs/generated/lib-config) | calls | Resolves framework configuration values using 3-tier precedence — explicit argument, FW_* environment variable, then hardcoded default |
 | [push-state](/docs/generated/lib-push-state) | calls | lib/push-state.sh — T-3063 (leg 2 of T-3062) |
+| [revisit-due-scan](/docs/generated/agents-context-revisit-due-scan) | calls | revisit-due-scan.sh — Daily scan for ripe revisit_at deferrals (T-1452 / G-053) |
+| [concerns](/docs/generated/context-project-concerns) | reads | Unified concerns register (gaps + risks) tracking spec-reality gaps, identified risks, severity, mitigation plans, and resolution status. Consolidated from gaps.yaml, issues.yaml, and risks.yaml by T-397. |
+| [errors](/docs/generated/lib-errors) | calls | Consistent error/warning/info output functions with TTY-aware coloring. Provides die(), error(), warn(), info(), success(), block() with standardized exit codes (0=ok, 1=error, 2=blocking). Auto-sourced by lib/paths.sh. |
 
-## Used By (30)
+## Used By (28)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [pre-compact](/docs/generated/agents-context-pre-compact) | called_by | Pre-Compaction Hook — Save structured context before lossy compaction |
-| [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [checkpoint](/docs/generated/checkpoint) | called_by | Post-tool budget monitoring. Warns at thresholds, auto-triggers handover at critical, detects compaction, manages inception checkpoints. |
-| [test-onboarding](/docs/generated/agents-onboarding-test-test-onboarding) | called_by | End-to-end onboarding flow test with 8 checkpoints: scaffold, hooks, first task, task gate, first commit, audit, self-audit, handover. Validates that fw init produces a working project. |
-| [checkpoint](/docs/generated/checkpoint) | called-by | Post-tool budget monitoring. Warns at thresholds, auto-triggers handover at critical, detects compaction, manages inception checkpoints. |
-| [handover](/docs/generated/tests-unit-handover) | tested_by | Unit tests for agents/handover/handover.sh (10 tests) |
-| [handover](/docs/generated/tests-unit-handover) | called_by | Unit tests for agents/handover/handover.sh (10 tests) |
-| [session_capture_agent](/docs/generated/agents-session-capture) | triggers_by | Session capture checklist — ensures all work, decisions, and learnings are recorded before session end |
-| [handover_push_timeout](/docs/generated/tests-unit-handover_push_timeout) | called_by | Unit tests for T-1277 — verify handover.sh wraps git push with timeout so an unreachable remote (e.g. onedev VPN down) cannot stall the auto-handover hook. Default bound 15s, override via FW_HANDOVER_PUSH_TIMEOUT. |
+| [checkpoint](/docs/generated/checkpoint) | called_by | Post-tool budget monitoring. Warns at thresholds, auto-triggers handover at critical, detects compaction, manages inception checkpoints. |
+| [pre-compact](/docs/generated/agents-context-pre-compact) | called_by | Pre-Compaction Hook — Save structured context before lossy compaction |
 | [session-end](/docs/generated/agents-context-session-end) | called_by | SessionEnd hook — S1 reason logger + S2 handover trigger. Always exits 0. S1: appends {ts, session_id, reason} JSON line to .context/working/.session-end-log. S2: if no handover exists for current session_id, runs `fw handover` in the background (fast return, some end-reasons like API 500 give little grace). Fallback: session-silent-scanner via cron every 15 min catches sessions where this hook never fired. |
 | [session-silent-scanner](/docs/generated/agents-context-session-silent-scanner) | called_by | Silent-session scanner — S3 antifragility fallback for SessionEnd. Cron-invoked every 15 min. Walks $HOME/.claude/projects/*/<session>.jsonl, finds sessions older than SESSION_SILENT_THRESHOLD_MIN (default 30) whose session_id does NOT appear under .context/handovers/. For matches runs `fw handover` with RECOVERED=1. Closes SessionEnd gap (/exit skips hook, API 500 kills before hook fires). T-1222 cap prevents commit storms. |
-| [no-bare-fw-in-gate-scripts](/docs/generated/tests-lint-no-bare-fw-in-gate-scripts) | tests_by | Invariant: gate scripts must not emit bare 'fw' COMMANDS — use bin/fw, or the _emit_user_command/_fw_cmd helpers that resolve the right path per project. Origin: T-1146 GO / T-1203 — bare commands are not copy-pasteable and violate PL-007. |
-| [handover](/docs/generated/tests-unit-handover) | tests_by | Unit tests for agents/handover/handover.sh (10 tests) |
-| [handover_push_no_origin](/docs/generated/tests-unit-handover_push_no_origin) | called_by | T-1474 — handover.sh mirror-skip must guard on origin presence. |
-| [handover_push_no_origin](/docs/generated/tests-unit-handover_push_no_origin) | tests_by | T-1474 — handover.sh mirror-skip must guard on origin presence. |
-| [handover_push_timeout](/docs/generated/tests-unit-handover_push_timeout) | tests_by | Unit tests for T-1277 — verify handover.sh wraps git push with timeout so an unreachable remote (e.g. onedev VPN down) cannot stall the auto-handover hook. Default bound 15s, override via FW_HANDOVER_PUSH_TIMEOUT. |
-| [handover_t012_active_only](/docs/generated/tests-unit-handover_t012_active_only) | called_by | T-1477 — handover.sh's COMMIT_TASK lookup must only match T-012 when it is in .tasks/active/. Matching completed/ caused recurring "task is closed" warnings on every session handover commit because T-012 was completed long |
-| [handover_t012_active_only](/docs/generated/tests-unit-handover_t012_active_only) | tests_by | T-1477 — handover.sh's COMMIT_TASK lookup must only match T-012 when it is in .tasks/active/. Matching completed/ caused recurring "task is closed" warnings on every session handover commit because T-012 was completed long |
-| [test_arc_system](/docs/generated/tests-unit-test_arc_system) | called_by | Unit tests for fw arc CLI (T-1661 Phase 1 MVP) — pins create/focus/list/show/tag/close/migrate verbs, anchor handling, and handover injection of ## Current Arc section. |
-| [arc_membership_agent_surfaces](/docs/generated/tests-unit-arc_membership_agent_surfaces) | tests_by | T-1879 (T-NEW-14): silent-corpus #2 sweep — agent-side surfaces must read both `arc_id:` frontmatter (T-1849 canonical, T-1850 migrated) AND legacy `arc:<slug>` tag. |
-| [handover_checkpoint_push](/docs/generated/tests-unit-handover_checkpoint_push) | called_by | T-2588 — `handover.sh --checkpoint` must push the checkpoint commit, not just commit it locally. |
-| [handover_checkpoint_push](/docs/generated/tests-unit-handover_checkpoint_push) | tests_by | T-2588 — `handover.sh --checkpoint` must push the checkpoint commit, not just commit it locally. |
-| [handover_commit_scope](/docs/generated/tests-unit-handover_commit_scope) | called_by | T-3090 — a pathspec-scoped commit must not absorb a concurrent writer's index. |
-| [handover_commit_scope](/docs/generated/tests-unit-handover_commit_scope) | tests_by | T-3090 — a pathspec-scoped commit must not absorb a concurrent writer's index. |
-| [handover_digest](/docs/generated/tests-unit-handover_digest) | tests_by | T-3028 (T-3025 GO, option 3): the three state dumps digest to count + regenerating command + top-N; the narrative does not change. |
-| [handover_task_classification](/docs/generated/tests-unit-handover_task_classification) | tests_by | T-3027 (OBS-276): `tasks_active:` must mean active. |
-| [t2927_observation_inbox_listing](/docs/generated/tests-unit-t2927_observation_inbox_listing) | called_by | T-2927 — the handover's observation-inbox section listed 1 of 112 pending observations, and said nothing about the other 111. |
-| [t2927_observation_inbox_listing](/docs/generated/tests-unit-t2927_observation_inbox_listing) | tests_by | T-2927 — the handover's observation-inbox section listed 1 of 112 pending observations, and said nothing about the other 111. |
 | [enrich](/docs/generated/agents-fabric-lib-enrich) | called_by | Fabric enrichment engine — auto-detect dependency edges from source analysis. |
-| [checkpoint](/docs/generated/checkpoint) | called_by | Post-tool budget monitoring. Warns at thresholds, auto-triggers handover at critical, detects compaction, manages inception checkpoints. |
+| [test-onboarding](/docs/generated/agents-onboarding-test-test-onboarding) | called_by | End-to-end onboarding flow test with 8 checkpoints: scaffold, hooks, first task, task gate, first commit, audit, self-audit, handover. Validates that fw init produces a working project. |
+| [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
+| [handover](/docs/generated/tests-unit-handover) | called_by | Unit tests for agents/handover/handover.sh (10 tests) |
+| [handover_checkpoint_push](/docs/generated/tests-unit-handover_checkpoint_push) | called_by | T-2588 — `handover.sh --checkpoint` must push the checkpoint commit, not just commit it locally. |
+| [handover_commit_scope](/docs/generated/tests-unit-handover_commit_scope) | called_by | T-3090 — a pathspec-scoped commit must not absorb a concurrent writer's index. |
+| [handover_push_no_origin](/docs/generated/tests-unit-handover_push_no_origin) | called_by | T-1474 — handover.sh mirror-skip must guard on origin presence. |
+| [handover_push_timeout](/docs/generated/tests-unit-handover_push_timeout) | called_by | Unit tests for T-1277 — verify handover.sh wraps git push with timeout so an unreachable remote (e.g. onedev VPN down) cannot stall the auto-handover hook. Default bound 15s, override via FW_HANDOVER_PUSH_TIMEOUT. |
+| [handover_t012_active_only](/docs/generated/tests-unit-handover_t012_active_only) | called_by | T-1477 — handover.sh's COMMIT_TASK lookup must only match T-012 when it is in .tasks/active/. Matching completed/ caused recurring "task is closed" warnings on every session handover commit because T-012 was completed long |
+| [t2927_observation_inbox_listing](/docs/generated/tests-unit-t2927_observation_inbox_listing) | called_by | T-2927 — the handover's observation-inbox section listed 1 of 112 pending observations, and said nothing about the other 111. |
+| [test_arc_system](/docs/generated/tests-unit-test_arc_system) | called_by | Unit tests for fw arc CLI (T-1661 Phase 1 MVP) — pins create/focus/list/show/tag/close/migrate verbs, anchor handling, and handover injection of ## Current Arc section. |
+| [no-bare-fw-in-gate-scripts](/docs/generated/tests-lint-no-bare-fw-in-gate-scripts) | tested_by | Invariant: gate scripts must not emit bare 'fw' COMMANDS — use bin/fw, or the _emit_user_command/_fw_cmd helpers that resolve the right path per project. Origin: T-1146 GO / T-1203 — bare commands are not copy-pasteable and violate PL-007. |
+| [arc_membership_agent_surfaces](/docs/generated/tests-unit-arc_membership_agent_surfaces) | tested_by | T-1879 (T-NEW-14): silent-corpus #2 sweep — agent-side surfaces must read both `arc_id:` frontmatter (T-1849 canonical, T-1850 migrated) AND legacy `arc:<slug>` tag. |
+| [handover](/docs/generated/tests-unit-handover) | tested_by | Unit tests for agents/handover/handover.sh (10 tests) |
+| [handover_checkpoint_push](/docs/generated/tests-unit-handover_checkpoint_push) | tested_by | T-2588 — `handover.sh --checkpoint` must push the checkpoint commit, not just commit it locally. |
+| [handover_commit_scope](/docs/generated/tests-unit-handover_commit_scope) | tested_by | T-3090 — a pathspec-scoped commit must not absorb a concurrent writer's index. |
+| [handover_digest](/docs/generated/tests-unit-handover_digest) | tested_by | T-3028 (T-3025 GO, option 3): the three state dumps digest to count + regenerating command + top-N; the narrative does not change. |
+| [handover_push_no_origin](/docs/generated/tests-unit-handover_push_no_origin) | tested_by | T-1474 — handover.sh mirror-skip must guard on origin presence. |
+| [handover_push_timeout](/docs/generated/tests-unit-handover_push_timeout) | tested_by | Unit tests for T-1277 — verify handover.sh wraps git push with timeout so an unreachable remote (e.g. onedev VPN down) cannot stall the auto-handover hook. Default bound 15s, override via FW_HANDOVER_PUSH_TIMEOUT. |
+| [handover_t012_active_only](/docs/generated/tests-unit-handover_t012_active_only) | tested_by | T-1477 — handover.sh's COMMIT_TASK lookup must only match T-012 when it is in .tasks/active/. Matching completed/ caused recurring "task is closed" warnings on every session handover commit because T-012 was completed long |
+| [handover_task_classification](/docs/generated/tests-unit-handover_task_classification) | tested_by | T-3027 (OBS-276): `tasks_active:` must mean active. |
+| [t2927_observation_inbox_listing](/docs/generated/tests-unit-t2927_observation_inbox_listing) | tested_by | T-2927 — the handover's observation-inbox section listed 1 of 112 pending observations, and said nothing about the other 111. |
+| [session_capture_agent](/docs/generated/agents-session-capture) | triggered_by | Session capture checklist — ensures all work, decisions, and learnings are recorded before session end |
 
 ## Documentation
 

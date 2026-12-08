@@ -27,7 +27,7 @@ Exempt dispatches:
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [check-agent-dispatch](/docs/generated/agents-context-check-agent-dispatch) | complements | Agent Dispatch Gate — PreToolUse hook for Agent tool. Tracks dispatches per session, blocks 3rd+ unless approved or TermLink not installed. |
+| [check-agent-dispatch](/docs/generated/agents-context-check-agent-dispatch) | referenced_by | Agent Dispatch Gate — PreToolUse hook for Agent tool. Tracks dispatches per session, blocks 3rd+ unless approved or TermLink not installed. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-check-dispatch-pre.yaml`*

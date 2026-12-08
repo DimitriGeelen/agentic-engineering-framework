@@ -12,7 +12,7 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| `budget-gate` | reads | Checked every invocation to decide recheck interval |
+| `budget-gate` | read_by | Checked every invocation to decide recheck interval |
 
 ## Related
 

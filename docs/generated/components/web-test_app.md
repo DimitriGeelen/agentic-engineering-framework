@@ -16,17 +16,17 @@ Ensure web package is importable
 | [shared](/docs/generated/web-shared) | calls | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
 | [core](/docs/generated/web-blueprints-core) | calls | Flask blueprint: Core |
 | [core](/docs/generated/web-blueprints-core) | registers | Flask blueprint: Core |
-| [app](/docs/generated/web-app) | uses | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
-| [shared](/docs/generated/web-shared) | uses | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
-| [core](/docs/generated/web-blueprints-core) | uses | Flask blueprint: Core |
+| [app](/docs/generated/web-app) | imports | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
+| [shared](/docs/generated/web-shared) | imports | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
+| [core](/docs/generated/web-blueprints-core) | imports | Flask blueprint: Core |
 
 ## Used By (3)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [no-orphaned-test-dirs](/docs/generated/tests-lint-no-orphaned-test-dirs) | tests_by | T-2697 — every tests/<dir>/ holding .bats files must be reachable from a runner. |
 | [app](/docs/generated/web-app) | called_by | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
 | [quality](/docs/generated/web-blueprints-quality) | called_by | Flask blueprint: Quality |
+| [no-orphaned-test-dirs](/docs/generated/tests-lint-no-orphaned-test-dirs) | tested_by | T-2697 — every tests/<dir>/ holding .bats files must be reachable from a runner. |
 
 ## Related
 

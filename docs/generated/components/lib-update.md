@@ -21,16 +21,15 @@ update in place.
 |-----------|--------------|-------------|
 | [fw](/docs/generated/bin-fw) | calls | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 
-## Used By (6)
+## Used By (5)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
-| [lib_update](/docs/generated/tests-unit-lib_update) | called-by | Unit tests for update (3 tests) |
 | [lib_update](/docs/generated/tests-unit-lib_update) | called_by | Unit tests for update (3 tests) |
-| [lib_update](/docs/generated/tests-unit-lib_update) | tests_by | Unit tests for update (3 tests) |
-| [update_mode_routing](/docs/generated/tests-unit-update_mode_routing) | tests_by | T-2853 — `fw update` must route by what the framework copy IS, not by which branch happens to be tested first. |
 | [update_mode_routing](/docs/generated/tests-unit-update_mode_routing) | called_by | T-2853 — `fw update` must route by what the framework copy IS, not by which branch happens to be tested first. |
+| [lib_update](/docs/generated/tests-unit-lib_update) | tested_by | Unit tests for update (3 tests) |
+| [update_mode_routing](/docs/generated/tests-unit-update_mode_routing) | tested_by | T-2853 — `fw update` must route by what the framework copy IS, not by which branch happens to be tested first. |
 
 ## Related
 

@@ -27,8 +27,8 @@ Output: JSON with additionalContext when warning threshold reached
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [checkpoint](/docs/generated/checkpoint) | complements | Post-tool budget monitoring. Warns at thresholds, auto-triggers handover at critical, detects compaction, manages inception checkpoints. |
 | [hook-config](/docs/generated/hook-config) | called_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
+| [checkpoint](/docs/generated/checkpoint) | referenced_by | Post-tool budget monitoring. Warns at thresholds, auto-triggers handover at critical, detects compaction, manages inception checkpoints. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-commit-cadence.yaml`*

@@ -2,7 +2,7 @@
 
 > SessionAdapter protocol — defines the interface for terminal session backends (local shell, Claude Code). Used by terminal blueprint.
 
-**Type:** protocol | **Subsystem:** watchtower | **Location:** `web/terminal/adapters/base.py`
+**Type:** library | **Subsystem:** watchtower | **Location:** `web/terminal/adapters/base.py`
 
 **Tags:** `protocol`, `terminal`, `adapter`
 
@@ -12,9 +12,9 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [local_shell](/docs/generated/web-terminal-adapters-local_shell) | implements | Terminal adapter that spawns local shell sessions via PTY fork for interactive shell access in the web terminal |
-| [claude_code](/docs/generated/web-terminal-adapters-claude_code) | implements | Terminal adapter that spawns Claude Code agent sessions via PTY using claude -p (prompt) or claude -c (interactive) commands |
 | [terminal](/docs/generated/web-blueprints-terminal) | called_by | Flask blueprint providing the interactive web terminal API with session creation, I/O, resize, and profile-based configuration |
+| [claude_code](/docs/generated/web-terminal-adapters-claude_code) | implemented_by | Terminal adapter that spawns Claude Code agent sessions via PTY using claude -p (prompt) or claude -c (interactive) commands |
+| [local_shell](/docs/generated/web-terminal-adapters-local_shell) | implemented_by | Terminal adapter that spawns local shell sessions via PTY fork for interactive shell access in the web terminal |
 
 ## Related
 

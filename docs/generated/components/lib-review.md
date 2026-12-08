@@ -35,27 +35,26 @@ When agent ACs are complete and human ACs remain:
 | [task-audit](/docs/generated/lib-task-audit) | calls | Scans task files for literal placeholder content that should have been replaced during authoring, blocking review and inception decisions until resolved |
 | [inception-readiness](/docs/generated/lib-inception-readiness) | calls | lib/inception-readiness.sh — SHARED decision-readiness predicates for inception tasks. |
 
-## Used By (17)
+## Used By (16)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [update-task](/docs/generated/agents-task-create-update-task) | called_by | Task Update Agent - Status transitions with auto-triggers |
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
-| [inception](/docs/generated/lib-inception) | called_by | fw inception - Inception phase workflow |
-| [lib_review](/docs/generated/tests-unit-lib_review) | called-by | Unit tests for review (10 tests) |
-| [lib_review](/docs/generated/tests-unit-lib_review) | called_by | Unit tests for review (10 tests) |
-| [lib_review](/docs/generated/tests-unit-lib_review) | tests_by | Unit tests for review (10 tests) |
-| [test_arc_parent_review_gate](/docs/generated/tests-unit-test_arc_parent_review_gate) | called_by | T-1657 — Arc-parent review gate (G-062 mechanism #3). |
-| [review_link_blocking_gate](/docs/generated/tests-unit-review_link_blocking_gate) | called_by | T-2139 V1 keystone — emit_review blocking gate on review-link homework. |
-| [review_link_blocking_gate](/docs/generated/tests-unit-review_link_blocking_gate) | tests_by | T-2139 V1 keystone — emit_review blocking gate on review-link homework. |
-| [recommendation_gate_build_partial](/docs/generated/tests-unit-recommendation_gate_build_partial) | called_by | T-2421 (T-2419 GO): Recommendation gate for partial-complete BUILD-class tasks. |
-| [recommendation_gate_build_partial](/docs/generated/tests-unit-recommendation_gate_build_partial) | tests_by | T-2421 (T-2419 GO): Recommendation gate for partial-complete BUILD-class tasks. |
-| [review](/docs/generated/web-blueprints-review) | called_by | Watchtower review blueprint: task review page — shows ACs, research artifacts, recommendation, approval actions. |
 | [comment_strip](/docs/generated/lib-comment_strip) | called_by | Structural HTML-comment stripping — the single canonical rule (T-2954). |
-| [t2922_greenfield_first_inception](/docs/generated/tests-integration-t2922_greenfield_first_inception) | tests_by | T-2922 — a fresh `fw init` project must be able to complete its first inception with no Watchtower running. |
-| [t2945_default_template_recommendation](/docs/generated/tests-unit-t2945_default_template_recommendation) | tests_by | T-2945 — default.md shipped no `## Recommendation`, so the section the review gate demands existed in only one of the two templates that reach it. |
+| [inception](/docs/generated/lib-inception) | called_by | fw inception - Inception phase workflow |
+| [lib_review](/docs/generated/tests-unit-lib_review) | called_by | Unit tests for review (10 tests) |
+| [recommendation_gate_build_partial](/docs/generated/tests-unit-recommendation_gate_build_partial) | called_by | T-2421 (T-2419 GO): Recommendation gate for partial-complete BUILD-class tasks. |
+| [review_link_blocking_gate](/docs/generated/tests-unit-review_link_blocking_gate) | called_by | T-2139 V1 keystone — emit_review blocking gate on review-link homework. |
 | [t2948_review_human_ac_comment_aware](/docs/generated/tests-unit-t2948_review_human_ac_comment_aware) | called_by | T-2948 — lib/review.sh's Human-AC counter was comment-immune BY ACCIDENT. |
-| [t2948_review_human_ac_comment_aware](/docs/generated/tests-unit-t2948_review_human_ac_comment_aware) | tests_by | T-2948 — lib/review.sh's Human-AC counter was comment-immune BY ACCIDENT. |
+| [test_arc_parent_review_gate](/docs/generated/tests-unit-test_arc_parent_review_gate) | called_by | T-1657 — Arc-parent review gate (G-062 mechanism #3). |
+| [review](/docs/generated/web-blueprints-review) | called_by | Watchtower review blueprint: task review page — shows ACs, research artifacts, recommendation, approval actions. |
+| [t2922_greenfield_first_inception](/docs/generated/tests-integration-t2922_greenfield_first_inception) | tested_by | T-2922 — a fresh `fw init` project must be able to complete its first inception with no Watchtower running. |
+| [lib_review](/docs/generated/tests-unit-lib_review) | tested_by | Unit tests for review (10 tests) |
+| [recommendation_gate_build_partial](/docs/generated/tests-unit-recommendation_gate_build_partial) | tested_by | T-2421 (T-2419 GO): Recommendation gate for partial-complete BUILD-class tasks. |
+| [review_link_blocking_gate](/docs/generated/tests-unit-review_link_blocking_gate) | tested_by | T-2139 V1 keystone — emit_review blocking gate on review-link homework. |
+| [t2945_default_template_recommendation](/docs/generated/tests-unit-t2945_default_template_recommendation) | tested_by | T-2945 — default.md shipped no `## Recommendation`, so the section the review gate demands existed in only one of the two templates that reach it. |
+| [t2948_review_human_ac_comment_aware](/docs/generated/tests-unit-t2948_review_human_ac_comment_aware) | tested_by | T-2948 — lib/review.sh's Human-AC counter was comment-immune BY ACCIDENT. |
 
 ## Related
 

@@ -23,7 +23,7 @@ Detection now lives here; audit.sh remains the sole emitter of warn/pass_over.
 |-----------|--------------|-------------|
 | [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
 | [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
-| [audit_anchor_task_existence](/docs/generated/tests-unit-audit_anchor_task_existence) | tests_by | T-1856 (T-NEW-8): anchor_task existence audit check. |
+| [audit_anchor_task_existence](/docs/generated/tests-unit-audit_anchor_task_existence) | tested_by | T-1856 (T-NEW-8): anchor_task existence audit check. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-audit-anchor-task.yaml`*

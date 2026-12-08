@@ -21,11 +21,11 @@ large-file-scan.sh scan-tree         Scan the entire tracked tree (audit mode)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
+| [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
+| [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
 | [hooks](/docs/generated/agents-git-lib-hooks) | called_by | Git Agent - Hook installation subcommand |
-| [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
-| [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
-| [t3377_large_file_scan](/docs/generated/tests-unit-t3377_large_file_scan) | tests_by | T-3377 — large-file scan_tree: behaviour pinned against a FIXTURE repo. |
+| [t3377_large_file_scan](/docs/generated/tests-unit-t3377_large_file_scan) | tested_by | T-3377 — large-file scan_tree: behaviour pinned against a FIXTURE repo. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-git-lib-large-file-scan.yaml`*

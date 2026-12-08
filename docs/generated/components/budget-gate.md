@@ -30,23 +30,22 @@ Performance target: <100ms per invocation
 | [context_tokens](/docs/generated/lib-context_tokens) | calls | Shared "how many tokens does THIS conversation currently hold" scan. |
 | [checkpoint](/docs/generated/checkpoint) | calls | Post-tool budget monitoring. Warns at thresholds, auto-triggers handover at critical, detects compaction, manages inception checkpoints. |
 
-## Used By (13)
+## Used By (12)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [hook-config](/docs/generated/hook-config) | triggers | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
-| [test-onboarding](/docs/generated/agents-onboarding-test-test-onboarding) | called_by | End-to-end onboarding flow test with 8 checkpoints: scaffold, hooks, first task, task gate, first commit, audit, self-audit, handover. Validates that fw init produces a working project. |
-| [self-audit](/docs/generated/agents-audit-self-audit) | read_by | Standalone framework integrity check (Layers 1-4) that does not depend on fw CLI. Verifies foundation files, directory structure, Claude Code hooks, and git hooks. |
-| [hook-config](/docs/generated/hook-config) | triggers_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
-| [no-bare-fw-in-gate-scripts](/docs/generated/tests-lint-no-bare-fw-in-gate-scripts) | tests_by | Invariant: gate scripts must not emit bare 'fw' COMMANDS — use bin/fw, or the _emit_user_command/_fw_cmd helpers that resolve the right path per project. Origin: T-1146 GO / T-1203 — bare commands are not copy-pasteable and violate PL-007. |
 | [hook-config](/docs/generated/hook-config) | called_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
+| [test-onboarding](/docs/generated/agents-onboarding-test-test-onboarding) | called_by | End-to-end onboarding flow test with 8 checkpoints: scaffold, hooks, first task, task gate, first commit, audit, self-audit, handover. Validates that fw init produces a working project. |
 | [context_tokens](/docs/generated/lib-context_tokens) | called_by | Shared "how many tokens does THIS conversation currently hold" scan. |
-| [no-backticks-in-inline-python](/docs/generated/tests-lint-no-backticks-in-inline-python) | tests_by | T-2707: backticks inside a double-quoted `python3 -c "..."` block are COMMAND SUBSTITUTION performed by bash before python ever sees the source. |
-| [prescribed-commands-are-allowed](/docs/generated/tests-lint-prescribed-commands-are-allowed) | tests_by | T-2702 — a command one gate PRESCRIBES must be one the budget gate ALLOWS. |
 | [t2919_budget_gate_command_classify](/docs/generated/tests-unit-t2919_budget_gate_command_classify) | called_by | T-2919 — the budget gate must judge the command's STRUCTURE, not scan it for a substring. |
-| [t2919_budget_gate_command_classify](/docs/generated/tests-unit-t2919_budget_gate_command_classify) | tests_by | T-2919 — the budget gate must judge the command's STRUCTURE, not scan it for a substring. |
-| [template_budget_parity](/docs/generated/tests-unit-template_budget_parity) | tests_by | T-3155 — the consumer CLAUDE.md template must not contradict the budget gate. |
-| [t3248_useful_headroom](/docs/generated/tests-unit-t3248_useful_headroom) | tests_by | T-3248 — useful-headroom measurement (arc-012 E9). |
+| [self-audit](/docs/generated/agents-audit-self-audit) | read_by | Standalone framework integrity check (Layers 1-4) that does not depend on fw CLI. Verifies foundation files, directory structure, Claude Code hooks, and git hooks. |
+| [no-backticks-in-inline-python](/docs/generated/tests-lint-no-backticks-in-inline-python) | tested_by | T-2707: backticks inside a double-quoted `python3 -c "..."` block are COMMAND SUBSTITUTION performed by bash before python ever sees the source. |
+| [no-bare-fw-in-gate-scripts](/docs/generated/tests-lint-no-bare-fw-in-gate-scripts) | tested_by | Invariant: gate scripts must not emit bare 'fw' COMMANDS — use bin/fw, or the _emit_user_command/_fw_cmd helpers that resolve the right path per project. Origin: T-1146 GO / T-1203 — bare commands are not copy-pasteable and violate PL-007. |
+| [prescribed-commands-are-allowed](/docs/generated/tests-lint-prescribed-commands-are-allowed) | tested_by | T-2702 — a command one gate PRESCRIBES must be one the budget gate ALLOWS. |
+| [t2919_budget_gate_command_classify](/docs/generated/tests-unit-t2919_budget_gate_command_classify) | tested_by | T-2919 — the budget gate must judge the command's STRUCTURE, not scan it for a substring. |
+| [t3248_useful_headroom](/docs/generated/tests-unit-t3248_useful_headroom) | tested_by | T-3248 — useful-headroom measurement (arc-012 E9). |
+| [template_budget_parity](/docs/generated/tests-unit-template_budget_parity) | tested_by | T-3155 — the consumer CLAUDE.md template must not contradict the budget gate. |
+| [hook-config](/docs/generated/hook-config) | triggered_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
 
 ## Documentation
 

@@ -8,18 +8,13 @@
 
 ## What It Does
 
-## Dependencies (1)
+## Used By (3)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [_wrapper](/docs/generated/web-templates-_wrapper) | wrapped_by | Base layout wrapper: nav, header, footer, htmx/CSS includes |
-
-## Used By (2)
-
-| Component | Relationship | Description |
-|-----------|--------------|-------------|
-| [discovery_blueprint](/docs/generated/web-blueprints-discovery) | rendered_by | Watchtower discovery page — decisions, learnings, gaps, search, graduation |
 | [learnings-route](/docs/generated/learnings-route) | rendered_by | Serve the /learnings page showing all project learnings, patterns, and practices. |
+| [discovery_blueprint](/docs/generated/web-blueprints-discovery) | rendered_by | Watchtower discovery page — decisions, learnings, gaps, search, graduation |
+| [_wrapper](/docs/generated/web-templates-_wrapper) | wrapped_by | Base layout wrapper: nav, header, footer, htmx/CSS includes |
 
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-feedback_analytics.yaml`*

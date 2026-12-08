@@ -22,7 +22,7 @@ five concurrent writers: 10 + 8 + 25 lock hits across three pushers in one
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [hooks](/docs/generated/agents-git-lib-hooks) | called_by | Git Agent - Hook installation subcommand |
-| [t3421_prepush_lock_wait](/docs/generated/tests-unit-t3421_prepush_lock_wait) | tests_by | T-3421 — the pre-push audit-lock wait is derived from the measured audit. |
+| [t3421_prepush_lock_wait](/docs/generated/tests-unit-t3421_prepush_lock_wait) | tested_by | T-3421 — the pre-push audit-lock wait is derived from the measured audit. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-prepush-lock-wait.yaml`*

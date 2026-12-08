@@ -10,8 +10,8 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [settings](/docs/generated/web-blueprints-settings) | rendered_by | Watchtower settings blueprint: framework configuration display — shows hooks, cron config, notification state. |
 | [test_nav_layout_polish](/docs/generated/tests-unit-test_nav_layout_polish) | called_by | T-2033: arc-007 nav-layout polish — static guards for the sidebar/rail fixes. |
+| [settings](/docs/generated/web-blueprints-settings) | rendered_by | Watchtower settings blueprint: framework configuration display — shows hooks, cron config, notification state. |
 
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-appearance.yaml`*

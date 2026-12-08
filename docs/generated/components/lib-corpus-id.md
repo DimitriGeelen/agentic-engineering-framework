@@ -21,10 +21,10 @@ way and were discovered one at a time over four months (T-1369 learning.sh,
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [corpus_id_allocator](/docs/generated/tests-unit-corpus_id_allocator) | called_by | T-2902 — the L-/PL- allocator must not reissue a live id when the corpus changes shape. |
-| [corpus_id_allocator](/docs/generated/tests-unit-corpus_id_allocator) | tests_by | T-2902 — the L-/PL- allocator must not reissue a live id when the corpus changes shape. |
 | [add-learning](/docs/generated/add-learning) | called_by | Add a learning entry to project memory (learnings.yaml). Assigns next L-XXX ID, formats YAML, inserts before candidates section. |
 | [learning](/docs/generated/agents-context-lib-learning) | called_by | Context Agent - add-learning command Add a learning to project memory |
+| [corpus_id_allocator](/docs/generated/tests-unit-corpus_id_allocator) | called_by | T-2902 — the L-/PL- allocator must not reissue a live id when the corpus changes shape. |
+| [corpus_id_allocator](/docs/generated/tests-unit-corpus_id_allocator) | tested_by | T-2902 — the L-/PL- allocator must not reissue a live id when the corpus changes shape. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-corpus-id.yaml`*

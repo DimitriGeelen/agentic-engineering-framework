@@ -32,7 +32,7 @@ Resolution order (T-885, T-1287, T-1376):
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [app](/docs/generated/web-app) | launches | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
+| [app](/docs/generated/web-app) | calls | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
 | [paths](/docs/generated/lib-paths) | calls | Centralized path resolution for the framework. Sets FRAMEWORK_ROOT, PROJECT_ROOT, TASKS_DIR, CONTEXT_DIR. Replaces the 3-line SCRIPT_DIR/FRAMEWORK_ROOT/PROJECT_ROOT pattern previously duplicated across 25+ agent scripts. Also sources lib/compat.sh for cross-platform helpers. |
 | [config](/docs/generated/lib-config) | calls | Resolves framework configuration values using 3-tier precedence — explicit argument, FW_* environment variable, then hardcoded default |
 | [firewall](/docs/generated/lib-firewall) | calls | Opens UFW firewall ports for TCP traffic when starting network services, with no-op fallback if UFW is not installed or inactive |
@@ -45,10 +45,10 @@ Resolution order (T-885, T-1287, T-1376):
 |-----------|--------------|-------------|
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [watchtower_url_refresh](/docs/generated/tests-unit-watchtower_url_refresh) | called_by | T-1622 — `do_url` in `bin/watchtower.sh` MUST refresh the LAN URL from `detect_lan_ip` when Watchtower is running. |
-| [watchtower_url_refresh](/docs/generated/tests-unit-watchtower_url_refresh) | tests_by | T-1622 — `do_url` in `bin/watchtower.sh` MUST refresh the LAN URL from `detect_lan_ip` when Watchtower is running. |
-| [self_vendor_parity](/docs/generated/tests-unit-self_vendor_parity) | tests_by | T-2711: the self-vendor PRODUCER and the audit GATE must cover the same files. |
-| [t3054_watchtower_root_fallback](/docs/generated/tests-unit-t3054_watchtower_root_fallback) | tests_by | T-3054 — the PROJECT_ROOT -> FRAMEWORK_ROOT fallback must be audible, and the identity check must not compute its expected value from the same expression. |
-| [watchtower_url_no_guess](/docs/generated/tests-unit-watchtower_url_no_guess) | tests_by | T-2802 — `fw watchtower url` must not answer with a guess. |
+| [self_vendor_parity](/docs/generated/tests-unit-self_vendor_parity) | tested_by | T-2711: the self-vendor PRODUCER and the audit GATE must cover the same files. |
+| [t3054_watchtower_root_fallback](/docs/generated/tests-unit-t3054_watchtower_root_fallback) | tested_by | T-3054 — the PROJECT_ROOT -> FRAMEWORK_ROOT fallback must be audible, and the identity check must not compute its expected value from the same expression. |
+| [watchtower_url_no_guess](/docs/generated/tests-unit-watchtower_url_no_guess) | tested_by | T-2802 — `fw watchtower url` must not answer with a guess. |
+| [watchtower_url_refresh](/docs/generated/tests-unit-watchtower_url_refresh) | tested_by | T-1622 — `do_url` in `bin/watchtower.sh` MUST refresh the LAN URL from `detect_lan_ip` when Watchtower is running. |
 
 ## Related
 

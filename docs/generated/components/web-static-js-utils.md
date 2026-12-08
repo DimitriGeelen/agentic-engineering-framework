@@ -8,13 +8,12 @@
 
 ## What It Does
 
-## Used By (3)
+## Used By (2)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [chat](/docs/generated/web-static-js-chat) | calls | Ask AI chat tab JavaScript — streaming SSE client, conversation state management, save/load conversations, provider/model switching |
-| `web/static/js/search.js` | calls | — |
 | [chat](/docs/generated/web-static-js-chat) | called_by | Ask AI chat tab JavaScript — streaming SSE client, conversation state management, save/load conversations, provider/model switching |
+| `web/static/js/search.js` | called_by | — |
 
 ---
 *Auto-generated from Component Fabric. Card: `web-static-js-utils.yaml`*

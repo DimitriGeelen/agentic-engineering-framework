@@ -18,11 +18,11 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
-| [hook_threshold](/docs/generated/tests-unit-hook_threshold) | called_by | T-1631 (B-3b of T-1626) — hook-failure threshold rule. |
-| [hook_threshold](/docs/generated/tests-unit-hook_threshold) | tests_by | T-1631 (B-3b of T-1626) — hook-failure threshold rule. |
-| [hooks](/docs/generated/web-blueprints-hooks) | called_by | T-1632 (B-3c of T-1626) — Watchtower /hooks page. |
-| [write_set](/docs/generated/lib-write_set) | called_by | Disjoint write-set policy validator (T-2337, arc-011 M1 §3). |
 | [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
+| [write_set](/docs/generated/lib-write_set) | called_by | Disjoint write-set policy validator (T-2337, arc-011 M1 §3). |
+| [hook_threshold](/docs/generated/tests-unit-hook_threshold) | called_by | T-1631 (B-3b of T-1626) — hook-failure threshold rule. |
+| [hooks](/docs/generated/web-blueprints-hooks) | called_by | T-1632 (B-3c of T-1626) — Watchtower /hooks page. |
+| [hook_threshold](/docs/generated/tests-unit-hook_threshold) | tested_by | T-1631 (B-3b of T-1626) — hook-failure threshold rule. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-hook-threshold.yaml`*

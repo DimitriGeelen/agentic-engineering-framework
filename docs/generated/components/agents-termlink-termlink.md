@@ -36,24 +36,23 @@ conversation (Task-tool agents, TermLink workers); this governs how the
 | [fw](/docs/generated/bin-fw) | calls | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [paths](/docs/generated/lib-paths) | calls | Centralized path resolution for the framework. Sets FRAMEWORK_ROOT, PROJECT_ROOT, TASKS_DIR, CONTEXT_DIR. Replaces the 3-line SCRIPT_DIR/FRAMEWORK_ROOT/PROJECT_ROOT pattern previously duplicated across 25+ agent scripts. Also sources lib/compat.sh for cross-platform helpers. |
 
-## Used By (14)
+## Used By (13)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
-| [termlink](/docs/generated/tests-unit-termlink) | tested_by | Unit tests for agents/termlink/termlink.sh (8 tests) |
-| [termlink](/docs/generated/tests-unit-termlink) | called_by | Unit tests for agents/termlink/termlink.sh (8 tests) |
-| [termlink](/docs/generated/tests-unit-termlink) | tests_by | Unit tests for agents/termlink/termlink.sh (8 tests) |
-| [test_worker_kind_drift](/docs/generated/tests-unit-test_worker_kind_drift) | called_by | T-1708 — worker_kind drift regression test. |
-| [test_worker_kind_drift](/docs/generated/tests-unit-test_worker_kind_drift) | tests_by | T-1708 — worker_kind drift regression test. |
-| [test_workflow_env_isolation](/docs/generated/tests-unit-test_workflow_env_isolation) | called_by | T-1700 AC6 — workflow env: plumb-through isolation invariants. |
-| [test_workflow_env_isolation](/docs/generated/tests-unit-test_workflow_env_isolation) | tests_by | T-1700 AC6 — workflow env: plumb-through isolation invariants. |
-| [test_termlink_dispatch_task_type](/docs/generated/tests-unit-test_termlink_dispatch_task_type) | called_by | Unit tests for fw termlink dispatch/spawn orchestrator-substrate wiring (T-1643/W1-W4) — pins _derive_task_type, _resolve_dispatch_model fallback chain, --task-type flag handlers in cmd_spawn/cmd_dispatch, and meta.json schema (task_type/model_used/fallback_used). |
-| [orchestrator](/docs/generated/web-blueprints-orchestrator) | called_by | T-1647 (W10 #2 of T-1641 Arc C) — Watchtower /orchestrator page. |
 | [ollama_loop](/docs/generated/lib-ollama_loop) | called_by | OllamaLoopWorker — subprocess wrapper for `claude -p` with redirected env vars. |
 | [t3038_session_scoped_focus](/docs/generated/tests-unit-t3038_session_scoped_focus) | called_by | T-3038 (OBS-291) — focus is per-session, not per-project, for dispatched workers. |
-| [t3038_session_scoped_focus](/docs/generated/tests-unit-t3038_session_scoped_focus) | tests_by | T-3038 (OBS-291) — focus is per-session, not per-project, for dispatched workers. |
-| [t3422_dispatch_seeds_focus](/docs/generated/tests-unit-t3422_dispatch_seeds_focus) | tests_by | T-3422 — dispatch pre-seeds the worker's session-scoped focus file. |
+| [termlink](/docs/generated/tests-unit-termlink) | called_by | Unit tests for agents/termlink/termlink.sh (8 tests) |
+| [test_termlink_dispatch_task_type](/docs/generated/tests-unit-test_termlink_dispatch_task_type) | called_by | Unit tests for fw termlink dispatch/spawn orchestrator-substrate wiring (T-1643/W1-W4) — pins _derive_task_type, _resolve_dispatch_model fallback chain, --task-type flag handlers in cmd_spawn/cmd_dispatch, and meta.json schema (task_type/model_used/fallback_used). |
+| [test_worker_kind_drift](/docs/generated/tests-unit-test_worker_kind_drift) | called_by | T-1708 — worker_kind drift regression test. |
+| [test_workflow_env_isolation](/docs/generated/tests-unit-test_workflow_env_isolation) | called_by | T-1700 AC6 — workflow env: plumb-through isolation invariants. |
+| [orchestrator](/docs/generated/web-blueprints-orchestrator) | called_by | T-1647 (W10 #2 of T-1641 Arc C) — Watchtower /orchestrator page. |
+| [t3038_session_scoped_focus](/docs/generated/tests-unit-t3038_session_scoped_focus) | tested_by | T-3038 (OBS-291) — focus is per-session, not per-project, for dispatched workers. |
+| [t3422_dispatch_seeds_focus](/docs/generated/tests-unit-t3422_dispatch_seeds_focus) | tested_by | T-3422 — dispatch pre-seeds the worker's session-scoped focus file. |
+| [termlink](/docs/generated/tests-unit-termlink) | tested_by | Unit tests for agents/termlink/termlink.sh (8 tests) |
+| [test_worker_kind_drift](/docs/generated/tests-unit-test_worker_kind_drift) | tested_by | T-1708 — worker_kind drift regression test. |
+| [test_workflow_env_isolation](/docs/generated/tests-unit-test_workflow_env_isolation) | tested_by | T-1700 AC6 — workflow env: plumb-through isolation invariants. |
 
 ## Related
 

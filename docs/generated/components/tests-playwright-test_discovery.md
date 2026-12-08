@@ -13,7 +13,7 @@ Should have at least some learning references (L-XXX or task refs)
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [discoveries](/docs/generated/web-blueprints-discoveries) | tests | Flask blueprint serving /discoveries route. Displays audit discovery findings with WARN/FAIL status from cron and manual audits. |
-| [target](/docs/generated/tests-playwright-target) | uses | The one place the Playwright suite decides what it is talking to (T-2784). |
+| [target](/docs/generated/tests-playwright-target) | imports | The one place the Playwright suite decides what it is talking to (T-2784). |
 
 ## Related
 

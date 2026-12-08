@@ -19,18 +19,12 @@ auto-heal where supported). The legacy `event.broadcast` fallback was
 removed (T-1814) — it emitted a primitive being retired (T-1166) and was
 the lone live emitter resetting the cut's clean-window gate. Silent no-op
 
-## Dependencies (1)
-
-| Component | Relationship | Description |
-|-----------|--------------|-------------|
-| [pickup](/docs/generated/lib-pickup) | called_by | Cross-project pickup pipeline that validates, deduplicates, and processes incoming YAML envelopes into inception tasks |
-
 ## Used By (2)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [pickup](/docs/generated/lib-pickup) | invokes_at_process_one | Cross-project pickup pipeline that validates, deduplicates, and processes incoming YAML envelopes into inception tasks |
-| [t3051_exec_bit_gates](/docs/generated/tests-unit-t3051_exec_bit_gates) | tests_by | T-3051 — repo-tracked helper scripts must not be gated on their exec bit. |
+| [pickup](/docs/generated/lib-pickup) | called_by | Cross-project pickup pipeline that validates, deduplicates, and processes incoming YAML envelopes into inception tasks |
+| [t3051_exec_bit_gates](/docs/generated/tests-unit-t3051_exec_bit_gates) | tested_by | T-3051 — repo-tracked helper scripts must not be gated on their exec bit. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-pickup-channel-bridge.yaml`*

@@ -12,8 +12,8 @@
 |-----------|--------------|-------------|
 | [drift](/docs/generated/lib-reviewer-drift) | calls | Pass A drift detection (T-1483 v1.5). |
 | [static_scan](/docs/generated/lib-reviewer-static_scan) | calls | Static-scan reviewer (T-1443 v1.0 → v1.5). |
-| [drift](/docs/generated/lib-reviewer-drift) | uses | Pass A drift detection (T-1483 v1.5). |
-| [static_scan](/docs/generated/lib-reviewer-static_scan) | uses | Static-scan reviewer (T-1443 v1.0 → v1.5). |
+| [drift](/docs/generated/lib-reviewer-drift) | imports | Pass A drift detection (T-1483 v1.5). |
+| [static_scan](/docs/generated/lib-reviewer-static_scan) | imports | Static-scan reviewer (T-1443 v1.0 → v1.5). |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-reviewer-drift_cli.yaml`*

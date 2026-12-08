@@ -17,11 +17,10 @@ Origin: T-1697 (production port of T-1690 inception spike, with append-only desi
 |-----------|--------------|-------------|
 | [outcome](/docs/generated/lib-outcome) | calls | Outcome enrichment — default evaluator + back-prop + read-path join. |
 
-## Used By (2)
+## Used By (1)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [fw](/docs/generated/bin-fw) | calls | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 
 ---

@@ -8,11 +8,11 @@
 
 T-1129: 4 Learnings from TermLink Session (010-termlink T-944)
 
-## Dependencies (1)
+## Used By (1)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [inception](/docs/generated/lib-inception) | produced-by | fw inception - Inception phase workflow |
+| [inception](/docs/generated/lib-inception) | written_by | fw inception - Inception phase workflow |
 
 ---
 *Auto-generated from Component Fabric. Card: `docs-reports-T-1129-termlink-session-learnings.yaml`*

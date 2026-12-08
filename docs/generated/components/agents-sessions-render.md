@@ -11,7 +11,7 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [sessions_render](/docs/generated/tests-unit-sessions_render) | called_by | T-2417: Generic session renderer — verifies project-grouped tree rendering from canonical JSONL per agents/sessions/SCHEMA.md. |
-| [sessions_render](/docs/generated/tests-unit-sessions_render) | tests_by | T-2417: Generic session renderer — verifies project-grouped tree rendering from canonical JSONL per agents/sessions/SCHEMA.md. |
+| [sessions_render](/docs/generated/tests-unit-sessions_render) | tested_by | T-2417: Generic session renderer — verifies project-grouped tree rendering from canonical JSONL per agents/sessions/SCHEMA.md. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-sessions-render.yaml`*

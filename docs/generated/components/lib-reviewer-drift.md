@@ -24,9 +24,9 @@ and common stems mentioned in test/grep/python -c contexts.
 | [audit](/docs/generated/lib-reviewer-audit) | called_by | Layer 3 audit cron (T-1443 v1.2, T-1484 v1.5b). |
 | [drift_cli](/docs/generated/lib-reviewer-drift_cli) | called_by | CLI shim for drift detection (T-1483 v1.5 Pass A). |
 | [test_reviewer_audit_pass_a](/docs/generated/tests-unit-test_reviewer_audit_pass_a) | called_by | Unit tests for lib/reviewer/audit.py --pass-a corpus drift mode (T-1485 v1.5c). |
-| [audit](/docs/generated/lib-reviewer-audit) | uses_by | Layer 3 audit cron (T-1443 v1.2, T-1484 v1.5b). |
-| [drift_cli](/docs/generated/lib-reviewer-drift_cli) | uses_by | CLI shim for drift detection (T-1483 v1.5 Pass A). |
-| [test_reviewer_audit_pass_a](/docs/generated/tests-unit-test_reviewer_audit_pass_a) | uses_by | Unit tests for lib/reviewer/audit.py --pass-a corpus drift mode (T-1485 v1.5c). |
+| [audit](/docs/generated/lib-reviewer-audit) | imported_by | Layer 3 audit cron (T-1443 v1.2, T-1484 v1.5b). |
+| [drift_cli](/docs/generated/lib-reviewer-drift_cli) | imported_by | CLI shim for drift detection (T-1483 v1.5 Pass A). |
+| [test_reviewer_audit_pass_a](/docs/generated/tests-unit-test_reviewer_audit_pass_a) | imported_by | Unit tests for lib/reviewer/audit.py --pass-a corpus drift mode (T-1485 v1.5c). |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-reviewer-drift.yaml`*

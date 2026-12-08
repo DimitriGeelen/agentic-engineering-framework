@@ -18,13 +18,16 @@ Agent-relevant settings:
 
 *(truncated — see CLAUDE.md for full section)*
 
-## Dependencies (3)
+## Dependencies (6)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [config](/docs/generated/web-blueprints-config) | renders | Flask blueprint that renders the configuration settings page showing all framework settings with current values and resolution sources |
 | [config](/docs/generated/lib-config) | reads | Resolves framework configuration values using 3-tier precedence — explicit argument, FW_* environment variable, then hardcoded default |
 | [base](/docs/generated/web-templates-base) | renders | Template: {{ page_title \| default("Watchtower") }} — Agentic Engineering Framework |
+| [config](/docs/generated/lib-config) | imports | Resolves framework configuration values using 3-tier precedence — explicit argument, FW_* environment variable, then hardcoded default |
+| [config](/docs/generated/web-blueprints-config) | imports | Flask blueprint that renders the configuration settings page showing all framework settings with current values and resolution sources |
+| [base](/docs/generated/web-templates-base) | imports | Template: {{ page_title \| default("Watchtower") }} — Agentic Engineering Framework |
 
 ## Used By (1)
 

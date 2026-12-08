@@ -2,7 +2,7 @@
 
 > Vendored D3.js v7 library — force-directed graph, SVG rendering, zoom/pan. Used by fabric_explorer.html. No CDN dependency.
 
-**Type:** vendor-lib | **Subsystem:** watchtower | **Location:** `web/static/d3.v7.min.js`
+**Type:** library | **Subsystem:** watchtower | **Location:** `web/static/d3.v7.min.js`
 
 **Tags:** `d3`, `vendor`, `javascript`, `visualization`
 

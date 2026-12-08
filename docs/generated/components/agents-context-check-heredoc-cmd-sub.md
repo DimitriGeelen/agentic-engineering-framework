@@ -28,10 +28,10 @@ Exit codes:
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [test_heredoc_cmd_sub_guard](/docs/generated/tests-unit-test_heredoc_cmd_sub_guard) | called_by | T-1945 — PreToolUse heredoc-in-cmd-sub guard hook tests. |
-| [test_heredoc_cmd_sub_guard](/docs/generated/tests-unit-test_heredoc_cmd_sub_guard) | tests_by | T-1945 — PreToolUse heredoc-in-cmd-sub guard hook tests. |
 | [hook-config](/docs/generated/hook-config) | called_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
 | [settings_regenerate_preserves_hooks](/docs/generated/tests-unit-settings_regenerate_preserves_hooks) | called_by | T-2710: a forced .claude/settings.json regenerate must not silently delete hooks that `fw hook-enable` added after init. |
+| [test_heredoc_cmd_sub_guard](/docs/generated/tests-unit-test_heredoc_cmd_sub_guard) | called_by | T-1945 — PreToolUse heredoc-in-cmd-sub guard hook tests. |
+| [test_heredoc_cmd_sub_guard](/docs/generated/tests-unit-test_heredoc_cmd_sub_guard) | tested_by | T-1945 — PreToolUse heredoc-in-cmd-sub guard hook tests. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-check-heredoc-cmd-sub.yaml`*

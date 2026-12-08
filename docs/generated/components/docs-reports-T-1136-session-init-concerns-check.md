@@ -8,11 +8,11 @@
 
 T-1136: Upstream Session-Init Concerns Check
 
-## Dependencies (1)
+## Used By (1)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [inception](/docs/generated/lib-inception) | produced-by | fw inception - Inception phase workflow |
+| [inception](/docs/generated/lib-inception) | written_by | fw inception - Inception phase workflow |
 
 ---
 *Auto-generated from Component Fabric. Card: `docs-reports-T-1136-session-init-concerns-check.yaml`*

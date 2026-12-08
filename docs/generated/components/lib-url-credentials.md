@@ -21,9 +21,9 @@ lands everywhere at once. Deliberately dependency-free and side-effect-free
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [test_url_credentials](/docs/generated/tests-unit-test_url_credentials) | called_by | T-2693 — lib/url-credentials.sh, the single dialect for URL credential handling. |
-| [test_url_credentials](/docs/generated/tests-unit-test_url_credentials) | tests_by | T-2693 — lib/url-credentials.sh, the single dialect for URL credential handling. |
 | [consumer-recover](/docs/generated/lib-consumer-recover) | called_by | fw consumer-recover - one-command recovery for legacy vendored consumers |
+| [test_url_credentials](/docs/generated/tests-unit-test_url_credentials) | called_by | T-2693 — lib/url-credentials.sh, the single dialect for URL credential handling. |
+| [test_url_credentials](/docs/generated/tests-unit-test_url_credentials) | tested_by | T-2693 — lib/url-credentials.sh, the single dialect for URL credential handling. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-url-credentials.yaml`*

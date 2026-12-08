@@ -6,11 +6,10 @@
 
 ## What It Does
 
-## Used By (2)
+## Used By (1)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [costs](/docs/generated/web-blueprints-costs) | renders | Watchtower /costs page — token usage dashboard with session table and project summary (T-802) |
 | [costs](/docs/generated/web-blueprints-costs) | rendered_by | Watchtower /costs page — token usage dashboard with session table and project summary (T-802) |
 
 ## Related

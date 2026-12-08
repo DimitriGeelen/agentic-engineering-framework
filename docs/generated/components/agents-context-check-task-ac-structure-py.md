@@ -17,7 +17,7 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [check-task-ac-structure](/docs/generated/agents-context-check-task-ac-structure) | called_by | PreToolUse hook entry point — validates that ### Human subsection sits inside ## Acceptance Criteria block (T-2420). Bash wrapper execs check-task-ac-structure.py with the same argv (sibling parity with check-arc-id.sh / check-heredoc-cmd-sub.sh). |
-| [check_task_ac_structure](/docs/generated/tests-unit-check_task_ac_structure) | tests_by | T-2420: check-task-ac-structure PreToolUse hook — unit tests. |
+| [check_task_ac_structure](/docs/generated/tests-unit-check_task_ac_structure) | tested_by | T-2420: check-task-ac-structure PreToolUse hook — unit tests. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-check-task-ac-structure-py.yaml`*

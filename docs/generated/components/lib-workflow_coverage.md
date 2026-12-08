@@ -18,17 +18,17 @@ non-resolver-driven workflows from the staleness check the same way.
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [spawn](/docs/generated/lib-spawn) | uses | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
-| [resolver](/docs/generated/lib-resolver) | uses | Resolver — workflow lookup, prompt assembly, variant selection, telemetry. |
+| [spawn](/docs/generated/lib-spawn) | imports | spawn — dispatch driver: read resolver envelope, spawn worker, finalise outcome. |
+| [resolver](/docs/generated/lib-resolver) | imports | Resolver — workflow lookup, prompt assembly, variant selection, telemetry. |
 | [resolver](/docs/generated/lib-resolver) | calls | Resolver — workflow lookup, prompt assembly, variant selection, telemetry. |
 
 ## Used By (3)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
+| [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
+| [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
 | [test_workflow_coverage](/docs/generated/tests-unit-test_workflow_coverage) | called_by | T-1798: Unit tests for lib/workflow_coverage.py. |
-| [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
-| [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-workflow_coverage.yaml`*

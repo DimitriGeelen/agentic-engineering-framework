@@ -31,7 +31,7 @@ PreToolUse hook can inspect and block it, exactly like any other tool_input
 |-----------|--------------|-------------|
 | [hook-config](/docs/generated/hook-config) | called_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
 | [rail_mcp_label_guard](/docs/generated/tests-unit-rail_mcp_label_guard) | called_by | T-2908: the MCP producer surface (mcp__termlink__termlink_channel_post) reaches the same rail topics as `fw rail post` with neither the T-2904 identity gate nor the T-2905 label gate in scope, because both live inside `do_rail post` in… |
-| [rail_mcp_label_guard](/docs/generated/tests-unit-rail_mcp_label_guard) | tests_by | T-2908: the MCP producer surface (mcp__termlink__termlink_channel_post) reaches the same rail topics as `fw rail post` with neither the T-2904 identity gate nor the T-2905 label gate in scope, because both live inside `do_rail post` in… |
+| [rail_mcp_label_guard](/docs/generated/tests-unit-rail_mcp_label_guard) | tested_by | T-2908: the MCP producer surface (mcp__termlink__termlink_channel_post) reaches the same rail topics as `fw rail post` with neither the T-2904 identity gate nor the T-2905 label gate in scope, because both live inside `do_rail post` in… |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-check-rail-mcp-label.yaml`*

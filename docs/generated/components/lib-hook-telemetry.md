@@ -21,10 +21,10 @@ Files (in $PROJECT_ROOT/.context/working/):
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [hook_telemetry](/docs/generated/tests-unit-hook_telemetry) | called_by | T-1628 (B-2 of T-1626) — per-hook fire / failure counters. |
-| [hook_telemetry](/docs/generated/tests-unit-hook_telemetry) | tests_by | T-1628 (B-2 of T-1626) — per-hook fire / failure counters. |
-| [hook-threshold](/docs/generated/lib-hook-threshold) | called_by | T-1631 (B-3b of T-1626) — hook-failure threshold rule. |
 | [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
+| [hook-threshold](/docs/generated/lib-hook-threshold) | called_by | T-1631 (B-3b of T-1626) — hook-failure threshold rule. |
+| [hook_telemetry](/docs/generated/tests-unit-hook_telemetry) | called_by | T-1628 (B-2 of T-1626) — per-hook fire / failure counters. |
+| [hook_telemetry](/docs/generated/tests-unit-hook_telemetry) | tested_by | T-1628 (B-2 of T-1626) — per-hook fire / failure counters. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-hook-telemetry.yaml`*

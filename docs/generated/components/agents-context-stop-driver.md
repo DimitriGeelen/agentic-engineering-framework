@@ -21,8 +21,8 @@ THE CONTRACT, MEASURED (T-3163) — do not "simplify" this:
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [stop_driver](/docs/generated/tests-unit-stop_driver) | tests_by | T-3164 (arc-012 S1) — the continuous-run turn driver. |
 | [approvals](/docs/generated/web-blueprints-approvals) | called_by | Watchtower approvals blueprint: human review queue — lists tasks with unchecked Human ACs, supports checkbox toggling. |
+| [stop_driver](/docs/generated/tests-unit-stop_driver) | tested_by | T-3164 (arc-012 S1) — the continuous-run turn driver. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-stop-driver.yaml`*

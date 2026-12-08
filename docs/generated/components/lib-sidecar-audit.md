@@ -23,7 +23,7 @@ UNKNOWN<TAB>EXPIRED_UNSWEPT<TAB>STORED<TAB>DELIVERED<TAB>TOTAL<TAB>DEAD_LETTERS
 |-----------|--------------|-------------|
 | [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
 | [audit-yaml-validator](/docs/generated/audit-yaml-validator) | called_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
-| [sidecar_audit_rail](/docs/generated/tests-unit-sidecar_audit_rail) | tests_by | T-3420 — arc-011 sidecar slice 8: the audit rail over the consult ledger. |
+| [sidecar_audit_rail](/docs/generated/tests-unit-sidecar_audit_rail) | tested_by | T-3420 — arc-011 sidecar slice 8: the audit rail over the consult ledger. |
 
 ---
 *Auto-generated from Component Fabric. Card: `lib-sidecar-audit.yaml`*

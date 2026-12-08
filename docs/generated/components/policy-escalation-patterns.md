@@ -23,9 +23,9 @@ triggers[]:
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [static_scan](/docs/generated/lib-reviewer-static_scan) | reads | Static-scan reviewer (T-1443 v1.0 → v1.5). |
-| [audit](/docs/generated/lib-reviewer-audit) | reads | Layer 3 audit cron (T-1443 v1.2, T-1484 v1.5b). |
-| [upgrade](/docs/generated/lib-upgrade) | writes | fw upgrade - Sync framework improvements to a consumer project |
+| [audit](/docs/generated/lib-reviewer-audit) | read_by | Layer 3 audit cron (T-1443 v1.2, T-1484 v1.5b). |
+| [static_scan](/docs/generated/lib-reviewer-static_scan) | read_by | Static-scan reviewer (T-1443 v1.0 → v1.5). |
+| [upgrade](/docs/generated/lib-upgrade) | written_by | fw upgrade - Sync framework improvements to a consumer project |
 
 ---
 *Auto-generated from Component Fabric. Card: `policy-escalation-patterns.yaml`*

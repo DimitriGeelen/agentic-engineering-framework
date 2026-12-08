@@ -11,8 +11,8 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [app](/docs/generated/web-app) | calls | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
-| [app](/docs/generated/web-app) | uses | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
-| [designer](/docs/generated/web-blueprints-designer) | uses | Designer blueprint — serves the pinned Workflow Designer build (T-2521). |
+| [app](/docs/generated/web-app) | imports | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
+| [designer](/docs/generated/web-blueprints-designer) | imports | Designer blueprint — serves the pinned Workflow Designer build (T-2521). |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-web-test_api_overlay.yaml`*

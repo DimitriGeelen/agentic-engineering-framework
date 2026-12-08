@@ -13,7 +13,7 @@
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [api](/docs/generated/web-blueprints-api) | tests | Watchtower API blueprint: JSON endpoints for AJAX/htmx — task data, metrics, approval actions. |
-| [target](/docs/generated/tests-playwright-target) | uses | The one place the Playwright suite decides what it is talking to (T-2784). |
+| [target](/docs/generated/tests-playwright-target) | imports | The one place the Playwright suite decides what it is talking to (T-2784). |
 
 ---
 *Auto-generated from Component Fabric. Card: `tests-playwright-test_health.yaml`*

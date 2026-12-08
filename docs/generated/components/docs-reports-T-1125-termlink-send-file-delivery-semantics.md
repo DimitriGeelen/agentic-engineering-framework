@@ -8,11 +8,11 @@
 
 T-1125: TermLink send-file — Hub Acceptance vs Delivery
 
-## Dependencies (1)
+## Used By (1)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [inception](/docs/generated/lib-inception) | produced-by | fw inception - Inception phase workflow |
+| [inception](/docs/generated/lib-inception) | written_by | fw inception - Inception phase workflow |
 
 ---
 *Auto-generated from Component Fabric. Card: `docs-reports-T-1125-termlink-send-file-delivery-semantics.yaml`*

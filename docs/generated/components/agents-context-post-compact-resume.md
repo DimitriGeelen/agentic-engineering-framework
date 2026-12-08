@@ -30,15 +30,15 @@ Part of: T-111 (compact-resume), T-179/T-188 (auto-restart)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [self-audit](/docs/generated/agents-audit-self-audit) | read_by | Standalone framework integrity check (Layers 1-4) that does not depend on fw CLI. Verifies foundation files, directory structure, Claude Code hooks, and git hooks. |
-| [hook-config](/docs/generated/hook-config) | triggers_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
-| [hook-config](/docs/generated/hook-config) | used-by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
-| [session_start_hook_warning](/docs/generated/tests-unit-session_start_hook_warning) | called_by | T-1630 (B-4 of T-1626) — SessionStart resume hook warns on broken hooks. |
-| [session_start_hook_warning](/docs/generated/tests-unit-session_start_hook_warning) | tests_by | T-1630 (B-4 of T-1626) — SessionStart resume hook warns on broken hooks. |
-| [continuous_loop](/docs/generated/tests-integration-continuous_loop) | called_by | T-2368 (arc-012 S-test): end-to-end continuous-loop integration test. |
-| [continuous_loop](/docs/generated/tests-integration-continuous_loop) | tests_by | T-2368 (arc-012 S-test): end-to-end continuous-loop integration test. |
 | [hook-config](/docs/generated/hook-config) | called_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
-| [t3431_fabric_session_start](/docs/generated/tests-unit-t3431_fabric_session_start) | tests_by | T-3431 (D-592): SessionStart hook (post-compact-resume.sh) runs a bounded `fw fabric enrich --describe --quiet` on every start/resume/compact and injects one summary line; `fw resume status` mirrors the cached line rather than re-running… |
+| [continuous_loop](/docs/generated/tests-integration-continuous_loop) | called_by | T-2368 (arc-012 S-test): end-to-end continuous-loop integration test. |
+| [session_start_hook_warning](/docs/generated/tests-unit-session_start_hook_warning) | called_by | T-1630 (B-4 of T-1626) — SessionStart resume hook warns on broken hooks. |
+| [hook-config](/docs/generated/hook-config) | imported_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
+| [self-audit](/docs/generated/agents-audit-self-audit) | read_by | Standalone framework integrity check (Layers 1-4) that does not depend on fw CLI. Verifies foundation files, directory structure, Claude Code hooks, and git hooks. |
+| [continuous_loop](/docs/generated/tests-integration-continuous_loop) | tested_by | T-2368 (arc-012 S-test): end-to-end continuous-loop integration test. |
+| [session_start_hook_warning](/docs/generated/tests-unit-session_start_hook_warning) | tested_by | T-1630 (B-4 of T-1626) — SessionStart resume hook warns on broken hooks. |
+| [t3431_fabric_session_start](/docs/generated/tests-unit-t3431_fabric_session_start) | tested_by | T-3431 (D-592): SessionStart hook (post-compact-resume.sh) runs a bounded `fw fabric enrich --describe --quiet` on every start/resume/compact and injects one summary line; `fw resume status` mirrors the cached line rather than re-running… |
+| [hook-config](/docs/generated/hook-config) | triggered_by | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
 
 ---
 *Auto-generated from Component Fabric. Card: `agents-context-post-compact-resume.yaml`*
