@@ -16,7 +16,7 @@ description: >
   for N minutes because the window is full as its own failure reason, never a silent
   hold. Tests with a stubbed pool-client.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -50,7 +50,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-08T04:19:48Z
-last_update: '2026-12-08T04:30:46Z'
+last_update: 2026-12-08T17:46:22Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -97,20 +97,24 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The first batched nightly (T-5401, 2026-12-08 02:33Z) sent nothing for 1h45+. The pool-client state (.context/scratch/node1-pool-state) still listed 3 jobs from the 2026-12-07 run as open; that run had recorded their files not_collected. ring20 (msg c962ed80) later found the jobs were delayed, not lost (their relay was ~22 h behind on dead LAN nodes); all three results arrived ~17:50Z. Ring20's rule: collect such jobs again, never withdraw them.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `scripts/node1/node1_nightly.py` only knows about its own run's jobs. pool-client counts every open job in the state folder against `--window` (= NODE1_MAX_OPEN, 3), so three late jobs from an earlier run fill the window, every submit is refused with exit 3, and the loop (submit_and_collect, `returncode == 3`) re-queues and retries forever with nothing in the report or the printed output. The late results, when they come, are never read into the earlier run's report, so that run stays incomplete and its files carry over although they have a verdict.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** At run start, find the client's open jobs that belong to earlier runs, collect them with a short wait and record each result in the earlier run's report; keep trying to collect them between submissions; count them against NODE1_MAX_OPEN while they are really open, so the loop does not hammer a full window; and when the window stays full of earlier jobs longer than a configured time, say so as an explicit reason in the report and the printed summary. Never withdraw.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A late result from an earlier run lands in that run's report (pass/fail/not-run, counts and status updated) and no longer drives carry-over; a run blocked by earlier jobs shows `window_holds` with the job names and the reason, in the report and on stdout, and files left unsent name that reason; `--dry-run` still contacts nothing.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] At run start the client's open jobs from earlier runs are listed and collected with a short wait; a result that arrives is recorded in that earlier run's report (file moved from not_collected to passed/failed/timeout, counts and status updated, a `late_results` entry), and LATEST.yaml too when it is that run (stub test)
+- [x] Earlier-run jobs that are still open are re-tried between submissions; one that arrives mid-run is recorded and frees its slot, and sending continues (stub test)
+- [x] Earlier-run jobs count against NODE1_MAX_OPEN while open: our open jobs plus theirs never exceed it, so no submit is sent into a full window (stub test)
+- [x] When the window stays full of earlier jobs (or the client refuses a submit with exit 3) longer than NODE1_WINDOW_FULL_MIN minutes, a `window_holds` entry with reason and job names is in the run report and printed; files left unsent at the wall cap name that reason (stub test)
+- [x] No code path calls `pool-client withdraw` (stub test over a whole run) and `--dry-run` contacts nothing
+- [x] Existing node1 tests (test_t5392, test_t5401) still pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -297,6 +301,9 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5633_node1_earlier_jobs.py tests/unit/test_t5392_node1_nightly.py tests/unit/test_t5401_node1_batches.py -q > /tmp/t5633-v.out 2>&1 && grep -q passed /tmp/t5633-v.out
+python3 scripts/node1/node1_nightly.py --dry-run > /tmp/t5633-dry.out 2>&1 && grep -q "nothing contacted" /tmp/t5633-dry.out
+! grep -nE '"withdraw"|withdraw",' scripts/node1/node1_nightly.py
 
 ## RCA
 
@@ -313,6 +320,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** The 2026-12-08 nightly sent nothing for 1h45+ and said nothing about why; three jobs of the 12-07 run sat in pool-client's open list.
+
+**Root cause:** `node1_nightly.py` tracked only its own run's jobs. pool-client counts every open job in its state folder against `--window` (= NODE1_MAX_OPEN = 3), so three delayed jobs of an earlier run filled the window. The submit loop treated exit 3 as "retry later" with no timer, no report entry and no output, until the wall cap. A late result was also never read back: once any `status` call drained it into the state folder it left the open list, and the run that sent it kept the files as not_collected (driving carry-over) although they had a verdict.
+
+**Why structurally allowed:** The T-5600/T-5401 tests stubbed a pool whose state held only the current run's jobs, so "an earlier run's job still open" was never a case. Exit 3 was a silent branch with no counter, unlike the feed hold, which already wrote `health_holds`.
+
+**Prevention:** tests/unit/test_t5633_node1_earlier_jobs.py (12 stub tests, 11 failing on the pre-fix script): earlier jobs listed and collected at start (open, and already drained), recorded in the earlier report and LATEST, counted against the window with zero refused submits, re-collected mid-run, window_holds with names after NODE1_WINDOW_FULL_MIN (also for a bare exit 3), wall-cap not_sent naming the reason, no withdraw anywhere, dry run contacts nothing.
 
 ## Evolution
 
@@ -396,3 +410,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5633-node1-nightly-is-blocked-by-lost-jobs-fr.md
 - **Context:** Initial task creation
+
+### 2026-12-08T17:46:22Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

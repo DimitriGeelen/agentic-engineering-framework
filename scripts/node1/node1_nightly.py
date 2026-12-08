@@ -34,6 +34,15 @@ One run:
      verdict per file; rc=not-run is not collected (carried over), never passed; a log that
      cannot be read in full (a file without its result line, no summary, counts or exit that
      do not agree) makes every file of the batch not collected — never green;
+  T-5633: jobs of EARLIER runs still open in pool-client's state were delayed by ring20's relay,
+     not lost (ring20: collect again, never withdraw). At run start they are listed (`pool-client
+     status`, plus recent reports' not_collected jobs whose result has since reached the state
+     folder) and collected with a short wait (NODE1_EARLIER_WAIT_S); each result is written
+     into the report of the run that sent it (late_results; counts and status updated). Those
+     still open count against NODE1_MAX_OPEN and are re-collected every round. A window kept
+     full by them, or a submit the client refuses (exit 3), for NODE1_WINDOW_FULL_MIN minutes is
+     a window_holds entry with the reason and job names, printed in the summary; files left
+     unsent at the wall cap name that reason. Nothing is ever withdrawn;
   6. write .context/audits/unit-suite/node1/<UTC date>.yaml and LATEST.yaml: counts
      (discovered, excluded, submitted, passed, failed, timed out, not collected, not sent)
      and the failing files, each marked NEW unless it is on the exclusion list; the run
@@ -94,6 +103,12 @@ CFG_DEFAULTS = {
     # T-5600: our jobs open on node1 at once. Was 10 (ring20 msg 1c9ce548, node1's own limit is 12),
     # which left a canary 2 slots and queued it behind our batch (ring20 T-2901). 3 leaves node1 9.
     "NODE1_MAX_OPEN": "3",
+    # T-5633: jobs of an earlier run still open in pool-client's state (delayed by ring20's relay,
+    # not lost: collect again, never withdraw). Each is awaited this long at run start, and a
+    # window kept full by them longer than NODE1_WINDOW_FULL_MIN minutes is reported by name.
+    "NODE1_EARLIER_WAIT_S": "20",
+    "NODE1_WINDOW_FULL_MIN": "30",
+    "NODE1_EARLIER_DAYS": "7",                  # reports this recent are searched for late results
     "NODE1_HOLD_POLL_S": "300",
     "NODE1_HOLD_MAX_S": "10800",
     "NODE1_POLL_S": "30",
@@ -461,7 +476,9 @@ def build_report(*, run_id: str, commit: str, bundle_sha: str, discovered: int,
                  started: str, finished: str, gave_up: Optional[str],
                  exclude_file: str = "", exclude_sha256: str = "",
                  pool_client_sha256: str = "",
-                 pinned_files_sha256: Optional[Dict[str, str]] = None) -> dict:
+                 pinned_files_sha256: Optional[Dict[str, str]] = None,
+                 window_holds: Optional[List[dict]] = None,
+                 earlier_jobs: Optional[dict] = None) -> dict:
     """outcomes: file → {status: passed|failed|timeout|not-collected|not-run, detail, name}.
     not-run (T-5401: a batch ran out of job time before the file) counts as not collected.
     A failed or timed-out file not on the exclusion list is NEW. status is `incomplete`
@@ -510,7 +527,91 @@ def build_report(*, run_id: str, commit: str, bundle_sha: str, discovered: int,
         "excluded_list_sha256": exclude_sha256,
         "pool_client_sha256": pool_client_sha256,
         "pinned_files_sha256": dict(pinned_files_sha256 or {}),   # T-5417: file → sha256 found
+        # T-5633: pool-client's window kept full by earlier runs' jobs, and those jobs' fate
+        "window_holds": list(window_holds or []),
+        "earlier_jobs": dict(earlier_jobs or {"collected": [], "still_open": []}),
     }
+
+
+# ── T-5633: earlier runs' jobs still open in pool-client's state ────────────────────
+
+EARLIER_NAME = re.compile(r"^aef-n1-(\d{12})-")
+
+
+def run_of(name: str) -> Optional[str]:
+    """The run_id a nightly job name carries (aef-n1-<run_id>-…); None for any other name."""
+    m = EARLIER_NAME.match(name)
+    return m.group(1) if m else None
+
+
+def open_jobs_local(state: Path) -> List[str]:
+    """pool-client's own count, read from its state folder: submitted names with no result file
+    (Client.open_jobs). The fallback when `pool-client status` prints nothing readable."""
+    p = state / "submitted.jsonl"
+    names: List[str] = []
+    try:
+        for line in p.read_text().splitlines():
+            try:
+                n = json.loads(line).get("name")
+            except (ValueError, AttributeError):
+                continue
+            if n and n not in names:
+                names.append(str(n))
+    except OSError:
+        return []
+    return [n for n in names if not (state / "results" / f"{n}.json").exists()]
+
+
+def apply_late_result(doc: dict, name: str, outcomes: Dict[str, dict], exclusions: Iterable[str],
+                      at: str, by_run: str) -> bool:
+    """Record a late job's per-file outcomes in the report of the run that sent it: a file in
+    not_collected with a verdict moves to passed / failed / timeout (counts, failures, status
+    updated); a file still without a verdict keeps its place with the new reason. Every file is
+    listed under late_results. True when the report changed."""
+    if not isinstance(doc, dict):
+        return False
+    ex = set(exclusions)
+    counts = doc.setdefault("counts", {})
+    nc = doc.get("not_collected") or []
+    late = doc.setdefault("late_results", [])
+    changed = False
+    for f, o in outcomes.items():
+        st = o.get("status")
+        hit = next((e for e in nc if isinstance(e, dict) and e.get("file") == f
+                    and e.get("job") in (name, "", None)), None)
+        late.append({"file": f, "job": name, "status": st, "detail": o.get("detail", ""),
+                     "collected_at": at, "by_run": by_run, "was_not_collected": hit is not None})
+        changed = True
+        if hit is None:
+            continue
+        if st in ("passed", "failed", "timeout"):
+            nc.remove(hit)
+            counts["not_collected"] = max(0, int(counts.get("not_collected", 0)) - 1)
+            counts[st] = int(counts.get(st, 0)) + 1
+            if st != "passed":
+                new = f not in ex
+                counts["new_failures"] = int(counts.get("new_failures", 0)) + int(new)
+                doc.setdefault("failures", []).append({"file": f, "status": st, "detail": o.get("detail", ""),
+                                                       "new": new, "job": name, "late": True})
+        else:
+            hit["reason"] = f"late result unreadable: {o.get('detail', '')}"[:300]
+    doc["not_collected"] = nc
+    if not counts.get("not_sent") and not counts.get("not_collected"):
+        doc["status"] = "complete"
+    return changed
+
+
+def _load_report(p: Path) -> Optional[dict]:
+    try:
+        text = p.read_text()
+        try:
+            import yaml  # type: ignore
+            d = yaml.safe_load(text)
+        except ImportError:
+            d = json.loads(text)
+        return d if isinstance(d, dict) else None
+    except Exception:                          # noqa: BLE001 — an unreadable report is skipped
+        return None
 
 
 def file_sha256(path: Path) -> str:
@@ -913,6 +1014,94 @@ class Node1Run:
                     for f in files}
         return {f: {**o, "name": name} for f, o in per.items()}
 
+    # -- T-5633: earlier runs' jobs
+    def open_jobs(self) -> List[str]:
+        """The jobs pool-client counts as open (its `status` prints {"open": [...]} after
+        reading pool:out); its state folder when that output cannot be read."""
+        r = self.pc("status", timeout=180)
+        for line in reversed((r.stdout or "").splitlines()):
+            try:
+                d = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(d, dict) and isinstance(d.get("open"), list):
+                return [str(n) for n in d["open"]]
+        return open_jobs_local(self.state)
+
+    def earlier_open(self, run_id: str) -> Dict[str, dict]:
+        """name → {run, files, out_dir} for every open job that is not this run's. Files come
+        from the earlier run's jobs/<name>/target.txt ([] when it is gone or not ours)."""
+        out: Dict[str, dict] = {}
+        for name in self.open_jobs():
+            run = run_of(name)
+            if run == run_id:
+                continue
+            work = self.root / ".context/scratch/node1-nightly" / (run or "_other")
+            try:
+                files = (work / "jobs" / name / "target.txt").read_text().split() if run else []
+            except OSError:
+                files = []
+            out[name] = {"run": run, "files": files, "out_dir": work / "results"}
+        # A late result that some `status` call has already read into the state folder is no
+        # longer open, yet its run never unpacked it: take the not_collected jobs of recent
+        # reports whose result is now there and that no late_results entry names yet.
+        horizon = self.now() - float(cfg("NODE1_EARLIER_DAYS")) * 86400
+        for p in sorted(self.report_dir.glob("*.yaml")):
+            if p.name == "LATEST.yaml":
+                continue
+            doc = _load_report(p)
+            run = str((doc or {}).get("run_id") or "")
+            started = parse_ts(str((doc or {}).get("started") or ""))
+            if not doc or run == run_id or started is None or started < horizon:
+                continue
+            done = {x.get("job") for x in (doc.get("late_results") or []) if isinstance(x, dict)}
+            for e in doc.get("not_collected") or []:
+                name = e.get("job") if isinstance(e, dict) else None
+                if (not name or name in out or name in done or run_of(name) != run
+                        or not (self.state / "results" / f"{name}.json").exists()):
+                    continue
+                work = self.root / ".context/scratch/node1-nightly" / run
+                try:
+                    files = (work / "jobs" / name / "target.txt").read_text().split()
+                except OSError:
+                    files = [str(x.get("file")) for x in doc.get("not_collected") or []
+                             if isinstance(x, dict) and x.get("job") == name]
+                out[name] = {"run": run, "files": files, "out_dir": work / "results"}
+        return out
+
+    def collect_earlier(self, name: str, info: dict, wait_s: int = 0) -> Optional[Dict[str, dict]]:
+        """None while the earlier job's result has not arrived; else its per-file outcomes
+        ({} when the files are unknown: collected, nothing to attribute). wait_s > 0 waits that
+        long first (`pool-client wait`, run start). Never withdraws (ring20: collect again)."""
+        out_dir = Path(info["out_dir"])
+        out_dir.mkdir(parents=True, exist_ok=True)
+        if wait_s > 0 and not (self.state / "results" / f"{name}.json").exists():
+            self.pc("wait", name, "--timeout", str(int(wait_s)), "--dir", str(out_dir),
+                    timeout=int(wait_s) + 60)
+        if not (self.state / "results" / f"{name}.json").exists():
+            return None
+        if not info.get("files"):
+            self.pc("wait", name, "--timeout", "5", "--dir", str(out_dir), timeout=60)
+            return {}
+        return self.collect_batch(name, info["files"], out_dir)
+
+    def record_late(self, run: Optional[str], name: str, outcomes: Dict[str, dict],
+                    exclusions: Iterable[str], by_run: str) -> List[str]:
+        """Write a late result into every report of the run that sent it (its dated report and
+        LATEST.yaml when that is the same run). Returns the report files changed."""
+        if not run or not outcomes:
+            return []
+        changed: List[str] = []
+        excl = list(exclusions)
+        for p in sorted(self.report_dir.glob("*.yaml")):
+            doc = _load_report(p)
+            if not doc or str(doc.get("run_id")) != run:
+                continue
+            if apply_late_result(doc, name, outcomes, excl, iso(self.now()), by_run):
+                write_atomic(p, to_yaml(doc))
+                changed.append(p.name)
+        return changed
+
     def collect_one(self, name: str, out_dir: Path, batch_file: Optional[str] = None) -> Optional[dict]:
         """None while the result has not arrived; else {status, detail, name}. With
         batch_file (T-5401) a log carrying the per-file result line is read strictly."""
@@ -982,10 +1171,19 @@ def as_batches(items: Sequence) -> List[Batch]:
 def submit_and_collect(nr: Node1Run, to_send: Sequence, run_id: str, sha: str, jobs_dir: Path,
                        out_dir: Path, holds: List[dict], deadline: float,
                        bundle_files: Optional[Iterable[str]] = None,
+                       earlier: Optional[Dict[str, dict]] = None,
+                       window_holds: Optional[List[dict]] = None,
+                       on_late: Optional[Callable[[str, dict, Dict[str, dict]], None]] = None,
                        ) -> Tuple[Dict[str, dict], Dict[str, str], Optional[str]]:
     """to_send: [(kind, files)] — one pool job each — or a plain list of paths (one per job).
     Outcomes and not_sent are per file. Every target.txt is checked against ring20's contract
-    right before it is written; one that would be refused is not sent (its files not_sent)."""
+    right before it is written; one that would be refused is not sent (its files not_sent).
+
+    T-5633: `earlier` (name → info, Node1Run.earlier_open) are earlier runs' jobs still open in
+    pool-client's state. They hold slots of its window, so they count against NODE1_MAX_OPEN
+    while open; they are re-collected every round and each arrival goes to on_late. A window
+    kept full by them (or a submit the client refuses with exit 3) for NODE1_WINDOW_FULL_MIN
+    minutes is appended to window_holds with the reason and names, never a silent hold."""
     outcomes: Dict[str, dict] = {}
     not_sent: Dict[str, str] = {}
     open_: Dict[str, List[str]] = {}           # name → files
@@ -993,6 +1191,26 @@ def submit_and_collect(nr: Node1Run, to_send: Sequence, run_id: str, sha: str, j
     bundle = set(bundle_files) if bundle_files is not None else None
     gave_up: Optional[str] = None
     max_open = int(cfg("NODE1_MAX_OPEN"))
+    earlier = earlier if earlier is not None else {}
+    window_holds = window_holds if window_holds is not None else []
+    full_after = float(cfg("NODE1_WINDOW_FULL_MIN")) * 60
+    blocked_since: Optional[float] = None
+    hold: Optional[dict] = None
+
+    def window_reason(refused: bool) -> str:
+        names = sorted(earlier)
+        what = (f"{len(names)} job(s) of earlier runs still open in pool-client's window "
+                f"({', '.join(names)[:400]})" if names else "pool-client refused the submit (exit 3)")
+        return (f"window full: {what}; {len(open_)} of this run's job(s) open, "
+                f"NODE1_MAX_OPEN={max_open}" + ("; client refused a submit (exit 3)" if refused and names else ""))
+
+    def collect_earlier_round():
+        for name in list(earlier):
+            o = nr.collect_earlier(name, earlier[name])
+            if o is not None:
+                info = earlier.pop(name)
+                if on_late:
+                    on_late(name, info, o)
 
     def unsend(items, why):
         for _i, (_k, fl) in items:
@@ -1011,10 +1229,16 @@ def submit_and_collect(nr: Node1Run, to_send: Sequence, run_id: str, sha: str, j
             uncollect(gave_up)
             break
         if nr.now() >= deadline:
-            unsend(queue, "run wall-clock cap reached before sending")
+            capped = "run wall-clock cap reached before sending"
+            if hold is not None:                # T-5633: name why nothing could be sent
+                hold["gave_up"] = iso(nr.now())
+                gave_up = f"{hold['reason']} since {hold['since']}; {capped}"
+                capped = gave_up
+            unsend(queue, capped)
             uncollect("no result before the run's wall-clock cap")
             break
-        while queue and len(open_) < max_open and not gave_up:
+        refused = False
+        while queue and len(open_) + len(earlier) < max_open and not gave_up:
             # T-5600: the feed is read before every submission, not once per refill; not
             # healthy pauses sending (jobs already open are still collected afterwards).
             gave_up = nr.wait_healthy(holds, deadline, phase="mid-run")
@@ -1039,6 +1263,7 @@ def submit_and_collect(nr: Node1Run, to_send: Sequence, run_id: str, sha: str, j
                       "--step", "n1", "--task", "T-5392", "--ref", f"repo.bundle={sha}", timeout=180)
             if r.returncode == 3:                # window full (pool-client's own count): retry later
                 queue.insert(0, (idx, (kind, files)))
+                refused = True
                 break
             if r.returncode == 126 and nr.pin_broken:
                 queue.insert(0, (idx, (kind, files)))
@@ -1049,13 +1274,33 @@ def submit_and_collect(nr: Node1Run, to_send: Sequence, run_id: str, sha: str, j
                     not_sent[f] = why
                 continue
             open_[name] = files
-        if open_:
+        # T-5633: sending is blocked by the window while earlier jobs hold part of it, or the
+        # client counts more open than we know of (exit 3). Not a silent hold: past the
+        # configured minutes it is reported with the names.
+        blocked = bool(queue and not gave_up and (refused or (earlier and len(open_) + len(earlier) >= max_open)))
+        if blocked:
+            blocked_since = blocked_since if blocked_since is not None else nr.now()
+            if hold is None and nr.now() - blocked_since >= full_after:
+                hold = {"since": iso(blocked_since), "phase": "window-full", "reason": window_reason(refused),
+                        "earlier_jobs": sorted(earlier)}
+                window_holds.append(hold)
+                nr.log(f"node1-nightly: {hold['reason']} since {hold['since']}; still collecting them, "
+                       f"never withdrawing")
+            elif hold is not None:
+                hold["reason"], hold["earlier_jobs"] = window_reason(refused), sorted(earlier)
+        else:
+            if hold is not None and "gave_up" not in hold:
+                hold["until"] = iso(nr.now())
+                nr.log("node1-nightly: window has room again; sending")
+            blocked_since, hold = None, None
+        if open_ or earlier:
             nr.drain()
             for name in list(open_):
                 o = nr.collect_batch(name, open_[name], out_dir)
                 if o is not None:
                     open_.pop(name)
                     outcomes.update(o)
+            collect_earlier_round()
         if open_ or (queue and not gave_up):
             nr.sleep(int(cfg("NODE1_POLL_S")))
     return outcomes, not_sent, gave_up
@@ -1180,11 +1425,37 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     not_sent: Dict[str, str] = {}
     gave_up: Optional[str] = None
     setup_error = False
+    window_holds: List[dict] = []
+    earlier: Dict[str, dict] = {}
+    late_collected: List[dict] = []
+
+    def on_late(name: str, info: dict, o: Dict[str, dict]) -> None:
+        """T-5633: an earlier run's job arrived: its verdicts go into that run's report."""
+        changed = nr.record_late(info.get("run"), name, o, exclusions, run_id)
+        late_collected.append({"job": name, "run": info.get("run"), "files": len(info.get("files") or []),
+                               "statuses": {s: sum(1 for x in o.values() if x.get("status") == s)
+                                            for s in sorted({str(x.get("status")) for x in o.values()})},
+                               "collected_at": iso(nr.now()), "reports_updated": changed})
+        nr.log(f"earlier job {name} collected; recorded in {', '.join(changed) or 'no report (none found)'}")
+
     try:
         if pin["state"] != "match":
             raise SetupError(pin_message(pin))
         nr.pinned = pin["found"]
         nr.pinned_files = pin_signature(pin)
+        # T-5633: earlier runs' jobs still open in pool-client's state were delayed, not lost
+        # (ring20: collect again, never withdraw). Collect them with a short wait each; the
+        # rest stay counted against the window and are re-collected during the run.
+        earlier = nr.earlier_open(run_id)
+        for name in list(earlier):
+            o = nr.collect_earlier(name, earlier[name], wait_s=int(cfg("NODE1_EARLIER_WAIT_S")))
+            if o is not None:
+                on_late(name, earlier.pop(name), o)
+        print(f"node1-nightly: earlier runs' jobs open at start: {len(earlier) + len(late_collected)}; "
+              f"collected now: {len(late_collected)}; still open (counted against the window, "
+              f"re-collected during the run): {len(earlier)}" + (f" ({', '.join(sorted(earlier))})" if earlier else ""))
+        if late_collected:                      # the carry-over order follows the updated report
+            to_send = carry_over_first(to_send, previous_not_sent(nr.report_dir / "LATEST.yaml"))
         gave_up = nr.wait_healthy(holds, deadline)
         if gave_up:
             not_sent = {f: gave_up for f in to_send}
@@ -1201,7 +1472,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             nr.log(f"{len(batches)} job(s) for {sum(len(b) for _k, b in batches)} file(s)")
             outcomes, not_sent, gave_up = submit_and_collect(nr, batches, run_id, sha, work / "jobs",
                                                              work / "results", holds, deadline,
-                                                             bundle_files=bundle)
+                                                             bundle_files=bundle, earlier=earlier,
+                                                             window_holds=window_holds, on_late=on_late)
             not_sent.update(refused)
             try:
                 save_durations(nr.report_dir, durations, outcomes)
@@ -1218,7 +1490,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                           not_sent=not_sent, holds=holds, started=started, finished=iso(nr.now()),
                           gave_up=gave_up, exclude_file=display_path(exclude_path, root),
                           exclude_sha256=exclude_sha, pool_client_sha256=pin["found"],
-                          pinned_files_sha256=pin_signature(pin))
+                          pinned_files_sha256=pin_signature(pin), window_holds=window_holds,
+                          earlier_jobs={"collected": late_collected, "still_open": sorted(earlier)})
     nr.report_dir.mkdir(parents=True, exist_ok=True)
     text = to_yaml(report)
     dated = nr.report_dir / f"{started[:10]}.yaml"
@@ -1235,6 +1508,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     print(f"report: {dated.relative_to(root)}")
     for fl in report["failures"]:
         print(f"  {'NEW ' if fl['new'] else 'known'} {fl['status']:7} {fl['file']}  {fl['detail']}")
+    for h in window_holds:                     # T-5633: never a silent hold
+        print(f"node1-nightly: WINDOW FULL since {h['since']}"
+              + (f" until {h['until']}" if h.get("until") else "")
+              + (f" (gave up {h['gave_up']})" if h.get("gave_up") else "") + f": {h['reason']}")
+    if late_collected or earlier:
+        print(f"node1-nightly: earlier runs' jobs collected {len(late_collected)}, still open {len(earlier)}"
+              + (f": {', '.join(sorted(earlier))}" if earlier else ""))
     rc = exit_code(report, setup_error)
     if report["status"] == "incomplete":
         print(f"node1-nightly: INCOMPLETE — not_sent={c['not_sent']} not_collected={c['not_collected']}; "
