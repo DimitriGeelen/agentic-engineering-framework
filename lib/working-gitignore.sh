@@ -11,7 +11,7 @@
 #
 # Deliberately NOT listed — these are records a project keeps in git:
 # .gate-bypass-log.yaml, feedback-stream.yaml, reviewer-overrides.yaml,
-# delegations.jsonl, tier0-action-events.jsonl, happiness.jsonl,
+# delegations.jsonl, tier0-action-events.jsonl, tier0-withdrawals.jsonl, happiness.jsonl,
 # pending-updates.yaml, arc-focus.yaml, .next-directive.yaml,
 # .continuous-mode.yaml, .onboarding-complete, consolidation-report.yaml,
 # qa_feedback.db, observations/ (fw_working_keep_tracked below; T-4689).
@@ -119,6 +119,7 @@ fw_working_keep_tracked() {
         'reviewer-overrides.yaml' \
         'delegations.jsonl' \
         'tier0-action-events.jsonl' \
+        'tier0-withdrawals.jsonl' \
         'happiness.jsonl' \
         'pending-updates.yaml' \
         'arc-focus.yaml' \
