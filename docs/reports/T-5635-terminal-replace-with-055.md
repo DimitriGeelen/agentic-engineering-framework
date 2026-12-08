@@ -44,3 +44,9 @@ operator ruling that security analyses stay private until fixed.
 
 - 2026-12-08, operator: "we have in architecture ... a terminal capability ... can we please discuss with 055, if we can
   replace that with our capability we have for 055". Inception filed, consult sent to 055.
+- 2026-12-08: 055 answered (above). Agent found that our terminal's access control is weak (detail private), recommended
+  switching ours off and linking to 055, and asked the operator whether Watchtower is used from this machine or another.
+- 2026-12-08, operator: "please also talk to 055 we've got a security implementation for this tool". Follow-up sent to
+  055 (reply to 5b82c075): edge URL for remote operators and whether deep links survive sign-in; whether their protection
+  (edge listener + OIDC passkey + edge secret header) can front Watchtower too; whether read-only panes are enforced on
+  the server; where the design is documented.
