@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T22:27:03Z
-last_update: '2026-12-08T23:00:51Z'
+last_update: 2026-12-09T12:04:09Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -144,6 +144,28 @@ bvp_scores_proposed:
   3. Compare with the shots in `.context/visual/T-5629/designer-editor@{1024,1440,1920}.png`
   **Expected:** Editor and Save controls render unchanged; no layout break or console error
   **If not:** Note the width and control that differs; the change is in web/blueprints/designer_api.py (reply fields only)
+  **Evidence (2026-12-09, answers codex amber V-20261209-e801257a):** two throwaway servers, each a plain
+  `git archive` extract run as its own project (BEFORE = `bb23583f5^` on localhost:3611, AFTER = `HEAD` on
+  localhost:3612), headless Playwright at 1440 wide, every console message and every HTTP >= 400 / failed request
+  recorded. Full log: `.context/working/judge-evidence/T-5629/05-console-before-after.json`.
+
+  | route | before 404s | after 404s | new errors |
+  |-------|-------------|------------|------------|
+  | /designer (redirects to /designer/app?browse=1) | `/api/instances?template=investigate`, `/api/field-profile` | same two | none |
+  | /designer/app | `/api/instances?template=investigate`, `/api/field-profile` | same two | none |
+  | /designer/app with a map loaded (aef-task-lifecycle v4) | `/api/field-profile` | same | none |
+  | same, after selecting a step | `/api/field-profile`, `/api/field-suggestions` | same two | none |
+
+  The only console messages on either server are those 404s ("Failed to load resource ... 404"); no page error.
+  So both 404s on each editor route predate bb23583f5 and are unchanged by it.
+  Save + reload on AFTER: opened aef-task-lifecycle v4, renamed step `tl_create` "create the task" to
+  "create the task EDITED" in Properties (`.context/working/judge-evidence/T-5629/05-after-edited-before-save.png`),
+  clicked "Save to project", entered a note (`.context/working/judge-evidence/T-5629/05b-after-save-note-modal.png`);
+  `/api/save` replied HTTP 200 `{"ok": true, "v": 5}` (clean map: exactly `{ok, v}`). A fresh page on v5 shows the
+  renamed step on the canvas and in the Name field, with the toolbar badge at v5
+  (`.context/working/judge-evidence/T-5629/06-after-reloaded-saved-version.png`). Note: an unencoded
+  `?load=/api/version?id=X&v=N` link drops `&v=N` (it becomes a parameter of /designer/app) and opens the latest
+  version; these runs URL-encode the load value.
 
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
