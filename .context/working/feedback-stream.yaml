@@ -63553,3 +63553,21 @@ scan_id: R-200b3801
 task_id: T-5646
 payload:
   task_file: .tasks/active/T-5646-reviewer-judge-requires-json-api-routes-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-09T14:02:44Z'
+scan_id: R-6187d0a4
+task_id: T-5651
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-09T14:02:44Z'
+scan_id: R-6187d0a4
+task_id: T-5651
+payload:
+  task_file: .tasks/active/T-5651-vote-checker-loses--inside-a-quoted-code.md

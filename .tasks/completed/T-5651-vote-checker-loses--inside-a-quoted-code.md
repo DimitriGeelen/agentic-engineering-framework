@@ -10,12 +10,12 @@ description: >
   reports 'quote not found'; two greens were discarded. The ** is stripped somewhere
   between the seat's verdict markdown and the ledger row (markdown bold handling).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [lib/verdict_format.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -44,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T13:49:39Z
-last_update: '2026-12-09T14:00:34Z'
-date_finished:
+last_update: 2026-12-09T14:02:16Z
+date_finished: 2026-12-09T14:02:16Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -110,10 +110,10 @@ quote equals the source line, and the vote checker finds it at its location.
 ## Acceptance Criteria
 
 ### Agent
-- [ ] A test parses a verdict/1 vote whose quoted Evidence contains `**`, `*`, `__` and backticks (plain and bold labels) and gets the quote back verbatim; it fails on the pre-fix code
-- [ ] A test runs `vote_checker.check_quote` on such a parsed quote against a committed file and gets `found-at-location`
-- [ ] `**` outside quoted spans is still stripped (bold labels parse; existing T-5292/T-5293 tests pass)
-- [ ] `check_quote` is unchanged (still a verbatim match); no ledger file under `.context/reviews/` is edited
+- [x] A test parses a verdict/1 vote whose quoted Evidence contains `**`, `*`, `__` and backticks (plain and bold labels) and gets the quote back verbatim; it fails on the pre-fix code
+- [x] A test runs `vote_checker.check_quote` on such a parsed quote against a committed file and gets `found-at-location`
+- [x] `**` outside quoted spans is still stripped (bold labels parse; existing T-5292/T-5293 tests pass)
+- [x] `check_quote` is unchanged (still a verbatim match); no ledger file under `.context/reviews/` is edited
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -418,3 +418,16 @@ already-altered quote, so the loss looked like a reviewer misquote.
 
 ### 2026-12-09T13:50:04Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-09T14:02:16Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-6187d0a4
+- **Timestamp:** 2026-12-09T14:02:44Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
