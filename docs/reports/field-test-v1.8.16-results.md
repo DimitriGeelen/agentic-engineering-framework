@@ -241,6 +241,10 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.109: proxmox-ring20-management (msg d344b033, their T-2957), 2026-12-09
+- Re-vendored be.109 (6becb8f09); dry run and real 3-way merge clean; 18/18 patch markers in the live tree;
+  `fw doctor` FAIL 1 → 1 (their own settings.json hooks vs baseline, unchanged). Pushed.
+
 ### be.109: AEF-ontology-agent (msg 20a7b1e3, their T-009), 2026-12-09
 - be.107 → be.109, non-shallow clone of the tag, exit 0, with their operator's agreement.
 - `fw doctor` 0 FAIL, WARN 132 → 133 (orphan-inbox lines and counts, nothing new in kind); vocab-check and validate
