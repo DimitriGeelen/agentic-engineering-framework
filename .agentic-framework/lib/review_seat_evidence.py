@@ -19,6 +19,13 @@ MAX_ATTACHED, in brief order; the rest are listed as not attached. `--codex-args
 `-i <file>` argv for the attached ones, NUL-separated, for run.sh to read with mapfile.
 The checker (lib/vote_checker.py) counts an image matched by content hash in this manifest
 as viewed: an attached image is in the seat's initial prompt by construction.
+
+T-5640 (832 T-1565): an image cited ANYWHERE in the reviewed tree is attached too, not only the
+two areas — codex voted green four rounds on screenshots cited under docs/reports/ it never saw.
+Such an image is attached from the export itself (the reviewed bytes, never overwritten from the
+working tree) when it is a regular file inside the export (no symlink out), an image type, and no
+larger than the commit limit (lib/large_file_limit.py). `unreceived()` names every cited image a
+seat will not receive, for `fw reviewer judge --dry-run` to WARN about.
 """
 
 from __future__ import annotations
@@ -31,6 +38,11 @@ import shutil
 import sys
 from pathlib import Path
 
+try:
+    from lib import large_file_limit
+except ImportError:  # run as a script: lib/ is on sys.path
+    import large_file_limit  # type: ignore[no-redef]
+
 #: The evidence areas `fw reviewer judge` cites; nothing else under `.context/` is copied.
 AREAS = (".context/working/judge-evidence/", ".context/visual/")
 _CITED_RE = re.compile(r"`(\.context/[^`\s]+)`")
@@ -39,6 +51,10 @@ IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 #: At most this many images are attached (argv and the model's context are both finite).
 MAX_ATTACHED = 20
 MANIFEST_NAME = "attached-images.json"
+#: T-5640: an image path cited anywhere — in backticks, a markdown link target, or bare. An `http:`
+#: URL is not a path (`:` and `/` cannot precede a match).
+_IMAGE_RE = re.compile(r"(?<![\w/.:~-])((?:/|\.{1,2}/)?[\w.-]+(?:/[\w.-]+)*\.(?:png|jpe?g|gif|webp))\b",
+                       re.IGNORECASE)
 
 
 def cited(brief: str) -> list[str]:
@@ -49,11 +65,44 @@ def cited(brief: str) -> list[str]:
     return out
 
 
+def cited_images(brief: str) -> list[str]:
+    """T-5640: every image path the brief cites, in order, outside the evidence areas (those are
+    `cited()`'s). Returned as written: the caller decides whether it lies inside the project."""
+    out: list[str] = []
+    for rel in _IMAGE_RE.findall(brief):
+        if not rel.startswith(AREAS) and rel not in out:
+            out.append(rel)
+    return out
+
+
+def _inside(rel: str, base: Path) -> Path | None:
+    """`base/rel` resolved, when `rel` is relative, has no `..` and resolves (symlinks followed)
+    to a regular file inside `base`; else None."""
+    if Path(rel).is_absolute() or ".." in Path(rel).parts:
+        return None
+    try:
+        real = (base / rel).resolve(strict=True)
+    except OSError:
+        return None
+    if not real.is_file() or not real.is_relative_to(base.resolve()):
+        return None
+    return real
+
+
+def _over_size(f: Path) -> bool:
+    try:
+        return f.stat().st_size > large_file_limit.block_bytes()
+    except OSError:
+        return True
+
+
 def copy_cited(brief: str, project: Path, tree: Path) -> list[str]:
-    """Copy each cited evidence file; returns the relative paths copied.
+    """Copy each cited evidence file; returns the relative paths copied, followed (T-5640) by
+    the cited images already in the export that a seat can be given.
 
     A path that is not a regular file, or that resolves outside its evidence area
-    (a symlink out), is skipped."""
+    (a symlink out), is skipped. An image outside the areas is taken from the export only, and
+    skipped when it is missing there, escapes it, or is over the commit limit."""
     project = project.resolve()
     copied = []
     for rel in cited(brief):
@@ -70,7 +119,41 @@ def copy_cited(brief: str, project: Path, tree: Path) -> list[str]:
         shutil.copyfile(real, dst)
         os.chmod(dst, 0o644)
         copied.append(rel)
+    for rel in cited_images(brief):
+        real = _inside(rel, tree)
+        if real is not None and not _over_size(real):
+            copied.append(rel)
     return copied
+
+
+def unreceived(brief: str, project: Path) -> list[tuple[str, str]]:
+    """T-5640: each cited image a seat will not receive, with why — for `judge --dry-run`.
+    Checked against the project working tree (the export does not exist before a dispatch), so a
+    file present here but not committed at the reviewed revision is not caught."""
+    project = project.resolve()
+    out: list[tuple[str, str]] = []
+    n_ok = 0
+    for rel in [r for r in cited(brief) if r.lower().endswith(IMAGE_EXTS)] + cited_images(brief):
+        p = Path(rel)
+        if p.is_absolute() or ".." in p.parts:
+            out.append((rel, "outside the project"))
+            continue
+        if rel.startswith(".context/") and not rel.startswith(AREAS):
+            out.append((rel, "under .context/ outside the evidence areas: not in the export"))
+            continue
+        area = next((a for a in AREAS if rel.startswith(a)), "")
+        real = _inside(rel, project)
+        if not (project / rel).exists():
+            out.append((rel, "missing in the project"))
+        elif real is None or not real.is_relative_to(project / area):
+            out.append((rel, "not a regular file inside the project (symlink out?)"))
+        elif _over_size(project / rel):
+            out.append((rel, f"over the size cap of {large_file_limit.human(large_file_limit.block_bytes())}"))
+        elif n_ok >= MAX_ATTACHED or "," in rel:
+            out.append((rel, "comma in path" if "," in rel else f"over the attach cap of {MAX_ATTACHED}"))
+        else:
+            n_ok += 1
+    return out
 
 
 def image_manifest(copied: list[str], tree: Path, cap: int = MAX_ATTACHED) -> dict:

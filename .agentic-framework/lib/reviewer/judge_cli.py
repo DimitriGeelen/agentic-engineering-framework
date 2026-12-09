@@ -65,6 +65,7 @@ from lib import evidence_need  # noqa: E402
 from lib import large_file_limit  # noqa: E402
 from lib import review_model_preflight  # noqa: E402
 from lib import review_policy  # noqa: E402
+from lib import review_seat_evidence  # noqa: E402
 from lib import review_seat_health  # noqa: E402
 from lib import task_commits  # noqa: E402
 from lib import verdict_ledger as vl  # noqa: E402
@@ -2534,6 +2535,12 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
               for s in seats}
     res["brief"] = briefs[(plan["dispatch"] or seats)[0]["seat"]]
     if dry_run:
+        # T-5640: name every cited image a seat will not be given (codex sees only attachments).
+        warns: dict[str, str] = {}
+        for b in dict.fromkeys(briefs.values()) or [res["brief"]]:
+            for rel, why in review_seat_evidence.unreceived(b, root):
+                warns.setdefault(rel, why)
+        res["image_warnings"] = [[rel, why] for rel, why in warns.items()]
         if rung >= 5 and revision:
             # T-5486: preview what the ledger would let an earlier run's votes fill.
             _note_reuse(res, root, task_id, {
@@ -2920,6 +2927,8 @@ def _print_result(res: dict) -> None:
               f"({u['outcome']}) - not dispatched (T-5486)")
     if res.get("reuse_blocked"):
         print(f"  {res['reuse_blocked']}")
+    for rel, why in res.get("image_warnings") or []:   # T-5640
+        print(f"  WARN cited image {rel} will not reach a review seat: {why}")
     if res["dry_run"]:
         print("\n--- brief ---\n" + res["brief"])
         return
