@@ -105,6 +105,7 @@ cost_estimate_proposed:
   **Steps:** 1. Open http://192.168.10.107:3000/config 2. Find the TERMINAL_ENABLED row 3. Read its description at each width
   **Expected:** the row says /terminal shows a turned-off notice, /api/sessions answers 403 and the socket is refused; no clipping or layout change
   **If not:** note the width and what is clipped or wrong
+  **Evidence:** row close-ups (the full-page shots are 13,000+ px tall): .context/working/judge-evidence/T-5650/terminal-row@1024.png, .context/working/judge-evidence/T-5650/terminal-row@1440.png, .context/working/judge-evidence/T-5650/terminal-row@1920.png; full pages .context/visual/T-5650/config@1024.png, @1440, @1920. No console error at any width (Playwright, after the Watchtower restart).
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -296,6 +297,12 @@ bats tests/lint/config-registry-parity.bats tests/unit/t5637_doctor_terminal_set
 python3 -m pytest -q tests/web/test_t5637_terminal_setting.py tests/web/test_t5638_terminal_off_pins.py
 bin/fw vendor self --check --task T-5650
 bin/fw watchtower current
+
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| config | TERMINAL_ENABLED row description | ok | ok | ok | corrected text wraps in its cell; rest of /config unchanged |
 
 ## RCA
 
