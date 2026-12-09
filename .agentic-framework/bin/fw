@@ -11,6 +11,110 @@
 
 set -euo pipefail
 
+# T-5655: what `fw vendor` copies, defined here at the top so the fast path below
+# can print it before anything else in this file runs (fw upgrade runs it from a
+# sparse clone that holds only bin/ and the designer pin at that point). do_vendor
+# reads its includes[] from this function: one list, two readers.
+_fw_vendor_includes() {
+    local -a _inc=(
+    bin
+    lib
+    agents
+    web
+    docs
+    policy
+    .tasks/templates
+    .tasks/workflow     # T-3974: WM-001..003, seeded into consumers by init/upgrade
+    # T-2805: FRAMEWORK.md is NOT in this list any more — it is copied last,
+    # after every other write below, because it is the completeness sentinel
+    # the router and this CLI both test for. Eighth of twelve here meant a
+    # vendor could carry it and still be missing a third of its files.
+    metrics.sh
+    # T-2656 (832 T-276 finding 2): secret-scan DATA files. The scanner
+    # script ships in agents/ but reads its pattern catalogue from the
+    # project root with an .agentic-framework/ fallback — without these
+    # two, a vendored consumer's scanner runs patternless (silent no-op
+    # one layer below the T-2647 missing-scanner class).
+    .secret-scan-patterns
+    .secret-scan-allowlist
+    # T-2674: enum single-source-of-truth. Consumers' FRAMEWORK_ROOT is
+    # .agentic-framework/, so lib/enums.sh reads THIS vendored copy —
+    # omitting it froze consumer enums at vendor-seed time (same
+    # enumeration-divergence class as T-2656). Surfaced when adding
+    # `agent` to owners: a stale vendored copy would make the new
+    # creation-side owner gate reject fw work-on's default owner.
+    status-transitions.yaml
+    # T-2942 (OBS-235): the corpus reader. `fw corpus explain <map>` execs
+    # tools/corpus_explain.py, so without this a consumer gets
+    #   python3: can't open file '<proj>/.agentic-framework/tools/corpus_explain.py'
+    # Third instance of the T-2656 / T-2674 class above — the script ships
+    # and the thing it reads does not, except here it was the reader itself.
+    # Load-bearing for onboarding: arc-017's curriculum is built to ROUTE to
+    # corpus maps rather than embed them, and its eleven operator sections
+    # carry 10 `fw corpus explain` calls. All 10 were dead in every consumer
+    # from the day Half A shipped, because the routes resolve here — in the
+    # only tree they were ever exercised in.
+    tools
+    # T-2942: and the maps the reader reads. corpus_explain resolves its
+    # store from `Path(__file__).parents[1]/.context/designer/projects`, so
+    # a vendored tools/ looks for a vendored store beside it — vendoring one
+    # without the other swaps "no such file" for "no such map".
+    #
+    # Framework-relative, not PROJECT_ROOT-relative, and deliberately so:
+    # the aef-* maps describe the FRAMEWORK's own lifecycles, which is why a
+    # consumer wants them at all. That is the direction audit's T-2648 check
+    # requires for framework-owned assets. A consumer's own maps live in its
+    # own .context/designer/projects and are untouched by this.
+    .context/designer/projects
+    )
+    printf '%s\n' "${_inc[@]}"
+}
+
+# T-5655: one value from policy/designer-pin.yaml (vendored_path, validator_path).
+_fw_vendor_pin_path() {
+    local _pin="$1" _key="$2" _line _rel
+    [ -f "$_pin" ] || return 0
+    _line="$(grep -E "^${_key}:" "$_pin" 2>/dev/null | head -1 || true)"
+    _rel="${_line#"${_key}":}"
+    _rel="${_rel%%#*}"
+    printf '%s' "$_rel" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//'
+}
+
+# T-5655: every path do_vendor copies out of a framework source, one per line,
+# relative to that source: the includes, FRAMEWORK.md (copied last, T-2805) and
+# the designer files the pin names (T-3064, T-4836). With --upgrade, also the
+# files fw upgrade itself reads from its source and does not vendor: the hook
+# template .claude/settings.json (step 5 compares the consumer's hooks with it) and VERSION
+# (the version fallback when the clone has no tag). fw upgrade checks out exactly
+# this list (lib/upgrade.sh _upgrade_sparse_checkout). A path do_vendor copies
+# that is not printed here fails tests/unit/t5655_upgrade_sparse_clone.bats.
+_fw_vendor_print_includes() {
+    local _root="$1" _upgrade="${2:-}" _k _rel
+    _fw_vendor_includes
+    echo FRAMEWORK.md
+    for _k in vendored_path validator_path; do
+        _rel="$(_fw_vendor_pin_path "$_root/policy/designer-pin.yaml" "$_k")"
+        if [ -n "$_rel" ]; then echo "$_rel"; fi
+    done
+    if [ "$_upgrade" = --upgrade ]; then
+        echo .claude/settings.json
+        echo VERSION
+    fi
+    return 0
+}
+
+# T-5655: `fw vendor --print-includes [--upgrade]` answers here, before path
+# resolution or any lib is sourced: it must run from a clone holding only bin/.
+if [ "${1:-}" = vendor ] && [[ " ${*:2} " == *" --print-includes "* ]]; then
+    _fw_pi_root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+    if [[ " ${*:2} " == *" --upgrade "* ]]; then
+        _fw_vendor_print_includes "$_fw_pi_root" --upgrade
+    else
+        _fw_vendor_print_includes "$_fw_pi_root"
+    fi
+    exit 0
+fi
+
 # T-4993 (050 field report, be.20): agent shells may run with no HOME, and every `$HOME`
 # below is fatal under `set -u` (fw upgrade died mid-run, fw doctor too). Default it once,
 # here, to the running account's home from the passwd database and export it, so every
@@ -754,6 +858,9 @@ do_vendor() {
                 echo "              would be deleted or overwritten (logged Tier-2, backed up)"
                 echo "  --precheck  Only run the local-file check; exit non-zero where the real"
                 echo "              run would refuse. Writes nothing (used by fw upgrade, T-4278)"
+                echo "  --print-includes [--upgrade]"
+                echo "              Print every path vendor copies from its source, one per line;"
+                echo "              --upgrade adds the files fw upgrade reads from it (T-5655)"
                 echo "  -h, --help  Show this help"
                 echo ""
                 echo "Local files (T-3850): list them in .fwvendor-preserve.yaml at the project"
@@ -802,58 +909,11 @@ do_vendor() {
         fi
     fi
 
-    # What to copy (everything needed for development)
-    local includes=(
-        bin
-        lib
-        agents
-        web
-        docs
-        policy
-        .tasks/templates
-        .tasks/workflow     # T-3974: WM-001..003, seeded into consumers by init/upgrade
-        # T-2805: FRAMEWORK.md is NOT in this list any more — it is copied last,
-        # after every other write below, because it is the completeness sentinel
-        # the router and this CLI both test for. Eighth of twelve here meant a
-        # vendor could carry it and still be missing a third of its files.
-        metrics.sh
-        # T-2656 (832 T-276 finding 2): secret-scan DATA files. The scanner
-        # script ships in agents/ but reads its pattern catalogue from the
-        # project root with an .agentic-framework/ fallback — without these
-        # two, a vendored consumer's scanner runs patternless (silent no-op
-        # one layer below the T-2647 missing-scanner class).
-        .secret-scan-patterns
-        .secret-scan-allowlist
-        # T-2674: enum single-source-of-truth. Consumers' FRAMEWORK_ROOT is
-        # .agentic-framework/, so lib/enums.sh reads THIS vendored copy —
-        # omitting it froze consumer enums at vendor-seed time (same
-        # enumeration-divergence class as T-2656). Surfaced when adding
-        # `agent` to owners: a stale vendored copy would make the new
-        # creation-side owner gate reject fw work-on's default owner.
-        status-transitions.yaml
-        # T-2942 (OBS-235): the corpus reader. `fw corpus explain <map>` execs
-        # tools/corpus_explain.py, so without this a consumer gets
-        #   python3: can't open file '<proj>/.agentic-framework/tools/corpus_explain.py'
-        # Third instance of the T-2656 / T-2674 class above — the script ships
-        # and the thing it reads does not, except here it was the reader itself.
-        # Load-bearing for onboarding: arc-017's curriculum is built to ROUTE to
-        # corpus maps rather than embed them, and its eleven operator sections
-        # carry 10 `fw corpus explain` calls. All 10 were dead in every consumer
-        # from the day Half A shipped, because the routes resolve here — in the
-        # only tree they were ever exercised in.
-        tools
-        # T-2942: and the maps the reader reads. corpus_explain resolves its
-        # store from `Path(__file__).parents[1]/.context/designer/projects`, so
-        # a vendored tools/ looks for a vendored store beside it — vendoring one
-        # without the other swaps "no such file" for "no such map".
-        #
-        # Framework-relative, not PROJECT_ROOT-relative, and deliberately so:
-        # the aef-* maps describe the FRAMEWORK's own lifecycles, which is why a
-        # consumer wants them at all. That is the direction audit's T-2648 check
-        # requires for framework-owned assets. A consumer's own maps live in its
-        # own .context/designer/projects and are untouched by this.
-        .context/designer/projects
-    )
+    # What to copy (everything needed for development). T-5655: the list lives in
+    # _fw_vendor_includes at the top of this file, so `fw vendor --print-includes`
+    # (which fw upgrade uses for its sparse clone) reads the very same array.
+    local -a includes=()
+    mapfile -t includes < <(_fw_vendor_includes)
 
     # What to exclude within copied dirs.
     #

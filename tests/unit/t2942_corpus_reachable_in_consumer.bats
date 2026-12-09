@@ -18,8 +18,9 @@ setup() {
 
 # Extract do_vendor's includes array as one line per entry.
 _includes() {
-    sed -n '/^    local includes=(/,/^    )/p' "$FRAMEWORK_ROOT/bin/fw" \
-        | grep -v '^\s*#' | grep -v 'includes=(' | grep -v '^\s*)' | tr -d ' '
+    # T-5655: the array moved into _fw_vendor_includes at the top of bin/fw.
+    sed -n '/^    local -a _inc=(/,/^    )/p' "$FRAMEWORK_ROOT/bin/fw" \
+        | grep -v '^\s*#' | grep -v '_inc=(' | grep -v '^\s*)' | sed 's/#.*//' | tr -d ' '
 }
 
 _excludes() {

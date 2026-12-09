@@ -12,7 +12,7 @@
 # it goes stale with nothing ever saying so.
 #
 # This test asks the reverse question. The ship set is read from do_vendor's own
-# `local includes=(` array, so adding an include widens it without editing this
+# includes array (_fw_vendor_includes, T-5655), so adding an include widens it without editing this
 # file. The files do_vendor writes outside that array are listed explicitly
 # below. If one is added there, add it here too.
 
@@ -20,8 +20,9 @@ ROOT() { cd "$BATS_TEST_DIRNAME/../.." && pwd; }
 
 # do_vendor's includes[] entries, one per line, comments stripped.
 _includes() {
-    awk '/^do_vendor\(\)/{f=1}
-         f && /local includes=\(/{g=1; next}
+    # T-5655: the array lives in _fw_vendor_includes (top of bin/fw); do_vendor reads it.
+    awk '/^_fw_vendor_includes\(\)/{f=1}
+         f && /local -a _inc=\(/{g=1; next}
          g && /^[[:space:]]*\)/{exit}
          g {sub(/#.*/, ""); gsub(/[[:space:]]/, ""); if ($0 != "") print}' "$(ROOT)/bin/fw"
 }

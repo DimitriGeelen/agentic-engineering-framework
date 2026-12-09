@@ -137,10 +137,16 @@ _route() {
     # A behavioural version of this test would have to kill a vendor mid-copy and
     # race the filesystem; this pins the same property deterministically.
     local src; src="$(FW)"
-    local inc_start inc_end fmd_line
-    inc_start=$(grep -n 'local includes=(' "$src" | head -1 | cut -d: -f1)
+    local inc_start inc_end inc_use fmd_line
+    # T-5655: the array lives in _fw_vendor_includes at the top of bin/fw;
+    # do_vendor loads it with mapfile. Two lines: `[ a ] && [ b ]` never failed
+    # a bats test (errexit skips a non-final && member), which hid a missed anchor.
+    inc_start=$(grep -n 'local -a _inc=(' "$src" | head -1 | cut -d: -f1)
     inc_end=$(awk -v s="$inc_start" 'NR>=s && /^    \)$/ {print NR; exit}' "$src")
-    [ -n "$inc_start" ] && [ -n "$inc_end" ]
+    inc_use=$(grep -n 'mapfile -t includes < <(_fw_vendor_includes)' "$src" | head -1 | cut -d: -f1)
+    [ -n "$inc_start" ]
+    [ -n "$inc_end" ]
+    [ -n "$inc_use" ]
 
     # Not inside the array.
     run bash -c "sed -n '${inc_start},${inc_end}p' '$src' | grep -E '^[[:space:]]+FRAMEWORK\.md[[:space:]]*$'"
@@ -153,6 +159,7 @@ _route() {
     fmd_line=$(grep -nE '(cp "\$vendor_source/FRAMEWORK\.md" |_vendor_write_if_changed )"\$dest/FRAMEWORK\.md"' "$src" | head -1 | cut -d: -f1)
     [ -n "$fmd_line" ]
     [ "$fmd_line" -gt "$inc_end" ]
+    [ "$fmd_line" -gt "$inc_use" ]
 
     # And after every other vendor-metadata write (VERSION, sentinels,
     # .gitignore, .upstream): the sentinel claims they are all on disk.

@@ -1548,6 +1548,67 @@ _upgrade_flag_in() {   # _upgrade_flag_in WORD LIST... -> 0 when WORD is one of 
     return 1
 }
 
+# T-5655 (T-5648 F2): check out only what the upgrade uses from a --no-checkout clone.
+# The framework's committed tree is ~1.9 GB (review evidence, mostly), the vendored part
+# ~80 MB; with --filter=blob:none a sparse checkout downloads only the latter's contents.
+# The path list is the CLONE's own `fw vendor --print-includes --upgrade` (do_vendor's
+# includes plus what the upgrade reads), so it always matches the code that will vendor.
+# Stage 1 checks out bin/ and the designer pin (all the printer needs), stage 2 the list.
+# Falls back to the full checkout, with one INFO line, when git is older than 2.25, the
+# upstream predates --print-includes, or the list is unusable. FW_UPGRADE_SPARSE=0
+# forces the full checkout. Returns non-zero only when no checkout could be made.
+_upgrade_sparse_checkout() {
+    local _c="$1" _gv _maj _min _sc _list _p _why=""
+    _gv=$(git --version 2>/dev/null | sed -n 's/^git version \([0-9][0-9]*\)\.\([0-9][0-9]*\).*/\1 \2/p')
+    read -r _maj _min <<<"${_gv:-0 0}"
+    if [ "${FW_UPGRADE_SPARSE:-1}" = 0 ]; then
+        _why="FW_UPGRADE_SPARSE=0"
+    elif [ "${_maj:-0}" -lt 2 ] || { [ "${_maj:-0}" -eq 2 ] && [ "${_min:-0}" -lt 25 ]; }; then
+        _why="git ${_maj:-?}.${_min:-?} is older than 2.25 (no sparse-checkout)"
+    fi
+    if [ -z "$_why" ]; then
+        _sc="$(git -C "$_c" rev-parse --absolute-git-dir 2>/dev/null)/info/sparse-checkout"
+        if mkdir -p "$(dirname "$_sc")" 2>/dev/null \
+                && git -C "$_c" config core.sparseCheckout true \
+                && git -C "$_c" config core.sparseCheckoutCone false \
+                && printf '%s\n' "/bin/" "/policy/designer-pin.yaml" > "$_sc" \
+                && git -C "$_c" checkout -q 2>/dev/null; then
+            if ! grep -q -- '--print-includes' "$_c/bin/fw" 2>/dev/null; then
+                _why="the upstream predates fw vendor --print-includes"
+            else
+                _list=$(bash "$_c/bin/fw" vendor --print-includes --upgrade 2>/dev/null) || _list=""
+                [ -n "$_list" ] || _why="fw vendor --print-includes printed nothing"
+                while IFS= read -r _p; do
+                    [ -z "$_why" ] || break
+                    if ! [[ "$_p" =~ ^[A-Za-z0-9._][A-Za-z0-9._/-]*$ ]] || [[ "/$_p/" == */../* ]]; then
+                        _why="fw vendor --print-includes printed an unusable path"
+                    fi
+                done <<<"$_list"
+                if [ -z "$_why" ]; then
+                    { printf '%s\n' "/bin/" "/policy/designer-pin.yaml"
+                      while IFS= read -r _p; do printf '/%s\n' "$_p"; done <<<"$_list"
+                    } > "$_sc"
+                    if git -C "$_c" read-tree -mu HEAD 2>/dev/null; then
+                        echo "  Checkout: only the $(wc -l <<<"$_list" | tr -d ' ') paths fw vendor and fw upgrade use (T-5655)"
+                        return 0
+                    fi
+                    _why="the sparse checkout failed"
+                fi
+            fi
+        else
+            _why="the sparse checkout could not be set up"
+        fi
+        # Widen to everything, then switch sparse off: the result is today's full tree.
+        echo "  INFO  full checkout: $_why"
+        printf '%s\n' "/*" > "$_sc" 2>/dev/null || true
+        git -C "$_c" read-tree -mu HEAD 2>/dev/null || git -C "$_c" checkout -q -f 2>/dev/null || return 1
+        git -C "$_c" config core.sparseCheckout false 2>/dev/null || true
+        return 0
+    fi
+    echo "  INFO  full checkout: $_why"
+    git -C "$_c" checkout -q
+}
+
 # T-4424: rebuild the caller's argv for the upstream bin/fw into _UPGRADE_REPLAY_ARGS:
 # "upgrade" TARGET, then every flag in order, a value flag together with its value,
 # minus _FW_UPGRADE_HANDOFF_DROP and the positional target (TARGET re-supplies it).
@@ -1899,12 +1960,16 @@ do_upgrade() {
         # hardlinks the objects (~2 s CPU) and keeps the full history the guard needs.
         # A shallow local source stays shallow on a path clone, so the guard still
         # refuses it with the runnable remedy.
+        local _sparse_note=""
         local _clone_filter=(--filter=blob:none) _clone_src="${_upstream_url#file://}" _clone_from="$_upstream_url"
         if [ -d "$_clone_src" ]; then
             _clone_filter=()
             _clone_from="$_clone_src"
         fi
-        if ! GIT_TERMINAL_PROMPT=0 git clone ${_clone_filter[@]+"${_clone_filter[@]}"} --quiet "$_clone_from" "$_tmpd/fw" 2>"$_tmpd/clone.err"; then
+        # T-5655: --no-checkout, then _upgrade_sparse_checkout checks out only the
+        # vendored paths (local path clones too: the full tree is ~1.9 GB of writes).
+        if ! GIT_TERMINAL_PROMPT=0 git clone ${_clone_filter[@]+"${_clone_filter[@]}"} --no-checkout --quiet "$_clone_from" "$_tmpd/fw" 2>"$_tmpd/clone.err" \
+                || ! _sparse_note=$(GIT_TERMINAL_PROMPT=0 _upgrade_sparse_checkout "$_tmpd/fw" 2>>"$_tmpd/clone.err"); then
             echo "FAILED"
             if [ "$dry_run" = true ]; then
                 echo -e "${YELLOW}WARN${NC}  [dry-run] preview unavailable: could not fetch $_upstream_url — the plan above is all this dry run can show." >&2
@@ -1918,6 +1983,7 @@ do_upgrade() {
             return 1
         fi
         echo "ok"
+        [ -n "$_sparse_note" ] && echo "$_sparse_note"
 
         # T-2756: the downgrade guards (T-1839 pin, T-1912 runtime) live in the
         # child, and the child is whatever the upstream holds — a stale fork, an
