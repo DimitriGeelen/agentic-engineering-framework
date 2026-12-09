@@ -1,0 +1,82 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5656: fw release be-tag prints the partial + sparse clone recipe and drops the out-of-date 'shallow is refused' line
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-09T23:24:07Z
+# ============================================================================
+
+task_id: T-5656
+task_name: "fw release be-tag prints the partial + sparse clone recipe and drops the out-of-date 'shallow is refused' line"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-09T22:26:58Z
+completed: 2026-12-09T23:22:59Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-10T00:09:11+01:00
+last_commit: 2026-12-10T00:09:11+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  be-tag notice prints the partial + sparse clone recipe
+
+# Key outcomes
+outcomes:
+  - '`release_be_upgrade_notice <tag>` prints `git clone --filter=blob:none --no-checkout --branch <tag>`, a `sparse-checkout set --no-cone` line whose paths are exactly `bin/fw vendor --print-includes --upgrade` (anchored with `/`), a checkout line and `<dir>/bin/fw upgrade /path/to/project`; no hostname'
+  - 'The notice says `--depth` is not needed and no longer says a shallow clone is refused as foreign-source, nor the `fetch --unshallow` remedy'
+  - 'tests (t5656 new, t4500 updated) pin the printed text, including list parity with `--print-includes`'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/release-tags.sh'
+  - '.tasks/active/T-5656-fw-release-be-tag-prints-the-partial--sp.md'
+  - 'lib/release-tags.sh'
+  - 'tests/unit/t4500_be_notice_non_shallow.bats'
+  - 'tests/unit/t5656_be_notice_sparse_recipe.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-10T00:09:11'
+    action: 'T-5656: be-tag notice prints the partial + sparse clone recipe'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 56 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 56
+  commits: 2
+  files_changed: 8
+  lines_added: 583
+  lines_removed: 35
+  footprint_refreshed_at: '2026-12-09T23:24:26Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5656-fw-release-be-tag-prints-the-partial--sp.md
+generated_by: context-agent-hybrid
