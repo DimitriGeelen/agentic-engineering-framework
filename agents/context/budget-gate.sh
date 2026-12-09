@@ -201,6 +201,16 @@ _budget_parser_dead_gate() {
     [ "$cached" = "critical" ] || return 0
     tokens=$(grep -o '"tokens"[[:space:]]*:[[:space:]]*[0-9]*' "$STATUS_FILE" 2>/dev/null | head -1 | grep -o '[0-9]*$') || true
     case "$tokens" in ''|*[!0-9]*) tokens=0 ;; esac
+    # T-5652: a critical level computed under another window is not this cap's
+    # Stop. Without python the ladder cannot be computed, but Stop never starts
+    # below W - 50000 (the reserve R is capped at 50K), so a reading under that
+    # line is not Stop at the current window whatever the ladder says.
+    local cwin
+    cwin=$(grep -o '"window"[[:space:]]*:[[:space:]]*[0-9]*' "$STATUS_FILE" 2>/dev/null | head -1 | grep -o '[0-9]*$') || true
+    if [ -n "$cwin" ] && [ "$cwin" != "$CONTEXT_WINDOW" ] && [ "$tokens" -gt 0 ] \
+            && [ "$tokens" -lt $((CONTEXT_WINDOW - 50000)) ]; then
+        return 0
+    fi
     tool=$(_budget_json_field tool_name)
     case "$tool" in
         Read|Glob|Grep) allowed=1 ;;
@@ -313,6 +323,7 @@ level = 'unknown'
 tokens = 0
 age = 999
 owner = 'mine'
+cache_window = '-'
 
 if os.path.exists(status_file):
     try:
@@ -324,6 +335,10 @@ if os.path.exists(status_file):
         # T-3598: a cache stamped by another Claude session is not this
         # session's budget. Legacy caches (no claude_session_id) and callers
         # with no identity keep the old age-only behaviour.
+        # T-5652: the window the level was computed under ('-' on legacy caches).
+        _cw = s.get('window')
+        if isinstance(_cw, int) and not isinstance(_cw, bool) and _cw > 0:
+            cache_window = str(_cw)
         cache_sid = s.get('claude_session_id') or ''
         if cache_sid and caller_sid and cache_sid != caller_sid:
             owner = 'foreign'
@@ -390,8 +405,9 @@ _reason = ' '.join(str(_reason).split())  # T-3997: one line, whatever the comma
 # Fields 6 and 7+ are T-2919: classifier mode, then the free-text reason the
 # call was refused. The reason is last because it contains spaces.
 # Field 8 (T-3598): caller Claude session id ('-' when unknown); field 9: cache
-# owner. Both before the free-text reason, which must stay last.
-print(f'{level} {tokens} {age} {tool_name} {_cls} {_classifier} {caller_sid or \"-\"} {owner} {_reason}')
+# owner. Field 10 (T-5652): the window the cached level was computed under.
+# All before the free-text reason, which must stay last.
+print(f'{level} {tokens} {age} {tool_name} {_cls} {_classifier} {caller_sid or \"-\"} {owner} {cache_window} {_reason}')
 " 2>/dev/null)
 
 # Parse result
@@ -412,7 +428,8 @@ CMD_CLASSIFIER=$(echo "$RESULT" | awk '{print $6}')
 CALLER_SID=$(echo "$RESULT" | awk '{print $7}')
 [ "$CALLER_SID" = "-" ] && CALLER_SID=""
 CACHE_OWNER=$(echo "$RESULT" | awk '{print $8}')
-CMD_REASON=$(echo "$RESULT" | cut -d' ' -f9-)
+CACHE_WINDOW=$(echo "$RESULT" | awk '{print $9}')
+CMD_REASON=$(echo "$RESULT" | cut -d' ' -f10-)
 
 # T-4005: no usable reading from python3 (empty RESULT, or a level outside the
 # known set) — decide from the cached level without python.
@@ -437,6 +454,25 @@ case "$STATUS_AGE" in ''|*[!0-9]*)
     STATUS_AGE=999 ;;
 esac
 case "$STATUS_TOKENS" in ''|*[!0-9]*) STATUS_TOKENS=0; STATUS_AGE=999 ;; esac
+
+# T-5652: the cached level is a band computed under the window in force when it
+# was written. When the operator changes CONTEXT_WINDOW mid-session (raising it
+# after a Stop is the documented remedy), that level is wrong for the new cap:
+# 765K was Stop at 800K but is Amber at 900K, and the fast path below kept
+# blocking on the old level. Re-derive the band from the cached tokens and the
+# CURRENT thresholds whenever the cache names a different window. Legacy caches
+# (no window field) keep the old behaviour until the next write stamps one.
+case "$CACHE_WINDOW" in ''|*[!0-9]*) CACHE_WINDOW="" ;; esac
+if [ -n "$CACHE_WINDOW" ] && [ "$CACHE_WINDOW" != "$CONTEXT_WINDOW" ]; then
+    case "$STATUS_LEVEL" in
+        ok|warn|urgent|critical)
+            if [ "$STATUS_TOKENS" -ge "$TOKEN_CRITICAL" ]; then STATUS_LEVEL="critical"
+            elif [ "$STATUS_TOKENS" -ge "$TOKEN_URGENT" ]; then STATUS_LEVEL="urgent"
+            elif [ "$STATUS_TOKENS" -ge "$TOKEN_WARN" ]; then STATUS_LEVEL="warn"
+            else STATUS_LEVEL="ok"; fi
+            ;;
+    esac
+fi
 
 # T-2919: surface the basis of the verdict at critical, on BOTH the allow and
 # the block path. A degraded classifier reaches the same two words as a working
@@ -681,8 +717,10 @@ if [ "$SCAN_OK" -eq 1 ]; then
         HR_JSON="${HR_JSON}, \"provisional\": true, \"note\": \"young session: fewer than 2 usage entries yet\""
     fi
     # Write status file (fast-path cache for subsequent gate calls)
-    printf '{"level": "%s", "tokens": %d, "timestamp": %d, "session_id": "%s", "claude_session_id": "%s", "source": "budget-gate"%s}' \
-        "$LEVEL" "$TOKENS" "$(date +%s)" "${BG_SESSION_ID:-unknown}" "$CALLER_SID" "$HR_JSON" > "$STATUS_FILE" 2>/dev/null || true
+    # T-5652: "window" records the cap this level was computed under, so a reader
+    # can re-derive the band when the operator changes CONTEXT_WINDOW.
+    printf '{"level": "%s", "tokens": %d, "timestamp": %d, "session_id": "%s", "claude_session_id": "%s", "source": "budget-gate", "window": %d%s}' \
+        "$LEVEL" "$TOKENS" "$(date +%s)" "${BG_SESSION_ID:-unknown}" "$CALLER_SID" "$CONTEXT_WINDOW" "$HR_JSON" > "$STATUS_FILE" 2>/dev/null || true
 else
     # T-3241: scan failed (unreadable/unparseable transcript, or too few in-scope
     # entries to trust a scope decision — context_tokens.py's own "return 0 rather
