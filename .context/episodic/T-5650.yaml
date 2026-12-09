@@ -1,0 +1,126 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5650: TERMINAL_ENABLED help text says all terminal routes answer 403; the /terminal notice page answers 200
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-09T14:05:25Z
+# ============================================================================
+
+task_id: T-5650
+task_name: "TERMINAL_ENABLED help text says all terminal routes answer 403; the /terminal notice page answers 200"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-09T13:39:35Z
+completed: 2026-12-09T14:04:15Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-09T14:41:16+01:00
+last_commit: 2026-12-09T15:03:37+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  TERMINAL_ENABLED help says what each route does when off (/terminal notice page, /api/sessions 403). visual verification, row close-ups for the reviewer. render criterion moved under Human (reviewer-judged). reviewer verdict. reviewer verdict (codex seat codex, recorded by the runtime). reviewer verdict (antigravity seat antigravity, recorded by the runtime)
+
+# Key outcomes
+outcomes:
+  - 'Neither lib/config.sh nor web/blueprints/config.py contains "its routes answer 403"; both TERMINAL_ENABLED descriptions are identical'
+  - 'tests/lint/config-registry-parity.bats and the T-5637 terminal tests pass'
+  - '[REVIEW] The /config page shows the corrected TERMINAL_ENABLED description in its row, readable and unclipped at 1024, 1440 and 1920, with the rest of the page unchanged'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/config.sh'
+  - '.agentic-framework/web/blueprints/config.py'
+  - '.context/reviews/evidence/T-5650/01-config-40_744_1200_161-crop.png'
+  - '.context/reviews/evidence/T-5650/01-config-judge-t-5650-r3-0776f3ae199e.png'
+  - '.context/reviews/evidence/T-5650/01-config-judge-t-5650-r3-9a244d9db073.png'
+  - '.context/reviews/evidence/T-5650/01-config-judge-t-5650-r3-ac4c84e2e950.png'
+  - '.context/reviews/evidence/T-5650/02-terminal-40_184_1200_335-crop.png'
+  - '.context/reviews/evidence/T-5650/02-terminal-judge-t-5650-r3-0776f3ae199e.png'
+  - '.context/reviews/evidence/T-5650/02-terminal-judge-t-5650-r3-9a244d9db073.png'
+  - '.context/reviews/evidence/T-5650/02-terminal-judge-t-5650-r3-ac4c84e2e950.png'
+  - '.context/reviews/evidence/T-5650/AC1-judge-t-5650-r3-0776f3ae199e.md'
+  - '.context/reviews/evidence/T-5650/AC1-judge-t-5650-r3-9a244d9db073.md'
+  - '.context/reviews/evidence/T-5650/AC1-judge-t-5650-r3-ac4c84e2e950.md'
+  - '.context/reviews/evidence/T-5650/config@1024-37_925_950_305-crop.png'
+  - '.context/reviews/evidence/T-5650/config@1024-37_925_950_306-crop.png'
+  - '.context/reviews/evidence/T-5650/config@1024-judge-t-5650-r3-0776f3ae199e.png'
+  - '.context/reviews/evidence/T-5650/config@1024-judge-t-5650-r3-9a244d9db073.png'
+  - '.context/reviews/evidence/T-5650/config@1024-judge-t-5650-r3-ac4c84e2e950.png'
+  - '.context/reviews/evidence/T-5650/config@1440-120_744_1200_161-crop.png'
+  - '.context/reviews/evidence/T-5650/config@1440-120_744_1200_162-crop.png'
+  - '.context/reviews/evidence/T-5650/config@1440-judge-t-5650-r3-0776f3ae199e.png'
+  - '.context/reviews/evidence/T-5650/config@1440-judge-t-5650-r3-9a244d9db073.png'
+  - '.context/reviews/evidence/T-5650/config@1440-judge-t-5650-r3-ac4c84e2e950.png'
+  - '.context/reviews/evidence/T-5650/config@1920-235_696_1450_113-crop.png'
+  - '.context/reviews/evidence/T-5650/config@1920-235_696_1450_114-crop.png'
+  - '.context/reviews/evidence/T-5650/config@1920-judge-t-5650-r3-0776f3ae199e.png'
+  - '.context/reviews/evidence/T-5650/config@1920-judge-t-5650-r3-9a244d9db073.png'
+  - '.context/reviews/evidence/T-5650/config@1920-judge-t-5650-r3-ac4c84e2e950.png'
+  - '.context/reviews/evidence/T-5650/terminal-row@1024-judge-t-5650-r3-0776f3ae199e.png'
+  - '.context/reviews/evidence/T-5650/terminal-row@1440-judge-t-5650-r3-0776f3ae199e.png'
+  - '.context/reviews/evidence/T-5650/terminal-row@1920-judge-t-5650-r3-0776f3ae199e.png'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.tasks/active/T-5650-terminalenabled-help-text-says-all-termi.md'
+  - 'lib/config.sh'
+  - 'web/blueprints/config.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-09T14:41:16'
+    action: 'T-5650: TERMINAL_ENABLED help says what each route does when off (/terminal notice page, /api/sessions 403)'
+  - time: '2026-12-09T14:50:48'
+    action: 'T-5650: visual verification, row close-ups for the reviewer'
+  - time: '2026-12-09T14:52:04'
+    action: 'T-5650: render criterion moved under Human (reviewer-judged)'
+  - time: '2026-12-09T14:54:45'
+    action: 'T-5650: reviewer verdict'
+  - time: '2026-12-09T14:59:03'
+    action: 'T-5650: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-09T15:03:37'
+    action: 'T-5650: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 6 commit(s), 24 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 24
+  commits: 7
+  files_changed: 42
+  lines_added: 761
+  lines_removed: 11
+  footprint_refreshed_at: '2026-12-09T14:05:36Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5650-terminalenabled-help-text-says-all-termi.md
+generated_by: context-agent-hybrid

@@ -7,12 +7,12 @@ description: >
   says 'its routes answer 403', but /terminal intentionally serves the turned-off
   notice page with 200; only /api/sessions and the socket refuse.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [lib/config.sh, web/blueprints/config.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -41,8 +41,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T13:39:35Z
-last_update: '2026-12-09T13:45:25Z'
-date_finished:
+last_update: 2026-12-09T14:04:15Z
+date_finished: 2026-12-09T14:04:15Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -103,7 +103,7 @@ cost_estimate_proposed:
 - [x] tests/lint/config-registry-parity.bats and the T-5637 terminal tests pass
 
 ### Human
-- [ ] [REVIEW] The /config page shows the corrected TERMINAL_ENABLED description in its row, readable and unclipped at 1024, 1440 and 1920, with the rest of the page unchanged
+- [x] [REVIEW] The /config page shows the corrected TERMINAL_ENABLED description in its row, readable and unclipped at 1024, 1440 and 1920, with the rest of the page unchanged
   **Steps:** 1. Open http://192.168.10.107:3000/config 2. Find the TERMINAL_ENABLED row 3. Read its description at each width
   **Expected:** the row says /terminal shows a turned-off notice, /api/sessions answers 403 and the socket is refused; no clipping or layout change
   **If not:** note the width and what is clipped or wrong
@@ -153,6 +153,7 @@ cost_estimate_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+  **Reviewer verdict:** green V-20261209-4ec82db7 — reviewer-judge-t-5650-r3-ac4c84e2e950:antigravity (rung rung-3-termlink-single-reviewer), digest ea36692181c2; dispatch judge-t-5650-r3-ac4c84e2e950; evidence: .context/reviews/evidence/T-5650/AC1-judge-t-5650-r3-ac4c84e2e950.md, .context/reviews/evidence/T-5650/01-config-judge-t-5650-r3-ac4c84e2e950.png, .context/reviews/evidence/T-5650/02-terminal-judge-t-5650-r3-ac4c84e2e950.png, .context/reviews/evidence/T-5650/config@1024-judge-t-5650-r3-ac4c84e2e950.png, .context/reviews/evidence/T-5650/config@1440-judge-t-5650-r3-ac4c84e2e950.png, .context/reviews/evidence/T-5650/config@1920-judge-t-5650-r3-ac4c84e2e950.png; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 
@@ -411,3 +412,16 @@ bin/fw watchtower current
 
 ### 2026-12-09T13:39:48Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-09T14:04:15Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-1b91123a
+- **Timestamp:** 2026-12-09T14:05:11Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
