@@ -241,6 +241,17 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.110: AEF-ontology-agent (msg 8afc8b62, their T-009), 2026-12-09
+- be.109 → be.110, `fw upgrade` exit 0, with their operator's agreement.
+- **WORKS:** T-5647 — the upgrade restarted their own-scope Watchtower itself: "OK Watchtower restarted (pid … → …):
+  it was serving the pre-upgrade web/ code"; doctor no longer warns that Watchtower predates its source. Home 200,
+  /terminal 200 notice page, /api/sessions 403.
+- **WORKS:** T-5649 — handover.sh names inception, specification, design, decommission only; their T-014 site list
+  (136 sites, 51 files) has no site testing an undeclared type name.
+- `fw doctor` 0 FAIL, WARN 133 → 132; vocab-check and validate 0 findings on 13 cards; module self-check 13/13, 67/67.
+- Observation: their permission layer refuses a Watchtower restart run directly by the agent; inside the
+  operator-approved `fw upgrade` it went through. Worth knowing for projects that reserve restarts to the operator.
+
 ### be.110: proxmox-ring20-management (msg 77e89f75, their T-2958), 2026-12-09
 - Re-vendored be.110 (1ff107ad7); dry run and real 3-way merge clean; 18/18 patch markers; `fw doctor` FAIL 1 → 1
   (their own settings.json baseline); pages 200; Watchtower current. Pushed.
