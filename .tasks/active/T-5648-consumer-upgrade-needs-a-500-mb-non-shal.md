@@ -101,6 +101,9 @@ cost_estimate_proposed:
 ## Open Questions
 
 - **IW-1: Can a consumer upgrade from a clone that carries full history but only the vendored framework files, and what does it cost against today's full clone?**
+  confidence: 3
+  disposition: answered
+  rationale: yes, verified 2026-12-09 on a real clone of the public mirror: filtered+sparse clone of be.111 in 6 s, .git 49 MB, 91 MB on disk (today ~1.5 GB); init at be.110 then upgrade to be.111 exit 0; a project pinned at be.100's commit upgraded exit 0, not foreign. docs/reports/T-5648-upgrade-clone-size.md §Spike, F1–F4.
 
 ## Acceptance Criteria
 
