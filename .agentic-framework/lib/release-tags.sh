@@ -50,15 +50,21 @@ release_be_next_tag() {
 }
 
 # release_be_upgrade_notice <tag>  — how a field project upgrades to a -be tag (T-4500).
-#   A shallow clone of the tag cannot see the consumer's recorded version_sha, so
-#   fw upgrade refuses it as foreign-source (lib/version-relation.sh, T-3714).
-#   Say so before anyone clones. Pinned by tests/unit/t4500_be_notice_non_shallow.bats.
+#   T-5656 (T-5648 F3): a partial clone (no file contents) plus a sparse checkout of the
+#   paths fw vendor and fw upgrade use: tens of MB instead of the whole ~1.5 GB tree. The
+#   path list is this framework's own `bin/fw vendor --print-includes --upgrade` (the list
+#   fw upgrade's own clone checks out, T-5655), so it cannot drift. No --depth: history is
+#   small, and fw upgrade fetches whatever it lacks itself. Pinned by
+#   tests/unit/t5656_be_notice_sparse_recipe.bats and t4500_be_notice_non_shallow.bats.
 release_be_upgrade_notice() {
-    local tag="$1"
-    echo "Field projects: upgrade from a NON-SHALLOW clone of $tag (no --depth):"
-    echo "  git clone --branch $tag <framework repo URL> <dir> && <dir>/bin/fw upgrade /path/to/project"
-    echo "  A shallow clone cannot see the project's recorded version_sha, so fw upgrade refuses it as foreign-source."
-    echo "  Already cloned shallow? git -C <dir> fetch --unshallow, then re-run fw upgrade."
+    local tag="$1" fw paths
+    fw="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/bin/fw"
+    paths=$(bash "$fw" vendor --print-includes --upgrade 2>/dev/null | sed 's|^|/|' | tr '\n' ' ')
+    echo "Field projects: upgrade from a partial clone of $tag (git 2.35+; only the files fw uses are fetched):"
+    echo "  git clone --filter=blob:none --no-checkout --branch $tag <framework repo URL> <dir>"
+    echo "  git -C <dir> sparse-checkout set --no-cone ${paths% }"
+    echo "  git -C <dir> checkout && <dir>/bin/fw upgrade /path/to/project"
+    echo "  No --depth needed: the history is small, and fw upgrade fetches any it lacks."
     # T-4515 (G-122): v1.8.14-be.3 and v1.8.15-be.1 commented out project lines in git hooks.
     echo "  Check your git hooks: be.3/be.1 commented out your own lines in .git/hooks (G-122); fw doctor names them — uncomment yours."
 }

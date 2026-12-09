@@ -1,8 +1,10 @@
 #!/usr/bin/env bats
-# T-4500: pre-release notices say "upgrade from a NON-SHALLOW clone". A shallow
-# clone of a -be tag cannot see the consumer's recorded version_sha, so fw upgrade
-# refuses it as foreign-source (lib/version-relation.sh, T-3714). The notice must
-# say so before the field project clones, and name the unshallow remedy.
+# T-4500: pre-release notices tell field projects how to clone a -be tag.
+# T-5656 (T-5648 F3): the be-tag notice now prints the partial + sparse recipe and
+# says --depth is not needed (fw upgrade unshallows itself), so its old
+# "NON-SHALLOW / foreign-source / fetch --unshallow" wording is gone; the full
+# recipe is pinned in t5656_be_notice_sparse_recipe.bats. The issue comment
+# (lib/issues.py) still carries the non-shallow wording and is pinned below.
 # Temp repos only — nothing here tags or pushes the framework repo.
 
 ROOT="${BATS_TEST_DIRNAME}/../.."
@@ -29,14 +31,13 @@ a = argparse.Namespace(stage="available-for-testing", task=["T-1"], text="", ver
 sys.stdout.write(issues.render(a, "2026-10-20"))' "$ROOT/lib" "$1"
 }
 
-@test "be-tag notice says upgrade from a non-shallow clone, why, and the unshallow remedy" {
+@test "be-tag notice prints the partial clone recipe for the new tag and says --depth is not needed" {
     run rel release_be_tag
     [ "$status" -eq 0 ]
     [[ "$output" == *"Tagged"*"v1.8.14-be.1"* ]]
-    [[ "$output" == *"NON-SHALLOW clone"* ]]
-    [[ "$output" == *"git clone --branch v1.8.14-be.1"* ]]
-    [[ "$output" == *"foreign-source"* ]]
-    [[ "$output" == *"fetch --unshallow"* ]]
+    [[ "$output" == *"git clone --filter=blob:none --no-checkout --branch v1.8.14-be.1"* ]]
+    [[ "$output" == *"No --depth needed"* ]]
+    [[ "$output" != *"foreign-source"* ]]
     [[ "$output" != *"--depth 1"* ]]
 }
 
@@ -45,8 +46,8 @@ sys.stdout.write(issues.render(a, "2026-10-20"))' "$ROOT/lib" "$1"
     run rel release_be_tag
     [ "$status" -eq 0 ]
     [[ "$output" == *"already tagged v1.8.14-be.1"* ]]
-    [[ "$output" == *"NON-SHALLOW clone"* ]]
-    [[ "$output" == *"fetch --unshallow"* ]]
+    [[ "$output" == *"--no-checkout --branch v1.8.14-be.1"* ]]
+    [[ "$output" == *"sparse-checkout set --no-cone"* ]]
 }
 
 @test "available-for-testing comment for a -be version carries the non-shallow wording" {

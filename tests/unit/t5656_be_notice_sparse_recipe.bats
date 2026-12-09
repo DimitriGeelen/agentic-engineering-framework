@@ -1,0 +1,38 @@
+#!/usr/bin/env bats
+# T-5656 (T-5648 F3): the field-project notice `fw release be-tag` prints is the
+# partial + sparse hand-clone recipe, with the path list from the same source
+# fw upgrade's own clone uses (`fw vendor --print-includes --upgrade`, T-5655).
+# The out-of-date "shallow clone is refused as foreign-source" line is gone.
+
+ROOT="${BATS_TEST_DIRNAME}/../.."
+
+notice() { ( source "$ROOT/lib/release-tags.sh"; release_be_upgrade_notice "$1" ); }
+
+@test "T-5656: notice prints the partial + sparse clone recipe for the tag" {
+    run notice v1.8.16-be.200
+    [ "$status" -eq 0 ]
+    grep -qF 'git clone --filter=blob:none --no-checkout --branch v1.8.16-be.200 <framework repo URL> <dir>' <<<"$output"
+    grep -qF 'git -C <dir> sparse-checkout set --no-cone ' <<<"$output"
+    grep -qF 'git -C <dir> checkout && <dir>/bin/fw upgrade /path/to/project' <<<"$output"
+}
+
+@test "T-5656: the sparse list is exactly fw vendor --print-includes --upgrade" {
+    run notice v1.8.16-be.200
+    [ "$status" -eq 0 ]
+    local line printed want
+    line=$(grep -F 'sparse-checkout set --no-cone ' <<<"$output")
+    printed=$(sed 's/.*sparse-checkout set --no-cone //' <<<"$line" | tr ' ' '\n' | sed '/^$/d')
+    want=$(bash "$ROOT/bin/fw" vendor --print-includes --upgrade | sed 's|^|/|')
+    [ -n "$want" ]
+    [ "$printed" = "$want" ]
+}
+
+@test "T-5656: --depth is 'not needed'; no foreign-source or unshallow line; no hostname" {
+    run notice v1.8.16-be.200
+    [ "$status" -eq 0 ]
+    grep -qi 'no --depth needed' <<<"$output"
+    ! grep -q 'foreign-source' <<<"$output" || false
+    ! grep -q 'fetch --unshallow' <<<"$output" || false
+    ! grep -q 'NON-SHALLOW' <<<"$output" || false
+    ! grep -qE 'https?://|github\.com|@[a-z0-9.-]+:' <<<"$output" || false
+}
