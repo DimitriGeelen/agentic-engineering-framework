@@ -63741,3 +63741,21 @@ task_id: T-5648
 payload:
   overall: CONTRADICTED
   claim_count: 3
+---
+kind: scan_emitted
+timestamp: '2026-12-09T23:04:44Z'
+scan_id: R-5ba963c3
+task_id: T-5655
+payload:
+  overall: CONCERN
+  finding_count: 2
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-09T23:04:44Z'
+scan_id: R-5ba963c3
+task_id: T-5655
+payload:
+  task_file: .tasks/active/T-5655-fw-upgrades-own-clone-checks-out-only-th.md

@@ -1,0 +1,96 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5655: fw upgrade's own clone checks out only the vendored paths (partial + sparse), path list from do_vendor's includes
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-09T23:05:04Z
+# ============================================================================
+
+task_id: T-5655
+task_name: "fw upgrade's own clone checks out only the vendored paths (partial + sparse), path list from do_vendor's includes"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-09T22:26:58Z
+completed: 2026-12-09T23:03:11Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-09T23:56:11+01:00
+last_commit: 2026-12-09T23:56:11+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  fw upgrade's own clone checks out only the vendored paths (partial + sparse)
+
+# Key outcomes
+outcomes:
+  - '`bin/fw vendor --print-includes` prints every path do_vendor copies from its source (the `includes` array, FRAMEWORK.md, the designer pin''s vendored_path and validator_path), from the same array do_vendor uses; `--upgrade` adds the files `fw upgrade` reads from its source (`.claude/settings.json`)'
+  - 'A parity test fails when a path do_vendor copies is missing from `--print-includes` (vendor a fixture source, compare copied top-level entries against the printed list)'
+  - 'lib/upgrade.sh''s auto-clone clones `--filter=blob:none --no-checkout` (network) or by path (local, T-4302), then checks out only the printed sparse set; git < 2.25 or an upstream without `--print-includes` takes the full checkout with one INFO line'
+  - 'A simulated upgrade through the clone path (local fixture upstream) vendors the same file list and writes the same consumer `.claude/settings.json` as a full-checkout clone'
+  - 'tests/unit/upgrade_fresh_machine_simulation.bats stays green'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-09 — where the sparse list comes from'
+    chose: 'the CLONE''s own `bin/fw vendor --print-includes --upgrade`, run after a first sparse stage of `bin/` + the designer pin; the includes array moved into a top-of-file function `_fw_vendor_includes` that do_vendor also reads (`mapfile`), with a fast path at the top of bin/fw so the printer runs before any lib or path resolution.'
+    rationale: 'the list must match the code that will vendor, which is the clone''s, not the (older) consumer copy running the upgrade. One array, two readers (F4).'
+    alternatives_rejected: ['a list in the running fw (drifts from a newer upstream); a separate data file (a second artefact to keep in step); checking out `vendor/designer/` whole (39 MB of old builds; the pin names the two files instead).']
+  - decision: '2026-12-09 — what beyond the vendored paths, and local clones'
+    chose: '`--upgrade` adds `.claude/settings.json` (step 5 compares the consumer''s hooks with it; without it the gap check sees no framework hooks and never regenerates, silently) and `VERSION` (the clone''s version fallback). Local path clones (T-4302) take the same sparse route.'
+    rationale: 'found by reading do_upgrade''s reads of FRAMEWORK_ROOT, confirmed by the e2e test (same hooks written sparse and full). Local clones skip the 1.9 GB of file writes too; one code path.'
+    alternatives_rejected: ['sparse for network clones only (two paths to test for no gain).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/upgrade.sh'
+  - '.tasks/active/T-5655-fw-upgrades-own-clone-checks-out-only-th.md'
+  - 'bin/fw'
+  - 'lib/upgrade.sh'
+  - 'tests/unit/fw_vendor_completeness.bats'
+  - 'tests/unit/t2942_corpus_reachable_in_consumer.bats'
+  - 'tests/unit/t4567_vendored_tree_tracked_parity.bats'
+  - 'tests/unit/t5655_upgrade_sparse_checkout.bats'
+  - 'tests/unit/t5655_upgrade_sparse_clone.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-09T23:56:11'
+    action: 'T-5655: fw upgrade''s own clone checks out only the vendored paths (partial + sparse)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 36 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 36
+  commits: 2
+  files_changed: 13
+  lines_added: 1146
+  lines_removed: 124
+  footprint_refreshed_at: '2026-12-09T23:05:41Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5655-fw-upgrades-own-clone-checks-out-only-th.md
+generated_by: context-agent-hybrid
