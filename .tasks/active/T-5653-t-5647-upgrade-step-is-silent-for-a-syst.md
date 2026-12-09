@@ -1,11 +1,21 @@
 ---
 id: T-5653
-name: "T-5647 upgrade step is silent for a systemd-managed Watchtower: pid-file and working-directory checks return before the systemd check"
+name: "T-5647 upgrade step is silent for a systemd-managed Watchtower: pid-file and
+  working-directory checks return before the systemd check"
 description: >
-  ring20 be.110 field result (msg 77e89f75): Watchtower under ring20-watchtower.service; fw upgrade printed no T-5647 line (no restart, no systemctl advice, no 'still old'). lib/watchtower-ensure.sh fw_watchtower_refresh_after_upgrade returns 0 silently when there is no .context/working/watchtower.pid, when the pid is not ours, or when /proc/<pid>/cwd is not the vendored .agentic-framework dir, all BEFORE fw_watchtower_systemd_unit; a systemd unit typically runs with WorkingDirectory=<project root> and may not write the pid file. Detect the systemd case first (unit + its MainPID), then apply the staleness predicate.
-  CONFIRMED (ring20 msg 92dc902a): pid file present and equal to the unit's MainPID; WorkingDirectory is
+  ring20 be.110 field result (msg 77e89f75): Watchtower under ring20-watchtower.service;
+  fw upgrade printed no T-5647 line (no restart, no systemctl advice, no 'still old').
+  lib/watchtower-ensure.sh fw_watchtower_refresh_after_upgrade returns 0 silently
+  when there is no .context/working/watchtower.pid, when the pid is not ours, or when
+  /proc/<pid>/cwd is not the vendored .agentic-framework dir, all BEFORE fw_watchtower_systemd_unit;
+  a systemd unit typically runs with WorkingDirectory=<project root> and may not write
+  the pid file. Detect the systemd case first (unit + its MainPID), then apply the
+  staleness predicate.
+  CONFIRMED (ring20 msg 92dc902a): pid file present and equal to the unit's MainPID;
+  WorkingDirectory is
   .agentic-framework (cwd check passes). ExecStart is a project wrapper (python3 <project>/bin/serve-watchtower-with-access-log.py),
-  so the command line has no "web.app" and fw_pid_same_process "...web.app" returns 1: the function returns silently there.
+  so the command line has no "web.app" and fw_pid_same_process "...web.app" returns
+  1: the function returns silently there.
 
 status: captured
 workflow_type: build
@@ -41,8 +51,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T15:48:53Z
-last_update: 2026-12-09T15:48:53Z
-date_finished: null
+last_update: '2026-12-09T16:00:36Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -53,6 +63,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-09T16:00:36Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5653: T-5647 upgrade step is silent for a systemd-managed Watchtower: pid-file and working-directory checks return before the systemd check
