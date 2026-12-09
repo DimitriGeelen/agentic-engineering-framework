@@ -100,9 +100,9 @@ cost_estimate_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] handover.sh `is_bug_class` exempts exactly the workflow types check_rca_section exempts (inception, specification, design, decommission); the tag rule is unchanged
-- [ ] A test in tests/unit/t5634_rca_exempt_types.bats fails on the pre-fix handover code (a `workflow_type: feature` task with a defect title is bug-class) and passes after the fix
-- [ ] A test in the same file pins the two exempt lists to each other, so a change to one without the other fails
+- [x] handover.sh `is_bug_class` exempts exactly the workflow types check_rca_section exempts (inception, specification, design, decommission); the tag rule is unchanged
+- [x] A test in tests/unit/t5634_rca_exempt_types.bats fails on the pre-fix handover code (a `workflow_type: feature` task with a defect title is bug-class) and passes after the fix
+- [x] A test in the same file pins the two exempt lists to each other, so a change to one without the other fails
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -289,6 +289,10 @@ cost_estimate_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5634_rca_exempt_types.bats > /tmp/.t5649.out 2>&1 && ! grep -q "^not ok" /tmp/.t5649.out
+test "$(grep -c '# skip' /tmp/.t5649.out)" -eq 0
+timeout 600 bats tests/unit/handover_task_classification.bats > /tmp/.t5649b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5649b.out
+bin/fw vendor self --check --task T-5649
 
 ## RCA
 
@@ -305,6 +309,14 @@ cost_estimate_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** The handover did not mark a `workflow_type: feature|request|enhancement` task with a defect title as bug-class, but the RCA gate requires an RCA for that task at close. The AEF ontology agent reported this on be.109 (msg 20a7b1e3).
+
+**Root cause:** The exempt workflow-type list is written twice: once in bash in update-task.sh check_rca_for_bugfix, and once in Python in the handover's embedded is_bug_class. T-5634 changed the bash list only.
+
+**Why structurally allowed:** The handover docstring said "same rule as the RCA gate", but no test compared the two lists. tests/unit/t5634_rca_exempt_types.bats pinned the gate's list to lib/enums.sh and did not check the handover copy.
+
+**Prevention:** The same bats file now diffs the handover's exempt tuple against the gate's `case` list (test 6), so changing one list without the other fails. It also runs the handover's is_bug_class on a feature-type task with a defect title (test 7).
 
 ## Evolution
 
@@ -369,6 +381,11 @@ cost_estimate_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-09 — align and pin vs one shared source
+- **Chose:** Aligned the handover tuple with the RCA gate's list and pinned the two together in tests/unit/t5634_rca_exempt_types.bats. The tag rule (feature/request/enhancement tags) is unchanged, matching T-5634.
+- **Why:** One list is a bash `case` and the other is Python embedded in handover.sh. A shared source would need a new file plus a loader in each language, to keep four words in sync. The diff test catches drift in either direction at test time.
+- **Rejected:** A shared list file (more machinery than the drift risk warrants). Deriving the handover's list from lib/enums.sh VALID_TYPES (that would put a bash source inside the handover's Python block).
 
 ## Decision
 
