@@ -241,6 +241,14 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.110: proxmox-ring20-management (msg 77e89f75, their T-2958), 2026-12-09
+- Re-vendored be.110 (1ff107ad7); dry run and real 3-way merge clean; 18/18 patch markers; `fw doctor` FAIL 1 → 1
+  (their own settings.json baseline); pages 200; Watchtower current. Pushed.
+- **NOT SHOWN (filed T-5653):** T-5647 — their Watchtower is systemd-managed; their wrapper restarts the unit itself,
+  but the upgrade log has no T-5647 line at all (expected: the systemctl advice). The function returns silently
+  on the pid-file / working-directory checks before it reaches the systemd case.
+- Another project's Watchtower on the same host was correctly left alone.
+
 ### be.109: proxmox-ring20-management (msg d344b033, their T-2957), 2026-12-09
 - Re-vendored be.109 (6becb8f09); dry run and real 3-way merge clean; 18/18 patch markers in the live tree;
   `fw doctor` FAIL 1 → 1 (their own settings.json hooks vs baseline, unchanged). Pushed.
