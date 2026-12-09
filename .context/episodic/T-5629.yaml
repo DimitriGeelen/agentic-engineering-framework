@@ -1,0 +1,239 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5629: Publishing a map with an off-page link to a missing workflow silently creates a human-owned task
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-09T14:14:17Z
+# ============================================================================
+
+task_id: T-5629
+task_name: "Publishing a map with an off-page link to a missing workflow silently creates a human-owned task"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-07T22:27:03Z
+completed: 2026-12-09T14:13:23Z
+duration_days: 2
+updates_count: 3
+first_commit: 2026-12-08T00:36:31+01:00
+last_commit: 2026-12-09T15:12:54+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  designer save names the dangling off-page links and the ghost tasks it created. render-surface review criterion (reviewer-judged) for the designer editor. reviewer verdict. evidence for the reviewer — shots with a map loaded, the two 404s are by-design and predate the change, save shown by tests. AC 1 restated by the operator (V-20261207-a398be59 accepted). reviewer verdict (codex seat codex, recorded by the runtime). evidence — console before/after bb23583f5 and save+reload. reviewer verdict (antigravity seat antigravity, recorded by the runtime)
+
+# Key outcomes
+outcomes:
+  - 'Root cause found by reading code and written in Context (deliberate ghost minting, response discarded the result)'
+  - '`mint_ghost_tasks` already returns the minted list; the save now uses it (it discarded it)'
+  - '`POST /api/save` with a fixture map holding a dangling off-page link returns `created_tasks` naming the minted task id, `dangling_links` naming the link, and a `message` naming both; a clean map keeps `{ok, v}` exactly'
+  - 'New tests (4, `tests/web/test_t5629_save_reports_ghosts.py`) fail on the old code and pass on the new; existing designer web tests stay green (105 passed)'
+  - 'Watchtower restarted and current; vendor sync clean for this task'
+  - '[REVIEW] The designer editor still renders and saves after the change (the save reply gained fields only): editor and Save controls render unchanged at 1024, 1440 and 1920, with no layout break and no console error that the change introduced'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/tools/corpus_spec.py'
+  - '.agentic-framework/web/blueprints/designer_api.py'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-5629/01-designer-0_0_1280_900-5276e5bd-crop.png'
+  - '.context/reviews/evidence/T-5629/01-designer-0_0_1280_900-crop.png'
+  - '.context/reviews/evidence/T-5629/01-designer-280_80_720_420-crop.png'
+  - '.context/reviews/evidence/T-5629/01-designer-280_80_720_500-crop.png'
+  - '.context/reviews/evidence/T-5629/01-designer-585_38_165_32-crop.png'
+  - '.context/reviews/evidence/T-5629/01-designer-judge-t-5629-r5-antigravity-23b9d2c70473.png'
+  - '.context/reviews/evidence/T-5629/01-designer-judge-t-5629-r5-antigravity-fix-b1a45e587458.png'
+  - '.context/reviews/evidence/T-5629/01-designer-judge-t-5629-r5-claude-code-2d4238d15363.png'
+  - '.context/reviews/evidence/T-5629/01-designer-judge-t-5629-r5-claude-code-31d1175114b6.png'
+  - '.context/reviews/evidence/T-5629/01-designer-judge-t-5629-r5-claude-code-8a206a2d86cd.png'
+  - '.context/reviews/evidence/T-5629/01-designer-judge-t-5629-r5-claude-code-b133d29c72f9.png'
+  - '.context/reviews/evidence/T-5629/01-designer-judge-t-5629-r5-claude-code-e3d154bb518e.png'
+  - '.context/reviews/evidence/T-5629/01-designer-judge-t-5629-r5-codex-5f51bb4486fd.png'
+  - '.context/reviews/evidence/T-5629/02-designer-app-0_0_1280_900-crop.png'
+  - '.context/reviews/evidence/T-5629/02-designer-app-575_34_180_38-crop.png'
+  - '.context/reviews/evidence/T-5629/02-designer-app-580_34_185_40-crop.png'
+  - '.context/reviews/evidence/T-5629/02-designer-app-585_39_165_30-crop.png'
+  - '.context/reviews/evidence/T-5629/02-designer-app-judge-t-5629-r5-antigravity-23b9d2c70473.png'
+  - '.context/reviews/evidence/T-5629/02-designer-app-judge-t-5629-r5-antigravity-fix-b1a45e587458.png'
+  - '.context/reviews/evidence/T-5629/02-designer-app-judge-t-5629-r5-claude-code-2d4238d15363.png'
+  - '.context/reviews/evidence/T-5629/02-designer-app-judge-t-5629-r5-claude-code-31d1175114b6.png'
+  - '.context/reviews/evidence/T-5629/02-designer-app-judge-t-5629-r5-codex-5f51bb4486fd.png'
+  - '.context/reviews/evidence/T-5629/02-designer-ghosts-0_0_1280_1086-crop.png'
+  - '.context/reviews/evidence/T-5629/02-designer-ghosts-judge-t-5629-r5-claude-code-8a206a2d86cd.png'
+  - '.context/reviews/evidence/T-5629/02-designer-ghosts-judge-t-5629-r5-claude-code-b133d29c72f9.png'
+  - '.context/reviews/evidence/T-5629/02-designer-ghosts-judge-t-5629-r5-claude-code-e3d154bb518e.png'
+  - '.context/reviews/evidence/T-5629/03-designer-app-0_0_1280_900-crop.png'
+  - '.context/reviews/evidence/T-5629/03-designer-app-585_39_165_30-crop.png'
+  - '.context/reviews/evidence/T-5629/03-designer-app-judge-t-5629-r5-claude-code-8a206a2d86cd.png'
+  - '.context/reviews/evidence/T-5629/03-designer-app-judge-t-5629-r5-claude-code-b133d29c72f9.png'
+  - '.context/reviews/evidence/T-5629/03-designer-app-judge-t-5629-r5-claude-code-e3d154bb518e.png'
+  - '.context/reviews/evidence/T-5629/03-designer-ghosts-30_120_500_420-crop.png'
+  - '.context/reviews/evidence/T-5629/03-designer-ghosts-30_220_400_300-crop.png'
+  - '.context/reviews/evidence/T-5629/03-designer-ghosts-40_150_1200_775-crop.png'
+  - '.context/reviews/evidence/T-5629/03-designer-ghosts-judge-t-5629-r5-antigravity-23b9d2c70473.png'
+  - '.context/reviews/evidence/T-5629/03-designer-ghosts-judge-t-5629-r5-antigravity-fix-b1a45e587458.png'
+  - '.context/reviews/evidence/T-5629/03-designer-ghosts-judge-t-5629-r5-claude-code-2d4238d15363.png'
+  - '.context/reviews/evidence/T-5629/03-designer-ghosts-judge-t-5629-r5-claude-code-31d1175114b6.png'
+  - '.context/reviews/evidence/T-5629/03-designer-ghosts-judge-t-5629-r5-codex-5f51bb4486fd.png'
+  - '.context/reviews/evidence/T-5629/04-designer-corpus-0_0_1095_2048-crop.png'
+  - '.context/reviews/evidence/T-5629/04-designer-corpus-30_100_900_400-crop.png'
+  - '.context/reviews/evidence/T-5629/04-designer-corpus-30_120_960_420-crop.png'
+  - '.context/reviews/evidence/T-5629/04-designer-corpus-34_130_1028_1765-crop.png'
+  - '.context/reviews/evidence/T-5629/04-designer-corpus-judge-t-5629-r5-antigravity-23b9d2c70473.png'
+  - '.context/reviews/evidence/T-5629/04-designer-corpus-judge-t-5629-r5-antigravity-fix-b1a45e587458.png'
+  - '.context/reviews/evidence/T-5629/04-designer-corpus-judge-t-5629-r5-claude-code-2d4238d15363.png'
+  - '.context/reviews/evidence/T-5629/04-designer-corpus-judge-t-5629-r5-claude-code-31d1175114b6.png'
+  - '.context/reviews/evidence/T-5629/04-designer-corpus-judge-t-5629-r5-claude-code-8a206a2d86cd.png'
+  - '.context/reviews/evidence/T-5629/04-designer-corpus-judge-t-5629-r5-claude-code-b133d29c72f9.png'
+  - '.context/reviews/evidence/T-5629/04-designer-corpus-judge-t-5629-r5-claude-code-e3d154bb518e.png'
+  - '.context/reviews/evidence/T-5629/04-designer-corpus-judge-t-5629-r5-codex-5f51bb4486fd.png'
+  - '.context/reviews/evidence/T-5629/05-after-edited-before-save-390_220_145_100-crop.png'
+  - '.context/reviews/evidence/T-5629/05-after-edited-before-save-395_235_130_80-crop.png'
+  - '.context/reviews/evidence/T-5629/05-after-edited-before-save-400_236_1024_90-crop.png'
+  - '.context/reviews/evidence/T-5629/05b-after-save-note-modal-485_355_470_250-crop.png'
+  - '.context/reviews/evidence/T-5629/05b-after-save-note-modal-485_370_470_255-crop.png'
+  - '.context/reviews/evidence/T-5629/05b-after-save-note-modal-490_379_460_243-crop.png'
+  - '.context/reviews/evidence/T-5629/06-after-reloaded-saved-version-390_220_145_100-crop.png'
+  - '.context/reviews/evidence/T-5629/06-after-reloaded-saved-version-395_235_130_80-crop.png'
+  - '.context/reviews/evidence/T-5629/06-after-reloaded-saved-version-400_0_1024_326-crop.png'
+  - '.context/reviews/evidence/T-5629/06-after-reloaded-saved-version-580_4_180_68-crop.png'
+  - '.context/reviews/evidence/T-5629/06-after-reloaded-saved-version-640_4_60_32-crop.png'
+  - '.context/reviews/evidence/T-5629/AC1-judge-t-5629-r5-antigravity-23b9d2c70473.md'
+  - '.context/reviews/evidence/T-5629/AC1-judge-t-5629-r5-antigravity-6ae8a0fa09f6.md'
+  - '.context/reviews/evidence/T-5629/AC1-judge-t-5629-r5-antigravity-fix-b1a45e587458.md'
+  - '.context/reviews/evidence/T-5629/AC1-judge-t-5629-r5-claude-code-2d4238d15363.md'
+  - '.context/reviews/evidence/T-5629/AC1-judge-t-5629-r5-claude-code-31d1175114b6.md'
+  - '.context/reviews/evidence/T-5629/AC1-judge-t-5629-r5-claude-code-8a206a2d86cd.md'
+  - '.context/reviews/evidence/T-5629/AC1-judge-t-5629-r5-claude-code-b133d29c72f9.md'
+  - '.context/reviews/evidence/T-5629/AC1-judge-t-5629-r5-claude-code-e3d154bb518e.md'
+  - '.context/reviews/evidence/T-5629/AC1-judge-t-5629-r5-codex-53fe8b3b9c03.md'
+  - '.context/reviews/evidence/T-5629/AC1-judge-t-5629-r5-codex-5f51bb4486fd.md'
+  - '.context/reviews/evidence/T-5629/designer-editor@1024-0_0_1024_1000-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1024-0_0_1024_110-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1024-10_68_180_36-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1024-10_68_180_40-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1024-14_72_162_30-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1024-152_90_720_820-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1024-judge-t-5629-r5-antigravity-23b9d2c70473.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1024-judge-t-5629-r5-antigravity-fix-b1a45e587458.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1024-judge-t-5629-r5-claude-code-2d4238d15363.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1024-judge-t-5629-r5-claude-code-31d1175114b6.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1024-judge-t-5629-r5-claude-code-8a206a2d86cd.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1024-judge-t-5629-r5-claude-code-b133d29c72f9.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1024-judge-t-5629-r5-claude-code-e3d154bb518e.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1024-judge-t-5629-r5-codex-5f51bb4486fd.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1440-0_0_1440_1000-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1440-0_0_1440_75-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1440-360_90_720_820-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1440-470_34_185_40-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1440-470_36_180_36-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1440-470_38_170_32-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1440-476_39_162_30-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1440-judge-t-5629-r5-antigravity-23b9d2c70473.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1440-judge-t-5629-r5-antigravity-fix-b1a45e587458.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1440-judge-t-5629-r5-claude-code-2d4238d15363.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1440-judge-t-5629-r5-claude-code-31d1175114b6.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1440-judge-t-5629-r5-claude-code-8a206a2d86cd.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1440-judge-t-5629-r5-claude-code-b133d29c72f9.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1440-judge-t-5629-r5-claude-code-e3d154bb518e.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1440-judge-t-5629-r5-codex-5f51bb4486fd.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-0_0_1920_1000-b6b3b22d-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-0_0_1920_1000-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-0_0_1920_75-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-0_38_180_32-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-10_34_180_40-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-10_36_180_36-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-14_39_162_30-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-220_75_1380_925-crop.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-judge-t-5629-r5-antigravity-23b9d2c70473.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-judge-t-5629-r5-antigravity-fix-b1a45e587458.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-judge-t-5629-r5-claude-code-2d4238d15363.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-judge-t-5629-r5-claude-code-31d1175114b6.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-judge-t-5629-r5-claude-code-8a206a2d86cd.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-judge-t-5629-r5-claude-code-b133d29c72f9.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-judge-t-5629-r5-claude-code-e3d154bb518e.png'
+  - '.context/reviews/evidence/T-5629/designer-editor@1920-judge-t-5629-r5-codex-5f51bb4486fd.png'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/refusals-interim.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.tasks/active/T-5629-publishing-a-map-with-an-off-page-link-t.md'
+  - 'tests/web/test_t4607_designer_thumbs.py'
+  - 'tests/web/test_t5629_save_reports_ghosts.py'
+  - 'tools/corpus_spec.py'
+  - 'web/blueprints/designer_api.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-08T00:36:31'
+    action: 'T-5629: designer save names the dangling off-page links and the ghost tasks it created'
+  - time: '2026-12-08T00:37:15'
+    action: 'T-5629: render-surface review criterion (reviewer-judged) for the designer editor'
+  - time: '2026-12-08T00:39:56'
+    action: 'T-5629: reviewer verdict'
+  - time: '2026-12-08T00:44:19'
+    action: 'T-5629: evidence for the reviewer — shots with a map loaded, the two 404s are by-design and predate the change, save shown by tests'
+  - time: '2026-12-08T00:47:26'
+    action: 'T-5629: reviewer verdict'
+  - time: '2026-12-09T09:11:22'
+    action: 'T-5629: AC 1 restated by the operator (V-20261207-a398be59 accepted)'
+  - time: '2026-12-09T09:13:03'
+    action: 'T-5629: reviewer verdict'
+  - time: '2026-12-09T09:14:14'
+    action: 'T-5629: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-09T13:17:32'
+    action: 'T-5629: evidence — console before/after bb23583f5 and save+reload'
+  - time: '2026-12-09T14:41:11'
+    action: 'T-5629: reviewer verdict'
+  - time: '2026-12-09T14:42:57'
+    action: 'T-5629: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-09T14:46:35'
+    action: 'T-5629: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+  - time: '2026-12-09T15:07:11'
+    action: 'T-5629: reviewer verdict'
+  - time: '2026-12-09T15:10:03'
+    action: 'T-5629: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+  - time: '2026-12-09T15:12:54'
+    action: 'T-5629: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 15 commit(s), 2386 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 2386
+  commits: 16
+  files_changed: 134
+  lines_added: 1311
+  lines_removed: 23
+  footprint_refreshed_at: '2026-12-09T14:14:29Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5629-publishing-a-map-with-an-off-page-link-t.md
+generated_by: context-agent-hybrid

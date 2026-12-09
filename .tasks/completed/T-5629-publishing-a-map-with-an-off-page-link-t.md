@@ -12,12 +12,12 @@ description: >
   (no silent side effect, D2). Tests: a dangling off-page link is reported at save
   time; no task file appears without a printed line.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [tools/corpus_spec.py, web/blueprints/designer_api.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -46,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-07T22:27:03Z
-last_update: 2026-12-09T12:04:09Z
-date_finished:
+last_update: 2026-12-09T14:13:23Z
+date_finished: 2026-12-09T14:13:23Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -136,7 +136,7 @@ bvp_scores_proposed:
 - [x] Watchtower restarted and current; vendor sync clean for this task
 
 ### Human
-- [ ] [REVIEW] The designer editor still renders and saves after the change (the save reply gained fields only): editor and Save controls render unchanged at 1024, 1440 and 1920, with no layout break and no console error that the change introduced
+- [x] [REVIEW] The designer editor still renders and saves after the change (the save reply gained fields only): editor and Save controls render unchanged at 1024, 1440 and 1920, with no layout break and no console error that the change introduced
   **Restated:** 2026-12-09, accepting V-20261207-a398be59; was: [REVIEW] The designer editor still renders and saves after the change (the save reply gained fields only)
   **Steps:**
   1. Open http://192.168.10.107:3000/designer and load any map in the editor
@@ -211,6 +211,7 @@ bvp_scores_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+  **Reviewer verdict:** green V-20261209-791697db — reviewer-judge-t-5629-r5-antigravity-fix-b1a45e587458:antigravity (rung rung-5-panel:antigravity), digest f7efd0f07226; dispatch judge-t-5629-r5-antigravity-fix-b1a45e587458; evidence: .context/reviews/evidence/T-5629/AC1-judge-t-5629-r5-antigravity-fix-b1a45e587458.md, .context/reviews/evidence/T-5629/01-designer-judge-t-5629-r5-antigravity-fix-b1a45e587458.png, .context/reviews/evidence/T-5629/02-designer-app-judge-t-5629-r5-antigravity-fix-b1a45e587458.png, .context/reviews/evidence/T-5629/03-designer-ghosts-judge-t-5629-r5-antigravity-fix-b1a45e587458.png, .context/reviews/evidence/T-5629/04-designer-corpus-judge-t-5629-r5-antigravity-fix-b1a45e587458.png, .context/reviews/evidence/T-5629/designer-editor@1024-judge-t-5629-r5-antigravity-fix-b1a45e587458.png, .context/reviews/evidence/T-5629/designer-editor@1440-judge-t-5629-r5-antigravity-fix-b1a45e587458.png, .context/reviews/evidence/T-5629/designer-editor@1920-judge-t-5629-r5-antigravity-fix-b1a45e587458.png; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 
@@ -483,3 +484,16 @@ modal closed), after a Watchtower restart on a build containing bb23583f5. Answe
 ### 2026-12-07T22:46:59Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-09T14:13:23Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-e07234e3
+- **Timestamp:** 2026-12-09T14:14:01Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
