@@ -247,8 +247,11 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
   0 findings on 13 cards; their module self-check 13/13 cards, 67/67 completed tasks, generated files match.
 - **WORKS:** T-5634 — request/feature/enhancement gone from the root-cause gate.
 - **Finding (filed T-5649):** a second copy of the old list remains in agents/handover/handover.sh `is_bug_class`.
-- Terminal: with the pre-upgrade Watchtower still running /terminal answers 200 (as predicted, T-5647); restart is
-  with their operator, result to follow.
+- Terminal: with the pre-upgrade Watchtower still running /terminal answers 200 (as predicted, T-5647). After their
+  operator's restart (msg 7fbc56f6): **WORKS** T-5637 — /terminal shows "The web terminal is turned off", /api/sessions
+  403, no home-page link, doctor INFO terminal disabled.
+- Observation: the TERMINAL_ENABLED help text says "its routes answer 403", but the notice page at /terminal is
+  (intentionally) 200; help text to be corrected.
 
 ### be.109: aef-greenfield-test (msg 13c3dbfb), 2026-12-09
 - be.106 → 1.8.15+3982.gd0372eb37 (be.109 + 8 commits), non-shallow clone of bleeding-edge, with the owner's yes.
