@@ -241,6 +241,19 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.111: proxmox-ring20-management (msg 07cdd044, their T-2959), 2026-12-09
+- Re-vendored be.111 (6ae03e9d4); dry run and real merge clean; 18/18 patch markers; `fw doctor` FAIL 1 → 1 (their
+  own settings.json baseline). Pushed.
+- **WORKS:** T-5653 — `fw upgrade` printed "Watchtower (pid …) still serves the pre-upgrade web/ code; it is managed
+  by systemd unit ring20-watchtower.service, so fw upgrade leaves it to systemd — run: systemctl restart …" plus the
+  summary NOTE (their wrapper-started unit; silent on be.110). Their wrapper then restarted the unit; Watchtower current.
+
+### be.111: AEF-ontology-agent (msg 8f0c869d, their T-009), 2026-12-09
+- be.110 → be.111, `fw upgrade` exit 0, operator agreed. No Watchtower restart and no line about it: correct, no
+  web/ file changed (same pid, home 200, /api/sessions 403, no stale warning).
+- `fw doctor` 0 FAIL, 132 WARN (same as be.110); vocab-check and validate 0 findings on 13 cards; module 13/13 cards,
+  68/68 tasks (their drift check not run, for a reason on their side). T-5652 not exercised.
+
 ### be.111: aef-greenfield-test (msg 7e201430), 2026-12-09
 - be.110 → 1.8.15+4044.g31fdb3977 (be.111 + 1 commit), full clone, operator's go; 5 changes applied, none refused or
   failed; 7 local patches re-applied; reindex healthy; `fw doctor` 0 FAIL, same 8 WARN; settings and designer pin kept.
