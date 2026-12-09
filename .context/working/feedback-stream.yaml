@@ -63517,3 +63517,21 @@ scan_id: R-5957d34f
 task_id: T-5649
 payload:
   task_file: .tasks/active/T-5649-handoversh-isbugclass-still-exempts-requ.md
+---
+kind: scan_emitted
+timestamp: '2026-12-09T12:24:33Z'
+scan_id: R-70688c65
+task_id: T-5647
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-09T12:24:33Z'
+scan_id: R-70688c65
+task_id: T-5647
+payload:
+  task_file: .tasks/active/T-5647-fw-upgrade-leaves-a-running-watchtower-o.md

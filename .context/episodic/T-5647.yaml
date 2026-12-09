@@ -1,0 +1,95 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5647: fw upgrade leaves a running Watchtower on old code; a security fix (T-5637 terminal off) only takes effect after a manual restart
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-09T12:24:48Z
+# ============================================================================
+
+task_id: T-5647
+task_name: "fw upgrade leaves a running Watchtower on old code; a security fix (T-5637 terminal off) only takes effect after a manual restart"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-09T08:24:39Z
+completed: 2026-12-09T12:24:19Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-09T13:19:29+01:00
+last_commit: 2026-12-09T13:19:29+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  fw upgrade restarts a running Watchtower that predates the upgraded web/ code
+
+# Key outcomes
+outcomes:
+  - 'Tests in tests/unit/t5647_upgrade_watchtower_restart.bats use fake pid/cgroup/unit dirs and a stub watchtower.sh; the live Watchtower is never touched'
+  - 'Stale + own-scope Watchtower: `restart` called exactly once, one OK line printed'
+  - 'Current Watchtower: restart not called, nothing printed'
+  - 'systemd-managed Watchtower: restart not called, `systemctl restart <unit>` printed, and the upgrade summary says the running server still serves the old code'
+  - 'No Watchtower running (no pid file, or a dead pid): silent, no call'
+  - 'Failed restart: FAIL line naming the log and the manual command; counted as a failed step; the upgrade continues'
+  - 'A server that is not this tree''s (reused pid without web.app, or running from another tree such as the framework repo''s own root web/) is not restarted'
+  - 'Existing suites green: t4711, t4132, t3282, t3877, t4706, config-registry-parity, upgrade_fresh_machine_simulation'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-09 — opt-out key'
+    chose: 'no opt-out key. A stale own-scope Watchtower is always restarted; a systemd-managed one is always left to systemd (the systemctl line is printed).'
+    rationale: 'T-4132 declined to auto-restart because a restart "drops the operator''s session", but the Flask secret key is persisted (web/app.py `_resolve_secret_key`), so sessions survive. A fix that is on disk but not served is the failure being closed, and it was a security fix this time. A registry key would also have to go into web/blueprints/config.py (config-registry-parity), which is a render surface whose change needs a live Watchtower restart.'
+    alternatives_rejected: ['WATCHTOWER_UPGRADE_RESTART (default 1): no known case that needs it; can be added later if a field report asks.']
+  - decision: '2026-12-09 — where the logic lives'
+    chose: '`fw_watchtower_refresh_after_upgrade` in lib/watchtower-ensure.sh, beside `fw_watchtower_systemd_unit`, called from lib/upgrade.sh step 4b.'
+    rationale: 'reuses the T-4711 seams (fake proc/cgroup/unit dirs) and the T-4132 predicate, and tests it without running an upgrade.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/upgrade.sh'
+  - '.agentic-framework/lib/watchtower-ensure.sh'
+  - '.tasks/active/T-5647-fw-upgrade-leaves-a-running-watchtower-o.md'
+  - 'lib/upgrade.sh'
+  - 'lib/watchtower-ensure.sh'
+  - 'tests/unit/t4132_watchtower_currency_vendored.bats'
+  - 'tests/unit/t5647_upgrade_watchtower_restart.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-09T13:19:29'
+    action: 'T-5647: fw upgrade restarts a running Watchtower that predates the upgraded web/ code'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 239 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 239
+  commits: 2
+  files_changed: 10
+  lines_added: 826
+  lines_removed: 45
+  footprint_refreshed_at: '2026-12-09T12:24:56Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5647-fw-upgrade-leaves-a-running-watchtower-o.md
+generated_by: context-agent-hybrid

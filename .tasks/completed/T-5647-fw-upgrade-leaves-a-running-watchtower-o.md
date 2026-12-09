@@ -9,12 +9,12 @@ description: >
   (or refuse to report success / doctor FAIL) when the running process predates a
   web/ change, at least for security-relevant changes.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [lib/upgrade.sh, lib/watchtower-ensure.sh]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -43,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T08:24:39Z
-last_update: '2026-12-09T12:04:07Z'
-date_finished:
+last_update: 2026-12-09T12:24:19Z
+date_finished: 2026-12-09T12:24:19Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -98,7 +98,7 @@ bvp_scores_proposed:
 - [x] No Watchtower running (no pid file, or a dead pid): silent, no call
 - [x] Failed restart: FAIL line naming the log and the manual command; counted as a failed step; the upgrade continues
 - [x] A server that is not this tree's (reused pid without web.app, or running from another tree such as the framework repo's own root web/) is not restarted
-- [ ] Existing suites green: t4711, t4132, t3282, t3877, t4706, config-registry-parity, upgrade_fresh_machine_simulation
+- [x] Existing suites green: t4711, t4132, t3282, t3877, t4706, config-registry-parity, upgrade_fresh_machine_simulation
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -407,3 +407,16 @@ bin/fw vendor self --check --task T-5647
 
 ### 2026-12-09T12:04:04Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-09T12:24:19Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-70688c65
+- **Timestamp:** 2026-12-09T12:24:33Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
