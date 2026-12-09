@@ -9,8 +9,12 @@
 #   2. degraded regex    the hook's inline python when cmd_classify cannot import
 #   3. parser-dead       _budget_cmd_wrapup, python3 dead and a cached critical
 
+# Resolved at file load from this file's own path: ALLOWED below is expanded
+# before setup() runs, so it must not lean on an exported FRAMEWORK_ROOT (T-5645).
+T5498_REPO="$(cd "$(dirname "$BATS_TEST_FILENAME")/../.." && pwd)"
+
 setup() {
-    FRAMEWORK_ROOT="$(cd "$(dirname "$BATS_TEST_FILENAME")/../.." && pwd)"
+    FRAMEWORK_ROOT="$T5498_REPO"
     GATE="$FRAMEWORK_ROOT/agents/context/budget-gate.sh"
     WORK="$(mktemp -d -t t5498-XXXXXX)"
     mkdir -p "$WORK/.context/working" "$WORK/.tasks/active" "$WORK/stub" "$WORK/home"
@@ -62,7 +66,7 @@ ALLOWED=(
     "fw config get CONTEXT_WINDOW"
     "fw config list"
     "./bin/fw config get CONTEXT_WINDOW"
-    "$FRAMEWORK_ROOT/bin/fw config list"
+    "$T5498_REPO/bin/fw config list"
 )
 
 BLOCKED=(
@@ -87,6 +91,14 @@ BLOCKED=(
     for c in "${ALLOWED[@]}"; do
         full "$c" || { echo "expected ALLOWED: $c" >&2; return 1; }
     done
+}
+
+@test "t5498: the absolute-path ALLOWED case is built from this file's repo, not the caller's env (T-5645)" {
+    # ALLOWED is expanded at file load, before setup(). It must not depend on an
+    # exported FRAMEWORK_ROOT: on node1 that was unset and the case read /bin/fw.
+    local last="${ALLOWED[${#ALLOWED[@]}-1]}"
+    [ "$last" = "$FRAMEWORK_ROOT/bin/fw config list" ] || {
+        echo "absolute-path case is '$last', expected '$FRAMEWORK_ROOT/bin/fw config list'" >&2; return 1; }
 }
 
 @test "t5498: full classifier refuses config set and chained or quoted tricks" {
