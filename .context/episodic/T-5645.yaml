@@ -1,0 +1,81 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5645: t5498 test 1 sees '/bin/fw config list' on node1: the root path is empty off-host
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-09T19:48:36Z
+# ============================================================================
+
+task_id: T-5645
+task_name: "t5498 test 1 sees '/bin/fw config list' on node1: the root path is empty off-host"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-08T23:12:53Z
+completed: 2026-12-09T19:47:36Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-09T20:43:50+01:00
+last_commit: 2026-12-09T20:43:50+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  t5498 absolute-path case derives the repo from the test file, not FRAMEWORK_ROOT
+
+# Key outcomes
+outcomes:
+  - 'Reproduced: test 1 fails from a plain `git clone` under /tmp with `FRAMEWORK_ROOT` unset, on the old test code'
+  - 'After the fix, all tests (6 old + 1 new) pass from that clone with `FRAMEWORK_ROOT` unset, and in the main checkout with it set'
+  - 'A new test fails if the absolute-path `ALLOWED` entry does not start with the repo root (guards the empty-prefix case)'
+  - 'Test 1 still fails when the classifier stops allowing `fw config list` (temporary mutation, reverted)'
+  - 'The scratch clone is removed'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5645-t5498-test-1-sees-binfw-config-list-on-n.md'
+  - 'tests/unit/t5498_budget_gate_config_read.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-09T20:43:50'
+    action: 'T-5645: t5498 absolute-path case derives the repo from the test file, not FRAMEWORK_ROOT'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 1234 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1234
+  commits: 2
+  files_changed: 5
+  lines_added: 522
+  lines_removed: 6
+  footprint_refreshed_at: '2026-12-09T19:48:49Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5645-t5498-test-1-sees-binfw-config-list-on-n.md
+generated_by: context-agent-hybrid

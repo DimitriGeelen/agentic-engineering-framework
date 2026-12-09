@@ -5,10 +5,10 @@ description: >
   node1 nightly 2026-12-08 b0043: 'expected ALLOWED: /bin/fw config list' (tests/unit/t5498_budget_gate_config_read.bats:88).
   Passes locally; the test's path prefix resolves empty in the node checkout.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
@@ -39,8 +39,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-08T23:12:53Z
-last_update: '2026-12-09T19:45:32Z'
-date_finished:
+last_update: 2026-12-09T19:47:36Z
+date_finished: 2026-12-09T19:47:36Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -400,3 +400,16 @@ grep -q '"\$T5498_REPO/bin/fw config list"' tests/unit/t5498_budget_gate_config_
 ### 2026-12-09T19:39:41Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-09T19:47:36Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-8a4649bb
+- **Timestamp:** 2026-12-09T19:48:08Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
