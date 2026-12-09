@@ -1,12 +1,27 @@
 ---
 id: T-5660
-name: "claude-fw: optional first prompt for an interactive fresh restart (opt-in; default unchanged)"
+name: "claude-fw: optional first prompt for an interactive fresh restart (opt-in;
+  default unchanged)"
 description: >
-  aef-greenfield-test patch proposal 2 of 2 (msg a75517f6, their T-233; full diff: bin/fw sidecar inbox --show a75517f6-c2d4-45ad-adc1-bbb0ef20097f). After a fresh interactive restart (T-3166) the session has the handover as context but no turn to take and waits for the operator. Proposal: _restart_prompt with precedence armed directive > FW_RESTART_PROMPT ('off' disables) > <project>/.context/restart-prompt.md (opt-in by presence) > nothing; passed positionally so the TUI stays interactive; headless and FW_RESTART_MODE=continue untouched; fw-<dir> session name kept. Their own 10/10 precedence script; not tested end to end on a live budget-stop restart; no bats test. Needs a bats test and a live restart check. Operator to confirm the behaviour (a restarted session may act before anyone types, opt-in only) before build.
-  OPERATOR RULING 2026-12-10 (option 1): build it, AFTER the focus anchor (T-5665, T-5666), and have the restart
-  prompt read the anchor. Precedence: armed directive > FW_RESTART_PROMPT ('off' disables all) > a prompt derived
-  from the anchor ("run /resume, then continue toward the anchor's first goal; ask before anything operator-only")
-  > .context/restart-prompt.md > nothing. Purpose (operator): continuous runs carry on after a restart instead of
+  aef-greenfield-test patch proposal 2 of 2 (msg a75517f6, their T-233; full diff:
+  bin/fw sidecar inbox --show a75517f6-c2d4-45ad-adc1-bbb0ef20097f). After a fresh
+  interactive restart (T-3166) the session has the handover as context but no turn
+  to take and waits for the operator. Proposal: _restart_prompt with precedence armed
+  directive > FW_RESTART_PROMPT ('off' disables) > <project>/.context/restart-prompt.md
+  (opt-in by presence) > nothing; passed positionally so the TUI stays interactive;
+  headless and FW_RESTART_MODE=continue untouched; fw-<dir> session name kept. Their
+  own 10/10 precedence script; not tested end to end on a live budget-stop restart;
+  no bats test. Needs a bats test and a live restart check. Operator to confirm the
+  behaviour (a restarted session may act before anyone types, opt-in only) before
+  build.
+  OPERATOR RULING 2026-12-10 (option 1): build it, AFTER the focus anchor (T-5665,
+  T-5666), and have the restart
+  prompt read the anchor. Precedence: armed directive > FW_RESTART_PROMPT ('off' disables
+  all) > a prompt derived
+  from the anchor ("run /resume, then continue toward the anchor's first goal; ask
+  before anything operator-only")
+  > .context/restart-prompt.md > nothing. Purpose (operator): continuous runs carry
+  on after a restart instead of
   stopping at an empty prompt.
 
 status: captured
@@ -43,8 +58,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T22:50:11Z
-last_update: 2026-12-09T22:50:11Z
-date_finished: null
+last_update: '2026-12-09T23:45:35Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -55,6 +70,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-09T23:45:35Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5660: claude-fw: optional first prompt for an interactive fresh restart (opt-in; default unchanged)
