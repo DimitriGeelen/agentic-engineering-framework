@@ -63759,3 +63759,29 @@ scan_id: R-5ba963c3
 task_id: T-5655
 payload:
   task_file: .tasks/active/T-5655-fw-upgrades-own-clone-checks-out-only-th.md
+---
+kind: scan_emitted
+timestamp: '2026-12-09T23:17:27Z'
+scan_id: R-fa9e2ab1
+task_id: T-5657
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-09T23:17:27Z'
+scan_id: R-fa9e2ab1
+task_id: T-5657
+payload:
+  task_file: .tasks/active/T-5657-review-evidence-is-15-gb-in-the-tree-sto.md
+---
+kind: recommendation_claims_verdict
+timestamp: '2026-12-09T23:17:27Z'
+scan_id: RC-3af37ffe
+task_id: T-5657
+payload:
+  overall: CONFIRMED
+  claim_count: 1
