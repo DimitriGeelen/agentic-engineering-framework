@@ -4,18 +4,18 @@ name: "Review evidence is 1.5 GB in the tree: store it small and keep it small"
 description: >
   Inception: Review evidence is 1.5 GB in the tree: store it small and keep it small
 
-status: started-work
+status: work-completed
 workflow_type: inception
 owner: human
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-16
 created: 2026-12-09T22:29:55Z
-last_update: '2026-12-09T22:45:36Z'
-date_finished:
+last_update: 2026-12-09T23:17:25Z
+date_finished: 2026-12-09T23:17:25Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -117,15 +117,15 @@ sha256 and refuses a row whose evidence changed, so stored files cannot simply b
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
 - [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -183,7 +183,11 @@ sha256 and refuses a row whose evidence changed, so stored files cannot simply b
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: GO
+
+**Rationale**: The 1.5 GB is three fixable wastes, none of which a reviewer needs: poor encoding (WebP lossless is 24 % of the PNG size with identical pixels), copies (1,282 byte-identical files, one per seat and run) and unreadably tall full-page shots. It is also urgent: 856 MB arrived in the last 7 days. Build, in order: (1) one evidence encoder and a content-addressed store (WebP lossless, one file per sha256), first checking that every reviewer seat reads WebP, with PNG-on-export as the fallback; (2) captures write through it and segment tall pages; (3) a commit/audit gate on format, per-file size and weekly volume; (4) option B for what exists: lossless re-encode + dedupe into the store with an append-only old-sha → new-file mapping the verifier follows, so every existing verdict still verifies and the tree drops to about 0.25 GB. History is left alone (rewriting it is Tier 0 and breaks bound revisions; consumers skip it since T-5655).
+
+**Date**: 2026-12-09T23:17:24Z
 
 ## Updates
 
@@ -192,3 +196,38 @@ sha256 and refuses a row whose evidence changed, so stored files cannot simply b
 
 ### 2026-12-09T22:30:40Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-09T23:17:24Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** The 1.5 GB is three fixable wastes, none of which a reviewer needs: poor encoding (WebP lossless is 24 % of the PNG size with identical pixels), copies (1,282 byte-identical files, one per seat and run) and unreadably tall full-page shots. It is also urgent: 856 MB arrived in the last 7 days. Build, in order: (1) one evidence encoder and a content-addressed store (WebP lossless, one file per sha256), first checking that every reviewer seat reads WebP, with PNG-on-export as the fallback; (2) captures write through it and segment tall pages; (3) a commit/audit gate on format, per-file size and weekly volume; (4) option B for what exists: lossless re-encode + dedupe into the store with an append-only old-sha → new-file mapping the verifier follows, so every existing verdict still verifies and the tree drops to about 0.25 GB. History is left alone (rewriting it is Tier 0 and breaks bound revisions; consumers skip it since T-5655).
+
+### 2026-12-09T23:17:25Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-fa9e2ab1
+- **Timestamp:** 2026-12-09T23:17:27Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Verification-level findings:**
+
+  1. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-2
+     - evidence: `IW-2 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-3af37ffe
+- **Timestamp:** 2026-12-09T23:17:27Z
+- **Overall:** CONFIRMED
+- **Claims:** 1
+
+| Claim | Type | Status |
+|-------|------|--------|
+| `T-5655` | task | ✓ pass |
