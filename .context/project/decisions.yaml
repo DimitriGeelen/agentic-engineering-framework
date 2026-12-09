@@ -8081,3 +8081,185 @@ decisions:
     date: 2026-12-05
     task: T-5577
     rationale: "Operator 2026-12-05, answer '1' to decision 4 of the threat-model brief (options: 1 commit the signing key now; 2 later). Until committed, a grant counts on a free-text trailer anyone can type (T-5588)"
+
+  - id: D-1154
+    decision: "any commit in the range that touches a protected path AND that GitHub places in a merged pull request (association, merge sha, or PR commit list), whoever merged it and whatever its author e-mail."
+    scope: project
+    date: 2026-12-07
+    task: T-5595
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1155
+    decision: "`fw release be-tag` still creates/pushes the tag but withholds the field-project notice and exits 3; `fw release be-announce` is the announcement step."
+    scope: project
+    date: 2026-12-07
+    task: T-5595
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1156
+    decision: "`--network none`, the clone mounted read-only, no host env, cap-drop ALL, unprivileged user; the image is prebuilt (`--build-image`) because nothing can be installed with no network."
+    scope: project
+    date: 2026-12-07
+    task: T-5595
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1157
+    decision: "a classifier module (`lib/pr_code_fetch.py`) called from the existing Tier 0 hook, like T-5579's `gh_command_risk.py`; the bypass is the operator's Tier 0 approval of the exact command."
+    scope: project
+    date: 2026-12-07
+    task: T-5592
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1158
+    decision: "a PR's text (gh pr diff|view, gh api .../pulls, a PR URL fetched with curl) may go to stdout or through an allowlist of read-only filters. Saving it to a file, piping it into anything else, or using it in a substitution is refused. Foreign remote URLs (`git fetch|pull <URL>`, `git remote add|set-url`) are refused too."
+    scope: project
+    date: 2026-12-07
+    task: T-5592
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1159
+    decision: "REST file list (`gh api …/pulls/N/files`, checked against `changed_files`) plus `gh pr diff N` held in memory for git modes; every diff header must equal the one a listed file produces."
+    scope: project
+    date: 2026-12-07
+    task: T-5602
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1160
+    decision: "a module run by the pre-push structure audit, reading the hook's existing `FW_PUSH_RANGE` (same"
+    scope: project
+    date: 2026-12-07
+    task: T-5578
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1161
+    decision: "`VIEWABLE_DIRS: scripts .context/private` in `.framework.yaml` (T-5172 mechanism)."
+    scope: project
+    date: 2026-12-07
+    task: T-5578
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1162
+    decision: "without a push range, judge tracked files by location and marker only, not by name."
+    scope: project
+    date: 2026-12-07
+    task: T-5578
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1163
+    decision: "docs -> document; runtime and module -> source (our 6 `source` cards are compiled-language source files, which is what a module or runtime card names). Plain strings convert to `references` (the generic kind); in depended_by to `referenced_by`, so normalize moves the relation onto the source card."
+    scope: project
+    date: 2026-12-07
+    task: T-5620
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1164
+    decision: "`fw approvals withdraw <id|hash> --reason` (new `lib/approval_withdraw.py`), named in the Tier 0 block message."
+    scope: project
+    date: 2026-12-07
+    task: T-5621
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1165
+    decision: "the intake records `pr_heads: {N: sha}` — the head the PR list showed, kept only when a `.head.sha` read after the diff still agrees; a failed or unconfirmed read drops that PR's entry. `verdict record` binds from `pr_heads:` at the reviewed revision and refuses a task linking more than one PR."
+    scope: project
+    date: 2026-12-07
+    task: T-5624
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1166
+    decision: "a new `Build:` line in `fw version` (`<FW_VERSION> (<be-tag>)`) and an INFO `Version:` line in `fw doctor`; `fw upgrade` records `version_tag:` in the consumer's `.framework.yaml` beside `version_sha:` (both call sites of `fw_record_version_sha`), and removes it when the source HEAD is on no be-tag. A git checkout reads `git tag --points-at HEAD` live. A vendored copy shows the recorded tag only while the pinned `version:` equals the running version."
+    scope: project
+    date: 2026-12-07
+    task: T-5615
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1167
+    decision: "`NODE1_BATCH=0` sends one path per target.txt on `NODE1_SINGLE_ENTRY_BATS/PYTEST` + `NODE1_SINGLE_ENV`, defaulting to `aef2.bats`/`aef2.pytest`/`aef-unit-2`, the entries this runner has sent since T-5392 (job results record `model: cmd:aef2.bats`)."
+    scope: project
+    date: 2026-12-08
+    task: T-5401
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1168
+    decision: "`durations.json` in the report folder, merged after each run from the per-file `s=` values; with no file, seeded from earlier single-file runs' `node_times.run_s` (newest run first per file). Batches are packed to 1500 s minus 120 s per-job overhead, max 40; a file with no history counts as 1/10 of that budget (10 per job)."
+    scope: project
+    date: 2026-12-08
+    task: T-5401
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1169
+    decision: "a separate `version_tag_distance:` field beside `version_tag:` (omitted when 0); the label \"<tag> + N commits\" is built at display time by `fw_tag_label`."
+    scope: project
+    date: 2026-12-08
+    task: T-5631
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1170
+    decision: "exempt `lib/version-tag.sh` in t4431's \"every describe --tags excludes -be\" guard, only for a line that uses `--match 'v[0-9]*-be.*'`; t5631 pins that every describe in that file matches be-tags only."
+    scope: project
+    date: 2026-12-08
+    task: T-5631
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1171
+    decision: "a `require_terminal` fixture asks the server once (`GET /api/sessions`); on the T-5637 403 it skips with a reason naming `TERMINAL_ENABLED` and how to run them on (`FW_TERMINAL_ENABLED=1` in the pytest run's environment, which conftest passes to the test server it starts)."
+    scope: project
+    date: 2026-12-08
+    task: T-5638
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1172
+    decision: "pins resolve through `_hidden_pin_endpoints()` (same `terminal_enabled()` as the menu): not rendered, no pin toggle on the disabled page, toggle route refuses it; the stored pin stays in the prefs file and returns when the setting is 1."
+    scope: project
+    date: 2026-12-08
+    task: T-5638
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1173
+    decision: "unchanged. The page lives at /terminal under the Architecture group in `NAV_GROUPS`; the setting hides the menu entry but does not move the page, and the disabled notice is that page. The crumb tells the reader where the terminal will be once turned on."
+    scope: project
+    date: 2026-12-08
+    task: T-5638
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1174
+    decision: "fw_working_keep_tracked."
+    scope: project
+    date: 2026-12-08
+    task: T-5642
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1175
+    decision: "Aligned the handover tuple with the RCA gate's list and pinned the two together in tests/unit/t5634_rca_exempt_types.bats. The tag rule (feature/request/enhancement tags) is unchanged, matching T-5634."
+    scope: project
+    date: 2026-12-09
+    task: T-5649
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1176
+    decision: "no opt-out key. A stale own-scope Watchtower is always restarted; a systemd-managed one is always left to systemd (the systemctl line is printed)."
+    scope: project
+    date: 2026-12-09
+    task: T-5647
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1177
+    decision: "`fw_watchtower_refresh_after_upgrade` in lib/watchtower-ensure.sh, beside `fw_watchtower_systemd_unit`, called from lib/upgrade.sh step 4b."
+    scope: project
+    date: 2026-12-09
+    task: T-5647
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1178
+    decision: "A static AST check per view (`_json_only_routes`). A route is left out only when neither its view nor any module function the view calls (transitively) calls `render_page`/`render_template`/`render_template_string`, and one of them produces JSON (`jsonify`, `json.dumps`, or an `application/json` mimetype). Unparsable source drops nothing. For criterion text, the judge applies the existing `names_page` rule (`/api/` is not a page) through `_names_a_page`."
+    scope: project
+    date: 2026-12-09
+    task: T-5646
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1179
+    decision: "fw upgrade restarts a stale own-scope Watchtower automatically, with no opt-out setting (T-5647)"
+    scope: project
+    date: 2026-12-09
+    task: T-4940
+    rationale: "Operator ruling 2026-12-09, verbatim: 'no, keep the restart automatic' — after the ontology agent noted that its permission layer refuses a direct agent restart while the operator-approved upgrade performs one."
