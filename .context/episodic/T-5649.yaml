@@ -1,0 +1,87 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5649: handover.sh is_bug_class still exempts request/feature/enhancement; T-5634 changed only the RCA gate copy
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-09T12:19:33Z
+# ============================================================================
+
+task_id: T-5649
+task_name: "handover.sh is_bug_class still exempts request/feature/enhancement; T-5634 changed only the RCA gate copy"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-09T11:51:03Z
+completed: 2026-12-09T12:18:49Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-09T13:08:40+01:00
+last_commit: 2026-12-09T13:18:48+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  handover is_bug_class exempts the same workflow types as the RCA gate; pinned. vendor handover.sh; RCA, verification, decision
+
+# Key outcomes
+outcomes:
+  - 'handover.sh `is_bug_class` exempts exactly the workflow types check_rca_section exempts (inception, specification, design, decommission); the tag rule is unchanged'
+  - 'A test in tests/unit/t5634_rca_exempt_types.bats fails on the pre-fix handover code (a `workflow_type: feature` task with a defect title is bug-class) and passes after the fix'
+  - 'A test in the same file pins the two exempt lists to each other, so a change to one without the other fails'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'handover is_bug_class exempts the same workflow types as the RCA gate; pinned'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-09 — align and pin vs one shared source'
+    chose: 'Aligned the handover tuple with the RCA gate''s list and pinned the two together in tests/unit/t5634_rca_exempt_types.bats. The tag rule (feature/request/enhancement tags) is unchanged, matching T-5634.'
+    rationale: 'One list is a bash `case` and the other is Python embedded in handover.sh. A shared source would need a new file plus a loader in each language, to keep four words in sync. The diff test catches drift in either direction at test time.'
+    alternatives_rejected: ['A shared list file (more machinery than the drift risk warrants). Deriving the handover''s list from lib/enums.sh VALID_TYPES (that would put a bash source inside the handover''s Python block).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/handover/handover.sh'
+  - '.tasks/active/T-5649-handoversh-isbugclass-still-exempts-requ.md'
+  - 'agents/handover/handover.sh'
+  - 'tests/unit/t5634_rca_exempt_types.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-09T13:08:40'
+    action: 'T-5649: handover is_bug_class exempts the same workflow types as the RCA gate; pinned'
+  - time: '2026-12-09T13:18:48'
+    action: 'T-5649: vendor handover.sh; RCA, verification, decision'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 27 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 27
+  commits: 3
+  files_changed: 7
+  lines_added: 583
+  lines_removed: 14
+  footprint_refreshed_at: '2026-12-09T12:19:42Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5649-handoversh-isbugclass-still-exempts-requ.md
+generated_by: context-agent-hybrid
