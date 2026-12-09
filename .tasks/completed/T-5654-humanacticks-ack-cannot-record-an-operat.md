@@ -16,12 +16,12 @@ description: >
   the pre-edit block, so the key
   covers the body, not only the title.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [lib/human_ac_ticks.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -50,8 +50,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T18:02:01Z
-last_update: 2026-12-09T19:22:21Z
-date_finished:
+last_update: 2026-12-09T19:45:05Z
+date_finished: 2026-12-09T19:45:05Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -109,10 +109,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `ack --commit <sha>` records a row (same fields as `ack`, plus `commit`) keyed on criterion N's text at <sha>, Steps included; the audit then passes that tick (fixture test)
-- [ ] Refuses with no row written: unknown sha, a commit that does not tick box N, box N not ticked at <sha>
-- [ ] Agent-controlled call refused exactly as `ack` (CLAUDECODE/AI_AGENT set, no --i-am-human); `ack` without --commit unchanged
-- [ ] Audit FAIL hint names the `--commit <sha>` form
+- [x] `ack --commit <sha>` records a row (same fields as `ack`, plus `commit`) keyed on criterion N's text at <sha>, Steps included; the audit then passes that tick (fixture test)
+- [x] Refuses with no row written: unknown sha, a commit that does not tick box N, box N not ticked at <sha>
+- [x] Agent-controlled call refused exactly as `ack` (CLAUDECODE/AI_AGENT set, no --i-am-human); `ack` without --commit unchanged
+- [x] Audit FAIL hint names the `--commit <sha>` form
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -410,3 +410,16 @@ bin/fw vendor self --check --task T-5654
 
 ### 2026-12-09T19:22:21Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-09T19:45:05Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-6d7fa2d0
+- **Timestamp:** 2026-12-09T19:45:33Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
