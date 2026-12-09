@@ -6,6 +6,8 @@
 
 ## What It Does
 
+T-5638: these exercise the terminal itself; skipped with the reason while it is off.
+
 ## Dependencies (1)
 
 | Component | Relationship | Description |
