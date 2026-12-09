@@ -101,13 +101,14 @@ cost_estimate_proposed:
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] Neither lib/config.sh nor web/blueprints/config.py contains "its routes answer 403"; both TERMINAL_ENABLED descriptions are identical
 - [x] tests/lint/config-registry-parity.bats and the T-5637 terminal tests pass
+
+### Human
 - [ ] [REVIEW] The /config page shows the corrected TERMINAL_ENABLED description in its row, readable and unclipped at 1024, 1440 and 1920, with the rest of the page unchanged
   **Steps:** 1. Open http://192.168.10.107:3000/config 2. Find the TERMINAL_ENABLED row 3. Read its description at each width
   **Expected:** the row says /terminal shows a turned-off notice, /api/sessions answers 403 and the socket is refused; no clipping or layout change
   **If not:** note the width and what is clipped or wrong
   **Evidence:** row close-ups (the full-page shots are 13,000+ px tall): .context/working/judge-evidence/T-5650/terminal-row@1024.png, .context/working/judge-evidence/T-5650/terminal-row@1440.png, .context/working/judge-evidence/T-5650/terminal-row@1920.png; full pages .context/visual/T-5650/config@1024.png, @1440, @1920. No console error at any width (Playwright, after the Watchtower restart).
 
-### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
