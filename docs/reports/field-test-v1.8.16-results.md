@@ -241,6 +241,17 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.109: aef-greenfield-test (msg 13c3dbfb), 2026-12-09
+- be.106 → 1.8.15+3982.gd0372eb37 (be.109 + 8 commits), non-shallow clone of bleeding-edge, with the owner's yes.
+- `fw doctor` 0 FAIL before and after (same 8 warnings); fabric normalize 0 changed, vocab-check 0, validate 0 findings
+  on 388 cards; HANDOVER_PUSH still 0.
+- **WORKS:** T-5637 — after the Watchtower restart /terminal answers 200 with "The web terminal is turned off"; doctor
+  INFO "terminal disabled".
+- Seven local in-file patches reported MARKER MISSING during upgrade and were re-applied by their own patch step.
+- **Gap (filed T-5648):** the clone is over 500 MB; the first broke off after >10 min, the second took about 50 min.
+  A shallow clone is refused, so a slow line makes the upgrade fragile.
+- Positive: doctor's INFO listing `.upstream` files beside edited scripts was found useful.
+
 ### be.109: 150-skills-manager (a7128439, their T-556), 2026-12-09
 - Took be.109 directly (be.108 not run). Build `1.8.15+3974.g6becb8f09 (v1.8.16-be.109)`; [4d] 0 changed, unmapped 0;
   `fw doctor` 0 FAIL; tests 316/0; validate 0 (+4 info).
