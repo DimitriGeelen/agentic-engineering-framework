@@ -136,7 +136,8 @@ bvp_scores_proposed:
 - [x] Watchtower restarted and current; vendor sync clean for this task
 
 ### Human
-- [ ] [REVIEW] The designer editor still renders and saves after the change (the save reply gained fields only)
+- [ ] [REVIEW] The designer editor still renders and saves after the change (the save reply gained fields only): editor and Save controls render unchanged at 1024, 1440 and 1920, with no layout break and no console error that the change introduced
+  **Restated:** 2026-12-09, accepting V-20261207-a398be59; was: [REVIEW] The designer editor still renders and saves after the change (the save reply gained fields only)
   **Steps:**
   1. Open http://192.168.10.107:3000/designer and load any map in the editor
   2. Check the editor canvas and the "Save" / "Save to project" controls render as before, at 1024, 1440 and 1920 wide
