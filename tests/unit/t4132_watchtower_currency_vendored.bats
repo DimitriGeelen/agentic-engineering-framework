@@ -84,7 +84,7 @@ _age() { touch -d "@$1" "$2"; }
     done
 }
 
-@test "t4132: fw upgrade prints the restart notice after the vendor step" {
-    grep -q 'predates the upgraded web/ files' "$FRAMEWORK_ROOT/lib/upgrade.sh"
-    grep -q 'watchtower restart' "$FRAMEWORK_ROOT/lib/upgrade.sh"
+@test "t4132: fw upgrade handles a stale Watchtower after the vendor step (T-5647: restarts it)" {
+    grep -q 'fw_watchtower_refresh_after_upgrade "$target_dir" "$vendored_dir"' "$FRAMEWORK_ROOT/lib/upgrade.sh"
+    grep -q 'watchtower restart' "$FRAMEWORK_ROOT/lib/watchtower-ensure.sh"
 }

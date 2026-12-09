@@ -176,3 +176,60 @@ fw_watchtower_recent_outages() {
               print "detected=" d " down_since=" s " last_pid=" p " result=" r; n++ } }
         END { exit (n > 0 ? 0 : 1) }' "$f"
 }
+
+# fw_watchtower_refresh_after_upgrade <project_root> <framework_root> — T-5647.
+# Called by `fw upgrade` after the vendor step. A Watchtower started before the
+# upgrade keeps serving the old web/ code (Flask, no reloader): skills-manager's
+# be.109 run kept T-5637's closed /terminal page open until a manual restart.
+# Predicate: the one `fw watchtower current` uses (lib/watchtower-staleness.sh)
+# against <framework_root>/web, the tree the server runs from.
+#   rc 0  nothing to do (none running, not ours, current, cannot tell) or restarted
+#   rc 3  still serving the old code by design: systemd-managed (T-4711). One
+#         line names the systemctl command to run.
+# No opt-out key: the Flask secret key is persisted, so a restart keeps sessions,
+# and a fix that is on disk but not served is the failure this exists to end.
+#   rc 4  the restart failed; a FAIL line names the log and the command.
+# Seams: FW_WATCHTOWER_SH (launcher), the fw_watchtower_systemd_unit seams.
+fw_watchtower_refresh_after_upgrade() {
+    local root="$1" fwr="$2" pid unit rc=0
+    local pidf="$root/.context/working/watchtower.pid"
+    [ -n "$root" ] && [ -f "$pidf" ] || return 0
+    pid=$( { tr -cd '0-9' < "$pidf"; } 2>/dev/null || true)
+    [ -n "$pid" ] || return 0
+    # shellcheck source=lib/watchtower-staleness.sh
+    . "$(dirname "${BASH_SOURCE[0]}")/watchtower-staleness.sh"
+    fw_pid_alive "$pid" || return 0
+    # A reused pid is not our Watchtower: leave it alone (T-5267 rule).
+    local _id_rc=0
+    fw_pid_same_process "$pidf" "$pid" "web.app" >/dev/null || _id_rc=$?
+    [ "$_id_rc" -eq 1 ] && return 0
+    # The server runs from the tree it cd'd into (bin/watchtower.sh: cd FRAMEWORK_ROOT).
+    # One that runs elsewhere (the framework repo's own, serving its root web/ beside
+    # a .agentic-framework/ copy) is not served by <framework_root>/web: not ours to restart.
+    local cwd want
+    cwd=$(readlink -f "${FW_WATCHTOWER_PROC_DIR:-/proc}/$pid/cwd" 2>/dev/null || true)
+    want=$(readlink -f "$fwr" 2>/dev/null || echo "$fwr")
+    [ -z "$cwd" ] || [ "$cwd" = "$want" ] || return 0
+    ( watchtower_stale_sources "$pid" "$fwr/web" >/dev/null ) || rc=$?
+    [ "$rc" -eq 0 ] || return 0
+
+    local fwcmd="bin/fw"
+    [ -e "$root/.agentic-framework/bin/fw" ] && fwcmd=".agentic-framework/bin/fw"
+    if unit=$(PROJECT_ROOT="$root" fw_watchtower_systemd_unit); then
+        echo "  NOTE  Watchtower (pid $pid) still serves the pre-upgrade web/ code; it is managed by systemd unit $unit, so fw upgrade leaves it to systemd — run: systemctl restart $unit"
+        return 3
+    fi
+    local wt="${FW_WATCHTOWER_SH:-$fwr/bin/watchtower.sh}" log="$root/.context/working/watchtower-upgrade-restart.log" new
+    {
+        echo "$(date -u +%FT%TZ) T-5647: pid $pid predates the upgraded web/ — restarting"
+    } >>"$log" 2>/dev/null || true
+    rc=0
+    PROJECT_ROOT="$root" bash "$wt" restart >>"$log" 2>&1 </dev/null || rc=$?
+    if [ "$rc" -eq 0 ]; then
+        new=$( { tr -cd '0-9' < "$pidf"; } 2>/dev/null || true)
+        echo "  OK    Watchtower restarted (pid $pid -> ${new:-?}): it was serving the pre-upgrade web/ code"
+        return 0
+    fi
+    echo "  FAIL  Watchtower restart failed (rc $rc) — it may be down or still serving the pre-upgrade web/ code. Log: $log — run: cd $root && $fwcmd watchtower restart"
+    return 4
+}

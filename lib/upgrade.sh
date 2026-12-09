@@ -2755,6 +2755,7 @@ CRONREGEOF
     echo -e "${YELLOW}[4b/9] Vendored framework scripts${NC}"
 
     local vendored_dir="$target_dir/.agentic-framework"
+    local _t5647_wt_old=0        # T-5647: 1 = the running Watchtower still serves pre-upgrade web/
     local _t5609_vendor=absent   # T-5609: absent | ok | failed — gates step 4d
     if [ -d "$vendored_dir" ]; then
         # T-2093 F5 fix: capture do_vendor's exit via PIPESTATUS — the pipe
@@ -2796,24 +2797,21 @@ CRONREGEOF
         if [ "$_vendor_rc" -eq 0 ] && declare -F fw_init_install_designer >/dev/null; then
             _t4672_sync_designer "$target_dir" "$dry_run"
         fi
-        # T-4132: a running Watchtower keeps serving the pre-upgrade web/ bytes
-        # (Flask debug=False, no reloader). Notice only, no auto-restart: the
-        # operator may be mid-[REVIEW] in that very process, and a restart
-        # drops their session. The predicate is the same one `fw watchtower
-        # current` uses, so the notice fires iff that verb would say STALE.
-        if [ "$dry_run" != true ] && [ -f "$FRAMEWORK_ROOT/lib/watchtower-staleness.sh" ]; then
-            local _up_wt_pidf="$target_dir/.context/working/watchtower.pid" _up_wt_pid _up_wt_rc=0
-            if [ -f "$_up_wt_pidf" ]; then
-                _up_wt_pid=$(tr -d '[:space:]' < "$_up_wt_pidf" 2>/dev/null || true)
-                if [ -n "$_up_wt_pid" ] && kill -0 "$_up_wt_pid" 2>/dev/null; then
-                    # shellcheck source=/dev/null
-                    ( . "$FRAMEWORK_ROOT/lib/watchtower-staleness.sh"
-                      watchtower_stale_sources "$_up_wt_pid" "$vendored_dir/web" >/dev/null ) || _up_wt_rc=$?
-                    if [ "$_up_wt_rc" -eq 0 ]; then
-                        echo -e "  ${YELLOW}NOTE${NC}  Watchtower (pid $_up_wt_pid) predates the upgraded web/ files — restart it: ${BOLD}cd $target_dir && .agentic-framework/bin/fw watchtower restart${NC}"
-                    fi
-                fi
-            fi
+        # T-4132 + T-5647: a running Watchtower keeps serving the pre-upgrade web/
+        # bytes (Flask debug=False, no reloader). T-4132 only printed a NOTE; a
+        # field run (skills-manager, be.109) kept T-5637's closed /terminal page
+        # open behind it. Now it is restarted, with the predicate `fw watchtower
+        # current` uses. A systemd-managed one (T-4711) is left to systemd and named
+        # again in the summary; a failed restart is a failed step, not an abort.
+        if [ "$dry_run" != true ] && [ -f "$FRAMEWORK_ROOT/lib/watchtower-ensure.sh" ]; then
+            local _t5647_rc=0
+            # shellcheck source=/dev/null
+            . "$FRAMEWORK_ROOT/lib/watchtower-ensure.sh"
+            fw_watchtower_refresh_after_upgrade "$target_dir" "$vendored_dir" || _t5647_rc=$?
+            case "$_t5647_rc" in
+                3) _t5647_wt_old=1 ;;
+                4) _t5647_wt_old=1; failed_steps=$((failed_steps + 1)) ;;
+            esac
         fi
     else
         echo -e "  ${CYAN}SKIP${NC}  No .agentic-framework/ directory"
@@ -3995,6 +3993,11 @@ EOF
             # running the enforcement code they forked with. Named here because
             # this is the one moment a pull-only propagation model gets to speak.
             _t3113_emit_worktree_advisory "$target_dir"
+        fi
+        # T-5647: repeat it after the counters, where the operator reads.
+        if [ "$_t5647_wt_old" = 1 ]; then
+            echo ""
+            echo -e "  ${YELLOW}NOTE${NC}  The running Watchtower still serves the pre-upgrade web/ code (see step 4b for the command that restarts it)."
         fi
         _t3862_recall_prereqs "$target_dir"
         _t4069_stale_wrapper_notice "$target_dir"
