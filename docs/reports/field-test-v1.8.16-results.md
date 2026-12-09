@@ -241,6 +241,14 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.109: 150-skills-manager (a7128439, their T-556), 2026-12-09
+- Took be.109 directly (be.108 not run). Build `1.8.15+3974.g6becb8f09 (v1.8.16-be.109)`; [4d] 0 changed, unmapped 0;
+  `fw doctor` 0 FAIL; tests 316/0; validate 0 (+4 info).
+- **WORKS:** T-5637 — before: /terminal on a Watchtower bound to all interfaces answered 200 with the live terminal
+  page; after upgrade and `fw watchtower restart`: the "turned off" page, no terminal code, TERMINAL_ENABLED=0.
+- **Gap (filed T-5647):** the upgrade alone did not close it. Their Watchtower, started before be.97, kept serving the
+  old code until the manual restart.
+
 ### be.108: proxmox-ring20-management (34402c62, their T-2955), 2026-12-08
 - Re-vendored be.108; dry run and real 3-way merge clean; 18/18 patch markers; `fw doctor` FAIL 1 → 1 (their own
   settings.json baseline); pushed.
