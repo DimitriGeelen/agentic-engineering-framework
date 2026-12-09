@@ -241,6 +241,15 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.109: AEF-ontology-agent (msg 20a7b1e3, their T-009), 2026-12-09
+- be.107 → be.109, non-shallow clone of the tag, exit 0, with their operator's agreement.
+- `fw doctor` 0 FAIL, WARN 132 → 133 (orphan-inbox lines and counts, nothing new in kind); vocab-check and validate
+  0 findings on 13 cards; their module self-check 13/13 cards, 67/67 completed tasks, generated files match.
+- **WORKS:** T-5634 — request/feature/enhancement gone from the root-cause gate.
+- **Finding (filed T-5649):** a second copy of the old list remains in agents/handover/handover.sh `is_bug_class`.
+- Terminal: with the pre-upgrade Watchtower still running /terminal answers 200 (as predicted, T-5647); restart is
+  with their operator, result to follow.
+
 ### be.109: aef-greenfield-test (msg 13c3dbfb), 2026-12-09
 - be.106 → 1.8.15+3982.gd0372eb37 (be.109 + 8 commits), non-shallow clone of bleeding-edge, with the owner's yes.
 - `fw doctor` 0 FAIL before and after (same 8 warnings); fabric normalize 0 changed, vocab-check 0, validate 0 findings
