@@ -110,8 +110,24 @@ def attempted(text: str) -> bool:
     return bool(_ATTEMPT_RE.search(_clean(text)))
 
 
+# T-5651: a quoted span on one line ("..." with \-escapes, or “...”). Markdown bold is stripped
+# only OUTSIDE these, so a quote of code such as `f(**kw)` reaches the row verbatim.
+_QUOTED_SPAN_RE = re.compile(r'"(?:[^"\\\n]|\\.)*"|“[^”\n]*”')
+
+
+def _unbold(line: str) -> str:
+    out, pos = [], 0
+    for m in _QUOTED_SPAN_RE.finditer(line):
+        out.append(line[pos:m.start()].replace("**", ""))
+        out.append(m.group(0))
+        pos = m.end()
+    out.append(line[pos:].replace("**", ""))
+    return "".join(out)
+
+
 def _clean(text: str) -> str:
-    return _ANSI_RE.sub("", text or "").replace("\r", "").replace("**", "")
+    text = _ANSI_RE.sub("", text or "").replace("\r", "")
+    return "\n".join(_unbold(ln) for ln in text.split("\n"))
 
 
 def _blocks(text: str) -> list[str]:
