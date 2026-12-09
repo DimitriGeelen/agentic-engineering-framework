@@ -1,0 +1,79 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5644: t5504 test_rule4 needs a live TermLink hub fingerprint; fails on a hubless test node
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-09T19:39:17Z
+# ============================================================================
+
+task_id: T-5644
+task_name: "t5504 test_rule4 needs a live TermLink hub fingerprint; fails on a hubless test node"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-08T23:12:53Z
+completed: 2026-12-09T19:38:41Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-09T20:25:49+01:00
+last_commit: 2026-12-09T20:25:49+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  t5504 rule-4 test pins the hub id; hubless re-run guards it
+
+# Key outcomes
+outcomes:
+  - 'A new test runs `test_rule4_reason_class_rides_the_hub_metadata` with no `termlink` on PATH, no `FW_SIDECAR_HUB_ID` and an empty project root, and it fails on the old test code'
+  - '`test_rule4_reason_class_rides_the_hub_metadata` uses the pinned hub id, and asserts the topic carries that pinned id; the whole file passes'
+  - 'The test still fails when `urgent_reason` is not put on the post command (checked by a temporary mutation, then reverted)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5644-t5504-testrule4-needs-a-live-termlink-hu.md'
+  - 'tests/unit/test_sidecar_urgent_rules_t5504.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-09T20:25:49'
+    action: 'T-5644: t5504 rule-4 test pins the hub id; hubless re-run guards it'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 1225 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1225
+  commits: 2
+  files_changed: 6
+  lines_added: 550
+  lines_removed: 6
+  footprint_refreshed_at: '2026-12-09T19:39:34Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5644-t5504-testrule4-needs-a-live-termlink-hu.md
+generated_by: context-agent-hybrid

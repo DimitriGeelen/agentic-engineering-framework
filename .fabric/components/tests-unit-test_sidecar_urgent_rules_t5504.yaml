@@ -1,0 +1,21 @@
+id: tests/unit/test_sidecar_urgent_rules_t5504.py
+name: test_sidecar_urgent_rules_t5504
+type: script
+subsystem: tests
+location: tests/unit/test_sidecar_urgent_rules_t5504.py
+tags: []
+
+purpose: "T-5504 (T-4012 GO, IW-3..IW-7) — the rules around an urgent peer message."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-09
+created_by: unknown
