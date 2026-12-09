@@ -9,12 +9,12 @@ description: >
   starts at 850K), so the gate should have allowed. Suspect the cached .budget-status
   level, or a critical latch, is not re-derived when the window changes.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [C-007]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -43,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T14:29:31Z
-last_update: '2026-12-09T19:45:32Z'
-date_finished:
+last_update: 2026-12-09T19:57:02Z
+date_finished: 2026-12-09T19:57:02Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -104,7 +104,7 @@ cost_estimate_proposed:
 - [x] Cause stated in `## RCA` with file:line references before the fix
 - [x] Regression test: a cache marked critical at W=800K with 765K tokens, then the gate run at W=900K with the same tokens, is allowed (Amber). The test fails on the pre-fix code
 - [x] Regression test: a real Stop at W=900K (tokens >= 850K) still blocks with exit 2
-- [ ] Existing budget-gate tests and `bin/fw test invariants` pass; vendor copy in sync (`bin/fw vendor self --check --task T-5652`)
+- [x] Existing budget-gate tests and `bin/fw test invariants` pass; vendor copy in sync (`bin/fw vendor self --check --task T-5652`)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -408,3 +408,16 @@ The slow path (`:650-656`) already derives the level from the current thresholds
 
 ### 2026-12-09T19:22:22Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-09T19:57:02Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-df7fac16
+- **Timestamp:** 2026-12-09T19:57:53Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

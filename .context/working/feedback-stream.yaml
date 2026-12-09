@@ -63679,3 +63679,21 @@ scan_id: R-e746ec56
 task_id: T-5653
 payload:
   task_file: .tasks/active/T-5653-t-5647-upgrade-step-is-silent-for-a-syst.md
+---
+kind: scan_emitted
+timestamp: '2026-12-09T19:57:53Z'
+scan_id: R-df7fac16
+task_id: T-5652
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-09T19:57:53Z'
+scan_id: R-df7fac16
+task_id: T-5652
+payload:
+  task_file: .tasks/active/T-5652-budget-gate-keeps-blocking-at-the-old-ba.md
