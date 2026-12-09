@@ -751,7 +751,9 @@ def audit(root: Path, since: str | None = None) -> tuple[int, list[str]]:
             f"{'AGENT ' if f['agent'] else ''}{f['who']}: \"{f['criterion']}\" — no Watchtower/"
             f"operator record and no reviewer verdict. Ticked in Watchtower? Then the server is "
             f"stale ({_fwc('watchtower restart')}) or the tick predates T-4070: the operator "
-            f"records it with: python3 lib/human_ac_ticks.py ack {f['task']} --ac N. Recorded "
+            f"records it with: python3 lib/human_ac_ticks.py ack {f['task']} --ac N (criterion "
+            f"edited in that commit or changed since? add --commit {f['commit'][:12]}, and N "
+            f"counts the Human boxes as they were there). Recorded "
             f"in another checkout? A row counts only where it exists: commit {LEDGER} there")
     lines.append(f"{len(findings)} unprovenanced ### Human tick(s) since {since}{tail}")
     return 2, lines
@@ -766,6 +768,54 @@ def _human_criterion(root: Path, task_id: str, n: int) -> str | None:
             if 1 <= n <= len(bx):
                 return bx[n - 1][0]
     return None
+
+
+def human_criterion_at(root: Path, task_id: str, n: int, rev: str) -> tuple[str, str]:
+    """(full sha, key of Human criterion N as committed at `rev`) — T-5654.
+
+    The key is the one the audit computes for that commit (title AND body, read from the
+    blob), and only when `rev` itself turns box N from [ ] to [x] against EVERY parent, the
+    way the audit judges a tick. ValueError says why not."""
+    try:
+        sha = _git(root, "rev-parse", "--verify", "-q", f"{rev}^{{commit}}").strip()
+        parents = _git(root, "rev-list", "--parents", "-n", "1", sha).split()[1:] or [None]
+        names = _git(root, "ls-tree", "-r", "-z", "--name-only", sha, "--", ".tasks").split("\0")
+    except subprocess.CalledProcessError:
+        raise ValueError(f"no commit {rev!r} in this repository") from None
+    paths = sorted(p for p in names if p.endswith(".md")
+                   and re.match(rf"{re.escape(task_id)}-", os.path.basename(p)))
+    for path in paths:
+        new = _blob(root, sha, path)
+        bx = boxes(_human_section(new))
+        if not 1 <= n <= len(bx):
+            continue
+        key, ticked, _ = bx[n - 1]
+        if not ticked:
+            raise ValueError(f"{task_id} Human criterion #{n} is not ticked in {sha[:12]}")
+        fields = iter(_diff_trees(root, [(sha, p) for p in parents]))
+        for parent in parents:
+            old_path = None
+            chunk = next(fields).split("\0")
+            j = 0
+            while j < len(chunk) - 1:
+                status = chunk[j]
+                if status[:1] in ("R", "C"):
+                    if chunk[j + 2] == path:
+                        old_path = chunk[j + 1]
+                    j += 3
+                    continue
+                if status and chunk[j + 1] == path and not status.startswith("A"):
+                    old_path = path
+                j += 2
+            if old_path is None and parent:  # unchanged in this commit, or added here
+                listed = _git(root, "ls-tree", "--name-only", parent, "--", path).strip()
+                old_path = path if listed else None
+            old = _blob(root, parent, old_path) if (parent and old_path) else ""
+            if not any(k == key and kind == "ticked" for k, kind, _ in unprovenanced_ticks(old, new)):
+                raise ValueError(f"{sha[:12]} does not turn {task_id} Human criterion #{n} from "
+                                 f"[ ] to [x] (against parent {(parent or 'none')[:12]})")
+        return sha, key
+    raise ValueError(f"{task_id} has no Human criterion #{n} in {sha[:12]}")
 
 
 def _append(root: Path, rel: str, row: dict) -> None:
@@ -879,6 +929,9 @@ def main(argv: list[str] | None = None) -> int:
     k = sub.add_parser("ack", help="operator: record that YOU ticked Human criterion N")
     k.add_argument("task_id")
     k.add_argument("--ac", type=int, required=True, help="Human criterion number (1-based)")
+    k.add_argument("--commit", default=None,
+                   help="read criterion N as committed in this commit, which must tick it "
+                        "(T-5654: the criterion was edited in, or changed after, that commit)")
     k.add_argument("--i-am-human", action="store_true")
     args = ap.parse_args(argv)
     root = _root()
@@ -952,13 +1005,23 @@ def main(argv: list[str] | None = None) -> int:
         print("REFUSED: recording a Human tick is the operator's act (CLAUDECODE/AI_AGENT set). "
               "Hand the task over with: " + _fwc("task review " + args.task_id, root), file=sys.stderr)
         return 2
-    key = _human_criterion(root, args.task_id, args.ac)
+    extra = None
+    if args.commit is not None:
+        try:
+            sha, key = human_criterion_at(root, args.task_id, args.ac, args.commit)
+        except ValueError as e:
+            print(f"REFUSED: {e}", file=sys.stderr)
+            return 1
+        extra = {"commit": sha}
+    else:
+        key = _human_criterion(root, args.task_id, args.ac)
     if key is None:
         print(f"{args.task_id} has no Human criterion #{args.ac}", file=sys.stderr)
         return 1
     by = "agent-override" if _under_agent_control() else (os.environ.get("USER") or "operator")
-    row = record(root, args.task_id, key, "operator-ack", by)
-    print(f"recorded {row['digest']} for {args.task_id} Human AC#{args.ac} in {LEDGER}")
+    row = record(root, args.task_id, key, "operator-ack", by, extra)
+    at = f" as committed in {extra['commit'][:12]}" if extra else ""
+    print(f"recorded {row['digest']} for {args.task_id} Human AC#{args.ac}{at} in {LEDGER}")
     return 0
 
 

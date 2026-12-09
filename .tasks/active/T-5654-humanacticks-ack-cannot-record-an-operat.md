@@ -16,7 +16,7 @@ description: >
   the pre-edit block, so the key
   covers the body, not only the title.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -50,7 +50,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T18:02:01Z
-last_update: '2026-12-09T18:15:45Z'
+last_update: 2026-12-09T19:22:21Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -97,20 +97,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 832 (msgs 720071ee, c38f0d69) cannot push: its commit 8046c2c91 holds the operator's Watchtower tick of T-1565's [REVIEW] criterion together with an agent edit of step 1 of that criterion's **Steps:** block. The `human_ac_ticks` audit keys a tick on title AND body, so the ledger row (pre-edit text) does not match the tick in that commit, and the audit FAILs it.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `ack T-XXX --ac N` reads criterion N from the task file as it is NOW. The criterion was later replaced, so no `ack` can produce the key the audit computes for the historical tick: there is no way to record provenance against the text the criterion had in the commit that ticked it.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** an operator-only `ack T-XXX --ac N --commit <sha>` that reads Human criterion N as of <sha>, refuses unless <sha> itself turns that box from [ ] to [x] (as the audit sees it), and appends the same provenance row `ack` writes, plus the commit.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** 832's operator records the historical tick once and the audit then passes that commit. `ack` without `--commit` behaves as before; agents are refused exactly as for `ack`; the audit FAIL hint names the `--commit` form.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `ack --commit <sha>` records a row (same fields as `ack`, plus `commit`) keyed on criterion N's text at <sha>, Steps included; the audit then passes that tick (fixture test)
+- [ ] Refuses with no row written: unknown sha, a commit that does not tick box N, box N not ticked at <sha>
+- [ ] Agent-controlled call refused exactly as `ack` (CLAUDECODE/AI_AGENT set, no --i-am-human); `ack` without --commit unchanged
+- [ ] Audit FAIL hint names the `--commit <sha>` form
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -297,8 +299,19 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+out=$(python3 -m pytest tests/unit/test_t5654_ack_at_commit.py -q 2>&1); grep -q passed <<<"$out" && ! grep -q failed <<<"$out"
+out=$(python3 -m pytest tests/unit/test_t4824_human_tick_untick.py tests/unit/test_t4769_uncommitted_tick_row.py tests/unit/test_t4165_standing_delegation.py -q 2>&1); grep -q passed <<<"$out" && ! grep -q failed <<<"$out"
+bin/fw vendor self --check --task T-5654
 
 ## RCA
+
+**Symptom:** 832 could not push: the human-tick audit FAILed the operator's own Watchtower tick in 8046c2c91, and `ack T-1565 --ac N` could not clear it.
+
+**Root cause:** the audit keys a tick on the criterion's title AND body as committed in the ticking commit, but `ack` only ever read the criterion from the current task file. When the same commit also edited the body (an agent's Steps edit beside the operator's tick), or the criterion changed later, the current text no longer yields the historical key, so no row `ack` can write matches the tick.
+
+**Why structurally allowed:** `ack` and the audit computed the key from two different revisions (working tree vs the commit), and no test covered a criterion whose text differs between them; the T-3695 review round 3 change that put the body into the key widened that gap without giving `ack` a way to name a revision.
+
+**Prevention:** `ack --commit <sha>` derives the key with the audit's own functions (`boxes`, `unprovenanced_ticks`) from the commit's blob, and the audit FAIL line now names that form with the commit; `tests/unit/test_t5654_ack_at_commit.py` pins tick+edit in one commit, a later replacement, a rename to completed/, the refusals and the agent gate.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -394,3 +407,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5654-humanacticks-ack-cannot-record-an-operat.md
 - **Context:** Initial task creation
+
+### 2026-12-09T19:22:21Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
