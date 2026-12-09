@@ -1,0 +1,83 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5653: T-5647 upgrade step is silent for a systemd-managed Watchtower: pid-file and working-directory checks return before the systemd check
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-09T19:52:08Z
+# ============================================================================
+
+task_id: T-5653
+task_name: "T-5647 upgrade step is silent for a systemd-managed Watchtower: pid-file and working-directory checks return before the systemd check"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-09T15:48:53Z
+completed: 2026-12-09T19:51:33Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-09T16:50:42+01:00
+last_commit: 2026-12-09T20:35:19+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  cause confirmed by ring20 — wrapper ExecStart has no web.app, identity check returns before the systemd case. upgrade Watchtower step recognises a systemd-managed server first (wrapper command line, ring20)
+
+# Key outcomes
+outcomes:
+  - 'A stale Watchtower whose pid is in a watchtower systemd unit''s cgroup and whose command line lacks web.app gets the NOTE naming `systemctl restart <unit>` and rc 3, with no restart call (new bats test)'
+  - 'The same server when current: silent, rc 0, no restart call (new bats test)'
+  - 'Every existing t5647 and t4711 test still passes (own-scope restart, cwd check, reused pid left alone, no-server silence)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/watchtower-ensure.sh'
+  - '.tasks/active/T-5653-t-5647-upgrade-step-is-silent-for-a-syst.md'
+  - 'lib/watchtower-ensure.sh'
+  - 'tests/unit/t5653_upgrade_watchtower_systemd_wrapper.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-09T16:50:42'
+    action: 'T-5653: cause confirmed by ring20 — wrapper ExecStart has no web.app, identity check returns before the systemd case'
+  - time: '2026-12-09T20:35:19'
+    action: 'T-5653: upgrade Watchtower step recognises a systemd-managed server first (wrapper command line, ring20)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 242 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 242
+  commits: 3
+  files_changed: 7
+  lines_added: 653
+  lines_removed: 15
+  footprint_refreshed_at: '2026-12-09T19:52:16Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5653-t-5647-upgrade-step-is-silent-for-a-syst.md
+generated_by: context-agent-hybrid
