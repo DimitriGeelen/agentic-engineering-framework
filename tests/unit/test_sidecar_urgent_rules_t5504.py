@@ -101,12 +101,34 @@ def test_rule4_cli_refuses_without_reason_and_downgrades_fourth(sc, monkeypatch,
     assert [r["granted"] for r in rows] == [True, True, True, False]
 
 
-def test_rule4_reason_class_rides_the_hub_metadata():
+def test_rule4_reason_class_rides_the_hub_metadata(sc):
+    # `sc` pins FW_SIDECAR_HUB_ID and an empty project root: no live hub (T-5644)
     from lib.sidecar import termlink_transport as tt
     argv = tt.build_post_command({"client_msg_id": "c1", "from": "a", "to": "b",
                                   "conversation_id": "cv", "body": "hi", "urgent": True,
                                   "urgent_reason": "security"}, binary="termlink")
     assert "urgent=1" in argv and "urgent_reason=security" in argv
+    assert any("cacc73ea32b121dd" in a for a in argv), argv
+
+
+def test_rule4_needs_no_live_hub(tmp_path):
+    """T-5644: rule 4 must not depend on this host's TermLink hub or hub-id cache.
+    node1 (no hub) failed it with `hub fingerprint unreadable`. Run it with no
+    termlink on PATH, no FW_SIDECAR_HUB_ID and an empty project root."""
+    import os
+    import shutil
+    import subprocess
+    import sys
+    env = {k: v for k, v in os.environ.items() if not k.startswith("FW_SIDECAR_")}
+    env["PATH"] = os.pathsep.join(
+        d for d in env.get("PATH", "").split(os.pathsep)
+        if d and not shutil.which("termlink", path=d))
+    env.update(PROJECT_ROOT=str(tmp_path), HOME=str(tmp_path))
+    r = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+         f"{__file__}::test_rule4_reason_class_rides_the_hub_metadata"],
+        cwd=str(REPO), env=env, capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-1000:]
 
 
 # ── IW-7: incoming urgent mail follows the same rules ────────────────────────
