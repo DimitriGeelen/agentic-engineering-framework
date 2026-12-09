@@ -63535,3 +63535,21 @@ scan_id: R-70688c65
 task_id: T-5647
 payload:
   task_file: .tasks/active/T-5647-fw-upgrade-leaves-a-running-watchtower-o.md
+---
+kind: scan_emitted
+timestamp: '2026-12-09T12:46:22Z'
+scan_id: R-200b3801
+task_id: T-5646
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-09T12:46:22Z'
+scan_id: R-200b3801
+task_id: T-5646
+payload:
+  task_file: .tasks/active/T-5646-reviewer-judge-requires-json-api-routes-.md

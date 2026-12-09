@@ -8,10 +8,10 @@ description: >
   HTML document), so no seat can capture them and the ledger refuses every green (claude-code
   seat not-evaluated). Pages should be HTML-rendering routes only.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
@@ -42,8 +42,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T08:15:04Z
-last_update: '2026-12-09T12:45:23Z'
-date_finished:
+last_update: 2026-12-09T12:45:42Z
+date_finished: 2026-12-09T12:45:42Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -408,3 +408,21 @@ bin/fw vendor self --check --task T-5646
 
 ### 2026-12-09T12:04:06Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-09T12:45:42Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-200b3801
+- **Timestamp:** 2026-12-09T12:46:22Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Verification-level findings:**
+
+  1. **l387-sigpipe-risk** (partial, heuristic) @ Verification:line 139
+     - evidence: `bin/fw reviewer judge T-5629 --dry-run > /tmp/.t5646dry 2>&1 && grep -q "^Pages:" /tmp/.t5646dry && ! grep "^Pages:" /tmp/.t5646dry | grep -q "/api"`

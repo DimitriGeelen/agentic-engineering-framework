@@ -1,0 +1,86 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5646: Reviewer judge requires JSON API routes as screenshot pages when an API blueprint changes
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-09T12:46:38Z
+# ============================================================================
+
+task_id: T-5646
+task_name: "Reviewer judge requires JSON API routes as screenshot pages when an API blueprint changes"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-09T08:15:04Z
+completed: 2026-12-09T12:45:42Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-09T13:40:45+01:00
+last_commit: 2026-12-09T13:40:45+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  judge requires only rendering routes as pages — JSON-only views and /api/ endpoints quoted in criteria are not screenshot pages
+
+# Key outcomes
+outcomes:
+  - 'A changed blueprint whose views answer JSON and reach no render call (designer_api.py) gives no required pages from its routes'
+  - 'A changed template-rendering blueprint still gives its GET routes, including views that render through a module helper'
+  - 'A route named in a criterion stays required even when its view returns JSON'
+  - 'New tests fail on the old code and pass on the new; existing judge_cli page tests stay green (1255 passed)'
+  - '`bin/fw reviewer judge T-5629 --dry-run` lists no /api routes as pages (pages: /designer, /designer/app, /designer/ghosts, /designer/corpus)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-09 — how to tell a JSON route from a page'
+    chose: 'A static AST check per view (`_json_only_routes`). A route is left out only when neither its view nor any module function the view calls (transitively) calls `render_page`/`render_template`/`render_template_string`, and one of them produces JSON (`jsonify`, `json.dumps`, or an `application/json` mimetype). Unparsable source drops nothing. For criterion text, the judge applies the existing `names_page` rule (`/api/` is not a page) through `_names_a_page`.'
+    rationale: 'It needs no running server and decides from the route itself. It needs a positive JSON signal, so a view with no render call that is still a page (`/designer` redirect, `/designer/app` static bundle, `/settings/models` HTML fragment) stays required. Across this repo it drops 30 routes, all JSON (api.py, designer_api.py, discovery/fleet/quality/terminal API routes, `/api/overlay`), and no page.'
+    alternatives_rejected: ['(a) "no render call reachable" alone: it dropped `/designer` and `/designer/app`, which are real pages. (b) Skipping a whole blueprint that has no render call: it misses JSON routes in mixed blueprints (cron, discovery, terminal). (c) Probing the content type at capture time: it needs a live server and changes the capture path that T-5640 owns. (d) Dropping every `/api/` path in the route scan: path names are a convention, not proof. - **Criterion-named routes:** a route the criterion names as a page stays required even if it answers JSON (`/feed` in the test). An `/api/...` endpoint quoted in a criterion is not a page, the same answer `names_page` already gives. T-5629''s Evidence block quoted `/api/save` and `/api/instances?...`.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.tasks/active/T-5646-reviewer-judge-requires-json-api-routes-.md'
+  - 'lib/reviewer/judge_cli.py'
+  - 'tests/unit/test_t5646_json_routes_not_pages.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-09T13:40:45'
+    action: 'T-5646: judge requires only rendering routes as pages — JSON-only views and /api/ endpoints quoted in criteria are not screenshot pages'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 270 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 270
+  commits: 2
+  files_changed: 7
+  lines_added: 774
+  lines_removed: 12
+  footprint_refreshed_at: '2026-12-09T12:46:52Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5646-reviewer-judge-requires-json-api-routes-.md
+generated_by: context-agent-hybrid
