@@ -8,12 +8,12 @@ description: >
   it cannot see the recorded version_sha. Need a route that works from a shallow or
   tag-only fetch (e.g. verify ancestry differently, or fetch only the needed history).
 
-status: started-work
+status: work-completed
 workflow_type: inception
 target_blast_radius: 3
 voi_score: 0.5
 owner: agent
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
@@ -44,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T10:29:11Z
-last_update: '2026-12-09T22:15:25Z'
-date_finished:
+last_update: 2026-12-09T22:26:21Z
+date_finished: 2026-12-09T22:26:21Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -388,13 +388,11 @@ cost_estimate_proposed:
 
 ## Decision
 
-<!-- Filled at completion of inception tasks via:
-     fw inception decide T-XXX go|no-go|defer --rationale "..."
+**Decision**: GO
 
-     For non-inception tasks this section is ignored. Kept in template
-     so `fw inception decide` (lib/inception.sh) finds the anchor heading
-     without auto-creating; T-1832 added auto-create as fallback for
-     legacy tasks lacking this section. -->
+**Rationale**: IW-1 is answered yes, on a real clone of the public mirror. The cost is not history (~21 MB) but this repository's own committed state in every checkout (1.5 GB of review evidence alone); a consumer receives ~21 MB of it. A partial clone plus a sparse checkout of the vendored paths took 6 s and 49 MB of .git (91 MB on disk) against today's ~1.5 GB, and upgrades worked end to end, including from a project pinned at an older be-tag's commit (the case the shallow guard protects). Two small build slices, both reversible: (1) fw upgrade's own clone adds the sparse step, with the path list taken from do_vendor's includes (one source, F4); (2) `fw release be-tag` prints the filtered+sparse recipe and drops its out-of-date "shallow is refused" line (F3). Whether the review evidence should stay in the public tree at all is left as a separate operator question (F5).
+
+**Date**: 2026-12-09T22:26:20Z
 
 ## Updates
 
@@ -409,3 +407,35 @@ cost_estimate_proposed:
 
 ### 2026-12-09T22:08:46Z — status-update [task-update-agent]
 - **Change:** workflow_type: build → inception
+
+### 2026-12-09T22:26:20Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** IW-1 is answered yes, on a real clone of the public mirror. The cost is not history (~21 MB) but this repository's own committed state in every checkout (1.5 GB of review evidence alone); a consumer receives ~21 MB of it. A partial clone plus a sparse checkout of the vendored paths took 6 s and 49 MB of .git (91 MB on disk) against today's ~1.5 GB, and upgrades worked end to end, including from a project pinned at an older be-tag's commit (the case the shallow guard protects). Two small build slices, both reversible: (1) fw upgrade's own clone adds the sparse step, with the path list taken from do_vendor's includes (one source, F4); (2) `fw release be-tag` prints the filtered+sparse recipe and drops its out-of-date "shallow is refused" line (F3). Whether the review evidence should stay in the public tree at all is left as a separate operator question (F5).
+
+### 2026-12-09T22:26:21Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-b986dbff
+- **Timestamp:** 2026-12-09T22:26:22Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-f6074d3f
+- **Timestamp:** 2026-12-09T22:26:22Z
+- **Overall:** CONTRADICTED
+- **Claims:** 3
+
+| Claim | Type | Status |
+|-------|------|--------|
+| `lib/review.sh:205-211` | file | ✗ fail — file not found at PROJECT_ROOT |
+| `T-2945` | task | ✓ pass |
+| `T-2421` | task | ✓ pass |
