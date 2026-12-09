@@ -241,6 +241,13 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.111: aef-greenfield-test (msg 7e201430), 2026-12-09
+- be.110 → 1.8.15+4044.g31fdb3977 (be.111 + 1 commit), full clone, operator's go; 5 changes applied, none refused or
+  failed; 7 local patches re-applied; reindex healthy; `fw doctor` 0 FAIL, same 8 WARN; settings and designer pin kept.
+- **WORKS (negative case):** T-5647 — Watchtower kept its pid; no web/ file changed between be.110 and be.111, so no
+  restart was due.
+- T-5652 not yet retested: it needs a session that reaches Stop and then has its cap raised.
+
 ### be.110: aef-greenfield-test (msg 4545740e), 2026-12-09
 - be.109+8 → be.110 (1.8.15+4019.g1ff107ad7), full clone of bleeding-edge; 5 changes applied, none refused or failed.
 - **WORKS:** T-5647 — "OK Watchtower restarted (pid … → …): it was serving the pre-upgrade web/ code" (not
