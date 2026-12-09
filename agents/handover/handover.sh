@@ -1150,9 +1150,10 @@ def extract_verdict(content):
 def is_bug_class(name, wf, tags):
     """T-4169: same rule as the RCA gate (update-task.sh check_rca_section):
     bug/bugfix/hotfix/rca/incident tag, or a defect word in the title that is
-    not part of a hyphenated compound. Non-bug workflow types never qualify."""
-    if wf in ('inception', 'specification', 'design', 'request', 'feature',
-              'enhancement', 'decommission'):
+    not part of a hyphenated compound. Non-bug workflow types never qualify.
+    T-5649: the exempt list matches check_rca_for_bugfix's (T-5634); pinned by
+    tests/unit/t5634_rca_exempt_types.bats."""
+    if wf in ('inception', 'specification', 'design', 'decommission'):
         return False
     if re.search(r'\b(feature|request|enhancement)\b', tags, re.I):
         return False

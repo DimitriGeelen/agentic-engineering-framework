@@ -118,3 +118,54 @@ EOF
     [ "$status" -eq 0 ]
     [[ "$output" != *"## RCA section is"* ]]
 }
+
+# ── T-5649: the handover's bug-class marker uses the same exempt list ─────────
+# agents/handover/handover.sh is_bug_class says "same rule as the RCA gate", but
+# kept request|feature|enhancement after T-5634 changed only the gate's list.
+
+HANDOVER="$FRAMEWORK_ROOT/agents/handover/handover.sh"
+
+# Load is_bug_class from handover.sh's embedded python and call it.
+_handover_is_bug() {
+    python3 - "$HANDOVER" "$1" "$2" "$3" <<'PY'
+import re, sys
+src = open(sys.argv[1]).read()
+m = re.search(r'^def is_bug_class\(.*?(?=^\S)', src, re.M | re.S)
+assert m, "is_bug_class not found in handover.sh"
+ns = {'re': re}
+exec(m.group(0), ns)
+print('bug' if ns['is_bug_class'](sys.argv[2], sys.argv[3], sys.argv[4]) else 'not-bug')
+PY
+}
+
+# Workflow types in the handover's exempt tuple.
+_handover_exempt_types() {
+    python3 - "$HANDOVER" <<'PY'
+import re, sys
+src = open(sys.argv[1]).read()
+m = re.search(r'^def is_bug_class\(.*?\n\s+if wf in \((.*?)\):', src, re.M | re.S)
+assert m, "exempt tuple not found in handover.sh is_bug_class"
+print('\n'.join(sorted(re.findall(r"'([^']+)'", m.group(1)))))
+PY
+}
+
+@test "T-5649: handover exempt list equals the RCA gate exempt list" {
+    run diff <(_exempt_types) <(_handover_exempt_types)
+    echo "$output"
+    [ "$status" -eq 0 ]
+}
+
+@test "T-5649: workflow_type feature with defect title is bug-class in handover" {
+    run _handover_is_bug "Fix the broken widget" "feature" "[]"
+    [ "$status" -eq 0 ]
+    [ "$output" = "bug" ]
+}
+
+@test "T-5649: handover still exempts declared non-bug types and feature tags" {
+    run _handover_is_bug "Fix the broken widget" "decommission" "[]"
+    [ "$output" = "not-bug" ]
+    run _handover_is_bug "Fix the broken widget" "build" "[feature]"
+    [ "$output" = "not-bug" ]
+    run _handover_is_bug "Fix the broken widget" "build" "[]"
+    [ "$output" = "bug" ]
+}
