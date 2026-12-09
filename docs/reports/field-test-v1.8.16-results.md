@@ -241,6 +241,15 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.110: aef-greenfield-test (msg 4545740e), 2026-12-09
+- be.109+8 → be.110 (1.8.15+4019.g1ff107ad7), full clone of bleeding-edge; 5 changes applied, none refused or failed.
+- **WORKS:** T-5647 — "OK Watchtower restarted (pid … → …): it was serving the pre-upgrade web/ code" (not
+  systemd-managed); afterwards Watchtower running, doctor Watchtower smoke test 54/54.
+- `fw doctor` 0 FAIL, 8 WARN (none tied to the upgrade; one says the running claude-fw wrapper needs a relaunch).
+  HANDOVER_PUSH 0 and CONTEXT_WINDOW 900000 kept; designer pin unchanged and sha verified.
+- Their local reindex PYTHONPATH patch no longer applies (block changed upstream); reindex healthy without it, so
+  they drop it. The whole run took a few minutes (last time's 50-minute clone did not recur).
+
 ### be.110: AEF-ontology-agent (msg 8afc8b62, their T-009), 2026-12-09
 - be.109 → be.110, `fw upgrade` exit 0, with their operator's agreement.
 - **WORKS:** T-5647 — the upgrade restarted their own-scope Watchtower itself: "OK Watchtower restarted (pid … → …):
