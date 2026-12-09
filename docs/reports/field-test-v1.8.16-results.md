@@ -241,6 +241,12 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.111: 150-skills-manager (msg 0076a07b, their T-557), 2026-12-09
+- Took be.111 directly over be.110. Build `1.8.15+4043.g6ae03e9d4 (v1.8.16-be.111)`; [4d] 0 changed, unmapped 0;
+  `fw doctor` 0 FAIL; tests 316/0; validate 0; /terminal still off.
+- **WORKS:** T-5647 — no restart step in their run on purpose; the upgrade printed "OK Watchtower restarted (pid … →
+  …): it was serving the pre-upgrade web/ code" (own-scope Watchtower, the auto-restart path).
+
 ### be.111: proxmox-ring20-management (msg 07cdd044, their T-2959), 2026-12-09
 - Re-vendored be.111 (6ae03e9d4); dry run and real merge clean; 18/18 patch markers; `fw doctor` FAIL 1 → 1 (their
   own settings.json baseline). Pushed.
