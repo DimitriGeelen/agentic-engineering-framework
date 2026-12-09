@@ -17,7 +17,7 @@ description: >
   so the command line has no "web.app" and fw_pid_same_process "...web.app" returns
   1: the function returns silently there.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -51,7 +51,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T15:48:53Z
-last_update: '2026-12-09T16:01:03Z'
+last_update: 2026-12-09T19:22:18Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -98,20 +98,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** ring20's be.110 field test (msgs 77e89f75, 92dc902a): its Watchtower runs under ring20-watchtower.service, and `fw upgrade` printed no T-5647 line at all: no restart, no systemctl advice, no "still old".
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `fw_watchtower_refresh_after_upgrade` (lib/watchtower-ensure.sh) checks the server's identity by its command line ("web.app") before it looks for systemd. ring20's unit runs a project wrapper (`python3 <project>/bin/serve-watchtower-with-access-log.py`), so the identity check says "not ours" and the function returns silently before it reaches the systemd check.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Detect a systemd-managed Watchtower first: the unit from `fw_watchtower_systemd_unit`, with the pid living in that unit's cgroup. A command line without web.app is accepted there. Then apply the staleness check. Own-scope servers keep every T-5647 behaviour, including leaving a reused pid alone.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** On a stale systemd-managed Watchtower, `fw upgrade` prints the NOTE with `systemctl restart <unit>` and the step returns 3, whatever the unit's command line. A current one stays silent with rc 0.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A stale Watchtower whose pid is in a watchtower systemd unit's cgroup and whose command line lacks web.app gets the NOTE naming `systemctl restart <unit>` and rc 3, with no restart call (new bats test)
+- [x] The same server when current: silent, rc 0, no restart call (new bats test)
+- [x] Every existing t5647 and t4711 test still passes (own-scope restart, cwd check, reused pid left alone, no-server silence)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -298,6 +299,12 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5653_upgrade_watchtower_systemd_wrapper.bats > /tmp/.t5653a 2>&1 && ! grep -q "^not ok" /tmp/.t5653a
+test "$(grep -c '# skip' /tmp/.t5653a)" -eq 0
+timeout 300 bats tests/unit/t5647_upgrade_watchtower_restart.bats > /tmp/.t5653b 2>&1 && ! grep -q "^not ok" /tmp/.t5653b
+timeout 300 bats tests/unit/t4711_watchtower_systemd_defer.bats > /tmp/.t5653c 2>&1 && ! grep -q "^not ok" /tmp/.t5653c
+bash -n lib/watchtower-ensure.sh
+bin/fw vendor self --check --task T-5653
 
 ## RCA
 
@@ -314,6 +321,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** On ring20 (be.110), `fw upgrade` printed nothing about the Watchtower although ring20-watchtower.service kept serving the pre-upgrade web/ code.
+
+**Root cause:** `fw_watchtower_refresh_after_upgrade` checked identity before systemd. The identity check requires "web.app" in the command line. ring20's unit runs a project wrapper script, so the check said "reused pid, not ours" and the function returned 0 before the systemd branch.
+
+**Why structurally allowed:** T-5647's systemd test used a fake server whose command line named web.app, so it only covered units that run Watchtower directly. Nothing exercised a unit whose ExecStart is a wrapper, which is how field deployments add things like access logs.
+
+**Prevention:** tests/unit/t5653_upgrade_watchtower_systemd_wrapper.bats pins the wrapper command line (stale and current), a unit recognised from its unit file, a project-root WorkingDirectory, and the two "not ours" controls (an unrelated service, the caller's own unit). Systemd membership is now decided by the pid's cgroup matching the Watchtower unit, which does not depend on the command line.
 
 ## Evolution
 
@@ -395,3 +409,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5653-t-5647-upgrade-step-is-silent-for-a-syst.md
 - **Context:** Initial task creation
+
+### 2026-12-09T19:22:18Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

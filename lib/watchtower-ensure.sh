@@ -177,6 +177,12 @@ fw_watchtower_recent_outages() {
         END { exit (n > 0 ? 0 : 1) }' "$f"
 }
 
+# _fw_wt_upgrade_systemd_note <pid> <unit> — the one line for a stale systemd-managed
+# Watchtower after an upgrade (T-5647, T-5653).
+_fw_wt_upgrade_systemd_note() {
+    echo "  NOTE  Watchtower (pid $1) still serves the pre-upgrade web/ code; it is managed by systemd unit $2, so fw upgrade leaves it to systemd — run: systemctl restart $2"
+}
+
 # fw_watchtower_refresh_after_upgrade <project_root> <framework_root> — T-5647.
 # Called by `fw upgrade` after the vendor step. A Watchtower started before the
 # upgrade keeps serving the old web/ code (Flask, no reloader): skills-manager's
@@ -199,6 +205,21 @@ fw_watchtower_refresh_after_upgrade() {
     # shellcheck source=lib/watchtower-staleness.sh
     . "$(dirname "${BASH_SOURCE[0]}")/watchtower-staleness.sh"
     fw_pid_alive "$pid" || return 0
+    # T-5653: a systemd-managed Watchtower first. Its unit may run a wrapper
+    # (ring20: python3 <project>/bin/serve-watchtower-with-access-log.py), whose
+    # command line has no "web.app", so the identity check below would call it
+    # "not ours" and return silently. A pid living in the cgroup of the unit that
+    # fw_watchtower_systemd_unit names is that unit's process, whatever it runs.
+    # The cwd check is not applied either: the unit's WorkingDirectory is its own.
+    local _pcg
+    _pcg=$(_fw_wt_cgroup_unit "${FW_WATCHTOWER_PROC_DIR:-/proc}/$pid/cgroup" || true)
+    if [[ "$_pcg" == *.service ]] && unit=$(PROJECT_ROOT="$root" fw_watchtower_systemd_unit) \
+        && [ "$unit" = "$_pcg" ]; then
+        ( watchtower_stale_sources "$pid" "$fwr/web" >/dev/null ) || rc=$?
+        [ "$rc" -eq 0 ] || return 0
+        _fw_wt_upgrade_systemd_note "$pid" "$unit"
+        return 3
+    fi
     # A reused pid is not our Watchtower: leave it alone (T-5267 rule).
     local _id_rc=0
     fw_pid_same_process "$pidf" "$pid" "web.app" >/dev/null || _id_rc=$?
@@ -216,7 +237,7 @@ fw_watchtower_refresh_after_upgrade() {
     local fwcmd="bin/fw"
     [ -e "$root/.agentic-framework/bin/fw" ] && fwcmd=".agentic-framework/bin/fw"
     if unit=$(PROJECT_ROOT="$root" fw_watchtower_systemd_unit); then
-        echo "  NOTE  Watchtower (pid $pid) still serves the pre-upgrade web/ code; it is managed by systemd unit $unit, so fw upgrade leaves it to systemd — run: systemctl restart $unit"
+        _fw_wt_upgrade_systemd_note "$pid" "$unit"
         return 3
     fi
     local wt="${FW_WATCHTOWER_SH:-$fwr/bin/watchtower.sh}" log="$root/.context/working/watchtower-upgrade-restart.log" new
