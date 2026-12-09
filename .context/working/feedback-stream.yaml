@@ -63697,3 +63697,21 @@ scan_id: R-df7fac16
 task_id: T-5652
 payload:
   task_file: .tasks/active/T-5652-budget-gate-keeps-blocking-at-the-old-ba.md
+---
+kind: scan_emitted
+timestamp: '2026-12-09T20:01:57Z'
+scan_id: R-ee82edeb
+task_id: T-5640
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-09T20:01:57Z'
+scan_id: R-ee82edeb
+task_id: T-5640
+payload:
+  task_file: .tasks/active/T-5640-codex-review-seat-gets-no-image-cited-ou.md

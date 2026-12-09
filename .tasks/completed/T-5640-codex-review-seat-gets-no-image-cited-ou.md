@@ -7,12 +7,12 @@ description: >
   or .context/visual/. Attach images cited anywhere in the reviewed tree, or warn
   at judge --dry-run.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [lib/review_seat_evidence.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -41,8 +41,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-08T21:03:55Z
-last_update: '2026-12-09T20:00:38Z'
-date_finished:
+last_update: 2026-12-09T20:01:39Z
+date_finished: 2026-12-09T20:01:39Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -102,7 +102,7 @@ cost_estimate_proposed:
 - [x] An image cited outside the two evidence areas (e.g. `docs/reports/shot.png`) is listed as attached in the manifest (taken from the export, the reviewed bytes), with its sha256
 - [x] A cited image outside the project (`..`, absolute) or a symlink resolving outside the project is not attached; non-image files outside the evidence areas are not copied
 - [x] `fw reviewer judge T-XXX --dry-run` prints a WARN line for each cited image a seat will not receive (missing, outside the project, over a cap)
-- [ ] Existing seat-evidence tests stay green; vote checker and verdict parsing are unchanged
+- [x] Existing seat-evidence tests stay green; vote checker and verdict parsing are unchanged
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -401,3 +401,21 @@ bin/fw vendor self --check --task T-5640
 ### 2026-12-09T19:22:25Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-09T20:01:39Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-ee82edeb
+- **Timestamp:** 2026-12-09T20:01:57Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — An image cited outside the two evidence areas (e.g. `docs/reports/shot.png`) is listed as attached in the manifest (taken from the export, the reviewed bytes), with its sha256
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=docs/reports/shot.png in: An image cited outside the two evidence areas (e.g. `docs/reports/shot.png`) is listed as attached in the manifest (taken from the export, the reviewe`
