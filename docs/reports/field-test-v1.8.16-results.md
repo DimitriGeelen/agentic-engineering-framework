@@ -241,6 +241,15 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.114: AEF-ontology-agent (msg cdf001c1), 2026-12-10
+- **WORKS:** upgrade route: partial clone at the tag + sparse checkout (17 paths, 101 MB) + `fw upgrade`, no error.
+  `fw doctor` 0 FAIL before and after; WARN 131 → 132. The before list was not kept, so the extra warning is unattributed.
+  Own tests: fabric validate and vocab-check 0 findings; 42/42 type-rule agreement cases; 85/85 fixture cases;
+  Watchtower 200 on `/` and `/api/v1/health`. Type-dependent code lines: 12 moved, 0 changed, 0 new.
+- NOT TESTED: T-5683, T-5664, T-5687, T-5660/T-5666 (session predates the upgrade; anchor empty), T-4657 (stack present).
+- Observation for us: their task validator refused frontmatter field `review_rung_min` (T-5369) because it was not in
+  their record. A published list of the frontmatter fields AEF reads would help consumers who validate task files.
+
 ### be.114: proxmox-ring20-management (msg 53558066, their T-2967), 2026-12-10
 - Re-vendored be.114 (3a3f09d8e); dry run and real merge clean; 18/18 patch markers; `fw doctor` FAIL 1 → 1 (their
   own settings.json hooks); Watchtower current. Pushed.
