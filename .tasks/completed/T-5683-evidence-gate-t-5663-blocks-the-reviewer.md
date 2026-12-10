@@ -4,12 +4,12 @@ name: "Evidence gate (T-5663) blocks the reviewer judge's own verdict commits"
 description: >
   Evidence gate (T-5663) blocks the reviewer judge's own verdict commits
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [lib/vote_checker.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -38,8 +38,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T11:42:31Z
-last_update: 2026-12-10T13:35:20Z
-date_finished:
+last_update: 2026-12-10T14:04:09Z
+date_finished: 2026-12-10T14:04:09Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -98,7 +98,7 @@ bvp_scores_proposed:
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] lib/vote_checker.py writes region crops through lib/evidence_store.put and records the store path; no PNG crop is written under .context/reviews/
 - [x] A test pins it: a crop for a cited region lands in the store and the evidence gate accepts the resulting files
-- [ ] A real `fw reviewer judge` run on a task with an image citation commits its verdict rows (no commit-errors.jsonl entry)
+- [x] A real `fw reviewer judge` run on a task with an image citation commits its verdict rows (no commit-errors.jsonl entry)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -401,3 +401,21 @@ bin/fw vendor self --check --task T-5683
 ### 2026-12-10T13:34:42Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-10T14:04:09Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-91c1984b
+- **Timestamp:** 2026-12-10T14:04:34Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — lib/vote_checker.py writes region crops through lib/evidence_store.put and records the store path; no PNG crop is written under .context/reviews/
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=lib/evidence_store.put in: lib/vote_checker.py writes region crops through lib/evidence_store.put and records the store path; no PNG crop is written under .context/reviews/`

@@ -1,0 +1,84 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5683: Evidence gate (T-5663) blocks the reviewer judge's own verdict commits
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-10T14:04:48Z
+# ============================================================================
+
+task_id: T-5683
+task_name: "Evidence gate (T-5663) blocks the reviewer judge's own verdict commits"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-10T11:42:31Z
+completed: 2026-12-10T14:04:09Z
+duration_days: 0
+updates_count: 4
+first_commit: 2026-12-10T12:43:14+01:00
+last_commit: 2026-12-10T14:57:03+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — evidence gate refuses the vote checker crops, so judge verdicts cannot commit (T-5663 regression). vote-checker region crops go through evidence_store.put (WebP store blob + crop_sha256), no PNG under .context/reviews
+
+# Key outcomes
+outcomes:
+  - 'lib/vote_checker.py writes region crops through lib/evidence_store.put and records the store path; no PNG crop is written under .context/reviews/'
+  - 'A test pins it: a crop for a cited region lands in the store and the evidence gate accepts the resulting files'
+  - 'A real `fw reviewer judge` run on a task with an image citation commits its verdict rows (no commit-errors.jsonl entry)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/vote_checker.py'
+  - '.tasks/active/T-5683-evidence-gate-t-5663-blocks-the-reviewer.md'
+  - 'lib/vote_checker.py'
+  - 'tests/unit/test_t5293_vote_checker.py'
+  - 'tests/unit/test_t5683_vote_checker_crops_store.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-10T12:43:14'
+    action: 'T-5683: filed — evidence gate refuses the vote checker crops, so judge verdicts cannot commit (T-5663 regression)'
+  - time: '2026-12-10T14:57:03'
+    action: 'T-5683: vote-checker region crops go through evidence_store.put (WebP store blob + crop_sha256), no PNG under .context/reviews'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 141 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 141
+  commits: 3
+  files_changed: 8
+  lines_added: 660
+  lines_removed: 68
+  footprint_refreshed_at: '2026-12-10T14:04:56Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5683-evidence-gate-t-5663-blocks-the-reviewer.md
+generated_by: context-agent-hybrid
