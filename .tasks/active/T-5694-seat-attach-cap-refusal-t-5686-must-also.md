@@ -12,10 +12,10 @@ description: >
   AC named only checklist + cited images). Count every image a seat must cite; refuse
   with the same message and suggest fewer pages or crop steps.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T19:17:03Z
-last_update: '2026-12-10T19:30:18Z'
+last_update: 2026-12-10T19:31:05Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -101,11 +101,11 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `_seat_image_overflow` also counts the required page captures of each criterion: in a dry run each planned capture as at least one image; in a real run the stored segments of each capture, checked after capture and before any seat is dispatched
-- [ ] The refusal names the three counts (checklist segments, criterion-cited images, page captures) and the remedies (crop steps, T-4958; or naming fewer pages)
-- [ ] Optional element crops (T-5541, never ledger-required) are not counted
-- [ ] Under the cap behaviour is unchanged (T-4657's checklist-only criterion and a small page criterion still plan a dispatch, in tests)
-- [ ] Regression tests in tests/unit/ fail on today's code and pass after; existing t5686/t5687/t5688 and judge tests still pass; `bin/fw reviewer judge T-4458 --dry-run` prints "nothing dispatched"
+- [x] `_seat_image_overflow` also counts the required page captures of each criterion: in a dry run each planned capture as at least one image; in a real run the stored segments of each capture, checked after capture and before any seat is dispatched
+- [x] The refusal names the three counts (checklist segments, criterion-cited images, page captures) and the remedies (crop steps, T-4958; or naming fewer pages)
+- [x] Optional element crops (T-5541, never ledger-required) are not counted
+- [x] Under the cap behaviour is unchanged (T-4657's checklist-only criterion and a small page criterion still plan a dispatch, in tests)
+- [x] Regression tests in tests/unit/ fail on today's code and pass after; existing t5686/t5687/t5688 and judge tests still pass; `bin/fw reviewer judge T-4458 --dry-run` prints "nothing dispatched"
 - [ ] `bin/fw vendor self --check --task T-5694` clean
 
 ### Human
@@ -314,6 +314,11 @@ bin/fw vendor self --check --task T-5694
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
 
+**Symptom:** T-4458's third rung-5 panel (2026-12-10) failed: one seat never opened an image, and the ledger refused another seat's verdict because the /search screenshot was not cited. After T-5686 landed, `fw reviewer judge T-4458 --dry-run` still planned a dispatch: 10 pages (37 stored segments) plus 10 checklist segments, 47 images for a seat that takes 20.
+**Root cause:** `_seat_image_overflow` (T-5686) counted only checklist segments and the images a criterion cites. It left out the judge's own page captures, which the ledger also requires each seat to cite for every required page. It also checked render criteria only, but page criteria carry required pages too.
+**Why structurally allowed:** T-5686's acceptance criterion named only the checklist and cited images (a scoping miss by the parent), so its tests pinned that narrower count. Nothing tied the attach-cap count to the full list of images the ledger requires (`_visual_fault` plus the required-page check in `_run_fault`).
+**Prevention:** tests/unit/test_t5694_seat_attach_cap_pages.py pins the planned-page count (dry run, estimated from the last run's stored segments), the stored-segment count (real run, after capture and before any seat), page criteria, that element crops and failed captures are not counted, and that nothing changes under the cap. The refusal names all three counts.
+
 ## Evolution
 
 <!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how
@@ -378,6 +383,11 @@ bin/fw vendor self --check --task T-5694
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-10 — dry-run estimate of a planned page's images
+- **Chose:** each planned page counts as the segments the task's most recent registered run stored for it (read-only from review-runs.jsonl), and as 1 image where no run captured it.
+- **Why:** counting 1 image per page put T-4458 at 20, exactly the cap, so the dry run still planned a dispatch that the real run would refuse after capturing 37 segments. The real run still re-checks against the actual stored segments before any seat is dispatched, so a stale estimate can never let an over-cap run through.
+- **Rejected:** 1 image per page only (the parent's minimum): it misses T-4458. Measuring page heights in a dry run: a dry run captures nothing by design.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -394,3 +404,7 @@ bin/fw vendor self --check --task T-5694
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5694-seat-attach-cap-refusal-t-5686-must-also.md
 - **Context:** Initial task creation
+
+### 2026-12-10T19:31:05Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

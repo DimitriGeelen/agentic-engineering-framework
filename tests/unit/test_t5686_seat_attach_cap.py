@@ -64,9 +64,9 @@ def test_overflow_names_every_state_width_and_the_remedy():
 
 def test_under_the_cap_is_silent():
     assert judge_cli._seat_image_overflow(_evidence(SMALL_SHOTS), [RENDER_C]) == ""
-    # exactly at the cap is still receivable
+    # exactly at the cap is still receivable (no required page: T-5694 counts page captures too)
     at_cap = [_shot("a", 1024, CAP)]
-    assert judge_cli._seat_image_overflow(_evidence(at_cap), [RENDER_C]) == ""
+    assert judge_cli._seat_image_overflow({**_evidence(at_cap), "pages": []}, [RENDER_C]) == ""
 
 
 def test_images_the_criterion_cites_count_too():

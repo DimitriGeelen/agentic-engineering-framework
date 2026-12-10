@@ -1364,16 +1364,51 @@ def _oversized_evidence(root: Path, evidence: dict) -> list[tuple[str, int]]:
     return found
 
 
-def _seat_image_overflow(evidence: dict, criteria: list[dict]) -> str:
-    """T-5686: the refusal when a render criterion's evidence cannot all reach one review seat, else ''.
+def _last_page_segments(root: Path, task_id: str) -> dict[str, int]:
+    """T-5694: {page: stored segment count} from the task's most recent registered review run,
+    read-only. A dry run captures nothing, so this is the best estimate of how many images each
+    planned page will be (T-4458: 10 pages planned, 37 segments stored by the previous run)."""
+    try:
+        runs = [r for r in vl._read(vl.RUNS, root)
+                if r.get("kind") == "run" and r.get("task") == task_id]
+    except Exception:  # noqa: BLE001 - no estimate is the plain lower bound, not a refusal
+        return {}
+    for r in reversed(runs):
+        got = {c.get("page"): len(c.get("segments") or []) or 1
+               for c in r.get("captures") or [] if c.get("ok") and c.get("page")}
+        if got:
+            return got
+    return {}
 
-    A seat is attached at most review_seat_evidence.MAX_ATTACHED images, in brief order, and the
-    ledger's `_visual_fault` needs every Visual Verification shot cited for a render green. Counted
-    per render criterion: every checklist shot segment (a tall state is stored as several) plus the
-    images the criterion itself cites. Over the cap a panel is spent on evidence no seat sees
-    (T-3580: 49 segments, two rung-5 panels)."""
-    render = [c for c in criteria if c.get("render")]
-    if not render:
+
+def _page_capture_images(evidence: dict, estimate: dict[str, int] | None = None
+                         ) -> list[tuple[str, list[str]]]:
+    """T-5694: [(page, image paths)] for the judge's own captures of the required pages, which the
+    ledger needs every seat to cite (`_run_fault` "required page"). After capture: the stored
+    segments of each verified capture (a tall page is several); a failed capture is no image. On a
+    dry run nothing is captured yet: each planned page counts as the segments the last run stored
+    for it (`estimate`), else as one image. Element crops (T-5541) are extra evidence, never
+    required, and are not counted."""
+    caps = evidence.get("captures") or []
+    if not caps:
+        return [(p, [""] * max(1, (estimate or {}).get(p, 1))) for p in evidence.get("pages") or []]
+    return [(c.get("page") or "", [g.get("path") or "" for g in (c.get("segments") or [c])])
+            for c in caps if c.get("ok")]
+
+
+def _seat_image_overflow(evidence: dict, criteria: list[dict],
+                         page_estimate: dict[str, int] | None = None) -> str:
+    """T-5686: the refusal when a screenshot criterion's evidence cannot all reach one review seat, else ''.
+
+    A seat is attached at most review_seat_evidence.MAX_ATTACHED images, in brief order. The ledger
+    needs, for a render green, every Visual Verification shot cited (`_visual_fault`), and for every
+    render or page criterion a cited screenshot of each required page (T-5694). Counted per
+    criterion: checklist shot segments (render criteria only; a tall state is stored as several),
+    the images the criterion itself cites, and the judge's page captures (`_page_capture_images`).
+    Over the cap a panel is spent on evidence no seat sees (T-3580: 49 segments, two rung-5 panels;
+    T-4458: 37 page segments + 12 checklist shots)."""
+    screened = [c for c in criteria if needs_screenshots(c)]
+    if not screened:
         return ""
     per: list[tuple[str, int]] = []
     shot_paths: set[str] = set()
@@ -1385,25 +1420,41 @@ def _seat_image_overflow(evidence: dict, criteria: list[dict]) -> str:
         shot_paths.add(s.get("path") or "")
         shot_paths.update(g.get("path") or "" for g in segs)
     n_shots = sum(n for _, n in per)
+    pages = _page_capture_images(evidence, page_estimate)
+    page_paths = {p for _, paths in pages for p in paths if p}
+    n_pages = sum(len(paths) for _, paths in pages)
+    planned = not (evidence.get("captures") or [])
     cap = review_seat_evidence.MAX_ATTACHED
     out = []
-    for c in render:
+    for c in screened:
         text = c.get("raw_body") or c.get("body") or ""
         own = [r for r in review_seat_evidence.cited(text) if r.lower().endswith(review_seat_evidence.IMAGE_EXTS)]
         own += review_seat_evidence.cited_images(text)
-        own = [r for r in dict.fromkeys(own) if r not in shot_paths]
-        total = n_shots + len(own)
+        checklist = n_shots if c.get("render") else 0
+        own = [r for r in dict.fromkeys(own)
+               if r not in page_paths and not (c.get("render") and r in shot_paths)]
+        total = checklist + len(own) + n_pages
         if total > cap:
-            out.append(f"AC#{c['ac_index']} needs {total} images"
+            out.append(f"AC#{c['ac_index']} needs {total} images ({checklist} checklist segments, "
+                       f"{len(own)} cited by the criterion, {n_pages} page captures)"
                        + (f" (cited by the criterion: {', '.join(own)})" if own else ""))
     if not out:
         return ""
-    return ("evidence over the seat attach cap — nothing dispatched: "
-            + "; ".join(out) + f", a seat is given at most {cap} (review_seat_evidence.MAX_ATTACHED) "
-            "and the ledger needs every checklist shot cited. Checklist shots: "
-            + ", ".join(f"{sw}: {n} segment{'s' if n != 1 else ''}" for sw, n in per)
-            + f" ({n_shots} in total). Re-shoot the tall state(s) with a steps file ending in a "
-            "crop step (fw ux shots, T-4958), then judge again.")
+    msg = ("evidence over the seat attach cap — nothing dispatched: "
+           + "; ".join(out) + f", a seat is given at most {cap} (review_seat_evidence.MAX_ATTACHED) "
+           "and the ledger needs every checklist shot and a screenshot of every required page cited.")
+    if per:
+        msg += (" Checklist shots: "
+                + ", ".join(f"{sw}: {n} segment{'s' if n != 1 else ''}" for sw, n in per)
+                + f" ({n_shots} in total).")
+    if pages:
+        msg += (" Page captures: " + ", ".join(
+            f"{pg}: {len(paths)} segment{'s' if len(paths) != 1 else ''}" for pg, paths in pages)
+            + (f" ({n_pages} planned: the segments the last run stored for the page, else one; "
+               "a tall page is stored as several)"
+               if planned else f" ({n_pages} in total)") + ".")
+    return msg + (" Re-shoot the tall state(s) with a steps file ending in a crop step (fw ux shots, "
+                  "T-4958), or name fewer pages in the criterion, then judge again.")
 
 
 def _stored_capture(root: Path, page: str, f: Path) -> dict:
@@ -2666,7 +2717,9 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
             "FW_LARGE_FILE_BLOCK_BYTES). Re-shoot the state with a steps file ending in a crop "
             "step (fw ux shots, T-4958), then judge again."))
         return res
-    overflow = _seat_image_overflow(evidence, judged)
+    overflow = _seat_image_overflow(
+        evidence, judged,
+        _last_page_segments(root, task_id) if not evidence.get("captures") else None)
     if overflow:
         res.update(code=1, error=overflow)
         return res
