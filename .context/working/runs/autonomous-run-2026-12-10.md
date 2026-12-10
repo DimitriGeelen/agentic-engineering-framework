@@ -169,3 +169,9 @@ Operator (2026-12-10): "Proceed as suggested" → panel queue, then T-5687, then
 ## Unit 11 — T-5694 dispatched on the operator's word
 - Scored lv-lc BVP 27 (D1=3; cost 6.8) — below the mandate's Q1/Q2 line; run because the operator said "go ahead with
   T-5694" (direct instruction, not selection by quadrant). Not rescored. Worker w-t5694.
+
+## Unit 11 — T-5694: CLOSED by worker (04e17cc79, 2b6743288); parent-verified
+- Existing-test edit read: t5686 at-cap fixture now sets pages=[] (page captures now count) — not a loosening.
+  37 tests pass (t5694 + t5686 + t5687 + t5688). `fw reviewer judge T-4458 --dry-run` → "nothing dispatched: AC#1
+  needs 47 images (10 checklist segments, 0 cited, 37 page captures), a seat is given at most 20".
+- Field: be.114 from aef-greenfield-test (WORKS; T-5698 filed). 4 of 5 field projects reported.
