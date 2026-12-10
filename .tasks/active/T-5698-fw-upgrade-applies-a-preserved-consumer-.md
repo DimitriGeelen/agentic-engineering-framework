@@ -1,8 +1,16 @@
 ---
 id: T-5698
-name: "fw upgrade applies a preserved consumer patch that now duplicates an upstreamed change, with no warning"
+name: "fw upgrade applies a preserved consumer patch that now duplicates an upstreamed
+  change, with no warning"
 description: >
-  aef-greenfield-test be.114 field report (msg 3669f363, 2026-12-10): their local patch T-233 (listed in .fwvendor-preserve) was a copy of a proposal AEF later took upstream as T-5660. After fw upgrade it still applied cleanly on top of the upstream bin/claude-fw and defined _restart_prompt a second time (the later definition wins), passing the first prompt on both paths. Nothing told them the patch had become a duplicate; they found it by reading the file. Need: fw upgrade (or fw doctor) reports when a preserved patch re-adds code the new upstream already contains, e.g. a function or block defined twice after applying, or the patch's hunks already present in upstream.
+  aef-greenfield-test be.114 field report (msg 3669f363, 2026-12-10): their local
+  patch T-233 (listed in .fwvendor-preserve) was a copy of a proposal AEF later took
+  upstream as T-5660. After fw upgrade it still applied cleanly on top of the upstream
+  bin/claude-fw and defined _restart_prompt a second time (the later definition wins),
+  passing the first prompt on both paths. Nothing told them the patch had become a
+  duplicate; they found it by reading the file. Need: fw upgrade (or fw doctor) reports
+  when a preserved patch re-adds code the new upstream already contains, e.g. a function
+  or block defined twice after applying, or the patch's hunks already present in upstream.
 
 status: captured
 workflow_type: build
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T20:07:01Z
-last_update: 2026-12-10T20:07:01Z
-date_finished: null
+last_update: '2026-12-10T20:15:29Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-10T20:15:29Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5698: fw upgrade applies a preserved consumer patch that now duplicates an upstreamed change, with no warning
