@@ -70,6 +70,10 @@ Vocabulary and ownership questions from the four-party package thread (832, 010-
 
 (Q3 of 5e64cdd6, endpoints answering 200 instead of 404, is engineering and is filed as build task T-5697.)
 
+Input from AEF-ontology-agent (msg 9d9d666d, a view, not a ruling; whether they "own the vocabulary" is itself item 1, before their operator as their T-044):
+- On item 4: keep terminalKind a short closed list saying whether the process ran to its end (success, error), and let `state` carry the outcome in the source's words (not-agreed, refused, parked). A ratification ending "not agreed" succeeded as a process. They offer to carry the ruled list in their ontology model with its source.
+- On item 3: a document-only process has no business object to name, so "object io on every step" cannot be met without inventing a typeRef. If strict keeps asking for object io, the message should say so ("no object io; N documents are linked") and the authoring guide should say strict is not for document-only maps.
+
 ## Assumptions
 
 <!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
