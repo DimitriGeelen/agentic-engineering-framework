@@ -1,0 +1,81 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5678: terminal_gate crashes when PROJECT_ROOT is a string (approvals page TypeError; t5195 red)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-10T06:04:08Z
+# ============================================================================
+
+task_id: T-5678
+task_name: "terminal_gate crashes when PROJECT_ROOT is a string (approvals page TypeError; t5195 red)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-10T06:01:15Z
+completed: 2026-12-10T06:03:15Z
+duration_days: 0
+updates_count: 2
+first_commit: 2026-12-10T07:03:13+01:00
+last_commit: 2026-12-10T07:03:13+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  terminal_gate normalises PROJECT_ROOT to Path (str root raised TypeError on the approvals page; t5195 green)
+
+# Key outcomes
+outcomes:
+  - 'web/terminal_gate.py builds the path with Path(...) so a str PROJECT_ROOT works; a test pins the str case'
+  - 'tests/unit/test_t5195_approvals_single_flight.py and the T-5637/T-5638 terminal tests pass'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'terminal_gate normalises PROJECT_ROOT to Path (str root raised TypeError on the approvals page; t5195 green)'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/web/terminal_gate.py'
+  - '.tasks/active/T-5678-terminalgate-crashes-when-projectroot-is.md'
+  - 'tests/unit/test_t5678_terminal_gate_str_root.py'
+  - 'web/terminal_gate.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-10T07:03:13'
+    action: 'T-5678: terminal_gate normalises PROJECT_ROOT to Path (str root raised TypeError on the approvals page; t5195 green)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 2 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 2
+  commits: 2
+  files_changed: 7
+  lines_added: 530
+  lines_removed: 9
+  footprint_refreshed_at: '2026-12-10T06:04:24Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5678-terminalgate-crashes-when-projectroot-is.md
+generated_by: context-agent-hybrid

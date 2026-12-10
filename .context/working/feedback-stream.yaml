@@ -63875,3 +63875,21 @@ scan_id: R-84947294
 task_id: T-5662
 payload:
   task_file: .tasks/active/T-5662-captures-write-evidence-through-the-stor.md
+---
+kind: scan_emitted
+timestamp: '2026-12-10T06:03:53Z'
+scan_id: R-2629dd88
+task_id: T-5678
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-10T06:03:53Z'
+scan_id: R-2629dd88
+task_id: T-5678
+payload:
+  task_file: .tasks/active/T-5678-terminalgate-crashes-when-projectroot-is.md
