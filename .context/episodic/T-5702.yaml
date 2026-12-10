@@ -1,0 +1,82 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5702: Consumer CLAUDE.md template tells agents to add flaws to gaps.yaml, which is now concerns.yaml
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-10T23:45:51Z
+# ============================================================================
+
+task_id: T-5702
+task_name: "Consumer CLAUDE.md template tells agents to add flaws to gaps.yaml, which is now concerns.yaml"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-10T22:16:11Z
+completed: 2026-12-10T23:45:08Z
+duration_days: 0
+updates_count: 5
+first_commit: 2026-12-10T23:16:58+01:00
+last_commit: 2026-12-11T00:45:02+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed and scoped (template names gaps.yaml, not concerns.yaml); scored low (F-RECALL=2), parked under the run's quadrant rule. consumer CLAUDE.md template names concerns.yaml, not gaps.yaml, in 'Register first, fix second' (operator: "yes, fix T-5702")
+
+# Key outcomes
+outcomes:
+  - 'lib/templates/claude-project.md names `concerns.yaml` in the "Register first, fix second" rule, and no file in lib/templates mentions `gaps.yaml`'
+  - '`bin/fw vendor self --check --task T-5702` clean'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'consumer CLAUDE.md template names concerns.yaml, not gaps.yaml, in ''Register first, fix second'' (operator: "yes, fix T-5702")'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/templates/claude-project.md'
+  - '.tasks/active/T-5702-consumer-claudemd-template-tells-agents-.md'
+  - 'lib/templates/claude-project.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-10T23:16:58'
+    action: 'T-5702: filed and scoped (template names gaps.yaml, not concerns.yaml); scored low (F-RECALL=2), parked under the run''s quadrant rule'
+  - time: '2026-12-11T00:45:02'
+    action: 'T-5702: consumer CLAUDE.md template names concerns.yaml, not gaps.yaml, in ''Register first, fix second'' (operator: "yes, fix T-5702")'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 88 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 88
+  commits: 3
+  files_changed: 6
+  lines_added: 524
+  lines_removed: 11
+  footprint_refreshed_at: '2026-12-10T23:46:09Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5702-consumer-claudemd-template-tells-agents-.md
+generated_by: context-agent-hybrid
