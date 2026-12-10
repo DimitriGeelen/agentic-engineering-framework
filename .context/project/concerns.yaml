@@ -6214,3 +6214,16 @@ concerns:
   status: watching
   created: 2026-12-04
   last_reviewed: 2026-12-04
+- id: G-142
+  type: gap
+  title: "Peer messages never reach an idle session, and the sender is told it worked"
+  description: "2026-12-10, operator broadcast of a .107 reboot notice: 10 sends accepted (client_msg_id), receivers alive for 8 projects, but only 2 sessions (832, AEF-ontology-agent) saw it. Mail surfaces only on the recipient session's next turn; an idle session takes none (1023 idle since 2026-11-22, 0506 since Friday, 055 since the previous evening). The sender sees 'accepted' and cannot tell 'in inbox, not seen'. The only wake (termlink inject) types into the prompt and would merge with an operator's unsent draft. Two targets (117, CashWeb) have no receiver at all."
+  spec_reference: "CLAUDE.md §Cross-Agent Communication Protocol (inject vs push); lib/sidecar; T-5682"
+  severity: high
+  trigger_fired: true
+  trigger_event: "2026-12-10: operator asked why almost no project received the reboot broadcast"
+  what_works_now: "Active sessions see mail on their next turn; receivers queue it durably; replies arrive."
+  what_remains: "T-5682 (inception, with TermLink): sender-visible delivery states, a safe wake for idle sessions, an operator-broadcast path that reports per-recipient reach, and receivers for projects that lack one."
+  status: open
+  created: 2026-12-10
+  last_reviewed: 2026-12-10
