@@ -143,6 +143,7 @@ cost_estimate_proposed:
   2. Find the rows `EVIDENCE_FILE_CAP_MB` and `EVIDENCE_WEEKLY_BUDGET_MB`
   **Expected:** both rows show (defaults 8 and 100) with a one-line description that says what is refused or warned, laid out like the neighbouring rows
   **If not:** note the row and what reads wrong; the text lives in `web/blueprints/config.py` SETTINGS
+  **Evidence:** row close-ups after the post-reboot Watchtower (current): .context/working/judge-evidence/T-5663/EVIDENCE_FILE_CAP_MB@1024.png, .context/working/judge-evidence/T-5663/EVIDENCE_FILE_CAP_MB@1440.png, .context/working/judge-evidence/T-5663/EVIDENCE_FILE_CAP_MB@1920.png, .context/working/judge-evidence/T-5663/EVIDENCE_WEEKLY_BUDGET_MB@1024.png, .context/working/judge-evidence/T-5663/EVIDENCE_WEEKLY_BUDGET_MB@1440.png, .context/working/judge-evidence/T-5663/EVIDENCE_WEEKLY_BUDGET_MB@1920.png. No console error at any width (Playwright).
 
 <!--
   Render-touching build tasks (web/templates, web/static, web/blueprints, web/shared.py,
@@ -304,6 +305,14 @@ python3 lib/evidence_gate.py audit > /tmp/.t5663-eg 2>&1; [ $? -ne 2 ] && grep -
 grep -q "t5663-evidence-gate" agents/git/lib/hooks.sh && grep -q "lib/evidence_gate.py" agents/audit/audit.sh
 bash -n agents/git/lib/hooks.sh && bash -n agents/audit/audit.sh
 bin/fw vendor self --check --task T-5663
+bin/fw watchtower current
+
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| config | EVIDENCE_FILE_CAP_MB row | ok | ok | ok | default 8, description wraps in its cell |
+| config | EVIDENCE_WEEKLY_BUDGET_MB row | ok | ok | ok | default 100, description wraps in its cell |
 
 ## RCA
 
