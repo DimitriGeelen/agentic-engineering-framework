@@ -129,3 +129,18 @@ Operator (2026-12-10): "Proceed as suggested" → panel queue, then T-5687, then
 - Announced to 5 field projects (.context/scratch/be114-announce.txt): RECEIVED by AEF-ontology-agent and
   832-Workflow-designer; HUB_ACCEPTED only (no proven reader) for ring20, greenfield, 150-skills-manager — G-142 class.
 - Peer mail: AEF-ontology-agent → T-5689 (decide page re-records GO) and inception T-5690 (fabric id links, EXPLORING).
+
+## Unit 8 — T-5688: CLOSED by worker (220f9d997, 6719bddb5); parent-verified
+- O-3, hv-lc BVP 42 (scored before dispatch). Fix: evidence_need._blank_foreign_substitutions — a route after a `$(…)`
+  is a page only when the substitution contains `watchtower url`. Parent: diff read, 51 tests pass (test_t5688 + the
+  evidence_need importers), `fw reviewer judge T-4458 --dry-run` pages no longer include /fd/2.
+- T-4458 stays parked (2 attempts spent); a third panel needs the operator's word.
+
+## Unit 9 — T-5686: dispatched (w-t5686), hv-lc BVP 34, scored before dispatch.
+
+## Also this stretch
+- G-143 registered (task files never committed); 12 of mine committed; operator: "yes, commit the 18 older task
+  files" → f0dce23e1 under T-5692 (WM guard refused a WM-001 commit of them). 2 more untracked in completed/
+  (T-3798, T-4501) — asked the operator.
+- Peer: four-party package thread agreed (shared --conversation id, one send per member); TermLink: no second reader,
+  P-58 planned; doorbell P-7/P-9 built not switched on (T-5682 report). T-5693 (inception, later), T-5691 (later).
