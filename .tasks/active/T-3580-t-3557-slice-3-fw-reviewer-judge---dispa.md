@@ -233,6 +233,12 @@ dispatching: `fw review propose --backend openrouter --task T-XXX --why "..."`.
   **Expected:** The row is present with default 10000, and its help text says it is a weekly spend ceiling for `fw reviewer judge` and that reaching it drops the review one rung and records that in the verdict; the row's layout matches the neighbouring rows.
   **If not:** Note what is missing or misrendered (row absent, help text cut off or unreadable); the entry lives in web/blueprints/config.py and lib/config.sh.
 
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| config | REVIEWER_JUDGE_WEEKLY_SPEND_CEILING row (default, help text) | captured | captured | captured | producer did not judge; the reviewer checks the row against the [REVIEW] criterion |
+
 ## Verification
 
 # Shell commands that MUST pass before work-completed. One per line.
