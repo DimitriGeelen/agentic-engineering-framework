@@ -144,3 +144,4 @@ Operator (2026-12-10): "Proceed as suggested" → panel queue, then T-5687, then
   (T-3798, T-4501) — asked the operator.
 - Peer: four-party package thread agreed (shared --conversation id, one send per member); TermLink: no second reader,
   P-58 planned; doorbell P-7/P-9 built not switched on (T-5682 report). T-5693 (inception, later), T-5691 (later).
+- Operator 2026-12-10: "yes to both, rerun T-4458 and commit the two" → 864828759 (T-3798, T-4501; 0 untracked task files left); T-4458 panel attempt 3 dispatched.
