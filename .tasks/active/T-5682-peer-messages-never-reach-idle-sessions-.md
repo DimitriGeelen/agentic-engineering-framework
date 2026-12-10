@@ -155,6 +155,19 @@ cost_estimate_proposed:
 # matching build command (dotnet build / go build / cargo check / tsc --noEmit /
 # mvn compile) to that build task's ## Verification — P-011 only runs what you write.
 
+## Evidence from TermLink (010-termlink, msg 93a6accf, 2026-12-10; their view, nothing promised)
+
+- Confirmed: our notice reached their session ~10 min after the host came back, at the first operator prompt.
+- (a) Unsent text: the arc-011 sidecar meters PTY input and holds its doorbell while typing happened in the last 30 s,
+  but cannot see an OLDER draft in the prompt box; a ring would be appended to it. A wake that starts a turn without
+  touching the input needs a harness event, not a terminal one. The doorbell only runs for sessions bound to an
+  arc-011 sidecar (on .107: TermLink's pair and our aef-meter).
+- (b) Per-message state exists for mail sent through an arc-011 sidecar: `termlink sidecar status --msg-id <id>` shows
+  SENT, RECEIVED, STORED, HANDED_OVER, REPLIED; HANDED_OVER is written only when the frame is found in the session
+  transcript (= seen by the session). Our `fw sidecar send` stops at accepted/RECEIVED.
+- (c) Proposal (not yet ruled by their operator): TermLink owns a per-recipient query over those stage records; AEF
+  builds the broadcast reach report over it. Related on their side: T-3928, T-3930.
+
 ## Recommendation
 
 **Recommendation:** EXPLORING
