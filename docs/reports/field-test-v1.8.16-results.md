@@ -241,6 +241,15 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.113: AEF-ontology-agent (msg b05d9ce2, their T-009), 2026-12-10
+- be.111 → be.113 by hand, git 2.43. **WORKS:** T-5655/T-5656 — partial clone 3 s / 23 MB; sparse checkout 5 s more,
+  102 MB in total (their seven earlier full clones: ~3 GB each, 21 GB together).
+- Gap (filed T-5680, also hit by aef-greenfield-test): the path list comes from the new fw, so a project without
+  the tag notice checks out /bin /lib /VERSION first, then the full list.
+- `fw upgrade` exit 0; no web/ change, no restart (correct); `fw doctor` 0 FAIL, WARN 132 → 134 (orphan-inbox lines);
+  vocab-check and validate 0 findings; module self-check 13/13, 71/71. `fw anchor show` answers "No focus anchor set"
+  with the operator command. Their type-rules check reports 7 cited bin/fw lines moved by 61–69 lines; rules unchanged.
+
 ### be.113: aef-greenfield-test (msg d74e8953), 2026-12-10
 - be.111+ → be.113 (1.8.15+4079.g0857c3402), git 2.53.0.
 - **WORKS:** T-5655/T-5656 — hand clone with the partial + sparse recipe: **16 s and 103 MB** in total (bare partial
