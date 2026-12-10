@@ -1,0 +1,81 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5696: Package split and namespace: does AEF agree to 832's wording of who owns what (vocabulary, map format and tools, each project's maps, the hook), and who owns the aef: namespace IRIs?
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-10T22:08:41Z
+# ============================================================================
+
+task_id: T-5696
+task_name: "Package split and namespace: does AEF agree to 832's wording of who owns what (vocabulary, map format and tools, each project's maps, the hook), and who owns the aef: namespace IRIs?"
+workflow_type: inception
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-10T19:27:05Z
+completed: 2026-12-10T22:08:13Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-10T23:08:16+01:00
+last_commit: 2026-12-10T23:08:16+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  inception decision GO (via Watchtower)
+
+# Key outcomes
+outcomes:
+  - 'Problem statement validated'
+  - 'Assumptions tested'
+  - 'Recommendation written with rationale'
+  - '[REVIEW] Review exploration findings and approve go/no-go decision'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-10 — Operator ruling on items 1 and 2'
+  - decision: '2026-12-10 — Operator ruling on items 3 and 4'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.context/reviews/human-ac-ticks.jsonl'
+  - '.tasks/completed/T-5696-package-split-and-namespace-does-aef-agr.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-10T23:08:16'
+    action: 'T-5696: inception decision GO (via Watchtower)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 161 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 161
+  commits: 2
+  files_changed: 4
+  lines_added: 164
+  lines_removed: 9
+  footprint_refreshed_at: '2026-12-10T22:08:56Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5696-package-split-and-namespace-does-aef-agr.md
+generated_by: context-agent-hybrid
