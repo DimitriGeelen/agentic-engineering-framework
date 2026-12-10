@@ -28,8 +28,8 @@ _selector() {
     local s b e
     s=$(grep -n '^candidates = \[\]$' "$HANDOVER" | cut -d: -f1)
     [ -n "$s" ] || return 91
-    b=$(awk -v s="$s" 'NR<s && /^\$\(python3 -c "$/{l=NR} END{print l}' "$HANDOVER")
-    e=$(awk -v s="$s" 'NR>s && /^" 2>\/dev\/null \|\| echo "See active tasks"\)$/{print NR; exit}' "$HANDOVER")
+    b=$(awk -v s="$s" 'NR<s && /^\$\((if .*; else )?python3 -c "$/{l=NR} END{print l}' "$HANDOVER")
+    e=$(awk -v s="$s" 'NR>s && /^" 2>\/dev\/null \|\| echo "See active tasks"(; fi)?\)$/{print NR; exit}' "$HANDOVER")
     [ -n "$b" ] && [ -n "$e" ] || return 91
     sed -n "${b},${e}p" "$HANDOVER" > "$T/block.txt"
     { printf 'SFA='; cat "$T/block.txt"; printf '\nprintf %%s "$SFA"\n'; } > "$T/run.sh"

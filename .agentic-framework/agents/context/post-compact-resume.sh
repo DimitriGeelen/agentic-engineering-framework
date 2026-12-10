@@ -157,6 +157,13 @@ date -u +"%Y-%m-%dT%H:%M:%S.000Z" > "$PROJECT_ROOT/.context/working/.session-sta
 # Build context string
 CONTEXT=""
 
+# T-5666 (T-5016 slice 2): the operator-owned focus anchor goes FIRST, before the
+# handover's sections, inside the ~2KB the harness shows. Rendered now from the
+# anchor file (ages and counts computed, never copied from text). An empty anchor
+# is one line. A failure prints nothing rather than blocking session start.
+ANCHOR_BRIEF=$(PROJECT_ROOT="$PROJECT_ROOT" PYTHONPATH="$FRAMEWORK_ROOT" \
+    timeout 20 python3 "$FRAMEWORK_ROOT/lib/run_module.py" lib.anchor brief 2>/dev/null || true)
+
 # Handover (primary recovery document)
 if [ -f "$LATEST" ]; then
     # Extract key sections (strip heading lines, keep content lean)
@@ -208,7 +215,9 @@ ${HANDOVER_LINE}"
     # T-5348 (G-139): the harness shows only ~2KB of this injection, so the T-1728 note at
     # the end never reached the agent. A short copy goes first, where it is seen.
     CONTEXT="${RECOVERY_HEADER}
-
+${ANCHOR_BRIEF:+
+${ANCHOR_BRIEF}
+}
 **Budget (T-5348):** budget statements and stop/handover advice from before this start (handover text, compaction summary, earlier recommendations) are STALE. Read \`agents/context/checkpoint.sh budget\` and decide from its band; in Green or Amber, session length or tasks closed is no reason to stop.
 
 ## Where We Are
@@ -222,6 +231,12 @@ ${SUGGESTED}
 
 ## Gotchas
 ${GOTCHAS}
+"
+fi
+
+# T-5666: no handover to restore — the anchor still leads.
+if [ -z "$CONTEXT" ] && [ -n "$ANCHOR_BRIEF" ]; then
+    CONTEXT="${ANCHOR_BRIEF}
 "
 fi
 

@@ -8,10 +8,10 @@ description: >
   asks and an unconfirmed (stale) anchor are shown on top; fw operator pending lists
   open asks. Lesson from 1409: no counts written as text that go stale.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -42,7 +42,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T23:32:24Z
-last_update: '2026-12-09T23:46:15Z'
+last_update: 2026-12-10T09:22:55Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -89,20 +89,34 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5016 (focus anchor) GO 2026-11-17; slice 1 (T-5665) shipped the operator-owned
+`.context/project/anchor.yaml`, its history and `fw anchor show|check`. Nothing reads the anchor yet: session start,
+post-compaction context and the handover still lead with agent-written state, and the handover's Suggested First
+Action is a mechanical pick (focus, then owner/horizon/recency). 1409-sprind's review (msg 4c77be4a, T-5234) assigned
+the session-start/handover surfacing and the open-ask listing to this slice; their lesson (a): counts written as
+prose go stale.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** An anchor that no session sees on start does not prevent drift: the agent recovers from
+the handover, whose first action ignores the operator's goals, and open asks never reach `fw operator pending`.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Slice 2 only: the SessionStart hook and the handover print a brief anchor block first; the handover's
+Suggested First Action is derived from the anchor goals (first active task serving goal 1, then 2, 3; say so when
+none does); stale asks and an unconfirmed anchor show on top; `fw operator pending` lists open asks. Empty anchor:
+one line, otherwise unchanged.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A new or resumed session sees the operator's goals and open asks before anything else, the
+suggested first action serves goal 1 when a task does, and the operator's pending list includes their own open asks.
+All counts and ages are computed at render time.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `lib/anchor.py` gains `brief` (goals, open asks, stale notes on top; one line when empty; one line when invalid) and `first_action` (first active task serving goal 1, then 2, 3; explicit "none serves" line; None when no goals), with CLI verbs `fw anchor brief` and `fw anchor first-action`
+- [ ] `post-compact-resume.sh` puts the anchor brief before the handover sections (within the first visible bytes); an empty anchor adds only one line
+- [ ] The handover puts the anchor brief at the top and derives Suggested First Action from the goals when the anchor has goals; without goals the existing mechanical fallback is unchanged
+- [ ] `fw operator pending` (text and --json) lists open asks, oldest first, with age computed at render time; nothing when no anchor
+- [ ] Tests on fixture projects: empty anchor -> one line and otherwise unchanged; goals -> printed first and first action derived; stale ask / unconfirmed anchor -> on top; operator pending lists open asks; this project's real anchor is never written
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -289,8 +303,18 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5666_anchor_surfaces.py -q > /tmp/.t5666a.out 2>&1 && grep -q passed /tmp/.t5666a.out && ! grep -q failed /tmp/.t5666a.out
+python3 -m pytest tests/unit/test_t5665_anchor.py tests/unit/t4095_operator_pending_test.py -q > /tmp/.t5666b.out 2>&1 && grep -q passed /tmp/.t5666b.out && ! grep -q failed /tmp/.t5666b.out
+timeout 300 bats tests/unit/t3210_handover_suggested_action.bats tests/unit/t3211_handover_sfa_full_name.bats > /tmp/.t5666c.out 2>&1 && ! grep -q "^not ok" /tmp/.t5666c.out
+test "$(grep -c '# skip' /tmp/.t5666c.out)" -eq 0
+bash -n agents/handover/handover.sh && bash -n agents/context/post-compact-resume.sh
+bin/fw anchor brief > /tmp/.t5666d.out 2>&1 && grep -qi "focus anchor" /tmp/.t5666d.out
+bin/fw vendor self --check --task T-5666
 
 ## RCA
+
+Not a bug fix: build slice 2 of the T-5016 GO. The gap (the anchor exists but no session, handover or pending list
+reads it) is described in `docs/reports/T-5016-focus-anchor.md` and T-5665's slice plan.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -361,6 +385,22 @@ bvp_scores_proposed:
 
 ## Decisions
 
+### 2026-12-10 — which tasks count for the derived first action
+- **Chose:** a task the operator listed on a goal counts in listed order whatever its horizon; a task serving via its
+  arc counts only at horizon now/next (now first, started-work first, most recent update first); completed,
+  DEFER'd and NO-GO'd tasks never count. Goals are walked 1, 2, 3; no serving task gives an explicit "none serves,
+  ask the operator" line, never the mechanical pick.
+- **Why:** the operator's explicit link outranks the handover's "never suggest later" rule; arc links are inferred,
+  so the existing horizon rule applies to them.
+- **Rejected:** falling back to the mechanical pick when no task serves (it would invent a first action against the
+  operator's goals, which the slice forbids).
+
+### 2026-12-10 — where the anchor goes in the SessionStart context
+- **Chose:** right after the 2-3 line recovery header, before the T-5348 budget note and the handover sections; on a
+  start with no handover the brief alone leads.
+- **Why:** the harness shows only ~2KB; the header says which handover is restored, the anchor says what it is for.
+- **Rejected:** above the header (loses which session this follows).
+
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:
@@ -386,3 +426,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5666-focus-anchor-slice-2-anchor-first-at-ses.md
 - **Context:** Initial task creation
+
+### 2026-12-10T09:22:55Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

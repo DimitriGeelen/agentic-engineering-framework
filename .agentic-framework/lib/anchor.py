@@ -585,6 +585,143 @@ def check(root: Path) -> tuple[int, list[str]]:
     return rc, lines
 
 
+# ── slice 2 (T-5666): session start, handover, operator pending ──────────────
+# Everything below reads the anchor and renders at call time: ages, day counts and the
+# number of goals are computed here, never stored as text (1409 lesson a).
+
+def _is_empty(a: dict | None) -> bool:
+    return a is None or not (a.get("goals") or a.get("parked") or a.get("never")
+                             or any(k.get("status") == "open" for k in a.get("asks", [])))
+
+
+def _short(s: str, n: int = 140) -> str:
+    s = " ".join(str(s or "").split())
+    return s if len(s) <= n else s[: n - 1] + "…"
+
+
+def stale_notes(a: dict, now: datetime | None = None) -> list[str]:
+    """One line per thing the operator should see first: an anchor not confirmed for
+    CONFIRM_STALE_DAYS, and each open ask older than ASK_STALE_HOURS."""
+    now = now or datetime.now(timezone.utc)
+    out = []
+    conf = _parse_day(a.get("confirmed") or "")
+    if conf is None:
+        out.append("! Anchor not confirmed (confirmed: never). Operator: "
+                   + _fwc('anchor confirm --words "..."'))
+    elif (now - conf).days > CONFIRM_STALE_DAYS:
+        out.append(f"! Anchor not confirmed for {(now - conf).days} days (since {a['confirmed']}). "
+                   "Operator: " + _fwc('anchor confirm --words "..."'))
+    for k, h in open_asks(a, now):
+        if h is not None and h > ASK_STALE_HOURS:
+            out.append(f"! Open ask {k['id']} waiting {h:.0f}h (since {k['date']}): \"{_short(k['words'], 100)}\"")
+    return out
+
+
+def brief(root: Path, now: datetime | None = None) -> list[str]:
+    """The short anchor block printed first at session start and at the top of the handover.
+    Empty anchor: one line. Invalid anchor: one line. Otherwise stale notes, goals, open asks."""
+    a, errs, _warns = load(root)
+    if errs:
+        return [f"Focus anchor: invalid ({_short(errs[0], 160)}). Run: {_fwc('anchor check')}"]
+    if _is_empty(a):
+        return ["Focus anchor: not set. Operator: "
+                + _fwc('anchor goal --rank 1 --text "..." --words "..."')]
+    assert a is not None
+    now = now or datetime.now(timezone.utc)
+    L = ["## Focus Anchor (operator-owned; `fw anchor show`)"]
+    L += stale_notes(a, now)
+    if a["goals"]:
+        L.append("Goals:")
+        L += [f"  {g['rank']}. {_short(g['text'])}" for g in a["goals"]]
+    else:
+        L.append("Goals: none set")
+    oa = open_asks(a, now)
+    if oa:
+        L.append("Open asks (oldest first):")
+        L += [f"  {k['id']} ({h:.0f}h): \"{_short(k['words'], 100)}\"" if h is not None
+              else f"  {k['id']}: \"{_short(k['words'], 100)}\"" for k, h in oa]
+    if a["parked"]:
+        L.append("Parked (do not propose): " + "; ".join(_short(p["item"], 60) for p in a["parked"]))
+    L.append(f"Check question: {a['check_question']}")
+    return L
+
+
+def _active_tasks(root: Path) -> list[dict]:
+    out = []
+    for p in sorted((root / ".tasks" / "active").glob("T-*.md")):
+        text = p.read_text(encoding="utf-8", errors="replace")
+        m = re.match(r"^---\n(.*?)\n---", text, re.S)
+        if not m:
+            continue
+        try:
+            fm = yaml.safe_load(m.group(1)) or {}
+        except yaml.YAMLError:
+            continue
+        if not isinstance(fm, dict) or fm.get("status") == "work-completed":
+            continue
+        if re.search(r"^\*\*Decision\*\*:\s*(DEFER|NO-GO)", text, re.M):
+            continue
+        out.append({"id": str(fm.get("id") or "").strip(), "name": " ".join(str(fm.get("name") or "").split()),
+                    "horizon": str(fm.get("horizon") or "now").strip(),
+                    "status": str(fm.get("status") or "").strip(),
+                    "arc": str(fm.get("arc_id") or "").strip(),
+                    "last_update": str(fm.get("last_update") or "")})
+    return out
+
+
+def first_action(root: Path) -> dict | None:
+    """Suggested first action from the anchor's goals: the first active task serving goal 1,
+    then 2, then 3. A task the operator listed on the goal counts in the listed order whatever
+    its horizon; a task serving through its arc counts when its horizon is now or next (the
+    handover never suggests `later`), most recently updated first. None when there is no anchor
+    or no goal (the caller keeps its own fallback); {"task": None, ...} when no task serves."""
+    a, errs, _w = load(root)
+    if errs or a is None or not a.get("goals"):
+        return None
+    tasks = _active_tasks(root)
+    by_id = {t["id"]: t for t in tasks}
+    for g in a["goals"]:
+        for tid in g.get("tasks", []):
+            if tid in by_id:
+                t = by_id[tid]
+                return {"task": tid, "name": t["name"], "goal": g["rank"], "goal_text": g["text"],
+                        "how": "listed on the goal"}
+        arcs = set(g.get("arcs", []))
+        cands = [t for t in tasks if t["arc"] and t["arc"] in arcs and t["horizon"] in ("now", "next")]
+        cands.sort(key=lambda t: t["last_update"], reverse=True)
+        cands.sort(key=lambda t: (t["horizon"] != "now", t["status"] != "started-work"))
+        if cands:
+            t = cands[0]
+            return {"task": t["id"], "name": t["name"], "goal": g["rank"], "goal_text": g["text"],
+                    "how": f"via its arc {t['arc']}"}
+    return {"task": None, "goals": len(a["goals"]), "question": a["check_question"]}
+
+
+def render_first_action(fa: dict) -> str:
+    if fa.get("task"):
+        return (f"Continue {fa['task']}: {fa['name']}\n\n"
+                f"_Derived from the focus anchor: serves goal {fa['goal']} ({fa['how']}): "
+                f"\"{_short(fa['goal_text'])}\"._")
+    n = fa["goals"]
+    rng = "goal 1" if n == 1 else f"goals 1-{n}"
+    return (f"No active task serves an anchor goal ({rng}). Do not pick one: ask the operator "
+            f"\"{fa['question']}\" (`fw anchor show`).")
+
+
+def pending_asks(root: Path, now: datetime | None = None) -> list[dict]:
+    """Open asks for `fw operator pending`, oldest first, age computed now. [] when no anchor;
+    an invalid anchor yields one row naming the problem rather than hiding the asks silently."""
+    a, errs, _w = load(root)
+    if errs:
+        return [{"id": "-", "age_h": None, "kind": "invalid", "date": "", "source": "",
+                 "words": "anchor invalid: " + errs[0]}]
+    if a is None:
+        return []
+    return [{"id": k["id"], "age_h": None if h is None else round(h), "kind": k.get("kind", "ask"),
+             "date": k["date"], "source": k["source"], "words": k["words"]}
+            for k, h in open_asks(a, now)]
+
+
 # ── CLI ───────────────────────────────────────────────────────────────────────
 
 def _write_args(p: argparse.ArgumentParser) -> None:
@@ -605,6 +742,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--json", action="store_true")
     c = sub.add_parser("check", help="does the task / arc focus serve a goal? (informs only)")
     c.add_argument("--json", action="store_true")
+    sub.add_parser("brief", help="short block printed first at session start and in the handover (T-5666)")
+    fa = sub.add_parser("first-action", help="first active task serving goal 1, 2, 3 (T-5666); "
+                        "exit 0 found, 1 none serves, 3 no anchor goals")
+    fa.add_argument("--json", action="store_true")
     h = sub.add_parser("history", help="previous versions")
     h.add_argument("--last", type=int, default=10)
     g = sub.add_parser("goal", help="set goal RANK (operator)")
@@ -665,6 +806,16 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print("\n".join(lines))
         return rc
+    if a.cmd == "brief":
+        print("\n".join(brief(root)))
+        return 0
+    if a.cmd == "first-action":
+        res = first_action(root)
+        if a.json:
+            print(json.dumps(res, ensure_ascii=False))
+        elif res is not None:
+            print(render_first_action(res))
+        return 3 if res is None else (0 if res.get("task") else 1)
     if a.cmd == "history":
         rows, problem = load_history(root)
         if problem:

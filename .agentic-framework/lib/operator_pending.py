@@ -323,8 +323,20 @@ def sidecar_dead_letters() -> list[dict]:
     return _sidecar_urgent().open_dead_letters()
 
 
+def anchor_asks() -> list[dict]:
+    """T-5666 (T-5016 slice 2): the operator's own open asks from the focus anchor, oldest
+    first, age computed now. [] when the project has no anchor."""
+    sys.path.insert(0, str(FW))
+    from lib import anchor  # noqa: E402
+    return anchor.pending_asks(PROJECT)
+
+
 def collect() -> dict:
     ready, waiting = partial_complete()
+    try:
+        asks = anchor_asks()
+    except Exception:  # same rule: a broken anchor must not blank the list
+        asks = []
     try:
         profiles = hub_profile_notices()
     except Exception:  # a broken ledger must not blank the operator's whole list
@@ -361,7 +373,7 @@ def collect() -> dict:
         dead = sidecar_dead_letters()
     except Exception:  # same rule
         dead = []
-    return {"urgent_unread": urgent_rows, "dead_letters": dead, "round_capped": capped, "arc_decisions": arc_decisions, "arc_wake_limits": wake_limits, "hub_profiles": profiles, "outside_commits": outside, "issue_replies": replies, "inceptions": undecided_inceptions(),
+    return {"anchor_asks": asks, "urgent_unread": urgent_rows, "dead_letters": dead, "round_capped": capped, "arc_decisions": arc_decisions, "arc_wake_limits": wake_limits, "hub_profiles": profiles, "outside_commits": outside, "issue_replies": replies, "inceptions": undecided_inceptions(),
             "inception_questions": questions, "reviews": ready, "runmes": unrun_runmes(),
             "paid_proposals": pending_proposals(), "waiting_on_agent": len(waiting)}
 
@@ -371,6 +383,13 @@ def render(data: dict) -> str:
     link = (lambda p: f"{base}{p}") if base else (lambda p: p)
     lines = ["# Pending for the operator (live)", ""]
     n = 0
+    if data.get("anchor_asks"):
+        lines.append("## Your open asks (focus anchor, oldest first; close one with `fw anchor close-ask`)")
+        for k in data["anchor_asks"]:
+            age = f" ({k['age_h']}h)" if k.get("age_h") is not None else ""
+            lines.append(f"- {k['id']}{age} [{k['kind']}] {k['date']} {k['source']}: \"{k['words']}\"")
+        lines.append("")
+        n += len(data["anchor_asks"])
     if data["inceptions"]:
         lines.append("## Inception decisions")
         for i in data["inceptions"]:

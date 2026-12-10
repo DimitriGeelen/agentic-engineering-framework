@@ -1,0 +1,21 @@
+id: tests/unit/test_t5666_anchor_surfaces.py
+name: test_t5666_anchor_surfaces
+type: script
+subsystem: tests
+location: tests/unit/test_t5666_anchor_surfaces.py
+tags: []
+
+purpose: "T-5666 (T-5016 slice 2): the focus anchor is shown first at session start and in the handover, Suggested First Action is derived from its goals, and `fw operator pending` lists open asks."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-10
+created_by: unknown

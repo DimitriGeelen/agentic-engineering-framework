@@ -915,6 +915,24 @@ else
     RECOVERED_BANNER=""
 fi
 
+# T-5666 (T-5016 slice 2): the operator-owned focus anchor leads the handover, and
+# when it has goals the Suggested First Action is derived from them (first active
+# task serving goal 1, then 2, 3; or it says none does). Rendered now, never stored
+# counts. An empty anchor adds one line and leaves the mechanical fallback as it was.
+ANCHOR_BRIEF=$(PROJECT_ROOT="$PROJECT_ROOT" PYTHONPATH="$FRAMEWORK_ROOT" \
+    timeout 30 python3 "$FRAMEWORK_ROOT/lib/run_module.py" lib.anchor brief 2>/dev/null || true)
+[ -n "$ANCHOR_BRIEF" ] && ANCHOR_BRIEF="${ANCHOR_BRIEF}
+
+"
+ANCHOR_FIRST_RC=0
+ANCHOR_FIRST=$(PROJECT_ROOT="$PROJECT_ROOT" PYTHONPATH="$FRAMEWORK_ROOT" \
+    timeout 30 python3 "$FRAMEWORK_ROOT/lib/run_module.py" lib.anchor first-action 2>/dev/null) \
+    || ANCHOR_FIRST_RC=$?
+# 0 = a task serves a goal, 1 = none serves (say so); anything else = use the fallback
+if [ "$ANCHOR_FIRST_RC" -gt 1 ] || [ -z "$ANCHOR_FIRST" ]; then
+    ANCHOR_FIRST=""
+fi
+
 cat > "$HANDOVER_FILE" << EOF
 ---
 session_id: $SESSION_ID
@@ -953,7 +971,7 @@ session_narrative: ""
 
 # Session Handover: $SESSION_ID
 
-${DISCARD_MANIFEST_LINE}${RECOVERED_BANNER}## Where We Are
+${ANCHOR_BRIEF}${DISCARD_MANIFEST_LINE}${RECOVERED_BANNER}## Where We Are
 
 ${BRANCH_DIVERGENCE}
 
@@ -1777,7 +1795,7 @@ ${VECIDX_LINE}
 
 ${MERGEBACK_NUDGE}
 
-$(python3 -c "
+$(if [ -n "$ANCHOR_FIRST" ]; then printf '%s\n' "$ANCHOR_FIRST"; else python3 -c "
 import glob, re, os
 import yaml
 tasks_dir = '$TASKS_DIR/active'
@@ -1877,7 +1895,7 @@ if _why:
           ' filled. Confirm against the task before acting on it._')
 else:
     print('See active tasks')
-" 2>/dev/null || echo "See active tasks")
+" 2>/dev/null || echo "See active tasks"; fi)
 
 ## Files Changed This Session
 
