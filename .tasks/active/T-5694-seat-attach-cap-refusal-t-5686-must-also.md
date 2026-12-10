@@ -57,20 +57,21 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
-
-**Problem / hypothesis:** <what we think is wrong and why>
-
-**Goal:** <what we are trying to achieve>
-
-**Expected outcome:** <what will be different when this is done>
+**Background / trigger:** 2026-12-10, T-4458's third rung-5 panel: 11 judge-captured pages (37 screenshots once stored as segments) plus 12 checklist shots. codex was not-checkable ("seat did not open image …"), and the ledger refused antigravity's verdict ("the screenshot of '/search' is not cited as evidence"). After T-5686 landed, `fw reviewer judge T-4458 --dry-run` still plans a dispatch.
+**Problem / hypothesis:** `_seat_image_overflow` (lib/reviewer/judge_cli.py, T-5686) counts checklist shot segments plus images the criterion cites. It leaves out the judge's own page captures (`evidence["shots"]`, one or more stored segments each), which the ledger also requires each seat to cite for every required page. That was the parent's scoping miss in T-5686. In a dry run no page is captured yet, so the count has to use the planned captures (`evidence["captures"]` / pages), at least one image each.
+**Goal:** a render or page criterion whose required images (checklist segments, criterion-cited images and required page captures) exceed `review_seat_evidence.MAX_ATTACHED` is not dispatched, in a dry run and in a real run.
+**Expected outcome:** `fw reviewer judge T-4458 --dry-run` prints "nothing dispatched" with the per-source counts and the remedy (fewer named pages, or crop steps); a real run re-checks after capture with the actual segment counts, before any seat starts; under the cap nothing changes.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `_seat_image_overflow` also counts the required page captures of each criterion: in a dry run each planned capture as at least one image; in a real run the stored segments of each capture, checked after capture and before any seat is dispatched
+- [ ] The refusal names the three counts (checklist segments, criterion-cited images, page captures) and the remedies (crop steps, T-4958; or naming fewer pages)
+- [ ] Optional element crops (T-5541, never ledger-required) are not counted
+- [ ] Under the cap behaviour is unchanged (T-4657's checklist-only criterion and a small page criterion still plan a dispatch, in tests)
+- [ ] Regression tests in tests/unit/ fail on today's code and pass after; existing t5686/t5687/t5688 and judge tests still pass; `bin/fw reviewer judge T-4458 --dry-run` prints "nothing dispatched"
+- [ ] `bin/fw vendor self --check --task T-5694` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -130,6 +131,10 @@ date_finished: null
 # Build/refactor/decommission tasks with NO command here are refused. If nothing can be
 # run, add the line `# verification: none — <why nothing can be run>`; it is serviced
 # (queued for review: add a check / other evidence / accept). See docs/reports/T-4024-servicing-loop.md.
+-->
+bin/fw reviewer judge T-4458 --dry-run 2>&1 | grep -q "nothing dispatched"
+bin/fw vendor self --check --task T-5694
+<!--
 #
 # Toolchain hint (L-291): if you edited *.vbproj/*.csproj/*.xaml add `dotnet build`;
 # *.go → `go build ./...`; Cargo.toml → `cargo check`; tsconfig.json → `tsc --noEmit`;
