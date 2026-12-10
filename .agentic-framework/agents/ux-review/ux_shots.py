@@ -97,6 +97,27 @@ def size_report(paths) -> tuple[list[str], list[str]]:
     return errors, warnings_
 
 
+def segment_report(stored: dict) -> list[str]:
+    """T-5686: warnings for a state stored as more evidence segments than one review seat is given
+    (review_seat_evidence.MAX_ATTACHED): at one width, and over all its widths. `fw reviewer judge`
+    refuses such a checklist, since the ledger needs every shot cited and a seat cannot see them."""
+    from lib import review_seat_evidence
+    cap = review_seat_evidence.MAX_ATTACHED
+    out, totals = [], {}
+    for (state, width), e in sorted(stored.items()):
+        n = len(e.get("segments") or []) or 1
+        totals[state] = totals.get(state, 0) + n
+        if n > cap:
+            out.append(f"{state}@{width} is stored as {n} segments, more than the {cap} images a review "
+                       "seat is given: `fw reviewer judge` will refuse it. Shoot only the part that "
+                       "matters with a steps file ending in a crop step (T-4958).")
+    for state, n in totals.items():
+        if n > cap:
+            out.append(f"state '{state}' is {n} segments in total over its widths, more than the {cap} "
+                       "images a review seat is given; consider a crop step (T-4958).")
+    return out
+
+
 class PlanError(ValueError):
     """Bad widths, task id, state name or URL. Message is shown to the operator."""
 
@@ -539,6 +560,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"fw ux shots: stored as {len(blobs)} evidence blob(s) in {STORE_NOTE} (T-5662); "
           f"cite those, each named in .context/visual/{args.task}/<state>.capture.json")
     errors, warnings_ = size_report(blobs)
+    warnings_ += segment_report(stored)
     for w in warnings_:
         print(f"fw ux shots: WARNING — {w}", file=sys.stderr)
     for e in errors:

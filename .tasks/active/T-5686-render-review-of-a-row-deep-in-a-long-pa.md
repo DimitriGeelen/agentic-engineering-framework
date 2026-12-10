@@ -9,10 +9,10 @@ description: >
   cannot name the row as a crop target either: config rows carry no id and the (A/B/C)
   text form caps each alternative at 24 characters. Found on T-3580 (2026-12-10).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -43,7 +43,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T15:55:31Z
-last_update: '2026-12-10T17:38:59Z'
+last_update: 2026-12-10T18:08:57Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -335,6 +335,10 @@ bin/fw vendor self --check --task T-5686
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** two rung-5 panels on T-3580 ended with no usable verdict: seats did not open images they were never attached, and the ledger refused a green because a checklist shot was not cited.
+**Root cause:** the 22,503 px /config state was stored as 49 segments (23 + 15 + 11); a seat is attached at most `review_seat_evidence.MAX_ATTACHED` = 20 images in brief order, while `verdict_ledger._visual_fault` needs every checklist shot cited. The judge counted neither against the other before dispatch.
+**Why structurally allowed:** the over-cap case was only a per-image WARN in the dry run (T-5640), and the only pre-dispatch evidence refusal (T-5173) checked byte size, not image count; `fw ux shots` said nothing about segment count at capture time.
+**Prevention:** `judge_cli._seat_image_overflow` refuses before dispatch (dry run included) with "nothing dispatched", naming each state@width, its segment count and the crop-step remedy; `ux_shots.segment_report` warns at capture. Pinned by tests/unit/test_t5686_seat_attach_cap.py (8 of 9 fail on the pre-change code).
 
 ## Evolution
 
@@ -416,3 +420,7 @@ bin/fw vendor self --check --task T-5686
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5686-render-review-of-a-row-deep-in-a-long-pa.md
 - **Context:** Initial task creation
+
+### 2026-12-10T18:08:57Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

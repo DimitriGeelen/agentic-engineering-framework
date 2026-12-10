@@ -1364,6 +1364,48 @@ def _oversized_evidence(root: Path, evidence: dict) -> list[tuple[str, int]]:
     return found
 
 
+def _seat_image_overflow(evidence: dict, criteria: list[dict]) -> str:
+    """T-5686: the refusal when a render criterion's evidence cannot all reach one review seat, else ''.
+
+    A seat is attached at most review_seat_evidence.MAX_ATTACHED images, in brief order, and the
+    ledger's `_visual_fault` needs every Visual Verification shot cited for a render green. Counted
+    per render criterion: every checklist shot segment (a tall state is stored as several) plus the
+    images the criterion itself cites. Over the cap a panel is spent on evidence no seat sees
+    (T-3580: 49 segments, two rung-5 panels)."""
+    render = [c for c in criteria if c.get("render")]
+    if not render:
+        return ""
+    per: list[tuple[str, int]] = []
+    shot_paths: set[str] = set()
+    for s in (evidence.get("visual") or {}).get("shots") or []:
+        if not s.get("sha256"):
+            continue  # a missing shot is named MISSING in the brief, not attached
+        segs = s.get("segments") or []
+        per.append((f"{s.get('state')}@{s.get('width')}", max(1, len(segs))))
+        shot_paths.add(s.get("path") or "")
+        shot_paths.update(g.get("path") or "" for g in segs)
+    n_shots = sum(n for _, n in per)
+    cap = review_seat_evidence.MAX_ATTACHED
+    out = []
+    for c in render:
+        text = c.get("raw_body") or c.get("body") or ""
+        own = [r for r in review_seat_evidence.cited(text) if r.lower().endswith(review_seat_evidence.IMAGE_EXTS)]
+        own += review_seat_evidence.cited_images(text)
+        own = [r for r in dict.fromkeys(own) if r not in shot_paths]
+        total = n_shots + len(own)
+        if total > cap:
+            out.append(f"AC#{c['ac_index']} needs {total} images"
+                       + (f" (cited by the criterion: {', '.join(own)})" if own else ""))
+    if not out:
+        return ""
+    return ("evidence over the seat attach cap — nothing dispatched: "
+            + "; ".join(out) + f", a seat is given at most {cap} (review_seat_evidence.MAX_ATTACHED) "
+            "and the ledger needs every checklist shot cited. Checklist shots: "
+            + ", ".join(f"{sw}: {n} segment{'s' if n != 1 else ''}" for sw, n in per)
+            + f" ({n_shots} in total). Re-shoot the tall state(s) with a steps file ending in a "
+            "crop step (fw ux shots, T-4958), then judge again.")
+
+
 def _stored_capture(root: Path, page: str, f: Path) -> dict:
     """T-5662: a captured page put into the evidence store (lib/evidence_store.py). The capture
     record names the store blob (sha256 = the stored bytes' hash, path = the blob) of the page's
@@ -2623,6 +2665,10 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
             + f" (limit {large_file_limit.human(large_file_limit.block_bytes())}, "
             "FW_LARGE_FILE_BLOCK_BYTES). Re-shoot the state with a steps file ending in a crop "
             "step (fw ux shots, T-4958), then judge again."))
+        return res
+    overflow = _seat_image_overflow(evidence, judged)
+    if overflow:
+        res.update(code=1, error=overflow)
         return res
     run_id = f"run-{task_id.lower()}-{uuid.uuid4().hex[:10]}"
     briefs = {s["seat"]: _build_brief(task_id, judged, rung=rung, rung_reason=reason,
