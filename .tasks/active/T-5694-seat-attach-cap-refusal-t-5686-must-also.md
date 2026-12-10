@@ -1,8 +1,16 @@
 ---
 id: T-5694
-name: "Seat attach-cap refusal (T-5686) must also count the judge's own page screenshots the ledger requires"
+name: "Seat attach-cap refusal (T-5686) must also count the judge's own page screenshots
+  the ledger requires"
 description: >
-  T-5686 refuses a render review when checklist segments plus criterion-cited images exceed review_seat_evidence.MAX_ATTACHED (20). It does not count the judge's own page captures, which the ledger also requires each seat to cite. T-4458 (2026-12-10): 37 page screenshots + checklist shots; attempt 3: codex not-checkable ('did not open image'), antigravity refused ('the screenshot of /search is not cited'); after T-5686 its dry run still plans a dispatch. Parent's scoping miss in T-5686 (its AC named only checklist + cited images). Count every image a seat must cite; refuse with the same message and suggest fewer pages or crop steps.
+  T-5686 refuses a render review when checklist segments plus criterion-cited images
+  exceed review_seat_evidence.MAX_ATTACHED (20). It does not count the judge's own
+  page captures, which the ledger also requires each seat to cite. T-4458 (2026-12-10):
+  37 page screenshots + checklist shots; attempt 3: codex not-checkable ('did not
+  open image'), antigravity refused ('the screenshot of /search is not cited'); after
+  T-5686 its dry run still plans a dispatch. Parent's scoping miss in T-5686 (its
+  AC named only checklist + cited images). Count every image a seat must cite; refuse
+  with the same message and suggest fewer pages or crop steps.
 
 status: captured
 workflow_type: build
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T19:17:03Z
-last_update: 2026-12-10T19:17:03Z
-date_finished: null
+last_update: '2026-12-10T19:30:18Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,33 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-10T19:30:14Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 3
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=3 (body:test-or-audit-check); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
+cost_estimate_proposed:
+  - ts: '2026-12-10T19:30:18Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 9
+      tier: 2
+      effort: 8
+    rationale: blast_radius=9 (1-fabric-paths, 732-dependents-cross-cutting); 
+      tier=2 (workflow:build); effort=8 (lines=308,acs=8)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5694: Seat attach-cap refusal (T-5686) must also count the judge's own page screenshots the ledger requires
