@@ -101,7 +101,8 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] The 18 older untracked task files are committed (operator 2026-12-10); `git status --short .tasks/active` lists none untracked
+- [x] The 18 older untracked task files are committed (operator 2026-12-10); `git status --short .tasks/active` lists none untracked
+  **Evidence:** f0dce23e1 (18 files); `git status --short .tasks/active | grep -c '^??'` → 0.
 - [ ] `fw audit --section structure` WARNs, naming the task ids, when a task file under .tasks/active or .tasks/completed is untracked (test: fixture repo with one untracked task file → WARN; none → PASS)
 - [ ] The handover's Work in Progress (or its warnings) names untracked task files
 - [ ] Why the WM-00N guard admitted some task-file commits today and refused others is recorded under ## RCA (and filed as its own task if it is a defect)
