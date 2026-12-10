@@ -91,3 +91,11 @@ Operator (2026-12-10): "Proceed as suggested" → panel queue, then T-5687, then
 - Why before T-4468: operator "proceed as suggested" order; it unblocks T-4657 and every API-only criterion.
 - Localised by the parent (judge_cli._unseeable ignores ev["visual"] shots); worker w-t5687, prompt
   .context/dispatch/prompts/t5687.md, timeout 7200 s. Ledger rules (_visual_fault) explicitly not loosened.
+
+## Unit 6 — T-4468 (prepared; review not yet run)
+- O-2, arc embeddings-strategy, hv-lc 49. Context backfilled; criterion link made literal (T-4624); evidence: raw SSE
+  (model 1, status 2, token 78, sources 1, done 1); steps-file captures ask-status and ask-answer ×3 widths. Rung 3.
+- First judge run did NOT start: "could not register the review run: keylock TIMEOUT after 30s" on
+  .context/locks/verdict-ledger.lock, held >2 min by T-4458's codex seat (`verdict_ledger.py record-for-worker`,
+  append+commit). Judge exited 0 regardless — a silent failure (finding; two judges cannot run concurrently).
+  Not counted as an attempt. Re-run after the T-4458 panel.
