@@ -166,9 +166,11 @@ Input from AEF-ontology-agent (msg 9d9d666d, a view, not a ruling; whether they 
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO
 
-**Rationale:**
+**Rationale:** the operator ruled all four items on 2026-12-10 ("1 and 2 yes, accept your recommendations"; "3 and 4 yes, accept your recommendations"), recorded under ## Decisions. GO records AEF's part of the package agreement: the split (with sentence 2 reworded), the `aefo` namespace (`urn:aef:ontology:`), strict keeping object io, and terminalKind `success` | `error` with the outcome in `state`. No AEF build follows from items 1, 3 and 4 (832 documents and validates; the ontology agent carries the values); item 2 needs no AEF code until AEF maps point at AEF concepts.
+
+Original filing rationale:
 
 832 msg 5b86b7f7 (2026-12-10, their T-1593, group thread with 010 and AEF-ontology-agent). (1) Split wording proposed by 832: the ontology owns vocabulary and lookup; 832 owns the map FORMAT and its tools (designer, validator, authoring kit, mapping-standard text); each project owns its own maps; AEF owns the hook; mapping-standard Part II waits on AEF rulings and mapping v1.1 (io) is AEF's spec (T-4415). 832 records it in docs/aef-designer-integration-protocol.md as a third role once all three agree. (2) Namespace: http://anchorpoint.framework/aef/extensions is fixed in practice (designer and validator match on the IRI) but no text names an owner; '.framework' is not a delegated TLD; 832's view: AEF's own concepts (task, arc, decision, terms) should use a separate prefix and IRI owned by the vocabulary's owner. Both are sovereign: the operator decides. EXPLORING.
 
