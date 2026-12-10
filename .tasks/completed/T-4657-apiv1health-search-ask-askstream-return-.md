@@ -7,12 +7,12 @@ description: >
   ring20 per-patch triage vs be.3 (docs/reports/T-4649-ring20-patch-triage.md, category
   5), ring20 patch #28,#30. Verify against our code before fixing.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [arc:embeddings-strategy]
-components: []
+components: [web/blueprints/api.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -42,8 +42,8 @@ arc_id: embeddings-strategy
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-10-22T19:32:55Z
-last_update: '2026-12-10T16:15:40Z'
-date_finished:
+last_update: 2026-12-10T17:08:01Z
+date_finished: 2026-12-10T17:08:01Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -162,13 +162,14 @@ cost_estimate_proposed:
 - [x] Regression tests in `tests/web/test_api_optional_deps.py` fail on the pre-fix code and pass after; existing `tests/web/` API tests still pass
 
 ### Human
-- [ ] [REVIEW] Live API health still reports ok on this host after the change
+- [x] [REVIEW] Live API health still reports ok on this host after the change
   **Steps:**
   1. Open http://192.168.10.107:3000/api/v1/health in a browser
   2. Open http://192.168.10.107:3000/api/v1/ in a browser
   **Expected:** the health page is JSON with `"status":"ok"` and the ollama provider listed (the full stack is installed here, so nothing is degraded); the index page is JSON listing the endpoints
   **If not:** a `"status":"degraded"` names the component in `"missing"` — check that component is installed on this host; an HTML error page means the restart did not pick up the change (`cd /opt/999-Agentic-Engineering-Framework && bin/fw watchtower restart`)
   **Evidence (producer, 2026-12-10, read-only):** `curl -s "$(bin/fw watchtower url)/api/v1/health"` → `{"active_provider":"ollama","providers":[{"active":true,"available":true,"name":"ollama"}],"status":"ok"}`; `curl -s "$(bin/fw watchtower url)/api/v1/"` → JSON `{"endpoints":{"ask":{…},…}}`; `bin/fw watchtower current` → "Watchtower pid 112672 is newer than every file under web/" (the running process serves the fixed code).
+  **Reviewer verdict:** green V-20261210-5c6d5205 — reviewer-judge-t-4657-r3-fdcb6a6186fa:reviewer (rung rung-3-termlink-single-reviewer), digest d4a5bd8169a6; dispatch judge-t-4657-r3-fdcb6a6186fa; evidence: .context/reviews/evidence/T-4657/AC1-judge-t-4657-r3-fdcb6a6186fa.md, .context/reviews/evidence/blobs/384cd6e2be6b66324b89576964a2a12bb022ea7a5e1d3ee8008aa7ef098b2681.webp, .context/reviews/evidence/blobs/101d7a23671a3b60494adab6d7eda38645868f28199baf53f4c368f647cd1a6d.webp, .context/reviews/evidence/blobs/e6e6bd10b06057f6ad5fe013aa62f7bc25963612be0aa58e915724cf78fddd7b.webp, .context/reviews/evidence/blobs/c9c53265e71d7bfeb748b6cbbca3ffb3df5709059388fa2da8cab1f5bcdc978c.webp, .context/reviews/evidence/blobs/352ae9d0a2f3717d29eca7615e6958f92882ef101f96934b987dc9c6d08e235f.webp, .context/reviews/evidence/blobs/cdb79c607cde1248e01dc630143d5e8d416bfc004f29b6eb8e28e09e0249ab51.webp; ledger .context/reviews/verdicts.jsonl
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -487,3 +488,16 @@ bin/fw watchtower current
 
 ### 2026-11-23T17:36:14Z — status-update [task-update-agent]
 - **Change:** tags: +arc:embeddings-strategy
+
+### 2026-12-10T17:08:01Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-f6340f31
+- **Timestamp:** 2026-12-10T17:08:39Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

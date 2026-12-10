@@ -1,0 +1,113 @@
+# ============================================================================
+# EPISODIC MEMORY - T-4657: /api/v1/health, /search, /ask, /ask/stream return 500 HTML when the optional LLM/embeddings/search stack is missing
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-10T17:09:01Z
+# ============================================================================
+
+task_id: T-4657
+task_name: "/api/v1/health, /search, /ask, /ask/stream return 500 HTML when the optional LLM/embeddings/search stack is missing"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-10-22T19:32:55Z
+completed: 2026-12-10T17:08:01Z
+duration_days: 49
+updates_count: 5
+first_commit: 2026-10-23T00:08:10+02:00
+last_commit: 2026-12-10T18:07:01+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  /api/v1 health/ask/ask-stream/search degrade to JSON when the optional LLM/embeddings/search stack is missing. four-part Context, Evolution entry, read-only live evidence under the review criterion. Visual Verification for the two API pages (fw ux shots, 6 evidence blobs). file finding T-5687 (API-only web change has no judge route); T-4657 parked on it. run record — T-4468 closed, T-5687 verified by parent, T-4657 review dispatched. reviewer verdict
+
+# Key outcomes
+outcomes:
+  - 'Claim reproduced on our code: with the optional module made unimportable (sys.modules entry set to None), the Flask test client gets a 500 from `/api/v1/health`, `/api/v1/ask`, `/api/v1/ask/stream` and `/api/v1/search` (recorded in ## Updates)'
+  - '`/api/v1/health` returns 200 JSON `{"status": "degraded", "missing": [...]}` naming the missing component when `web.llm` cannot be imported; unchanged `status: ok` when it can'
+  - '`/api/v1/ask` and `/api/v1/ask/stream` return 503 JSON `{"error": ..., "missing": ...}` when `web.llm`, `web.ask` or `web.embeddings` cannot be imported'
+  - '`/api/v1/search` in semantic/hybrid mode falls back to the keyword (BM25) path with `"degraded": true` and `"missing"` when `web.embeddings` cannot be imported; 503 JSON if the keyword stack is missing too'
+  - 'Regression tests in `tests/web/test_api_optional_deps.py` fail on the pre-fix code and pass after; existing `tests/web/` API tests still pass'
+  - '[REVIEW] Live API health still reports ok on this host after the change'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/web/blueprints/api.py'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-4657/AC1-judge-t-4657-r3-fdcb6a6186fa.md'
+  - '.context/reviews/evidence/blobs/101d7a23671a3b60494adab6d7eda38645868f28199baf53f4c368f647cd1a6d.webp'
+  - '.context/reviews/evidence/blobs/2e8a3bf10e85b3dd3662e16ef1280c3be54dd5047626e1cc41eb02b06d1814e9.webp'
+  - '.context/reviews/evidence/blobs/352ae9d0a2f3717d29eca7615e6958f92882ef101f96934b987dc9c6d08e235f.webp'
+  - '.context/reviews/evidence/blobs/384cd6e2be6b66324b89576964a2a12bb022ea7a5e1d3ee8008aa7ef098b2681.webp'
+  - '.context/reviews/evidence/blobs/43f95f473d6539b45c1bc8ede5399b93004099b811c1725f5d60a1e002e37e80.webp'
+  - '.context/reviews/evidence/blobs/a4a6734ad16ef4b54a4142bb787ab8f13cc726159cf268ae9b612582be5a0491.webp'
+  - '.context/reviews/evidence/blobs/c9c53265e71d7bfeb748b6cbbca3ffb3df5709059388fa2da8cab1f5bcdc978c.webp'
+  - '.context/reviews/evidence/blobs/cdb79c607cde1248e01dc630143d5e8d416bfc004f29b6eb8e28e09e0249ab51.webp'
+  - '.context/reviews/evidence/blobs/d366aa914587239507190052bd82a0c0af6b3993e351842c66a4ad9494b44fef.webp'
+  - '.context/reviews/evidence/blobs/e6e6bd10b06057f6ad5fe013aa62f7bc25963612be0aa58e915724cf78fddd7b.webp'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.context/working/runs/autonomous-run-2026-12-10.md'
+  - '.tasks/active/T-4657-apiv1health-search-ask-askstream-return-.md'
+  - '.tasks/active/T-5687-judge-cannot-dispatch-a-criterion-on-an-.md'
+  - 'tests/web/test_api_optional_deps.py'
+  - 'web/blueprints/api.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-10-23T00:08:10'
+    action: 'T-4657: /api/v1 health/ask/ask-stream/search degrade to JSON when the optional LLM/embeddings/search stack is missing'
+  - time: '2026-12-10T17:07:10'
+    action: 'T-4657: four-part Context, Evolution entry, read-only live evidence under the review criterion'
+  - time: '2026-12-10T17:07:38'
+    action: 'T-4657: Visual Verification for the two API pages (fw ux shots, 6 evidence blobs)'
+  - time: '2026-12-10T17:08:13'
+    action: 'T-4657: file finding T-5687 (API-only web change has no judge route); T-4657 parked on it'
+  - time: '2026-12-10T18:05:11'
+    action: 'T-4657: run record — T-4468 closed, T-5687 verified by parent, T-4657 review dispatched'
+  - time: '2026-12-10T18:07:01'
+    action: 'T-4657: reviewer verdict'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 6 commit(s), 70415 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [arc:embeddings-strategy]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 70415
+  commits: 7
+  files_changed: 26
+  lines_added: 937
+  lines_removed: 26
+  footprint_refreshed_at: '2026-12-10T17:09:16Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-4657-apiv1health-search-ask-askstream-return-.md
+generated_by: context-agent-hybrid
