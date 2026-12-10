@@ -8,6 +8,7 @@ TERMINAL_ENABLED > 0 (lib/config.sh FW_CONFIG_REGISTRY). Read on every call, so
 """
 import os
 import re
+from pathlib import Path
 
 KEY = "TERMINAL_ENABLED"
 ENDPOINT = "terminal.terminal_page"
@@ -17,9 +18,10 @@ DISABLED_REASON = (
 )
 
 
-def _project_root():
+def _project_root() -> Path:
+    # T-5678: PROJECT_ROOT may be a str (tests and callers set it so); a str / str raised TypeError.
     from web.shared import PROJECT_ROOT
-    return PROJECT_ROOT
+    return Path(PROJECT_ROOT)
 
 
 def terminal_enabled() -> bool:
