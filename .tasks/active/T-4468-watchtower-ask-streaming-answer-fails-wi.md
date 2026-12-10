@@ -48,7 +48,7 @@ arc_id: embeddings-strategy
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-10-20T12:32:51Z
-last_update: 2026-11-23T17:36:12Z
+last_update: 2026-12-10T16:39:20Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -136,7 +136,10 @@ cost_estimate_proposed:
 
 ## Context
 
-<!-- One sentence for small tasks. Link to design docs for substantial ones. -->
+**Background / trigger:** found by worker w4463 (T-4463, TermLink item 19) and verified 2026-10-20: every Ask question on Watchtower's /search page failed.
+**Problem / hypothesis:** the Ask stream's lazy import in web/blueprints/discovery.py still named `_db_built_at`, which T-3012 had renamed to `_db_opened_at`, so the SSE stream died with an ImportError (details under ## RCA).
+**Goal:** Ask on /search streams answers again.
+**Expected outcome:** asking a question shows status messages, then a streamed answer; a regression test drives the stream through the Flask test client.
 
 ## Acceptance Criteria
 
@@ -149,8 +152,8 @@ cost_estimate_proposed:
 ### Human
 - [ ] [REVIEW] /search Ask streams an answer in the browser
   **Steps:**
-  1. Open `$(cd /opt/999-Agentic-Engineering-Framework && bin/fw watchtower url)/search` in a browser
-  2. Ask a question (e.g. "what is the release train?")
+  1. Open http://192.168.10.107:3000/search in a browser
+  2. Click "Ask AI" and ask a question (e.g. "what is the release train?")
   **Expected:** status messages, then a streamed answer appear; no "ImportError" or a stream that dies silently
   **If not:** check the browser network tab for the /search/ask SSE response and note the error event
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
