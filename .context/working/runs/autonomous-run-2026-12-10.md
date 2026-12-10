@@ -52,3 +52,6 @@ pushed). Focus anchor still unset → selection from objectives.yaml.
   `fw reviewer judge T-3580` (rung 5).
 - Surfaced: T-5686 — long-page shots (49 tiles) exceed the 20-image seat cap; the row is only in tile 20 at 1024 px,
   cut at y=20000 (row 19755–20036), absent at 1440/1920.
+- Peer mail (not a unit of work): 055-agentic-fleet-cockpit reported "ready for reboot" at 16:02Z, after the reboot
+  had already happened. Answered (sidecar RECEIVED). Evidence for T-5682/G-142, still to be added to the report's 055 row
+  when work resumes on T-5682 (currently it reads "no; an unsent operator draft sat in the prompt box").
