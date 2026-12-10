@@ -1,8 +1,16 @@
 ---
 id: T-5701
-name: "fw task create writes tags unquoted: a tag like 832, true, no, null or 1e3 reads back from YAML as a number, boolean or null"
+name: "fw task create writes tags unquoted: a tag like 832, true, no, null or 1e3
+  reads back from YAML as a number, boolean or null"
 description: >
-  AEF-ontology-agent be.114 field observation (msg bcc5b03b, 2026-12-10): fw task create --tags "ontology,designer,832,..." wrote 'tags: [ontology, designer, 832, arc:arc-ratified-glossary]' (their T-106 line 18, also T-043, T-044). A YAML reader gets the integer 832, so a consumer treating tags as text (as our template declares) gets a type error or a silent mismatch ('832' in tags is False). Fix direction: the writer quotes any tag that would otherwise parse as a non-string (numbers, booleans incl. yes/no/on/off, null/~, floats like 1e3); readers in AEF that compare tags should not depend on it either.
+  AEF-ontology-agent be.114 field observation (msg bcc5b03b, 2026-12-10): fw task
+  create --tags "ontology,designer,832,..." wrote 'tags: [ontology, designer, 832,
+  arc:arc-ratified-glossary]' (their T-106 line 18, also T-043, T-044). A YAML reader
+  gets the integer 832, so a consumer treating tags as text (as our template declares)
+  gets a type error or a silent mismatch ('832' in tags is False). Fix direction:
+  the writer quotes any tag that would otherwise parse as a non-string (numbers, booleans
+  incl. yes/no/on/off, null/~, floats like 1e3); readers in AEF that compare tags
+  should not depend on it either.
 
 status: captured
 workflow_type: build
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T21:51:14Z
-last_update: 2026-12-10T21:51:14Z
-date_finished: null
+last_update: '2026-12-10T22:00:44Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-10T22:00:44Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5701: fw task create writes tags unquoted: a tag like 832, true, no, null or 1e3 reads back from YAML as a number, boolean or null
