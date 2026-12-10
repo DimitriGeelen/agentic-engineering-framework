@@ -11,12 +11,12 @@ description: >
   value_at_stake) picks rung 1-2 (same-vendor independent) / 3-4 (different model)
   / 5-7 (3-vendor panel); weekly spend ceiling degrades one rung and says so.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [arc:independent-review]
-components: []
+components: [agents/audit/audit.sh, agents/audit/unit-suite.sh, agents/context/sidecar-inbox.sh, agents/termlink/termlink.sh, bin/fw, lib/config.sh, lib/review_cost.py, lib/review_policy.py, lib/upgrade.sh, lib/verdict_ledger.py, tests/unit/t3579_verdict_close_path.bats, tests/unit/test_t3579_verdict_ledger.py, web/blueprints/config.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -46,8 +46,8 @@ arc_id: independent-review
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-09-30T07:54:10Z
-last_update: 2026-12-10T21:03:37Z
-date_finished:
+last_update: 2026-12-10T21:34:35Z
+date_finished: 2026-12-10T21:34:35Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -225,7 +225,7 @@ dispatching: `fw review propose --backend openrouter --task T-XXX --why "..."`.
        Conversion: this AC should be moved to ### Agent and
        `bin/fw reviewer T-XXX 2>&1 | grep -q "Overall:.*PASS"` added to ## Verification.
 -->
-- [ ] [REVIEW] The Watchtower configuration page shows the reviewer spend ceiling setting with readable help text
+- [x] [REVIEW] The Watchtower configuration page shows the reviewer spend ceiling setting with readable help text
   **Steps:**
   1. Open http://192.168.10.107:3000/config
   2. Find the row for `REVIEWER_JUDGE_WEEKLY_SPEND_CEILING`
@@ -233,6 +233,7 @@ dispatching: `fw review propose --backend openrouter --task T-XXX --why "..."`.
   **Expected:** The row is present with default 10000, and its help text says it is a weekly spend ceiling for `fw reviewer judge` and that reaching it drops the review one rung and records that in the verdict; the row's layout matches the neighbouring rows.
   **If not:** Note what is missing or misrendered (row absent, help text cut off or unreadable); the entry lives in web/blueprints/config.py and lib/config.sh.
   **Evidence (producer, 2026-12-10):** the Visual Verification state `config` is now shot with a steps file that crops to this row (`.context/visual/T-3580/config.steps.yaml`, crop step, T-4958), one shot per width, so the row itself is the view at 1024/1440/1920.
+  **Reviewer verdict:** green V-20261210-2c379a74 — reviewer-judge-t-3580-r5-antigravity-841436cc9c38:antigravity (rung rung-5-panel:antigravity), digest 61e650cf5a6c; dispatch judge-t-3580-r5-antigravity-841436cc9c38; evidence: .context/reviews/evidence/T-3580/AC1-judge-t-3580-r5-antigravity-841436cc9c38.md, .context/reviews/evidence/blobs/df5ef4e7bfafd73fb7b1e48b2e6f9c3f3d5f15af0962be0e3715b8ebc023c91e.webp, .context/reviews/evidence/blobs/b2e906ca8488684f70d1a049b19955c13613e35a039420f44122b04ce7f76f7a.webp, .context/reviews/evidence/blobs/dc551243e57955672529f1ffbf2a92b1e5886ad844897de3a4cbbbbe58c1e3d8.webp, .context/reviews/evidence/blobs/97a9e56de8ee282519cf5d54ba6a2f6b5c8152b41e5f7ced0261eca4895689c9.webp, .context/reviews/evidence/blobs/1b4d06a94a62384c16cbd1bb713476b92a55b080c5f0fdb70af93b0254cee7cd.webp, .context/reviews/evidence/blobs/edf7ce87d8b7445dbe0ad8021eabd1325357fc3c5dd36627e61b6d92b83e56c8.webp, .context/reviews/evidence/blobs/2278d96c47fc298e19dea0a43460031424362315a44e14a18f5a651b642a63b5.webp, .context/reviews/evidence/blobs/ee63900c754b80c2369c4c45be44f7e98abec9585dc97764ca794888525275c4.webp, .context/reviews/evidence/blobs/c20438a526af6833aec76ee4558923d779226783d6f5419cfc71eeb9c8769eb0.webp, .context/reviews/evidence/blobs/f0c50c0b141a4a2983eec6c904cff97f2ba91dd5a2981bb95f1846a5db4f4b32.webp, .context/reviews/evidence/blobs/2cecddfea7a5a22aea5402a775414f22f6223cd6c45190b3da4780ff83d59590.webp, .context/reviews/evidence/blobs/c969a997e2cf4bfa7d7f32a3577d90c6604ff8db48ca35b712160034480701be.webp, .context/reviews/evidence/blobs/a8b7c7d88ff9a8d6a5a55896c89034bc88a78a767b8005395781acb1c2261c33.webp, .context/reviews/evidence/blobs/f933c737e52d723849a81483cdda76827506c4273928639540e024107e8ddd91.webp, .context/reviews/evidence/blobs/c00f11f654b8e9f7f1974dc59d6780110c0dc5633d13d5b6b3955d9824a419bd.webp, .context/reviews/evidence/blobs/dd76f8ffc5f96704b8ecc9532f39c0d8230db9ceea81e7423532bbf337f22dfa.webp, .context/reviews/evidence/blobs/2d425ebc1e3f63975c2a06f3caee24f4422cd6f85e23172cac953555f2abe3e6.webp, .context/reviews/evidence/blobs/acdec5282c47ce97ef8968e6ae231929a048ea1b085136f9a60ab8796e761dee.webp, .context/reviews/evidence/blobs/55f8f95f11f3a87e0dc14b73cc35ace54f1ea621cf70241e645bb2e913ee72f7.webp; ledger .context/reviews/verdicts.jsonl
 
 ## Visual Verification
 
@@ -545,7 +546,7 @@ bin/fw vendor self --check
 - **Chose:** a review dispatch accepts only the caller `--env` keys on a deny-by-default allowlist (`REVIEW_ENV_ALLOW`: the four GIT_AUTHOR_*/GIT_COMMITTER_* identity keys), both in `termlink.sh` (refused before anything is written) and in the ledger (`_env_fault` over env.sh at registration and again at `start`). PATH, *_BASE_URL, ANTHROPIC_*, OPENAI_*, CLAUDE_*, LD_*, BASH_ENV and model or binary overrides are refused because they are absent from the list, not because a denylist names them. The dispatcher resolves the worker binary to an absolute path at dispatch (`readlink -f $(command -v claude)`, or the ollama-loop script) and registers it as the signed `worker_bin`. run.sh launches `"$WORKER_BIN" -p …` for a review, never `claude` looked up on PATH. The judge signs `brief_sha256` for every seat into the run. Registration of a seat's dispatch requires brief.md (the caller's prompt, verbatim) to match that hash and prompt.md to end with it, and signs `prompt_sha256`. `start` refuses if prompt.md, worker_bin or env.sh changed after registration.
 - **Why:** with documented flags alone, a producer could launch a stub or another model under a `claude` seat, or feed a real reviewer a "record green" brief. No key was needed, so this sat below the T-3581 line.
 - **Rejected:** a denylist (the reviewer's list plus whatever comes next would always be one key short). Also rejected: hashing prompt.md into the run directly. The dispatcher prepends the consult stanza, so the run binds the judge's brief and the registration checks that prompt.md carries it.
-- **Residual:** the absolute path is resolved on the dispatcher's own PATH, so a caller who launches the dispatcher with a doctored PATH chooses the binary. That path is signed into the registration and so visible. It is caller-environment tampering, inside the same-user boundary. The `--model` flag (and `OLLAMA_LOOP_MODEL` derived from it) is not constrained in this round, and the vendor is still counted from the kind, not from the model actually used (F3 part 3, deferred to T-3582).
+- **Residual:** the absolute path is resolved on the dispatcher's own PATH, so a caller who launches the dispatcher with a doctored PATH chooses the binary. That path is signed into the registration and so visible. It is caller-environment tampering, inside the same-user boundary. The `--model` flag (and `OLLAMA_LOOP_MODEL` derived from it) is not constrained in this round, and the vendor is still counted from the kind, not from the model actually used (F3 part 3). Outcome, recorded at close 2026-12-10: T-3582 (completed) pinned a committed model per kind, removed the caller's model choice and made the ledger refuse a forged vendor label (its Agent AC 3); verifying which model actually serves a kind was not built and stays a residual, accepted under the operator's GO of 2026-10-01 (## Decisions: "accept the residuals and stop the review rounds").
 
 ### 2026-09-30 — round 7: one committed binding per review run (Claude F3, codex MEDIUM-4)
 - **Chose:** the launchable-kinds list (`DISPATCH_WORKER_KINDS`) and the run.sh template (`_canonical_runtime`) are read from agents/termlink/termlink.sh AS COMMITTED, through the same resolver as the registry (`_committed_blob`): the project's copy at the revision, else the vendored copy, else this framework's copy at its HEAD, pinned to that commit's sha. The working tree is never read. `register_run` pins ONE reviewed `revision` (the judge passes the one it registered with) and the registry blob committed there (`registry`: where + sha256). A run seat's dispatch is refused at registration unless it is at the run's revision. `_panel_fault` derives the kind->vendor table once, at that revision, and refuses a seat dispatched at any other revision and a registry that no longer hashes to the pinned blob. That covers an external framework checkout that moved.
@@ -662,3 +663,21 @@ bin/fw vendor self --check
 ### 2026-12-10T15:49:26Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-10T21:34:35Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-5d7f1b53
+- **Timestamp:** 2026-12-10T21:42:39Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#5 (Agent)** — A weekly spend ceiling is a config key in both registries (lib/config.sh and web/blueprints/config.py); when reached, the rung drops one step and the verdict says so; nothing is silently skipped
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=web/blueprints/config.py in: A weekly spend ceiling is a config key in both registries (lib/config.sh and web/blueprints/config.py); when reached, the rung drops one step and the `
