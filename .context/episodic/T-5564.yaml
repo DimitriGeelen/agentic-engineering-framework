@@ -1,0 +1,80 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5564: bvp_judged_pilot.py re-derives arc membership; pre-push audit FAIL blocks the push
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-10T16:06:17Z
+# ============================================================================
+
+task_id: T-5564
+task_name: "bvp_judged_pilot.py re-derives arc membership; pre-push audit FAIL blocks the push"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-05T01:59:26Z
+completed: 2026-12-10T16:05:54Z
+duration_days: 5
+updates_count: 3
+first_commit: 2026-12-05T03:01:54+01:00
+last_commit: 2026-12-05T03:01:54+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  bvp_judged_pilot uses lib/arc_membership instead of its own arc derivation (pre-push audit FAIL)
+
+# Key outcomes
+outcomes:
+  - 'lib/bvp_judged_pilot.py has no own arc-membership derivation and calls lib/arc_membership.task_has_arc_membership'
+  - 'The T-3516 audit check reports no derivation site (proven by the pre-push audit letting the push through)'
+  - 'The judged-estimator tests still pass (27 passed)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/bvp_judged_pilot.py'
+  - '.tasks/active/T-5564-bvpjudgedpilotpy-re-derives-arc-membersh.md'
+  - 'lib/bvp_judged_pilot.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-05T03:01:54'
+    action: 'T-5564: bvp_judged_pilot uses lib/arc_membership instead of its own arc derivation (pre-push audit FAIL)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 8046 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 8046
+  commits: 2
+  files_changed: 6
+  lines_added: 514
+  lines_removed: 20
+  footprint_refreshed_at: '2026-12-10T16:06:26Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5564-bvpjudgedpilotpy-re-derives-arc-membersh.md
+generated_by: context-agent-hybrid

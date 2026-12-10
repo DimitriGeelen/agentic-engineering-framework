@@ -8,12 +8,12 @@ description: >
   (T-5557's pilot sampler has its own has_arc(fm): arc_id or an arc: tag). Use lib/arc_membership.task_has_arc_membership
   on the task file instead (T-1880/T-3516).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug]
-components: []
+components: [lib/bvp_judged_pilot.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -42,8 +42,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T01:59:26Z
-last_update: '2026-12-06T02:00:56Z'
-date_finished:
+last_update: 2026-12-10T16:05:54Z
+date_finished: 2026-12-10T16:05:54Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -117,7 +117,8 @@ cost_estimate_proposed:
 
 ### Agent
 - [x] lib/bvp_judged_pilot.py has no own arc-membership derivation and calls lib/arc_membership.task_has_arc_membership
-- [ ] The T-3516 audit check reports no derivation site (proven by the pre-push audit letting the push through)
+- [x] The T-3516 audit check reports no derivation site (proven by the pre-push audit letting the push through)
+  **Evidence (2026-12-10):** fix 706fb7b21 is on origin/bleeding-edge (pushed through the pre-push audit); `bin/fw audit --section structure` at HEAD: `[PASS] No Python arc-membership derivation outside canonical import (T-3516, OBS-546) — examined 415 Python file(s)`.
 - [x] The judged-estimator tests still pass (27 passed)
 
 ### Human
@@ -309,6 +310,7 @@ cost_estimate_proposed:
 grep -q 'from arc_membership import task_has_arc_membership' lib/bvp_judged_pilot.py
 python3 -c "import sys; sys.path.insert(0,'lib'); import bvp_judged_pilot"
 bin/fw vendor self --check --task T-5564
+git merge-base --is-ancestor 706fb7b21 origin/bleeding-edge
 
 ## RCA
 
@@ -416,3 +418,16 @@ bin/fw vendor self --check --task T-5564
 
 ### 2026-12-05T01:59:30Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-10T16:05:54Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-53b2fdb7
+- **Timestamp:** 2026-12-10T16:06:03Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
