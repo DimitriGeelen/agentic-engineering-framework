@@ -19,10 +19,10 @@ description: >
   the designer, never by hand-editing. Operator policy: bleeding-edge follows every
   designer cut.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -53,7 +53,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-06T13:23:15Z
-last_update: '2026-12-10T18:37:55Z'
+last_update: 2026-12-10T18:52:47Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -118,11 +118,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Artifact sha256 at tag designer-v0.55.0-be.2 is f7ad52fe8cc1839fed401cf9757b9a56269da08b96491f812a506cb2a5e23661 (1,552,556 B), as 832 announced (else STOP, record, no pin)
-- [ ] policy/designer-pin.yaml names 0.55.0-be.2 and `bin/fw designer sync --from-tag designer-v0.55.0-be.2` installs without a mismatch; vendored copies in sync
-- [ ] policy/designer-published-shas.tsv regenerated and lists 0.55.0-be.2 with sha f7ad52fe…
-- [ ] The pin check no longer reads BEHIND; the designer sync/pin/prune tests T-5538 ran pass
-- [ ] For each of our corpus copies of aef-inception-lifecycle, the audit process and the error-escalation ladder: recorded here whether an id under a stacked parallel step is overlapped by the box below (method and evidence stated); a follow-up task filed for each map that is, no map edited by hand
+- [x] Artifact sha256 at tag designer-v0.55.0-be.2 is f7ad52fe8cc1839fed401cf9757b9a56269da08b96491f812a506cb2a5e23661 (1,552,556 B), as 832 announced (else STOP, record, no pin)
+- [x] policy/designer-pin.yaml names 0.55.0-be.2 and `bin/fw designer sync --from-tag designer-v0.55.0-be.2` installs without a mismatch; vendored copies in sync
+- [x] policy/designer-published-shas.tsv regenerated and lists 0.55.0-be.2 with sha f7ad52fe…
+- [x] The pin check no longer reads BEHIND; the designer sync/pin/prune tests T-5538 ran pass
+- [x] For each of our corpus copies of aef-inception-lifecycle, the audit process and the error-escalation ladder: recorded here whether an id under a stacked parallel step is overlapped by the box below (method and evidence stated); a follow-up task filed for each map that is, no map edited by hand
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -317,6 +317,14 @@ bin/fw vendor self --check --task T-5601
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+## Visual Verification
+
+832's released artifact, sha256-verified at the tag; AEF does not edit it. `fw ux shots T-5601 designer=http://192.168.10.107:3000/designer` wrote `.context/visual/T-5601/designer@{1024,1440,1920}.png`, read with the Read tool: the badge shows v0.55.0-be.2 and the Open project map picker lists the corpus maps. At 1024 the thumbnails had drawn when the shot was taken; at 1440 they had not drawn yet (cards blank, names and versions shown). aef-inception-lifecycle and aef-tier0-escalation show no thumbnail at 1024.
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| designer | toolbar and Open project map picker | ok | ok | ok | badge v0.55.0-be.2; thumbnails still loading at 1440 |
+
 ## RCA
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
@@ -409,7 +417,26 @@ bin/fw vendor self --check --task T-5601
 
 ## Updates
 
+### 2026-12-10 — hashes checked against the announce before pinning
+- Tag designer-v0.55.0-be.2 resolves to bef40310abd96b96084c7d84810d38efa72478d4 (`git ls-remote` on the pin's source_origin). `fw designer sync --from-tag designer-v0.55.0-be.2 --dry-run` first, with the pin still on be.1: the artifact at the tag is sha256 f7ad52fe8cc1839fed401cf9757b9a56269da08b96491f812a506cb2a5e23661, 1552556 B, consistent with the MANIFEST at the tag and with 832's msg d61c65f0. The MANIFEST names kit SHA256SUMS cabe675417157e718e611e172bbfa8adb4024995ac06705fbdb3b1ceee2679d5.
+- Pin updated (version, sha256, bytes, artifact, tag, kit paths, kit sha cabe6754). Then the real sync: the MANIFEST, pin and validator anchors all agree. The validator at the tag is still 68dad584… (140288 B), byte-identical to be.1. Installed read-only. The refusal mapping now names validator 0.55.0-be.2 (codes unchanged).
+- A manual `git fetch <URL>` into a scratch repo was refused by the Tier 0 PR-code gate (T-5592). The request was withdrawn and the sync verb was used instead; nothing was approved.
+- `fw designer check-currency`: OK, pin current with origin (newest released 0.55.0-be.2, be cut). Published-shas regenerated: it adds designer and validator 0.55.0-be.2, and `--check` reports it current.
+- Tests: the 7 bats files in Verification gave 51 ok, 0 not ok, 0 skip.
+
+### 2026-12-10 — AC5: do our corpus copies show ids cut by the box below?
+- **Maps:** aef-inception-lifecycle (v2), aef-audit-cron (v2, "the audit process"), and draft-exception-handling (v3, the error-escalation ladder A–D). These are the newest versions on disk; their positions are the same as in v1 for the first two.
+- **Method:** our copies hold no BPMN DI. Their only geometry is `aef:position` (top-left) per node, so a box is that point plus the pinned designer's NODE_DEFAULTS size (tasks 110×64, gateways 48×48, events 36×36). In 0.55.0-be.2 a task's id is drawn centred under its box with the baseline at bottom+12 in 9 px type, so it covers about bottom+3 to bottom+14.5 (designer source, the T-1556 comment by BRANCH_GAP). For events and gateways the id sits one line lower, under the name. The check: does another node's box intersect the id's rectangle (width = id length × 5.4 px)? For the record, the smallest vertical gap between two horizontally overlapping nodes was also measured. The check was read-only and no map was edited.
+- **aef-inception-lifecycle:** 12 nodes. Smallest stacked gap 61.5 px (agt_3_building over agt_4_decided). **No** id is cut.
+- **aef-audit-cron:** 10 nodes. Smallest stacked gap 144 px (agt_link_handoff over hum_1_operator). **No** id is cut.
+- **draft-exception-handling:** 12 nodes. Smallest stacked gap 176 px (fw_4_emit over agt_2_apply). **No** id is cut.
+- **Why ours differ from 832's:** 832's examples were laid out by Clean layout, which stacked parallel steps 12 px apart. Our copies carry positions written by hand or by the generator, and none of them stacks steps closely. So no follow-up task was filed. If one of these maps is later run through Clean layout in the designer, 0.55.0-be.2 already keeps at least 16 px between stacked steps.
+
 ### 2026-12-06T13:23:15Z — task-created [task-create-agent]
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5601-designer-0550-be2-when-cut-re-pin-and-de.md
 - **Context:** Initial task creation
+
+### 2026-12-10T18:52:47Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
