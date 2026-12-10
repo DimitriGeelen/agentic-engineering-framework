@@ -1,0 +1,92 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5694: Seat attach-cap refusal (T-5686) must also count the judge's own page screenshots the ledger requires
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-10T20:22:54Z
+# ============================================================================
+
+task_id: T-5694
+task_name: "Seat attach-cap refusal (T-5686) must also count the judge's own page screenshots the ledger requires"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-10T19:17:03Z
+completed: 2026-12-10T20:21:39Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-10T21:01:32+01:00
+last_commit: 2026-12-10T21:01:32+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  seat attach-cap refusal also counts the judge's required page captures
+
+# Key outcomes
+outcomes:
+  - '`_seat_image_overflow` also counts the required page captures of each criterion: in a dry run each planned capture as at least one image; in a real run the stored segments of each capture, checked after capture and before any seat is dispatched'
+  - 'The refusal names the three counts (checklist segments, criterion-cited images, page captures) and the remedies (crop steps, T-4958; or naming fewer pages)'
+  - 'Optional element crops (T-5541, never ledger-required) are not counted'
+  - 'Under the cap behaviour is unchanged (T-4657''s checklist-only criterion and a small page criterion still plan a dispatch, in tests)'
+  - 'Regression tests in tests/unit/ fail on today''s code and pass after; existing t5686/t5687/t5688 and judge tests still pass; `bin/fw reviewer judge T-4458 --dry-run` prints "nothing dispatched"'
+  - '`bin/fw vendor self --check --task T-5694` clean'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-10 — dry-run estimate of a planned page''s images'
+    chose: 'each planned page counts as the segments the task''s most recent registered run stored for it (read-only from review-runs.jsonl), and as 1 image where no run captured it.'
+    rationale: 'counting 1 image per page put T-4458 at 20, exactly the cap, so the dry run still planned a dispatch that the real run would refuse after capturing 37 segments. The real run still re-checks against the actual stored segments before any seat is dispatched, so a stale estimate can never let an over-cap run through.'
+    alternatives_rejected: ['1 image per page only (the parent''s minimum): it misses T-4458. Measuring page heights in a dry run: a dry run captures nothing by design.']
+  - decision: '2026-12-10 — verification line shape'
+    chose: 'redirect the judge''s output to a file, then grep the file.'
+    rationale: 'a refusal makes `fw reviewer judge` exit 1. The gate runs with pipefail, so `judge … | grep -q` failed even though grep matched. The check itself is unchanged.'
+    alternatives_rejected: ['keeping the pipe: it can never pass once the refusal works.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.tasks/active/T-5694-seat-attach-cap-refusal-t-5686-must-also.md'
+  - 'lib/reviewer/judge_cli.py'
+  - 'tests/unit/test_t5686_seat_attach_cap.py'
+  - 'tests/unit/test_t5694_seat_attach_cap_pages.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-10T21:01:32'
+    action: 'T-5694: seat attach-cap refusal also counts the judge''s required page captures'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 64 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 64
+  commits: 2
+  files_changed: 8
+  lines_added: 534
+  lines_removed: 58
+  footprint_refreshed_at: '2026-12-10T20:23:10Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5694-seat-attach-cap-refusal-t-5686-must-also.md
+generated_by: context-agent-hybrid

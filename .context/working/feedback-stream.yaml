@@ -64163,3 +64163,57 @@ scan_id: R-be31bb46
 task_id: T-5686
 payload:
   task_file: .tasks/active/T-5686-render-review-of-a-row-deep-in-a-long-pa.md
+---
+kind: scan_emitted
+timestamp: '2026-12-10T20:20:35Z'
+scan_id: R-40f60123
+task_id: T-5694
+payload:
+  overall: FAIL
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-10T20:20:35Z'
+scan_id: R-40f60123
+task_id: T-5694
+payload:
+  task_file: .tasks/active/T-5694-seat-attach-cap-refusal-t-5686-must-also.md
+---
+kind: scan_emitted
+timestamp: '2026-12-10T20:21:36Z'
+scan_id: R-312947d7
+task_id: T-5694
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-10T20:21:36Z'
+scan_id: R-312947d7
+task_id: T-5694
+payload:
+  task_file: .tasks/active/T-5694-seat-attach-cap-refusal-t-5686-must-also.md
+---
+kind: scan_emitted
+timestamp: '2026-12-10T20:22:37Z'
+scan_id: R-39773d8c
+task_id: T-5694
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-10T20:22:37Z'
+scan_id: R-39773d8c
+task_id: T-5694
+payload:
+  task_file: .tasks/active/T-5694-seat-attach-cap-refusal-t-5686-must-also.md

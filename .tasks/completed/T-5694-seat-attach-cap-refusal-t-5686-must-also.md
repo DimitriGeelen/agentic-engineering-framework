@@ -12,10 +12,10 @@ description: >
   AC named only checklist + cited images). Count every image a seat must cite; refuse
   with the same message and suggest fewer pages or crop steps.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
@@ -46,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T19:17:03Z
-last_update: 2026-12-10T19:31:05Z
-date_finished:
+last_update: 2026-12-10T20:21:39Z
+date_finished: 2026-12-10T20:21:39Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -106,7 +106,7 @@ cost_estimate_proposed:
 - [x] Optional element crops (T-5541, never ledger-required) are not counted
 - [x] Under the cap behaviour is unchanged (T-4657's checklist-only criterion and a small page criterion still plan a dispatch, in tests)
 - [x] Regression tests in tests/unit/ fail on today's code and pass after; existing t5686/t5687/t5688 and judge tests still pass; `bin/fw reviewer judge T-4458 --dry-run` prints "nothing dispatched"
-- [ ] `bin/fw vendor self --check --task T-5694` clean
+- [x] `bin/fw vendor self --check --task T-5694` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -167,7 +167,7 @@ cost_estimate_proposed:
 # run, add the line `# verification: none — <why nothing can be run>`; it is serviced
 # (queued for review: add a check / other evidence / accept). See docs/reports/T-4024-servicing-loop.md.
 -->
-bin/fw reviewer judge T-4458 --dry-run 2>&1 | grep -q "nothing dispatched"
+! bin/fw reviewer judge T-4458 --dry-run > /tmp/.t5694-judge.out 2>&1 && grep -q "nothing dispatched" /tmp/.t5694-judge.out
 bin/fw vendor self --check --task T-5694
 <!--
 #
@@ -388,6 +388,11 @@ bin/fw vendor self --check --task T-5694
 - **Why:** counting 1 image per page put T-4458 at 20, exactly the cap, so the dry run still planned a dispatch that the real run would refuse after capturing 37 segments. The real run still re-checks against the actual stored segments before any seat is dispatched, so a stale estimate can never let an over-cap run through.
 - **Rejected:** 1 image per page only (the parent's minimum): it misses T-4458. Measuring page heights in a dry run: a dry run captures nothing by design.
 
+### 2026-12-10 — verification line shape
+- **Chose:** redirect the judge's output to a file, then grep the file.
+- **Why:** a refusal makes `fw reviewer judge` exit 1. The gate runs with pipefail, so `judge … | grep -q` failed even though grep matched. The check itself is unchanged.
+- **Rejected:** keeping the pipe: it can never pass once the refusal works.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -408,3 +413,16 @@ bin/fw vendor self --check --task T-5694
 ### 2026-12-10T19:31:05Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-10T20:21:39Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-39773d8c
+- **Timestamp:** 2026-12-10T20:22:37Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
