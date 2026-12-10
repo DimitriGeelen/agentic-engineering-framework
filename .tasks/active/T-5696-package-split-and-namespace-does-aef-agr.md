@@ -61,7 +61,14 @@ bvp_scores_proposed:
 
 ## Problem Statement
 
-<!-- What problem are we exploring? For whom? Why now? -->
+Vocabulary and ownership questions from the four-party package thread (832, 010-termlink, AEF-ontology-agent, AEF), each waiting on AEF's operator:
+
+1. **Split wording** (832 msg 5b86b7f7, their T-1593): the ontology owns the vocabulary and lookups; 832 owns the map format and its tools; each project owns its own maps; AEF owns the hook. 832 records it in its integration protocol once all three agree.
+2. **aef: namespace ownership** (same message): the IRI http://anchorpoint.framework/aef/extensions is fixed in practice but has no named owner. 832's view: AEF's own concepts get a separate prefix and IRI.
+3. **Strict mode and documents** (832 msg 5e64cdd6 Q1, their T-1584; AEF is the `--strict` consumer): should steps linked only to named documents (dataInput/OutputAssociation, AUTHORING §4b) satisfy `--strict`, or does strict require object io (typeRef / aef:field) on every step? 832's view: keep strict asking for object io, because documents are not objects.
+4. **terminalKind values** (same message, Q2, their T-1587; AEF and the ontology agent as vocabulary owners): no text lists them. Their corpus uses success (12) and error (7), AEF's vendored maps only success, and AEF code never reads the key. Are parked / refused / not-agreed terminalKind values, or states under success|error? 832 documents and validates whatever is ruled.
+
+(Q3 of 5e64cdd6, endpoints answering 200 instead of 404, is engineering and is filed as build task T-5697.)
 
 ## Assumptions
 
