@@ -8,6 +8,7 @@ where <sha256> is the hash of the STORED bytes, so a verdict that records the ha
 file, and storing the same pixels twice (from any PNG encoding, path or bytes) is one file.
 
     put(src, root=None)                 -> tuple[Blob, ...]   (Blob = (sha256, path))
+    put_page(src, root=None, ...)       -> tuple[Segment, ...] a page shot, segmented when tall
     get_for_seat(sha, seat_kind, ...)   -> Path               the file to hand a seat
     encode(image)                       -> bytes              the one encoder
 
@@ -21,6 +22,11 @@ Rules the store keeps:
 - Encoding is deterministic: same pixels -> same bytes, or dedupe would fail. No metadata
   (EXIF, ICC, XMP) is written. Bytes are stable for one libwebp version; a different libwebp
   may encode differently, which costs a duplicate, never a wrong pixel.
+
+Pages (T-5662): `put_page` stores a page screenshot. A page taller than the segment cap
+(config EVIDENCE_SEGMENT_CAP_PX, default 4000 px) is stored as viewport-height segments, top to
+bottom, each with the page rows it covers (`top` inclusive, `bottom` exclusive); a shorter page is
+one blob. Records name segments by store hash and path; nobody keeps a private copy.
 
 Seats: the T-5661 spike showed Claude Code (Read tool), codex (`codex exec -i`) and
 antigravity (read_file) all read WebP. Any other seat kind gets a PNG made on the fly by
@@ -53,6 +59,21 @@ _SHA_RE = re.compile(r"[0-9a-f]{64}")
 class Blob(NamedTuple):
     sha256: str
     path: Path
+
+
+class Segment(NamedTuple):
+    """One stored piece of a page shot: rows top..bottom (bottom exclusive) of the page."""
+    sha256: str
+    path: Path
+    top: int
+    bottom: int
+
+
+#: T-5662: a page taller than this is stored as viewport-height segments.
+SEGMENT_CAP_KEY = "EVIDENCE_SEGMENT_CAP_PX"
+SEGMENT_CAP_DEFAULT = 4000
+#: The viewport height the judge and `fw ux shots` capture at; the default segment height.
+VIEWPORT_PX = 900
 
 
 Source = Union[str, os.PathLike, bytes]
@@ -157,3 +178,72 @@ def get_for_seat(sha: str, seat_kind: str, root=None, out_dir=None) -> Path:
     png = target / f"{sha}.png"
     _write_once(png, buf.getvalue())
     return png
+
+
+def segment_cap(root=None) -> int:
+    """EVIDENCE_SEGMENT_CAP_PX: env FW_EVIDENCE_SEGMENT_CAP_PX > .framework.yaml > 4000.
+    500..MAX_SIDE; anything else means the default. Not yet in the FW_CONFIG_REGISTRY
+    (lib/config.sh): registering it needs its web/blueprints/config.py twin (parity lint)."""
+    raw = os.environ.get(f"FW_{SEGMENT_CAP_KEY}") or ""
+    if not raw:
+        try:
+            import yaml
+            data = yaml.safe_load((_root(root) / ".framework.yaml").read_text()) or {}
+            for scope in (data, data.get("config") or {}):
+                if isinstance(scope, dict) and scope.get(SEGMENT_CAP_KEY) not in (None, ""):
+                    raw = str(scope[SEGMENT_CAP_KEY])
+                    break
+        except Exception:  # noqa: BLE001 - no or unreadable config: the default
+            raw = ""
+    try:
+        n = int(str(raw).strip())
+    except ValueError:
+        return SEGMENT_CAP_DEFAULT
+    return n if 500 <= n <= MAX_SIDE else SEGMENT_CAP_DEFAULT
+
+
+def put_page(src: Source, root=None, *, cap_px: int | None = None,
+             segment_px: int = VIEWPORT_PX) -> tuple[Segment, ...]:
+    """Store a page screenshot. Height <= cap: one Segment covering the whole page. Taller: one
+    Segment per `segment_px` rows, top to bottom (the last may be shorter). Pixels are never
+    changed; idempotent like `put`."""
+    im = _open(src)
+    cap = segment_cap(root) if cap_px is None else int(cap_px)
+    w, h = im.size
+    if segment_px < 1:
+        raise ValueError("evidence_store: segment height must be positive")
+    bands = [(0, h)] if h <= cap else [(y, min(y + segment_px, h)) for y in range(0, h, segment_px)]
+    out = []
+    for top, bottom in bands:
+        piece = im if (top, bottom) == (0, h) else im.crop((0, top, w, bottom))
+        buf = io.BytesIO()
+        piece.save(buf, format="PNG")            # lossless hand-over to put(); put checks pixels
+        blobs = put(buf.getvalue(), root)
+        if len(blobs) != 1:                      # wider than MAX_SIDE: not a page shot
+            raise ValueError(f"evidence_store: a page {w} px wide cannot be stored as one segment")
+        out.append(Segment(blobs[0].sha256, blobs[0].path, top, bottom))
+    return tuple(out)
+
+
+def rel(path, root=None) -> str:
+    """`path` relative to the project root, as records name it."""
+    return str(Path(path).resolve().relative_to(_root(root).resolve()))
+
+
+def is_store_path(p) -> bool:
+    """True for a path (relative or absolute) naming a blob in the store: `.../<STORE_REL>/<sha>.webp`."""
+    s = str(p).replace("\\", "/")
+    name = s.rsplit("/", 1)[-1]
+    return (("/" + STORE_REL + "/") in ("/" + s)) and name.endswith(".webp") \
+        and bool(_SHA_RE.fullmatch(name[:-5]))
+
+
+def sha_of(p) -> str:
+    """The sha256 a store path names ('' for anything else)."""
+    return str(p).replace("\\", "/").rsplit("/", 1)[-1][:-5] if is_store_path(p) else ""
+
+
+def segment_records(segs, root=None) -> list[dict]:
+    """[{sha256, path (root-relative), top, bottom}] for records."""
+    return [{"sha256": s.sha256, "path": rel(s.path, root), "top": s.top, "bottom": s.bottom}
+            for s in segs]

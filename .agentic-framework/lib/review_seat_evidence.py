@@ -44,7 +44,12 @@ except ImportError:  # run as a script: lib/ is on sys.path
     import large_file_limit  # type: ignore[no-redef]
 
 #: The evidence areas `fw reviewer judge` cites; nothing else under `.context/` is copied.
-AREAS = (".context/working/judge-evidence/", ".context/visual/")
+#: T-5662: the evidence store (lib/evidence_store.py STORE_REL), where new captures live.
+STORE_AREA = ".context/reviews/evidence/blobs/"
+AREAS = (".context/working/judge-evidence/", ".context/visual/", STORE_AREA)
+_BLOB_RE = re.compile(r"^" + re.escape(STORE_AREA) + r"([0-9a-f]{64})\.webp$")
+#: Written by the dispatcher in the dispatch dir, beside brief.md.
+KIND_FILE = "worker_kind.txt"
 _CITED_RE = re.compile(r"`(\.context/[^`\s]+)`")
 #: Images codex accepts on `-i` (its image loader decodes these).
 IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".webp")
@@ -96,9 +101,38 @@ def _over_size(f: Path) -> bool:
         return True
 
 
-def copy_cited(brief: str, project: Path, tree: Path) -> list[str]:
+def _seat_blob(rel: str, project: Path, tree: Path, seat_kind: str) -> str | None:
+    """T-5662: a cited store blob goes into the export through evidence_store.get_for_seat: the
+    WebP itself (checked against its name) for a seat kind that reads WebP, else a PNG with the
+    same pixels at `<STORE_AREA><sha>.png`. Returns the relative path written, or None."""
+    m = _BLOB_RE.match(rel)
+    if not m:
+        return None
+    try:
+        from lib import evidence_store
+    except ImportError:  # run as a script: lib/ is on sys.path
+        import evidence_store  # type: ignore[no-redef]
+    try:
+        got = evidence_store.get_for_seat(m.group(1), seat_kind, root=project,
+                                          out_dir=tree / STORE_AREA)
+    except (OSError, ValueError):
+        return None
+    dst_rel = STORE_AREA + got.name
+    dst = tree / dst_rel
+    if got.resolve() != dst.resolve():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(got, dst)
+    os.chmod(dst, 0o644)
+    return dst_rel
+
+
+def copy_cited(brief: str, project: Path, tree: Path, seat_kind: str = "") -> list[str]:
     """Copy each cited evidence file; returns the relative paths copied, followed (T-5640) by
     the cited images already in the export that a seat can be given.
+
+    T-5662: a cited store blob is given to the seat through evidence_store.get_for_seat
+    (`seat_kind`, from the dispatch dir's worker_kind.txt): WebP, or PNG for a kind not shown to
+    read WebP.
 
     A path that is not a regular file, or that resolves outside its evidence area
     (a symlink out), is skipped. An image outside the areas is taken from the export only, and
@@ -106,6 +140,11 @@ def copy_cited(brief: str, project: Path, tree: Path) -> list[str]:
     project = project.resolve()
     copied = []
     for rel in cited(brief):
+        if rel.startswith(STORE_AREA):
+            got = _seat_blob(rel, project, tree, seat_kind)
+            if got:
+                copied.append(got)
+            continue
         src = project / rel
         area = next(a for a in AREAS if rel.startswith(a))
         try:
@@ -214,7 +253,9 @@ def main(argv: list[str]) -> int:
               file=sys.stderr)
         return 2
     brief, project, tree = Path(argv[0]), Path(argv[1]), Path(argv[2])
-    copied = copy_cited(brief.read_text(errors="replace"), project, tree)
+    kind_file = brief.parent / KIND_FILE
+    kind = kind_file.read_text(errors="replace").strip() if kind_file.is_file() else ""
+    copied = copy_cited(brief.read_text(errors="replace"), project, tree, seat_kind=kind)
     print(f"review-seat-evidence: copied {len(copied)} cited file(s) into the export")
     if manifest_out is not None:
         m = image_manifest(copied, tree)

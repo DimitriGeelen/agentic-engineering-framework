@@ -1923,14 +1923,30 @@ def check_vote_report(path: Path, *, task: str, ac: int, outcome: str) -> tuple[
     return st, why
 
 
+#: T-5662: a blob of the evidence store (lib/evidence_store.py STORE_REL; not imported here, it
+#: needs PIL): content-addressed, named by its own sha256, never overwritten.
+_STORE_BLOB_RE = re.compile(r"(?:^|/)\.context/reviews/evidence/blobs/([0-9a-f]{64})\.webp$")
+
+
+def _is_store_blob(rel: str) -> bool:
+    return bool(_STORE_BLOB_RE.search(str(rel)))
+
+
 def _freeze_seat_evidence(root: Path, task: str, did: str, paths: list[str]) -> list[str]:
     """T-5178: per-dispatch copies of the screenshots a harness seat cited, as a claude seat makes
     them itself (brief, T-4514): `REPORT_DIR/<task>/<stem>-<dispatch><ext>`. The originals under
     .context/working/judge-evidence/ and .context/visual/ are overwritten by the next capture of
     the same page, which broke the row's evidence hash. Same bytes, so the sha256-matched page and
-    checklist checks are unaffected. An existing copy is never overwritten."""
+    checklist checks are unaffected. An existing copy is never overwritten.
+
+    T-5662: a store blob is cited as it is: its name is its content hash and nothing overwrites
+    it, so a per-seat copy would only store the same bytes again. Only a path outside the store
+    (evidence captured before it) is still copied."""
     out = []
     for rel in paths:
+        if _is_store_blob(rel):
+            out.append(str(rel))
+            continue
         src = root / rel
         p = Path(rel)
         dst_rel = Path(REPORT_DIR) / task / f"{p.stem}-{did}{p.suffix}"
@@ -1954,9 +1970,20 @@ def _seat_named_screenshots(root: Path, did: str, kind: str, revision: str, v: d
     if why or not run:
         return []
     block = str(v.get("block") or "")
-    paths = [str(c.get("path") or "") for c in run.get("captures") or [] if c.get("ok")]
-    paths += [str(sh.get("path") or "") for sh in (run.get("visual") or {}).get("shots") or []]
-    return [p for p in dict.fromkeys(paths) if p and Path(p).name in block and (root / p).is_file()]
+    paths = []
+    for c in [c for c in run.get("captures") or [] if c.get("ok")] + list(
+            (run.get("visual") or {}).get("shots") or []):
+        # T-5662: a page stored as segments: every segment is a screenshot the seat may cite.
+        paths += [str(c.get("path") or "")] + [str(g.get("path") or "")
+                                               for g in c.get("segments") or [] if isinstance(g, dict)]
+
+    def named(p: str) -> bool:
+        # T-5662: a seat that does not read WebP was given `<sha>.png` (evidence_store
+        # get_for_seat); its words naming that sha name the stored blob.
+        m = _STORE_BLOB_RE.search(p)
+        return Path(p).name in block or bool(m and m.group(1) in block)
+
+    return [p for p in dict.fromkeys(paths) if p and named(p) and (root / p).is_file()]
 
 
 def record_for_worker(dispatch_id: str, *, wdir: str, secret: str = "",

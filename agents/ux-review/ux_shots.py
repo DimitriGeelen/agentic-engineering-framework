@@ -30,6 +30,9 @@ too tall to read whole (a 46,000 px /approvals); every other shot stays full-pag
 No other op and no other key is accepted, so a steps file can never carry code. Every
 capture writes `.context/visual/<task>/<state>.capture.json` beside its PNGs: the source,
 the steps file's sha256 and each shot's sha256, so a reviewer sees what produced each image.
+T-5662: each shot is also put into the evidence store (lib/evidence_store.py, lossless WebP,
+content-addressed; a tall page as viewport-height segments), and the manifest names its store
+entry. Reviews cite the store blobs; the PNG stays as the local, git-ignored working copy.
 
 Exit codes: 0 all shots written; 2 usage/config error; 3 NOT CHECKED
 (Playwright or its browser unavailable — nothing was captured, nothing passed).
@@ -53,6 +56,7 @@ MIN_WIDTHS = 3
 MIN_WIDTH_PX = 320
 MAX_WIDTH_PX = 7680
 VIEWPORT_HEIGHT = 1000
+STORE_NOTE = ".context/reviews/evidence/blobs/"   # lib/evidence_store.STORE_REL
 
 STEP_OPS = ("goto", "click", "fill", "press", "hover", "wait-for", "crop")
 DEFAULT_STEP_TIMEOUT_MS = 10000
@@ -303,8 +307,49 @@ def manifest_path(root: Path, task: str, state: str) -> Path:
     return Path(root) / ".context" / "visual" / validate_task(task) / f"{validate_state(state)}.capture.json"
 
 
-def write_manifests(shots: list[Shot], root: Path, task: str) -> list[Path]:
-    """One manifest per state: what produced its images (URL or hashed steps) and each shot's hash."""
+def store_shots(shots: list[Shot], root: Path) -> dict:
+    """T-5662: put each captured shot into the evidence store (lib/evidence_store.py: lossless
+    WebP, content-addressed; a page taller than EVIDENCE_SEGMENT_CAP_PX is stored as
+    VIEWPORT_HEIGHT segments). Returns {(state, width): {sha256, path, segments}}: sha256/path name
+    the first segment, `segments` every one with its rows. The PNG at the convention path stays as
+    the local (git-ignored) working copy; the store is the evidence records cite."""
+    from lib import evidence_store
+    out = {}
+    for s in shots:
+        try:
+            segs = evidence_store.put_page(s.path, root, segment_px=VIEWPORT_HEIGHT)
+        except (OSError, ValueError) as exc:   # PIL's UnidentifiedImageError is an OSError
+            # The store refuses what it cannot hold losslessly; the shot stays the PNG, as before.
+            print(f"fw ux shots: WARNING — {s.path} not put in the evidence store: {exc}",
+                  file=sys.stderr)
+            continue
+        recs = evidence_store.segment_records(segs, root)
+        out[(s.state, s.width)] = {"sha256": recs[0]["sha256"], "path": recs[0]["path"],
+                                   "segments": recs}
+    return out
+
+
+def stored_shot(root: Path, task: str, state: str, width: int) -> dict | None:
+    """T-5662: the store entry `fw ux shots` recorded for (state, width) in the state's capture
+    manifest ({sha256, path, segments}), when its first blob is in the store; else None (a shot
+    captured before T-5662, or none)."""
+    m = manifest_path(root, task, state)
+    try:
+        rec = json.loads(m.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    for x in rec.get("shots") or []:
+        st = x.get("store") if isinstance(x, dict) else None
+        if isinstance(st, dict) and int(x.get("width") or 0) == int(width) and st.get("path") \
+                and (Path(root) / str(st["path"])).is_file():
+            return {"sha256": str(st.get("sha256") or ""), "path": str(st["path"]),
+                    "segments": list(st.get("segments") or [])}
+    return None
+
+
+def write_manifests(shots: list[Shot], root: Path, task: str, stored: dict | None = None) -> list[Path]:
+    """One manifest per state: what produced its images (URL or hashed steps) and each shot's hash.
+    T-5662: with `stored` (store_shots), each shot also names its store entry under `store`."""
     by_state: dict[str, list[Shot]] = {}
     for s in shots:
         by_state.setdefault(s.state, []).append(s)
@@ -315,7 +360,9 @@ def write_manifests(shots: list[Shot], root: Path, task: str) -> list[Path]:
         rec = {"task": task, "state": state, "source": "steps" if first.steps else "url",
                "url": first.url, "widths": [s.width for s in group],
                "shots": [{"width": s.width, "path": _rel(s.path, root),
-                          "sha256": hashlib.sha256(s.path.read_bytes()).hexdigest()} for s in group],
+                          "sha256": hashlib.sha256(s.path.read_bytes()).hexdigest(),
+                          **({"store": stored[(s.state, s.width)]}
+                             if stored and (s.state, s.width) in stored else {})} for s in group],
                "ts": ts}
         if first.steps:
             rec.update(steps_file=first.steps_file, steps_sha256=first.steps_sha256,
@@ -477,7 +524,8 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         written = capture(shots)
-        write_manifests(shots, Path(args.root), args.task)
+        stored = store_shots(shots, Path(args.root))
+        write_manifests(shots, Path(args.root), args.task, stored)
     except NotChecked as exc:
         print(f"fw ux shots: NOT CHECKED — {exc}", file=sys.stderr)
         print("fw ux shots: no screenshot was written; a reviewer must not read this as a pass.", file=sys.stderr)
@@ -485,8 +533,12 @@ def main(argv: list[str] | None = None) -> int:
 
     for path in written:
         print(path)
+    blobs = [Path(args.root) / seg["path"] for e in stored.values() for seg in e["segments"]]
+    blobs += [s.path for s in shots if (s.state, s.width) not in stored]   # not stored: the PNG
     print(f"fw ux shots: {len(written)} shot(s) — {len(args.targets)} state(s) x {len(widths)} width(s)")
-    errors, warnings_ = size_report(written)
+    print(f"fw ux shots: stored as {len(blobs)} evidence blob(s) in {STORE_NOTE} (T-5662); "
+          f"cite those, each named in .context/visual/{args.task}/<state>.capture.json")
+    errors, warnings_ = size_report(blobs)
     for w in warnings_:
         print(f"fw ux shots: WARNING — {w}", file=sys.stderr)
     for e in errors:

@@ -62,6 +62,7 @@ if str(_HERE.parent) not in sys.path:
 
 from lib import dispatch_tokens  # noqa: E402
 from lib import evidence_need  # noqa: E402
+from lib import evidence_store  # noqa: E402
 from lib import large_file_limit  # noqa: E402
 from lib import review_model_preflight  # noqa: E402
 from lib import review_policy  # noqa: E402
@@ -876,9 +877,15 @@ def _gather_visual(root: Path, task_id: str, task_data: dict) -> dict:
     for st in states:
         steps, recorded = _steps_record(root, task_id, st, problems)
         for w in widths:
-            f = root / VISUAL_DIR / task_id / f"{st}@{w}.png"
-            sh = {"state": st, "width": w, "path": f"{VISUAL_DIR}/{task_id}/{st}@{w}.png",
+            # T-5662: a shot `fw ux shots` put into the evidence store is cited by its blob;
+            # one captured before the store is read where it always was.
+            stored = ux_shots.stored_shot(root, task_id, st, w)
+            rel = stored["path"] if stored else f"{VISUAL_DIR}/{task_id}/{st}@{w}.png"
+            f = root / rel
+            sh = {"state": st, "width": w, "path": rel,
                   "sha256": vl._hash_path(f) if f.is_file() else ""}
+            if stored and len(stored["segments"]) > 1:
+                sh["segments"] = stored["segments"]
             if steps:
                 # T-4391: an interaction state carries the hash of the steps that produced it, and
                 # its shot must be the one `fw ux shots` recorded for those steps.
@@ -912,7 +919,12 @@ def _steps_record(root: Path, task_id: str, state: str, problems: list[str]) -> 
         problems.append(f"state '{state}': steps file {rec.get('steps_file')!r} "
                         + ("is missing" if not have else "changed since capture")
                         + " — re-run fw ux shots")
-    shots = {int(x.get("width", 0)): str(x.get("sha256") or "") for x in rec.get("shots") or []}
+    # T-5662: a shot stored in the evidence store is compared by its blob's hash (the file the
+    # judge cites); one captured before the store by its PNG's.
+    shots = {int(x.get("width", 0)): str(((x.get("store") or {}).get("sha256")
+                                          if isinstance(x.get("store"), dict) else "")
+                                         or x.get("sha256") or "")
+             for x in rec.get("shots") or []}
     return want or "missing", shots
 
 
@@ -1339,6 +1351,36 @@ def _oversized_evidence(root: Path, evidence: dict) -> list[tuple[str, int]]:
     return found
 
 
+def _stored_capture(root: Path, page: str, f: Path) -> dict:
+    """T-5662: a captured page put into the evidence store (lib/evidence_store.py). The capture
+    record names the store blob (sha256 = the stored bytes' hash, path = the blob) of the page's
+    first segment, and `segments` every stored piece with the page rows it covers: a page taller
+    than EVIDENCE_SEGMENT_CAP_PX is stored as viewport-height segments. The raw capture under
+    EVIDENCE_DIR stays as the git-ignored working copy; nothing cites it."""
+    try:
+        segs = evidence_store.segment_records(evidence_store.put_page(f, root), root)
+    except Exception as e:  # noqa: BLE001
+        # An image the store cannot hold losslessly (it refuses rather than convert) is cited
+        # as it was before the store, by its own bytes; the refusal is recorded, not hidden.
+        return {"page": page, "ok": True, "sha256": vl._hash_path(f),
+                "path": str(f.resolve().relative_to(root.resolve())), "error": "",
+                "store_error": f"evidence store refused the capture: {e}"}
+    return {"page": page, "ok": True, "sha256": segs[0]["sha256"], "path": segs[0]["path"],
+            "segments": segs, "error": ""}
+
+
+def _store_crops(root: Path, paths: list[Path]) -> tuple[list[str], str]:
+    """T-5662: element crops put into the evidence store: (store paths, error)."""
+    out, errs = [], []
+    for p in paths:
+        try:
+            out += [evidence_store.rel(b.path, root) for b in evidence_store.put(p, root)]
+        except Exception as e:  # noqa: BLE001 - kept as before the store, and said
+            out.append(str(p.resolve().relative_to(root.resolve())))
+            errs.append(f"evidence store refused {p.name}, cited as captured: {e}")
+    return out, "; ".join(errs)
+
+
 def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[dict],
                      capture: Capturer, *, dry_run: bool, crop: CropCapturer | None = None) -> dict:
     """{'needed', 'pages', 'shots', 'error', 'captures', 'partial'}.
@@ -1424,8 +1466,9 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
                    for k, t in ev["crop_plan"]]
         for (k, t), r in zip(ev["crop_plan"], got):
             paths = [Path(x) for x in r.get("paths") or [] if Path(x).exists()]
-            ev["crops"].append({"key": k, "target": target_label(t), "error": r.get("error") or "",
-                                "paths": [str(x.resolve().relative_to(root.resolve())) for x in paths]})
+            stored, why = _store_crops(root, paths)
+            err = "; ".join(x for x in (r.get("error") or "", why) if x)
+            ev["crops"].append({"key": k, "target": target_label(t), "error": err, "paths": stored})
     # T-4943: every required page is captured. A cap below the required set (6, from T-3580
     # round 3) recorded the rest as not captured, so the ledger refused every render green on
     # a plan larger than the cap and no reviewer could ever close it.
@@ -1438,12 +1481,12 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
     for i, pg in enumerate(ev["pages"]):
         f = by_name.get(_shot_name(i, pg))
         if f is not None:
-            ev["captures"].append({"page": pg, "ok": True, "sha256": vl._hash_path(f),
-                                   "path": str(f.resolve().relative_to(root.resolve())), "error": ""})
+            ev["captures"].append(_stored_capture(root, pg, f))
         else:
             why = next((e for e in errs if e.startswith(f"{pg}:")), err or "not captured")
             ev["captures"].append({"page": pg, "ok": False, "sha256": "", "path": "", "error": why})
-    ev["shots"] = [c["path"] for c in ev["captures"] if c["ok"]]
+    ev["shots"] = [seg["path"] for c in ev["captures"] if c["ok"]
+                   for seg in (c.get("segments") or [{"path": c["path"]}])]
     ev["partial"] = [c["page"] for c in ev["captures"] if not c["ok"]]
     ev["notes"] = _capture_notes(root / EVIDENCE_DIR / task_id / CAPTURE_NOTES, ev["pages"])
     ev["error"] = err if (err and not ev["shots"]) else ""
@@ -1561,6 +1604,34 @@ def _crop_lines(ev: dict) -> list[str]:
     if over:
         out.append(f"Element crops {OVER_CAP}: " + ", ".join(over))
     return out
+
+
+def shot_lines(ev: dict) -> list[str]:
+    """T-5662: one line per stored screenshot; a page stored as segments names each segment's rows."""
+    out: list[str] = []
+    for c in ev.get("captures") or []:
+        if not c.get("ok"):
+            continue
+        segs = c.get("segments") or [{"path": c["path"]}]
+        if len(segs) == 1:
+            out.append(f"- `{segs[0]['path']}`")
+            continue
+        out += [f"- `{s['path']}`: `{c['page']}`, segment {j + 1} of {len(segs)}, page rows "
+                f"{s['top']}-{s['bottom']}" for j, s in enumerate(segs)]
+    known = {s["path"] for c in ev.get("captures") or [] for s in c.get("segments") or []}
+    known |= {c.get("path") for c in ev.get("captures") or []}
+    out += [f"- `{p}`" for p in ev.get("shots") or [] if p not in known]
+    return out
+
+
+def _visual_shot_lines(s: dict) -> list[str]:
+    if not s.get("sha256"):
+        return [f"- MISSING: `{s['path']}`"]
+    segs = s.get("segments") or []
+    if len(segs) <= 1:
+        return [f"- `{s['path']}`"]
+    return [f"- `{g['path']}`: state `{s['state']}` at {s['width']}px, segment {j + 1} of "
+            f"{len(segs)}, page rows {g['top']}-{g['bottom']}" for j, g in enumerate(segs)]
 
 
 def plan_lines(ev: dict) -> list[str]:
@@ -1701,7 +1772,7 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
         lines += ["## Rendered pages", ""]
         if ev["shots"]:
             lines.append("Screenshots of the pages the task touched (open each with Read):")
-            lines += [f"- `{s}`" for s in ev["shots"]]
+            lines += shot_lines(ev)
             if ev["partial"]:
                 lines.append("**Capture was PARTIAL. You did NOT see: " +
                              ", ".join(f"`{p}`" for p in ev["partial"]) +
@@ -1747,7 +1818,7 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
             # T-4214: the T-4202 evidence — every checklist state at every width, and the checklist.
             lines += ["", "### Visual evidence (every checklist state at every configured width)", ""]
             shots = vis.get("shots") or []
-            lines += [f"- `{s['path']}`" if s["sha256"] else f"- MISSING: `{s['path']}`" for s in shots]
+            lines += [ln for s in shots for ln in _visual_shot_lines(s)]
             # T-4391: an interaction state names the steps that produced its shots.
             stepped = {s["state"]: s["steps_sha256"] for s in shots if s.get("steps_sha256")}
             lines += [f"State `{st}` was captured by `fw ux shots` from a steps file, sha256 `{h}` "
@@ -1842,7 +1913,10 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
         f"1. Write your evidence report to `{REPORT_DIR}/{task_id}/AC<N>-$FW_SIDECAR_AGENT_ID.md`: "
         "your vote in the verdict/1 format below (section `## AC<N>`, whose Vote is the outcome "
         "you record), then any free notes after `===END===`. `record` reads it strictly and "
-        "refuses a report that is not a valid vote, writing the reason into it. Copy (`cp`) any screenshot you cite into the same directory "
+        "refuses a report that is not a valid vote, writing the reason into it. A screenshot under "
+        f"`{evidence_store.STORE_REL}/` is already recorded evidence (its name is its sha256, "
+        "nothing overwrites it): cite it by that path, never copy it (T-5662). Copy (`cp`) any "
+        "OTHER screenshot you cite into the same directory "
         "as `<name>-$FW_SIDECAR_AGENT_ID.png` and cite that copy, where `<name>` is the source "
         "file's name unchanged (`designer@1920.png` → `designer@1920-$FW_SIDECAR_AGENT_ID.png`, "
         "never `designer-1920-…`): your view of the source counts for the copy only under that "
