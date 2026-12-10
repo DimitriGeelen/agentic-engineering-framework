@@ -296,7 +296,8 @@ def _shot(root, name, data=b"png"):
     return f
 
 
-def _render_green(root, mp, *, pages, caps, cite, did="rv-1", bypass=True):
+def _render_green(root, mp, *, pages, caps, cite, did="rv-1", bypass=True, visual=True,
+                  cite_vis=True):
     """A render green whose run records `pages` required and `caps` as the capture results.
     `bypass` skips record's own render check so the SHARED validator can be shown to refuse the
     row when apply / check-render / audit meet it."""
@@ -310,8 +311,9 @@ def _render_green(root, mp, *, pages, caps, cite, did="rv-1", bypass=True):
     vis = write_shots(root, f"vis-{did}")
     rt.register_run(f"run-{did}", TID, acs=[1], rung="rung-3-termlink-single-reviewer",
                     seats=[{"seat": "claude", "vendor": "claude"}], required_vendors=1,
-                    pages={"1": list(pages)}, captures=captures, visual=run_visual(vis), root=root)
-    cited = [files[p].name for p in cite] + [v["path"] for v in vis]
+                    pages={"1": list(pages)}, captures=captures,
+                    visual=run_visual(vis) if visual else None, root=root)
+    cited = [files[p].name for p in cite] + ([v["path"] for v in vis] if cite_vis else [])
     with mp.context() as m:
         if bypass:
             m.setattr(vl, "_run_fault", lambda *a, **k: None)
@@ -333,18 +335,27 @@ class TestUnseenPages:
         assert [t["ac"] for t in vl.apply(TID, rprod)["ticked"]] == [1]
         assert vl.render_verdicts(TID, rprod)
 
-    @pytest.mark.parametrize("pages,caps,cite,needle", [
-        (["/review"], {"/review": False}, [], "no verified screenshot"),
-        (["/review", "/list"], {"/review": True, "/list": False}, ["/review"], "'/list'"),
-        ([], {}, [], "no required page"),
-        (["/review"], {"/review": True}, [], "not cited"),
-    ], ids=["failed-capture", "partial-capture", "no-pages-recorded", "screenshot-not-cited"])
+    @pytest.mark.parametrize("pages,caps,cite,needle,extra", [
+        (["/review"], {"/review": False}, [], "no verified screenshot", {}),
+        (["/review", "/list"], {"/review": True, "/list": False}, ["/review"], "'/list'", {}),
+        # T-5687: a run with no page recorded is refused unless it carries the task's checklist
+        # record, and then only under `_visual_fault` (every checklist shot cited).
+        ([], {}, [], "no required page", {"visual": False}),
+        ([], {}, [], "not cited", {"cite_vis": False}),
+        (["/review"], {"/review": True}, [], "not cited", {}),
+    ], ids=["failed-capture", "partial-capture", "no-pages-no-checklist", "no-pages-checklist-uncited",
+            "screenshot-not-cited"])
     def test_render_green_without_verified_screenshots_is_refused_by_apply_and_check_render(
-            self, rprod, monkeypatch, pages, caps, cite, needle):
-        _render_green(rprod, monkeypatch, pages=pages, caps=caps, cite=cite)
+            self, rprod, monkeypatch, pages, caps, cite, needle, extra):
+        _render_green(rprod, monkeypatch, pages=pages, caps=caps, cite=cite, **extra)
         assert needle in _closed(rprod)                       # apply
         assert vl.render_verdicts(TID, rprod) == []           # check-render (P-013 read side)
         assert _cli(rprod, "check-render", TID).returncode == 1
+
+    def test_no_page_run_with_its_checklist_cited_backs_a_render_green(self, rprod, monkeypatch):
+        # T-5687: no page of the app derived (an API-only change); the checklist shots are the view.
+        _render_green(rprod, monkeypatch, pages=[], caps={}, cite=[], bypass=False)
+        assert [t["ac"] for t in vl.apply(TID, rprod)["ticked"]] == [1]
 
     def test_record_itself_refuses_a_render_green_on_an_unseen_page(self, rprod, monkeypatch):
         with pytest.raises(vl.VerdictRefused, match="no verified screenshot"):

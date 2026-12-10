@@ -1312,6 +1312,14 @@ def _never_capture(base_url: str, pages: list[str], outdir: Path) -> tuple[list[
     raise AssertionError("re-planning evidence after dropping criteria never captures")
 
 
+def _checklist_complete(ev: dict) -> bool:
+    """T-5687: the task's Visual Verification checklist passes and has a shot for every state at
+    every configured width (the evidence `verdict_ledger._visual_fault` judges a render green on)."""
+    vis = ev.get("visual") or {}
+    shots = vis.get("shots") or []
+    return bool(shots) and not vis.get("problems") and all(s.get("sha256") for s in shots)
+
+
 def _unseeable(ev: dict, criteria: list[dict], *, dry_run: bool) -> dict[int, str]:
     """T-5493: {ac: reason} for screenshot criteria the judge holds no usable screenshot for: no
     page could be derived, or (after a real capture) not one page was captured. A seat given none
@@ -1321,6 +1329,11 @@ def _unseeable(ev: dict, criteria: list[dict], *, dry_run: bool) -> dict[int, st
     if not screened:
         return {}
     why = ""
+    if not ev.get("pages") and _checklist_complete(ev):
+        # T-5687: no page of the app was derived (an API-only change: /api/ routes are not pages,
+        # T-5646), but the task's own checklist has every state at every width. The criterion is
+        # judged on those shots; the ledger applies `_visual_fault` (every shot exists, is cited).
+        return {}
     if not ev.get("pages"):
         why = "no page of this project's Watchtower is named by the criterion or rendered by the task's web/ changes"
         if ev.get("not_pages"):
@@ -1472,6 +1485,9 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
     # T-4943: every required page is captured. A cap below the required set (6, from T-3580
     # round 3) recorded the rest as not captured, so the ledger refused every render green on
     # a plan larger than the cap and no reviewer could ever close it.
+    if not ev["pages"]:
+        # T-5687: no page to capture; a render criterion here is judged on the checklist shots.
+        return ev
     try:
         shots, err = capture(_watchtower_url(root), ev["pages"], root / EVIDENCE_DIR / task_id)
     except Exception as e:  # noqa: BLE001
@@ -1770,7 +1786,14 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
 
     if ev["needed"]:
         lines += ["## Rendered pages", ""]
-        if ev["shots"]:
+        checklist_only = not ev.get("pages") and not ev.get("error")
+        if checklist_only:
+            # T-5687: dispatched with no page only when the checklist is complete (`_unseeable`).
+            lines.append("No page of this project's app was derived for this task (its web/ "
+                         "changes render no page on their own, e.g. /api/ routes). Nothing failed "
+                         "to capture: the views to judge are the task's own Visual Verification "
+                         "shots listed below.")
+        elif ev["shots"]:
             lines.append("Screenshots of the pages the task touched (open each with Read):")
             lines += shot_lines(ev)
             if ev["partial"]:
@@ -1805,7 +1828,8 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
         # checklist "does NOT pass … MUST NOT return green" made every T-2026 seat return
         # not-evaluated on a green the ledger would have accepted from the page screenshots. A
         # page criterion still gets the task's own checklist shots that exist, as extra evidence.
-        render_any = any(c.get("render") for c in criteria)
+        # T-5687: with no page derived, the checklist shots are the only views, for any criterion.
+        render_any = any(c.get("render") for c in criteria) or checklist_only
         if vis and not render_any:
             extra = [s for s in vis.get("shots") or [] if s.get("sha256")]
             if extra:

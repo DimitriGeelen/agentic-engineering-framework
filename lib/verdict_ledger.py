@@ -3257,8 +3257,13 @@ def _run_fault(ctx: "_Ctx", row: dict, crit, recording: bool) -> tuple[str, str]
     if view:
         pages = (run.get("pages") or {}).get(str(row["ac"])) or []
         if not pages:
-            return "unseen-page", ("no required page was recorded for this "
-                                   + ("render criterion" if render else "page-naming criterion"))
+            # T-5687: the run derived no page of the app (an API-only web/ change: /api/ routes are
+            # not pages, T-5646). The green then rests on the task's T-4202 checklist evidence alone,
+            # under its unchanged rules; a run with no checklist record still refuses it.
+            if run.get("visual") is None:
+                return "unseen-page", ("no required page was recorded for this "
+                                       + ("render criterion" if render else "page-naming criterion"))
+            return _visual_fault(run.get("visual"), set((row.get("evidence_sha256") or {}).values()))
         caps = {c.get("page"): c for c in run.get("captures") or []}
         cited = set((row.get("evidence_sha256") or {}).values())
         for p in pages:

@@ -12,10 +12,10 @@ description: >
   and the classifier calls the criterion act-outcome-observable. Result: the criterion
   has no route to a verdict. Found 2026-12-10.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T16:08:09Z
-last_update: '2026-12-10T16:23:17Z'
+last_update: 2026-12-10T16:24:15Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -129,12 +129,12 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `_unseeable()` does not skip a screenshot criterion when the task's Visual Verification checklist has every state captured at every configured width (all `ev["visual"]["shots"]` have a sha256 and `ev["visual"]["problems"]` is empty), even when no page is derived
-- [ ] With no derived page AND no complete checklist shots, the criterion is still not dispatched, with the current reason text
-- [ ] The seat brief for such a criterion lists the checklist shots as its views and says no page of the app was derived (the seat is not told a capture failed)
-- [ ] The verdict ledger accepts a green on such a criterion only under its existing checklist rules (`_visual_fault`: every shot exists and is cited); a green citing none of them is still refused (test)
-- [ ] Regression tests in tests/unit/ cover the three cases (checklist-only dispatched, neither refused, ledger citation rule); the existing judge/evidence tests still pass; `bin/fw reviewer judge T-4657 --dry-run` no longer prints "nothing dispatched"
-- [ ] `bin/fw vendor self --check --task T-5687` clean
+- [x] `_unseeable()` does not skip a screenshot criterion when the task's Visual Verification checklist has every state captured at every configured width (all `ev["visual"]["shots"]` have a sha256 and `ev["visual"]["problems"]` is empty), even when no page is derived
+- [x] With no derived page AND no complete checklist shots, the criterion is still not dispatched, with the current reason text
+- [x] The seat brief for such a criterion lists the checklist shots as its views and says no page of the app was derived (the seat is not told a capture failed)
+- [x] The verdict ledger accepts a green on such a criterion only under its existing checklist rules (`_visual_fault`: every shot exists and is cited); a green citing none of them is still refused (test)
+- [x] Regression tests in tests/unit/ cover the three cases (checklist-only dispatched, neither refused, ledger citation rule); the existing judge/evidence tests still pass; `bin/fw reviewer judge T-4657 --dry-run` no longer prints "nothing dispatched"
+- [x] `bin/fw vendor self --check --task T-5687` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -342,6 +342,11 @@ bin/fw vendor self --check --task T-5687
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
 
+**Symptom:** `fw reviewer judge T-4657 --dry-run` printed "nothing dispatched — AC#1: … no page of this project's Watchtower …" although T-4657 has a complete Visual Verification checklist (states `health`, `api-index` at 1024/1440/1920).
+**Root cause:** `_unseeable()` refused every screenshot criterion with no derived page, and the ledger's `_run_fault` refused every view-green with no recorded page ("unseen-page"); neither looked at the task's own checklist shots, which `_gather_visual()` already collected. Correction to the filing: T-4657's criterion is not render-flagged. It is `act-outcome-observable` with `page` true, because `names_page()`'s URL branch counts an own-origin `/api/v1/health` URL as a page, while page derivation drops `/api/` routes (T-5646). So it needs screenshots and has no page.
+**Why structurally allowed:** T-5493 (refuse what cannot be seen) and T-5646 (`/api/` is not a page) each held on their own. Nothing tested what happens when both apply: an API-only web change whose criterion names its endpoint.
+**Prevention:** tests/unit/test_t5687_checklist_only_render.py covers render and page criteria with a complete checklist and no page (dispatched; green recorded only when every shot is cited), an incomplete or missing checklist (refused as before), and the direct `_unseeable` rules. Deliberate rule change, pinned in tests/unit/t3580_round2_test.py: the round-2 case "no page recorded → refused" now refuses only when the run has no checklist record (`no-pages-no-checklist`) or leaves a checklist shot uncited (`no-pages-checklist-uncited`). A no-page run whose checklist passes and is fully cited backs the green (`test_no_page_run_with_its_checklist_cited_backs_a_render_green`). `_visual_fault` itself is unchanged. Not changed, and possibly worth a separate task: the `names_page` URL branch versus its own docstring ("/api/ endpoints are not pages").
+
 ## Evolution
 
 <!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how
@@ -422,3 +427,7 @@ bin/fw vendor self --check --task T-5687
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5687-judge-cannot-dispatch-a-criterion-on-an-.md
 - **Context:** Initial task creation
+
+### 2026-12-10T16:24:15Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
