@@ -64109,3 +64109,57 @@ scan_id: R-c25a3e0d
 task_id: T-5601
 payload:
   task_file: .tasks/active/T-5601-designer-0550-be2-when-cut-re-pin-and-de.md
+---
+kind: scan_emitted
+timestamp: '2026-12-10T19:08:55Z'
+scan_id: R-b7ecdc9f
+task_id: T-5686
+payload:
+  overall: FAIL
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-10T19:08:55Z'
+scan_id: R-b7ecdc9f
+task_id: T-5686
+payload:
+  task_file: .tasks/active/T-5686-render-review-of-a-row-deep-in-a-long-pa.md
+---
+kind: scan_emitted
+timestamp: '2026-12-10T19:10:36Z'
+scan_id: R-a745ba67
+task_id: T-5686
+payload:
+  overall: FAIL
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-10T19:10:36Z'
+scan_id: R-a745ba67
+task_id: T-5686
+payload:
+  task_file: .tasks/active/T-5686-render-review-of-a-row-deep-in-a-long-pa.md
+---
+kind: scan_emitted
+timestamp: '2026-12-10T19:11:57Z'
+scan_id: R-be31bb46
+task_id: T-5686
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-10T19:11:57Z'
+scan_id: R-be31bb46
+task_id: T-5686
+payload:
+  task_file: .tasks/active/T-5686-render-review-of-a-row-deep-in-a-long-pa.md

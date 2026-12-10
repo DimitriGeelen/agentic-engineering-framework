@@ -9,12 +9,12 @@ description: >
   cannot name the row as a crop target either: config rows carry no id and the (A/B/C)
   text form caps each alternative at 24 characters. Found on T-3580 (2026-12-10).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [agents/ux-review/ux_shots.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -43,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T15:55:31Z
-last_update: 2026-12-10T18:08:57Z
-date_finished:
+last_update: 2026-12-10T19:10:46Z
+date_finished: 2026-12-10T19:10:46Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -124,11 +124,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `fw reviewer judge` (dry run and real) dispatches nothing when the images a seat must receive for a render criterion (checklist shot segments plus images the criterion cites) exceed `review_seat_evidence.MAX_ATTACHED`; the error names each over-tall state and width with its segment count and the crop-step remedy (T-4958), in the same shape as the T-5173 refusal
-- [ ] Under the cap, behaviour is unchanged: a checklist within the cap still plans a dispatch (unit test; live example before this change: T-4468, 2 states × 3 widths, judged green)
-- [ ] `fw ux shots` prints a warning when a state at one width is stored as more segments than a seat can receive, suggesting a crop step; the shots are still written
-- [ ] Regression tests in tests/unit/ fail on today's code and pass after; existing judge / ux_shots / review_seat_evidence tests still pass
-- [ ] `bin/fw vendor self --check --task T-5686` clean
+- [x] `fw reviewer judge` (dry run and real) dispatches nothing when the images a seat must receive for a render criterion (checklist shot segments plus images the criterion cites) exceed `review_seat_evidence.MAX_ATTACHED`; the error names each over-tall state and width with its segment count and the crop-step remedy (T-4958), in the same shape as the T-5173 refusal
+- [x] Under the cap, behaviour is unchanged: a checklist within the cap still plans a dispatch (unit test; live example before this change: T-4468, 2 states × 3 widths, judged green)
+- [x] `fw ux shots` prints a warning when a state at one width is stored as more segments than a seat can receive, suggesting a crop step; the shots are still written
+- [x] Regression tests in tests/unit/ fail on today's code and pass after; existing judge / ux_shots / review_seat_evidence tests still pass
+- [x] `bin/fw vendor self --check --task T-5686` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -189,7 +189,8 @@ bvp_scores_proposed:
 # run, add the line `# verification: none — <why nothing can be run>`; it is serviced
 # (queued for review: add a check / other evidence / accept). See docs/reports/T-4024-servicing-loop.md.
 -->
-bin/fw reviewer judge T-3580 --dry-run 2>&1 | grep -q "nothing dispatched"
+# The refusal exits 1 by design; under the gate's pipefail a pipe would fail on it, so capture then grep.
+out=$(bin/fw reviewer judge T-3580 --dry-run 2>&1); test -n "$out" && grep -q "nothing dispatched" <<<"$out"
 bin/fw vendor self --check --task T-5686
 <!--
 #
@@ -424,3 +425,16 @@ bin/fw vendor self --check --task T-5686
 ### 2026-12-10T18:08:57Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-10T19:10:46Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-be31bb46
+- **Timestamp:** 2026-12-10T19:11:57Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
