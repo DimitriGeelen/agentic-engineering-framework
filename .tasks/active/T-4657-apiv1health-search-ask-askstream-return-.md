@@ -42,7 +42,7 @@ arc_id: embeddings-strategy
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-10-22T19:32:55Z
-last_update: 2026-11-23T17:36:14Z
+last_update: 2026-12-10T16:06:37Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -129,7 +129,10 @@ cost_estimate_proposed:
 
 ## Context
 
-<!-- One sentence for small tasks. Link to design docs for substantial ones. -->
+**Background / trigger:** ring20's per-patch triage against be.3 (docs/reports/T-4649-ring20-patch-triage.md, category 5; ring20 patches #28 and #30) reported that the Watchtower API answers 500 HTML when the optional AI stack (ollama, sqlite_vec, tantivy) is not installed.
+**Problem / hypothesis:** `web/blueprints/api.py` imported the optional modules unguarded inside each route, and the blueprint error handler itself imported `web.embeddings`, so a missing module turned into Flask's HTML 500 (details under ## RCA).
+**Goal:** the API degrades cleanly on a host without the optional stack, and is unchanged on a host that has it.
+**Expected outcome:** `/api/v1/health` returns 200 JSON `status: degraded` naming what is missing; `/ask` and `/ask/stream` return 503 JSON; `/search` falls back to keyword search with `degraded: true`; on this host (full stack) health still reports `ok`.
 
 ## Acceptance Criteria
 
@@ -148,6 +151,7 @@ cost_estimate_proposed:
   2. Open http://192.168.10.107:3000/api/v1/ in a browser
   **Expected:** the health page is JSON with `"status":"ok"` and the ollama provider listed (the full stack is installed here, so nothing is degraded); the index page is JSON listing the endpoints
   **If not:** a `"status":"degraded"` names the component in `"missing"` — check that component is installed on this host; an HTML error page means the restart did not pick up the change (`cd /opt/999-Agentic-Engineering-Framework && bin/fw watchtower restart`)
+  **Evidence (producer, 2026-12-10, read-only):** `curl -s "$(bin/fw watchtower url)/api/v1/health"` → `{"active_provider":"ollama","providers":[{"active":true,"available":true,"name":"ollama"}],"status":"ok"}`; `curl -s "$(bin/fw watchtower url)/api/v1/"` → JSON `{"endpoints":{"ask":{…},…}}`; `bin/fw watchtower current` → "Watchtower pid 112672 is newer than every file under web/" (the running process serves the fixed code).
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -384,6 +388,11 @@ bin/fw watchtower current
      section exists but is empty/template-only. Use --skip-evolution to bypass
      (logged Tier-2). Non-arc tasks may leave this empty.
 -->
+
+### 2026-12-10 — closing out (autonomous run 2)
+- **What changed:** the ring20 report held for our code too: 13/13 new tests were red before the fix. The handler's own `web.embeddings` import was a second failure nobody had listed.
+- **Plan impact:** none for the arc; the degraded contract is pinned by tests/web/test_api_optional_deps.py.
+- **Triggered:** none.
 
 ## Recommendation
 
