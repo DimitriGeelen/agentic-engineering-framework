@@ -46,7 +46,7 @@ arc_id: independent-review
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-09-30T07:54:10Z
-last_update: 2026-12-10T15:49:26Z
+last_update: 2026-12-10T21:03:37Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -232,13 +232,13 @@ dispatching: `fw review propose --backend openrouter --task T-XXX --why "..."`.
   3. Read its default value and help text
   **Expected:** The row is present with default 10000, and its help text says it is a weekly spend ceiling for `fw reviewer judge` and that reaching it drops the review one rung and records that in the verdict; the row's layout matches the neighbouring rows.
   **If not:** Note what is missing or misrendered (row absent, help text cut off or unreadable); the entry lives in web/blueprints/config.py and lib/config.sh.
-  **Evidence (producer, 2026-12-10):** row crops of the live page, one per width: `.context/reviews/evidence/blobs/1c6403b8234cd973782f2f4c759daef8e6b7890426b0a3fb5fb388a48dd89a9c.webp` (1024 px), `.context/reviews/evidence/blobs/8faad9c3681d241633bd32f045f0034006bd5fb470b8179977776a18a3525545.webp` (1440 px), `.context/reviews/evidence/blobs/ee69aa47799e025d8895fa64728a7e6d242aead7f668bd65969dae4864e4b8bd.webp` (1920 px). The full-page tiles that hold this row fall past the 20-image seat cap (T-5686), so the crops are the view of the row itself.
+  **Evidence (producer, 2026-12-10):** the Visual Verification state `config` is now shot with a steps file that crops to this row (`.context/visual/T-3580/config.steps.yaml`, crop step, T-4958), one shot per width, so the row itself is the view at 1024/1440/1920.
 
 ## Visual Verification
 
 | state | control | 1024 | 1440 | 1920 | note |
 |-------|---------|------|------|------|------|
-| config | REVIEWER_JUDGE_WEEKLY_SPEND_CEILING row (default, help text) | ok | ok | ok | producer's observation: no cell overflows (scrollWidth ≤ clientWidth at every width), help text wraps in full. Row crops, one per width: .context/reviews/evidence/blobs/1c6403b8234cd973782f2f4c759daef8e6b7890426b0a3fb5fb388a48dd89a9c.webp (1024), .context/reviews/evidence/blobs/8faad9c3681d241633bd32f045f0034006bd5fb470b8179977776a18a3525545.webp (1440), .context/reviews/evidence/blobs/ee69aa47799e025d8895fa64728a7e6d242aead7f668bd65969dae4864e4b8bd.webp (1920). The full-page tiles holding the row fall past the 20-image seat cap (T-5686). |
+| config | REVIEWER_JUDGE_WEEKLY_SPEND_CEILING row (default, help text) | ok | ok | ok | producer's observation: no cell overflows (scrollWidth ≤ clientWidth at every width), help text wraps in full. Shot from a steps file cropped to the row (config.steps.yaml), one shot per width. |
 
 ## Verification
 
