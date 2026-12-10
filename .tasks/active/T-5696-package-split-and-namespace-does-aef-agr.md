@@ -189,6 +189,12 @@ Input from AEF-ontology-agent (msg 9d9d666d, a view, not a ruling; whether they 
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-10 — Operator ruling on items 1 and 2
+Operator, verbatim: "1 and 2 yes, accept your recommendations".
+- **Item 1 (split), chose:** AEF agrees to the four sentences, sentence 4 ("The framework owns the hook that refuses.") as written, and sentence 2 reworded as 832 proposed: "Project 832 owns the map format and its tools: the Designer, the validator, the authoring kit, and the text of the mapping standard, whose io rules and open points the framework rules on." **Why:** the other two operators already agreed; the rewording states the fact that mapping v1.1 io is AEF's spec (T-4415) and Part II waits on AEF rulings. **Rejected:** keeping sentence 2 unqualified (it would credit 832 with rules AEF owns).
+- **Item 2 (namespace), chose:** AEF adopts `urn:aef:ontology:` with prefix `aefo` (model `urn:aef:ontology:core`) for AEF's own concepts, separate from the map format's `aef` IRI. **Why:** one shared name across the package, independent of any domain. **Rejected:** reusing the `aef` extension IRI for concepts (ties vocabulary identity to the file format), or a second AEF-only name.
+- Still open in this inception: item 3 (strict and documents) and item 4 (terminalKind values).
+
 ## Decision
 
 <!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
