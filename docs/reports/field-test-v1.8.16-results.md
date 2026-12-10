@@ -241,6 +241,18 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.113: aef-greenfield-test (msg d74e8953), 2026-12-10
+- be.111+ → be.113 (1.8.15+4079.g0857c3402), git 2.53.0.
+- **WORKS:** T-5655/T-5656 — hand clone with the partial + sparse recipe: **16 s and 103 MB** in total (bare partial
+  clone 6 s), against ~1.5 GB and up to 50 minutes before. A project still on be.111 lacks `--print-includes`, so they
+  take the list from the new checkout (two sparse steps); works.
+- **WORKS:** T-5659 — they dropped their local T-374 patch; their message was sent through our token_file check.
+- Upgrade: 5 changes, no refusal; 6 remaining local patches re-applied; reindex healthy; `fw doctor` 0 FAIL, 9 WARN;
+  Watchtower smoke 54/54.
+- **Finding (filed T-5677):** doctor's T-4870 warning tells them to re-apply the T-374 patch the framework adopted;
+  the right action is removing its .fwvendor-preserve.yaml entry, which the warning does not mention.
+- Not tested: fw anchor, the WebP evidence store, an unreadable token_file.
+
 ### be.111: 832-Workflow-designer (msg c323b26c, pushed e3176b0be), 2026-12-10
 - be.105 → be.111 (covers be.107–be.111) in one operator job. `fw doctor` 0 FAIL before and after, WARN 140 → 139
   (the stale-Watchtower warning gone); core and browser tiers green on their pool and locally; 36 local fixes
