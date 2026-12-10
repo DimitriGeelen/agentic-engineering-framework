@@ -156,6 +156,7 @@ cost_estimate_proposed:
   2. Click "Ask AI" and ask a question (e.g. "what is the release train?")
   **Expected:** status messages, then a streamed answer appear; no "ImportError" or a stream that dies silently
   **If not:** check the browser network tab for the /search/ask SSE response and note the error event
+  **Evidence (producer, 2026-12-10):** raw stream `curl -sN "$(bin/fw watchtower url)/search/ask?q=what+is+the+release+train%3F"` → events model ×1, status ×2, token ×78, sources ×1, done ×1 (no error event). In a browser (Playwright, steps files under .context/visual/T-4468/): after Send the status line read "Searching knowledge base..." at 2 s and 8 s (state `ask-status`), then an assistant message streamed in and the Send button left its busy state (state `ask-answer`). Noted, not part of this criterion: the model in use is `dengcao/Qwen3-Reranker-0.6B:latest`, whose answer reads as visible reasoning, and the model drop-down text is cut at its 200 px max-width.
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -200,6 +201,13 @@ cost_estimate_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| ask-status | "Searching knowledge base..." status line after Send | ok | ok | ok | producer's observation: status line under the thread, Send button busy |
+| ask-answer | streamed assistant answer in the chat thread | ok | ok | ok | producer's observation: user and AI messages shown, Send button ready again, no error box. Not in scope: the model drop-down text is cut at its max-width |
 
 ## Verification
 
