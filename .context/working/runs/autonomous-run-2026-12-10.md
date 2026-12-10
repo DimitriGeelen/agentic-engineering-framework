@@ -106,3 +106,16 @@ Operator (2026-12-10): "Proceed as suggested" → panel queue, then T-5687, then
   '/fd/2' has no verified screenshot (HTTP 404)". claude-code: everything it did see supports the criterion.
 - Failure mode: the judge derives '/fd/2' from `/proc/<pid>/fd/2` in the If-not line → required page → every green
   refused. Filed T-5688. Criterion not reworded to dodge it.
+
+## Unit 6 — T-4468: CLOSED (c896c607a)
+- Rung-3 reviewer GREEN V-20261210-38f65f5f; `fw reviewer verdict apply` ticked AC#1; close gates passed (Evolution
+  entry added at the T-1718 gate). Arc embeddings-strategy: one fewer open task.
+
+## Unit 5 — T-5687: CLOSED by worker (a5c0a2cf6, baad43263); parent-verified
+- Parent checks: diff read — judge_cli dispatches a no-page criterion only on a complete checklist; verdict_ledger
+  falls back from "unseen-page" to the unchanged `_visual_fault` only when the run carries the checklist record (old
+  refusal kept and tested, plus a new "checklist uncited → refused" case). 76 tests pass (test_t5687 + t3580_round2).
+  Red-on-old-code: worker's claim, not re-run by the parent. `fw reviewer judge T-4657 --dry-run` now plans rung 3 and
+  the brief says no app page was derived (not "capture failed").
+- Worker cost: 233K new tokens (12.5M cache read).
+- T-4657 review dispatched on the fixed judge.
