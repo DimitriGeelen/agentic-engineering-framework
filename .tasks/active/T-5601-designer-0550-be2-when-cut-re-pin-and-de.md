@@ -100,20 +100,20 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
-
-**Problem / hypothesis:** <what we think is wrong and why>
-
-**Goal:** <what we are trying to achieve>
-
-**Expected outcome:** <what will be different when this is done>
+**Background / trigger:** 832 announced the cut on 2026-12-10 (msg d61c65f0): tag designer-v0.55.0-be.2 (commit bef40310a), on origin and GitHub; artifact dist/aef-workflow-designer-0.55.0-be.2.html, sha256 f7ad52fe8cc1839fed401cf9757b9a56269da08b96491f812a506cb2a5e23661, 1,552,556 bytes; kit dist/aef-authoring-kit-0.55.0-be.2/. Operator policy: bleeding-edge follows every designer cut. The 2026-12-06 notice (description) said the cut re-draws positions in three of 832's example maps of our processes.
+**Problem / hypothesis:** our pin is 0.55.0-be.1, so the pin check will read BEHIND. Our own corpus copies of the three maps may have the same defect 832 fixed: an id under a stacked parallel step is cut by the box below (Clean layout stacked them 12 px apart; an id needs about 15 px).
+**Goal:** re-pin to 0.55.0-be.2 the way T-5538 did, with the announced hash verified, and find out whether our own maps need the new positions.
+**Expected outcome:** policy/designer-pin.yaml names 0.55.0-be.2; the published-shas list includes it; the pin check is current; there is a recorded yes or no per map on whether our copies show the cut ids, and a follow-up task if any does (positions adopted through the designer, never by hand).
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Artifact sha256 at tag designer-v0.55.0-be.2 is f7ad52fe8cc1839fed401cf9757b9a56269da08b96491f812a506cb2a5e23661 (1,552,556 B), as 832 announced (else STOP, record, no pin)
+- [ ] policy/designer-pin.yaml names 0.55.0-be.2 and `bin/fw designer sync --from-tag designer-v0.55.0-be.2` installs without a mismatch; vendored copies in sync
+- [ ] policy/designer-published-shas.tsv regenerated and lists 0.55.0-be.2 with sha f7ad52fe…
+- [ ] The pin check no longer reads BEHIND; the designer sync/pin/prune tests T-5538 ran pass
+- [ ] For each of our corpus copies of aef-inception-lifecycle, the audit process and the error-escalation ladder: recorded here whether an id under a stacked parallel step is overlapped by the box below (method and evidence stated); a follow-up task filed for each map that is, no map edited by hand
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -173,6 +173,13 @@ bvp_scores_proposed:
 # Build/refactor/decommission tasks with NO command here are refused. If nothing can be
 # run, add the line `# verification: none — <why nothing can be run>`; it is serviced
 # (queued for review: add a check / other evidence / accept). See docs/reports/T-4024-servicing-loop.md.
+-->
+grep -q '^version: "0.55.0-be.2"' policy/designer-pin.yaml && grep -q 'f7ad52fe8cc1839fed401cf9757b9a56269da08b96491f812a506cb2a5e23661' policy/designer-pin.yaml
+test "$(sha256sum vendor/designer/aef-workflow-designer-0.55.0-be.2.html | cut -d' ' -f1)" = f7ad52fe8cc1839fed401cf9757b9a56269da08b96491f812a506cb2a5e23661
+grep -qP '^designer\t0\.55\.0-be\.2\tf7ad52fe8cc1839fed401cf9757b9a56269da08b96491f812a506cb2a5e23661$' policy/designer-published-shas.tsv && tools/designer-published-shas.sh --check
+timeout 900 bats tests/unit/designer_sync_from_tag.bats tests/unit/designer_sync_sha256.bats tests/unit/t4836_validator_delivery.bats tests/unit/doctor_designer_pin_drift.bats tests/unit/t5398_designer_status_refusal_map.bats tests/unit/t5454_designer_be_cuts.bats tests/unit/t5475_upgrade_prunes_published_designer.bats > /tmp/.t5601 2>&1 && ! grep -q "^not ok" /tmp/.t5601
+bin/fw vendor self --check --task T-5601
+<!--
 #
 # Toolchain hint (L-291): if you edited *.vbproj/*.csproj/*.xaml add `dotnet build`;
 # *.go → `go build ./...`; Cargo.toml → `cargo check`; tsconfig.json → `tsc --noEmit`;
