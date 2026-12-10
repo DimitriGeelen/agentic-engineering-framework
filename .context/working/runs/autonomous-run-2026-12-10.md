@@ -84,3 +84,10 @@ Operator (2026-12-10): "Proceed as suggested" → panel queue, then T-5687, then
 - Failure mode: the ledger expects a seat to cite/open every checklist screenshot; /config at three widths is 49 tiles,
   and only 20 reach a seat. Structural, same root as T-5686 — not fixable by more evidence on the task. T-3580 stays
   open until T-5686 is fixed (or the operator decides otherwise).
+
+## Unit 5 — T-5687 (dispatched)
+- O-3 (no route to a verdict for API-only changes), arc: none yet (finding from arc embeddings-strategy work),
+  hv-lc BVP 42 (scored via `fw bvp estimate` + `estimate-cost` before start: D1=3 D3=3; br=9 tier=2 effort=8).
+- Why before T-4468: operator "proceed as suggested" order; it unblocks T-4657 and every API-only criterion.
+- Localised by the parent (judge_cli._unseeable ignores ev["visual"] shots); worker w-t5687, prompt
+  .context/dispatch/prompts/t5687.md, timeout 7200 s. Ledger rules (_visual_fault) explicitly not loosened.
