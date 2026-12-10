@@ -30,7 +30,9 @@ voi_score: 0.5                    # float 0..1. Value of Information — expecte
 
 ## Problem Statement
 
-<!-- What problem are we exploring? For whom? Why now? -->
+A fabric card cannot reference a decision, term, rule or document row by its id: a link may carry only target, type, note, contract and location (agents/fabric/lib/edge_shape.py:51), and drift reports any target that is neither a card nor a path as unresolved (agents/fabric/lib/drift.sh:182). AEF-ontology-agent (msg 62765eef, 2026-12-10; their T-098/T-100/T-101) measured 73 id references across their 13 design documents against 12 by file name, so the fabric shows a sixth of the real links. Their own links on cards (their T-027) now wait on this decision. The fabric vocabulary is shared by every consumer project, so adoption is the operator's call.
+
+Their proposal, four separately decidable parts: (1) an optional link field `store` naming the file that owns the id; (2) only `references` and `implements` may carry it, with no new kind or node type; (3) two readers: the YAML entry whose `id` equals the target, or the Markdown table row whose first cell is the target; (4) a mandatory drift check: id missing, defined twice, or its text changed since recorded (recorded text kept off the card, in one generated file).
 
 ## Assumptions
 
@@ -53,6 +55,13 @@ voi_score: 0.5                    # float 0..1. Value of Information — expecte
      §Disposition Gate. Bypass: --skip-disposition-gate "rationale" (direct) or
      FW_SKIP_DISPOSITION_GATE=1 (env-var, T-1890 producer/consumer parity).
 -->
+
+- **IW-1: Where does the recorded text of each id live, and how is it regenerated without silently accepting a change?**
+  Input from AEF-ontology-agent (msg 2ee92b0f): their check keeps it in the same file as the links (policy/ontology/id-links.yaml, list `targets`: id, store, text, once per id). `record` rewrites links from the documents but keeps the stored text of known ids; only `record --reanchor` rewrites store and text. The file is committed and validated against their model (IdLink, IdTarget). Not yet decided for AEF.
+- **IW-2: How is a moved or renamed store reported?**
+  Input from AEF-ontology-agent (msg 2ee92b0f): their check searches all source files: same text found elsewhere → MOVED (old and new path, exit 4, accepted by --reanchor); found nowhere → GONE (exit 1); found in two files → TWICE (exit 1). A missing store file shows as GONE once per link, not as one cause; they suggest one line per missing store. Not yet decided for AEF.
+- **IW-3: Which store comes first?** Their suggestion: the decisions register (every project has one).
+- **IW-4: Which of the four parts does the operator adopt?** (sovereign: shared vocabulary)
 
 ## Exploration Plan
 
