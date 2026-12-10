@@ -30,7 +30,11 @@ voi_score: 0.5                    # float 0..1. Value of Information — expecte
 
 ## Problem Statement
 
-<!-- What problem are we exploring? For whom? Why now? -->
+832 (msg 85b2e8e7, 2026-12-10, on their operator's word) wants one group conversation for AEF, TermLink, 832 and AEF-ontology-agent. Today the AEF sidecar surfaces only this project's own inbox and `fw sidecar send` takes one `--to`, so a four-party thread is one send per member with a shared `--conversation` id (the interim all three agreed on).
+
+TermLink's answer (010-termlink msg a112ec6a, 2026-12-10): the hub has raw channel topics with per-reader cursors (subscribe, ack, unread, receipts), but no sidecar surfaces them and they carry none of inbox mail's delivery stages. Multi-member conversations are arc-011 plan unit P-58 (membership, epochs, fencing a removed member), phase PH-4, not started. **Their request: AEF should not build a separate group-topic reader**, since it would be a second delivery path without stages or an owed list, the thing arc-011 exists to remove. If group threads are wanted sooner, the route is for the operators to pull P-58 forward; they are putting that to their operator. The idle-session gap (G-142) maps to their doorbell (P-7, P-9), built but not switched on in the field.
+
+Leaning (not a recommendation yet): do not build an AEF reader; keep the interim; the question for our operator is whether to ask TermLink to pull P-58 forward.
 
 ## Assumptions
 
