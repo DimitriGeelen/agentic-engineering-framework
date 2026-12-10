@@ -1,0 +1,99 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5662: Captures write evidence through the store, and tall pages are segmented
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-10T01:13:32Z
+# ============================================================================
+
+task_id: T-5662
+task_name: "Captures write evidence through the store, and tall pages are segmented"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-09T23:18:31Z
+completed: 2026-12-10T01:12:31Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-10T01:58:04+01:00
+last_commit: 2026-12-10T01:58:04+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  review captures write through the evidence store; tall pages stored as segments
+
+# Key outcomes
+outcomes:
+  - '`evidence_store.put_page` stores a page taller than the cap as viewport-height segments with their row ranges recorded, and stores a short page as one blob; the same screenshot stored twice is one store file'
+  - 'The judge''s page captures and element crops are stored through the store: capture records carry the store sha256 and store path, plus `segments` for a tall page; the brief lists the store paths'
+  - '`fw ux shots` writes each shot through the store and records the store sha256/path (and segments) in the state manifest; the judge finds the shot through that manifest (the PNG stays as the git-ignored working copy that the checklist gate counts)'
+  - '`_freeze_seat_evidence` refers to a store path as it is (no per-seat copy); only legacy non-store paths are still copied'
+  - 'The seat export (`review_seat_evidence`) carries cited store files into a seat''s tree through `get_for_seat` (WebP for a WebP seat, PNG for any other kind)'
+  - 'A verdict row citing a store path records `evidence_sha256` equal to the store hash and still verifies; the vote checker reads a store image and checks a region inside it'
+  - 'Existing judge, ux and seat-evidence tests stay green; `bin/fw reviewer judge T-5650 --dry-run` capture plan recorded in this task (the verb refuses a completed task; the same plan via the judge''s own functions is in Evolution)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-10 — keep the raw capture as a git-ignored working copy'
+    chose: '`fw ux shots` and the judge still write their PNG to `.context/visual/` and `.context/working/judge-evidence/` (both git-ignored). They then put the image into the store, and the records (capture manifest, run captures, brief) name only the store blob.'
+    rationale: 'the 1.5 GB is committed evidence (per-seat copies under `.context/reviews/evidence/`), not those scratch folders. The checklist gate (`visual_checklist.py`) and `fw ux shots --plan-only` keep their PNG convention unchanged, and the existing tests stay as they are.'
+    alternatives_rejected: ['deleting the PNG after storing. That would change the checklist gate and the ux tests for no repository saving.']
+  - decision: '2026-12-10 — a seat that does not read WebP'
+    chose: 'the seat export gives it `<sha>.png` from `get_for_seat`. The ledger matches the seat''s words to the blob by its sha, and records the WebP''s hash (as the T-5661 store doc says: "the stored hash stays the WebP''s").'
+    alternatives_rejected: ['storing PNG for such seats, which would bring back the copies.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/ux-review/ux_shots.py'
+  - '.agentic-framework/lib/evidence_store.py'
+  - '.agentic-framework/lib/review_seat_evidence.py'
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.tasks/active/T-5662-captures-write-evidence-through-the-stor.md'
+  - 'agents/ux-review/ux_shots.py'
+  - 'lib/evidence_store.py'
+  - 'lib/review_seat_evidence.py'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t5662_store_captures.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-10T01:58:04'
+    action: 'T-5662: review captures write through the evidence store; tall pages stored as segments'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 114 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 114
+  commits: 2
+  files_changed: 15
+  lines_added: 1412
+  lines_removed: 53
+  footprint_refreshed_at: '2026-12-10T01:13:50Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5662-captures-write-evidence-through-the-stor.md
+generated_by: context-agent-hybrid

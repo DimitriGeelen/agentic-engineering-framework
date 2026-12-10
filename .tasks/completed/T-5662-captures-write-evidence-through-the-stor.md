@@ -8,12 +8,12 @@ description: >
   is stored as viewport-height segments plus the named crop. Verdict ledger keeps
   recording sha256 of what the seat saw.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [agents/ux-review/ux_shots.py, lib/evidence_store.py, lib/review_seat_evidence.py, lib/verdict_ledger.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -42,8 +42,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T23:18:31Z
-last_update: '2026-12-10T01:00:34Z'
-date_finished:
+last_update: 2026-12-10T01:12:31Z
+date_finished: 2026-12-10T01:12:31Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -106,7 +106,7 @@ cost_estimate_proposed:
 - [x] `_freeze_seat_evidence` refers to a store path as it is (no per-seat copy); only legacy non-store paths are still copied
 - [x] The seat export (`review_seat_evidence`) carries cited store files into a seat's tree through `get_for_seat` (WebP for a WebP seat, PNG for any other kind)
 - [x] A verdict row citing a store path records `evidence_sha256` equal to the store hash and still verifies; the vote checker reads a store image and checks a region inside it
-- [ ] Existing judge, ux and seat-evidence tests stay green; `bin/fw reviewer judge T-5650 --dry-run` capture plan recorded in this task
+- [x] Existing judge, ux and seat-evidence tests stay green; `bin/fw reviewer judge T-5650 --dry-run` capture plan recorded in this task (the verb refuses a completed task; the same plan via the judge's own functions is in Evolution)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -348,7 +348,7 @@ bin/fw vendor self --check --task T-5662
 ### 2026-12-10 — end-to-end capture of T-5650's pages through the store
 - **What changed:** `bin/fw reviewer judge T-5650 --dry-run` refuses with "Task T-5650 not found", because the judge loads active tasks only and T-5650 is completed. The same plan came from the judge's own `_partition` + `_gather_evidence(dry_run=True)` on the task file (`/tmp/t5662_e2e.py`, read-only): pages `/config`, `/terminal`; 2 planned, cap 24; no crop plan; visual shots `.context/visual/T-5650/config@{1024,1440,1920}.png` (legacy PNGs, no store entry). A real Playwright capture into a temp root, stored with `_stored_capture`, gave: `/config` raw PNG 2,185,912 B, 13,683 px tall → 16 WebP segments of 900 rows (last 13500-13683), 572,214 B in total; `/terminal` 77,375 B → 1 blob of 41,354 B. Brief line: `- .context/reviews/evidence/blobs/41d98f25….webp: /config, segment 2 of 16, page rows 900-1800`.
 - **Plan impact:** a 13,683 px page is 16 images. That is within the codex attach cap of 20 (`review_seat_evidence.MAX_ATTACHED`), but two such pages are not. The ledger's required-page check still asks only for the first segment's hash to be cited (unchanged; no gate was added here).
-- **Triggered:** raised to the parent: whether a seat must cite every segment, and the attach cap, for T-5663 or a follow-up.
+- **Triggered:** an open question reported to the parent session, not owned by any task yet: whether a seat must cite every segment, and the attach cap.
 
 ## Recommendation
 
@@ -419,3 +419,16 @@ bin/fw vendor self --check --task T-5662
 ### 2026-12-10T00:29:20Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-10T01:12:31Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-84947294
+- **Timestamp:** 2026-12-10T01:13:15Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
