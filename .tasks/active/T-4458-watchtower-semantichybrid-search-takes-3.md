@@ -53,7 +53,7 @@ arc_id: embeddings-strategy
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-10-20T11:24:25Z
-last_update: 2026-11-23T17:36:11Z
+last_update: 2026-12-10T16:08:20Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -142,6 +142,11 @@ bvp_scores_proposed:
 # T-4458: Watchtower semantic/hybrid search takes 30-90+ s per query and returns HTTP 500 under load: every query scans 747k chunks (2.3 GB of vectors); old handovers alone are ~500 chunks each
 
 ## Context
+
+**Background / trigger:** 2026-10-20, Watchtower semantic/hybrid search on this host took 30–90+ s per query and often returned HTTP 500, and other pages stalled while a search ran (measurements below).
+**Problem / hypothesis:** the keyword index was rebuilt without a lock in one host-wide directory, so concurrent rebuilds deleted each other's files (the 500s), and the vector leg ran with no deadline on the request thread (the stalls) — localisation below.
+**Goal:** `/search` never answers 500 and never holds a request thread for the full length of a slow semantic leg.
+**Expected outcome:** a per-project, locked keyword index; a 10 s deadline on the vector leg, after which the page shows keyword results with a visible "semantic search timed out" notice; other pages keep answering while a search runs.
 
 ### Localisation (2026-10-20, before any change)
 
