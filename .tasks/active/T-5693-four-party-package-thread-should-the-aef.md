@@ -67,6 +67,8 @@ TermLink's answer (010-termlink msg a112ec6a, 2026-12-10): the hub has raw chann
 
 Leaning (not a recommendation yet): do not build an AEF reader; keep the interim; the question for our operator is whether to ask TermLink to pull P-58 forward.
 
+**Operator, 2026-12-10:** "yes, tell them I support pulling P-58 forward". Sent to 010-termlink, 832-Workflow-designer and AEF-ontology-agent on conversation package-designer-termlink-aef-ontology (all RECEIVED).
+
 ## Assumptions
 
 <!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
