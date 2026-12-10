@@ -165,3 +165,7 @@ Operator (2026-12-10): "Proceed as suggested" → panel queue, then T-5687, then
 - Installed artifact sha256 = f7ad52fe… (832's announce); `tools/designer-published-shas.sh --check` current;
   `fw doctor`: "designer vendored build matches pin", "pin current with origin (0.55.0-be.2)". Worker: 51 tests ok;
   corpus maps: closest stacked steps 61.5 px, no id cut, no follow-up. 832 told.
+
+## Unit 11 — T-5694 dispatched on the operator's word
+- Scored lv-lc BVP 27 (D1=3; cost 6.8) — below the mandate's Q1/Q2 line; run because the operator said "go ahead with
+  T-5694" (direct instruction, not selection by quadrant). Not rescored. Worker w-t5694.
