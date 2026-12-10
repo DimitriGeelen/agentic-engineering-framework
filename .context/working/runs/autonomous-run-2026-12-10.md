@@ -77,3 +77,10 @@ pushed). Focus anchor still unset → selection from objectives.yaml.
 - Side finding: /search shows a filter chip "(16)" with no category label.
 
 Operator (2026-12-10): "Proceed as suggested" → panel queue, then T-5687, then T-4468, then be.114.
+
+## Unit 1 — T-3580: PARKED after 2 failed attempts (mandate rule)
+- Attempt 2: claude-code GREEN; codex not-checkable (did not open the page tiles); antigravity refused by the ledger
+  ("screenshot …2c00ad18….webp is not cited as evidence"). Final AC#1 unknown.
+- Failure mode: the ledger expects a seat to cite/open every checklist screenshot; /config at three widths is 49 tiles,
+  and only 20 reach a seat. Structural, same root as T-5686 — not fixable by more evidence on the task. T-3580 stays
+  open until T-5686 is fixed (or the operator decides otherwise).
