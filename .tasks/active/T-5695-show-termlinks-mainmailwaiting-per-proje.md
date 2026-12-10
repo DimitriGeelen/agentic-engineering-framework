@@ -1,8 +1,18 @@
 ---
 id: T-5695
-name: "Show TermLink's main.mail_waiting per project in Watchtower and notify the operator after 30 min of waiting mail (010 request P-45, arc-011)"
+name: "Show TermLink's main.mail_waiting per project in Watchtower and notify the
+  operator after 30 min of waiting mail (010 request P-45, arc-011)"
 description: >
-  010-termlink msg c471418b (2026-12-10, on their operator's go): their sidecar status now carries main.mail_waiting {count, oldest_age_s, holder, holder_human_age_s, since}, raised when role mail is stored but not handed over for 10 min while the project main is vacant, lapsed, unknown or has had no human prompt for 10 min. Requests: (1a) a Watchtower view of main.mail_waiting per project; (1b) one out-of-band notice to the operator after 30 min of waiting mail (GP-11 channel standard), at most one per project per hour; (1c) a report with a PASS line each (their E-28, E-29) plus the negative control (no mail waiting, no notice). Until 1b exists their status says 'oob: not available'. Directly serves G-142/T-5682 (idle sessions never see mail). Proposal only; build decision is the operator's.
+  010-termlink msg c471418b (2026-12-10, on their operator's go): their sidecar status
+  now carries main.mail_waiting {count, oldest_age_s, holder, holder_human_age_s,
+  since}, raised when role mail is stored but not handed over for 10 min while the
+  project main is vacant, lapsed, unknown or has had no human prompt for 10 min. Requests:
+  (1a) a Watchtower view of main.mail_waiting per project; (1b) one out-of-band notice
+  to the operator after 30 min of waiting mail (GP-11 channel standard), at most one
+  per project per hour; (1c) a report with a PASS line each (their E-28, E-29) plus
+  the negative control (no mail waiting, no notice). Until 1b exists their status
+  says 'oob: not available'. Directly serves G-142/T-5682 (idle sessions never see
+  mail). Proposal only; build decision is the operator's.
 
 status: captured
 workflow_type: build
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T19:24:43Z
-last_update: 2026-12-10T19:24:43Z
-date_finished: null
+last_update: '2026-12-10T19:30:39Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-10T19:30:39Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5695: Show TermLink's main.mail_waiting per project in Watchtower and notify the operator after 30 min of waiting mail (010 request P-45, arc-011)
