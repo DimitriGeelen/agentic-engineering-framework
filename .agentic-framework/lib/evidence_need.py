@@ -83,12 +83,51 @@ def names_page(text: str, origin: tuple[str, str | None] | None = None) -> bool:
     return bool(page_routes(text) or route_templates(text))
 
 
+# T-5688: the path that continues a `$(…)` command substitution. `/proc/$(cat x.pid)/fd/2` and
+# `$(pwd)/foo` are filesystem paths; only `$(… watchtower url)/designer` (the T-4624 machine form)
+# names a page.
+_SUBST_TAIL_RE = re.compile(r"[\w/.<>:-]*")
+
+
+def _blank_foreign_substitutions(text: str) -> str:
+    """T-5688: the ONE rule for routes after a command substitution. Each `$(…)` (parentheses
+    balanced) whose content does not contain `watchtower url` is blanked together with the path
+    that directly follows it, so neither `page_routes` nor `route_templates` reads that path as a
+    route. A `$(… watchtower url)` substitution is left as it is: the route after it is a page."""
+    out, i = [], 0
+    while True:
+        j = text.find("$(", i)
+        if j < 0:
+            out.append(text[i:])
+            return "".join(out)
+        depth, k = 0, j + 1
+        while k < len(text):
+            if text[k] == "(":
+                depth += 1
+            elif text[k] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            k += 1
+        if k >= len(text):          # unbalanced: leave the rest as it is
+            out.append(text[i:])
+            return "".join(out)
+        if re.search(r"watchtower\s+url", text[j + 2:k], re.IGNORECASE):
+            out.append(text[i:k + 1])
+            i = k + 1
+            continue
+        end = _SUBST_TAIL_RE.match(text, k + 1).end()
+        out.append(text[i:j] + " ")
+        i = end
+
+
 def page_routes(text: str) -> list[str]:
     """T-5493: the bare app routes `names_page` counts (`/approvals`, `<url>/cron`), in order. URLs
     are blanked first, so an outside URL's path is never read as one. The judge captures exactly
     these, so a criterion `names_page` says names a page is never left with no page to capture.
     T-5513: a route with a placeholder (`/arcs/<slug>/close`) is a `route_templates` entry, not a
     bare route: it is blanked here, so its tail (`/close`) is never read as a page of its own."""
+    text = _blank_foreign_substitutions(text)
     bare = _TEMPLATE_RE.sub(" ", _URL_RE.sub(" ", text))
     return [m.group(0) for m in _PAGE_ROUTE_RE.finditer(bare) if m.group(1).lower() not in _NOT_A_PAGE]
 
@@ -105,7 +144,7 @@ _TEMPLATE_RE = re.compile(r"(?:(?<=\bWT)|(?<=>)|(?<![\w/.:~<>-]))"
 def route_templates(text: str) -> list[str]:
     """T-5513: routes with a placeholder segment the text names, in order, deduplicated."""
     out: list[str] = []
-    for m in _TEMPLATE_RE.finditer(text):
+    for m in _TEMPLATE_RE.finditer(_blank_foreign_substitutions(text)):
         if m.group(1).split("/")[1].lower() not in _NOT_A_PAGE and m.group(1) not in out:
             out.append(m.group(1))
     return out

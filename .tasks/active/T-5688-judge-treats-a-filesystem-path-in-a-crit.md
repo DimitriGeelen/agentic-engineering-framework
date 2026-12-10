@@ -10,10 +10,10 @@ description: >
   rung-5 panels spent; T-4458 parked on it. Path fragments inside shell commands /
   filesystem paths must not become pages.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T16:55:06Z
-last_update: '2026-12-10T17:36:35Z'
+last_update: 2026-12-10T17:37:26Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -127,10 +127,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A route that directly follows a `$(…)` command substitution counts as a page only when the substitution contains `watchtower url`; `/proc/$(cat x.pid)/fd/2` and `$(pwd)/foo` derive no page (same rule in `names_page`/`page_routes` and in `judge_cli._criterion_pages`, one decision point)
-- [ ] `$(bin/fw watchtower url)/designer` and `$(cd /opt/x && bin/fw watchtower url)/arcs/<slug>/close` still derive `/designer` and the `/arcs/<slug>/close` template
-- [ ] Regression tests in tests/unit/ fail on today's code for the `/fd/2` case and pass after; existing evidence_need / judge page tests still pass
-- [ ] `bin/fw reviewer judge T-4458 --dry-run` lists no `/fd/2` page
+- [x] A route that directly follows a `$(…)` command substitution counts as a page only when the substitution contains `watchtower url`; `/proc/$(cat x.pid)/fd/2` and `$(pwd)/foo` derive no page (same rule in `names_page`/`page_routes` and in `judge_cli._criterion_pages`, one decision point)
+- [x] `$(bin/fw watchtower url)/designer` and `$(cd /opt/x && bin/fw watchtower url)/arcs/<slug>/close` still derive `/designer` and the `/arcs/<slug>/close` template
+- [x] Regression tests in tests/unit/ fail on today's code for the `/fd/2` case and pass after; existing evidence_need / judge page tests still pass
+- [x] `bin/fw reviewer judge T-4458 --dry-run` lists no `/fd/2` page
 - [ ] `bin/fw vendor self --check --task T-5688` clean
 
 ### Human
@@ -339,6 +339,11 @@ bin/fw vendor self --check --task T-5688
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
 
+**Symptom:** `fw reviewer judge T-4458` required a screenshot of `/fd/2` (HTTP 404); the ledger refused every green (V-20261210-070b4db1, V-20261210-98039631), two rung-5 panels spent.
+**Root cause:** `_PAGE_ROUTE_RE`'s lookbehind lets a route start right after `)`, so the `/fd/2` that continues `$(cat …watchtower.pid)` in `cat /proc/$(…)/fd/2` was read as an app route. The `)` start was left open on purpose for `$(bin/fw watchtower url)/designer`, but nothing told the two kinds of substitution apart.
+**Why structurally allowed:** page derivation is a lexical scan over free criterion text, tested only on positive shapes (URLs, `WT/x`, `$(… watchtower url)/x`); no test held a command substitution that yields a filesystem path.
+**Prevention:** `evidence_need._blank_foreign_substitutions` is the one rule, applied in `page_routes` and `route_templates` (so `names_page`, the judge's `_criterion_pages` and the ledger agree): a path after `$(…)` is a route only when the substitution contains `watchtower url`. Pinned by tests/unit/test_t5688_substitution_route.py in both directions.
+
 ## Evolution
 
 <!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how
@@ -419,3 +424,7 @@ bin/fw vendor self --check --task T-5688
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5688-judge-treats-a-filesystem-path-in-a-crit.md
 - **Context:** Initial task creation
+
+### 2026-12-10T17:37:26Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
