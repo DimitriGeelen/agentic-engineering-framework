@@ -23,3 +23,13 @@ Start: ~709K of 975K used (free 266K); stop condition ~800K. Anchor: not set. Ob
 ## Gates that refused me
 - P-013 render gate on T-3580 (above). Recorded, not bypassed.
 - C-001 research-artifact gate on T-5682 commit: satisfied by writing docs/reports/T-5682-idle-session-delivery.md (before the mandate).
+
+## SQ-1 answered
+- Operator 2026-12-10: "yes, fix T-5683 now" -> T-5683 treated as Q1, resumed (fw work-on).
+
+## T-5683 done (Q1 after SQ-1)
+- Fix 9b96d6251 + close 50ea14844 (worker). Checks: new test 4 (3 fail on old code); 1,613 tests in 95 files; range 40/40; live judge on T-5663 committed rows 54754ba63, a7e27876c, no new commit-errors entry.
+- Old row V-20261210-9c6c9156 acknowledged against T-5683 (c57978c04); ledger audit: 394 rows, 0 failures, 5 acknowledged.
+- Pushed 4832a9d8f..c57978c04 (incl. T-5664 migration 1,518.9 MB -> 196.4 MB, T-5660).
+- New finding filed: judge stages the whole verdicts.jsonl (sweeps other seats rows).
+- T-5663 AC#1 still unknown (2 seats not-evaluated, antigravity exit 1, rest deferred): stays partial-complete.
