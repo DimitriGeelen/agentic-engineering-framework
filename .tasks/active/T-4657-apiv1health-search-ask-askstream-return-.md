@@ -199,6 +199,13 @@ cost_estimate_proposed:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
 
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| health | /api/v1/health JSON body | ok | ok | ok | producer's observation: browser JSON view shows `"status":"ok"` and the ollama provider |
+| api-index | /api/v1/ JSON body | ok | ok | ok | producer's observation: JSON listing ask, ask_stream, health, search |
+
 ## Verification
 
 # Shell commands that MUST pass before work-completed. One per line.
