@@ -119,3 +119,13 @@ Operator (2026-12-10): "Proceed as suggested" → panel queue, then T-5687, then
   the brief says no app page was derived (not "capture failed").
 - Worker cost: 233K new tokens (12.5M cache read).
 - T-4657 review dispatched on the fixed judge.
+
+## Unit 7 — T-4657: CLOSED (3a3f09d8e)
+- Rung-3 GREEN V-20261210-5c6d5205 — first verdict on the T-5687 checklist-only route. Pushed 4df3fcbcb..3a3f09d8e.
+
+## be.114 tagged and announced
+- v1.8.16-be.114 on 3a3f09d8e (origin + onedev verified). Slip: one WM-001 commit (be4186c97) landed while the tag
+  push was still running (T-5606 rule); the tag was already on 3a3f09d8e, so no effect.
+- Announced to 5 field projects (.context/scratch/be114-announce.txt): RECEIVED by AEF-ontology-agent and
+  832-Workflow-designer; HUB_ACCEPTED only (no proven reader) for ring20, greenfield, 150-skills-manager — G-142 class.
+- Peer mail: AEF-ontology-agent → T-5689 (decide page re-records GO) and inception T-5690 (fabric id links, EXPLORING).
