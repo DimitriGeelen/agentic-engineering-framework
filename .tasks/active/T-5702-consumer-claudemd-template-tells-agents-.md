@@ -8,10 +8,10 @@ description: >
   the register is .context/project/concerns.yaml (gaps.yaml no longer exists; lib/init.sh
   writes concerns.yaml). The framework's own CLAUDE.md already says concerns.yaml.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -42,7 +42,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T22:16:11Z
-last_update: 2026-12-10T22:16:57Z
+last_update: 2026-12-10T23:44:21Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -97,8 +97,8 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] lib/templates/claude-project.md names `concerns.yaml` in the "Register first, fix second" rule, and no file in lib/templates mentions `gaps.yaml`
-- [ ] `bin/fw vendor self --check --task T-5702` clean
+- [x] lib/templates/claude-project.md names `concerns.yaml` in the "Register first, fix second" rule, and no file in lib/templates mentions `gaps.yaml`
+- [x] `bin/fw vendor self --check --task T-5702` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -394,3 +394,7 @@ bin/fw vendor self --check --task T-5702
 ### 2026-12-10T22:16:57Z — status-update [task-update-agent]
 - **Change:** horizon: now → next
 - **Change:** status: started-work → captured (auto-sync)
+
+### 2026-12-10T23:44:21Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

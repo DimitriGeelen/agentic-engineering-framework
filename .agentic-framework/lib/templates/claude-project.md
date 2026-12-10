@@ -218,7 +218,7 @@ When encountering task-level issues:
 3. Record resolution when fixed for pattern learning
 
 When discovering structural flaws (bugs in framework tooling, spec-reality gaps):
-1. **Register first, fix second.** Add the flaw to `gaps.yaml` BEFORE or alongside the fix
+1. **Register first, fix second.** Add the flaw to `concerns.yaml` BEFORE or alongside the fix
 2. Gaps persist in the register (visible in Watchtower, checked by audit); completed tasks archive and become invisible
 3. Each independent bug gets its own task (see Task Sizing Rules: "One bug = one task")
 
