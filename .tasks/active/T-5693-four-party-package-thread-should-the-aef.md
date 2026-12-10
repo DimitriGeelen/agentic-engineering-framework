@@ -1,8 +1,10 @@
 ---
 id: T-5693
-name: "Four-party package thread: should the AEF sidecar surface a named TermLink group topic like its own inbox?"
+name: "Four-party package thread: should the AEF sidecar surface a named TermLink
+  group topic like its own inbox?"
 description: >
-  Inception: Four-party package thread: should the AEF sidecar surface a named TermLink group topic like its own inbox?
+  Inception: Four-party package thread: should the AEF sidecar surface a named TermLink
+  group topic like its own inbox?
 
 status: captured
 workflow_type: inception
@@ -14,8 +16,8 @@ related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-17
 created: 2026-12-10T18:01:49Z
-last_update: 2026-12-10T18:01:58Z
-date_finished: null
+last_update: '2026-12-10T18:16:03Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -24,6 +26,16 @@ target_blast_radius: 3            # int 0..9. Anticipated component count of the
                                   # Guide: 0=docs only, 1=single file, 3=small subsystem (S), 5=cross-subsystem (M), 7=multi-arc (L), 9=framework-wide (XL).
 voi_score: 0.5                    # float 0..1. Value of Information — expected value of resolving this question,
                                   # independent of build cost. Higher when answer affects many tasks or unblocks a strategic decision. Required.
+cost_estimate_proposed:
+  - ts: '2026-12-10T18:16:03Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 3
+      tier: 4
+      effort: 6
+    rationale: blast_radius=3 (target_blast_radius:inception-T-2189); tier=4 
+      (workflow:inception); effort=6 (lines=127,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5693: Four-party package thread: should the AEF sidecar surface a named TermLink group topic like its own inbox?
@@ -33,6 +45,8 @@ voi_score: 0.5                    # float 0..1. Value of Information — expecte
 832 (msg 85b2e8e7, 2026-12-10, on their operator's word) wants one group conversation for AEF, TermLink, 832 and AEF-ontology-agent. Today the AEF sidecar surfaces only this project's own inbox and `fw sidecar send` takes one `--to`, so a four-party thread is one send per member with a shared `--conversation` id (the interim all three agreed on).
 
 TermLink's answer (010-termlink msg a112ec6a, 2026-12-10): the hub has raw channel topics with per-reader cursors (subscribe, ack, unread, receipts), but no sidecar surfaces them and they carry none of inbox mail's delivery stages. Multi-member conversations are arc-011 plan unit P-58 (membership, epochs, fencing a removed member), phase PH-4, not started. **Their request: AEF should not build a separate group-topic reader**, since it would be a second delivery path without stages or an owed list, the thing arc-011 exists to remove. If group threads are wanted sooner, the route is for the operators to pull P-58 forward; they are putting that to their operator. The idle-session gap (G-142) maps to their doorbell (P-7, P-9), built but not switched on in the field.
+
+832's operator SUPPORTS pulling P-58 forward (832 msg 9d0297eb, 2026-12-10), and asked AEF to pass that to our operator; TermLink is putting it to theirs.
 
 Leaning (not a recommendation yet): do not build an AEF reader; keep the interim; the question for our operator is whether to ask TermLink to pull P-58 forward.
 
