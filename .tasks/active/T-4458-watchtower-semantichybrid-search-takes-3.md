@@ -215,6 +215,7 @@ fix. With the deadline in place the measured win is latency, not correctness.
   3. While a semantic search is running, open http://192.168.10.107:3000/ in another tab
   **Expected:** no blank "500 Internal Server Error" page; the notice (when shown) is visible and understandable; the dashboard is not held for the full duration of the search
   **If not:** note the URL, mode and the time, and check `cat /proc/$(cat /opt/999-Agentic-Engineering-Framework/.context/working/watchtower.pid)/fd/2 | tail -50`
+  **Evidence (producer, 2026-12-10 17:08, load ~7):** `/search?q=release+decision` (hybrid) → 200 in 3.7 s, 20 results, no timeout notice (the semantic leg finished inside the deadline, the criterion's "otherwise" branch); `/search?q=release+decision&mode=semantic` → 200 in 3.1 s while `/` requested 0.5 s later → 200 in 1.0 s (dashboard not held). Page shots at 1024/1440/1920 under ## Visual Verification. The timed-out-notice state could not be produced on demand on a fast host; it is pinned by the slow-stub test in tests/unit/test_t4458_search_degrade.py.
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -259,6 +260,12 @@ fix. With the deadline in place the measured win is latency, not correctness.
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| search-results | hybrid results for "release decision" (header line, filter chips, result cards) | ok | ok | ok | producer's observation: 20 results, no 500, no timeout notice (fast path). Unrelated to this task: the second filter chip shows "(16)" with no category label |
 
 ## Verification
 
