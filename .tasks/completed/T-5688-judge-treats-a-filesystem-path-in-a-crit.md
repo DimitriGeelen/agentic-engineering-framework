@@ -10,12 +10,12 @@ description: >
   rung-5 panels spent; T-4458 parked on it. Path fragments inside shell commands /
   filesystem paths must not become pages.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [lib/evidence_need.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -44,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T16:55:06Z
-last_update: 2026-12-10T17:37:26Z
-date_finished:
+last_update: 2026-12-10T18:04:43Z
+date_finished: 2026-12-10T18:04:43Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -131,7 +131,7 @@ bvp_scores_proposed:
 - [x] `$(bin/fw watchtower url)/designer` and `$(cd /opt/x && bin/fw watchtower url)/arcs/<slug>/close` still derive `/designer` and the `/arcs/<slug>/close` template
 - [x] Regression tests in tests/unit/ fail on today's code for the `/fd/2` case and pass after; existing evidence_need / judge page tests still pass
 - [x] `bin/fw reviewer judge T-4458 --dry-run` lists no `/fd/2` page
-- [ ] `bin/fw vendor self --check --task T-5688` clean
+- [x] `bin/fw vendor self --check --task T-5688` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -428,3 +428,21 @@ bin/fw vendor self --check --task T-5688
 ### 2026-12-10T17:37:26Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-10T18:04:43Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-91ef8044
+- **Timestamp:** 2026-12-10T18:05:50Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Verification-level findings:**
+
+  1. **l387-sigpipe-risk** (partial, heuristic) @ Verification:line 12
+     - evidence: `! bin/fw reviewer judge T-4458 --dry-run 2>&1 | grep -E '^Screenshots|pages:' | grep -q '/fd/2'`
