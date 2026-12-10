@@ -664,9 +664,19 @@ def _active_tasks(root: Path) -> list[dict]:
         out.append({"id": str(fm.get("id") or "").strip(), "name": " ".join(str(fm.get("name") or "").split()),
                     "horizon": str(fm.get("horizon") or "now").strip(),
                     "status": str(fm.get("status") or "").strip(),
-                    "arc": str(fm.get("arc_id") or "").strip(),
-                    "last_update": str(fm.get("last_update") or "")})
+                    "fm": fm, "last_update": str(fm.get("last_update") or "")})
     return out
+
+
+def _serving_arc(root: Path, t: dict, arcs) -> str:
+    """The goal arc this task belongs to, by the canonical membership rule (arc_id in either
+    the slug or arc-NNN form, or a legacy arc:<slug> tag; T-1880, T-3516), else ""."""
+    from lib.arc_membership import arc_identities, task_dict_in_arc  # noqa: PLC0415
+    for name in arcs:
+        slug, numeric = arc_identities(root, name)
+        if task_dict_in_arc(t["fm"], slug, numeric) or (slug != name and task_dict_in_arc(t["fm"], name)):
+            return name
+    return ""
 
 
 def first_action(root: Path) -> dict | None:
@@ -686,14 +696,19 @@ def first_action(root: Path) -> dict | None:
                 t = by_id[tid]
                 return {"task": tid, "name": t["name"], "goal": g["rank"], "goal_text": g["text"],
                         "how": "listed on the goal"}
-        arcs = set(g.get("arcs", []))
-        cands = [t for t in tasks if t["arc"] and t["arc"] in arcs and t["horizon"] in ("now", "next")]
-        cands.sort(key=lambda t: t["last_update"], reverse=True)
-        cands.sort(key=lambda t: (t["horizon"] != "now", t["status"] != "started-work"))
+        arcs = g.get("arcs", [])
+        cands = []
+        for t in tasks:
+            if arcs and t["horizon"] in ("now", "next"):
+                via = _serving_arc(root, t, arcs)
+                if via:
+                    cands.append((t, via))
+        cands.sort(key=lambda c: c[0]["last_update"], reverse=True)
+        cands.sort(key=lambda c: (c[0]["horizon"] != "now", c[0]["status"] != "started-work"))
         if cands:
-            t = cands[0]
+            t, via = cands[0]
             return {"task": t["id"], "name": t["name"], "goal": g["rank"], "goal_text": g["text"],
-                    "how": f"via its arc {t['arc']}"}
+                    "how": f"via its arc {via}"}
     return {"task": None, "goals": len(a["goals"]), "question": a["check_question"]}
 
 
