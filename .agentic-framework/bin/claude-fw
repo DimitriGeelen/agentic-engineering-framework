@@ -1446,6 +1446,108 @@ sys.exit(1)
 PY
 }
 
+# _fresh_session_name — the `fw-<dir>[-rN]` name a fresh relaunch carries (T-3629).
+_fresh_session_name() {
+    local base
+    base=$(printf '%s' "${PWD##*/}" | tr -c 'A-Za-z0-9._-' '-')
+    if [ "$restart_count" -gt 0 ]; then
+        printf 'fw-%s-r%s' "$base" "$restart_count"
+    else
+        printf 'fw-%s' "$base"
+    fi
+}
+
+# _anchor_restart_prompt — the first prompt derived from the focus anchor's goal 1
+# (T-5660, operator ruling 2026-12-10). Read through the T-5665 lib (lib/anchor.py
+# load()), never by parsing the YAML here. Echoes nothing when there is no anchor,
+# no goal, the anchor is invalid, or the lib cannot be found.
+_anchor_restart_prompt() {
+    local root fwdir
+    root=$(git rev-parse --show-toplevel 2>/dev/null) || return 0
+    fwdir="$(_cfw_framework_dir)"
+    [ -n "$fwdir" ] && [ -f "$fwdir/lib/anchor.py" ] || return 0
+    python3 - "$fwdir/lib" "$root" <<'PY' 2>/dev/null
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+try:
+    import anchor
+    a, errs, _w = anchor.load(Path(sys.argv[2]))
+except Exception:
+    sys.exit(0)
+if errs or not a or not a.get("goals"):
+    sys.exit(0)
+g = sorted(a["goals"], key=lambda g: g.get("rank", 99))[0]
+text = " ".join(str(g.get("text") or "").split())
+if text:
+    print("Run /resume. Then continue toward the anchor's goal 1: " + text
+          + ". Before anything that needs the operator (Tier 0, inception decisions, "
+          "releases), stop and ask.")
+PY
+}
+
+# _restart_prompt <directive> — the first prompt for an INTERACTIVE fresh restart
+# (T-5660; peer proposal aef-greenfield-test T-233). Without one the restarted TUI
+# has the handover as context but no turn to take, and waits at an empty prompt.
+# A positional prompt keeps the session interactive and is submitted as its first
+# turn: an instruction, not a transcript, so T-3166's reason for refusing -c holds.
+#
+# Precedence: armed directive > FW_RESTART_PROMPT (`off` disables all of it) >
+# focus anchor goal 1 > <project>/.context/restart-prompt.md (# lines are
+# comments) > nothing (behaviour as before T-5660). Sets RESTART_PROMPT and
+# RESTART_PROMPT_SOURCE (directive|env|anchor|file|"").
+_restart_prompt() {
+    local directive="${1:-}" root pf v
+    RESTART_PROMPT=""; RESTART_PROMPT_SOURCE=""
+    [ "${FW_RESTART_PROMPT:-}" = "off" ] && return 0
+    if [ -n "$directive" ]; then
+        RESTART_PROMPT="$directive"; RESTART_PROMPT_SOURCE=directive; return 0
+    fi
+    if [ -n "${FW_RESTART_PROMPT:-}" ]; then
+        RESTART_PROMPT="$FW_RESTART_PROMPT"; RESTART_PROMPT_SOURCE=env; return 0
+    fi
+    v=$(_anchor_restart_prompt) || v=""
+    if [ -n "$v" ]; then
+        RESTART_PROMPT="$v"; RESTART_PROMPT_SOURCE=anchor; return 0
+    fi
+    root=$(git rev-parse --show-toplevel 2>/dev/null) || return 0
+    pf="${root}/.context/restart-prompt.md"
+    [ -s "$pf" ] || return 0
+    # || true: this wrapper runs under set -euo pipefail, and grep exits 1 on an
+    # all-comment file — without it that would end the wrapper, not skip the file.
+    v=$(grep -v '^[[:space:]]*#' "$pf" | sed '/^[[:space:]]*$/d') || true
+    [ -n "$v" ] || return 0
+    RESTART_PROMPT="$v"; RESTART_PROMPT_SOURCE=file
+}
+
+# _apply_restart_prompt <directive> — after the restart decision block: on an
+# interactive fresh relaunch only (never headless, never FW_RESTART_MODE=continue),
+# pass the first prompt positionally, named like any fresh relaunch (T-3629), and
+# say which source it came from. No source → CLAUDE_ARGS untouched.
+_apply_restart_prompt() {
+    [ "${FW_RESTART_MODE:-fresh}" = "continue" ] && return 0
+    [ "$HEADLESS" = "1" ] && return 0
+    [ "${#CLAUDE_ARGS[@]}" -eq 0 ] || return 0
+    _restart_prompt "${1:-}"
+    [ -n "$RESTART_PROMPT" ] || return 0
+    # A prompt that starts with '-' would be read as an option.
+    case "$RESTART_PROMPT" in -*) RESTART_PROMPT=" $RESTART_PROMPT" ;; esac
+    CLAUDE_ARGS=("-n" "$(_fresh_session_name)" "$RESTART_PROMPT")
+    case "$RESTART_PROMPT_SOURCE" in
+        directive) echo "  First prompt: the armed directive (T-5660; FW_RESTART_PROMPT=off disables)." ;;
+        env)       echo "  First prompt: FW_RESTART_PROMPT (T-5660)." ;;
+        anchor)    echo "  First prompt: derived from the focus anchor's goal 1 (T-5660; FW_RESTART_PROMPT=off disables)." ;;
+        file)      echo "  First prompt: .context/restart-prompt.md (T-5660; FW_RESTART_PROMPT=off disables)." ;;
+    esac
+    # The same fact on disk, so a restart nobody watched can be checked afterwards.
+    local root
+    root=$(git rev-parse --show-toplevel 2>/dev/null) || root=""
+    if [ -n "$root" ] && [ -d "$root/.context/working" ]; then
+        echo "[claude-fw] $(date -u +%Y-%m-%dT%H:%M:%SZ) restart #${restart_count}: first prompt from ${RESTART_PROMPT_SOURCE} (T-5660)" \
+            >> "$root/.context/working/.compact-log" 2>/dev/null || true
+    fi
+}
+
 # Start TermLink session if requested (before main loop)
 termlink_start
 
@@ -1531,6 +1633,8 @@ _name_fresh_relaunch() {
         CLAUDE_ARGS=("-n" "fw-${base}")
     fi
 }
+# (T-5660 builds the same name with _fresh_session_name when it adds a first
+# prompt; this body stays literal because t3629's mutation test edits its lines.)
 
 # T-4048 (055 T-491 proposal B): refuse to --resume a conversation that is a live
 # Claude Code background job. The resume becomes a `claude attach` viewer, not a
@@ -2016,6 +2120,7 @@ print(v if isinstance(v,str) else "")' "$signal_file" 2>/dev/null | head -1 | tr
         else
             CLAUDE_ARGS=()
         fi
+        _apply_restart_prompt "$local_directive"   # T-5660: interactive fresh only
         # Note: next loop iteration will use termlink_inject if TERMLINK_ENABLED
     elif [ -f "$signal_file" ]; then
         # Stale signal — clean up and exit
@@ -2117,6 +2222,11 @@ print(v if isinstance(v,str) else "")' "$signal_file" 2>/dev/null | head -1 | tr
                 fi
             else
                 CLAUDE_ARGS=()
+            fi
+            # T-5660: interactive fresh re-arm gets the same first prompt.
+            if [ "${FW_RESTART_MODE:-fresh}" != "continue" ] && [ "$HEADLESS" != "1" ]; then
+                rearm_directive=$(_armed_directive) || rearm_directive=""
+                _apply_restart_prompt "$rearm_directive"
             fi
             continue
         fi

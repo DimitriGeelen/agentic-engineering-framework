@@ -24,10 +24,10 @@ description: >
   on after a restart instead of
   stopping at an empty prompt.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -58,7 +58,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T22:50:11Z
-last_update: '2026-12-09T23:46:14Z'
+last_update: 2026-12-10T10:03:50Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -105,20 +105,24 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** aef-greenfield-test proposed a patch (sidecar msg a75517f6, their T-233): after an interactive fresh restart (T-3166) claude-fw starts a new session that has the handover injected but no turn to take, so it waits at an empty prompt. The operator ruled 2026-12-10 (option 1): build it after the focus anchor (T-5665, T-5666) and have the restart prompt read the anchor.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `bin/claude-fw` passes a first prompt only when a directive is armed. With no directive, a continuous run stops at every budget restart until someone types, even though the anchor already says what to continue toward.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** On an interactive fresh restart, pass a first prompt positionally (TUI stays interactive), chosen by: armed directive > FW_RESTART_PROMPT (`off` disables all) > prompt derived from the focus anchor's goal 1 > `.context/restart-prompt.md` > nothing. Print one line naming the source.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A continuous run carries on after a budget restart toward the anchor's first goal, asking before operator-only acts. With no anchor goal, no env and no file, the restart is exactly as today; headless restarts and FW_RESTART_MODE=continue are untouched.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Interactive fresh restart picks the first prompt by the precedence armed directive > FW_RESTART_PROMPT > anchor goal 1 > .context/restart-prompt.md > none, each pinned by a bats test
+- [ ] FW_RESTART_PROMPT=off disables every source, the directive as first prompt included (the directive is still injected as context as today); an anchor with no goals falls through to the file
+- [ ] With no source, the claude argument list is exactly as today; the fw-<dir> session name is kept when a prompt is passed
+- [ ] Headless restarts and FW_RESTART_MODE=continue are unchanged (bats)
+- [ ] The anchor is read through the T-5665 lib (fw anchor / lib/anchor*), not by re-parsing YAML in claude-fw
+- [ ] One line names the source used (directive / env / anchor / file)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -305,6 +309,12 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n bin/claude-fw
+timeout 900 bats tests/unit/t5660_restart_first_prompt.bats > /tmp/.t5660.out 2>&1 && ! grep -q "^not ok" /tmp/.t5660.out && grep -q "^ok 17 " /tmp/.t5660.out
+test "$(grep -c '# skip' /tmp/.t5660.out)" -eq 0
+timeout 300 bats tests/unit/claude_fw_restart_mode.bats > /tmp/.t5660b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5660b.out
+timeout 600 bats tests/unit/t3629_fresh_relaunch_not_agents_view.bats > /tmp/.t5660c.out 2>&1 && ! grep -q "^not ok" /tmp/.t5660c.out
+bin/fw vendor self --check --task T-5660
 
 ## RCA
 
@@ -377,6 +387,22 @@ bvp_scores_proposed:
 
 ## Decisions
 
+### 2026-12-10 — what `off` disables
+- **Chose:** FW_RESTART_PROMPT=off disables every first-prompt source, the armed directive included (as in the peer patch). The directive is still exported and injected by the SessionStart hook exactly as before T-5660.
+- **Why:** the brief says `off` disables "ALL of this"; `off` therefore means "restart exactly as before T-5660", one switch to undo the feature.
+- **Rejected:** `off` disabling only env/anchor/file — leaves no way back to the pre-T-5660 argv while a directive is armed.
+
+### 2026-12-10 — FW_RESTART_PROMPT not in the config registry
+- **Chose:** leave it unregistered (like FW_RESTART_MODE today); follow-up T-5681.
+- **Why:** tests/lint/config-registry-parity.bats requires a matching row in web/blueprints/config.py, a render surface (P-013), out of scope here. CLAUDE.md is not edited either: the same lint refuses an FW_ key there that the registry lacks.
+
+### 2026-12-10 — where the prompt is applied
+- **Chose:** `_apply_restart_prompt` runs after the existing FW_RESTART_MODE decision blocks and sets `-n fw-<dir>-rN "<prompt>"` itself.
+- **Why:** the decision blocks stay byte-identical (claude_fw_restart_mode.bats lifts and runs them); the name is set in the argv, so it survives the T-4118 re-exec, which carries CLAUDE_ARGS but no other state.
+
+### 2026-12-10 — live restart not run by the worker
+- A live end-to-end restart would restart a session, so it was not run here. Operator watch line for the next real restart (prints the source line the wrapper emits, from the restart log the terminal shows): run claude-fw as usual and look for `First prompt:` under `Restart mode: fresh`; or after the fact: `cd /opt/999-Agentic-Engineering-Framework && grep 'T-5660' .context/working/.compact-log | tail -n 3` (each line names the source: directive, env, anchor or file)
+
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:
@@ -402,3 +428,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5660-claude-fw-optional-first-prompt-for-an-i.md
 - **Context:** Initial task creation
+
+### 2026-12-10T10:03:50Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
