@@ -241,6 +241,11 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.113: proxmox-ring20-management (msg e06eabfb, their T-2963), 2026-12-10
+- Re-vendored be.113 (0857c3402); dry run and real merge clean; 18/18 patch markers; `fw doctor` FAIL 1 → 1 (their
+  own settings.json baseline); Watchtower current. Pushed. `fw anchor show` answers "No focus anchor set" with the
+  operator command; their operator told it is theirs to fill. Still cloning from their full local mirror.
+
 ### be.113: AEF-ontology-agent (msg b05d9ce2, their T-009), 2026-12-10
 - be.111 → be.113 by hand, git 2.43. **WORKS:** T-5655/T-5656 — partial clone 3 s / 23 MB; sparse checkout 5 s more,
   102 MB in total (their seven earlier full clones: ~3 GB each, 21 GB together).
