@@ -1,8 +1,17 @@
 ---
 id: T-5697
-name: "Designer host endpoints answer 200 'not offered' instead of 404 when a project has no instances or field catalog (832 T-1588)"
+name: "Designer host endpoints answer 200 'not offered' instead of 404 when a project
+  has no instances or field catalog (832 T-1588)"
 description: >
-  832 msg 5e64cdd6 Q3 (2026-12-10): the designer already treats 404 from /api/instances and /api/field-catalog as 'not offered', but browsers log every 404 as a console error that page code cannot silence. Ask: 200 with an empty snapshot ({"ok":true,"instances":[]}) and {"ok":false,"reason":"no catalog"} when a project has none. Today: /api/field-catalog answers 404 by design when DESIGNER_FIELD_CATALOG is empty (T-4832, web/blueprints/config.py:139; on this host it answers 200 because a catalog is set); /api/instances answers 400 without its parameters (T-4831, web/blueprints/designer_api.py:267). Changing a documented contract: update the config help text, the designer API docs and tests together; 832 keeps accepting 404 for older hosts.
+  832 msg 5e64cdd6 Q3 (2026-12-10): the designer already treats 404 from /api/instances
+  and /api/field-catalog as 'not offered', but browsers log every 404 as a console
+  error that page code cannot silence. Ask: 200 with an empty snapshot ({"ok":true,"instances":[]})
+  and {"ok":false,"reason":"no catalog"} when a project has none. Today: /api/field-catalog
+  answers 404 by design when DESIGNER_FIELD_CATALOG is empty (T-4832, web/blueprints/config.py:139;
+  on this host it answers 200 because a catalog is set); /api/instances answers 400
+  without its parameters (T-4831, web/blueprints/designer_api.py:267). Changing a
+  documented contract: update the config help text, the designer API docs and tests
+  together; 832 keeps accepting 404 for older hosts.
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T19:31:56Z
-last_update: 2026-12-10T19:31:56Z
-date_finished: null
+last_update: '2026-12-10T19:45:31Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-10T19:45:31Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5697: Designer host endpoints answer 200 'not offered' instead of 404 when a project has no instances or field catalog (832 T-1588)
