@@ -38,7 +38,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T11:42:31Z
-last_update: '2026-12-10T11:46:25Z'
+last_update: 2026-12-10T13:35:20Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -96,8 +96,8 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] lib/vote_checker.py writes region crops through lib/evidence_store.put and records the store path; no PNG crop is written under .context/reviews/
-- [ ] A test pins it: a crop for a cited region lands in the store and the evidence gate accepts the resulting files
+- [x] lib/vote_checker.py writes region crops through lib/evidence_store.put and records the store path; no PNG crop is written under .context/reviews/
+- [x] A test pins it: a crop for a cited region lands in the store and the evidence gate accepts the resulting files
 - [ ] A real `fw reviewer judge` run on a task with an image citation commits its verdict rows (no commit-errors.jsonl entry)
 
 ### Human
@@ -285,8 +285,19 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5683_vote_checker_crops_store.py tests/unit/test_t5293_vote_checker.py tests/unit/test_t5663_evidence_gate.py tests/unit/test_t5661_evidence_store.py
+! grep -n 'crop\.png' lib/vote_checker.py
+bin/fw vendor self --check --task T-5683
 
 ## RCA
+
+**Symptom:** `fw reviewer judge T-5663` left verdict row V-20261210-9c6c9156 uncommitted; commit-errors.jsonl: "Commit blocked — review evidence outside the store format" for `.context/reviews/evidence/T-5663/<sha>-0_0_1280_900-crop.png`.
+
+**Root cause:** lib/vote_checker.py `write_crop` saved each cited region as a PNG beside the task's evidence. T-5662 moved captures, judge crops and seat exports to lib/evidence_store.py, but this fourth image writer was not on its list, so the judge kept staging PNGs that the T-5663 gate (correctly) refuses.
+
+**Why structurally allowed:** the store migration was scoped by naming writers, not by finding every place that writes an image under .context/reviews/; nothing tested that a judge run's staged files pass the gate, so the miss showed only on the first live judge run after the gate was armed.
+
+**Prevention:** `write_crop` now stores through `evidence_store.put` and records the store path and the stored bytes' sha256 (`crop_sha256`); tests/unit/test_t5683_vote_checker_crops_store.py pins that a cited region produces a store blob, that nothing but the WebP blob is written under .context/reviews/, and that `evidence_gate.scan_staged` accepts the staged crop. The gate stays the backstop for any other writer.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -382,3 +393,11 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5683-evidence-gate-t-5663-blocks-the-reviewer.md
 - **Context:** Initial task creation
+
+### 2026-12-10T11:47:39Z — status-update [task-update-agent]
+- **Change:** horizon: now → next
+- **Change:** status: started-work → captured (auto-sync)
+
+### 2026-12-10T13:34:42Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

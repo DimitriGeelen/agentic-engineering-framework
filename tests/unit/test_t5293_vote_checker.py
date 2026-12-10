@@ -112,7 +112,8 @@ def test_region_inside_writes_the_crop_beside_the_evidence(src):
     r = vc.check_image(f"image: {SHOT} region 895,45,65,25", f"{SHOT} region 895,45,65,25",
                        root, rev, task=TASK)
     assert r["image_exists"] and r["region_inside"] is True and r["location_agrees"]
-    assert r["crop"] == f".context/reviews/evidence/{TASK}/02-page-895_45_65_25-crop.png"
+    # T-5683: the crop is a store blob (lossless WebP named by its sha256), not a PNG beside it
+    assert r["crop"] == f".context/reviews/evidence/blobs/{r['crop_sha256']}.webp"
     with Image.open(root / r["crop"]) as im:
         assert im.size == (65, 25)
     assert not list((root / r["crop"]).parent.glob("*.tmp.*"))

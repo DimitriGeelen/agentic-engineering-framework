@@ -212,48 +212,43 @@ def image_size(data: bytes) -> tuple[int, int] | None:
     return None
 
 
-def _write_atomic(path: Path, data: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = f"{path}.tmp.{os.getpid()}-{os.urandom(4).hex()}"
-    try:
-        with open(tmp, "wb") as fh:
-            fh.write(data)
-        os.replace(tmp, path)
-    finally:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
+def _store():
+    """lib/evidence_store (T-5661), imported on first use: this module stays import-light."""
+    import sys
+    parent = str(Path(__file__).resolve().parents[1])
+    if parent not in sys.path:
+        sys.path.insert(0, parent)
+    from lib import evidence_store
+    return evidence_store
 
 
 def write_crop(data: bytes, region: tuple[int, int, int, int], image_name: str, out_dir: Path,
-               root: Path) -> tuple[str, str]:
-    """Crop `region` (x, y, w, h) of the image and write it as PNG into `out_dir` as
-    `<stem>-<x>_<y>_<w>_<h>-crop.png`. An existing crop with other bytes is never overwritten:
-    the new one gets a content hash in its name. Returns (root-relative path, '') or ('', why)."""
+               root: Path) -> tuple[str, str, str]:
+    """Crop `region` (x, y, w, h) of the image and store it through lib/evidence_store.put
+    (lossless WebP at .context/reviews/evidence/blobs/<sha256>.webp, T-5683): no PNG is written
+    beside the evidence, so the T-5663 gate accepts the judge's commit. `image_name` and
+    `out_dir` are kept for callers; the store names the file by its content.
+    Returns (root-relative store path, sha256 of the stored bytes, '') or ('', '', why)."""
     try:
         from io import BytesIO
 
         from PIL import Image
-    except ImportError:
-        return "", "PIL is not available: no crop written"
+        store = _store()
+    except ImportError as e:
+        return "", "", f"PIL / evidence store not available: no crop written ({e})"
     x, y, w, h = region
     try:
         with Image.open(BytesIO(data)) as im:
             crop = im.crop((x, y, x + w, y + h))
             buf = BytesIO()
             crop.save(buf, format="PNG")
+        blobs = store.put(buf.getvalue(), root=Path(root))
     except Exception as e:  # noqa: BLE001
-        return "", f"crop failed: {e}"
-    png = buf.getvalue()
-    stem = Path(image_name).stem
-    dst = out_dir / f"{stem}-{x}_{y}_{w}_{h}-crop.png"
-    if dst.exists() and dst.read_bytes() != png:
-        dst = out_dir / f"{stem}-{x}_{y}_{w}_{h}-{hashlib.sha256(png).hexdigest()[:8]}-crop.png"
-    if not (dst.exists() and dst.read_bytes() == png):
-        _write_atomic(dst, png)
-    try:
-        return str(dst.resolve().relative_to(Path(root).resolve())), ""
-    except ValueError:
-        return str(dst), ""
+        return "", "", f"crop failed: {e}"
+    if len(blobs) != 1:          # a crop wider/taller than 16,383 px: the store segments it
+        return "", "", f"crop is {w}x{h}: larger than one store blob; no crop recorded"
+    sha, path = blobs[0]
+    return store.rel(path, Path(root)), sha, ""
 
 
 def _location_agrees(img: str, spec: str, lm) -> bool:
@@ -397,8 +392,10 @@ def check_image(evidence: str, location: str, root: Path, revision: str, *, task
             res["region_inside"] = w > 0 and h > 0 and x + w <= size[0] and y + h <= size[1]
             if res["region_inside"] and write_crops:
                 out_dir = Path(root) / REPORT_DIR / (task or "_unknown")
-                crop, why = write_crop(data, (x, y, w, h), img, out_dir, Path(root))
+                crop, crop_sha, why = write_crop(data, (x, y, w, h), img, out_dir, Path(root))
                 res["crop"] = crop or None
+                if crop_sha:
+                    res["crop_sha256"] = crop_sha
                 if why:
                     res["crop_why"] = why
     elif sm:
