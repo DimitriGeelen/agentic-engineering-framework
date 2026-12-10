@@ -1,0 +1,96 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5601: Designer 0.55.0-be.2 when cut: re-pin, and decide whether our corpus maps take 832's new positions
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-10T19:04:51Z
+# ============================================================================
+
+task_id: T-5601
+task_name: "Designer 0.55.0-be.2 when cut: re-pin, and decide whether our corpus maps take 832's new positions"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-06T13:23:15Z
+completed: 2026-12-10T19:02:13Z
+duration_days: 4
+updates_count: 5
+first_commit: 2026-12-06T14:23:22+01:00
+last_commit: 2026-12-10T20:01:54+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — designer 0.55.0-be.2 pickup (re-pin; corpus map positions) when 832 cuts it. re-pin Workflow Designer 0.55.0-be.1 -> 0.55.0-be.2 via pull-at-tag (832 msg d61c65f0, tag designer-v0.55.0-be.2 bef40310a): artifact f7ad52fe, 1552556 B, matches announce and MANIFEST; kit SHA256SUMS cabe6754 per MANIFEST; validator 68dad584 unchanged; mapping names validator 0.55.0-be.2. regenerate designer-published-shas.tsv from pin history — adds designer 0.55.0-be.2 (f7ad52fe) and validator 0.55.0-be.2. record hash check, tests (51 ok) and per-map id-overlap check — our three corpus copies stack no steps closer than 61.5 px, no id cut, no follow-up
+
+# Key outcomes
+outcomes:
+  - 'Artifact sha256 at tag designer-v0.55.0-be.2 is f7ad52fe8cc1839fed401cf9757b9a56269da08b96491f812a506cb2a5e23661 (1,552,556 B), as 832 announced (else STOP, record, no pin)'
+  - 'policy/designer-pin.yaml names 0.55.0-be.2 and `bin/fw designer sync --from-tag designer-v0.55.0-be.2` installs without a mismatch; vendored copies in sync'
+  - 'policy/designer-published-shas.tsv regenerated and lists 0.55.0-be.2 with sha f7ad52fe…'
+  - 'The pin check no longer reads BEHIND; the designer sync/pin/prune tests T-5538 ran pass'
+  - 'For each of our corpus copies of aef-inception-lifecycle, the audit process and the error-escalation ladder: recorded here whether an id under a stacked parallel step is overlapped by the box below (method and evidence stated); a follow-up task filed for each map that is, no map edited by hand'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/policy/designer-pin.yaml'
+  - '.agentic-framework/policy/designer-published-shas.tsv'
+  - '.agentic-framework/vendor/designer/aef-workflow-designer-0.55.0-be.2.html'
+  - '.agentic-framework/vendor/designer/validate-workflow-0.55.0-be.2.py'
+  - '.tasks/active/T-5601-designer-0550-be2-when-cut-re-pin-and-de.md'
+  - 'docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.md'
+  - 'docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.yaml'
+  - 'policy/designer-pin.yaml'
+  - 'policy/designer-published-shas.tsv'
+  - 'vendor/designer/aef-workflow-designer-0.55.0-be.2.html'
+  - 'vendor/designer/validate-workflow-0.55.0-be.2.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-06T14:23:22'
+    action: 'T-5601: filed — designer 0.55.0-be.2 pickup (re-pin; corpus map positions) when 832 cuts it'
+  - time: '2026-12-10T19:56:24'
+    action: 'T-5601: re-pin Workflow Designer 0.55.0-be.1 -> 0.55.0-be.2 via pull-at-tag (832 msg d61c65f0, tag designer-v0.55.0-be.2 bef40310a): artifact f7ad52fe, 1552556 B, matches announce and MANIFEST; kit SHA256SUMS cabe6754 per MANIFEST; validator 68dad584 unchanged; mapping names validator 0.55.0-be.2'
+  - time: '2026-12-10T19:56:49'
+    action: 'T-5601: regenerate designer-published-shas.tsv from pin history — adds designer 0.55.0-be.2 (f7ad52fe) and validator 0.55.0-be.2'
+  - time: '2026-12-10T20:01:54'
+    action: 'T-5601: record hash check, tests (51 ok) and per-map id-overlap check — our three corpus copies stack no steps closer than 61.5 px, no id cut, no follow-up'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 4 commit(s), 6098 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 6098
+  commits: 5
+  files_changed: 14
+  lines_added: 1613
+  lines_removed: 211
+  footprint_refreshed_at: '2026-12-10T19:05:26Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5601-designer-0550-be2-when-cut-re-pin-and-de.md
+generated_by: context-agent-hybrid
