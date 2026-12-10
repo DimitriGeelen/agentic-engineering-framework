@@ -232,6 +232,7 @@ dispatching: `fw review propose --backend openrouter --task T-XXX --why "..."`.
   3. Read its default value and help text
   **Expected:** The row is present with default 10000, and its help text says it is a weekly spend ceiling for `fw reviewer judge` and that reaching it drops the review one rung and records that in the verdict; the row's layout matches the neighbouring rows.
   **If not:** Note what is missing or misrendered (row absent, help text cut off or unreadable); the entry lives in web/blueprints/config.py and lib/config.sh.
+  **Evidence (producer, 2026-12-10):** row crops of the live page, one per width: `.context/reviews/evidence/blobs/1c6403b8234cd973782f2f4c759daef8e6b7890426b0a3fb5fb388a48dd89a9c.webp` (1024 px), `.context/reviews/evidence/blobs/8faad9c3681d241633bd32f045f0034006bd5fb470b8179977776a18a3525545.webp` (1440 px), `.context/reviews/evidence/blobs/ee69aa47799e025d8895fa64728a7e6d242aead7f668bd65969dae4864e4b8bd.webp` (1920 px). The full-page tiles that hold this row fall past the 20-image seat cap (T-5686), so the crops are the view of the row itself.
 
 ## Visual Verification
 
