@@ -237,7 +237,7 @@ dispatching: `fw review propose --backend openrouter --task T-XXX --why "..."`.
 
 | state | control | 1024 | 1440 | 1920 | note |
 |-------|---------|------|------|------|------|
-| config | REVIEWER_JUDGE_WEEKLY_SPEND_CEILING row (default, help text) | captured | captured | captured | producer did not judge; the reviewer checks the row against the [REVIEW] criterion |
+| config | REVIEWER_JUDGE_WEEKLY_SPEND_CEILING row (default, help text) | ok | ok | ok | producer's observation: no cell overflows (scrollWidth ≤ clientWidth at every width), help text wraps in full. Row crops, one per width: .context/reviews/evidence/blobs/1c6403b8234cd973782f2f4c759daef8e6b7890426b0a3fb5fb388a48dd89a9c.webp (1024), .context/reviews/evidence/blobs/8faad9c3681d241633bd32f045f0034006bd5fb470b8179977776a18a3525545.webp (1440), .context/reviews/evidence/blobs/ee69aa47799e025d8895fa64728a7e6d242aead7f668bd65969dae4864e4b8bd.webp (1920). The full-page tiles holding the row fall past the 20-image seat cap (T-5686). |
 
 ## Verification
 
