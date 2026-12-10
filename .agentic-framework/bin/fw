@@ -1884,6 +1884,7 @@ show_help() {
     echo -e "  ${GREEN}tier0${NC} <cmd>          Tier 0 enforcement (approve, status)"
     echo -e "  ${GREEN}approvals${NC} <cmd>      Approval queue (pending, status, expire)"
     echo -e "  ${GREEN}review-queue${NC}         List tasks awaiting human review (with verdicts)"
+    echo -e "  ${GREEN}anchor${NC} show|check      Operator-owned focus anchor: goals, asks, parked (T-5665)"
     echo -e "  ${GREEN}issues${NC} <cmd>         Inbound GitHub issues: sync (ingest, T-4078), comment, approve (T-4077)"
     echo -e "  ${GREEN}testhost${NC} <cmd>       Isolated test host: run (--pr N | --commit SHA), watch, list (T-5009)"
     echo -e "  ${GREEN}verify-queue${NC}         Re-run stored Verification for that queue (--all, --task, --json)"
@@ -9379,6 +9380,14 @@ EOF
         # agent and read consults addressed to this one. Wraps the outbox
         # (T-3402), delivery leg (T-3404) and TermLink transport (T-3405).
         exec python3 "$FW_LIB_DIR/sidecar_cli.py" "$@"
+        ;;
+    anchor)
+        # T-5665 (T-5016 slice 1): the operator-owned focus anchor. show|check|history
+        # read; goal|drop-goal|park|unpark|never|close-ask|confirm|question|set are the
+        # operator's and refused under agent control (agents may --dry-run).
+        exec env PROJECT_ROOT="$PROJECT_ROOT" FRAMEWORK_ROOT="$FRAMEWORK_ROOT" \
+            PYTHONPATH="$FRAMEWORK_ROOT" \
+            python3 "$FRAMEWORK_ROOT/lib/run_module.py" lib.anchor "$@"
         ;;
     promote)
         source "$FW_LIB_DIR/promote.sh"

@@ -1,0 +1,21 @@
+id: lib/anchor.py
+name: anchor
+type: script
+subsystem: framework-core
+location: lib/anchor.py
+tags: []
+
+purpose: "Focus anchor, slice 1 (T-5665; T-5016 GO 2026-11-17, operator answers IW-1..IW-5)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-10
+created_by: unknown

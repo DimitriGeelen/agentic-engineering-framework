@@ -80,10 +80,17 @@ LEDGER_NAMES = (LEDGER_NAME, "standing-delegations.jsonl", "accepted-misses.json
                 # T-5394: the operator's MCP egress approvals
                 "mcp-egress-approvals.jsonl",
                 # T-5504: the operator's sidecar dead-letter acks/drops
-                "dead-letter-closures.jsonl")
+                "dead-letter-closures.jsonl",
+                # T-5665: the operator's focus anchor history
+                "anchor-history.jsonl")
 # T-5205: the subscription registry itself (T-5200) is matched by path, since its basename
 # `subscriptions.yaml` is too generic to guard everywhere.
-OPERATOR_POLICY_SUFFIXES = ("policy/subscriptions.yaml",)
+OPERATOR_POLICY_SUFFIXES = ("policy/subscriptions.yaml",
+                            # T-5665: the operator's focus anchor
+                            ".context/project/anchor.yaml")
+# T-5665: the `fw anchor` verbs that change the anchor (lib/anchor.py); show/check/history read.
+ANCHOR_WRITE_VERBS = ("goal", "drop-goal", "park", "unpark", "never", "close-ask", "confirm",
+                      "question", "set")
 
 
 def _is_operator_policy(path: str) -> bool:
@@ -95,7 +102,7 @@ def _is_operator_policy(path: str) -> bool:
 MENTION_RE = re.compile(
     r"\.tasks\b|tasks/(?:active|completed|templates)\b|/(?:active|completed)/T-\d"
     r"|human-ac-ticks\.jsonl|standing-delegations\.jsonl|accepted-misses\.jsonl"
-    r"|subscription-changes\.jsonl|recorded-rulings\.jsonl|mention-marks\.jsonl|mcp-egress-approvals\.jsonl|dead-letter-closures\.jsonl|policy/subscriptions\.yaml|toggle-ac",
+    r"|subscription-changes\.jsonl|recorded-rulings\.jsonl|mention-marks\.jsonl|mcp-egress-approvals\.jsonl|dead-letter-closures\.jsonl|policy/subscriptions\.yaml|anchor-history\.jsonl|project/anchor\.yaml|toggle-ac",
     re.I,
 )
 # T-4159: a task-file NAME (`T-NNNN[-slug].md`) with the path word in front of it. It is
@@ -1281,6 +1288,13 @@ def _segment(seg: list[str], ctx: _Ctx) -> None:
             or ("record" in ops and any(os.path.basename(a) in (
                 "mention_mark.py", "mention_mark", "lib.mention_mark") for a in ops[:2]))):
         ctx.hits.append(Hit("records an operator mention mark (the operator's act)"))
+        return
+    # T-5665: changing the focus anchor is the operator's act, same boundary as a ruling.
+    if not ctx.boundary and not help_only and "--dry-run" not in _flags and (
+            (verb == "fw" and ops[:1] == ["anchor"] and len(ops) > 1 and ops[1] in ANCHOR_WRITE_VERBS)
+            or (any(os.path.basename(a) in ("anchor.py", "lib.anchor") for a in ops[:2])
+                and any(o in ANCHOR_WRITE_VERBS for o in ops[1:3]))):
+        ctx.hits.append(Hit("changes the focus anchor (the operator's act)"))
         return
     # T-5200: the subscription registry is the operator's. The module refuses under
     # CLAUDECODE/AI_AGENT, but `env -u` strips those; the text gate refuses the verbs too.

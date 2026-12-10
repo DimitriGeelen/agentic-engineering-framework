@@ -14,7 +14,7 @@ description: >
   1409's design and its three failure lessons) and T-5234 (1409's review suggestions
   (a)-(g)).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T23:32:23Z
-last_update: '2026-12-09T23:46:15Z'
+last_update: 2026-12-10T00:29:16Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -95,23 +95,36 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5016 (focus anchor inception) was decided GO on 2026-11-17 with four build slices; slice 1
+was never filed until 2026-12-10 (operator ruling, option 1, T-5660). The operator asked for an operator-owned anchor
+against drift and lost asks (IW-1..IW-5 in `docs/reports/T-5016-focus-anchor.md`); 1409-sprind built one (their
+T-1954) and reported three failures (stale counts as text, a constant shared-focus warning, equality instead of
+"serves the goal") plus review suggestions (a)-(g) (msg 4c77be4a, tracked by T-5234).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** AEF has no place that holds the operator's goals and asks in the operator's own words; task
+focus, arc focus and the handover are agent-written, so the goal drifts and asks get lost across sessions.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Slice 1 only: one anchor file with a validated schema, append-only history in its own file, `fw anchor
+show` and `fw anchor check` (informs, never blocks), and operator-only writes refused under agent control like the
+other operator ledgers.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The operator can set up to three ranked goals, park items, list never-items and close asks with
+one command each, every change is kept in history; any agent can read the anchor and ask whether the current task or
+arc focus serves a goal. Session-start/handover (slice 2), task links (slice 3) and agent-recorded asks (slice 4) are
+not here.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `lib/anchor.py` validates the anchor schema (goals 1..3 ranked, asks with status open|done|dropped|delegated, parked, never, check question, operator words+date); an invalid anchor is reported, not silently accepted
+- [ ] Every operator write appends the previous version to `.context/project/anchor-history.jsonl` (separate file, per 1409 (g)); history only grows
+- [ ] Writes (goal, park, never, close-ask, confirm, set) are refused under CLAUDECODE/AI_AGENT, `--i-am-human` included; `--dry-run` works for agents and writes nothing
+- [ ] The Bash text gate refuses agent shell writes to `anchor.yaml` / `anchor-history.jsonl` (same list as the ruling ledgers)
+- [ ] `fw anchor show` prints goals first; `fw anchor check` reports per goal-link whether task focus / arc focus serves a goal, exit 0 serves-or-nothing-to-check, 1 mismatch (information only), 2 anchor invalid
+- [ ] Unit tests cover schema validation, history on every change, agent refusal, show/check output
 
-### Human
-<!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
+<!-- No Human criteria: every slice-1 outcome is checked by the unit tests. Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
 
@@ -295,8 +308,31 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5665_anchor.py -q > /tmp/.t5665.out 2>&1 && grep -q passed /tmp/.t5665.out && ! grep -q failed /tmp/.t5665.out
+python3 -m pytest tests/unit/test_t5235_recorded_ruling.py -q > /tmp/.t5665b.out 2>&1 && grep -q passed /tmp/.t5665b.out && ! grep -q failed /tmp/.t5665b.out
+bin/fw anchor show > /tmp/.t5665c.out 2>&1
+bin/fw anchor goal --rank 1 --text x --words y --dry-run > /tmp/.t5665d.out 2>&1 && grep -q "nothing written" /tmp/.t5665d.out
+bin/fw vendor self --check --task T-5665
 
 ## RCA
+
+Not a bug fix: a build slice of the T-5016 GO. The gap it closes (no operator-owned record of goals and asks, so
+agent-written focus drifts and asks are lost) is recorded in `docs/reports/T-5016-focus-anchor.md`; slice 1 was not
+filed for 23 days after the GO, which T-5660 handled.
+
+## Slice plan: 1409's review (a)-(g) (msg 4c77be4a, T-5234)
+
+- Taken in slice 1: (e) per-goal `measure: {ref, date}` and anchor-level `confirmed:` date (the N-day note in
+  `check`); (g) history in its own file `anchor-history.jsonl`, `show` lists only the last 3 changes; schema room for
+  (b) `answer_to:` on an ask, (c) status `delegated`, (d) ask `kind:` (decision, delegation, commitment,
+  request-to-other); (f) `check` names the focus file / session key it read (per-session focus, T-5103).
+- Slice 2 (T-5666): session start and handover lead with the anchor; open asks in `fw operator pending`; the
+  N-day/N-hour notes surface there.
+- Slice 3 (T-5667): per-task "serves goal/ask" link on the task side and the one-question flow on a mismatch,
+  recorded per session (f, with T-5103).
+- Slice 4 (T-5668): (a) detection that an operator message held an ask/decision/rule and no ask row was written
+  (UserPromptSubmit/Stop hint, never a block); the agent records asks verbatim with `answer_to` (b), delegation
+  outcome (c), and its own commitments and requests to others (d).
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -376,6 +412,17 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-10 — where history lives
+- **Chose:** a separate append-only `anchor-history.jsonl` (one row per change: revision, action, operator words,
+  previous version); the anchor's `revision` must equal the row count, else the anchor reads invalid.
+- **Why:** 1409 (g): their in-file history grew past 600 lines; a row count makes an edit outside `fw anchor` visible.
+- **Rejected:** `history[]` inside the anchor (1409's original shape).
+
+### 2026-12-10 — what "serves" means in slice 1
+- **Chose:** links held on the anchor side: a goal lists `arcs:` and `tasks:`; a task serves via its own `arc_id`
+  or as an open ask's `serving_task`. Task-side links are slice 3.
+- **Why:** 1409 lesson (c): equality fires on legitimate side tasks; no task frontmatter change in slice 1.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -392,3 +439,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5665-focus-anchor-slice-1-operator-owned-anch.md
 - **Context:** Initial task creation
+
+### 2026-12-10T00:29:16Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

@@ -277,8 +277,11 @@ def main() -> int:
                                  "recorded-rulings.jsonl",   # T-5235
                                  "mention-marks.jsonl",   # T-5480
                                  "mcp-egress-approvals.jsonl",   # T-5394
-                                 "dead-letter-closures.jsonl")   # T-5504
-            or _p == "policy/subscriptions.yaml" or _p.endswith("/policy/subscriptions.yaml")) \
+                                 "dead-letter-closures.jsonl",   # T-5504
+                                 "anchor-history.jsonl")   # T-5665
+            or _p == "policy/subscriptions.yaml" or _p.endswith("/policy/subscriptions.yaml")
+            or _p == ".context/project/anchor.yaml"
+            or _p.endswith("/.context/project/anchor.yaml")) \
             and _under_agent_control() \
             and os.environ.get("FW_ALLOW_HUMAN_AC_TICK") != "1":
         sys.stderr.write(
@@ -288,7 +291,8 @@ def main() -> int:
             "`fw reviewer ruling record` (recorded rulings, T-5235),\n"
             "`fw reviewer mention record` (mention marks, T-5480),\n"
             "`fw egress approve` (MCP egress approvals, T-5394),\n"
-            "`fw sidecar dead-letter ack|drop` (sidecar dead-letters, T-5504).\n"
+            "`fw sidecar dead-letter ack|drop` (sidecar dead-letters, T-5504),\n"
+            "`fw anchor goal|park|never|close-ask|confirm|set` (focus anchor, T-5665).\n"
             "Policy: T-5205 (operator records guard; T-5181, T-5200)\n\n")
         return 2
 
