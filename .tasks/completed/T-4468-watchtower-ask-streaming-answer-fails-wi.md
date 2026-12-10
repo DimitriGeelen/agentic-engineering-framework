@@ -13,12 +13,12 @@ description: >
   (their T-3370). WEB-TOUCHING: watchtower restart + 'bin/fw watchtower current' in
   Verification; render gate [REVIEW] Human AC (it can go through fw reviewer judge).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [arc:embeddings-strategy]
-components: []
+components: [tests/unit/test_t4468_ask_stream_import.py, C-003]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -48,8 +48,8 @@ arc_id: embeddings-strategy
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-10-20T12:32:51Z
-last_update: 2026-12-10T16:39:20Z
-date_finished:
+last_update: 2026-12-10T17:00:49Z
+date_finished: 2026-12-10T17:00:49Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -150,7 +150,7 @@ cost_estimate_proposed:
 - [x] Watchtower restarted; `bin/fw watchtower current` passes
 
 ### Human
-- [ ] [REVIEW] /search Ask streams an answer in the browser
+- [x] [REVIEW] /search Ask streams an answer in the browser
   **Steps:**
   1. Open http://192.168.10.107:3000/search in a browser
   2. Click "Ask AI" and ask a question (e.g. "what is the release train?")
@@ -201,6 +201,7 @@ cost_estimate_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+  **Reviewer verdict:** green V-20261210-38f65f5f — reviewer-judge-t-4468-r3-d203174c172a:reviewer (rung rung-3-termlink-single-reviewer), digest 8b7ca731f45b; dispatch judge-t-4468-r3-d203174c172a; evidence: .context/reviews/evidence/T-4468/AC1-judge-t-4468-r3-d203174c172a.md, .context/reviews/evidence/blobs/315546f1b183e8cbfb7ff7d84be33139074a26b74f4e1bd5e1aef4909b1a069e.webp, .context/reviews/evidence/blobs/3ea8a894671a62ed9bd6cfe428c62015a4943ce96e11d55c0cd00011c1ca9941.webp, .context/reviews/evidence/blobs/f89d95fb9a5118978c8f48be365339b26ee305c4e4ca55399dd2609aabffbabe.webp, .context/reviews/evidence/blobs/e73fdb5c3095291bc7a018124b1f6c653148d69a898dce5fdcd4bde685b8c67e.webp, .context/reviews/evidence/blobs/c02ecd75242ffc848209ba12570b2d1c96f37bd02337a76bb75b56bf51535d42.webp, .context/reviews/evidence/blobs/483a3da101acc1b83e9d5bc64d873de1bdd46953686aa98558df6016960429cc.webp, .context/reviews/evidence/blobs/0d116a219a300c6605b34bac69936857fb6939a15ad7f76d52965dc922101fb0.webp, .context/reviews/evidence/blobs/6454dadec668fa5648c62f570da79222b103f4c4527115c47badee4afd03de14.webp, .context/reviews/evidence/blobs/1892f7f0ca7928e968168ed5d433ebeda5bad6ea7e68f159f4c115c20a5f627b.webp, .context/reviews/evidence/blobs/868dc5eb2d915beb78542da18f8389217545ff1aafa15a16be314ed37f21f768.webp, .context/reviews/evidence/blobs/4ecae6974b94a7238860d01089053aa55d9b6f8c3a0ad4bd26301d46939153d2.webp, .context/reviews/evidence/blobs/0b0e11b72a03d5e4221ccb2c2cd0d4fbdfde451191ff3e9a4566040dffb2a888.webp, .context/reviews/evidence/blobs/5790da3b8cca0ce9b221d0f2a7fbe75f70132a38eced98ae45f7a9e8b1e2611f.webp, .context/reviews/evidence/blobs/b3cd2b3ef0211433d20e999e199a8ddec25bcf165a8a6149e7a4211e1a8f5ba5.webp, .context/reviews/evidence/blobs/76fadcda00eadbd92736673f5e3716150f62948488f9f3ab47738cb7d9da792a.webp, .context/reviews/evidence/blobs/341a04c5722a440784f9620a032136a1812206626c9dc24ae1cdcfe6cdf1632d.webp, .context/reviews/evidence/blobs/0f06df6ec9169c78e56eb23271bb8ab7783feb326b5fbd669af1439f4641ee02.webp, .context/reviews/evidence/blobs/a792fc6515c44af75dbe61779b31a0e4fae0d0369e4cb4091f7055bf75fff882.webp, .context/reviews/evidence/blobs/74adbfefee59c443d71b367402a196502ac6fea9f7f3575f51c45d45194b3a61.webp, .context/reviews/evidence/blobs/f52eb1a1620c8761d811298823d4e7921f5340727cae9033a1111799d643c7b5.webp, .context/reviews/evidence/blobs/76952f05eff6648211ba0a7722447ff99eeb4afd773f08dfba29d7f64a5ee0ce.webp, .context/reviews/evidence/blobs/a0347f948bdad29ff02662e4c863c383be91eff21eca2fabc29768bfe981179c.webp, .context/reviews/evidence/blobs/5833baff0e8dcc0679dde61d3ba126e2369a0a6d6b035cf1799b53477504a129.webp; ledger .context/reviews/verdicts.jsonl
 
 ## Visual Verification
 
@@ -398,6 +399,11 @@ bin/fw watchtower current
      (logged Tier-2). Non-arc tasks may leave this empty.
 -->
 
+### 2026-12-10 — closing out (autonomous run 2)
+- **What changed:** the fix was a one-line rename miss (T-3012), but proving it in the browser needed a scripted capture: the answer only appears after 10+ s of "Searching knowledge base...", longer than the capture tool's default wait.
+- **Plan impact:** none for the arc. Independent reviewer green V-20261210-38f65f5f (rung 3).
+- **Triggered:** none filed. Noted for the arc: Ask runs on `dengcao/Qwen3-Reranker-0.6B`, a reranker model, so answers read as visible reasoning.
+
 ## Recommendation
 
 <!-- T-2945: same shape as inception.md's block — the gate that reads it
@@ -466,3 +472,16 @@ bin/fw watchtower current
 
 ### 2026-11-23T17:36:12Z — status-update [task-update-agent]
 - **Change:** tags: +arc:embeddings-strategy
+
+### 2026-12-10T17:00:49Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-28b63a3b
+- **Timestamp:** 2026-12-10T17:01:42Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
