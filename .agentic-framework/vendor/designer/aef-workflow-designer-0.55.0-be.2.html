@@ -3462,31 +3462,31 @@ try {
 function setRoutingAttach(mode) {
   routingPrefs.attach = mode;
   try { localStorage.setItem('aefRoutingPrefs', JSON.stringify(routingPrefs)); } catch (e) { aefRecordFault('prefs-persist:routing', e); }
-  renderEdges();
+  renderEdgesSettled();
 }
 function setCrossLaneRouting(mode) {
   routingPrefs.crossLane = mode === 'Z' ? 'Z' : 'L';
   try { localStorage.setItem('aefRoutingPrefs', JSON.stringify(routingPrefs)); } catch (e) { aefRecordFault('prefs-persist:routing', e); }
   _edgeGroupCache = null;   // side groups depend on it
-  renderEdges();
+  renderEdgesSettled();
 }
 function setCrossLaneFirst(form) {   // T-1110
   routingPrefs.crossLaneFirst = form === 'horizontal' ? 'horizontal' : 'vertical';
   try { localStorage.setItem('aefRoutingPrefs', JSON.stringify(routingPrefs)); } catch (e) { aefRecordFault('prefs-persist:routing', e); }
   _edgeGroupCache = null;
-  renderEdges();
+  renderEdgesSettled();
 }
 function setStraightenTol(px) {
   routingPrefs.straightenTol = Math.max(0, Math.min(40, Math.round(px) || 0));
   try { localStorage.setItem('aefRoutingPrefs', JSON.stringify(routingPrefs)); } catch (e) { aefRecordFault('prefs-persist:routing', e); }
-  renderEdges();
+  renderEdgesSettled();
 }
 // Channel separation (T-098, survey option 2): pitch of the T-097 fan/join
 // corridor channels — 0 restores the pre-T-097 converging look.
 function setChannelSep(px) {
   routingPrefs.channelSep = [0, 4, 8].includes(px) ? px : 8;
   try { localStorage.setItem('aefRoutingPrefs', JSON.stringify(routingPrefs)); } catch (e) { aefRecordFault('prefs-persist:routing', e); }
-  renderEdges();
+  renderEdgesSettled();
 }
 // Routing margin (T-106, survey option 3): extra clearance (0/8/16px) added to
 // the loop-back periphery band (orthoLoopBack) so detour bars sit in a reserved
@@ -3495,7 +3495,7 @@ function setChannelSep(px) {
 function setRoutingMargin(px) {
   routingPrefs.routingMargin = [0, 8, 16].includes(px) ? px : 8;
   try { localStorage.setItem('aefRoutingPrefs', JSON.stringify(routingPrefs)); } catch (e) { aefRecordFault('prefs-persist:routing', e); }
-  renderEdges();
+  renderEdgesSettled();
 }
 
 // Magnetic drag snapping (T-074) — editor-local (localStorage), same seam
@@ -4558,11 +4558,12 @@ function renderNodes() {
   // straight through it; those captions move just right of the line instead.
   const bottomFlow = new Set();
   if (labelPrefs.showIds && lensDeco('ids')) {
+    buildEdgeGroups();   // T-1459: a flow drawn on other sides than its stored ones counts where it is drawn
     for (const e of state.edges) {
       const s = findNode(e.source), t = findNode(e.target);
-      const lp = lShapePorts(e, s, t);
-      if ((lp && lp.s === 'S') || e.sourcePort === 'S') bottomFlow.add(e.source);
-      if ((lp && lp.t === 'S') || e.targetPort === 'S') bottomFlow.add(e.target);
+      const lp = lShapePorts(e, s, t) || _edgeOwnSides.get(e.id);
+      if (lp ? lp.s === 'S' : e.sourcePort === 'S') bottomFlow.add(e.source);
+      if (lp ? lp.t === 'S' : e.targetPort === 'S') bottomFlow.add(e.target);
     }
   }
   const authDeclared = mapDeclaresAuthority();      // T-1092
@@ -5445,27 +5446,95 @@ function clearLabelsOfFlows() {
       .concat(Array.from(gEdges.querySelectorAll('text.edge-label'))).map(boxOf).filter(Boolean)
       .map(r => ({ x1: r.x1 - GAP, y1: r.y1, x2: r.x2 + GAP, y2: r.y2 }));
     const cy = n.y + d.h / 2, lane = lanes.find(b => cy >= b.y1 && cy < b.y2) || null;
+    // T-1559 (review round 1): flow labels as drawn, with their font size. clearFlowLabels (after this pass) moves a flow
+    // label that stands on one text row with a node text closer than three em (T-1274), so a caption parked there drives
+    // the label off its flow (cross-host-dispatch "missing flag", 27 px; promotion-pipeline "already promoted").
+    const flowRows = Array.from(gEdges.querySelectorAll('text.edge-label')).map(t => {
+      const b = t.getBBox(); return b.width ? { x1: b.x, y1: b.y, x2: b.x + b.width, y2: b.y + b.height, em: parseFloat(getComputedStyle(t).fontSize) || 10 } : null;
+    }).filter(Boolean);
+    // ... and its own shape's outline (a diamond, a circle), which its bounding box only approximates: the id of
+    // release-pipeline's "gh CLI available?" ran into its own diamond. 2 px of air.
+    const hw = d.w / 2, hh = d.h / 2, scx = n.x + hw;
+    const onOwnShape = b => {
+      if (!isBelow(n)) return false;
+      const px = Math.min(Math.max(scx, b.x), b.x + b.width), py = Math.min(Math.max(cy, b.y), b.y + b.height);
+      const dx = Math.abs(px - scx), dy = Math.abs(py - cy);
+      return n.type.endsWith('Gateway') ? dx / (hw + 2) + dy / (hh + 2) < 1 : Math.hypot(dx, dy) < hw + 2;
+    };
+    // ... and a block standing off its own step (more than 14 px from its outline or box) reads as nobody's, or the next
+    // step's: promotion-pipeline's ">=3 applications?" stood midway between two diamonds. Counted for the whole block's
+    // nearest line, so only a block wholly off its step counts.
+    const gapOwn = b => {
+      const px = Math.min(Math.max(scx, b.x), b.x + b.width), py = Math.min(Math.max(cy, b.y), b.y + b.height);
+      const dx = Math.abs(px - scx), dy = Math.abs(py - cy);
+      if (n.type.endsWith('Gateway')) { const f = dx / hw + dy / hh; return f <= 1 ? 0 : (f - 1) * hw * hh / Math.hypot(hw, hh); }
+      if (isBelow(n)) return Math.max(0, Math.hypot(dx, dy) - hw);
+      return Math.max(0, Math.max(n.x - b.x - b.width, b.x - n.x - d.w), Math.max(n.y - b.y - b.height, b.y - n.y - d.h));
+    };
     const cost = () => {
-      let c = 0, hard = 0;
+      let c = 0, hard = 0, onLane = 0, under = 0, cut = 0, hidden = 0;
+      { let g = Infinity; for (const t of els) { const b = t.getBBox(); if (b.width) g = Math.min(g, gapOwn(b)); } if (g > 14) under++; }
       for (const t of els) {
         const r = boxOf(t); if (!r) continue;
-        for (const [a, b] of segs) if (segHits(a, b, r)) { c += 10; hard++; }
+        for (const [a, b] of segs) if (segHits(a, b, r)) { c += 10; hard++; cut++; }
         for (const h of heads) if (inter(r, h)) { c += 10; hard++; }
         for (const o of others) if (inter(r, o)) { c += 10; hard++; }
         for (const s of shapes) if (inter(r, s)) c += 30;
+        // T-1556: a step's id caption under ANOTHER step's box is half hidden, which is worse than a line through it:
+        // it counts as crossed, so the caption looks for a clear place (the stack spacing keeps stacked steps clear;
+        // this holds for every other neighbour, and for a map nobody has cleaned). Measured on the drawn text against
+        // the box itself, with no margin: a caption that is merely near a box stays where it is.
+        if (!isBelow(n) && t.getAttribute('class') === 'node-id-badge') {
+          const b = t.getBBox();
+          for (const o of state.nodes) {
+            if (o === n) continue;
+            const od = dims(o);
+            if (Math.min(b.x + b.width, o.x + od.w) - Math.max(b.x, o.x) > 0.5 && Math.min(b.y + b.height, o.y + od.h) - Math.max(b.y, o.y) > 0.5) { hard++; hidden++; break; }
+          }
+        }
+        // T-1559: the same for an event's or a gateway's name block, counted apart (`under`): it weighs only where a lane's
+        // line is what moves the block, or where a line would stay through it (below), so no other name changes place for
+        // it. So do its own shape's outline and a flow label's row (above).
+        {
+          const b = t.getBBox();
+          if (isBelow(n)) for (const o of state.nodes) {
+            if (o === n) continue;
+            const od = dims(o);
+            if (Math.min(b.x + b.width, o.x + od.w) - Math.max(b.x, o.x) > 0.5 && Math.min(b.y + b.height, o.y + od.h) - Math.max(b.y, o.y) > 0.5) { hidden++; break; }
+          }
+          if (b.width && onOwnShape(b)) under++;
+          const em = parseFloat(getComputedStyle(t).fontSize) || 11;
+          if (b.width) for (const o of flowRows) {
+            if (Math.min(b.y + b.height, o.y2) - Math.max(b.y, o.y1) < 0.5 * Math.min(b.height, o.y2 - o.y1)) continue;
+            const gap = Math.max(o.x1 - (b.x + b.width), b.x - o.x2);
+            if (gap >= 0 && gap < 3 * Math.min(em, o.em)) under++;
+          }
+        }
         // T-1447: a note's line, text or bracket is crossed like a flow or another label
-        for (const [a, b] of notesOb.segs) if (segHits(a, b, r)) { c += 10; hard++; }
+        for (const [a, b] of notesOb.segs) if (segHits(a, b, r)) { c += 10; hard++; cut++; }
         for (const o of notesOb.boxes) if (inter(r, o)) { c += 10; hard++; }
         if (hasPool) {
           if (r.x1 < PX || r.x2 > PX + pw || r.y1 < bandTop || r.y2 > POOL_Y + ph) c += 1;
           if (r.x1 < PX + LANE_HEADER) c += 2;
           if (lane && (r.y1 < lane.y1 - 1 || r.y2 > lane.y2 + 1)) c += 3;
+          // T-1559: a TASK's id over its lane's line is cut by it (the line runs through the text). It counts as crossed,
+          // so the id moves beside its step (the places T-1556 added), rather than every lane growing for it. Measured on
+          // the text itself (r carries a pad of 1); a text that only touches the line (within half a pixel) stays.
+          // An event's or a gateway's name block (its id last) the same way: it ran past the lane's line too.
+          // It costs what a flow through it costs (10); where that leaves a line through the block, the fallback below
+          // looks for a wholly clear place.
+          if (lane && (isBelow(n) || t.getAttribute('class') === 'node-id-badge') && (r.y2 - PAD > lane.y2 + 0.5 || r.y1 + PAD < lane.y1 - 0.5)) { c += 10; hard++; onLane++; cut++; }
         }
       }
-      return { c, hard };
+      return { c, hard, onLane, under, cut, hidden };
     };
     const now = cost();
     if (!now.hard) continue;                                   // nothing crosses it: leave it where it is
+    // T-1559: everything that makes a place not clear, counted (Hc): crossings, and a name or id under another step's
+    // box, on its own outline, off its own step, or on a flow label's row (all `under`; see cost()).
+    // A name under another step's box is hidden, worse than a line through it (T-1068's 73-character start names): it
+    // counts twice, and no choice below puts a block under a box that is not under one where it stands.
+    const Hc = sc => sc.hard + sc.under + 2 * sc.hidden;
     const orig = els.map(t => [t.getAttribute('x'), t.getAttribute('y'), t.getAttribute('text-anchor')]);
     // A gateway/event name may also stand as one line or as two balanced lines (its id caption stays last).
     const isName = t => t.getAttribute('class') === 'node-label';
@@ -5495,23 +5564,60 @@ function clearLabelsOfFlows() {
     const candsFor = k => {
       const h = (k - 1) * LH;
       const below = bot + (isBelow(n) ? 14 : 12), above = top - 4 - DESC - h;
-      const sideUp = cy - 4 - DESC - h, sideDown = cy + 4 + ASC;
+      // T-1559: a flow leaving a diamond's side corner carries its arrowhead there, 4.75 px either side of the corner
+      // (release-pipeline "Commits since tag > 0?" stood on the head of "> 0"): beside a gateway, 3 px more room
+      const sideGap = n.type.endsWith('Gateway') ? 7 : 4;
+      const sideUp = cy - sideGap - DESC - h, sideDown = cy + sideGap + ASC;
       return [
         [cx, below, 'middle'], [cx + 6, below, 'start'], [cx - 6, below, 'end'],
         [n.x + d.w - inset + 4, sideUp, 'start'], [n.x + d.w - inset + 4, sideDown, 'start'],
         [n.x + inset - 4, sideUp, 'end'], [n.x + inset - 4, sideDown, 'end'],
         [cx, above, 'middle'], [cx + 6, above, 'start'], [cx - 6, above, 'end'],
+        // T-1556 (review of criterion 2): beside the box's lower corner but INSIDE the box's own height, so that the
+        // block reads as this step's. The two places after it stand diagonally off the corner, level with the top
+        // edge of whatever is below: in a stack an id there was taken for the next step's (six ids on three maps).
+        // Tasks only: a gateway's or an event's name block has the places beside its shape above.
+        ...(isBelow(n) ? [] : [[n.x + d.w + 4, bot - DESC - h, 'start'], [n.x - 4, bot - DESC - h, 'end']]),
         [n.x + d.w + 8, below, 'start'], [n.x - 8, below, 'end'],
+        // T-1559 (review round 1): beside a diamond's side corner, outside it. A quarter in from the corner (above) holds
+        // for lines well above the corner; the block's last line, its id, stands near it and ran into the diamond
+        // (release-pipeline frw_gw_gh).
+        ...(n.type.endsWith('Gateway') ? [[n.x + d.w + 4, sideUp, 'start'], [n.x - 4, sideUp, 'end'], [n.x + d.w + 4, sideDown, 'start'], [n.x - 4, sideDown, 'end']] : []),
       ];
     };
     let best = null;
+    const tried = [], WRAP_CAP = { s: 150, m: 165, l: 180 }[labelPrefs.size] || 165;
     search: for (const lines of variants) {
       setLines(lines);
       for (const [x, b0, a] of candsFor(els.length)) {
         put(els, x, b0, a);
         const sc = cost();
+        // T-1559: a name line wider than the wrap cap (wrapOverlongBelowLabels, T-600) is never a clear place to move to
+        // (the fewest-faults choice below may keep one, as the search above always could)
+        const wide = labelPrefs.wrapNames && els.some(t => isName(t) && t.getBBox().width > WRAP_CAP + 0.5);
+        tried.push({ lines, x, b0, a, sc, wide });
         if (sc.c < now.c && (!best || sc.c < best.sc.c)) best = { lines, x, b0, a, sc };
-        if (best && best.sc.c === 0) break search;
+        if (best && best.sc.c === 0 && !Hc(best.sc)) break search;
+      }
+    }
+    // T-1559: a block with a LINE through it (a flow's, a note's or a lane's; `cut`), where it stands or where the
+    // cheapest place would put it, or that the cheapest place leaves not clear, moves to the cheapest WHOLLY CLEAR place
+    // (Hc 0, no line). Where there is none, to the place with the fewest faults (Hc; a line is one), if that has fewer than
+    // where it stands; else it stays. By cost alone it traded one
+    // fault for another (review round 1): git-commit-flow's start name onto the lane's top line, then under the next
+    // box; release-pipeline's "gh CLI available?" id onto its own diamond; promotion-pipeline's "Already promoted?" and
+    // cross-host-dispatch's "All required flags present?" beside a flow label, which clearFlowLabels then drove off its
+    // flow. Captions with no clear place are named in tools/_t1559-ids-off-lane-lines-cdp.mjs (T-1564: they need room).
+    const res = best ? best.sc : now;
+    if (now.onLane > 0 || res.cut > 0 || Hc(res) > 0) {
+      let clear = null;
+      for (const t of tried) if (!t.wide && !t.sc.cut && !Hc(t.sc) && (!clear || t.sc.c < clear.sc.c)) clear = t;
+      if (clear) best = clear;
+      else {
+        // none is clear: the place with the fewest faults, then the cheapest; staying where it is wins a tie
+        let few = null;
+        for (const t of tried) if (t.sc.hidden <= now.hidden && Hc(t.sc) < Hc(now) && (!few || Hc(t.sc) < Hc(few.sc) || (Hc(t.sc) === Hc(few.sc) && t.sc.c < few.sc.c))) few = t;
+        best = few;
       }
     }
     if (best) { setLines(best.lines); put(els, best.x, best.b0, best.a); }
@@ -5941,6 +6047,15 @@ function wrapText(s, max) {
   return out;
 }
 
+// T-1560: a redraw of the flows that is not part of a drag in progress. The passes that place flow labels and move names
+// and ids off flows run at the end of renderNodes() (they read the drawn flows), so a flows-only redraw put every flow
+// label back at its first place: one click on a flow moved 1 to 12 labels on 19 of the 24 corpus maps. Flows first,
+// then the nodes and their passes: the order renderAll() uses, so a click or a setting changes nothing it did not
+// change. A drag in progress still redraws as it did (each frame), and its mouseup ends in renderAll().
+function renderEdgesSettled() {
+  renderEdges();
+  renderNodes();
+}
 function renderEdges() {
   renderCollab();   // T-1120: kept pools + message flows; on every edge redraw, so a flow follows a dragged node
   renderData();     // T-1369: documents and their associations, on every edge redraw, so a line follows a dragged task
@@ -6014,12 +6129,12 @@ function renderEdges() {
         e._chanS = 0; e._chanT = 0;
         const tDir = exitDirection(tgt, tp, e.targetPort || 'auto');
         const tOff = spreadOffset(e, 'target', tDir, tgt);
-        tp = applySpread(tp, tDir, tOff);
+        tp = applySpread(tp, tDir, tOff, tgt);
       } else if (edgeDrag.role === 'target') {
         e._chanS = 0; e._chanT = 0;
         const sDir = exitDirection(src, sp, srcPortEff || 'auto');
         const sOff = spreadOffset(e, 'source', sDir, src);
-        sp = applySpread(sp, sDir, sOff);
+        sp = applySpread(sp, sDir, sOff, src);
       }
       points = [sp, ...wps, tp];
       // Build a temporary edge shape with effective ports for the router.
@@ -6509,17 +6624,40 @@ function nodeSideLength(node, side) {
 let _edgeGroupCache = null;
 let _edgeGroupCacheKey = '';
 
+// T-1459: two ends that leave one side on the same line (the same first turn, so the same sortKey) were ordered by
+// their ids, and crossed each other when the id order was the wrong one (error-escalation-ladder, the gateway's bottom
+// side: 'worth codifying' turns right after 24 px, 'defer' after 76; with 'worth codifying' on the left its run cut
+// 'defer'). An end that turns belongs on the side it turns TO, beside one that runs straight on; and of two ends that
+// turn the same way, the one that runs further before it turns belongs nearer the middle. This gives that order as a
+// number: 0 for an end that never turns; positive for a turn toward larger x (or y), smaller the further the end runs
+// first; negative, mirrored, for a turn the other way.
+// `poly` starts at the end in question (the route reversed for a target end); `dir` is that end's side.
+function turnTie(poly, dir) {
+  const along = (dir === 'N' || dir === 'S') ? 'y' : 'x', across = along === 'y' ? 'x' : 'y';
+  const a = poly[0];
+  for (let k = 1; k < poly.length; k++) {
+    if (Math.abs(poly[k][across] - a[across]) > 0.5) return Math.sign(poly[k][across] - a[across]) * (1e6 - Math.abs(poly[k - 1][along] - a[along]));
+  }
+  return 0;
+}
 let _edgeGroupBuilding = false;   // T-1456: re-entry guard (building the groups routes every flow; see barRunsAlongFlows)
 let _edgeNatPolys = new Map();      // T-1456: each flow's natural route (no spread, no channels), cached with the groups
 let _edgeNatPhase2 = false;         // T-1456 round 3: re-keying with the alongside cost, reading _edgeNatPolys as built
 function buildEdgeGroups() {
   // simple cache key based on edges + node positions (good enough for the demo)
-  const key = state.edges.map(e => `${e.id}|${e.source}|${e.target}|${e.sourcePort || ''}|${e.targetPort || ''}`).join(';') +
+  // T-1459: the stored bends, detour and waypoints are part of the key: the sides a flow is drawn on (ownSides below)
+  // and the order of the ends on a side both depend on them, so a group built before a bend was dragged must not serve
+  // the map after it (the same document must give the same sides whatever was drawn before, T-423).
+  const routeKey = e => (e.routingHints ? Object.entries(e.routingHints).map(([k, v]) => k + ':' + v).join(',') : '') + '|' +
+    (typeof e.detourY === 'number' ? e.detourY : '') + '|' + (e.waypoints ? e.waypoints.length : 0) + '|' + (e.forceStraight ? 1 : 0);
+  const key = state.edges.map(e => `${e.id}|${e.source}|${e.target}|${e.sourcePort || ''}|${e.targetPort || ''}|${routeKey(e)}`).join(';') +
               '||' + state.nodes.map(n => `${n.id}|${n.x}|${n.y}|${n.lane}`).join(';');
   if (_edgeGroupCache && _edgeGroupCacheKey === key) return _edgeGroupCache;
 
   const groups = new Map();
   const natPolys = new Map();
+  const ownSides = new Map();   // T-1459
+  _edgeOwnSides = ownSides;     // read by the router while phase 2 routes (a flow drawn on other sides ignores its stored bends)
   const ends = [];   // T-1456 round 3: what phase 2 needs to re-key each edge
   _edgeGroupBuilding = true;
   try {
@@ -6530,16 +6668,35 @@ function buildEdgeGroups() {
 
     // Determine each end's side by computing where the anchor would naturally be.
     // T-1090: the same L sides computeEdgeGeometry uses, so spread groups match the drawing.
-    const lp = lShapePorts(e, src, tgt);
-    const sAnchor = lp ? portPointAt(src, lp.s) : anchorPoint(src, e.sourcePort, centerOf(tgt));
-    const tAnchor = lp ? portPointAt(tgt, lp.t) : anchorPoint(tgt, e.targetPort, centerOf(src));
-    const sDir = lp ? lp.s : exitDirection(src, sAnchor, e.sourcePort || 'auto');
-    const tDir = lp ? lp.t : exitDirection(tgt, tAnchor, e.targetPort || 'auto');
+    let lp = lShapePorts(e, src, tgt);
+    let sAnchor = lp ? portPointAt(src, lp.s) : anchorPoint(src, e.sourcePort, centerOf(tgt));
+    let tAnchor = lp ? portPointAt(tgt, lp.t) : anchorPoint(tgt, e.targetPort, centerOf(src));
+    let sDir = lp ? lp.s : exitDirection(src, sAnchor, e.sourcePort || 'auto');
+    let tDir = lp ? lp.t : exitDirection(tgt, tAnchor, e.targetPort || 'auto');
+    // T-1459: on these sides the route passes through the flow's own source or target: it is drawn on sides where it
+    // does not, and those are the sides it is grouped on (so the spread, and everything that reads the groups, match
+    // the drawing). Not for hand-routed flows (waypoints), a boundary event's flow, or a flow from a step to itself.
+    // The natural route is computed once and serves both this test and the ordering below.
+    let ownEdge = null;   // the plain edge the router gets for a flow drawn on other sides
+    let nat0 = null;
+    try {
+      nat0 = routeOrthogonalSegment(sAnchor, tAnchor, sDir, tDir, src, tgt, { routingHints: e.routingHints, detourY: e.detourY });
+    } catch (err) { aefRecordFault('edge-groups-natural', err); }   // the far-anchor keys stay, as below; a router throw is a bug worth a record (T-821)
+    if (nat0 && nat0.polyline && !lp && src !== tgt && !(e.waypoints && e.waypoints.length) && !boundaryHostOf(src) &&
+        ownBoxCrossings(nat0.polyline, src, tgt)) {
+      const own = ownBoxFreeSides(e, src, tgt, sDir, tDir);
+      if (own) {
+        ownSides.set(e.id, own);
+        lp = own; ownEdge = {}; nat0 = null;
+        sAnchor = portPointAt(src, own.s); tAnchor = portPointAt(tgt, own.t); sDir = own.s; tDir = own.t;
+      }
+    }
 
     // For sort key: when spreading along an E/W side we order by Y (target's Y for source-side, source's Y for target-side).
     // When spreading along N/S side, we order by X.
     let sKey = (sDir === 'E' || sDir === 'W') ? tAnchor.y : tAnchor.x;
     let tKey = (tDir === 'E' || tDir === 'W') ? sAnchor.y : sAnchor.x;
+    let sTie = 0, tTie = 0;   // T-1459: the order of two ends that leave a side on the same line, see turnTie
     // T-097: an edge whose straight corridor is blocked loops over/under its
     // obstacle, so its EFFECTIVE departure differs from where its target sits
     // (context-memory g_capture: two same-row targets loop up, one goes
@@ -6548,14 +6705,15 @@ function buildEdgeGroups() {
     // the mid-bar y for T2, the detour y for loop-overs, the anchor y for
     // straight runs. Computed without spread/channels; cached with the group.
     try {
-      const nat = routeOrthogonalSegment(sAnchor, tAnchor, sDir, tDir, src, tgt,
-        { routingHints: e.routingHints, detourY: e.detourY });
+      const nat = nat0 || routeOrthogonalSegment(sAnchor, tAnchor, sDir, tDir, src, tgt,
+        ownEdge || { routingHints: e.routingHints, detourY: e.detourY });
       const poly = nat.polyline;
       if (poly) natPolys.set(e.id, poly);
       if (poly && poly.length >= 4) {
         const first = poly[2], last = poly[poly.length - 3];
         sKey = (sDir === 'E' || sDir === 'W') ? first.y : first.x;
         tKey = (tDir === 'E' || tDir === 'W') ? last.y : last.x;
+        sTie = turnTie(poly, sDir); tTie = turnTie(poly.slice().reverse(), tDir);
       }
     } catch (err) { /* fall back to far-anchor keys */ }
 
@@ -6563,7 +6721,7 @@ function buildEdgeGroups() {
     const tGroupKey = `${e.target}:${tDir}`;
     if (!groups.has(sGroupKey)) groups.set(sGroupKey, []);
     if (!groups.has(tGroupKey)) groups.set(tGroupKey, []);
-    const sEnt = { edgeId: e.id, role: 'source', sortKey: sKey }, tEnt = { edgeId: e.id, role: 'target', sortKey: tKey };
+    const sEnt = { edgeId: e.id, role: 'source', sortKey: sKey, tie: sTie }, tEnt = { edgeId: e.id, role: 'target', sortKey: tKey, tie: tTie };
     groups.get(sGroupKey).push(sEnt);
     groups.get(tGroupKey).push(tEnt);
     ends.push({ e, src, tgt, sAnchor, tAnchor, sDir, tDir, sEnt, tEnt });
@@ -6586,13 +6744,14 @@ function buildEdgeGroups() {
           const first = poly[2], last = poly[poly.length - 3];
           x.sEnt.sortKey = (x.sDir === 'E' || x.sDir === 'W') ? first.y : first.x;
           x.tEnt.sortKey = (x.tDir === 'E' || x.tDir === 'W') ? last.y : last.x;
+          x.sEnt.tie = turnTie(poly, x.sDir); x.tEnt.tie = turnTie(poly.slice().reverse(), x.tDir);
         }
       } catch (err) { aefRecordFault('edge-groups-rekey', err); }   // phase 1's keys stay
     }
   } finally { _edgeNatPhase2 = false; }
   // Stable sort each group by sortKey
   for (const list of groups.values()) {
-    list.sort((a, b) => a.sortKey - b.sortKey || a.edgeId.localeCompare(b.edgeId));
+    list.sort((a, b) => a.sortKey - b.sortKey || (a.tie || 0) - (b.tie || 0) || a.edgeId.localeCompare(b.edgeId));
   }
   _edgeGroupCache = groups;
   _edgeGroupCacheKey = key;
@@ -6612,13 +6771,29 @@ function spreadOffset(edge, role, dir, node) {
   // Explicit port pins already bypassed spread upstream via anchors.
   // User-routed edges (waypoints/hints/detour) keep their pre-T-097 middle
   // anchors — their geometry was placed against the converging attach point.
-  if (routingPrefs.attach === 'middle' &&
-      ((edge.waypoints && edge.waypoints.length > 0) ||
-       (edge.routingHints && Object.keys(edge.routingHints).length > 0) ||
-       typeof edge.detourY === 'number')) return 0;
+  const groups = buildEdgeGroups();
+  // T-1459: a flow drawn on other sides than its own is routed as an automatic one, so it takes its place in the spread.
+  const isHand = z => !!z && !_edgeOwnSides.has(z.id) &&
+      ((z.waypoints && z.waypoints.length > 0) || (z.routingHints && Object.keys(z.routingHints).length > 0) || typeof z.detourY === 'number');
+  // T-1558: the side's centre line, and whether an AUTOMATIC end on this side runs straight across (its route's first
+  // turn, the group's sortKey, lies on the centre line). Such an end is snapped back onto the centre line wherever the
+  // spread put it (endpointStraightSnap), so it owns the centre.
+  const sideCentre = (nd, d) => { const dd = dims(nd); return (d === 'E' || d === 'W') ? nd.y + dd.h / 2 : nd.x + dd.w / 2; };
+  const straightAuto = (lst, c) => (lst || []).some(x => Math.abs(x.sortKey - c) <= 1 && !isHand(state.edges.find(q => q.id === x.edgeId)));
+  if (routingPrefs.attach === 'middle' && isHand(edge)) {
+    // T-1558: a hand-routed end keeps the centre, unless an automatic end there runs straight across: that one will be
+    // snapped onto the centre line, so the two drew from one point (fabric-blast-radius, tier0-escalation,
+    // verification-gate). The hand-routed end then stands a pitch beside the centre, on the side its route turns to.
+    const hl = groups.get(`${role === 'source' ? edge.source : edge.target}:${dir}`) || [];
+    const me = hl.find(x => x.edgeId === edge.id && x.role === role), c = sideCentre(node, dir);
+    if (me && Math.abs(me.sortKey - c) > 1 && straightAuto(hl, c)) {
+      const half = nodeSideLength(node, dir) * 0.7 / 2, step = Math.min(channelPitch(), half);
+      return me.sortKey > c ? step : -step;
+    }
+    return 0;
+  }
   const nodeId = role === 'source' ? edge.source : edge.target;
   const groupKey = `${nodeId}:${dir}`;
-  const groups = buildEdgeGroups();
   const list = groups.get(groupKey);
   if (!list || list.length <= 1) return 0;
   const idx = list.findIndex(x => x.edgeId === edge.id && x.role === role);
@@ -6636,8 +6811,32 @@ function spreadOffset(edge, role, dir, node) {
   // first turn, the group's sortKey, lies on the centre line) keep their places; when none does, the outgoing ones do.
   // Every other end moves out beside them, at least an arrowhead (12 px) from the nearest, on the side its order puts
   // it.
+  // T-1459: a hand-routed end (waypoints, stored bends, a stored detour) stays on the side's centre (above), yet it
+  // took a place in the even spread, so on a side with one such end and one automatic end the automatic one landed
+  // half a pitch (4 px) beside it: two arrowheads read as one (error-escalation-ladder, step D: 'systemic' with a
+  // stored bend, 'worth codifying' beside it). The automatic ends now keep a full pitch from the centre, on the side
+  // their order puts them, as long as that fits on the side.
+  if (routingPrefs.attach === 'middle') {
+    const handRouted = x => { const z = state.edges.find(q => q.id === x.edgeId);
+      return !!z && !_edgeOwnSides.has(z.id) && ((z.waypoints && z.waypoints.length > 0) || (z.routingHints && Object.keys(z.routingHints).length > 0) || typeof z.detourY === 'number'); };
+    const held = list.map(handRouted);
+    // T-1558: an end that runs straight across keeps the centre line (it is snapped onto it anyway); the hand-routed
+    // ends have moved beside it (above)
+    const cc = sideCentre(node, dir);
+    if (held.some(Boolean) && Math.abs(list[idx].sortKey - cc) <= 1 &&
+        list.every((x, k) => !held[k] || Math.abs(x.sortKey - cc) > 1)) return 0;   // only when every hand-routed end turns away
+    if (held.some(Boolean)) {
+      const first = held.indexOf(true), last = held.lastIndexOf(true);
+      const before = list.filter((x, k) => !held[k] && k < first), after = list.filter((x, k) => !held[k] && k > first);
+      const bi = before.indexOf(list[idx]), ai = after.indexOf(list[idx]);
+      const far = Math.max(before.length, after.length) * spacing;
+      if (far <= cap / 2) return bi >= 0 ? -(before.length - bi) * spacing : (ai + 1) * spacing;
+    }
+  }
   const outs = list.filter(x => x.role === 'source'), ins = list.filter(x => x.role === 'target');
-  if (routingPrefs.attach === 'middle' && outs.length && ins.length) {
+  // T-1558: not only a side that mixes incoming and outgoing ends. Two ends of one role, one of which runs straight
+  // across and is snapped onto the centre line, landed on one point the same way (verification-gate g_sovereign).
+  if (routingPrefs.attach === 'middle' && list.length > 1) {
     const dd = dims(node), c = (dir === 'E' || dir === 'W') ? node.y + dd.h / 2 : node.x + dd.w / 2;   // the side's centre line
     let fixed = list.filter(x => Math.abs(x.sortKey - c) <= 1);
     // Only where the fault is: where the ends actually land (a straight end snapped onto the centre line, every
@@ -6645,17 +6844,31 @@ function spreadOffset(edge, role, dir, node) {
     // spread stays (re-spreading every mixed side moved a flow label onto a line: aef-task-lifecycle 'shelved').
     const landed = list.map((x, k) => ({ x, at: fixed.includes(x) ? 0 : (k - (n - 1) / 2) * actualSpacing }));
     let closest = Infinity;
-    for (const a of landed) for (const b of landed) if (a.x.role === 'target' && b.x.role === 'source') closest = Math.min(closest, Math.abs(a.at - b.at));
+    for (const a of landed) for (const b of landed) if (a !== b) closest = Math.min(closest, Math.abs(a.at - b.at));
     if (closest >= spacing - 0.5) return (idx - (n - 1) / 2) * actualSpacing;
     if (!fixed.length) fixed = outs;
     // 12, not 16: 16 widened every such side and pushed a flow label onto a line (aef-task-lifecycle 'shelved', T-1456)
-    const half = (fixed.length - 1) / 2 * spacing, limit = cap / 2, ARROW = 12;
+    const half = (fixed.length - 1) / 2 * spacing, limit = cap / 2;
+    let ARROW = 12;
     const first = list.indexOf(fixed[0]), last = list.indexOf(fixed[fixed.length - 1]);
     const me = list[idx];
     const before = list.filter((x, k) => k < first && !fixed.includes(x)), after = list.filter((x, k) => k > last && !fixed.includes(x));
     const between = list.filter((x, k) => k > first && k < last && !fixed.includes(x));
     const fi = fixed.findIndex(x => x.edgeId === edge.id && x.role === role);
-    const ruleFits = [before.length, after.length + between.length].every(m => !m || half + ARROW + (m - 1) * spacing <= limit);
+    const fitsWith = g => [before.length, after.length + between.length].every(m => !m || half + g + (m - 1) * spacing <= limit);
+    // T-1558: a gateway's side is short (the spread uses 70 % of 70 % of it): an arrowhead's 12 px does not fit, the
+    // pitch does. Between two ends of ONE role (no arrowhead meets a start mark) the pitch is room enough; only then.
+    // T-1558 review: on a gateway or an event the spread's limit (70 % of 70 % of the side) leaves 8 px, at which two
+    // start marks on a diamond's slope touch. The shape's own outline has room to half its width less 8 px: use the
+    // full arrowhead gap there when that fits, the pitch only when it does not.
+    const shapeLimit = /Gateway$|Event$/.test(node.type || '') ? dims(node).w / 2 - 8 : limit;
+    const fitsIn = (g, lim) => [before.length, after.length + between.length].every(m => !m || half + g + (m - 1) * spacing <= lim);
+    let useLimit = limit;
+    if (!fitsWith(ARROW) && !(outs.length && ins.length)) {
+      if (fitsIn(ARROW, shapeLimit)) useLimit = shapeLimit;
+      else if (fitsWith(spacing)) ARROW = spacing;
+    }
+    const ruleFits = fitsIn(ARROW, useLimit);
     if (fi >= 0 && ruleFits) return (fi - (fixed.length - 1) / 2) * spacing;
     // The k-th of m ends moved to one side: an arrowhead beyond the fixed block, then a pitch apart. Only where that
     // fits on the side: a short side (task-gate 'Block - exit 2': three ends on 48 px) keeps the even spread below,
@@ -6707,10 +6920,18 @@ function channelExtra(edge, role, dir, node) {
 // Apply the spread offset to an anchor point. The offset is perpendicular to
 // the exit direction: for E/W (horizontal exit) we offset in Y; for N/S we
 // offset in X.
-function applySpread(anchor, dir, offset) {
+function applySpread(anchor, dir, offset, node) {
   if (offset === 0) return anchor;
-  if (dir === 'E' || dir === 'W') return { x: anchor.x, y: anchor.y + offset };
-  return { x: anchor.x + offset, y: anchor.y };
+  const moved = (dir === 'E' || dir === 'W') ? { x: anchor.x, y: anchor.y + offset } : { x: anchor.x + offset, y: anchor.y };
+  // T-1561: a gateway's side is a corner of a diamond and an event's an arc, so a point moved along the side's straight
+  // line left the shape's outline (up to the offset: 8 px on a 48 px diamond; 57 of 303 such ends on the corpus). The
+  // moved point is put back on the outline at the same cross coordinate (sideBoundaryPointAt, as straightening does).
+  // A box's side is straight: unchanged. Too far along the side for the shape: left as before.
+  if (node && /Gateway$|Event$/.test(node.type || '')) {
+    const b = sideBoundaryPointAt(node, dir, (dir === 'E' || dir === 'W') ? moved.y : moved.x);
+    if (b) return b;
+  }
+  return moved;
 }
 
 
@@ -7154,6 +7375,86 @@ function orthoLoopBack(spA, spB, dirA, dirB, src, tgt, edge) {
 // polylineCrossesNodes). Same axis-aligned segment-vs-rect test, same margin default.
 // Used by the obstacle router (T-114) to accept a reroute only if it strictly reduces
 // the number of nodes cut.
+// T-1459: how many of the flow's OWN end steps a route passes through. polylineCrossesNodes and countNodeCrossings
+// skip the flow's own ends, so a route through its own target counted as clean: a loop over the target that came down
+// through it to a far-side end (upgrade-process 'dry-run'), a stored port facing away from the other step
+// (error-escalation-ladder 'defer'), stored bends placed against an older arrangement ('worth codifying'). The box
+// hides that part of the line and the arrowhead with it.
+// Measured on the route AS DRAWN (simplifyRoutedPolyline, the same call the drawing makes): the raw route carries a
+// 22 px stub at each end, and between two steps that stand closer than that the stubs reach into each other's box
+// while the drawn line is one short straight segment (Greenfield: 'Open Order' 9 px above 'Open VO'). More than 2 px
+// of the drawn line inside the step's own SHAPE counts, 1 px in from its outline: a flow ends ON the outline, and a
+// line past the corner of a gateway's bounding box is not through the gateway.
+function ownBoxCrossings(points, src, tgt) {
+  if (!points || points.length < 2 || !src || !tgt) return 0;
+  let pts = points;
+  try { pts = simplifyRoutedPolyline(points, src, tgt) || points; } catch (err) { aefRecordFault('route:own-box', err); }
+  let hits = 0;
+  for (const n of [src, tgt]) {
+    const d = dims(n), cx = n.x + d.w / 2, cy = n.y + d.h / 2, hw = d.w / 2 - 1, hh = d.h / 2 - 1;
+    const kind = /Gateway$/.test(n.type) ? 'diamond' : /Event$/.test(n.type) ? 'circle' : 'box';
+    let len = 0;
+    for (let i = 0; i < pts.length - 1 && len <= 2; i++) {
+      const a = pts[i], b = pts[i + 1];
+      // the part of the (axis-aligned) segment inside the shape's bounding box
+      const x1 = Math.max(Math.min(a.x, b.x), cx - hw), x2 = Math.min(Math.max(a.x, b.x), cx + hw);
+      const y1 = Math.max(Math.min(a.y, b.y), cy - hh), y2 = Math.min(Math.max(a.y, b.y), cy + hh);
+      if (x1 > x2 || y1 > y2) continue;
+      const L = (x2 - x1) + (y2 - y1);
+      if (kind === 'box') { len += L; continue; }
+      const k = Math.max(1, Math.ceil(L));
+      for (let j = 0; j < k; j++) {
+        const t = (j + 0.5) / k, dx = Math.abs(x1 + (x2 - x1) * t - cx), dy = Math.abs(y1 + (y2 - y1) * t - cy);
+        if (kind === 'diamond' ? dx / hw + dy / hh < 1 : Math.hypot(dx, dy) < hw) len += L / k;
+      }
+    }
+    if (len > 2) hits++;
+  }
+  return hits;
+}
+
+// T-1459: the sides a flow is DRAWN on when, on its own sides, its route passes through its own source or target
+// (ownBoxCrossings above). Every pair of sides is routed plainly (no stored bends, no stored detour: those were placed
+// against the sides that fail); a pair counts only if its route passes through no step at all, its own ends included.
+// Of those: a route inside the lanes the flow connects, then the fewest bends, then the fewest sides changed, then a
+// pinned side kept, then the shortest. A pinned side is not kept at any price: 'defer', pinned to leave its gateway
+// upward for an end event below, would loop round the gateway with four bends. null when no pair is clean
+// (the flow is then drawn as before). Like the T-1090 L sides, nothing is written to the document: the stored ports and
+// bends stay, and take effect again when the steps stand so that their route is clean. Map-only and deterministic
+// (T-423): the same document gives the same sides on a canvas and headless.
+let _edgeOwnSides = new Map();   // edge id -> { s, t }, built and cached with the side groups (buildEdgeGroups)
+function ownBoxFreeSides(e, src, tgt, sDir, tDir) {
+  const pinS = !!e.sourcePort && e.sourcePort !== 'auto', pinT = !!e.targetPort && e.targetPort !== 'auto';
+  // the lanes the flow connects, as orthoLoopBack bounds its bars (T-1456); no lane info: unbounded
+  const la = findLane(src.lane), lb = findLane(tgt.lane);
+  const laneLo = la && lb ? Math.min(laneTop(src.lane), laneTop(tgt.lane)) : -Infinity;
+  const laneHi = la && lb ? Math.max(laneTop(src.lane) + la.height, laneTop(tgt.lane) + lb.height) : Infinity;
+  let best = null;
+  for (const s of ROUTER_SIDES) for (const t of ROUTER_SIDES) {
+    const A = portPointAt(src, s), B = portPointAt(tgt, t);
+    let poly;
+    try { poly = routeOrthogonalSegment(A, B, s, t, src, tgt, {}).polyline; }
+    catch (err) { aefRecordFault('route:own-box', err); continue; }
+    if (!poly || poly.length < 2 || ownBoxCrossings(poly, src, tgt) || countNodeCrossings(poly, src, tgt)) continue;
+    // The route must be one of THESE sides: the router's last resort (T-114) picks faces of its own, and its route
+    // would be credited to a pair it does not use.
+    const leaves = (p, q) => Math.abs(q.x - p.x) >= Math.abs(q.y - p.y) ? (q.x >= p.x ? 'E' : 'W') : (q.y >= p.y ? 'S' : 'N');
+    const p1 = poly[1], pz = poly[poly.length - 2], p0 = poly[0], pn = poly[poly.length - 1];
+    if (Math.abs(p0.x - A.x) + Math.abs(p0.y - A.y) > 0.5 || Math.abs(pn.x - B.x) + Math.abs(pn.y - B.y) > 0.5 ||
+        leaves(p0, p1) !== s || leaves(pn, pz) !== t) continue;
+    let len = 0;
+    for (let i = 0; i < poly.length - 1; i++) len += Math.abs(poly[i + 1].x - poly[i].x) + Math.abs(poly[i + 1].y - poly[i].y);
+    const c = { s, t, out: poly.some(q => q.y < laneLo || q.y > laneHi) ? 1 : 0, bends: polylineBends(poly),
+                moved: (s !== sDir ? 1 : 0) + (t !== tDir ? 1 : 0),
+                pins: (pinS && s !== sDir ? 1 : 0) + (pinT && t !== tDir ? 1 : 0), len };
+    const k = x => [x.out, x.bends, x.moved, x.pins, Math.round(x.len)];
+    const ck = k(c), bk = best ? k(best) : null;
+    let better = !best;
+    for (let i = 0; !better && i < ck.length; i++) { if (ck[i] !== bk[i]) { better = ck[i] < bk[i]; break; } }
+    if (better) best = c;
+  }
+  return best ? { s: best.s, t: best.t } : null;
+}
 function countNodeCrossings(points, src, tgt, margin = 4) {
   const hit = new Set();
   for (let i = 0; i < points.length - 1; i++) {
@@ -7454,6 +7755,17 @@ function endpointStraightSnap(pts, src, tgt, baseCuts) {
   const cand = vertical
     ? [{ x: snap, y: A.y }, { x: snap, y: B.y }]
     : [{ x: A.x, y: snap }, { x: B.x, y: snap }];
+  // T-1561: the ends keep their place on the other axis, which on a gateway or an event was the place on its outline
+  // for the OLD cross coordinate: after the snap such an end stood inside the shape (fabric-blast-radius g_card: 8 px).
+  // Put each end on its own shape's outline at the snapped coordinate.
+  const reOutline = (node, p) => {
+    if (!node || !/Gateway$|Event$/.test(node.type || '')) return p;
+    const d = dims(node);
+    const side = vertical ? (p.y >= node.y + d.h / 2 ? 'S' : 'N') : (p.x >= node.x + d.w / 2 ? 'E' : 'W');
+    const b = sideBoundaryPointAt(node, side, vertical ? p.x : p.y);
+    return b || p;
+  };
+  cand[0] = reOutline(src, cand[0]); cand[1] = reOutline(tgt, cand[1]);
   if (polylineCrossesNodes(cand, src, tgt) <= baseCuts) return cand;
   return pts;
 }
@@ -7493,6 +7805,9 @@ function simplifyRoutedPolyline(pl, src, tgt) {
 }
 
 function routeOrthogonalSegment(anchorA, anchorB, dirA, dirB, src, tgt, edge) {
+  // T-1459: a flow drawn on other sides than its own (its own route ran through its own step) is routed plainly: its
+  // stored bends and detour were placed against the sides it is not drawn on.
+  if (edge && edge.id != null && _edgeOwnSides.has(edge.id)) edge = { id: edge.id, _chanS: edge._chanS, _chanT: edge._chanT };
   // Corridor channel stubs (T-097): a sibling's stub may be extended by its
   // channel rank. Clamp so an extended stub never runs past the far anchor's
   // own stub zone — cramped spans fall back to the base stub.
@@ -7610,8 +7925,9 @@ function routePathFromPoints(points, src, tgt, hasManualWaypoints, edge) {
   // the ports — if not provided (legacy callers), fall back to auto inference.
   const srcPort = edge?.sourcePort || 'auto';
   const tgtPort = edge?.targetPort || 'auto';
-  const dirA = exitDirection(src, points[0], srcPort);
-  const dirB = exitDirection(tgt, points[points.length - 1], tgtPort);
+  const ownS = !hasManualWaypoints && edge && edge.id != null ? _edgeOwnSides.get(edge.id) : null;   // T-1459
+  const dirA = ownS ? ownS.s : exitDirection(src, points[0], srcPort);
+  const dirB = ownS ? ownS.t : exitDirection(tgt, points[points.length - 1], tgtPort);
 
   if (hasManualWaypoints) {
     // With manual waypoints: route each segment between consecutive points
@@ -7673,7 +7989,10 @@ function computeEdgeGeometry(e, src, tgt) {
     : e.sourcePort;
   // T-1090: a cross-lane auto flow takes its L sides; the ports stay 'auto' on the edge
   // (nothing is written to the document) — only the anchors move.
-  const lp = lShapePorts(e, src, tgt);
+  // T-1459: or the sides it is drawn on because its own would take it through its own step (built with the groups).
+  buildEdgeGroups();
+  const ownS = _edgeOwnSides.get(e.id) || null;
+  const lp = lShapePorts(e, src, tgt) || ownS;
 
   let sp = lp ? portPointAt(src, lp.s) : anchorPoint(src, srcPortEff, firstWp ? firstWp : centerOf(tgt));
   let tp = lp ? portPointAt(tgt, lp.t) : anchorPoint(tgt, e.targetPort, lastWp ? lastWp : centerOf(src));
@@ -7683,11 +8002,11 @@ function computeEdgeGeometry(e, src, tgt) {
   const tDir = lp ? lp.t : exitDirection(tgt, tp, e.targetPort || 'auto');
   const sOff = spreadOffset(e, 'source', sDir, src);
   const tOff = spreadOffset(e, 'target', tDir, tgt);
-  sp = applySpread(sp, sDir, sOff);
-  tp = applySpread(tp, tDir, tOff);
-  const hasRouteOverride = wps.length > 0 ||
+  sp = applySpread(sp, sDir, sOff, src);
+  tp = applySpread(tp, tDir, tOff, tgt);
+  const hasRouteOverride = !ownS && (wps.length > 0 ||
     (e.routingHints && Object.keys(e.routingHints).length > 0) ||
-    typeof e.detourY === 'number';
+    typeof e.detourY === 'number');
   e._chanS = hasRouteOverride ? 0 : channelExtra(e, 'source', sDir, src);
   e._chanT = hasRouteOverride ? 0 : channelExtra(e, 'target', tDir, tgt);
   if (!lp && sOff === 0 && tOff === 0 && wps.length === 0 &&
@@ -8369,7 +8688,7 @@ function openDetails(uid) {
   if (!(selection && selection.kind === 'node' && selection.id === uid)) {
     selection = { kind: 'node', id: uid };
     multiSelect = new Set([uid]);
-    renderNodes(); renderEdges();
+    renderEdgesSettled();
   }
   _detailsUid = uid;
   $('details-modal').classList.add('visible');
@@ -8532,7 +8851,7 @@ function _renderPropsInto(props, details) {
     if (!e) { selection = null; renderProperties(); return; }
     props.appendChild(propsHeader('sequence flow', displayIdOf(e), () => deleteEdge(e.id)));
     const sec = section('Flow');
-    sec.appendChild(field('Label', e.name || '', v => { e.name = v; renderEdges(); }));
+    sec.appendChild(field('Label', e.name || '', v => { e.name = v; renderEdgesSettled(); }));
     sec.appendChild(field('Condition', e.condition || '', v => { e.condition = v; }, { mono: true, textarea: true, hint: 'expression · evaluated by exclusive gateway' }));
     props.appendChild(sec);
 
@@ -8565,6 +8884,17 @@ function _renderPropsInto(props, details) {
       renderAll();
     }, 'pin connection to a side of the target node'));
 
+    // T-1459: say so when the flow is not drawn on its stored sides
+    buildEdgeGroups();
+    const ownDrawn = _edgeOwnSides.get(e.id);
+    if (ownDrawn && ((e.sourcePort && e.sourcePort !== 'auto') || (e.targetPort && e.targetPort !== 'auto') || (e.routingHints && Object.keys(e.routingHints).length))) {
+      const SIDE = { N: 'top', S: 'bottom', E: 'right', W: 'left' };
+      const note = document.createElement('div');
+      note.className = 'routing-tip';
+      note.setAttribute('data-own-sides', ownDrawn.s + ownDrawn.t);
+      note.textContent = `Drawn from the ${SIDE[ownDrawn.s]} of its source to the ${SIDE[ownDrawn.t]} of its target: with the port or bends stored for it, this connection would run through its own step. They are kept, and apply again when the steps are moved so that the route is clear.`;
+      secR.appendChild(note);
+    }
     const tipText = 'Click a port dot on either node to pin that endpoint. Drag an endpoint handle onto a node to re-anchor; drop on the same node to snap to its nearest port. Drag the dashed midpoint dot to add a bend.';
     const tip = document.createElement('div');
     tip.className = 'routing-tip';
@@ -8607,7 +8937,7 @@ function _renderPropsInto(props, details) {
         delete e.detourY;
         delete e.routingHints;
         delete e.forceStraight;
-        renderEdges();
+        renderEdgesSettled();
         renderProperties();
       };
       btnRow.appendChild(resetBtn);
@@ -8943,7 +9273,7 @@ function _renderPropsInto(props, details) {
     for (const r of rows) if (Math.abs(r - cy) < Math.abs(rowY - cy)) rowY = r;
     n.y = rowY - dims(n).h / 2;
     refreshDisplayIds();
-    renderNodes(); renderEdges();
+    renderEdgesSettled();
     renderProperties();
   }));
   // T-1241: the lens narrows the BPMN section to the fields it names (matched on the label's own text, before its hint).
@@ -10825,14 +11155,14 @@ svg.addEventListener('mousemove', e => {
       });
 
       // Step 4: re-render edges so the dragged edge follows the cursor live.
-      renderEdges();
+      renderEdgesSettled();
       updateStatus();
       // Update canvas cursor to signal commit vs cancel
       svg.classList.toggle('drag-endpoint-snap', !!edgeDrag.snapNodeId);
       svg.classList.toggle('drag-endpoint-float', !edgeDrag.snapNodeId);
     } else if (edgeDrag.kind === 'waypoint') {
       edge.waypoints[edgeDrag.idx] = { x: pt.x, y: pt.y };
-      renderEdges();
+      renderEdgesSettled();
     } else if (edgeDrag.kind === 'add-waypoint') {
       // Pending insert — only commits on first real move; turns into a waypoint drag.
       const dist = Math.hypot(pt.x - edgeDrag.startX, pt.y - edgeDrag.startY);
@@ -10848,13 +11178,13 @@ svg.addEventListener('mousemove', e => {
           offX: edgeDrag.offX,
           offY: edgeDrag.offY,
         };
-        renderEdges();
+        renderEdgesSettled();
       }
     } else if (edgeDrag.kind === 'loop-detour') {
       // Move the cross-bar of a loop-back edge up or down. The clamp to lane
       // bounds is enforced inside orthoLoopBack() via edge.detourY.
       edge.detourY = pt.y - edgeDrag.offY;
-      renderEdges();
+      renderEdgesSettled();
     } else if (edgeDrag.kind === 'segment') {
       // Segment drag — perpendicular nudge updates edge.routingHints[role].
       // Edge stays auto-routed: the router applies hints on each render. No
@@ -10865,7 +11195,7 @@ svg.addEventListener('mousemove', e => {
       const perpDelta = edgeDrag.perpAxis === 'y' ? dy : dx;
       edge.routingHints = edge.routingHints || {};
       edge.routingHints[edgeDrag.role] = edgeDrag.baselineHint + perpDelta;
-      renderEdges();
+      renderEdgesSettled();
     }
   }
   if (laneResizeDrag) {
@@ -11130,7 +11460,16 @@ let lastTidy = null; // { laneId, positions: [{ id, y }], laneHeight: { id, heig
 // out by pitch, not by lane row lines — the generator stacks 5-6 branches at
 // a pitch below the 64px task height, and row-snapping them would pile
 // stack-mates onto the same row instead of separating them.
-const BRANCH_GAP = { compact: 6, auto: 12, roomy: 28 };
+// T-1556: the gap holds the id line of the step above. A step's id is drawn under its box with its baseline at
+// bottom + 12 in 9 px type, so it reaches about 14.5 px down; at the old 12 (auto) the next box covered its lower part
+// and at 6 (compact) nearly all of it (audit-process: four ids; named by the T-1554 reviewer). So no setting goes
+// under 16. Ids are on by default, and the room is kept whether or not they are shown at the moment of the layout:
+// a stack must not become cramped when ids are switched on.
+// auto is 18, not 20: measured on audit-process (T-1556 review, round 1), from 20 up the router snaps a second flow
+// onto the join's centre line, on top of another (a router defect of its own, T-1558; 'roomy' has it today), and the
+// lowest step's id comes to stand on its lane's bottom border. At 18 the five flows keep five arrivals and the id
+// stays clear.
+const BRANCH_GAP = { compact: 16, auto: 18, roomy: 28 };
 const nodeRect = n => { const d = dims(n); return { x: n.x, y: n.y, w: d.w, h: d.h }; };
 const rectsIntersect = (a, b) =>
   a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
@@ -11226,18 +11565,25 @@ function tidyLane(laneId) {
     const before = order.map(n => ({ n, y: n.y }));
     const collBefore = collisionsWith();
     const centroid = stack.reduce((s, n) => s + n.y + dims(n).h / 2, 0) / stack.length;
-    let cy = centroid - (order.length - 1) * pitch / 2;
-    // Keep the stack inside the lane top; grow the lane bottom if it no longer fits.
-    const topOverflow = (lTop + 8) - (cy - dims(order[0]).h / 2);
-    if (topOverflow > 0) cy += topOverflow;
-    for (const n of order) {
-      n.y = cy - dims(n).h / 2;
-      cy += pitch;
+    // T-1556: the setting's pitch first. If that plants the stack on a neighbour (error-escalation-ladder: four steps
+    // between the lane top and an end event right below them), the tightest pitch that still leaves the id line its
+    // room is tried before the stack is given up: before, such a stack stayed cramped with its ids covered.
+    const tallest = Math.max(...stack.map(n => dims(n).h));
+    let placed = false;
+    for (const tryPitch of [...new Set([pitch, tallest + BRANCH_GAP.compact])]) {
+      if (minPitch >= tryPitch - 0.5) break;   // already at or beyond this pitch: nothing to gain
+      let cy = centroid - (order.length - 1) * tryPitch / 2;
+      // Keep the stack inside the lane top; grow the lane bottom if it no longer fits.
+      const topOverflow = (lTop + 8) - (cy - dims(order[0]).h / 2);
+      if (topOverflow > 0) cy += topOverflow;
+      for (const n of order) {
+        n.y = cy - dims(n).h / 2;
+        cy += tryPitch;
+      }
+      if (collisionsWith() <= collBefore) { placed = true; break; }
+      for (const b of before) b.n.y = b.y; // this pitch made things worse — put the stack back
     }
-    if (collisionsWith() > collBefore) {
-      for (const b of before) b.n.y = b.y; // respace made things worse — revert this stack
-      continue;
-    }
+    if (!placed) continue;
     for (const b of before) {
       if (Math.abs(b.n.y - b.y) > 0.01) moved.push({ id: b.n.id, y: b.y });
     }
@@ -11476,7 +11822,6 @@ function compactLanesFit() {
   const labelBelow = laneLabelBelow;
   const cyOf = n => n.y + dims(n).h / 2;
   const topOf = laneTopOf;
-  const botOf = laneBotOf;
   let yCursor = POOL_Y + POOL_HEADER;
   for (const lane of state.lanes) {
     const ns = state.nodes.filter(n => n.lane === lane.id);
@@ -11488,6 +11833,12 @@ function compactLanesFit() {
     const stacks = branchStacksInLane(lane.id);
     const inStack = new Set(stacks.flat().map(n => n.id));
     const nonStack = ns.filter(n => !inStack.has(n.id));
+    // T-1556 (review round 1, finding 2): a stacked step keeps the room for its id toward the lane's bottom line
+    // too, the same room it has toward the next step (BRANCH_GAP.auto). The fit's margin (12) is less than the id
+    // line (about 14.5), so respacing a stack whose lowest step is the lane's lowest occupant put that step's id on
+    // the line (inception-lifecycle: frw_4_complete, 7 px clear before). Only for stack members here: the same gap
+    // for every other step is the lane fit's own rule, and changing it moves most maps (T-1559).
+    const botOf = n => laneBotOf(n) + (inStack.has(n.id) && !laneLabelBelow(n.type) ? BRANCH_GAP.auto - LANE_FIT_MARGIN : 0);
     const topExt = Math.min(...ns.map(topOf));
     const botExt = Math.max(...ns.map(botOf));
     if (!nonStack.length) {
@@ -11584,13 +11935,23 @@ function cleanLayout() {
   const phaseKeep = pk0 && (pk0.categories || []).length ? { pk: pk0, di: (pk0.di || []).slice(), poolBand: pk0.poolBand } : null;   // the follows replace entries in place, so a copy
   const beforeY = new Map(state.nodes.map(n => [n.id, n.y]));
   const beforeH = new Map(state.lanes.map(l => [l.id, l.height]));
-  for (const l of state.lanes) {
-    tidyLane(l.id);
-    alignRowsLane(l.id);
+  // T-1556: the passes are repeated until nothing moves (at most four rounds). One round was a fixpoint while a
+  // cramped stack either took its pitch or was left alone. Since a stack now also tries a tighter pitch that keeps its
+  // ids readable, a later pass of the same round can make the room its full pitch needed (error-escalation-ladder:
+  // the end event under the stack moves down), and a second press of Clean moved 13 nodes more. A map that one round
+  // settles is unchanged by the second, which then ends the loop.
+  const shapeNow = () => state.nodes.map(n => n.y.toFixed(2)).join(',') + '|' + state.lanes.map(l => l.height).join(',');
+  for (let round = 0; round < 4; round++) {
+    const was = shapeNow();
+    for (const l of state.lanes) {
+      tidyLane(l.id);
+      alignRowsLane(l.id);
+    }
+    // T-125: fit lanes to content AFTER row snapping settles the rows. Captured by
+    // the before-diffs below, so Clean's single undo reverts compaction too.
+    compactLanesFit();
+    if (shapeNow() === was) break;
   }
-  // T-125: fit lanes to content AFTER row snapping settles the rows. Captured by
-  // the before-diffs below, so Clean's single undo reverts compaction too.
-  compactLanesFit();
   const positions = [];
   for (const n of state.nodes) {
     const y = beforeY.get(n.id);
@@ -12265,21 +12626,21 @@ function onNodeClick(n, e) {
       // if there was no primary yet, this node becomes it
       if (!selection || selection.kind !== 'node') selection = { kind: 'node', id: n.id };
     }
-    renderNodes(); renderEdges(); renderProperties();
+    renderEdgesSettled(); renderProperties();
     return;
   }
   // Plain click — primary selection, single-node selection set
   selection = { kind: 'node', id: n.id };
   multiSelect = new Set([n.id]);
   revealPropsForSelection();
-  renderNodes(); renderEdges(); renderProperties();
+  renderEdgesSettled(); renderProperties();
 }
 function onEdgeClick(e) {
   if (mode === 'connect') return;
   selection = { kind: 'edge', id: e.id };
   multiSelect = new Set();
   revealPropsForSelection();
-  renderEdges(); renderProperties();
+  renderEdgesSettled(); renderProperties();
 }
 
 // T-136: hit-test which edge line sits under a client point, ignoring the endpoint
@@ -12393,12 +12754,12 @@ function onSegmentMouseDown(ev, edge, role, perpAxis, mx, my) {
 function removeWaypoint(edge, idx) {
   if (!edge.waypoints) return;
   edge.waypoints.splice(idx, 1);
-  renderEdges();
+  renderEdgesSettled();
 }
 
 function clearWaypoints(edge) {
   edge.waypoints = [];
-  renderEdges();
+  renderEdgesSettled();
 }
 
 // Re-run the orthogonal router for `edge` and extract the middle corner points
@@ -12651,7 +13012,7 @@ function addEdge(source, target, opts) {
   }
   state.edges.push(edge);
   refreshDisplayIds();
-  renderEdges();
+  renderEdgesSettled();
 }
 // T-1345: before nodes are deleted, move what sits inside a deleted subprocess into its nearest surviving container
 // (the process, or the outer subprocess), so nothing is deleted with it unasked and no node names a container that is
@@ -12947,7 +13308,7 @@ function selectInstance(task) {
   computeInstanceOverlay();
   renderInstancePicker();
   // T-1428: edges too, in renderAll's order: a recorded route marks the edges the instance took.
-  if (state) { renderEdges(); renderNodes(); }
+  if (state) { renderEdgesSettled(); }
 }
 // T-1438: node display id -> the task ids of the live instances on it (state NODE only), sorted; cached per snapshot
 // (a render pass asks once per node).
@@ -14361,8 +14722,65 @@ const EXPORT_PAINT = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-
   'text-anchor', 'dominant-baseline', 'letter-spacing',
   'paint-order'];   // edge labels draw their halo UNDER the letters (paint-order: stroke); without it the halo hides the text
 
+// T-1554: the fonts a picture's text needs, as @font-face rules taken from the page's own. Without them a picture names
+// its fonts and does not carry them: Export > PNG draws the SVG as an image, and an image sees only the fonts inside it
+// and the host's, so on a machine without Outfit and JetBrains Mono (nearly every one) the text came out in a fallback
+// font while its boxes were sized for ours. Only what the picture draws is carried: per text, its first font family and
+// its characters pick the page rules whose unicode-range holds one of them. The page declares one rule per weight for
+// what is one variable font file, so rules with the same file are written once, with the weight range they serve.
+function exportFontCss(root) {
+  const used = new Map();   // family (lower case) -> Set of code points drawn in it
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement;
+    if (!el || !n.nodeValue.trim() || el.closest('title, desc, style')) continue;
+    const fam = ((el.style && el.style.fontFamily) || '').split(',')[0].trim().replace(/^["']|["']$/g, '').toLowerCase();
+    if (!fam) continue;
+    if (!used.has(fam)) used.set(fam, new Set());
+    for (const ch of n.nodeValue) used.get(fam).add(ch.codePointAt(0));
+  }
+  if (!used.size) return '';
+  const inRange = (range, points) => {
+    if (!range) return true;                          // a rule without unicode-range serves every character
+    for (const part of range.split(',')) {
+      const m = /^U\+([0-9A-F?]+)(?:-([0-9A-F]+))?$/i.exec(part.trim());
+      if (!m) continue;
+      const lo = parseInt(m[1].replace(/\?/g, '0'), 16), hi = m[2] ? parseInt(m[2], 16) : parseInt(m[1].replace(/\?/g, 'F'), 16);
+      for (const p of points) if (p >= lo && p <= hi) return true;
+    }
+    return false;
+  };
+  const files = new Map();   // family + file + range -> { family, style, src, range, weights }
+  for (const sheet of document.styleSheets) {
+    let rules;
+    // a sheet the page may not read is not ours, and its fonts cannot be carried: recorded, so a picture that then
+    // lacks a font is explained
+    try { rules = sheet.cssRules; } catch (e) { aefRecordFault('export-fonts', e); continue; }
+    for (const r of rules) {
+      if (!(r instanceof CSSFontFaceRule)) continue;
+      const family = r.style.getPropertyValue('font-family').trim().replace(/^["']|["']$/g, '');
+      const points = used.get(family.toLowerCase());
+      const src = r.style.getPropertyValue('src'), range = r.style.getPropertyValue('unicode-range').trim();
+      if (!points || !/^url\(["']?data:/.test(src.trim()) || !inRange(range, points)) continue;
+      const style = r.style.getPropertyValue('font-style').trim() || 'normal';
+      const key = family + '|' + style + '|' + range + '|' + src;
+      if (!files.has(key)) files.set(key, { family, style, src, range, weights: [] });
+      for (const wgt of (r.style.getPropertyValue('font-weight').trim() || '400').split(/\s+/)) {
+        const n = wgt === 'normal' ? 400 : wgt === 'bold' ? 700 : parseInt(wgt, 10);
+        if (n) files.get(key).weights.push(n);
+      }
+    }
+  }
+  return [...files.values()].map(f => {
+    const lo = Math.min(...f.weights), hi = Math.max(...f.weights);
+    return `@font-face{font-family:'${f.family}';font-style:${f.style};font-weight:${lo === hi ? lo : lo + ' ' + hi};src:${f.src};`
+      + (f.range ? `unicode-range:${f.range};` : '') + '}';
+  }).join('\n');
+}
+
 // A standalone SVG of the map: every element's computed paint inlined in the paper palette, editor chrome left out,
-// the current selection not shown, no external reference. Returns { svg, width, height }.
+// the current selection not shown, no external reference, the fonts its text needs inside (T-1554).
+// Returns { svg, width, height }.
 function buildExportSvg() {
   const src = $('canvas');
   const keepSel = (typeof selection !== 'undefined') ? selection : null;
@@ -14415,6 +14833,12 @@ function buildExportSvg() {
     const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
     title.textContent = state.workflowMeta.title || state.workflowMeta.id;
     clone.insertBefore(title, clone.firstChild);
+    const fontCss = exportFontCss(clone);   // T-1554
+    if (fontCss) {
+      const st = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+      st.textContent = fontCss;
+      title.after(st);
+    }
     return { svg: new XMLSerializer().serializeToString(clone), width: w, height: h, vb: { x: vb.x, y: vb.y, width: vb.width, height: vb.height } };
   } finally {
     document.body.classList.remove('export-paper');
@@ -15540,7 +15964,7 @@ const BPMN_EXPORTER = 'aef-workflow-designer';
 //
 // KEEP IN STEP WITH ./VERSION. Not by remembering — tools/_t808-version-parity.sh is
 // wired into release-designer.sh ahead of every write to dist/.
-const APP_VERSION = '0.55.0-be.1';
+const APP_VERSION = '0.55.0-be.2';
 
 // A comment is the document's doc block only if it LEADS the document — appears
 // before any element child — and is not our own trailer. Position is the rule AEF's
@@ -16917,7 +17341,11 @@ function noteObstacles() {
   const g = $('g-notes'), out = { segs: [], boxes: [] };
   if (!g) return out;
   for (const p of g.querySelectorAll('path[data-note-assoc]')) {
-    const pl = [...String(p.getAttribute('d')).matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(m => ({ x: +m[1], y: +m[2] }));   // "x,y" pairs
+    // T-1560: the line as the notes layer drew it (data-d0), not as fitNoteEnds last slid its ends. fitNoteEnds slides an
+    // end off the captions of the PREVIOUS render (renderNotes runs before the captions are placed), so reading the slid
+    // line made a caption's place depend on what had been drawn before: Greenfield's notes sample placed an id one way
+    // on opening and another on the next render (tac_1_opportunity, 53 px apart).
+    const pl = [...String(p.getAttribute('data-d0') || p.getAttribute('d')).matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(m => ({ x: +m[1], y: +m[2] }));   // "x,y" pairs
     for (let i = 0; i < pl.length - 1; i++) out.segs.push([pl[i], pl[i + 1]]);
   }
   for (const n of g.querySelectorAll('g[data-note]')) {
@@ -17638,7 +18066,11 @@ function fitNoteEnds() {
         if (!capNearEnd(cand)) { pts[at] = cand; moved = true; break; }
       }
     }
-    if (moved) p.setAttribute('d', 'M' + pts.map(q => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' L'));
+    // T-1560: written every time, from the line as drawn (data-d0) with only this pass's moves. Written only when an end
+    // moved, a line kept the end an EARLIER pass had slid against other captions (renderNotes runs it before the
+    // captions of this render are placed): Greenfield's note (4) ended on the id it was meant to clear.
+    p.setAttribute('d', 'M' + pts.map(q => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' L'));
+    void moved;
   }
 }
 // T-1120: the DI the export writes for the kept pools — computed by collabLayout, so it equals the canvas.
@@ -17704,6 +18136,8 @@ function parseBpmnXml(text) {
   // is written down for the document that will eventually carry both, not for one
   // that exists now.
   const sourceCarriedDi = diBounds.size > 0;
+  // T-1557: the height of a lane's own outline in the file, when it gives a usable one (0 otherwise)
+  const fileLaneHeight = id => { const b = id ? diBounds.get(id) : null; return b && b.h >= 20 ? Math.round(b.h) : 0; };
 
   const processes = byBpmn(doc, 'process');
   if (!processes.length) return null;
@@ -17864,7 +18298,12 @@ function parseBpmnXml(text) {
         // (see the laneMeta emitter) because an attribute imported but not emitted is
         // dropped on first save: worse than absent, as it survives review and vanishes in use.
         authoringDefault: laneMeta?.getAttribute('authoringDefault') || null,
-        height: parseInt(laneMeta?.getAttribute('height') || '130', 10),
+        // T-1557: a file from another tool gives no aef:laneMeta, but its lane has an outline (dc:Bounds, read above
+        // with every other shape's). Its HEIGHT is taken from that outline. Before, such a lane was always 130, while
+        // the steps kept the positions the file gave them for its own, taller lanes: steps hung over their lane's
+        // lower edge, the "drawn outside their declared lane" correction moved others up under them, and a type tag
+        // lay under the box above (Greenfield's sample: lanes 170 in the file, 130 here; T-1460 is the same root).
+        height: parseInt(laneMeta?.getAttribute('height') || String(fileLaneHeight(laneEl.getAttribute('id')) || 130), 10),
       });
     }
   }
