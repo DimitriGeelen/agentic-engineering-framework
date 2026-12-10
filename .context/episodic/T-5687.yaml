@@ -1,0 +1,87 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5687: Judge cannot dispatch a criterion on an API-only web change: render-surface task, but /api/ URLs are not pages
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-10T16:58:46Z
+# ============================================================================
+
+task_id: T-5687
+task_name: "Judge cannot dispatch a criterion on an API-only web change: render-surface task, but /api/ URLs are not pages"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-10T16:08:09Z
+completed: 2026-12-10T16:57:14Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-10T17:48:36+01:00
+last_commit: 2026-12-10T17:48:36+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  judge a screenshot criterion with no derived page on its complete Visual Verification checklist
+
+# Key outcomes
+outcomes:
+  - '`_unseeable()` does not skip a screenshot criterion when the task''s Visual Verification checklist has every state captured at every configured width (all `ev["visual"]["shots"]` have a sha256 and `ev["visual"]["problems"]` is empty), even when no page is derived'
+  - 'With no derived page AND no complete checklist shots, the criterion is still not dispatched, with the current reason text'
+  - 'The seat brief for such a criterion lists the checklist shots as its views and says no page of the app was derived (the seat is not told a capture failed)'
+  - 'The verdict ledger accepts a green on such a criterion only under its existing checklist rules (`_visual_fault`: every shot exists and is cited); a green citing none of them is still refused (test)'
+  - 'Regression tests in tests/unit/ cover the three cases (checklist-only dispatched, neither refused, ledger citation rule); the existing judge/evidence tests still pass; `bin/fw reviewer judge T-4657 --dry-run` no longer prints "nothing dispatched"'
+  - '`bin/fw vendor self --check --task T-5687` clean'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.tasks/active/T-5687-judge-cannot-dispatch-a-criterion-on-an-.md'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/t3580_round2_test.py'
+  - 'tests/unit/test_t5687_checklist_only_render.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-10T17:48:36'
+    action: 'T-5687: judge a screenshot criterion with no derived page on its complete Visual Verification checklist'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 49 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 49
+  commits: 2
+  files_changed: 10
+  lines_added: 361
+  lines_removed: 33
+  footprint_refreshed_at: '2026-12-10T16:58:58Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5687-judge-cannot-dispatch-a-criterion-on-an-.md
+generated_by: context-agent-hybrid

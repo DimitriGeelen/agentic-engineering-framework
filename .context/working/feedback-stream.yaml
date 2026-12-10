@@ -64019,3 +64019,21 @@ scan_id: R-53b2fdb7
 task_id: T-5564
 payload:
   task_file: .tasks/active/T-5564-bvpjudgedpilotpy-re-derives-arc-membersh.md
+---
+kind: scan_emitted
+timestamp: '2026-12-10T16:58:31Z'
+scan_id: R-9d62095f
+task_id: T-5687
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-10T16:58:31Z'
+scan_id: R-9d62095f
+task_id: T-5687
+payload:
+  task_file: .tasks/active/T-5687-judge-cannot-dispatch-a-criterion-on-an-.md
