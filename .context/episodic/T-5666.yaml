@@ -1,0 +1,101 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5666: Focus anchor slice 2: anchor first at session start and in the handover; fw operator pending lists open asks
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-10T09:46:11Z
+# ============================================================================
+
+task_id: T-5666
+task_name: "Focus anchor slice 2: anchor first at session start and in the handover; fw operator pending lists open asks"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-09T23:32:24Z
+completed: 2026-12-10T09:44:44Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-10T10:31:27+01:00
+last_commit: 2026-12-10T10:40:28+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  focus anchor slice 2 — anchor first at session start and in the handover; first action from goals; open asks in fw operator pending. first action reads arc membership through lib.arc_membership (canonical rule; slug or arc-NNN)
+
+# Key outcomes
+outcomes:
+  - '`lib/anchor.py` gains `brief` (goals, open asks, stale notes on top; one line when empty; one line when invalid) and `first_action` (first active task serving goal 1, then 2, 3; explicit "none serves" line; None when no goals), with CLI verbs `fw anchor brief` and `fw anchor first-action`'
+  - '`post-compact-resume.sh` puts the anchor brief before the handover sections (within the first visible bytes); an empty anchor adds only one line'
+  - 'The handover puts the anchor brief at the top and derives Suggested First Action from the goals when the anchor has goals; without goals the existing mechanical fallback is unchanged'
+  - '`fw operator pending` (text and --json) lists open asks, oldest first, with age computed at render time; nothing when no anchor'
+  - 'Tests on fixture projects: empty anchor -> one line and otherwise unchanged; goals -> printed first and first action derived; stale ask / unconfirmed anchor -> on top; operator pending lists open asks; this project''s real anchor is never written'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-10 — which tasks count for the derived first action'
+    chose: 'a task the operator listed on a goal counts in listed order whatever its horizon; a task serving via its arc counts only at horizon now/next (now first, started-work first, most recent update first); completed, DEFER''d and NO-GO''d tasks never count. Goals are walked 1, 2, 3; no serving task gives an explicit "none serves, ask the operator" line, never the mechanical pick.'
+    rationale: 'the operator''s explicit link outranks the handover''s "never suggest later" rule; arc links are inferred, so the existing horizon rule applies to them.'
+    alternatives_rejected: ['falling back to the mechanical pick when no task serves (it would invent a first action against the operator''s goals, which the slice forbids).']
+  - decision: '2026-12-10 — where the anchor goes in the SessionStart context'
+    chose: 'right after the 2-3 line recovery header, before the T-5348 budget note and the handover sections; on a start with no handover the brief alone leads.'
+    rationale: 'the harness shows only ~2KB; the header says which handover is restored, the anchor says what it is for.'
+    alternatives_rejected: ['above the header (loses which session this follows).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/post-compact-resume.sh'
+  - '.agentic-framework/agents/handover/handover.sh'
+  - '.agentic-framework/lib/anchor.py'
+  - '.agentic-framework/lib/operator_pending.py'
+  - '.fabric/components/tests-unit-test_t5666_anchor_surfaces.yaml'
+  - '.tasks/active/T-5666-focus-anchor-slice-2-anchor-first-at-ses.md'
+  - 'agents/context/post-compact-resume.sh'
+  - 'agents/handover/handover.sh'
+  - 'lib/anchor.py'
+  - 'lib/operator_pending.py'
+  - 'tests/unit/t3210_handover_suggested_action.bats'
+  - 'tests/unit/t3211_handover_sfa_full_name.bats'
+  - 'tests/unit/test_t5666_anchor_surfaces.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-10T10:31:27'
+    action: 'T-5666: focus anchor slice 2 — anchor first at session start and in the handover; first action from goals; open asks in fw operator pending'
+  - time: '2026-12-10T10:40:28'
+    action: 'T-5666: first action reads arc membership through lib.arc_membership (canonical rule; slug or arc-NNN)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 612 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 612
+  commits: 3
+  files_changed: 16
+  lines_added: 994
+  lines_removed: 49
+  footprint_refreshed_at: '2026-12-10T09:46:22Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5666-focus-anchor-slice-2-anchor-first-at-ses.md
+generated_by: context-agent-hybrid
