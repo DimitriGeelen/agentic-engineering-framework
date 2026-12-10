@@ -145,3 +145,12 @@ Operator (2026-12-10): "Proceed as suggested" → panel queue, then T-5687, then
 - Peer: four-party package thread agreed (shared --conversation id, one send per member); TermLink: no second reader,
   P-58 planned; doorbell P-7/P-9 built not switched on (T-5682 report). T-5693 (inception, later), T-5691 (later).
 - Operator 2026-12-10: "yes to both, rerun T-4458 and commit the two" → 864828759 (T-3798, T-4501; 0 untracked task files left); T-4458 panel attempt 3 dispatched.
+
+## T-4458 attempt 3 (operator-approved): no close
+- claude-code GREEN; codex green but not-checkable (did not open attached images); antigravity refused by the ledger
+  ("the screenshot of '/search' is not cited as evidence"). 37 page screenshots + 12 checklist shots vs the 20-image
+  seat cap — same family as T-5686. T-4458 stays parked; T-5686 will refuse such a panel before it is spent.
+
+## Unit 10 — T-5601 (designer re-pin) dispatched
+- Value scorer: no signal (unassessed); cost 6.8. Operator: "yes, dispatch the T-5601 re-pin" (standing policy:
+  bleeding-edge follows every designer cut). Worker w-t5601; sha f7ad52fe… must match or STOP.
