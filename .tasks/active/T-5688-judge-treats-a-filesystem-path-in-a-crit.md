@@ -92,20 +92,20 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
-
-**Problem / hypothesis:** <what we think is wrong and why>
-
-**Goal:** <what we are trying to achieve>
-
-**Expected outcome:** <what will be different when this is done>
+**Background / trigger:** 2026-12-10, T-4458's second rung-5 panel: claude-code and codex returned not-evaluated and the ledger refused antigravity's verdict, "required page '/fd/2' has no verified screenshot (/fd/2: HTTP 404)" (V-20261210-070b4db1, V-20261210-98039631). The criterion's If-not line holds the shell command `cat /proc/$(cat /opt/999-Agentic-Engineering-Framework/.context/working/watchtower.pid)/fd/2 | tail -50`. Two panels spent; T-4458 parked on it.
+**Problem / hypothesis:** `_PAGE_ROUTE_RE` (lib/evidence_need.py:28) lets a route start right after `)`, so the `/fd/2` that follows `$(cat …watchtower.pid)` is read as an app route (`/proc` itself is skipped by `_NOT_A_PAGE`). The backticked span is neither a path-query nor a URL, so `_criterion_pages` (lib/reviewer/judge_cli.py:515) leaves it in the text it scans for bare routes. But a route after `)` is sometimes real: criteria write `$(cd … && bin/fw watchtower url)/designer` (T-4624 machine form), where `/designer` is a page.
+**Goal:** a path segment that continues a shell command substitution is a page only when the substitution yields the Watchtower URL.
+**Expected outcome:** T-4458's criterion derives no `/fd/2`; `$(bin/fw watchtower url)/designer` and `$(cd /x && bin/fw watchtower url)/designer` still derive `/designer`; `fw reviewer judge T-4458 --dry-run` no longer lists `/fd/2` among its pages.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A route that directly follows a `$(…)` command substitution counts as a page only when the substitution contains `watchtower url`; `/proc/$(cat x.pid)/fd/2` and `$(pwd)/foo` derive no page (same rule in `names_page`/`page_routes` and in `judge_cli._criterion_pages`, one decision point)
+- [ ] `$(bin/fw watchtower url)/designer` and `$(cd /opt/x && bin/fw watchtower url)/arcs/<slug>/close` still derive `/designer` and the `/arcs/<slug>/close` template
+- [ ] Regression tests in tests/unit/ fail on today's code for the `/fd/2` case and pass after; existing evidence_need / judge page tests still pass
+- [ ] `bin/fw reviewer judge T-4458 --dry-run` lists no `/fd/2` page
+- [ ] `bin/fw vendor self --check --task T-5688` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -165,6 +165,10 @@ bvp_scores_proposed:
 # Build/refactor/decommission tasks with NO command here are refused. If nothing can be
 # run, add the line `# verification: none — <why nothing can be run>`; it is serviced
 # (queued for review: add a check / other evidence / accept). See docs/reports/T-4024-servicing-loop.md.
+-->
+! bin/fw reviewer judge T-4458 --dry-run 2>&1 | grep -E '^Screenshots|pages:' | grep -q '/fd/2'
+bin/fw vendor self --check --task T-5688
+<!--
 #
 # Toolchain hint (L-291): if you edited *.vbproj/*.csproj/*.xaml add `dotnet build`;
 # *.go → `go build ./...`; Cargo.toml → `cargo check`; tsconfig.json → `tsc --noEmit`;
