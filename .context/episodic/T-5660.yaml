@@ -1,0 +1,105 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5660: claude-fw: optional first prompt for an interactive fresh restart (opt-in; default unchanged)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-10T11:26:43Z
+# ============================================================================
+
+task_id: T-5660
+task_name: "claude-fw: optional first prompt for an interactive fresh restart (opt-in; default unchanged)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-09T22:50:11Z
+completed: 2026-12-10T11:22:38Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-10T00:32:50+01:00
+last_commit: 2026-12-10T11:29:12+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  operator ruling — build after the focus anchor and read it; anchor slices T-5665..T-5668 filed (T-5016 GO, never filed). claude-fw first prompt for an interactive fresh restart. interactive restart tests pinned to the new contract; re-arm keeps one _armed_directive call site
+
+# Key outcomes
+outcomes:
+  - 'Interactive fresh restart picks the first prompt by the precedence armed directive > FW_RESTART_PROMPT > anchor goal 1 > .context/restart-prompt.md > none, each pinned by a bats test'
+  - 'FW_RESTART_PROMPT=off disables every source, the directive as first prompt included (the directive is still injected as context as today); an anchor with no goals falls through to the file'
+  - 'With no source, the claude argument list is exactly as today; the fw-<dir> session name is kept when a prompt is passed'
+  - 'Headless restarts and FW_RESTART_MODE=continue are unchanged (bats)'
+  - 'The anchor is read through the T-5665 lib (fw anchor / lib/anchor*), not by re-parsing YAML in claude-fw'
+  - 'One line names the source used (directive / env / anchor / file)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-10 — what `off` disables'
+    chose: 'FW_RESTART_PROMPT=off disables every first-prompt source, the armed directive included (as in the peer patch). The directive is still exported and injected by the SessionStart hook exactly as before T-5660.'
+    rationale: 'the brief says `off` disables "ALL of this"; `off` therefore means "restart exactly as before T-5660", one switch to undo the feature.'
+    alternatives_rejected: ['`off` disabling only env/anchor/file — leaves no way back to the pre-T-5660 argv while a directive is armed.']
+  - decision: '2026-12-10 — FW_RESTART_PROMPT not in the config registry'
+    chose: 'leave it unregistered (like FW_RESTART_MODE today); follow-up T-5681.'
+    rationale: 'tests/lint/config-registry-parity.bats requires a matching row in web/blueprints/config.py, a render surface (P-013), out of scope here. CLAUDE.md is not edited either: the same lint refuses an FW_ key there that the registry lacks.'
+  - decision: '2026-12-10 — where the prompt is applied'
+    chose: '`_apply_restart_prompt` runs after the existing FW_RESTART_MODE decision blocks and sets `-n fw-<dir>-rN "<prompt>"` itself.'
+    rationale: 'the decision blocks stay byte-identical (claude_fw_restart_mode.bats lifts and runs them); the name is set in the argv, so it survives the T-4118 re-exec, which carries CLAUDE_ARGS but no other state.'
+  - decision: '2026-12-10 — live restart not run by the worker'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/bin/claude-fw'
+  - '.fabric/components/tests-unit-t5660_restart_first_prompt.yaml'
+  - '.tasks/active/T-5660-claude-fw-optional-first-prompt-for-an-i.md'
+  - '.tasks/active/T-5665-focus-anchor-slice-1-operator-owned-anch.md'
+  - '.tasks/active/T-5666-focus-anchor-slice-2-anchor-first-at-ses.md'
+  - '.tasks/active/T-5667-focus-anchor-slice-3-tasks-name-the-goal.md'
+  - '.tasks/active/T-5668-focus-anchor-slice-4-the-agent-records-o.md'
+  - 'bin/claude-fw'
+  - 'tests/unit/t3247_restart_headless_prompt.bats'
+  - 'tests/unit/t3249_rearm_headless_prompt.bats'
+  - 'tests/unit/t5660_restart_first_prompt.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-10T00:32:50'
+    action: 'T-5660: operator ruling — build after the focus anchor and read it; anchor slices T-5665..T-5668 filed (T-5016 GO, never filed)'
+  - time: '2026-12-10T11:11:31'
+    action: 'T-5660: claude-fw first prompt for an interactive fresh restart'
+  - time: '2026-12-10T11:29:12'
+    action: 'T-5660: interactive restart tests pinned to the new contract; re-arm keeps one _armed_directive call site'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 752 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 752
+  commits: 4
+  files_changed: 14
+  lines_added: 2488
+  lines_removed: 30
+  footprint_refreshed_at: '2026-12-10T11:27:28Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5660-claude-fw-optional-first-prompt-for-an-i.md
+generated_by: context-agent-hybrid

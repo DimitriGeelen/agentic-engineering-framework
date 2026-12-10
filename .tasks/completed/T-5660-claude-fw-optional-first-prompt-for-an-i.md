@@ -24,12 +24,12 @@ description: >
   on after a restart instead of
   stopping at an empty prompt.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [bin/claude-fw, tests/unit/t3247_restart_headless_prompt.bats, tests/unit/t5660_restart_first_prompt.bats]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -58,8 +58,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T22:50:11Z
-last_update: 2026-12-10T10:03:50Z
-date_finished:
+last_update: 2026-12-10T11:22:38Z
+date_finished: 2026-12-10T11:22:38Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -117,12 +117,12 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Interactive fresh restart picks the first prompt by the precedence armed directive > FW_RESTART_PROMPT > anchor goal 1 > .context/restart-prompt.md > none, each pinned by a bats test
-- [ ] FW_RESTART_PROMPT=off disables every source, the directive as first prompt included (the directive is still injected as context as today); an anchor with no goals falls through to the file
-- [ ] With no source, the claude argument list is exactly as today; the fw-<dir> session name is kept when a prompt is passed
-- [ ] Headless restarts and FW_RESTART_MODE=continue are unchanged (bats)
-- [ ] The anchor is read through the T-5665 lib (fw anchor / lib/anchor*), not by re-parsing YAML in claude-fw
-- [ ] One line names the source used (directive / env / anchor / file)
+- [x] Interactive fresh restart picks the first prompt by the precedence armed directive > FW_RESTART_PROMPT > anchor goal 1 > .context/restart-prompt.md > none, each pinned by a bats test
+- [x] FW_RESTART_PROMPT=off disables every source, the directive as first prompt included (the directive is still injected as context as today); an anchor with no goals falls through to the file
+- [x] With no source, the claude argument list is exactly as today; the fw-<dir> session name is kept when a prompt is passed
+- [x] Headless restarts and FW_RESTART_MODE=continue are unchanged (bats)
+- [x] The anchor is read through the T-5665 lib (fw anchor / lib/anchor*), not by re-parsing YAML in claude-fw
+- [x] One line names the source used (directive / env / anchor / file)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -314,6 +314,8 @@ timeout 900 bats tests/unit/t5660_restart_first_prompt.bats > /tmp/.t5660.out 2>
 test "$(grep -c '# skip' /tmp/.t5660.out)" -eq 0
 timeout 300 bats tests/unit/claude_fw_restart_mode.bats > /tmp/.t5660b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5660b.out
 timeout 600 bats tests/unit/t3629_fresh_relaunch_not_agents_view.bats > /tmp/.t5660c.out 2>&1 && ! grep -q "^not ok" /tmp/.t5660c.out
+timeout 600 bats tests/unit/t3247_restart_headless_prompt.bats > /tmp/.t5660d.out 2>&1 && ! grep -q "^not ok" /tmp/.t5660d.out
+timeout 600 bats tests/unit/t3249_rearm_headless_prompt.bats > /tmp/.t5660e.out 2>&1 && ! grep -q "^not ok" /tmp/.t5660e.out
 bin/fw vendor self --check --task T-5660
 
 ## RCA
@@ -432,3 +434,16 @@ bin/fw vendor self --check --task T-5660
 ### 2026-12-10T10:03:50Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-10T11:22:38Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-0ed625a4
+- **Timestamp:** 2026-12-10T11:26:22Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

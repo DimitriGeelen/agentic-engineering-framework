@@ -63929,3 +63929,39 @@ scan_id: R-60d2c72a
 task_id: T-5666
 payload:
   task_file: .tasks/active/T-5666-focus-anchor-slice-2-anchor-first-at-ses.md
+---
+kind: scan_emitted
+timestamp: '2026-12-10T10:09:01Z'
+scan_id: R-e6e485ec
+task_id: T-5663
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-10T10:09:01Z'
+scan_id: R-e6e485ec
+task_id: T-5663
+payload:
+  task_file: .tasks/active/T-5663-gate-new-review-evidence-must-be-in-the-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-10T11:26:22Z'
+scan_id: R-0ed625a4
+task_id: T-5660
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-10T11:26:22Z'
+scan_id: R-0ed625a4
+task_id: T-5660
+payload:
+  task_file: .tasks/active/T-5660-claude-fw-optional-first-prompt-for-an-i.md
