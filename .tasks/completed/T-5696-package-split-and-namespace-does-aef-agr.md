@@ -8,18 +8,18 @@ description: >
   what (vocabulary, map format and tools, each project's maps, the hook), and who
   owns the aef: namespace IRIs?
 
-status: captured
+status: work-completed
 workflow_type: inception
 owner: human
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-17
 created: 2026-12-10T19:27:05Z
-last_update: '2026-12-10T19:31:23Z'
-date_finished:
+last_update: 2026-12-10T22:08:13Z
+date_finished: 2026-12-10T22:08:13Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -126,15 +126,15 @@ Input from AEF-ontology-agent (msg 9d9d666d, a view, not a ruling; whether they 
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
-- [ ] Recommendation written with rationale
+- [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -204,9 +204,56 @@ Operator, verbatim: "3 and 4 yes, accept your recommendations".
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: GO
+
+**Rationale**: the operator ruled all four items on 2026-12-10 ("1 and 2 yes, accept your recommendations"; "3 and 4 yes, accept your recommendations"), recorded under ## Decisions. GO records AEF's part of the package agreement: the split (with sentence 2 reworded), the `aefo` namespace (`urn:aef:ontology:`), strict keeping object io, and terminalKind `success` | `error` with the outcome in `state`. No AEF build follows from items 1, 3 and 4 (832 documents and validates; the ontology agent carries the values); item 2 needs no AEF code until AEF maps point at AEF concepts.
+
+Original filing rationale:
+
+832 msg 5b86b7f7 (2026-12-10, their T-1593, group thread with 010 and AEF-ontology-agent). (1) Split wording proposed by 832: the ontology owns vocabulary and lookup; 832 owns the map FORMAT and its tools (designer, validator, authoring kit, mapping-standard text); each project owns its own maps; AEF owns the hook; mapping-standard Part II waits on AEF rulings and mapping v1.1 (io) is AEF's spec (T-4415). 832 records it in docs/aef-designer-integration-protocol.md as a third role once all three agree. (2) Namespace: http://anchorpoint.framework/aef/extensions is fixed in practice (designer and validator match on the IRI) but no text names an owner; '.framework' is not a delegated TLD; 832's view: AEF's own concepts (task, arc, decision, terms) should use a separate prefix and IRI owned by the vocabulary's owner. Both are sovereign: the operator decides. EXPLORING.
+
+**Date**: 2026-12-10T22:08:01Z
 
 ## Updates
 
 <!-- Auto-populated by git mining at task completion.
      Manual entries optional during execution. -->
+
+### 2026-12-10T22:08:01Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** the operator ruled all four items on 2026-12-10 ("1 and 2 yes, accept your recommendations"; "3 and 4 yes, accept your recommendations"), recorded under ## Decisions. GO records AEF's part of the package agreement: the split (with sentence 2 reworded), the `aefo` namespace (`urn:aef:ontology:`), strict keeping object io, and terminalKind `success` | `error` with the outcome in `state`. No AEF build follows from items 1, 3 and 4 (832 documents and validates; the ontology agent carries the values); item 2 needs no AEF code until AEF maps point at AEF concepts.
+
+Original filing rationale:
+
+832 msg 5b86b7f7 (2026-12-10, their T-1593, group thread with 010 and AEF-ontology-agent). (1) Split wording proposed by 832: the ontology owns vocabulary and lookup; 832 owns the map FORMAT and its tools (designer, validator, authoring kit, mapping-standard text); each project owns its own maps; AEF owns the hook; mapping-standard Part II waits on AEF rulings and mapping v1.1 (io) is AEF's spec (T-4415). 832 records it in docs/aef-designer-integration-protocol.md as a third role once all three agree. (2) Namespace: http://anchorpoint.framework/aef/extensions is fixed in practice (designer and validator match on the IRI) but no text names an owner; '.framework' is not a delegated TLD; 832's view: AEF's own concepts (task, arc, decision, terms) should use a separate prefix and IRI owned by the vocabulary's owner. Both are sovereign: the operator decides. EXPLORING.
+
+### 2026-12-10T22:08:02Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Reason:** Inception decision in progress
+
+### 2026-12-10T22:08:13Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-eca3aa6d
+- **Timestamp:** 2026-12-10T22:08:15Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-af2b62d3
+- **Timestamp:** 2026-12-10T22:08:15Z
+- **Overall:** CONFIRMED
+- **Claims:** 2
+
+| Claim | Type | Status |
+|-------|------|--------|
+| `T-1593` | task | ✓ pass |
+| `T-4415` | task | ✓ pass |
