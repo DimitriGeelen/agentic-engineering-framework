@@ -63821,3 +63821,21 @@ scan_id: R-46981a61
 task_id: T-5661
 payload:
   task_file: .tasks/active/T-5661-evidence-store-one-encoder-webp-lossless.md
+---
+kind: scan_emitted
+timestamp: '2026-12-10T00:37:26Z'
+scan_id: R-713137ab
+task_id: T-5659
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-10T00:37:26Z'
+scan_id: R-713137ab
+task_id: T-5659
+payload:
+  task_file: .tasks/active/T-5659-fw-sidecar-send-refuses-cross-hub-sends-.md

@@ -1,0 +1,88 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5659: fw sidecar send refuses cross-hub sends from a hub profile that has a token_file (T-3615 format)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-10T00:37:50Z
+# ============================================================================
+
+task_id: T-5659
+task_name: "fw sidecar send refuses cross-hub sends from a hub profile that has a token_file (T-3615 format)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-09T22:48:52Z
+completed: 2026-12-10T00:37:10Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-10T01:33:06+01:00
+last_commit: 2026-12-10T01:37:09+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  sidecar send accepts a hub profile's token_file as a credential. register fabric card for the token_file credential test
+
+# Key outcomes
+outcomes:
+  - '`_credential_gap` returns None for a profile whose `token_file` is readable (no `secret`/`secret_file`)'
+  - 'A profile whose `token_file` is missing or unreadable gets a message naming `token_file` and its path, not "sets neither secret_file nor secret"'
+  - 'Existing secret / secret_file outcomes and messages unchanged (existing tests in `tests/unit/test_sidecar_remote_probe_t3806.py` and `test_sidecar_credential_refused_t3905.py` stay green)'
+  - 'New tests fail on the pre-fix code and pass after'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-10 — broken secret_file beside a readable token_file'
+    chose: 'a profile passes the pre-check when any one of secret / secret_file / token_file is usable; the authenticated read (`fleet doctor`) then gives the real answer.'
+    rationale: 'the pre-check exists to name a missing credential, not to guess termlink''s precedence. Refusing a profile that holds a usable token is a false refusal; letting it through costs at most one authenticated read whose error is already reported with its secret source.'
+    alternatives_rejected: ['secret_file takes precedence (refuse when it is broken even if token_file is readable) — termlink''s help only says the token is "used when the profile has no secret", which does not settle the broken-file case, and termlink''s source is outside this project''s boundary.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/sidecar/termlink_transport.py'
+  - '.fabric/components/tests-unit-test_t5659_token_file_credential.yaml'
+  - '.tasks/active/T-5659-fw-sidecar-send-refuses-cross-hub-sends-.md'
+  - 'lib/sidecar/termlink_transport.py'
+  - 'tests/unit/test_t5659_token_file_credential.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-10T01:33:06'
+    action: 'T-5659: sidecar send accepts a hub profile''s token_file as a credential'
+  - time: '2026-12-10T01:37:09'
+    action: 'T-5659: register fabric card for the token_file credential test'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 108 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 108
+  commits: 3
+  files_changed: 8
+  lines_added: 661
+  lines_removed: 17
+  footprint_refreshed_at: '2026-12-10T00:38:02Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5659-fw-sidecar-send-refuses-cross-hub-sends-.md
+generated_by: context-agent-hybrid
