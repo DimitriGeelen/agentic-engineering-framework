@@ -1,8 +1,18 @@
 ---
 id: T-5699
-name: "At the next designer re-pin: adopt the W-XML-IO-UNWRAPPED refusal-mapping entry (832 msg 28e1f25a, sha 5bd2ecb0…)"
+name: "At the next designer re-pin: adopt the W-XML-IO-UNWRAPPED refusal-mapping entry
+  (832 msg 28e1f25a, sha 5bd2ecb0…)"
 description: >
-  832 msg 28e1f25a (2026-12-10, their d7bc9921c): the validator gains warning W-XML-IO-UNWRAPPED (an aef:input/aef:output outside aef:io, which the designer neither shows nor edits). For AEF's refusal mapping (T-5189) 832 adds one entry: code W-XML-IO-UNWRAPPED, rule 'an aef:input or aef:output sits outside aef:io, where the designer neither shows nor edits it', prevents [], design_only true, inferred false; 832 pins the mapping at sha256 5bd2ecb0a3ea2653ab692136de8d903dd63f1e18224a6a3d84eafd95275c9e86. Adopt it in our copy in the same re-pin that vendors the next designer cut after 0.55.0-be.2 (follow T-5601/T-5538), and verify the pinned sha. Also in that cut: strict's W-XML-IO-MISSING message names documents (T-1584), strict-raised warnings say so (T-1585), inline favicon (T-1588).
+  832 msg 28e1f25a (2026-12-10, their d7bc9921c): the validator gains warning W-XML-IO-UNWRAPPED
+  (an aef:input/aef:output outside aef:io, which the designer neither shows nor edits).
+  For AEF's refusal mapping (T-5189) 832 adds one entry: code W-XML-IO-UNWRAPPED,
+  rule 'an aef:input or aef:output sits outside aef:io, where the designer neither
+  shows nor edits it', prevents [], design_only true, inferred false; 832 pins the
+  mapping at sha256 5bd2ecb0a3ea2653ab692136de8d903dd63f1e18224a6a3d84eafd95275c9e86.
+  Adopt it in our copy in the same re-pin that vendors the next designer cut after
+  0.55.0-be.2 (follow T-5601/T-5538), and verify the pinned sha. Also in that cut:
+  strict's W-XML-IO-MISSING message names documents (T-1584), strict-raised warnings
+  say so (T-1585), inline favicon (T-1588).
 
 status: captured
 workflow_type: build
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T20:59:49Z
-last_update: 2026-12-10T20:59:49Z
-date_finished: null
+last_update: '2026-12-10T21:00:39Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-10T21:00:39Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5699: At the next designer re-pin: adopt the W-XML-IO-UNWRAPPED refusal-mapping entry (832 msg 28e1f25a, sha 5bd2ecb0…)
