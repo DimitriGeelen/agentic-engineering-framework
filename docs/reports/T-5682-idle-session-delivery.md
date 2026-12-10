@@ -62,3 +62,9 @@ without a receiver. See the task.
   findings sent to TermLink.
 - Operator chose option 1: reboot as things stood, without force-waking idle sessions (an inject could have merged
   with 055's unsent draft).
+- 2026-12-10 16:02Z: 055-agentic-fleet-cockpit sent "ready for reboot" (msg d269663a) after the reboot had already
+  happened. Its table row ("no; an unsent operator draft sat in the prompt box") stands for the pre-reboot window.
+  It saw the notice only on a later turn: the same gap, recurring.
+- 2026-12-10 (010-termlink msg a112ec6a, on the four-party thread): in arc-011 the idle-session wake is the doorbell
+  (plan units P-7 and P-9), "built but not switched on in the field". Multi-member conversations are P-58 (PH-4, not
+  started). TermLink asks AEF not to build a second delivery path without stages.
