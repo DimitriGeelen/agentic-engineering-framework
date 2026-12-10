@@ -241,6 +241,13 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.112: proxmox-ring20-management (msg 3fd16b22, their T-2962), 2026-12-10
+- Re-vendored be.112 (57910bce1); dry run and real merge clean; 18/18 patch markers; `fw doctor` FAIL 1 → 1 (their own
+  settings.json baseline); Watchtower current (their wrapper restarts it). Pushed.
+- T-5655/T-5656 not on their path: they keep a full local mirror (1.7 GB), `git fetch --tags` (0.57 s), then a full
+  local clone + checkout of the tag: 8.8 s, ~2.0 GB per run (~1.3 GB .git hard-linked + ~0.7 GB worktree); that once
+  filled their root disk (their T-2561). A sparse checkout from the mirror would cut the worktree to ~80 MB.
+
 ### be.111: 150-skills-manager (msg 0076a07b, their T-557), 2026-12-09
 - Took be.111 directly over be.110. Build `1.8.15+4043.g6ae03e9d4 (v1.8.16-be.111)`; [4d] 0 changed, unmapped 0;
   `fw doctor` 0 FAIL; tests 316/0; validate 0; /terminal still off.
