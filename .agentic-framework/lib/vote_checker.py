@@ -95,8 +95,32 @@ def read_cited(root: Path, revision: str, path: str, extra_roots: list[Path] | N
                 return f.read_bytes(), ("working tree" if base == Path(root) else f"seat tree {base}")
             except OSError as e:
                 return None, f"{rel} unreadable: {e}"
+    row = _migrated(Path(root), rel)
+    if row is not None:
+        data = _migration().read_bytes(Path(root), row)
+        if data is not None:
+            return data, "evidence store (migrated, T-5664)"
     where = f"revision {revision[:12]} or the working tree" if revision else "the working tree"
     return None, f"{rel} is not in {where}"
+
+
+def _migration():
+    """lib/evidence_migration (T-5664), imported on first use."""
+    import sys
+    parent = str(Path(__file__).resolve().parents[1])
+    if parent not in sys.path:
+        sys.path.insert(0, parent)
+    from lib import evidence_migration
+    return evidence_migration
+
+
+def _migrated(root: Path, rel: str) -> dict | None:
+    """The migration mapping row for `rel` when it was moved into the evidence store and is gone
+    from the tree (store blobs verified); None otherwise."""
+    try:
+        return _migration().mapped(root, rel)
+    except Exception:  # noqa: BLE001 - no mapping module or unreadable mapping: not migrated
+        return None
 
 
 # ── quotes and file:line locations ────────────────────────────────────────────────────────────
@@ -256,6 +280,8 @@ def seat_copy_path(name: str, task: str, root, dispatch_id: str | None = None) -
         return None
     base = Path(root) / REPORT_DIR / task
     f = base / name
+    if not os.path.lexists(f) and _migrated(Path(root), f"{REPORT_DIR}/{task}/{name}") is not None:
+        return f"{REPORT_DIR}/{task}/{name}"        # T-5664: moved into the evidence store
     try:
         if not f.is_file() or f.resolve().parent != base.resolve():
             return None

@@ -130,6 +130,7 @@ from lib import vote_checker  # noqa: E402
 from lib import delegation_widening  # noqa: E402
 from lib import pr_review_binding  # noqa: E402
 from lib import evidence_need  # noqa: E402
+from lib import evidence_migration  # noqa: E402
 from lib.delegation import (  # noqa: E402
     GENERATED_ANNOTATION_RE,
     REVIEWER_JUDGES,
@@ -2937,8 +2938,19 @@ def _evidence_fault(root: Path, e: str) -> str:
     if not inside:
         return f"evidence path {e!r} resolves outside the repo"
     if not target.exists():
+        # T-5664: an image migrated into the evidence store is gone from the tree; it counts as
+        # existing when the append-only mapping names it (or, for a directory, files under it) and
+        # its store blobs verify.
+        if evidence_migration.exists(root, e):
+            return ""
         return f"evidence path {e!r} does not exist under the repo"
     return ""
+
+
+def _evidence_hash(root: Path, e: str) -> str:
+    """T-5664: the content hash of evidence `e`, as `_hash_path` computes it, with files migrated
+    into the evidence store taking the sha256 recorded for them in the migration mapping."""
+    return evidence_migration.hash_path(root, e)
 
 
 def _hash_path(target: Path) -> str:
@@ -3170,7 +3182,7 @@ def _row_fault(base: _Base, row: dict, intro: dict | None, *, need_commit: bool 
     if not isinstance(hashes, dict):
         return "evidence-hash", "a green verdict must record a content hash per evidence file"
     for e in row["evidence"]:
-        if hashes.get(e) != _hash_path((base.root / e).resolve()):
+        if hashes.get(e) != _evidence_hash(base.root, e):
             return "evidence-hash", (f"evidence {e!r} changed since the reviewer recorded it "
                                      f"(content hash mismatch)")
     prod, err = base.prod
@@ -4681,7 +4693,7 @@ def record(task_id: str, ac_index: int, outcome: str, *, reviewer: str, rung: st
         "dispatch_id": dispatch_id.strip(),
         "rung": rung.strip(),
         "evidence": evidence,
-        "evidence_sha256": {e: _hash_path((root / e).resolve()) for e in evidence
+        "evidence_sha256": {e: _evidence_hash(root, e) for e in evidence
                             if not _evidence_fault(root, e)},
         "judgement": jv,
         "worker": worker,
