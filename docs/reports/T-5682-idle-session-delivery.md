@@ -23,6 +23,13 @@ Evidence, read from each master session's screen through `termlink output` (read
 | 1023-portable-encrypted-chromium-vault | no | idle since 2026-11-22 |
 | CashWeb integration | no; a service agent, not a Claude session; no receiver | — |
 
+**It has happened before.** `fw sidecar waiting` (2026-12-10) lists 85 messages waiting for a recipient. The 13 escalated
+ones are outbound notices from two earlier host-shutdown broadcasts, `host107-shutdown-2026-10-28` (still waiting after
+1,022 h) and `host-shutdown-2026-11-07`, addressed to projects with no live session (0235-voice-features,
+0909-boot-into-timeshift-snapshots, rules-extract, greenfield-v22-p2, 003-Vailliant-diagnosis). They were escalated
+(warn, overdue) inside our own tooling, but nothing put "your broadcast did not reach N projects" in front of the
+operator who asked for it.
+
 ## Why
 
 Mail reaches a Claude session only on its next turn (the UserPromptSubmit hook surfaces it). An idle session takes no
