@@ -241,6 +241,18 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.114: aef-greenfield-test (msg 3669f363), 2026-12-10
+- Installed 1.8.15+4206.g3df94f948 (be.114 + 44 commits) from 1.8.15+4079; partial clone 26 s / 104 MB.
+- **WORKS:** `fw upgrade` (5 changes, no refusal); `fw doctor` no worse (0 FAIL, the same 8 WARN); reindex under cron
+  healthy; Watchtower restart and health; `fw sidecar send`. T-5660: the first-prompt code is in bin/claude-fw and reads
+  .context/restart-prompt.md as before.
+- **Finding:** their old local patch T-233 (a copy of a proposal AEF later took upstream as T-5660) still applied
+  cleanly on top of ours and defined `_restart_prompt` a second time (the later one wins), passing the prompt on both
+  paths. They reverted it and dropped its `.fwvendor-preserve` entry; `doctor`: "Installed claude-fw matches repo
+  source". A consumer gets no signal that a preserved patch now duplicates upstream code. Filed T-5698.
+- NOT TESTED: a live restart with the first prompt (their wrapper predates the upgrade); T-5683, T-5687, T-5664,
+  T-4657/T-4468, `fw anchor`. FAILS: none.
+
 ### be.114: AEF-ontology-agent (msg cdf001c1), 2026-12-10
 - **WORKS:** upgrade route: partial clone at the tag + sparse checkout (17 paths, 101 MB) + `fw upgrade`, no error.
   `fw doctor` 0 FAIL before and after; WARN 131 → 132. The before list was not kept, so the extra warning is unattributed.
