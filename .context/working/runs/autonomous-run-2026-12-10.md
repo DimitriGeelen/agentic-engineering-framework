@@ -154,3 +154,14 @@ Operator (2026-12-10): "Proceed as suggested" → panel queue, then T-5687, then
 ## Unit 10 — T-5601 (designer re-pin) dispatched
 - Value scorer: no signal (unassessed); cost 6.8. Operator: "yes, dispatch the T-5601 re-pin" (standing policy:
   bleeding-edge follows every designer cut). Worker w-t5601; sha f7ad52fe… must match or STOP.
+
+## Unit 9 — T-5686: CLOSED by worker (3559f9810, c403b2d0e); parent-verified, with a scoping miss
+- Parent: `fw reviewer judge T-3580 --dry-run` → "evidence over the seat attach cap — nothing dispatched: AC#1 needs
+  52 images"; 23 tests pass (t5686 + t5687 + t5688).
+- Miss (parent's scoping): the count leaves out the judge's own page captures, which the ledger also requires cited;
+  T-4458 (37 pages) still plans a dispatch. Filed T-5694.
+
+## Unit 10 — T-5601: CLOSED by worker (de12750bd … 784b40cd3); parent-verified
+- Installed artifact sha256 = f7ad52fe… (832's announce); `tools/designer-published-shas.sh --check` current;
+  `fw doctor`: "designer vendored build matches pin", "pin current with origin (0.55.0-be.2)". Worker: 51 tests ok;
+  corpus maps: closest stacked steps 61.5 px, no id cut, no follow-up. 832 told.
