@@ -18,6 +18,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from web import shared as S
@@ -27,14 +29,31 @@ def _labels(items):
     return sorted(leaf[0] for leaf in items)
 
 
+def _visible_nav_labels():
+    """T-5679: the palette follows the nav the operator sees. While TERMINAL_ENABLED is 0
+    (the default since T-5637) the Terminal leaf is dropped from it, on purpose."""
+    from web import terminal_gate
+    leaves = S.NAV_ITEMS
+    if not terminal_gate.terminal_enabled():
+        leaves = [leaf for leaf in leaves if leaf[1] != terminal_gate.ENDPOINT]
+    return _labels(leaves)
+
+
+@pytest.fixture(params=["0", "1"], ids=["terminal-off", "terminal-on"])
+def terminal_setting(request, monkeypatch):
+    monkeypatch.setenv("FW_TERMINAL_ENABLED", request.param)
+    return request.param
+
+
 # ── 1. Jump list == NAV_ITEMS whitelist ─────────────────────────────────────
-def test_palette_jump_list_is_nav_items():
+def test_palette_jump_list_is_nav_items(terminal_setting):
     from web.app import app
 
     with app.test_request_context("/"):
         dests = S.palette_destinations()
-    # one entry per nav leaf, same labels — no destination outside the whitelist
-    assert _labels([(d["label"],) for d in dests]) == _labels(S.NAV_ITEMS)
+    # one entry per visible nav leaf, same labels — no destination outside the whitelist
+    assert _labels([(d["label"],) for d in dests]) == _visible_nav_labels()
+    assert ("Terminal" in [d["label"] for d in dests]) == (terminal_setting == "1")
     # every destination resolves to an in-app path and carries its group
     for d in dests:
         assert d["url"].startswith("/"), f"{d['label']} url not app-relative: {d['url']}"
@@ -60,7 +79,7 @@ def test_palette_present_on_arbitrary_page():
     assert "command-palette.js" in html             # the logic is wired in
 
 
-def test_nav_items_json_payload_parses_and_matches_whitelist():
+def test_nav_items_json_payload_parses_and_matches_whitelist(terminal_setting):
     from web.app import app
 
     c = app.test_client()
@@ -70,7 +89,7 @@ def test_nav_items_json_payload_parses_and_matches_whitelist():
     end = html.index("</script>", start)
     payload = json.loads(html[start:end])
     assert len(payload) > 5
-    assert sorted(d["label"] for d in payload) == _labels(S.NAV_ITEMS)
+    assert sorted(d["label"] for d in payload) == _visible_nav_labels()
     for d in payload:
         assert d["url"].startswith("/")
 
