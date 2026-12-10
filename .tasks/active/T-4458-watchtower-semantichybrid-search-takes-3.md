@@ -216,6 +216,7 @@ fix. With the deadline in place the measured win is latency, not correctness.
   **Expected:** no blank "500 Internal Server Error" page; the notice (when shown) is visible and understandable; the dashboard is not held for the full duration of the search
   **If not:** note the URL, mode and the time, and check `cat /proc/$(cat /opt/999-Agentic-Engineering-Framework/.context/working/watchtower.pid)/fd/2 | tail -50`
   **Evidence (producer, 2026-12-10 17:08, load ~7):** `/search?q=release+decision` (hybrid) → 200 in 3.7 s, 20 results, no timeout notice (the semantic leg finished inside the deadline, the criterion's "otherwise" branch); `/search?q=release+decision&mode=semantic` → 200 in 3.1 s while `/` requested 0.5 s later → 200 in 1.0 s (dashboard not held). Page shots at 1024/1440/1920 under ## Visual Verification. The timed-out-notice state could not be produced on demand on a fast host; it is pinned by the slow-stub test in tests/unit/test_t4458_search_degrade.py.
+  **Evidence round 2 (after amber V-20261210-7cfaf01d):** (1) degraded state — a temporary second instance of the same code (127.0.0.1:3917, started from a scratch launcher that only sets `web.blueprints.discovery.VECTOR_DEADLINE_SECONDS = 1.0`, then `create_app()`; stopped after capture) rendered `/search?q=release+decision` as 200 with the notice "Semantic search timed out after 1 s; showing keyword results instead." above 30 keyword results; shots: Visual Verification state `search-degraded`. (2) server-side concurrency — the live Watchtower's own request log (`/proc/<pid>/fd/2`, werkzeug lines are written when a response completes): a semantic search was sent at 16:31:04.45Z and `/?probe=t4458-concurrency-probe-1796920264` at 16:31:04.75Z; the log shows `[10/Dec/2026 17:31:07] "GET /?probe=t4458-concurrency-probe-1796920264 HTTP/1.1" 200` before `[10/Dec/2026 17:31:09] "GET /search?q=[redacted]&mode=semantic HTTP/1.1" 200` (log times are local, UTC+1; query text redacted by T-4061). The dashboard finished while the search was still running.
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -266,6 +267,7 @@ fix. With the deadline in place the measured win is latency, not correctness.
 | state | control | 1024 | 1440 | 1920 | note |
 |-------|---------|------|------|------|------|
 | search-results | hybrid results for "release decision" (header line, filter chips, result cards) | ok | ok | ok | producer's observation: 20 results, no 500, no timeout notice (fast path). Unrelated to this task: the second filter chip shows "(16)" with no category label |
+| search-degraded | "Semantic search timed out after 1 s; showing keyword results instead." notice above keyword results | ok | ok | ok | producer's observation: notice shown in a bordered line under the search box, results and filter chips below it. Captured from a temporary instance with the deadline forced to 1 s (see the criterion's round-2 evidence) |
 
 ## Verification
 
