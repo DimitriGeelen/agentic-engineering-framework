@@ -6,8 +6,6 @@
 
 ## What It Does
 
-── 1. Jump list == NAV_ITEMS whitelist ─────────────────────────────────────
-
 ## Dependencies (3)
 
 | Component | Relationship | Description |
