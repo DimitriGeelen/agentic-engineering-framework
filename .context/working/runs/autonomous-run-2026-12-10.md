@@ -55,3 +55,25 @@ pushed). Focus anchor still unset → selection from objectives.yaml.
 - Peer mail (not a unit of work): 055-agentic-fleet-cockpit reported "ready for reboot" at 16:02Z, after the reboot
   had already happened. Answered (sidecar RECEIVED). Evidence for T-5682/G-142, still to be added to the report's 055 row
   when work resumes on T-5682 (currently it reads "no; an unsent operator draft sat in the prompt box").
+
+## Unit 1 result so far — T-3580
+- Attempt 1 (panel run-t-3580-…): 3/3 seats not-evaluated — checklist cells said "captured" instead of an observed
+  state (T-4213 contract). Fixed: observed ok×3 (row crops, no cell overflow), crops cited in the criterion (65982c321,
+  1f2874b06). Attempt 2 dispatched.
+
+## Unit 2 — T-5564 (closed, 3803a991f)
+- O-1 (push path), no arc, hv-lc 71. AC "pre-push audit lets the push through": `fw audit --section structure` →
+  `[PASS] No Python arc-membership derivation … 415 files`; 706fb7b21 on origin. Verification 5/5.
+
+## Unit 3 — T-4657 (parked)
+- O-2, arc embeddings-strategy, hv-lc 49. Context backfilled (T-4907), live evidence + ux shots added.
+- Judge refuses: render-touching task, but /api/ URLs are not pages → no route to a verdict. Filed T-5687. Not routed
+  around (criterion not reworded).
+
+## Unit 4 — T-4458 (ready for panel)
+- O-2, arc embeddings-strategy, hv-lc 52. Context backfilled; live: hybrid 200 3.7 s, semantic 200 3.1 s with `/` 200
+  1.0 s concurrently (load ~7); ux shots ×3. Dry-run: rung 5, dispatchable. Waiting on the 5-worker cap.
+- Side finding: the judge's page list includes `/fd/2`, parsed from `/proc/<pid>/fd/2` in the If-not line.
+- Side finding: /search shows a filter chip "(16)" with no category label.
+
+Operator (2026-12-10): "Proceed as suggested" → panel queue, then T-5687, then T-4468, then be.114.
