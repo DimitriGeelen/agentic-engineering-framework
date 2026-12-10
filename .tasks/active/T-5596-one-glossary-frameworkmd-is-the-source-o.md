@@ -147,7 +147,8 @@ Their remaining rows are planned in their T-024; the driver rows wait on our T-5
 8. *BVP* and *directive scoring* are written with "driver", whose layers are open in T-5539.
 
 **Gap found answering their slice-4 request (msg 7ecb649b, answered 2026-12-10):** seven project-memory record kinds have no defining sentence anywhere in FRAMEWORK.md, CLAUDE.md or the glossary: learning (L-, PL-), pattern (FP-, SP-, WP-, AF-), practice (P-), assumption (A-), control (CTL-), gap (G-), risk (R-), plus concern (the register holding gap/risk/structural, OBS-). Only register headers, schema comments and command help describe them. The gap vs risk difference is by habit, not text (code knows only `type:` and risk-only scoring, lib/risk_register.py). Candidates for glossary rows.
-**Correction (ontology msg 71285e64):** one text does define it — lib/init.sh:637 writes into every new concerns register "Type: gap (spec-reality) | risk (forward-looking)". "Gap" also has a second sense in agents/session-capture/AGENT.md:25 ("Gaps | Things referenced but don't exist"). The consumer CLAUDE.md template still says gaps.yaml (filed as T-5702).
+**Correction (ontology msg 71285e64):** one text does define it — lib/init.sh:637 writes into every new concerns register "Type: gap (spec-reality) | risk (forward-looking)". "Gap" also has a second sense in agents/session-capture/AGENT.md:25 ("Gaps | Things referenced but don't exist"). The consumer CLAUDE.md template still says gaps.yaml (filed as T-5702, fixed 2026-12-11).
+**Their slice-4 ruling (msg 9b8554f6):** agreed *practice* with our header "Graduated learnings (3+ applications)" (lib/init.sh:522); kept *learning, pattern, assumption, control, gap, risk* as candidates until this task gives each a glossary row. When those rows exist, tell AEF-ontology-agent so they can put them to their operator. Their glossary: 24 agreed terms.
 
 ## Acceptance Criteria
 
