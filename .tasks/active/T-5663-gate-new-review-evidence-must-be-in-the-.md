@@ -8,12 +8,12 @@ description: >
   ISO week and WARNs above a weekly budget (config key). Grandfathers files committed
   before the gate.
 
-status: started-work
+status: work-completed
 workflow_type: build
-owner: agent
+owner: human
 horizon: now
 tags: []
-components: []
+components: [agents/audit/audit.sh, agents/git/lib/hooks.sh, lib/config.sh, lib/evidence_gate.py, web/blueprints/config.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -42,8 +42,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T23:18:32Z
-last_update: '2026-12-10T09:23:02Z'
-date_finished:
+last_update: 2026-12-10T10:08:38Z
+date_finished: 2026-12-10T10:08:38Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -362,6 +362,13 @@ bin/fw vendor self --check --task T-5663
      for Human Review). If the artefact is complete and you still don't want to
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
+**Recommendation:** GO
+**Rationale:** The gate is in place at both points (pre-commit and the structure audit) and tested; the only open criterion is how the two new settings read on the config page, which a curl cannot settle. The gate passes today's tree (everything committed up to baseline c30321bf3 is grandfathered) and refused a probe PNG staged under `.context/reviews/` end to end.
+**Evidence:**
+- `tests/unit/test_t5663_evidence_gate.py`: 21 passed (PNG refused, store blob accepted, misnamed/oversize refused, ancestry grandfathering incl. a back-dated side branch, no-baseline WARN, weekly report and budget WARN)
+- 95 test files importing verdict_ledger / vote_checker / evidence_store / review_seat_evidence: 1637 passed; hook installer bats (12 files) green; config parity lint green; `bin/fw test invariants` 0 red
+- Installed `.git/hooks/pre-commit` blocked a staged probe PNG (rc 1, message names the path and the store command)
+- `fw audit --section structure`: `[PASS] Review evidence ...` plus weekly lines (2026-W49: 746 MB before the gate)
 
 ## Decisions
 
@@ -399,3 +406,21 @@ bin/fw vendor self --check --task T-5663
 ### 2026-12-10T09:22:59Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-10T10:08:38Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-e6e485ec
+- **Timestamp:** 2026-12-10T10:09:01Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#5 (Agent)** — Both config keys registered in `lib/config.sh` and `web/blueprints/config.py` (parity lint green)
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=web/blueprints/config.py in: Both config keys registered in `lib/config.sh` and `web/blueprints/config.py` (parity lint green)`
