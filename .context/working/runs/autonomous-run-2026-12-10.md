@@ -33,3 +33,22 @@ Start: ~709K of 975K used (free 266K); stop condition ~800K. Anchor: not set. Ob
 - Pushed 4832a9d8f..c57978c04 (incl. T-5664 migration 1,518.9 MB -> 196.4 MB, T-5660).
 - New finding filed: judge stages the whole verdicts.jsonl (sweeps other seats rows).
 - T-5663 AC#1 still unknown (2 seats not-evaluated, antigravity exit 1, rest deferred): stays partial-complete.
+
+---
+
+# Run 2 (mandate re-pasted after /compact, 2026-12-10)
+
+Start state: fresh context after compaction (checkpoint.sh budget: Green). SQ-1 resolved in run 1 (T-5683 fixed,
+pushed). Focus anchor still unset → selection from objectives.yaml.
+
+## Unit 1 — T-3580 (selection stated before execution)
+- Objective: O-3 (independent agent verdict instead of operator queue) and O-6 (review cost/rung ceiling).
+- Arc: arc-029 independent-review (in flight).
+- Quadrant: hv-lc, BVP 107 (proposed), top agent-executable Q1 item. T-3731 (152) is an operator-owned inception.
+- Why now: its only blocker (P-013 render gate needing a panel verdict; panel could not commit, SQ-1) was removed by
+  T-5683. All 7 agent ACs ticked earlier; Verification 4/4 PASS in run 1.
+- Activities: add a [REVIEW] render criterion for the one page it changed (/config, REVIEWER_JUDGE_WEEKLY_SPEND_CEILING
+  row; web/blueprints/config.py is its only web/ file) — 0c422c9fe; Visual Verification + fw ux shots — commit after;
+  `fw reviewer judge T-3580` (rung 5).
+- Surfaced: T-5686 — long-page shots (49 tiles) exceed the 20-image seat cap; the row is only in tile 20 at 1024 px,
+  cut at y=20000 (row 19755–20036), absent at 1440/1920.
