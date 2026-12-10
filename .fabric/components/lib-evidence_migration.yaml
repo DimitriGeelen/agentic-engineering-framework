@@ -1,0 +1,21 @@
+id: lib/evidence_migration.py
+name: evidence_migration
+type: script
+subsystem: framework-core
+location: lib/evidence_migration.py
+tags: []
+
+purpose: "Migrate existing review evidence into the store, and follow the mapping (T-5664, T-5657 option B)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-10
+created_by: unknown

@@ -10,12 +10,12 @@ description: >
   untouched. Run as one reviewed commit; fw audit's ledger check must stay green before
   and after.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [lib/evidence_migration.py, lib/verdict_ledger.py, lib/vote_checker.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -44,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T23:18:33Z
-last_update: '2026-12-10T11:47:51Z'
-date_finished:
+last_update: 2026-12-10T12:24:53Z
+date_finished: 2026-12-10T12:24:53Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -118,12 +118,33 @@ cost_estimate_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] `lib/evidence_migration.py` (append-only mapping `.context/reviews/evidence/migration-map.jsonl`: old path, old sha256, old git blob, store sha256 list, pixel check) with `migrate --dry-run` printing files, unique images and bytes before/after, and `migrate` (real) that stores each image via `evidence_store.put`, verifies decoded pixels, writes the mapping, then removes the old path; refuses (no removal) if any image fails
-- [ ] `lib/verdict_ledger.py` follows the mapping: a mapped path that is gone from the tree counts as existing when its store blob(s) exist and hash to their names, and its content hash is the recorded old sha256 (files and cited directories)
-- [ ] `lib/vote_checker.py` follows the mapping: reading a mapped image that is gone from the tree returns the original bytes (from the recorded git blob) or, if that blob is unavailable, the store pixels
-- [ ] Tests first (red on today's code): mapping append-only and verified; ledger row citing a migrated file and a migrated directory still verifies; tampered store blob refuses; vote_checker reads a migrated image
-- [ ] `python3 lib/verdict_ledger.py audit` output before and after the migration is recorded in this task and matches (no new failure)
-- [ ] Dry-run numbers recorded here; the migration is ONE commit of its own whose message says it is mechanical
+- [x] `lib/evidence_migration.py` (append-only mapping `.context/reviews/evidence/migration-map.jsonl`: old path, old sha256, old git blob, store sha256 list, pixel check) with `migrate --dry-run` printing files, unique images and bytes before/after, and `migrate` (real) that stores each image via `evidence_store.put`, verifies decoded pixels, writes the mapping, then removes the old path; refuses (no removal) if any image fails
+- [x] `lib/verdict_ledger.py` follows the mapping: a mapped path that is gone from the tree counts as existing when its store blob(s) exist and hash to their names, and its content hash is the recorded old sha256 (files and cited directories)
+- [x] `lib/vote_checker.py` follows the mapping: reading a mapped image that is gone from the tree returns the original bytes (from the recorded git blob) or, if that blob is unavailable, the store pixels
+- [x] Tests first (red on today's code): mapping append-only and verified; ledger row citing a migrated file and a migrated directory still verifies; tampered store blob refuses; vote_checker reads a migrated image
+- [x] `python3 lib/verdict_ledger.py audit` output before and after the migration is recorded in this task and matches (no new failure)
+- [x] Dry-run numbers recorded here; the migration is ONE commit of its own whose message says it is mechanical
+
+### Results (2026-12-10)
+
+**Dry-run** (`python3 lib/evidence_migration.py migrate --dry-run --stage /tmp/t5664/stage`):
+files 3,567; unique images 2,285 (byte-identical copies 1,282); bytes before 1,592,698,809 (1,518.9 MB);
+store blobs 2,068 (pixel-level dedupe merges differently encoded PNGs of the same pixels); bytes after
+205,953,980 (196.4 MB). The real run reused the staged blobs, re-checking each blob's sha256 against its name
+and each image's decoded pixels against the original: 3,567 migrated, 0 failures, 2.5 min.
+Commits: code 3c5e770b1, migration 840e72c00 (mechanical, its own commit; T-5663's pre-commit gate accepted it).
+`.context/reviews` on disk afterwards: 260 MB (includes ledgers and markdown reports).
+
+**`python3 lib/verdict_ledger.py audit`**
+- Before (no mapping, 389 rows): `389 row(s), 0 failure(s), 4 acknowledged refusal(s), 0 void/provisional row(s), 33 not-checkable vote(s) — exit 3: warnings only`
+- After (migrated, uncommitted and committed): `392 row(s), 1 failure(s), 4 acknowledged refusal(s), 0 void/provisional row(s), 33 not-checkable vote(s) — exit 2`.
+  Sorted diff before→after: the only additions are 3 new rows from the concurrent T-5663 review, one of which,
+  V-20261210-9c6c9156, FAILs as `uncommitted` (its commit was blocked by T-5663's gate on PNG crops, unrelated to this
+  migration). Every line for the 389 pre-existing rows is identical: no new failure from the migration.
+
+**`python3 lib/evidence_gate.py audit`**: before exit 0 ("new files in store format and under the cap; weekly volume
+within budget"); after exit 1: a WARN only, `2026-W50: 198.5 MB of review evidence added, above the weekly budget of
+100.0 MB`. The migrated store blobs count as additions after the gate baseline; no file is refused.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -397,6 +418,11 @@ bin/fw vendor self --check --task T-5664
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-10 — encode once (`--stage`)
+- **Chose:** the dry-run keeps its encoded blobs and per-image results in a stage directory outside the repo; the real run copies them, but re-checks every blob's sha256 against its name and every image's decoded pixels against the original before writing the mapping.
+- **Why:** the store's encoder (lossless WebP, method 6) took ~40 min for 2,285 images on a loaded host; encoding twice doubled that for identical bytes. The pixel proof is still made at the real run, so nothing from the stage is trusted.
+- **Rejected:** skipping the dry-run (the task requires its numbers); a faster encoder setting (changes T-5661's bytes and dedupe).
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -417,3 +443,16 @@ bin/fw vendor self --check --task T-5664
 ### 2026-12-10T10:09:38Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-10T12:24:53Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-fd3a057d
+- **Timestamp:** 2026-12-10T12:25:02Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
