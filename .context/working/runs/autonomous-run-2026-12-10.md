@@ -175,3 +175,12 @@ Operator (2026-12-10): "Proceed as suggested" → panel queue, then T-5687, then
   37 tests pass (t5694 + t5686 + t5687 + t5688). `fw reviewer judge T-4458 --dry-run` → "nothing dispatched: AC#1
   needs 47 images (10 checklist segments, 0 cited, 37 page captures), a seat is given at most 20".
 - Field: be.114 from aef-greenfield-test (WORKS; T-5698 filed). 4 of 5 field projects reported.
+
+## Unit 1 — T-3580: CLOSED (attempt 3, operator-approved "proceed as suggested")
+- Checklist state re-shot with a crop steps file (T-4958): 3 shots instead of 49 segments; duplicate cited crops
+  removed; dry run within the 20-image cap. Rung-5 panel: claude-code, codex, antigravity all GREEN
+  (V-20261210-ac194645, -7fc57552, -2c379a74). Close gate refused once on a self-deferral to completed T-3582:
+  resolved by recording what T-3582 delivered (model pin per kind, forged vendor refused) and that the remaining
+  residual is accepted under the operator's 2026-10-01 GO (task Decisions). arc-029 keystone closed (O-3, O-6).
+- T-5700 (inception) filed: judge page coverage vs the seat cap — T-4458 has no route to a verdict while every route
+  of a changed blueprint is ledger-required. T-4163 blocked on a live-store pilot (operator).
