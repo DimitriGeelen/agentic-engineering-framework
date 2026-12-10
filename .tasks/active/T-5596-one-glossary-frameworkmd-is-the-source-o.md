@@ -119,6 +119,8 @@ Their remaining rows are planned in their T-024; the driver rows wait on our T-5
 7. *directive scoring* (FRAMEWORK.md:389): the name says directive, the row says "each driver", and free and arc-scoped drivers exist beside the four directives (9 occurrences in the tree).
 8. *BVP* and *directive scoring* are written with "driver", whose layers are open in T-5539.
 
+**Gap found answering their slice-4 request (msg 7ecb649b, answered 2026-12-10):** seven project-memory record kinds have no defining sentence anywhere in FRAMEWORK.md, CLAUDE.md or the glossary: learning (L-, PL-), pattern (FP-, SP-, WP-, AF-), practice (P-), assumption (A-), control (CTL-), gap (G-), risk (R-), plus concern (the register holding gap/risk/structural, OBS-). Only register headers, schema comments and command help describe them. The gap vs risk difference is by habit, not text (code knows only `type:` and risk-only scoring, lib/risk_register.py). Candidates for glossary rows.
+
 ## Acceptance Criteria
 
 ### Agent
