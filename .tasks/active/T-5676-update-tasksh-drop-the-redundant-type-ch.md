@@ -1,8 +1,12 @@
 ---
 id: T-5676
-name: "update-task.sh: drop the redundant type check (line ~776) and stop the commit search running for refactors already detected as bug fixes (line ~3517)"
+name: "update-task.sh: drop the redundant type check (line ~776) and stop the commit
+  search running for refactors already detected as bug fixes (line ~3517)"
 description: >
-  AEF-ontology-agent T-014 findings 4 and 5 (msg f46d3df1): line 776's case is redundant with 778 (only build, refactor, test pass); line 3517's A && B || C runs the commit search even when a bug fix was already detected (harmless, wasted work). Cleanup, behaviour unchanged, pinned by existing tests.
+  AEF-ontology-agent T-014 findings 4 and 5 (msg f46d3df1): line 776's case is redundant
+  with 778 (only build, refactor, test pass); line 3517's A && B || C runs the commit
+  search even when a bug fix was already detected (harmless, wasted work). Cleanup,
+  behaviour unchanged, pinned by existing tests.
 
 status: captured
 workflow_type: build
@@ -38,8 +42,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T05:47:32Z
-last_update: 2026-12-10T05:47:32Z
-date_finished: null
+last_update: '2026-12-10T18:00:50Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +54,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-10T18:00:50Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5676: update-task.sh: drop the redundant type check (line ~776) and stop the commit search running for refactors already detected as bug fixes (line ~3517)

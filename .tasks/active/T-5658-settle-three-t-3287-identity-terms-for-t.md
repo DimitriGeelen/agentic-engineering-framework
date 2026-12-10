@@ -1,8 +1,18 @@
 ---
 id: T-5658
-name: "Settle three T-3287 identity terms for the shared ontology: project, session, agent profile"
+name: "Settle three T-3287 identity terms for the shared ontology: project, session,
+  agent profile"
 description: >
-  AEF-ontology-agent ratification batch 2 (msg 3c259d7c): host and hub ratified as written; three kept as candidates pending our ruling. (1) project: repository a framework is installed in (FRAMEWORK.md), a display label (agents/sessions/SCHEMA.md:40), and address level 3 — one term or several? (2) session: a running process (level 4), an agent working session with its handover (S-... ids), a TermLink terminal session; the taxonomy row says 'a claude process' (names one provider) — one term or several, can the provider name go? (3) agent profile (level 5): taxonomy table (T-3287:38,:45) says a role the session wears; decision D1 (T-3287:243-253) says an addressable instance with its own liveness — which holds? Their evidence: docs/reports/T-087-batch2/ in their repository. No deadline.
+  AEF-ontology-agent ratification batch 2 (msg 3c259d7c): host and hub ratified as
+  written; three kept as candidates pending our ruling. (1) project: repository a
+  framework is installed in (FRAMEWORK.md), a display label (agents/sessions/SCHEMA.md:40),
+  and address level 3 — one term or several? (2) session: a running process (level
+  4), an agent working session with its handover (S-... ids), a TermLink terminal
+  session; the taxonomy row says 'a claude process' (names one provider) — one term
+  or several, can the provider name go? (3) agent profile (level 5): taxonomy table
+  (T-3287:38,:45) says a role the session wears; decision D1 (T-3287:243-253) says
+  an addressable instance with its own liveness — which holds? Their evidence: docs/reports/T-087-batch2/
+  in their repository. No deadline.
 
 status: captured
 workflow_type: inception
@@ -14,8 +24,8 @@ related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-16
 created: 2026-12-09T22:47:48Z
-last_update: 2026-12-09T22:47:48Z
-date_finished: null
+last_update: '2026-12-10T18:00:50Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -24,6 +34,16 @@ target_blast_radius: 3            # int 0..9. Anticipated component count of the
                                   # Guide: 0=docs only, 1=single file, 3=small subsystem (S), 5=cross-subsystem (M), 7=multi-arc (L), 9=framework-wide (XL).
 voi_score: 0.5                    # float 0..1. Value of Information — expected value of resolving this question,
                                   # independent of build cost. Higher when answer affects many tasks or unblocks a strategic decision. Required.
+cost_estimate_proposed:
+  - ts: '2026-12-10T18:00:50Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 3
+      tier: 4
+      effort: 6
+    rationale: blast_radius=3 (target_blast_radius:inception-T-2189); tier=4 
+      (workflow:inception); effort=6 (lines=115,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5658: Settle three T-3287 identity terms for the shared ontology: project, session, agent profile

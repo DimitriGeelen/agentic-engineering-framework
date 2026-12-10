@@ -1,8 +1,17 @@
 ---
 id: T-5680
-name: "Upgrade recipe needs the sparse path list before fw exists: publish it as a committed file read with git show <tag>:<file>"
+name: "Upgrade recipe needs the sparse path list before fw exists: publish it as a
+  committed file read with git show <tag>:<file>"
 description: >
-  Two field projects (aef-greenfield-test msg d74e8953, AEF-ontology-agent msg b05d9ce2) hit it: a project that did not see the tag notice has no path list, and the list comes from the new fw (vendor --print-includes --upgrade), so both checked out /bin /lib /VERSION first, then the full list. Fix: commit the list as a generated file (e.g. policy/upgrade-paths.txt) with a parity test against do_vendor's includes; the recipe becomes one step: git -C <dir> show <tag>:policy/upgrade-paths.txt | git -C <dir> sparse-checkout set --no-cone --stdin (show fetches that one blob on a partial clone). Update lib/release-tags.sh's printed recipe (T-5656) and fw upgrade's own clone (T-5655) to use it.
+  Two field projects (aef-greenfield-test msg d74e8953, AEF-ontology-agent msg b05d9ce2)
+  hit it: a project that did not see the tag notice has no path list, and the list
+  comes from the new fw (vendor --print-includes --upgrade), so both checked out /bin
+  /lib /VERSION first, then the full list. Fix: commit the list as a generated file
+  (e.g. policy/upgrade-paths.txt) with a parity test against do_vendor's includes;
+  the recipe becomes one step: git -C <dir> show <tag>:policy/upgrade-paths.txt |
+  git -C <dir> sparse-checkout set --no-cone --stdin (show fetches that one blob on
+  a partial clone). Update lib/release-tags.sh's printed recipe (T-5656) and fw upgrade's
+  own clone (T-5655) to use it.
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T06:10:20Z
-last_update: 2026-12-10T06:10:20Z
-date_finished: null
+last_update: '2026-12-10T18:00:51Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-10T18:00:51Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5680: Upgrade recipe needs the sparse path list before fw exists: publish it as a committed file read with git show <tag>:<file>
