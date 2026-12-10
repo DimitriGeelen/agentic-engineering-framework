@@ -195,6 +195,11 @@ Operator, verbatim: "1 and 2 yes, accept your recommendations".
 - **Item 2 (namespace), chose:** AEF adopts `urn:aef:ontology:` with prefix `aefo` (model `urn:aef:ontology:core`) for AEF's own concepts, separate from the map format's `aef` IRI. **Why:** one shared name across the package, independent of any domain. **Rejected:** reusing the `aef` extension IRI for concepts (ties vocabulary identity to the file format), or a second AEF-only name.
 - Still open in this inception: item 3 (strict and documents) and item 4 (terminalKind values).
 
+### 2026-12-10 — Operator ruling on items 3 and 4
+Operator, verbatim: "3 and 4 yes, accept your recommendations".
+- **Item 3 (strict and documents), chose:** `--strict` keeps requiring object io (typeRef or aef:field) on every step; steps linked only to named documents do not satisfy it. Strict is not for document-only maps; 832's message now says "no object io; N documents are linked" and its AUTHORING says so. **Why:** documents are not objects; relaxing strict would make it unable to tell a map with no recorded data from one with typed data. **Rejected:** letting dataInput/OutputAssociation to a document count as io under strict.
+- **Item 4 (terminalKind), chose:** terminalKind is a short closed list, `success` | `error`, saying whether the process ran to its end; the outcome in the source's own words (not-agreed, refused, parked, …) goes in `state`. **Why:** a run that ends "not agreed" succeeded as a process; making every business outcome a kind would leave the list open-ended. **Rejected:** adding parked / refused / not-agreed as terminalKind values.
+
 ## Decision
 
 <!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
