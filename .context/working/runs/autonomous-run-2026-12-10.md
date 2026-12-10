@@ -99,3 +99,10 @@ Operator (2026-12-10): "Proceed as suggested" → panel queue, then T-5687, then
   .context/locks/verdict-ledger.lock, held >2 min by T-4458's codex seat (`verdict_ledger.py record-for-worker`,
   append+commit). Judge exited 0 regardless — a silent failure (finding; two judges cannot run concurrently).
   Not counted as an attempt. Re-run after the T-4458 panel.
+
+## Unit 4 — T-4458: PARKED after 2 failed attempts
+- Attempt 1 amber (V-20261210-7cfaf01d): asked for the degraded-notice capture + server-side concurrency proof; both
+  supplied (2afc25d12). Attempt 2: claude-code + codex not-evaluated, antigravity refused by the ledger — "required page
+  '/fd/2' has no verified screenshot (HTTP 404)". claude-code: everything it did see supports the criterion.
+- Failure mode: the judge derives '/fd/2' from `/proc/<pid>/fd/2` in the If-not line → required page → every green
+  refused. Filed T-5688. Criterion not reworded to dodge it.
