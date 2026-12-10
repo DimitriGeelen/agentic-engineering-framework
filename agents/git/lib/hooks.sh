@@ -811,6 +811,33 @@ if [ -f "$LARGE_FILE_SCANNER" ]; then
     fi
 fi
 
+# FW-HOOK-BLOCK: t5663-evidence-gate
+# T-5663 (T-5657 slice 3): review evidence stays small by structure. A staged
+# added/changed file under .context/reviews/ that is an image outside the store
+# format (.context/reviews/evidence/blobs/<sha256>.webp, lib/evidence_store.py),
+# or a NEW file above EVIDENCE_FILE_CAP_MB, is refused. Only runs when such a
+# path is staged, so every other commit pays one git diff.
+EVIDENCE_GATE="$FRAMEWORK_ROOT/lib/evidence_gate.py"
+if [ -f "$EVIDENCE_GATE" ] && command -v python3 >/dev/null 2>&1 \
+    && [ -n "$(git diff --cached --name-only --diff-filter=AM -- .context/reviews/ 2>/dev/null)" ]; then
+    _eg_rc=0
+    _eg_out=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$EVIDENCE_GATE" scan-staged --root "$PROJECT_ROOT" 2>&1) || _eg_rc=$?
+    if [ "$_eg_rc" -ne 0 ]; then
+        echo "" >&2
+        echo "ERROR: Commit blocked — review evidence outside the store format or above the cap:" >&2
+        echo "" >&2
+        echo "$_eg_out" | sed 's/^/  /' >&2
+        echo "" >&2
+        echo "Store images through the evidence store (one lossless WebP per content):" >&2
+        echo "  python3 -c 'import sys; sys.path.insert(0, \"lib\"); import evidence_store as s; print(s.put(sys.argv[1]))' <image>" >&2
+        echo "then unstage the original (git restore --staged <path>) and record the store path." >&2
+        echo "Per-file cap: EVIDENCE_FILE_CAP_MB (fw config set EVIDENCE_FILE_CAP_MB N)." >&2
+        echo "Bypass: git commit --no-verify   (Tier 0, logged; fw audit still FAILs the tree)" >&2
+        echo "Origin: T-5663 / T-5657 (1.5 GB of PNG evidence in the tree)." >&2
+        exit 1
+    fi
+fi
+
 # FW-HOOK-BLOCK: t4379-dead-negation
 # T-4379 (T-4398 prevention): a `! cmd` that is not the last statement of a bats
 # test is inert under set -e, and reads exactly like a working assertion. The lint

@@ -3318,6 +3318,8 @@ _audit_collect() {
     _audit_prefetch oc env PROJECT_ROOT="$PROJECT_ROOT" python3 "$FRAMEWORK_ROOT/lib/outside_commits.py" audit
 [ -f "$FRAMEWORK_ROOT/lib/security_analysis_guard.py" ] && \
     _audit_prefetch sag env PROJECT_ROOT="$PROJECT_ROOT" python3 "$FRAMEWORK_ROOT/lib/security_analysis_guard.py" audit
+[ -f "$FRAMEWORK_ROOT/lib/evidence_gate.py" ] && \
+    _audit_prefetch eg env PROJECT_ROOT="$PROJECT_ROOT" python3 "$FRAMEWORK_ROOT/lib/evidence_gate.py" audit --root "$PROJECT_ROOT"
 [ -f "$FRAMEWORK_ROOT/lib/watchtower_decision_revert.py" ] && \
     _audit_prefetch wdr python3 -I "$FRAMEWORK_ROOT/lib/watchtower_decision_revert.py" --repo "$PROJECT_ROOT"
 [ -f "$FRAMEWORK_ROOT/lib/index_reconcile.py" ] && \
@@ -3527,6 +3529,28 @@ else
     _sag_report "Security analyses: lib/security_analysis_guard.py is missing — publishing UNVERIFIED" \
          "detector code unavailable" \
          "Restore it: bin/fw vendor self (or fw upgrade)"
+fi
+
+# T-5663 (T-5657 slice 3): review evidence stays small by structure. A file under
+# .context/reviews/ committed after the gate baseline that is an image outside the store
+# format, or a new file above EVIDENCE_FILE_CAP_MB, FAILs; evidence MB per ISO week is
+# reported and a week above EVIDENCE_WEEKLY_BUDGET_MB WARNs. No baseline = WARN.
+if [ -f "$FRAMEWORK_ROOT/lib/evidence_gate.py" ]; then
+    _audit_collect eg
+    _eg_out=$_PF_OUT
+    _eg_rc=$_PF_RC
+    echo "$_eg_out" | grep '^WEEK ' | sed 's/^WEEK /  Review evidence week /' || true
+    if [ "$_eg_rc" -eq 0 ]; then
+        pass "$(echo "$_eg_out" | tail -1)"
+    elif [ "$_eg_rc" -eq 1 ]; then
+        warn "$(echo "$_eg_out" | tail -1)" \
+             "$(echo "$_eg_out" | grep '^WARN' | head -3 | tr '\n' ';')" \
+             "Run: python3 lib/evidence_gate.py audit (no baseline: python3 lib/evidence_gate.py arm, then commit it)"
+    else
+        fail "$(echo "$_eg_out" | tail -1)" \
+             "$(echo "$_eg_out" | grep '^FAIL' | head -3 | tr '\n' ';')" \
+             "Store evidence images with lib/evidence_store.py put() and git rm the originals; run: python3 lib/evidence_gate.py audit"
+    fi
 fi
 
 # T-5061 (G-130): a runaway file under .context/working/ filled a host disk (183 GB, Greenfield

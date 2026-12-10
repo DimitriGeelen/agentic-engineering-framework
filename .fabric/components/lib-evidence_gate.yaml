@@ -1,0 +1,21 @@
+id: lib/evidence_gate.py
+name: evidence_gate
+type: script
+subsystem: framework-core
+location: lib/evidence_gate.py
+tags: []
+
+purpose: "Review evidence gate (T-5663, T-5657 slice 3): keep `.context/reviews/` small by structure."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-10
+created_by: unknown

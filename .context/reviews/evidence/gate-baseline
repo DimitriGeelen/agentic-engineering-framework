@@ -1,0 +1,3 @@
+# T-5663: review evidence gate baseline. Files whose blob is identical in this
+# commit's tree are grandfathered. Append-only in spirit: never move it.
+c30321bf3c836a5e8e7f3b718c22aa15011dee5c
