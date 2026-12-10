@@ -90,20 +90,20 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
-
-**Problem / hypothesis:** <what we think is wrong and why>
-
-**Goal:** <what we are trying to achieve>
-
-**Expected outcome:** <what will be different when this is done>
+**Background / trigger:** 2026-12-10, T-3580: `fw ux shots T-3580 config=<watchtower>/config` stored the 22,503 px page as 49 segments over three widths (23 + 15 + 11). Two rung-5 panels then failed. Run 1: every seat not-evaluated. Run 2: codex "did not open image" on segments it was never attached, and the ledger refused antigravity's verdict because a checklist shot was "not cited as evidence". The 20-image seat cap (lib/review_seat_evidence.py:57 MAX_ATTACHED) attaches in brief order, width-major and top-down, so the row under review (y 19755–20036) reaches a seat only in segment 20 at 1024 px and never at 1440/1920. The dry run did print one "will not reach a review seat" WARN per segment, but dispatched anyway.
+**Problem / hypothesis:** a checklist state whose segments exceed what a seat can receive cannot back a green: the seats cannot see every shot they must cite (`verdict_ledger._visual_fault`), so every such panel is spent for nothing. The sanctioned remedy already exists, a steps file ending in a crop step (T-4958), and T-5173 already refuses dispatch when evidence is over the commit size limit with that hint. Nothing applies the same refusal to the attach cap.
+**Goal:** no panel is dispatched on checklist evidence a seat cannot fully receive. The producer learns at capture time and at dry run that a tall state needs a crop step.
+**Expected outcome:** `fw reviewer judge` refuses with "nothing dispatched" when the checklist's image segments plus cited images exceed the seat attach cap, naming the states and the crop-step remedy; `fw ux shots` warns when one state at one width splits into more segments than a seat can take. T-3580's 49-segment checklist gives the refusal; T-4468's (cropped) does not.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `fw reviewer judge` (dry run and real) dispatches nothing when the images a seat must receive for a render criterion (checklist shot segments plus images the criterion cites) exceed `review_seat_evidence.MAX_ATTACHED`; the error names each over-tall state and width with its segment count and the crop-step remedy (T-4958), in the same shape as the T-5173 refusal
+- [ ] Under the cap, behaviour is unchanged: a checklist within the cap still plans a dispatch (unit test; live example before this change: T-4468, 2 states × 3 widths, judged green)
+- [ ] `fw ux shots` prints a warning when a state at one width is stored as more segments than a seat can receive, suggesting a crop step; the shots are still written
+- [ ] Regression tests in tests/unit/ fail on today's code and pass after; existing judge / ux_shots / review_seat_evidence tests still pass
+- [ ] `bin/fw vendor self --check --task T-5686` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -163,6 +163,10 @@ bvp_scores_proposed:
 # Build/refactor/decommission tasks with NO command here are refused. If nothing can be
 # run, add the line `# verification: none — <why nothing can be run>`; it is serviced
 # (queued for review: add a check / other evidence / accept). See docs/reports/T-4024-servicing-loop.md.
+-->
+bin/fw reviewer judge T-3580 --dry-run 2>&1 | grep -q "nothing dispatched"
+bin/fw vendor self --check --task T-5686
+<!--
 #
 # Toolchain hint (L-291): if you edited *.vbproj/*.csproj/*.xaml add `dotnet build`;
 # *.go → `go build ./...`; Cargo.toml → `cargo check`; tsconfig.json → `tsc --noEmit`;
