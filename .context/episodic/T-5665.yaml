@@ -1,0 +1,98 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5665: Focus anchor slice 1: operator-owned anchor file, schema, fw anchor show|check, with history
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-10T00:49:11Z
+# ============================================================================
+
+task_id: T-5665
+task_name: "Focus anchor slice 1: operator-owned anchor file, schema, fw anchor show|check, with history"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-09T23:32:23Z
+completed: 2026-12-10T00:48:20Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-10T01:41:51+01:00
+last_commit: 2026-12-10T01:41:51+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  focus anchor slice 1 — operator-owned anchor file, schema, fw anchor show|check, history in its own file
+
+# Key outcomes
+outcomes:
+  - '`lib/anchor.py` validates the anchor schema (goals 1..3 ranked, asks with status open|done|dropped|delegated, parked, never, check question, operator words+date); an invalid anchor is reported, not silently accepted'
+  - 'Every operator write appends the previous version to `.context/project/anchor-history.jsonl` (separate file, per 1409 (g)); history only grows'
+  - 'Writes (goal, park, never, close-ask, confirm, set) are refused under CLAUDECODE/AI_AGENT, `--i-am-human` included; `--dry-run` works for agents and writes nothing'
+  - 'The Bash text gate refuses agent shell writes to `anchor.yaml` / `anchor-history.jsonl` (same list as the ruling ledgers)'
+  - '`fw anchor show` prints goals first; `fw anchor check` reports per goal-link whether task focus / arc focus serves a goal, exit 0 serves-or-nothing-to-check, 1 mismatch (information only), 2 anchor invalid'
+  - 'Unit tests cover schema validation, history on every change, agent refusal, show/check output'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-10 — where history lives'
+    chose: 'a separate append-only `anchor-history.jsonl` (one row per change: revision, action, operator words, previous version); the anchor''s `revision` must equal the row count, else the anchor reads invalid.'
+    rationale: '1409 (g): their in-file history grew past 600 lines; a row count makes an edit outside `fw anchor` visible.'
+    alternatives_rejected: ['`history[]` inside the anchor (1409''s original shape).']
+  - decision: '2026-12-10 — what "serves" means in slice 1'
+    chose: 'links held on the anchor side: a goal lists `arcs:` and `tasks:`; a task serves via its own `arc_id` or as an open ask''s `serving_task`. Task-side links are slice 3.'
+    rationale: '1409 lesson (c): equality fires on legitimate side tasks; no task frontmatter change in slice 1.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/check-human-ac-tick.py'
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/anchor.py'
+  - '.agentic-framework/lib/shell_write_scan.py'
+  - '.fabric/components/lib-anchor.yaml'
+  - '.fabric/components/tests-unit-test_t5665_anchor.yaml'
+  - '.tasks/active/T-5665-focus-anchor-slice-1-operator-owned-anch.md'
+  - 'agents/context/check-human-ac-tick.py'
+  - 'bin/fw'
+  - 'lib/anchor.py'
+  - 'lib/shell_write_scan.py'
+  - 'tests/unit/test_t5665_anchor.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-10T01:41:51'
+    action: 'T-5665: focus anchor slice 1 — operator-owned anchor file, schema, fw anchor show|check, history in its own file'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 75 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 75
+  commits: 2
+  files_changed: 15
+  lines_added: 2064
+  lines_removed: 34
+  footprint_refreshed_at: '2026-12-10T00:49:21Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5665-focus-anchor-slice-1-operator-owned-anch.md
+generated_by: context-agent-hybrid

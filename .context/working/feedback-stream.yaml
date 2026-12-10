@@ -63839,3 +63839,21 @@ scan_id: R-713137ab
 task_id: T-5659
 payload:
   task_file: .tasks/active/T-5659-fw-sidecar-send-refuses-cross-hub-sends-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-10T00:48:45Z'
+scan_id: R-73d2a1c9
+task_id: T-5665
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-10T00:48:45Z'
+scan_id: R-73d2a1c9
+task_id: T-5665
+payload:
+  task_file: .tasks/active/T-5665-focus-anchor-slice-1-operator-owned-anch.md

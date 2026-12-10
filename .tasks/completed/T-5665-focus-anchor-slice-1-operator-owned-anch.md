@@ -14,12 +14,12 @@ description: >
   1409's design and its three failure lessons) and T-5234 (1409's review suggestions
   (a)-(g)).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [agents/context/check-human-ac-tick.py, bin/fw, lib/anchor.py, lib/shell_write_scan.py, tests/unit/test_t5665_anchor.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -48,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-09T23:32:23Z
-last_update: 2026-12-10T00:29:16Z
-date_finished:
+last_update: 2026-12-10T00:48:20Z
+date_finished: 2026-12-10T00:48:20Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -117,12 +117,12 @@ not here.
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `lib/anchor.py` validates the anchor schema (goals 1..3 ranked, asks with status open|done|dropped|delegated, parked, never, check question, operator words+date); an invalid anchor is reported, not silently accepted
-- [ ] Every operator write appends the previous version to `.context/project/anchor-history.jsonl` (separate file, per 1409 (g)); history only grows
-- [ ] Writes (goal, park, never, close-ask, confirm, set) are refused under CLAUDECODE/AI_AGENT, `--i-am-human` included; `--dry-run` works for agents and writes nothing
-- [ ] The Bash text gate refuses agent shell writes to `anchor.yaml` / `anchor-history.jsonl` (same list as the ruling ledgers)
-- [ ] `fw anchor show` prints goals first; `fw anchor check` reports per goal-link whether task focus / arc focus serves a goal, exit 0 serves-or-nothing-to-check, 1 mismatch (information only), 2 anchor invalid
-- [ ] Unit tests cover schema validation, history on every change, agent refusal, show/check output
+- [x] `lib/anchor.py` validates the anchor schema (goals 1..3 ranked, asks with status open|done|dropped|delegated, parked, never, check question, operator words+date); an invalid anchor is reported, not silently accepted
+- [x] Every operator write appends the previous version to `.context/project/anchor-history.jsonl` (separate file, per 1409 (g)); history only grows
+- [x] Writes (goal, park, never, close-ask, confirm, set) are refused under CLAUDECODE/AI_AGENT, `--i-am-human` included; `--dry-run` works for agents and writes nothing
+- [x] The Bash text gate refuses agent shell writes to `anchor.yaml` / `anchor-history.jsonl` (same list as the ruling ledgers)
+- [x] `fw anchor show` prints goals first; `fw anchor check` reports per goal-link whether task focus / arc focus serves a goal, exit 0 serves-or-nothing-to-check, 1 mismatch (information only), 2 anchor invalid
+- [x] Unit tests cover schema validation, history on every change, agent refusal, show/check output
 
 <!-- No Human criteria: every slice-1 outcome is checked by the unit tests. Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
@@ -442,3 +442,21 @@ filed for 23 days after the GO, which T-5660 handled.
 
 ### 2026-12-10T00:29:16Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-10T00:48:20Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-73d2a1c9
+- **Timestamp:** 2026-12-10T00:48:45Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#2 (Agent)** — Every operator write appends the previous version to `.context/project/anchor-history.jsonl` (separate file, per 1409 (g)); history only grows
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=context/project/anchor-history.jsonl in: Every operator write appends the previous version to `.context/project/anchor-history.jsonl` (separate file, per 1409 (g)); history only grows`
