@@ -148,21 +148,39 @@ PY
 
 # ── D5: scope — the fix must not change interactive behaviour ───────────────
 
-@test "D5: a NON-headless re-arm still relaunches with no prompt" {
+@test "D5: a NON-headless re-arm with FW_RESTART_PROMPT=off relaunches with no prompt" {
     arm true
     file_directive "$DIRECTIVE"
     cd "$TDIR" || return 1
     run env PATH="${TDIR}/stubbin:${PATH}" HOME="$TDIR" \
-        FW_NO_STARTUP_BANNER=1 FW_NO_TERMINATOR=1 \
+        FW_NO_STARTUP_BANNER=1 FW_NO_TERMINATOR=1 FW_RESTART_PROMPT=off \
         FW_MAX_RESTARTS=2 FW_RESTART_WINDOW=3600 STUB_EXIT_CODE=0 \
         timeout 180 bash "$WRAPPER"
 
-    # Interactive relaunch takes the user's terminal, not a prompt. Passing a
-    # directive here would be a behaviour change, not a fix.
+    # T-5660: with `off`, the interactive relaunch takes no first prompt, exactly
+    # as before; without it the armed directive is the first prompt (D5b).
     while IFS= read -r line; do
         [ -n "$line" ] || continue
         [[ "$line" != *"$DIRECTIVE"* ]]
     done < <(relaunch_argv)
+}
+
+@test "D5b (T-5660): a NON-headless re-arm passes the directive positionally, never -p" {
+    arm true
+    file_directive "$DIRECTIVE"
+    cd "$TDIR" || return 1
+    run env -u FW_RESTART_PROMPT PATH="${TDIR}/stubbin:${PATH}" HOME="$TDIR" \
+        FW_NO_STARTUP_BANNER=1 FW_NO_TERMINATOR=1 \
+        FW_MAX_RESTARTS=2 FW_RESTART_WINDOW=3600 STUB_EXIT_CODE=0 \
+        timeout 180 bash "$WRAPPER"
+    n=0
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        n=$((n + 1))
+        [[ "$line" == *"$DIRECTIVE"* ]]
+        [[ "$line" != *"-p "* ]]
+    done < <(relaunch_argv)
+    [ "$n" -ge 1 ]
 }
 
 # ── C1: the control leg ─────────────────────────────────────────────────────

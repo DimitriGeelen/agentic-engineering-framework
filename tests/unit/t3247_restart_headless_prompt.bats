@@ -184,17 +184,28 @@ PY
 
 # ── D6: scope — the fix must not change interactive behaviour ──────────────
 
-@test "D6: a NON-headless restart relaunches a fresh, prompt-free session" {
+@test "D6: a NON-headless restart with FW_RESTART_PROMPT=off relaunches a fresh, prompt-free session" {
     write_signal "$DIRECTIVE"
-    run_interactive
+    FW_RESTART_PROMPT=off run_interactive
 
     # Fresh (no -c) and no prompt. T-3629: no longer an EMPTY argv — an empty
     # argv opens Claude Code 2.1.28x's agents overview under
     # defaultToAgentsView — so the relaunch carries only `-n <name>`.
+    # T-5660: without `off` the armed directive becomes the first prompt (D6b).
     got=$(relaunch_argv | head -1)
     [[ "$got" == "-n "* ]]
     [[ "$got" != *"-c"* ]]
     [[ "$got" != *"$DIRECTIVE"* ]]
+}
+
+@test "D6b (T-5660): a NON-headless restart passes the directive positionally, never -p" {
+    write_signal "$DIRECTIVE"
+    run_interactive
+    got=$(relaunch_argv | head -1)
+    [[ "$got" == "-n "* ]]
+    [[ "$got" == *"$DIRECTIVE"* ]]
+    [[ "$got" != *"-p "* ]]
+    [[ "$got" != *"-c"* ]]
 }
 
 # ── C1: the control leg ─────────────────────────────────────────────────────
