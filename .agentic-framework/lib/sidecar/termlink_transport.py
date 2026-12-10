@@ -284,14 +284,20 @@ def _credential_gap(hub: str, profiles: list[dict], err: str | None,
     for prof in profiles:
         if prof.get("secret"):
             return None
-        sf = prof.get("secret_file")
-        if not sf:
-            gaps.append(f"profile {prof['name']} in {path} sets neither secret_file nor secret")
-        elif not os.access(sf, os.R_OK):
+        sf, tf = prof.get("secret_file"), prof.get("token_file")
+        # T-5659: a hub-minted token (`termlink remote profile add --token-file`)
+        # is a credential too. Any readable one lets the authenticated read
+        # (fleet doctor) decide; only a profile with none usable is a gap.
+        if (sf and os.access(sf, os.R_OK)) or (tf and os.access(tf, os.R_OK)):
+            return None
+        if sf:
             gaps.append(f"profile {prof['name']} in {path} names secret_file {sf}, "
                         "which is missing or unreadable")
-        else:
-            return None
+        if tf:
+            gaps.append(f"profile {prof['name']} in {path} names token_file {tf}, "
+                        "which is missing or unreadable")
+        if not sf and not tf:
+            gaps.append(f"profile {prof['name']} in {path} sets neither secret_file nor secret")
     g = profile_notices.gap(profile_notices.BROKEN, hub, profile=profiles[0]["name"])
     return head + "; ".join(gaps) + f"; {profile_notices.fix_detail(g)}", g
 
