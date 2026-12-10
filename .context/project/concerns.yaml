@@ -6227,3 +6227,16 @@ concerns:
   status: open
   created: 2026-12-10
   last_reviewed: 2026-12-10
+- id: G-143
+  type: gap
+  title: "Task files are filed and never committed, and nothing notices"
+  description: "2026-12-10: 29 task files in the active task folder were untracked by git. 18 date from 2026-11-23 or earlier (T-4808, T-5010..T-5013, T-5017..T-5020, T-5035, T-5038, T-5040, T-5042, T-5043, T-5046, T-5127, T-5143, T-5365); T-5658 and T-5669..T-5685 were filed by this agent and left untracked. An untracked task exists only in this checkout: no push, no other clone, no history, and a reset or clean would lose it. fw task create writes the file and does not commit it; neither fw audit, fw doctor nor the handover reports untracked task files."
+  spec_reference: "CLAUDE.md Core Principle (nothing gets done without a task); P-009 commit cadence"
+  severity: medium
+  trigger_fired: true
+  trigger_event: "2026-12-10: committing T-5658 failed with 'pathspec did not match any file known to git'"
+  what_works_now: "The files are on disk; fw task list and the gates read them. This agent committed its own 12 (5cd5f5b61, 113b65262)."
+  what_remains: "Decide who commits the 18 older files (filed by other sessions); a structural check (audit/handover WARN on untracked task files, or commit at fw task create)."
+  status: open
+  created: 2026-12-10
+  last_reviewed: 2026-12-10
