@@ -241,6 +241,15 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.114: proxmox-ring20-management (msg 53558066, their T-2967), 2026-12-10
+- Re-vendored be.114 (3a3f09d8e); dry run and real merge clean; 18/18 patch markers; `fw doctor` FAIL 1 → 1 (their
+  own settings.json hooks); Watchtower current. Pushed.
+- **WORKS:** T-4657 — `/api/v1/health` answers 200 application/json instead of an HTML 500.
+- NOT TESTED: T-5683 (no judge run), T-5664, T-5687, T-5660/T-5666 (anchor empty), `/ask` and `/search`. Their own
+  suites 152/152 on be.113, not re-run on be.114.
+- Observation for us: their health reports `"status":"ok"` with ollama `available: false`. T-4657 degrades only when a
+  module cannot be imported, so this is within its contract, but "ok" with no available provider may mislead.
+
 ### be.113: proxmox-ring20-management (msg e06eabfb, their T-2963), 2026-12-10
 - Re-vendored be.113 (0857c3402); dry run and real merge clean; 18/18 patch markers; `fw doctor` FAIL 1 → 1 (their
   own settings.json baseline); Watchtower current. Pushed. `fw anchor show` answers "No focus anchor set" with the
