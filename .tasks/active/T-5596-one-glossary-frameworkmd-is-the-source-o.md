@@ -106,6 +106,12 @@ bvp_scores_proposed:
 
 **Expected outcome:** <what will be different when this is done>
 
+**Peer input (AEF-ontology-agent, msg db7de053, 2026-12-10; observations, nothing asked):** their operator agreed seven FRAMEWORK.md glossary rows word for word against be.114: horizon, sovereignty, blast radius, working memory, project memory, episodic memory, context fabric (18 agreed terms in their glossary). Their scan of our own text found:
+1. *blast radius* has three uses: the glossary row (FRAMEWORK.md:375, downstream components from `fw fabric blast-radius`), a word rating in incident reports ("Blast radius: Local/Medium", docs/reports/T-1104-doc-parity-rca.md:195, 217), and a count in scoring (`target_blast_radius`, the cost term `blast_radius`).
+2. *project memory* (FRAMEWORK.md:382) names patterns, decisions and learnings and points at .context/project/, which also holds concerns, practices, assumptions and the objectives; the row does not say whether those count.
+3. *context fabric* vs *component fabric*: "Component Fabric" appears in the Blast Radius row but has no row of its own; "fabric" alone is used for both, and docs/reports/T-962-v7-orchestrator-design.md:865 writes "Context fabric" for an action on .fabric/components.
+Their remaining rows are planned in their T-024; the driver rows wait on our T-5539. Earlier agreed on their side: workflow, task type, ruling, standing task (msg c6ed1931).
+
 ## Acceptance Criteria
 
 ### Agent

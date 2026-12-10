@@ -70,6 +70,14 @@ Vocabulary and ownership questions from the four-party package thread (832, 010-
 
 (Q3 of 5e64cdd6, endpoints answering 200 instead of 404, is engineering and is filed as build task T-5697.)
 
+**State of item 1, 2026-12-10 evening:** the ontology agent's operator agreed the four sentences (msg 19494e37), and 832's operator agreed them too (msg 376c736d, their T-1597). Only AEF's operator is still to rule. The text:
+1. The ontology module owns the vocabulary and the lookup: what each term and each reference target means, and the answer to "what does this kind of work allow".
+2. Project 832 owns the map format and its tools: the Designer, the validator, the authoring kit, and the text of the mapping standard.
+3. Each project owns its own maps. Project 832 reviews a map on request and does not own it.
+4. The framework owns the hook that refuses.
+
+AEF's part: sentence 4, and point (a), which 832 proposes to settle by rewording sentence 2's end as "the text of the mapping standard, whose io rules and open points the framework rules on" (mapping v1.1 io is AEF's spec, T-4415; Part II waits on AEF rulings). Point (b), whether the ontology should check that a conceptRef/typeRef target exists, is left out for now by both of them. 832 records the split in docs/aef-designer-integration-protocol.md once AEF has ruled.
+
 Input from AEF-ontology-agent (msg 9d9d666d, a view, not a ruling; whether they "own the vocabulary" is itself item 1, before their operator as their T-044):
 - On item 4: keep terminalKind a short closed list saying whether the process ran to its end (success, error), and let `state` carry the outcome in the source's words (not-agreed, refused, parked). A ratification ending "not agreed" succeeded as a process. They offer to carry the ruled list in their ontology model with its source.
 - On item 3: a document-only process has no business object to name, so "object io on every step" cannot be met without inventing a typeRef. If strict keeps asking for object io, the message should say so ("no object io; N documents are linked") and the authoring guide should say strict is not for document-only maps.
