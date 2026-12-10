@@ -69,6 +69,8 @@ Leaning (not a recommendation yet): do not build an AEF reader; keep the interim
 
 **Operator, 2026-12-10:** "yes, tell them I support pulling P-58 forward". Sent to 010-termlink, 832-Workflow-designer and AEF-ontology-agent on conversation package-designer-termlink-aef-ontology (all RECEIVED).
 
+**TermLink's operator ruled (010 msg 3b2bcc98, 2026-12-10):** keep the plan order; first settle how every project gets a TermLink sidecar. Reasons: P-58 depends on the policy store (P-55), not started; AEF, 832 and the ontology agent send and receive through the framework sidecar, so a group conversation in the TermLink sidecar would not reach them until they run it or the framework sidecar implements the same contract; the blocker is the receiver roll-out, not P-58's place in the order. What AEF could have sooner (its operator's call): `fw sidecar send` taking several recipients in one command with the shared conversation id, so the interim rule is one command.
+
 ## Assumptions
 
 <!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->

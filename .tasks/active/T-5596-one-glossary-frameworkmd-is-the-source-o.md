@@ -112,6 +112,13 @@ bvp_scores_proposed:
 3. *context fabric* vs *component fabric*: "Component Fabric" appears in the Blast Radius row but has no row of its own; "fabric" alone is used for both, and docs/reports/T-962-v7-orchestrator-design.md:865 writes "Context fabric" for an action on .fabric/components.
 Their remaining rows are planned in their T-024; the driver rows wait on our T-5539. Earlier agreed on their side: workflow, task type, ruling, standing task (msg c6ed1931).
 
+**Batch 7 (msg 32b9132e):** five more rows agreed word for word: antifragility, healing loop, D-immutability, BVP, quadrant. "Directive scoring" kept as a candidate. Of our 19 rows: 15 agreed, 1 candidate, 3 (driver rows, waiting on T-5539) not yet put. Their scan of our text:
+4. *healing loop* (FRAMEWORK.md:379): the row claims only suggesting and logging and holds, but docs/reports/fw-agent-t629-03-healing.md:39, 252 calls it "a knowledge base with a CLI, not a self-healing system"; the name promises more than the row.
+5. *D-immutability* (FRAMEWORK.md:374, 124): nothing says what the D stands for. It is a third use of the letter beside directives D1–D4 and decision ids D-nnn.
+6. *quadrant* (FRAMEWORK.md:390) does not say that a task without both a value and a measured cost gets no quadrant (lib/bvp.sh:622 does).
+7. *directive scoring* (FRAMEWORK.md:389): the name says directive, the row says "each driver", and free and arc-scoped drivers exist beside the four directives (9 occurrences in the tree).
+8. *BVP* and *directive scoring* are written with "driver", whose layers are open in T-5539.
+
 ## Acceptance Criteria
 
 ### Agent
