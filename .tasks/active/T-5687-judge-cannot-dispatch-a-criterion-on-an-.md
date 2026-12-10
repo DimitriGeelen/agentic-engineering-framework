@@ -94,20 +94,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
-
-**Problem / hypothesis:** <what we think is wrong and why>
-
-**Goal:** <what we are trying to achieve>
-
-**Expected outcome:** <what will be different when this is done>
+**Background / trigger:** 2026-12-10, autonomous run 2: `fw reviewer judge T-4657 --dry-run` refused to dispatch T-4657's only open criterion ("Live API health still reports ok"), even after the task gained a `## Visual Verification` checklist with `fw ux shots` of `/api/v1/health` and `/api/v1/` at all three widths.
+**Problem / hypothesis:** T-4657 changed only `web/blueprints/api.py`, so the task is render-touching (T-1766) and its criterion is flagged `render`; `needs_screenshots()` (lib/evidence_need.py:114) is then true. `_unseeable()` (lib/reviewer/judge_cli.py:1315) skips any screenshot criterion whose evidence has no derived `pages`, and page derivation drops every `/api/` route as not a page (T-5646). It never looks at the checklist shots `_gather_visual()` already collected (`ev["visual"]["shots"]`), so an API-only change has no route to a verdict at all.
+**Goal:** a screenshot criterion whose only views are a task's own Visual Verification shots can be dispatched and judged on those shots.
+**Expected outcome:** `fw reviewer judge T-4657 --dry-run` plans a dispatch instead of "nothing dispatched"; a criterion with neither derived pages nor complete checklist shots is still refused exactly as now.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `_unseeable()` does not skip a screenshot criterion when the task's Visual Verification checklist has every state captured at every configured width (all `ev["visual"]["shots"]` have a sha256 and `ev["visual"]["problems"]` is empty), even when no page is derived
+- [ ] With no derived page AND no complete checklist shots, the criterion is still not dispatched, with the current reason text
+- [ ] The seat brief for such a criterion lists the checklist shots as its views and says no page of the app was derived (the seat is not told a capture failed)
+- [ ] The verdict ledger accepts a green on such a criterion only under its existing checklist rules (`_visual_fault`: every shot exists and is cited); a green citing none of them is still refused (test)
+- [ ] Regression tests in tests/unit/ cover the three cases (checklist-only dispatched, neither refused, ledger citation rule); the existing judge/evidence tests still pass; `bin/fw reviewer judge T-4657 --dry-run` no longer prints "nothing dispatched"
+- [ ] `bin/fw vendor self --check --task T-5687` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -167,6 +168,10 @@ bvp_scores_proposed:
 # Build/refactor/decommission tasks with NO command here are refused. If nothing can be
 # run, add the line `# verification: none — <why nothing can be run>`; it is serviced
 # (queued for review: add a check / other evidence / accept). See docs/reports/T-4024-servicing-loop.md.
+-->
+bin/fw reviewer judge T-4657 --dry-run 2>&1 | grep -qv "nothing dispatched" && ! bin/fw reviewer judge T-4657 --dry-run 2>&1 | grep -q "nothing dispatched"
+bin/fw vendor self --check --task T-5687
+<!--
 #
 # Toolchain hint (L-291): if you edited *.vbproj/*.csproj/*.xaml add `dotnet build`;
 # *.go → `go build ./...`; Cargo.toml → `cargo check`; tsconfig.json → `tsc --noEmit`;
