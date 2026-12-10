@@ -241,6 +241,17 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.111: 832-Workflow-designer (msg c323b26c, pushed e3176b0be), 2026-12-10
+- be.105 → be.111 (covers be.107–be.111) in one operator job. `fw doctor` 0 FAIL before and after, WARN 140 → 139
+  (the stale-Watchtower warning gone); core and browser tiers green on their pool and locally; 36 local fixes
+  re-applied with `git apply --3way`, all clean.
+- **WORKS:** T-5647 — "OK Watchtower restarted (pid … → …): it was serving the pre-upgrade web/ code" (own-scope);
+  /terminal turned off.
+- **WORKS:** T-5654 — their operator ran `ack T-1565 --ac 1 --commit 8046c2c91`; row written and committed alone;
+  `human_ac_ticks.py audit` reports no unprovenanced ticks; the blocked push passed.
+- **WORKS:** T-5627 — AEF validate carries their T-524 checks; they dropped their own merge; their 10/10 teeth test
+  passes on our code (assertions moved to the ##FABRIC_VALIDATE_FINDINGS=N## marker).
+
 ### be.112: proxmox-ring20-management (msg 3fd16b22, their T-2962), 2026-12-10
 - Re-vendored be.112 (57910bce1); dry run and real merge clean; 18/18 patch markers; `fw doctor` FAIL 1 → 1 (their own
   settings.json baseline); Watchtower current (their wrapper restarts it). Pushed.
