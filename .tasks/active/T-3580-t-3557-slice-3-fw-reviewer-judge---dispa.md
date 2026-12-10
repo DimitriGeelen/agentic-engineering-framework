@@ -46,7 +46,7 @@ arc_id: independent-review
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-09-30T07:54:10Z
-last_update: 2026-11-23T17:35:07Z
+last_update: 2026-12-10T15:49:26Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -225,6 +225,13 @@ dispatching: `fw review propose --backend openrouter --task T-XXX --why "..."`.
        Conversion: this AC should be moved to ### Agent and
        `bin/fw reviewer T-XXX 2>&1 | grep -q "Overall:.*PASS"` added to ## Verification.
 -->
+- [ ] [REVIEW] The Watchtower configuration page shows the reviewer spend ceiling setting with readable help text
+  **Steps:**
+  1. Open http://192.168.10.107:3000/config
+  2. Find the row for `REVIEWER_JUDGE_WEEKLY_SPEND_CEILING`
+  3. Read its default value and help text
+  **Expected:** The row is present with default 10000, and its help text says it is a weekly spend ceiling for `fw reviewer judge` and that reaching it drops the review one rung and records that in the verdict; the row's layout matches the neighbouring rows.
+  **If not:** Note what is missing or misrendered (row absent, help text cut off or unreadable); the entry lives in web/blueprints/config.py and lib/config.sh.
 
 ## Verification
 
@@ -640,3 +647,11 @@ bin/fw vendor self --check
 
 ### 2026-11-23T17:35:07Z — status-update [task-update-agent]
 - **Change:** tags: +arc:independent-review
+
+### 2026-12-10T12:02:53Z — status-update [task-update-agent]
+- **Change:** horizon: now → next
+- **Change:** status: started-work → captured (auto-sync)
+
+### 2026-12-10T15:49:26Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
