@@ -1,0 +1,25 @@
+# Autonomous run 2026-12-10 (operator mandate, pasted)
+
+Start: ~709K of 975K used (free 266K); stop condition ~800K. Anchor: not set. Objectives: .context/project/objectives.yaml O-1..O-6.
+
+## Unit 1
+- Selection: O-3 -> arc-029 -> T-5683 (restore reviewer verdict commits broken by T-5663's gate).
+- Scored first: `fw bvp estimate T-5683` = D2=2, all others 0 (proposed); cost blast 7 / tier 2 / effort 8. Not in hv-lc or hv-hc.
+- Independent check: `fw bvp judge T-5683` = GREEN (score well-formed; judge does not re-rate value).
+- Outcome: PARKED (horizon next) as low value by the scorer. Sovereign question SQ-1 raised. Not rescored by me (binding).
+
+## Sovereign questions
+- SQ-1 (blocks T-5683 and T-3580): T-5683 restores the reviewer pipeline (every judge verdict on bleeding-edge fails to commit since T-5663's gate, O-3), but the keyword estimator scores it D2=2 (low value). Treat it as Q1 (fix now) or leave it parked?
+
+## Unit 2
+- Selection: O-3 -> arc-029 (independent-review) -> T-3580, Q1 (hv-lc, estimator-proposed D1 4 D2 4 D3 3 D4 2 F-RECALL 2); top agent-owned Q1 task with all agent ACs ticked. (T-3731 above it is an operator-owned inception: not autonomous work.)
+- Check: `fw task update T-3580 --status work-completed`: all 4 Verification lines PASS (judge_cli pytest, t3579 bats, no skips, vendor check).
+- Gate refusal: "touches render surface but has no [REVIEW] Human AC" (P-013). Not bypassed (binding). The sanctioned route (add a [REVIEW] criterion, reviewer verdict) is blocked by the T-5683 bug: judge verdicts cannot commit.
+- Outcome: PARKED (horizon next). Blocked on SQ-1.
+
+## Unit 0 (in flight before the mandate)
+- T-5664 (evidence migration): scored at mandate start: D2 2, F-RECALL 2 (low value). Worker already mid-run; left to finish (binding: do not stop mid-task); no further low-value work started.
+
+## Gates that refused me
+- P-013 render gate on T-3580 (above). Recorded, not bypassed.
+- C-001 research-artifact gate on T-5682 commit: satisfied by writing docs/reports/T-5682-idle-session-delivery.md (before the mandate).
