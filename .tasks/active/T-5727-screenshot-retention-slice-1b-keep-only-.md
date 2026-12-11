@@ -51,7 +51,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T15:55:01Z
-last_update: '2026-12-11T15:56:50Z'
+last_update: 2026-12-11T16:20:17Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -109,7 +109,7 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Before changing code, the claim is checked: every reader of evidence files in lib/ (grep for opens/reads of `.context/visual`, `judge-evidence`, `evidence_sha256`, `old_sha256`, store paths) is listed in the task with whether it re-reads a raw capture by hash; if any does, stop and record it (the narrowing is then wrong)
+- [x] Before changing code, the claim is checked (13 readers listed under "Evidence readers"; none re-opens a raw capture by hash): every reader of evidence files in lib/ (grep for opens/reads of `.context/visual`, `judge-evidence`, `evidence_sha256`, `old_sha256`, store paths) is listed in the task with whether it re-reads a raw capture by hash; if any does, stop and record it (the narrowing is then wrong)
 - [ ] `lib/evidence_sweep.py` keeps a file when a row cites its path, a directory above it or a glob prefix, and no longer keeps it for a SHA-256 match alone; the blob re-verify and in-flight checks are unchanged
 - [ ] A fixture test deletes raw files cited only by SHA-256 and shows `verdict_ledger` audit output identical before and after; path-cited files are still kept; the existing 14 sweep tests still pass
 - [ ] On this repo: dry-run figures recorded; then `python3 lib/verdict_ledger.py audit` before, one real sweep, audit after, `diff` empty (recorded); if not empty, stop and report
@@ -369,6 +369,30 @@ cost_estimate_proposed:
      for Human Review). If the artefact is complete and you still don't want to
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
+
+## Evidence readers (criterion 1, checked 2026-12-11 before any code change)
+
+Grep of lib/, bin/, agents/ for `.context/visual`, `judge-evidence`, `evidence_sha256`,
+`old_sha256`, store blob paths, `_evidence_hash`, `_visual_fault`, `evidence_migration`.
+"By hash?" = does it ever re-open a raw capture it knows only by its SHA-256.
+
+| file:line | what it reads | by hash? |
+|---|---|---|
+| lib/verdict_ledger.py:2959 `_evidence_hash` → lib/evidence_migration.py:140 `hash_path` | the paths in a row's `evidence` list (file, or every file under a cited directory); migrated paths take `old_sha256` from the map, no disk read | no — by path |
+| lib/verdict_ledger.py:2949 `_evidence_fault` | existence of each `evidence` path (or migration-map entry) | no — by path |
+| lib/verdict_ledger.py:3055 | `git show rev:<evidence path>` | no — git, by path |
+| lib/verdict_ledger.py:3275-3292 `_run_fault` / `_visual_fault` | compares run `captures[].sha256` / `visual.shots[].sha256` with the row's `evidence_sha256` values: set comparison, opens nothing | no file opened |
+| lib/verdict_ledger.py:1962 `_seat_named_screenshots` | `is_file()` on run `captures[].path` / `shots[].path` at record time (in flight) | no — by path recorded in the run row |
+| lib/evidence_migration.py:198-204 `read_bytes` | original bytes from the recorded git blob, else store PNG | no — git blob / store |
+| lib/evidence_store.py:156-174 `blob_path`/`get` | `.context/reviews/evidence/blobs/<sha>.webp` (outside sweep scope) | store blob only, never a raw capture |
+| lib/vote_checker.py:80-105 | an image path a seat cited: revision, working tree, seat tree, then migration map | no — by path |
+| lib/vote_checker.py:300-316 | a seat-tree file, re-hashed to compare with an attached sha | no — by path in the seat tree |
+| lib/review_seat_evidence.py:208 | hashes files it copies into a seat tree | no — by path |
+| lib/reviewer/restatement_cli.py:75-86 | a row's `evidence` paths, checked against `evidence_sha256` | no — by path |
+| lib/reviewer/judge_cli.py:855-883, agents/context/visual_checklist.py | `.context/visual/<task>/<state>@<width>.png` by naming convention, at judge / render-commit time (active task; in-flight check covers it) | no — by convention path |
+| lib/evidence_gate.py | git blobs of committed `.context/reviews/evidence/` files | no — git |
+
+Result: no reader re-opens a raw capture known only by its hash. The narrowing is safe.
 
 ## Decisions
 
