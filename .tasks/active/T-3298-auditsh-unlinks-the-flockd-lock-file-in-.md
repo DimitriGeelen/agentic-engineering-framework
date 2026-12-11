@@ -23,7 +23,7 @@ arc_id: parallel-execution-aef
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-09-06T18:14:56Z
-last_update: 2026-11-23T17:35:24Z
+last_update: 2026-12-11T10:50:51Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -128,6 +128,14 @@ bvp_scores_proposed:
 
 ## Context
 
+**Background / trigger:** OBS-304 to OBS-307: concurrent audit runs (cron and the pre-push audit) overlapped and deadlocked, and orphaned `sleep` processes with PPID 1 were found on the host.
+
+**Problem / hypothesis:** audit.sh unlinked its flock'd lock path on exit (and a stale sweep could unlink a held lock), so a second run locked a new inode and mutual exclusion broke; its timeout watchdog left its `sleep` child orphaned (details below).
+
+**Goal:** keep the lock inode stable so only one audit runs at a time, and reap the watchdog on every exit.
+
+**Expected outcome:** concurrent audits serialise, no orphan `sleep` remains after a run, and regression suites pin both (delivered: t3298_audit_lock_integrity.bats, audit_flock.bats).
+
 Fixes the root defect under OBS-304/305/306/307: `agents/audit/audit.sh`'s
 flock arm unlinked the lock path in its EXIT trap (and its shared pre-acquire
 stale sweep could unlink a HELD lock), breaking mutual exclusion — flock binds
@@ -206,6 +214,17 @@ PPID 1 on the host before the fix).
        Conversion: this AC should be moved to ### Agent and
        `bin/fw reviewer T-XXX 2>&1 | grep -q "Overall:.*PASS"` added to ## Verification.
 -->
+- [ ] [REVIEW] Close-readiness: the work meets its Agent criteria and the Verification section passes (T-3298, reviewer-judged, T-4156)
+  **Steps:**
+  1. Run `cd /opt/999-Agentic-Engineering-Framework && bin/fw reviewer judge T-3298`
+  **Expected:** an independent reviewer records a green verdict for this criterion's current text
+  **If not:** remediate the findings the reviewer lists, then re-run the judge
+
+**Recorded verification output (producer run, 2026-12-11, HEAD 3f239861e; for reviewers whose sandbox may not run bats):**
+- `bats tests/unit/t3298_audit_lock_integrity.bats` → 13 ok, 0 not ok, 0 skip.
+- `bats tests/unit/audit_flock.bats` → 5 ok, 0 not ok, 0 skip.
+- `bash -n agents/audit/audit.sh` → exit 0.
+- The close gate re-runs every Verification line itself; this record does not replace that.
 
 ## Verification
 
@@ -517,3 +536,7 @@ exit 75 + foreground-message/quiet-silence against a hermetic fixture.
 
 ### 2026-11-23T17:35:24Z — status-update [task-update-agent]
 - **Change:** tags: +arc:parallel-execution-aef
+
+### 2026-12-11T10:50:51Z — delegate ready-to-close [fw-task-delegate]
+- **Ruling:** D-626 / T-3557 / T-4156 — no Human criteria, Agent criteria done: one reviewer-judged close-readiness criterion added; owner unchanged.
+- **Close path:** `bin/fw reviewer judge T-3298`; a green verdict ticks it, red/amber returns findings to remediate.
