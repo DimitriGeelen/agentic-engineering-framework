@@ -1,0 +1,80 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5708: Naming ruling (T-5658): glossary rows for agent, agent profile, workflow, dispatch config; CONTEXT.md renames Workflow to dispatch config
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-11T00:29:13Z
+# ============================================================================
+
+task_id: T-5708
+task_name: "Naming ruling (T-5658): glossary rows for agent, agent profile, workflow, dispatch config; CONTEXT.md renames Workflow to dispatch config"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-11T00:24:12Z
+completed: 2026-12-11T00:28:04Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-11T01:27:27+01:00
+last_commit: 2026-12-11T01:27:27+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  glossary rows for Agent, Agent profile, Dispatch config, Workflow; CONTEXT.md renames Workflow to Dispatch config
+
+# Key outcomes
+outcomes:
+  - 'FRAMEWORK.md glossary has rows, in its alphabetical table form, for: **Agent** ("The acting AI in a session. In the authority model it has initiative: it proposes, requests and suggests, and never decides." plus one sentence that the owner value `agent` and the scripts under agents/ are separate uses); **Agent profile** (a named configuration of an agent: its identity and role, the T-3287 meaning); **Workflow** (a process map: the BPMN maps the Workflow Designer draws, under docs/workflows/ or a corpus; not the dispatch configuration); **Dispatch config** (the human-curated configuration that maps a task type to a Delegation envelope template, one YAML file per task type in .context/project/workflows/; called Workflow before 2026-12-11)'
+  - 'CONTEXT.md: the entry at line 15 is renamed **Dispatch config** with a note "(called Workflow before 2026-12-11; the file path is unchanged)"; every use of "Workflow" in that sense (lines 12, 74, 89, 93, 94, 113, 136, 138 and any other the worker finds by reading) reads "Dispatch config"; uses of "workflow" meaning something else (e.g. a workflow_type, a process) are left as they are'
+  - 'CONTEXT.md''s avoid line for the entry names: Workflow (for this config; it means the process map), Dispatch profile, Profile, Preset, Recipe'
+  - 'No code, path or config key changes (`git diff --stat` touches only FRAMEWORK.md, CONTEXT.md and this task file); the vendored copies, if any, in sync (`bin/fw vendor self --check --task T-5708`)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - 'CONTEXT.md'
+  - 'FRAMEWORK.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-11T01:27:27'
+    action: 'T-5708: glossary rows for Agent, Agent profile, Dispatch config, Workflow; CONTEXT.md renames Workflow to Dispatch config'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 3 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 3
+  commits: 2
+  files_changed: 5
+  lines_added: 154
+  lines_removed: 36
+  footprint_refreshed_at: '2026-12-11T00:29:37Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5708-naming-ruling-t-5658-glossary-rows-for-a.md
+generated_by: context-agent-hybrid

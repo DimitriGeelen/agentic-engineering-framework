@@ -10,10 +10,10 @@ description: >
   by task type is 'dispatch config'. AEF-ontology-agent (msg 9045beec) needs the exact
   rows with file:line to put agent / agent profile / dispatch profile to their operator.
 
-status: captured
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
@@ -44,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T00:24:12Z
-last_update: '2026-12-11T00:24:51Z'
-date_finished:
+last_update: 2026-12-11T00:28:04Z
+date_finished: 2026-12-11T00:28:04Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -99,10 +99,10 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] FRAMEWORK.md glossary has rows, in its alphabetical table form, for: **Agent** ("The acting AI in a session. In the authority model it has initiative: it proposes, requests and suggests, and never decides." plus one sentence that the owner value `agent` and the scripts under agents/ are separate uses); **Agent profile** (a named configuration of an agent: its identity and role, the T-3287 meaning); **Workflow** (a process map: the BPMN maps the Workflow Designer draws, under docs/workflows/ or a corpus; not the dispatch configuration); **Dispatch config** (the human-curated configuration that maps a task type to a Delegation envelope template, one YAML file per task type in .context/project/workflows/; called Workflow before 2026-12-11)
-- [ ] CONTEXT.md: the entry at line 15 is renamed **Dispatch config** with a note "(called Workflow before 2026-12-11; the file path is unchanged)"; every use of "Workflow" in that sense (lines 12, 74, 89, 93, 94, 113, 136, 138 and any other the worker finds by reading) reads "Dispatch config"; uses of "workflow" meaning something else (e.g. a workflow_type, a process) are left as they are
-- [ ] CONTEXT.md's avoid line for the entry names: Workflow (for this config; it means the process map), Dispatch profile, Profile, Preset, Recipe
-- [ ] No code, path or config key changes (`git diff --stat` touches only FRAMEWORK.md, CONTEXT.md and this task file); the vendored copies, if any, in sync (`bin/fw vendor self --check --task T-5708`)
+- [x] FRAMEWORK.md glossary has rows, in its alphabetical table form, for: **Agent** ("The acting AI in a session. In the authority model it has initiative: it proposes, requests and suggests, and never decides." plus one sentence that the owner value `agent` and the scripts under agents/ are separate uses); **Agent profile** (a named configuration of an agent: its identity and role, the T-3287 meaning); **Workflow** (a process map: the BPMN maps the Workflow Designer draws, under docs/workflows/ or a corpus; not the dispatch configuration); **Dispatch config** (the human-curated configuration that maps a task type to a Delegation envelope template, one YAML file per task type in .context/project/workflows/; called Workflow before 2026-12-11)
+- [x] CONTEXT.md: the entry at line 15 is renamed **Dispatch config** with a note "(called Workflow before 2026-12-11; the file path is unchanged)"; every use of "Workflow" in that sense (lines 12, 74, 89, 93, 94, 113, 136, 138 and any other the worker finds by reading) reads "Dispatch config"; uses of "workflow" meaning something else (e.g. a workflow_type, a process) are left as they are
+- [x] CONTEXT.md's avoid line for the entry names: Workflow (for this config; it means the process map), Dispatch profile, Profile, Preset, Recipe
+- [x] No code, path or config key changes (`git diff --stat` touches only FRAMEWORK.md, CONTEXT.md and this task file); the vendored copies, if any, in sync (`bin/fw vendor self --check --task T-5708`)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -391,3 +391,19 @@ bin/fw vendor self --check --task T-5708
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5708-naming-ruling-t-5658-glossary-rows-for-a.md
 - **Context:** Initial task creation
+
+### 2026-12-11T00:25:32Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+
+### 2026-12-11T00:28:04Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-73d18b44
+- **Timestamp:** 2026-12-11T00:28:25Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
