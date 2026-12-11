@@ -64323,3 +64323,29 @@ scan_id: R-bb1afd95
 task_id: T-5703
 payload:
   task_file: .tasks/active/T-5703-fw-sidecar-send-takes-several-recipients.md
+---
+kind: scan_emitted
+timestamp: '2026-12-11T00:23:50Z'
+scan_id: R-8f7586b3
+task_id: T-5700
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-11T00:23:50Z'
+scan_id: R-8f7586b3
+task_id: T-5700
+payload:
+  task_file: .tasks/active/T-5700-judge-page-coverage-vs-the-20-image-seat.md
+---
+kind: recommendation_claims_verdict
+timestamp: '2026-12-11T00:23:50Z'
+scan_id: RC-3ece9e25
+task_id: T-5700
+payload:
+  overall: CONFIRMED
+  claim_count: 3
