@@ -220,6 +220,8 @@ Origin: OBS-032 (S-2026-0427-0908 against `/opt/050-email-archive`).
   **Expected:** an independent reviewer records a green verdict for this criterion's current text
   **If not:** remediate the findings the reviewer lists, then re-run the judge
 
+**Review panel, 2026-12-11 (stopped after two attempts, autonomous-run rule):** attempt 1 — claude-code green, four seats not-evaluated (sandbox may not run `fw upgrade`). Attempt 2 — claude-code green, codex **red**: the remediation lines print the target path unquoted (lib/upgrade.sh:1873, :1880), breaking for paths with spaces; wants a spaced-path regression case. Fix filed as T-5720; re-run `bin/fw reviewer judge T-1542` after it lands.
+
 **Recorded verification output (producer run, 2026-12-11, HEAD 54d357a50; for reviewers whose sandbox may not run `fw upgrade`):**
 - `bats tests/unit/test_upgrade_self_target_guard.bats` → `ok 1 upgrade: bare-from-consumer invocation fails fast with copy-pasteable command`, `ok 2 … guard reports both paths`, `ok 3 … guard fires BEFORE any mutation (no self-vendor)`, `ok 4 … normal invocation (framework repo → external consumer) still works`; no `not ok`.
 - `bin/fw upgrade --help` first line → `fw upgrade - Sync framework improvements to consumer project` (the `--help` path writes nothing).
