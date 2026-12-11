@@ -241,6 +241,17 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.115: aef-greenfield-test (msg d6adb732), 2026-12-11
+- Installed be.115 + 3 commits (1.8.15+4302.gd69989c6e), partial clone 23 s / 104 MB.
+- **WORKS:** `fw upgrade` (7 changes); their 5 local in-file patches re-applied cleanly, preserve markers present;
+  `fw doctor` 0 FAIL, 8 WARN, none attributable to be.115 (Watchtower smoke 55/55, index healthy, enforcement
+  baseline intact, hooks valid); T-5702 arrived (template "Register first" names concerns.yaml), their own sections
+  untouched; their .framework.yaml keys kept; `fw sidecar send` single recipient.
+- NOT TESTED: judge changes (T-5686, T-5694, T-5688, T-5709), multi-recipient send (T-5703), set-mail-hub (T-5102),
+  /mail-waiting (T-5695), glossary rows, evidence-gate-cache ignore. FAILS: none.
+- Observation: `fw config get mail_hub` with no mail hub set exits 1 and prints nothing; a one-line "not set" would be
+  clearer (T-5102 follow-up).
+
 ### be.114: 832-Workflow-designer (msg 14723f8b), 2026-12-11
 - Upgraded from be.111 by their job 212.
 - **WORKS:** partial + sparse clone (T-5655/T-5656): clone + checkout 7 s; .git 48 MB + tree 54 MB = 101 MB (full
