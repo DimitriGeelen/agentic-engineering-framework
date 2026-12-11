@@ -83,13 +83,21 @@ bvp_scores_proposed:
 ## Open Questions
 
 - **IW-1: Which storage format (and quality) per content kind keeps screenshots readable to review seats and OCR while cutting size most: UI captures vs photographic/game frames vs pixel-exact diffs?**
-  confidence: 1
+  confidence: 2
+  disposition: answered
+  rationale: measured 2026-12-11: UI captures WebP lossless 2.9x smaller than PNG and pixel-identical, JPEG larger than PNG; game frames (117) JPEG q97 matches PNG OCR, q90 loses digits; three outside seats agree (report §Outside consultation). Lossy quality per project set by an OCR gate. Built in T-5726.
 - **IW-2: How much do capture shape (crop by default, full-page only on request; very tall pages) and retention (delete raw captures and working copies after close) save, compared with format alone?**
-  confidence: 1
+  confidence: 2
+  disposition: answered
+  rationale: census: 112 tall captures = 224 of 297 MB; raw + working copies ~600 of ~870 MB on disk and never cleaned; codex/opencode rank retention > crop > format for AEF, mistral crop first; all agree format is the whole win for 117. Built in T-5724 (retention) and T-5725 (shape).
 - **IW-3: How does a format change or retention sweep coexist with the append-only evidence ledger, whose rows record the SHA-256 of each evidence file?**
-  confidence: 0
+  confidence: 2
+  disposition: answered
+  rationale: all three seats: never re-encode a recorded file; new format at write time only; resolve evidence by hash and magic bytes; retention traces every citing row/active review and re-verifies kept blobs before deleting, with grace period and sweep log (report §Outside consultation).
 - **IW-4: What is the setting's shape for every project (keys, defaults, per-purpose override) and which writers read it (fw ux shots, judge evidence store, project tools)?**
-  confidence: 0
+  confidence: 1
+  disposition: answered
+  rationale: one registry setting (format/quality/scale, per-purpose override), default lossless WebP for UI; writers: fw ux shots and the judge evidence store first; project tools read it via fw config get. Exact keys decided in T-5726.
 
 <!-- T-2190 (T-2186 Slice 4): every IW-N question must be disposed before
      --status work-completed. Disposition gate (agents/task-create/update-task.sh
@@ -167,9 +175,13 @@ bvp_scores_proposed:
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO
 
-**Rationale:** Changes what independent review seats see and how evidence is hashed; a default the operator should choose, not an agent.
+**Rationale:** Screenshot storage is several times larger than it needs to be (117: 4.2 GB in one session; here ~870 MB, never cleaned). Three levers, each measured and checked by three outside seats: reference-aware retention (largest saving here, no ledger risk), capture shape (tall pages hold ~75% of capture bytes), and format (lossless WebP 2.9x smaller for UI; lossy per project behind an OCR gate). Recorded evidence is never re-encoded. Operator already said go (2026-12-11, verbatim "go ahead with the three build slices"); build slices T-5724, T-5725, T-5726.
+
+**Evidence:**
+- docs/reports/T-5723-screenshot-storage.md (measurements, 117 data, outside consultation synthesis)
+- Outside seats: codex, opencode, mistral-vibe via fw review isolated-run; costs logged (.context/costs/reviews.jsonl)
 
 ## Decisions
 
@@ -181,6 +193,11 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-11 — operator: build all three slices
+- **Chose:** retention (T-5724), capture shape (T-5725), format (T-5726), in that order. Operator, verbatim: "go ahead with the three build slices".
+- **Why:** each lever is measured; retention saves most here with no ledger risk, format is the whole win for capture-heavy projects.
+- **Rejected:** format-only (JPEG everywhere: larger than PNG on UI captures); re-encoding recorded evidence (breaks ledger hashes).
 
 ## Decision
 
