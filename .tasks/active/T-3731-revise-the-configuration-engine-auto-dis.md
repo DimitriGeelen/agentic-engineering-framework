@@ -102,11 +102,11 @@ For the operator (origin: operator request 2026-10-02): a setting that code read
 - **IW-3: External modules (TermLink, Workflow Designer, LiteLLM, plus future ones): one module registry with installed version, required floor, latest available, currency status and upgrade advice, consumed by fw doctor, audit and the config page?**
   confidence: 2
   disposition: answered
-  rationale: yes: policy/modules.yaml generalising the Designer's existing check (agents/designer/designer.sh:488); TermLink floor moves from code into it; LiteLLM and review CLIs start as installed-version-only; doctor and /config read the one file; report §2 and §4 slice B.
+  rationale: yes: policy/modules.yaml generalising the Designer's existing check (agents/designer/designer.sh:488); TermLink floor moves from code into it; LiteLLM and review CLIs start as installed-version-only; doctor and the config page (http://192.168.10.107:3000/config) read the one file; report §2 and §4 slice B.
 - **IW-4: Scope: one inception plus build slices, or a separate arc (operator: "maybe even a separate arc later"); and what is the headline mechanic an operator would observe?**
   confidence: 1
   disposition: answered
-  rationale: agent recommendation only, the scope choice is the operator's at the decision: two slices under project-shape-resilience (slice A small, slice B medium, below arc size); headline: the operator opens /config and sees every live setting plus one row per external module saying current / below floor / behind latest with the upgrade command; report §4.
+  rationale: agent recommendation only, the scope choice is the operator's at the decision: two slices under project-shape-resilience (slice A small, slice B medium, below arc size); headline: the operator opens http://192.168.10.107:3000/config and sees every live setting plus one row per external module saying current / below floor / behind latest with the upgrade command; report §4.
 
 <!-- T-2190 (T-2186 Slice 4): every IW-N question must be disposed before
      --status work-completed. Disposition gate (agents/task-create/update-task.sh
@@ -186,7 +186,7 @@ For the operator (origin: operator request 2026-10-02): a setting that code read
 
 **Recommendation:** GO
 
-**Rationale:** The bounded fix path exists and is small. Framework keys already reach the config page through a lint-held registry; what is missing is a lint that every key read in code is registered (three live keys, PROTECT_MASTER among them, are invisible today). External modules have no common record; the Designer's pin check is a working pattern to generalise into one policy file read by doctor and /config. Two slices under project-shape-resilience (O-4); the arc question (IW-4) is yours: keep it as slices (recommended) or make slice B the anchor of a new arc.
+**Rationale:** The bounded fix path exists and is small. Framework keys already reach the config page through a lint-held registry; what is missing is a lint that every key read in code is registered (three live keys, PROTECT_MASTER among them, are invisible today). External modules have no common record; the Designer's pin check is a working pattern to generalise into one policy file read by doctor and the config page (http://192.168.10.107:3000/config). Two slices under project-shape-resilience (O-4); the arc question (IW-4) is yours: keep it as slices (recommended) or make slice B the anchor of a new arc.
 
 **Evidence:**
 - docs/reports/T-3731-config-engine-inventory.md (inventory, options, slices, headline mechanic)
@@ -198,7 +198,7 @@ Earlier filing-time recommendation (before T-5226): GO — rationale kept below.
 
 **Rationale:**
 
-Operator request 2026-10-02, high value. Today: a hand-maintained registry (lib/config.sh FW_CONFIG_REGISTRY, ~47 keys, Watchtower /config); external-module settings and versions are scattered and ad hoc: designer pin + fw designer check-currency (whose advice is wrong, T-3729), a hard-coded TermLink VERSION_FLOOR in lib/sidecar/termlink_transport.py, LiteLLM referenced only as an ANTHROPIC_BASE_URL override with no config entry or version check. New settings appear without being registered (config-registry parity lint only checks one direction). GO on exploration: inventory every config and version surface, design discovery + a module registry, decide whether it becomes its own arc.
+Operator request 2026-10-02, high value. Today: a hand-maintained registry (lib/config.sh FW_CONFIG_REGISTRY, ~47 keys, Watchtower http://192.168.10.107:3000/config); external-module settings and versions are scattered and ad hoc: designer pin + fw designer check-currency (whose advice is wrong, T-3729), a hard-coded TermLink VERSION_FLOOR in lib/sidecar/termlink_transport.py, LiteLLM referenced only as an ANTHROPIC_BASE_URL override with no config entry or version check. New settings appear without being registered (config-registry parity lint only checks one direction). GO on exploration: inventory every config and version surface, design discovery + a module registry, decide whether it becomes its own arc.
 
 **Evidence:**
 
