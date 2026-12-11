@@ -29,7 +29,7 @@ arc_id: arc-020
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-09-07T07:29:59Z
-last_update: '2026-11-23T17:45:28Z'
+last_update: 2026-12-11T15:50:18Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -138,6 +138,14 @@ bvp_scores_proposed:
 
 ## Context
 
+**Background / trigger:** arc-020 (O-5: agents reach a named peer without the operator relaying) built its identity substrate as libraries with injectable seams in S1-S7; the claim backend was still a `NotImplementedError` stub.
+
+**Problem / hypothesis:** without a live claim backend, two co-resident agents for one project cannot elect exactly one owner, so the origin bug (distinct agents appearing as one correspondent) cannot be fixed on real TermLink.
+
+**Goal:** wire the claim backend to the live `termlink channel claim|claims|release` verbs and prove first-claim-wins on a real hub.
+
+**Expected outcome:** `TermlinkChannelClaimBackend` works against a live hub; a smoke run shows one WON, one LOST naming the holder, and re-election after release (details below).
+
 arc-020 S1–S7 landed the identity substrate as libs with injectable seams (design:
 `docs/reports/T-3287-identity-taxonomy-circuit-model.md`). This task wires the **claim
 backend** seam (`lib/aef_election.py` `TermlinkChannelClaimBackend`, until now a
@@ -181,6 +189,19 @@ renew-or-lapse *lease*, not a permanent mutex. Both facts are captured in ## Dec
   2. `cd /opt/999-Agentic-Engineering-Framework && python3 tests/manual/s8_claim_smoke.py` (the smoke script committed with this task).
   **Expected:** Output shows one `WON` and one `LOST` for the same target, the LOST row names the winner as holder, and a final `released → re-electable` line.
   **If not:** Capture the script output + `termlink channel claims <topic> --json` for the target's topic; the offset-lease TTL (30s default) may have lapsed mid-run — re-run, or note the hub error code.
+
+**Recorded run (producer, 2026-12-11, HEAD 4c3da2e95, local hub running; for review seats that cannot reach a hub):**
+```
+target: aef::host=smoke.local::project=/opt/smoke::@peer-1686332-1797004220::
+  A: role=won candidate=cand-A-1686332-1797004220
+  B: role=lost candidate=cand-B-1686332-1797004220
+  WON  = cand-A-1686332-1797004220
+  LOST = cand-B-1686332-1797004220; holder named = cand-A-1686332-1797004220
+  after release → C: role=won (expect won)
+released → re-electable
+SMOKE PASS
+```
+exit 0. The script uses a synthetic target (smoke.local) and releases its claims; it does not touch any project's live lease.
 
 ## Recommendation
 
