@@ -234,6 +234,7 @@ three remaining criteria can be built without the ruling: the migration answer d
   **Expected:** The row is present with default 2027-02-09; its help text says it is the last day a legacy path-form project= in an AEF address is still accepted (with a WARN that fw audit reports) and that the address is refused after it; the row's layout matches the neighbouring rows and nothing is cut off.
   **If not:** Note what is missing or misrendered (row absent, text cut off); the entry lives in web/blueprints/config.py and lib/config.sh.
   **Evidence (producer, 2026-12-11):** Visual Verification state `config` shot with a steps file cropping to this row (`.context/visual/T-3541/config.steps.yaml`, crop step), one shot per width; Watchtower restarted first and `bin/fw watchtower current` passes.
+  **Review panel attempt 1 (2026-12-11, rung 5):** one green, but antigravity and claude-code returned not-checkable: they cited image regions larger than the cropped row shots (e.g. "region 0,550,1400,320 outside image"); the reassigned seat could not be filled from internal kinds. Final: escalated to the operator, no verdict on the work. Next attempt: shoot a taller crop (e.g. from the section above the row) so cited regions fall inside the images, or the operator judges this criterion directly.
 
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
