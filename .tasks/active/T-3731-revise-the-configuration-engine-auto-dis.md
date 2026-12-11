@@ -22,7 +22,7 @@ revisit_at: 2026-11-25
 waiting_on: agent
 origin: {kind: "operator", source: "", ref: "operator request 2026-10-02"}
 created: 2026-10-02T14:55:03Z
-last_update: '2026-12-11T10:04:23Z'
+last_update: '2026-12-11T10:15:26Z'
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -41,6 +41,15 @@ cost_estimate_proposed:
       effort: 6
     rationale: blast_radius=3 (target_blast_radius:inception-T-2189); tier=4 
       (workflow:inception); effort=6 (lines=129,acs=4)
+    rubric_sha: e4a00f38e801
+  - ts: '2026-12-11T10:15:26Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 3
+      tier: 4
+      effort: 7
+    rationale: blast_radius=3 (target_blast_radius:inception-T-2189); tier=4 
+      (workflow:inception); effort=7 (lines=160,acs=4)
     rubric_sha: e4a00f38e801
 bvp_scores_proposed:
   - ts: '2026-12-11T10:04:23Z'

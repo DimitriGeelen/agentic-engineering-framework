@@ -19,7 +19,7 @@ components: []
 related_tasks: []
 arc_id: project-shape-resilience
 created: 2026-04-27T13:19:34Z
-last_update: 2026-12-11T10:10:51Z
+last_update: '2026-12-11T10:15:11Z'
 date_finished:
 bvp_scores_proposed:
   - ts: '2026-05-19T18:27:45Z'
@@ -173,6 +173,15 @@ cost_estimate_proposed:
       effort: 7
     rationale: blast_radius=9 (3-fabric-paths, 729-dependents-cross-cutting); 
       tier=2 (workflow:build); effort=7 (lines=85,acs=6)
+    rubric_sha: e4a00f38e801
+  - ts: '2026-12-11T10:15:11Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 9
+      tier: 2
+      effort: 8
+    rationale: blast_radius=9 (3-fabric-paths, 730-dependents-cross-cutting); 
+      tier=2 (workflow:build); effort=8 (lines=104,acs=7)
     rubric_sha: e4a00f38e801
 ---
 
