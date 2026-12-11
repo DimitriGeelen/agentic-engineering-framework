@@ -95,20 +95,20 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
-
-**Problem / hypothesis:** <what we think is wrong and why>
-
-**Goal:** <what we are trying to achieve>
-
-**Expected outcome:** <what will be different when this is done>
+**Background / trigger:** inception T-5700, decided GO by the operator (commit 3dd4405fc), option (a). T-4458's criterion names the search page and the dashboard, but the judge also requires every GET route of its changed blueprint (discovery.py): 11 pages, 37 stored screenshots. Since T-5694 the judge refuses it ("needs 47 images", cap 20), so T-4458 has no route to a verdict.
+**Problem / hypothesis:** `_pages_for` (lib/reviewer/judge_cli.py:561) merges pages the criterion names with routes derived from changed blueprints/templates, and all of them become ledger-required (`_run_fault` requires a cited verified screenshot of each). Collateral routes cost seat capacity without being what the criterion asks about.
+**Goal:** pages a criterion names stay required; routes derived only from changed web files become context when the criterion names pages.
+**Expected outcome:** for a criterion that names at least one page: named pages required; derived-only routes captured as context, attached after required evidence while room remains under the seat cap, never ledger-required, never counted by the T-5694 refusal, and marked "context" in the brief. A render criterion that names no page keeps today's behaviour (derived routes required). `fw reviewer judge T-4458 --dry-run` plans a dispatch.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] The judge's plan separates required pages (named by the criterion) from context pages (derived only from changed web files) whenever the criterion names a page; a criterion naming no page keeps derived routes required as today
+- [ ] The verdict ledger requires a cited verified screenshot only for required pages; a context page never causes "required page … has no verified screenshot" or "not cited" (the run record carries required and context pages separately; ledger rows from before the change validate as before)
+- [ ] The T-5694 seat-cap count includes required pages only; context pages are attached after required evidence while room remains, and the brief names them as context ("not required; judge the criterion on the required pages")
+- [ ] Regression tests in tests/unit/: named + derived → split; no named page → unchanged; ledger accepts a green citing all required pages and no context page; cap count excludes context; existing t5686/t5687/t5688/t5694 and judge tests still pass
+- [ ] `bin/fw reviewer judge T-4458 --dry-run` no longer prints "nothing dispatched"; `bin/fw vendor self --check --task T-5709` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -168,6 +168,10 @@ bvp_scores_proposed:
 # Build/refactor/decommission tasks with NO command here are refused. If nothing can be
 # run, add the line `# verification: none — <why nothing can be run>`; it is serviced
 # (queued for review: add a check / other evidence / accept). See docs/reports/T-4024-servicing-loop.md.
+-->
+! bin/fw reviewer judge T-4458 --dry-run 2>&1 | grep -q "nothing dispatched"
+bin/fw vendor self --check --task T-5709
+<!--
 #
 # Toolchain hint (L-291): if you edited *.vbproj/*.csproj/*.xaml add `dotnet build`;
 # *.go → `go build ./...`; Cargo.toml → `cargo check`; tsconfig.json → `tsc --noEmit`;
