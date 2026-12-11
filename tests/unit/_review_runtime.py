@@ -254,3 +254,23 @@ def full_registry_doc() -> dict:
 def full_registry_text() -> str:
     import yaml
     return yaml.safe_dump(full_registry_doc(), sort_keys=False)
+
+
+def seed_estate(root, monkeypatch) -> None:
+    """T-3773: give a fixture project THIS estate's overlay (.context/estate/review-backends.yaml,
+    committed — the ledger reads it as committed) and run as that estate, so its live panel is
+    the estate's seats rather than the shipped registry's generic ones."""
+    import shutil
+    import subprocess
+    import yaml
+    src = _REPO / ".context" / "estate" / "review-backends.yaml"
+    dst = Path(root) / ".context" / "estate" / "review-backends.yaml"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(src, dst)
+    monkeypatch.setenv("FW_ESTATE", yaml.safe_load(src.read_text())["estate"])
+    env = {**os.environ, "GIT_AUTHOR_NAME": "Operator", "GIT_AUTHOR_EMAIL": "op@x.y",
+           "GIT_COMMITTER_NAME": "Operator", "GIT_COMMITTER_EMAIL": "op@x.y"}
+    for args in (["add", "-f", ".context/estate/review-backends.yaml"],
+                 ["commit", "-q", "-m", "fixture: estate backends"]):
+        subprocess.run(["git", "-c", "core.hooksPath=/dev/null", *args], cwd=root, check=True,
+                       capture_output=True, env=env)

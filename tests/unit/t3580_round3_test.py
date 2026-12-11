@@ -697,7 +697,8 @@ class TestCostIntegration:
         _judge(prod, dispatcher=FakeWorker("green"))
         assert [r["backend"] for r in _costs(prod)] == ["claude-code"]
 
-    def test_paid_rung_proposes_and_waits_never_dispatching(self, repo):
+    def test_paid_rung_proposes_and_waits_never_dispatching(self, repo, monkeypatch):
+        rt.seed_estate(repo, monkeypatch)   # T-3773: this estate's seats live in its overlay
         _mk_task(repo, TASTE, extra_fm=HI)
         _produce(repo)
         w = FakeWorker("green")

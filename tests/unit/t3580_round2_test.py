@@ -510,9 +510,10 @@ class TestJudgePanels:
         assert res["outcomes"] == {1: "green"}
         assert [t["ac"] for t in vl.apply(TID, repo)["ticked"]] == [1]
 
-    def test_single_vendor_panel_is_reported_degraded_and_cannot_satisfy(self, repo, capsys):
+    def test_single_vendor_panel_is_reported_degraded_and_cannot_satisfy(self, repo, capsys, monkeypatch):
         """T-3582 made codex/opencode real seats; a host that can dispatch only claude is still
         a degraded single-vendor panel (worker_kinds restricted to what that host launches)."""
+        rt.seed_estate(repo, monkeypatch)   # T-3773: this estate's seats live in its overlay
         _mk_task(repo, TASTE, extra_fm=self.HI)
         _produce(repo)
         w = FakeWorker("green")
