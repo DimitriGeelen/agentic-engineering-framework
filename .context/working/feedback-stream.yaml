@@ -64279,3 +64279,29 @@ scan_id: R-3237748f
 task_id: T-5702
 payload:
   task_file: .tasks/active/T-5702-consumer-claudemd-template-tells-agents-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-11T00:13:53Z'
+scan_id: R-8f584010
+task_id: T-5690
+payload:
+  overall: CONCERN
+  finding_count: 4
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-11T00:13:53Z'
+scan_id: R-8f584010
+task_id: T-5690
+payload:
+  task_file: .tasks/active/T-5690-fabric-links-to-ids-an-optional-store-fi.md
+---
+kind: recommendation_claims_verdict
+timestamp: '2026-12-11T00:13:53Z'
+scan_id: RC-3db189e0
+task_id: T-5690
+payload:
+  overall: CONFIRMED
+  claim_count: 5
