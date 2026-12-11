@@ -6,7 +6,7 @@ description: >
 
 status: started-work
 workflow_type: build
-owner: human
+owner: agent
 horizon: now
 tags: [arc:parallel-execution-aef]
 components: []
@@ -214,7 +214,7 @@ PPID 1 on the host before the fix).
        Conversion: this AC should be moved to ### Agent and
        `bin/fw reviewer T-XXX 2>&1 | grep -q "Overall:.*PASS"` added to ## Verification.
 -->
-- [ ] [REVIEW] Close-readiness: the work meets its Agent criteria and the Verification section passes (T-3298, reviewer-judged, T-4156)
+- [x] [REVIEW] Close-readiness: the work meets its Agent criteria and the Verification section passes (T-3298, reviewer-judged, T-4156)
   **Steps:**
   1. Run `cd /opt/999-Agentic-Engineering-Framework && bin/fw reviewer judge T-3298`
   **Expected:** an independent reviewer records a green verdict for this criterion's current text
@@ -227,6 +227,7 @@ PPID 1 on the host before the fix).
 - `bats tests/unit/audit_flock.bats` → 5 ok, 0 not ok, 0 skip.
 - `bash -n agents/audit/audit.sh` → exit 0.
 - The close gate re-runs every Verification line itself; this record does not replace that.
+  **Reviewer verdict:** green V-20261211-8fa0cd7e — reviewer-judge-t-3298-r5-opencode-9ec51f66a89d:opencode (rung rung-5-panel:opencode), digest 6614e7093103; dispatch judge-t-3298-r5-opencode-9ec51f66a89d; evidence: .context/reviews/evidence/T-3298/AC1-judge-t-3298-r5-opencode-9ec51f66a89d.md; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 
@@ -431,6 +432,16 @@ exit 75 + foreground-message/quiet-silence against a hermetic fixture.
      section exists but is empty/template-only. Use --skip-evolution to bypass
      (logged Tier-2). Non-arc tasks may leave this empty.
 -->
+
+### 2026-09-06 — fix shape settled in-task
+- **What changed:** the deadlock reports (OBS-304..307) traced to two defects in one block of audit.sh: the flock arm unlinked its lock path (flock binds an inode, not a path) and the watchdog's `sleep` orphaned.
+- **Plan impact:** fixed in place rather than migrating to keylock.sh (see ## Decisions); suites t3298_audit_lock_integrity.bats and audit_flock.bats added.
+- **Triggered:** nothing new.
+
+### 2026-12-11 — close via reviewer panel
+- **What changed:** ownership was the only blocker (all Agent criteria done). `fw task delegate` added a close-readiness criterion; panel attempt 1 amber (missing `## Decisions` heading, restored); attempt 2 green (claude-code + opencode, V-20261211-8fa0cd7e).
+- **Plan impact:** none.
+- **Triggered:** nothing new.
 
 ## Recommendation
 
