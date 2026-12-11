@@ -1,8 +1,16 @@
 ---
 id: T-5732
-name: "Criterion classifier routes a review to the operator when a file PATH in the criterion contains a risk keyword (832: map named after the escalation map)"
+name: "Criterion classifier routes a review to the operator when a file PATH in the
+  criterion contains a risk keyword (832: map named after the escalation map)"
 description: >
-  832 msg f4a97871 (2026-12-11, field result): the criterion classifier (lib/delegation.py risk_hit / lib/delegation_widening.py) routed a review to the operator because a sheet path contained the Tier-0 keyword; one of their maps is named after the escalation map. A path is a mention, not a request to perform or approve a Tier 0 act. Need: risk-keyword matching skips tokens inside file paths (or inside backticked path-like tokens), with a regression case built from a path containing the keyword and a control where the keyword is a real request; the mention-mark route (T-5480) stays as the operator's override.
+  832 msg f4a97871 (2026-12-11, field result): the criterion classifier (lib/delegation.py
+  risk_hit / lib/delegation_widening.py) routed a review to the operator because a
+  sheet path contained the Tier-0 keyword; one of their maps is named after the escalation
+  map. A path is a mention, not a request to perform or approve a Tier 0 act. Need:
+  risk-keyword matching skips tokens inside file paths (or inside backticked path-like
+  tokens), with a regression case built from a path containing the keyword and a control
+  where the keyword is a real request; the mention-mark route (T-5480) stays as the
+  operator's override.
 
 status: captured
 workflow_type: build
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T21:36:08Z
-last_update: 2026-12-11T21:36:08Z
-date_finished: null
+last_update: '2026-12-11T21:45:27Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-11T21:45:27Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5732: Criterion classifier routes a review to the operator when a file PATH in the criterion contains a risk keyword (832: map named after the escalation map)
