@@ -64367,3 +64367,21 @@ scan_id: R-73d18b44
 task_id: T-5708
 payload:
   task_file: .tasks/active/T-5708-naming-ruling-t-5658-glossary-rows-for-a.md
+---
+kind: scan_emitted
+timestamp: '2026-12-11T01:34:30Z'
+scan_id: R-b7e66c7e
+task_id: T-5712
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-11T01:34:30Z'
+scan_id: R-b7e66c7e
+task_id: T-5712
+payload:
+  task_file: .tasks/active/T-5712-ignore-contextworkingevidence-gate-cache.md
