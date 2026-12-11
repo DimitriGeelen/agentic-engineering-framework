@@ -1,13 +1,26 @@
 ---
 id: T-5727
-name: "Screenshot retention slice 1b: keep only raw captures a ledger row cites by PATH; a raw file cited only by SHA-256 is a duplicate of bytes held elsewhere"
+name: "Screenshot retention slice 1b: keep only raw captures a ledger row cites by
+  PATH; a raw file cited only by SHA-256 is a duplicate of bytes held elsewhere"
 description: >
-  Follow-up to T-5724 (fw evidence sweep). Measured on this repo 2026-12-11: the 'cited by path OR SHA-256' rule keeps 1061 files / 614 MB and frees only 11.6 MB, because almost every capture's hash appears in some ledger (review-runs visual.shots[].sha256 and captures[].sha256; evidence_migration old_sha256; verdict evidence_sha256 of the frozen copy). Code read 2026-12-11: no verifier re-opens a raw capture known only by its hash — lib/verdict_ledger.py _visual_fault (~3292) compares hash sets only; the only on-disk re-read is _evidence_hash over row['evidence'] paths (frozen copies under .context/reviews/evidence/ or store blobs since T-5178/T-5662, raw paths for old rows); lib/evidence_migration.py reads originals from git blobs (~199-204). Need: narrow the keep rule to path citations (+ directory/glob), prove it with a test that deletes SHA-only-cited raw files in a fixture and shows verdict_ledger audit unchanged, and on this repo record dry-run figures and an identical audit before/after a real sweep.
+  Follow-up to T-5724 (fw evidence sweep). Measured on this repo 2026-12-11: the 'cited
+  by path OR SHA-256' rule keeps 1061 files / 614 MB and frees only 11.6 MB, because
+  almost every capture's hash appears in some ledger (review-runs visual.shots[].sha256
+  and captures[].sha256; evidence_migration old_sha256; verdict evidence_sha256 of
+  the frozen copy). Code read 2026-12-11: no verifier re-opens a raw capture known
+  only by its hash — lib/verdict_ledger.py _visual_fault (~3292) compares hash sets
+  only; the only on-disk re-read is _evidence_hash over row['evidence'] paths (frozen
+  copies under .context/reviews/evidence/ or store blobs since T-5178/T-5662, raw
+  paths for old rows); lib/evidence_migration.py reads originals from git blobs (~199-204).
+  Need: narrow the keep rule to path citations (+ directory/glob), prove it with a
+  test that deletes SHA-only-cited raw files in a fixture and shows verdict_ledger
+  audit unchanged, and on this repo record dry-run figures and an identical audit
+  before/after a real sweep.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -38,8 +51,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T15:55:01Z
-last_update: 2026-12-11T15:55:01Z
-date_finished: null
+last_update: '2026-12-11T15:56:50Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +63,33 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-11T15:56:39Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 2
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=2 (body:lightly-promoted); F-AUTONOMY=0 (no-signal);
+      F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
+cost_estimate_proposed:
+  - ts: '2026-12-11T15:56:50Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 9
+      tier: 2
+      effort: 8
+    rationale: blast_radius=9 (4-fabric-paths, 732-dependents-cross-cutting); 
+      tier=2 (workflow:build); effort=8 (lines=310,acs=7)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5727: Screenshot retention slice 1b: keep only raw captures a ledger row cites by PATH; a raw file cited only by SHA-256 is a duplicate of bytes held elsewhere
@@ -57,20 +97,23 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5724 (operator's screenshot-storage GO, T-5723) shipped `fw evidence sweep`; on this repo it freed 11.6 MB and kept 1061 files / 614 MB, because its keep rule treats a file whose SHA-256 appears anywhere in a ledger as cited (docs/reports/T-5724-build-report.md, OPEN QUESTION).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** a raw capture cited only by hash is a duplicate: code read 2026-12-11 found no verifier that re-opens a raw file known only by its hash (lib/verdict_ledger.py `_visual_fault` compares hash sets; `_evidence_hash` re-reads only the paths in a row's `evidence` list; lib/evidence_migration.py reads originals from git blobs). If that holds, the hash rule keeps ~600 MB for nothing.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** keep exactly what a verifier can re-read from disk, and delete the duplicates, with proof that verification is unaffected.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** the sweep keeps files a ledger row cites by path (or by a directory/glob above it) and drops the SHA-only rule; a test proves the ledger audit is unchanged after deleting SHA-only-cited files; on this repo the space freed is recorded with an identical audit before and after.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Before changing code, the claim is checked: every reader of evidence files in lib/ (grep for opens/reads of `.context/visual`, `judge-evidence`, `evidence_sha256`, `old_sha256`, store paths) is listed in the task with whether it re-reads a raw capture by hash; if any does, stop and record it (the narrowing is then wrong)
+- [ ] `lib/evidence_sweep.py` keeps a file when a row cites its path, a directory above it or a glob prefix, and no longer keeps it for a SHA-256 match alone; the blob re-verify and in-flight checks are unchanged
+- [ ] A fixture test deletes raw files cited only by SHA-256 and shows `verdict_ledger` audit output identical before and after; path-cited files are still kept; the existing 14 sweep tests still pass
+- [ ] On this repo: dry-run figures recorded; then `python3 lib/verdict_ledger.py audit` before, one real sweep, audit after, `diff` empty (recorded); if not empty, stop and report
+- [ ] `bin/fw vendor self --check --task T-5727` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -354,3 +397,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5727-screenshot-retention-slice-1b-keep-only-.md
 - **Context:** Initial task creation
+
+### 2026-12-11T15:56:37Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
