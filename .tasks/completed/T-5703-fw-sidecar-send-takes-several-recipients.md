@@ -12,12 +12,12 @@ description: >
   path, each recipient's delivery state reported separately, and a non-zero exit when
   any recipient fails. No group-topic reader (TermLink's request).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [lib/sidecar_cli.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -46,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T00:02:25Z
-last_update: 2026-12-11T00:03:58Z
-date_finished:
+last_update: 2026-12-11T00:15:53Z
+date_finished: 2026-12-11T00:15:53Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -104,8 +104,8 @@ cost_estimate_proposed:
 - [x] `--to` may be given more than once (a comma-separated value is also accepted); each recipient gets its own delivery through the existing send path, with the same `--conversation` id and body, and its own client_msg_id
 - [x] Output: one result line per recipient naming the recipient and its delivery state (as today's single-send line); exit status is 0 only when every recipient's send succeeded
 - [x] Options that are per-message and cannot apply to a group are refused with a clear message when more than one recipient is given: `--in-reply-to` (it names one message) and `--urgent` (its per-sender daily cap counts sends); other options apply to every recipient
-- [ ] A single `--to` behaves exactly as before (existing sidecar send tests pass unchanged); duplicate recipients are sent once
-- [ ] Regression tests in tests/unit/ cover several recipients, a failing recipient (non-zero exit, others still sent), the refused options, and duplicates; `bin/fw vendor self --check --task T-5703` clean
+- [x] A single `--to` behaves exactly as before (existing sidecar send tests pass unchanged); duplicate recipients are sent once
+- [x] Regression tests in tests/unit/ cover several recipients, a failing recipient (non-zero exit, others still sent), the refused options, and duplicates; `bin/fw vendor self --check --task T-5703` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -397,3 +397,21 @@ python3 -m pytest tests/unit/test_t5703_sidecar_send_several.py -q > /tmp/.t5703
 
 ### 2026-12-11T00:03:58Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-11T00:15:53Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-bb1afd95
+- **Timestamp:** 2026-12-11T00:16:08Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Verification-level findings:**
+
+  1. **l387-sigpipe-risk** (partial, heuristic) @ Verification:line 12
+     - evidence: `bin/fw sidecar send --help 2>&1 | grep -qi 'more than once\|several\|repeat'`
