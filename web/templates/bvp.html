@@ -437,7 +437,7 @@
                        Rubric not parsed for {{ d_id }}
                      {%- endif -%}"
               style="text-align: center;">
-            <code>{{ d_id }}</code>
+            <code style="white-space: nowrap;">{{ d_id }}</code>
             {%- if driver_names and driver_names[d_id] %}<br><small class="muted">{{ driver_names[d_id] }}</small>{% endif %}
             <br><small class="muted">w={{ w }}</small>
           </th>

@@ -249,7 +249,10 @@ Shots 2026-12-11 with crop steps files (`.context/visual/T-2170/facets.steps.yam
 | state | control | 1024 | 1440 | 1920 | note |
 |-------|---------|------|------|------|------|
 | facets | Y-axis facet checkboxes, one per driver, default BVP_norm | ok | ok | ok | producer's observation: 9 drivers listed with names, helper line below |
-| driver-scores | per-driver table: ID, Name, D1-D4 + free-driver columns with weights | ok | ok | ok | before 2026-12-11 at 1024: ID wrapped one character per line and the table ran past the page edge; fixed in web/templates/bvp.html (ID nowrap, table in an overflow-x box); now remaining columns scroll inside the box |
+| driver-scores | per-driver table: ID, Name, D1-D4 + free-driver columns with weights | ok | ok | ok | before 2026-12-11 at 1024: ID wrapped one character per line and the table ran past the page edge; fixed in web/templates/bvp.html (ID nowrap, table in an overflow-x box); now remaining columns scroll inside the box. After panel attempt 1 (amber): driver ids in headers also nowrap ("F-RECALL" no longer breaks as "F-/RECALL") |
+| facet-checked | F-RECALL facet checked: Y axis label and status line change | ok | ok | ok | added after panel attempt 1: the scatter's Y label reads "F-RECALL (0-5)" and the line under the facets reads "Y axis: F-RECALL (0-5 raw score). All points scored for F-RECALL."; the heading above the checkboxes still reads "Y axis: BVP_norm (default)" — it names the default, not the active axis (noted, not changed) |
+
+**D1 rubric tooltip:** a native `title=` tooltip that a screenshot cannot show. Evidence instead: `test_bvp_driver_headers_present_and_d1_hover_shows_rubric` (tests/playwright/test_bvp_per_driver_display.py) hovers the D1 header in a real browser and asserts its title is the 0-5 rubric; the file runs 6/6 passed (2026-12-11).
 
 ## Verification
 
