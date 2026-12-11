@@ -9,6 +9,7 @@ captures. Stubs only: a fake HTTP layer and a capturer that writes files.
 """
 from __future__ import annotations
 
+import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -216,28 +217,39 @@ def test_pending_tier0_card_present_means_no_note(tmp_path, monkeypatch):
 
 # ── full page ───────────────────────────────────────────────────────────────
 
-def test_real_capturer_asks_for_full_page_and_sets_the_palette(tmp_path, monkeypatch):
-    calls = {"shots": [], "eval": [], "viewport": []}
+def test_real_capturer_shoots_bands_and_sets_the_palette(tmp_path, monkeypatch):
+    """T-5728 (was: asks for a full page): bands by scroll-and-clip, never full_page, at most
+    MAX_PAGE_BANDS of them; the working copy is the first band."""
+    import io
+    from PIL import Image
+    calls = {"shots": [], "eval": [], "height": 2500}
 
     class Resp:
         status = 200
 
     class Page:
+        def __init__(self): self.y = 0
         def on(self, *a): pass
         def goto(self, url, timeout=0): calls["url"] = url; return Resp()
         def evaluate(self, js, arg=None):
+            if "scrollTo" in js:
+                self.y = arg
+                return None
             if arg is not None:
                 calls["eval"].append(arg)
                 return None
-            return calls.get("height", 2000)
+            if "scrollY" in js:
+                return self.y
+            return [1280, calls["height"]]
         def wait_for_timeout(self, ms): pass
-        def set_viewport_size(self, size): calls["viewport"].append(size["height"])
-        def screenshot(self, path, full_page=False, timeout=0):
-            calls["shots"].append(full_page)
-            Path(path).write_bytes(b"png")
+        def screenshot(self, path=None, full_page=False, timeout=0, clip=None):
+            calls["shots"].append((full_page, clip))
+            buf = io.BytesIO()
+            Image.new("RGB", (int(clip["width"]), int(clip["height"])), (len(calls["shots"]), 0, 0)).save(buf, "PNG")
+            return buf.getvalue()
 
     class Browser:
-        def new_page(self, viewport=None): return Page()
+        def new_page(self, viewport=None): calls["viewport"] = viewport; return Page()
         def close(self): pass
 
     class PW:
@@ -249,10 +261,20 @@ def test_real_capturer_asks_for_full_page_and_sets_the_palette(tmp_path, monkeyp
     fake.sync_playwright = lambda: PW()
     monkeypatch.setitem(sys.modules, "playwright", type(sys)("playwright"))
     monkeypatch.setitem(sys.modules, "playwright.sync_api", fake)
-    shots, err = judge_cli._capture_playwright("http://wt", ["/a [palette=linen mode=dark]"], tmp_path)
+    out = tmp_path / ".context/working/judge-evidence/T-9"
+    shots, err = judge_cli._capture_playwright("http://wt", ["/a [palette=linen mode=dark]"], out)
     assert err == "" and len(shots) == 1
     assert calls["url"] == "http://wt/a" and calls["eval"] == [["linen", "dark"]]
-    assert calls["shots"] == [True]                               # full page
+    assert calls["viewport"] == {"width": 1280, "height": 1000}
+    assert [fp for fp, _ in calls["shots"]] == [False] * 3                 # never full page
+    assert [c["height"] for _, c in calls["shots"]] == [1000, 1000, 500]
+    assert Image.open(shots[0]).size == (1280, 1000)                         # first band only
+    note = json.loads((out / judge_cli.CAPTURE_NOTES).read_text())["/a [palette=linen mode=dark]"]
+    assert note["cut_short"] is False and note["captured_px"] == 2500 and note["bands"] == 3
+    calls["shots"].clear()
     calls["height"] = judge_cli.MAX_FULL_PAGE_PX + 1
-    judge_cli._capture_playwright("http://wt", ["/tall"], tmp_path)
-    assert calls["viewport"] == [judge_cli.MAX_FULL_PAGE_PX, 900]  # the first MAX px, not 900
+    judge_cli._capture_playwright("http://wt", ["/tall"], out)
+    assert len(calls["shots"]) == judge_cli.MAX_PAGE_BANDS                  # what one seat gets
+    note = json.loads((out / judge_cli.CAPTURE_NOTES).read_text())["/tall"]
+    assert note["cut_short"] is True and note["captured_px"] == judge_cli.MAX_FULL_PAGE_PX
+    assert note["height"] == judge_cli.MAX_FULL_PAGE_PX + 1

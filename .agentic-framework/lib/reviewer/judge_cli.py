@@ -602,9 +602,12 @@ def _shot_name(i: int, page: str) -> str:
 
 # T-4960: a full-page shot of /approvals (81,749 px) ran past Playwright's 30 s screenshot
 # timeout, so every render review of it was PARTIAL, and a finished one is unreadable anyway.
-# Above this height the judge keeps the viewport and says so in the brief; the task's own
-# `fw ux shots` crops cover the sections.
-MAX_FULL_PAGE_PX = 16000
+# T-5728: pages are shot as viewport-height bands (ux_shots.shoot_bands, T-5725), never one
+# full-page image. A page gets at most as many bands as one review seat is given
+# (review_seat_evidence.MAX_ATTACHED); below that the page is cut short and says so.
+CAPTURE_VIEWPORT = {"width": 1280, "height": ux_shots.VIEWPORT_HEIGHT}
+MAX_PAGE_BANDS = review_seat_evidence.MAX_ATTACHED
+MAX_FULL_PAGE_PX = MAX_PAGE_BANDS * ux_shots.VIEWPORT_HEIGHT
 CAPTURE_NOTES = "capture-notes.json"
 MAX_CONSOLE_ERRORS = 20
 
@@ -620,10 +623,45 @@ def _apply_appearance(page, palette: str, mode: str) -> None:
     page.wait_for_timeout(150)
 
 
+def _project_root_of(outdir: Path) -> Path:
+    """The project root an EVIDENCE_DIR output directory lives under (the dir holding `.context`);
+    outdir itself when there is none, so bands never land in another project's store (cwd)."""
+    for p in outdir.parents:
+        if p.name == ".context":
+            return p.parent
+    return outdir
+
+
+def _shoot_page_bands(page, key: str, f: Path, root: Path) -> dict:
+    """T-5728: the open page as viewport-height bands (ux_shots.shoot_bands, T-5725), each put in
+    the evidence store; `f` gets the first band only (the git-ignored working copy). Returns the
+    page's capture note: height, captured rows, `cut_short`, and the bands' store `segments`."""
+    shot = ux_shots.Shot(state=key, url="", width=CAPTURE_VIEWPORT["width"], path=f,
+                         band_limit=MAX_PAGE_BANDS)
+    pieces, info = ux_shots.shoot_bands(page, shot)
+    if not pieces:
+        raise RuntimeError("the page has no rows to capture")
+    segs = []
+    for top, bottom, png in pieces:
+        blob = evidence_store.put(png, root)[0]
+        segs.append({"sha256": blob.sha256, "path": evidence_store.rel(blob.path, root),
+                     "top": top, "bottom": bottom})
+    f.write_bytes(pieces[0][2])
+    height = int(info["page_height"])
+    captured = int(info["captured"]["bottom"])
+    note = {"height": height, "captured_px": captured, "cut_short": captured < height,
+            "clipped": captured < height, "bands": len(segs), "segments": segs}
+    if info.get("overflow_x_px"):
+        note["overflow_x_px"] = info["overflow_x_px"]
+    return note
+
+
 def _capture_playwright(base_url: str, pages: list[str], outdir: Path) -> tuple[list[Path], str]:
     """Real capturer. Returns (paths, error); shots are named `_shot_name(i, page)` so each page's
     result can be told apart, and a partial failure comes back as 'partial: <page>: <why>; ...'.
-    Per-page notes (height, viewport-only, console errors) go to `CAPTURE_NOTES` in outdir."""
+    Per-page notes (height, captured rows, cut short, store segments, console errors) go to
+    `CAPTURE_NOTES` in outdir. T-5728: each page is shot as bands into the evidence store; the
+    returned path holds the first band, never a full-page image."""
     if not base_url:
         return [], "no running Watchtower (.context/working/watchtower.url missing)"
     if not pages:
@@ -634,6 +672,7 @@ def _capture_playwright(base_url: str, pages: list[str], outdir: Path) -> tuple[
         return [], f"playwright unavailable: {e}"
     outdir.mkdir(parents=True, exist_ok=True)
     (outdir / CAPTURE_NOTES).unlink(missing_ok=True)
+    root = _project_root_of(outdir.resolve())
     shots: list[Path] = []
     errs: list[str] = []
     notes: dict[str, dict] = {}
@@ -641,7 +680,7 @@ def _capture_playwright(base_url: str, pages: list[str], outdir: Path) -> tuple[
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
-            page = browser.new_page(viewport={"width": 1280, "height": 900})
+            page = browser.new_page(viewport=dict(CAPTURE_VIEWPORT))
             page.on("console", lambda m: m.type == "error" and console.append(f"console: {m.text}"))
             page.on("pageerror", lambda e: console.append(f"page error: {e}"))
             for i, p in enumerate(pages):
@@ -654,22 +693,13 @@ def _capture_playwright(base_url: str, pages: list[str], outdir: Path) -> tuple[
                         continue
                     _apply_appearance(page, palette, mode)
                     f = outdir / _shot_name(i, p)
-                    height = int(page.evaluate("() => document.documentElement.scrollHeight"))
-                    tall = height > MAX_FULL_PAGE_PX
-                    if tall:
-                        # T-5513: the first MAX_FULL_PAGE_PX of the page, not just the viewport
-                        # (T-4960 kept 900 px of an 81,749 px /approvals: no cards in sight).
-                        page.set_viewport_size({"width": 1280, "height": MAX_FULL_PAGE_PX})
-                        page.screenshot(path=str(f), full_page=False, timeout=60000)
-                        page.set_viewport_size({"width": 1280, "height": 900})
-                    else:
-                        page.screenshot(path=str(f), full_page=True)
+                    note = _shoot_page_bands(page, p, f, root)
                     shots.append(f)
-                    notes[p] = {"height": height, "clipped": tall,
+                    notes[p] = {**note,
                                 "console_errors": [c[:300] for c in console[:MAX_CONSOLE_ERRORS]],
                                 "console_error_count": len(console)}
                 except Exception as e:  # noqa: BLE001
-                    errs.append(f"{p}: {e}")
+                    errs.append(f"{p}: {str(e).splitlines()[0][:300] if str(e) else e!r}")
             browser.close()
     except Exception as e:  # noqa: BLE001
         return shots, f"browser failure: {e}"
@@ -944,15 +974,26 @@ def _capture_notes(path: Path, pages: list[str]) -> dict:
     return {p: raw[p] for p in pages if isinstance(raw, dict) and isinstance(raw.get(p), dict)}
 
 
+def cut_short_lines(ev: dict) -> list[str]:
+    """T-5728: one line per captured page whose bands stop above its bottom (page, captured vs
+    total px), for the judge's output; the run record carries the same fields per capture."""
+    return [f"CUT SHORT — {c.get('page')}: captured the top {int(c.get('captured_px') or 0):,} of "
+            f"{int(c.get('page_height') or 0):,} px ({len(c.get('segments') or [])} bands, the most "
+            f"one review seat is given)"
+            for c in (ev.get("captures") or []) + (ev.get("context_captures") or [])
+            if c.get("cut_short")]
+
+
 def _note_lines(notes: dict) -> list[str]:
     """Brief lines for the capture notes: tall pages shown from the top, and console errors."""
     out: list[str] = []
     for p, n in notes.items():
-        if n.get("clipped") or n.get("viewport_only"):
+        if n.get("cut_short") or n.get("clipped") or n.get("viewport_only"):
+            shown = int(n.get("captured_px") or MAX_FULL_PAGE_PX)
             out.append(f"- `{p}` is {n.get('height', '?'):,} px tall, over the {MAX_FULL_PAGE_PX:,} px "
-                       f"full-page limit: its screenshot shows the first {MAX_FULL_PAGE_PX:,} px of the "
-                       "page only. Judge sections further down from the task's own visual evidence "
-                       "(fw ux shots crops) below.")
+                       f"a review seat can be given ({MAX_PAGE_BANDS} bands): its screenshots show the "
+                       f"first {shown:,} px of the page only. Judge sections further down from the "
+                       "task's own visual evidence (fw ux shots crops) below.")
         errs = n.get("console_errors") or []
         count = n.get("console_error_count", len(errs))
         if count:
@@ -1464,12 +1505,22 @@ def _seat_image_overflow(evidence: dict, criteria: list[dict],
                   "T-4958), or name fewer pages in the criterion, then judge again.")
 
 
-def _stored_capture(root: Path, page: str, f: Path) -> dict:
+def _stored_capture(root: Path, page: str, f: Path, note: dict | None = None) -> dict:
     """T-5662: a captured page put into the evidence store (lib/evidence_store.py). The capture
     record names the store blob (sha256 = the stored bytes' hash, path = the blob) of the page's
     first segment, and `segments` every stored piece with the page rows it covers: a page taller
     than EVIDENCE_SEGMENT_CAP_PX is stored as viewport-height segments. The raw capture under
-    EVIDENCE_DIR stays as the git-ignored working copy; nothing cites it."""
+    EVIDENCE_DIR stays as the git-ignored working copy; nothing cites it.
+
+    T-5728: when the capturer already stored the page as bands (its note carries `segments`, each
+    blob present in the store), those are cited as they are, with the page height, the rows
+    captured and `cut_short`; the working copy (first band only) is not re-stored."""
+    segs = _noted_segments(root, note)
+    if segs:
+        return {"page": page, "ok": True, "sha256": segs[0]["sha256"], "path": segs[0]["path"],
+                "segments": segs, "page_height": int(note.get("height") or 0),
+                "captured_px": int(note.get("captured_px") or 0),
+                "cut_short": bool(note.get("cut_short")), "error": ""}
     try:
         segs = evidence_store.segment_records(evidence_store.put_page(f, root), root)
     except Exception as e:  # noqa: BLE001
@@ -1480,6 +1531,25 @@ def _stored_capture(root: Path, page: str, f: Path) -> dict:
                 "store_error": f"evidence store refused the capture: {e}"}
     return {"page": page, "ok": True, "sha256": segs[0]["sha256"], "path": segs[0]["path"],
             "segments": segs, "error": ""}
+
+
+def _noted_segments(root: Path, note: dict | None) -> list[dict]:
+    """T-5728: the band segments a capture note names, when every one is a present store blob
+    whose name is its hash; [] otherwise (the caller then stores the working copy itself)."""
+    segs = (note or {}).get("segments") if isinstance(note, dict) else None
+    if not isinstance(segs, list) or not segs:
+        return []
+    out = []
+    for g in segs:
+        if not isinstance(g, dict):
+            return []
+        sha, rel = str(g.get("sha256") or ""), str(g.get("path") or "")
+        if not (evidence_store.is_store_path(rel) and Path(rel).stem == sha
+                and (root / rel).is_file()):
+            return []
+        out.append({"sha256": sha, "path": rel, "top": int(g.get("top", 0)),
+                    "bottom": int(g.get("bottom", 0))})
+    return out
 
 
 def _store_crops(root: Path, paths: list[Path]) -> tuple[list[str], str]:
@@ -1607,18 +1677,20 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
         shots, err = [], f"capture crashed: {e}"
     by_name = {Path(x).name: Path(x) for x in shots if Path(x).exists()}
     errs = err[len("partial: "):].split("; ") if err.startswith("partial: ") else []
+    raw_notes = _capture_notes(root / EVIDENCE_DIR / task_id / CAPTURE_NOTES, keys)
     for i, pg in enumerate(keys):
         f = by_name.get(_shot_name(i, pg))
         dest = ev["captures"] if i < len(ev["pages"]) else ev["context_captures"]
         if f is not None:
-            dest.append(_stored_capture(root, pg, f))
+            dest.append(_stored_capture(root, pg, f, raw_notes.get(pg)))
         else:
             why = next((e for e in errs if e.startswith(f"{pg}:")), err or "not captured")
             dest.append({"page": pg, "ok": False, "sha256": "", "path": "", "error": why})
     ev["shots"] = [seg["path"] for c in ev["captures"] if c["ok"]
                    for seg in (c.get("segments") or [{"path": c["path"]}])]
     ev["partial"] = [c["page"] for c in ev["captures"] if not c["ok"]]
-    ev["notes"] = _capture_notes(root / EVIDENCE_DIR / task_id / CAPTURE_NOTES, keys)
+    # Segment lists live in the capture records; the brief's notes keep heights and errors.
+    ev["notes"] = {k: {x: v for x, v in n.items() if x != "segments"} for k, n in raw_notes.items()}
     ev["error"] = err if (err and not ev["shots"]) else ""
     if not ev["shots"] and not ev["error"]:
         ev["error"] = "no screenshot captured"
@@ -3195,6 +3267,8 @@ def _print_result(res: dict) -> None:
     if ev.get("needed"):
         print(f"Screenshots: {len(ev['shots'])} (pages: {', '.join(ev['pages']) or 'none'})"
               + (f"; capture: {ev['error']}" if ev["error"] else ""))
+        for line in cut_short_lines(ev):   # T-5728: a page cut short is said, never silent
+            print(f"  {line}")
         if ev.get("context_pages"):      # T-5709
             print(f"  Pages for context (not required): {', '.join(ev['context_pages'])}")
         for line in plan_lines(ev):      # T-5513: the capture plan and its cap

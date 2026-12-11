@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T17:12:43Z
-last_update: '2026-12-11T17:13:13Z'
+last_update: 2026-12-11T17:13:44Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -106,11 +106,11 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Judge page captures (judge_cli ~663-666) use T-5725's band capture (reuse `shoot_bands` from agents/ux-review/ux_shots.py, do not copy it); no full-page image is written under `.context/working/judge-evidence/`; the working copy is the first band; `_stored_capture` cites the bands' store blobs
-- [ ] Captured height is bounded by what one review seat can receive (the existing per-seat image cap, lib/review_seat_evidence.py); a page cut short is reported in the judge output and the run record (page, captured vs total px), never silently
-- [ ] Judge and ledger suites stay green (grep tests/ for judge_cli, review_seat_evidence, verdict_ledger captures/visual; name each suite with counts in the task); `bin/fw reviewer judge <a render task> --dry-run` still plans
-- [ ] Before/after bytes for one real judge capture of a tall page recorded in the task (e.g. via a dry-run or capture-only path, or a fixture page if no capture-only path exists)
-- [ ] `bin/fw vendor self --check --task T-5728` clean
+- [x] Judge page captures (judge_cli ~663-666) use T-5725's band capture (reuse `shoot_bands` from agents/ux-review/ux_shots.py, do not copy it); no full-page image is written under `.context/working/judge-evidence/`; the working copy is the first band; `_stored_capture` cites the bands' store blobs — evidence: `_shoot_page_bands` calls `ux_shots.shoot_bands`; no `full_page` left in judge_cli; real-Chromium test asserts working copy is 1000 px tall and `_stored_capture` returns the noted segments (t4960 + test_t5728)
+- [x] Captured height is bounded by what one review seat can receive (the existing per-seat image cap, lib/review_seat_evidence.py); a page cut short is reported in the judge output and the run record (page, captured vs total px), never silently — evidence: `MAX_PAGE_BANDS = review_seat_evidence.MAX_ATTACHED` (20 x 1000 px); capture records carry `cut_short`, `captured_px`, `page_height`; `cut_short_lines` printed by `_print_result`; brief note names captured px (test_t5728_judge_band_capture.py, 3 passed)
+- [x] Judge and ledger suites stay green (grep tests/ for judge_cli, review_seat_evidence, verdict_ledger captures/visual; name each suite with counts in the task); `bin/fw reviewer judge <a render task> --dry-run` still plans — evidence: 123 Python files naming judge_cli / review_seat_evidence / verdict_ledger / evidence_store / ux_shots: 1858 passed, 0 failed, 0 skipped; 10 bats files naming them (t3445, t3579, t3695, t3959, t3962, t4381, t4469, t4623, t4916, t5117): 100 ok, 0 not ok, 0 skip; `bin/fw reviewer judge T-1719 --dry-run` rc 0, plans pages /embeddings at rung 5
+- [x] Before/after bytes for one real judge capture of a tall page recorded in the task (e.g. via a dry-run or capture-only path, or a fixture page if no capture-only path exists) — evidence: live /approvals (62,990 px), scratch script in an isolated root: before (T-5513 path, 16,000 px PNG + put_page, 18 segments) 2,840,733 B (working PNG 2,187,443 + store 653,290), covering 16,000 px; after (`_capture_playwright`, 20 bands) 986,647 B (working first band 137,475 + notes 5,130 + store 844,042), covering 20,000 px; cut_short reported
+- [x] `bin/fw vendor self --check --task T-5728` clean — evidence: "vendored .agentic-framework/ in sync with source"
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -298,6 +298,11 @@ cost_estimate_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+timeout 600 python3 -m pytest tests/unit/test_t5728_judge_band_capture.py tests/unit/test_t5513_capture_plan.py tests/unit/t4960_judge_capture_notes_test.py -q > /tmp/.t5728v 2>&1 && grep -q passed /tmp/.t5728v
+grep -q "ux_shots.shoot_bands(page, shot)" lib/reviewer/judge_cli.py && ! grep -q "full_page=True" lib/reviewer/judge_cli.py
+python3 -c "import sys; sys.path.insert(0,'.'); from lib.reviewer import judge_cli as j; from lib import review_seat_evidence as r; assert j.MAX_PAGE_BANDS == r.MAX_ATTACHED"
+bin/fw vendor self --check --task T-5728
+
 ## RCA
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
@@ -377,6 +382,22 @@ cost_estimate_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-11 — bound on captured height
+- **Chose:** `MAX_PAGE_BANDS = review_seat_evidence.MAX_ATTACHED` (20) bands of `ux_shots.VIEWPORT_HEIGHT` (1000 px): at most 20,000 px per page. `MAX_FULL_PAGE_PX` is now derived from it (it was a separate 16,000). No new registry key.
+- **Why:** the criterion names the existing per-seat image cap as the bound. `UX_SHOT_FULL_WIDTH` / `UX_SHOT_BAND_SEGMENTS` do not fit: the judge shoots one width (1280), always full height up to the bound, while band-segments means "top N bands at the non-full widths", a different policy.
+- **Rejected:** a new `REVIEWER_JUDGE_PAGE_BANDS` key (a registry key plus a render criterion for a value the seat cap already fixes).
+
+### 2026-12-11 — how the bands reach the capture record
+- **Chose:** the real capturer puts each band in the evidence store and writes the band segments into the page's note (`capture-notes.json`); `_stored_capture` cites them when every named blob is present in the store, else falls back to `put_page` of the working copy as before. The `Capturer` signature `(base_url, pages, outdir)` is unchanged.
+- **Why:** writing a full-page PNG for `_stored_capture` to re-segment is what this slice removes; changing the `Capturer` return type would touch every fake capturer in the judge suites.
+- **Rejected:** returning band records from the capturer (breaks the `Capturer` contract).
+
+### 2026-12-11 — capture viewport 1280x900 -> 1280x1000
+- **Chose:** `ux_shots.VIEWPORT_HEIGHT` (1000), because `shoot_bands` clips each band out of the viewport and its bands are `VIEWPORT_HEIGHT` tall. Pages styled on `100vh` see 1000 px instead of 900.
+
+### OPEN QUESTION — short pages now cost more seat images
+Before, a page up to `EVIDENCE_SEGMENT_CAP_PX` (4,000 px) was stored as ONE blob; taller pages as 900 px segments. Now every page is 1000 px bands, so a 2,500 px page is 3 images instead of 1 (pages over 4,000 px cost about the same or fewer). `_seat_image_overflow` still refuses with counts before anything is dispatched when a criterion's evidence exceeds the 20-image seat cap, so this is visible, never silent; but a render task with several mid-height pages and many checklist shots that fitted before may now be refused. Options: (a) keep as built (same shape as `fw ux shots`, T-5725); (b) pages <= the segment cap shot as one band of their own height (a band-height parameter on `shoot_bands`; the working copy is then the whole short page). Built as (a); the operator decides.
 
 ## Decision
 

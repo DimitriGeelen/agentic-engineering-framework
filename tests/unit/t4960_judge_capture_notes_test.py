@@ -55,7 +55,8 @@ def test_tall_page_and_console_errors_reach_the_brief(tmp_path, monkeypatch):
                                     dry_run=False)
     assert ev["partial"] == [] and set(ev["notes"]) == set(PAGES)      # unplanned page dropped
     brief = judge_cli._build_brief("T-9", CRIT, evidence=ev)
-    assert "`/approvals` is 81,749 px tall" in brief and "first 16,000 px of the page only" in brief
+    # T-5728: the limit is what one seat is given (MAX_PAGE_BANDS bands of 1000 px)
+    assert "`/approvals` is 81,749 px tall" in brief and "first 20,000 px of the page only" in brief
     assert "`/approvals`: the browser reported no console or page errors." in brief
     assert "`/approvals/content`: the browser reported 1 console/page error(s):" in brief
     assert "  - console: boom" in brief
@@ -108,17 +109,28 @@ def test_real_capture_keeps_the_first_max_px_of_a_tall_page(tmp_path, monkeypatc
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
-        out = tmp_path / "out"
+        out = tmp_path / ".context/working/judge-evidence/T-9"   # T-5728: store lands in tmp_path
         shots, err = judge_cli._capture_playwright(f"http://127.0.0.1:{srv.server_port}",
                                                    ["/tall.html", "/short.html"], out)
     finally:
         srv.shutdown()
     assert err == "" and len(shots) == 2
     png = shots[0].read_bytes()
-    # T-5513: the first MAX_FULL_PAGE_PX of the page (was the 900 px viewport), not 30,000 px
-    assert int.from_bytes(png[20:24], "big") == judge_cli.MAX_FULL_PAGE_PX
+    # T-5728: the working copy is the first 1000 px band only, never a full-page image
+    assert int.from_bytes(png[20:24], "big") == 1000
     notes = json.loads((out / judge_cli.CAPTURE_NOTES).read_text())
-    assert notes["/tall.html"]["clipped"] is True and notes["/tall.html"]["height"] >= 30000
-    assert any("boom" in e for e in notes["/tall.html"]["console_errors"])
-    assert notes["/short.html"] == {"height": notes["/short.html"]["height"], "clipped": False,
-                                    "console_errors": [], "console_error_count": 0}
+    tall = notes["/tall.html"]
+    # the first MAX_FULL_PAGE_PX of the page as MAX_PAGE_BANDS bands, cut short and said
+    assert tall["cut_short"] is True and tall["clipped"] is True and tall["height"] >= 30000
+    assert tall["captured_px"] == judge_cli.MAX_FULL_PAGE_PX == 20000
+    assert tall["bands"] == judge_cli.MAX_PAGE_BANDS == len(tall["segments"])
+    assert [(g["top"], g["bottom"]) for g in tall["segments"]][:2] == [(0, 1000), (1000, 2000)]
+    assert all((tmp_path / g["path"]).is_file() for g in tall["segments"])
+    assert any("boom" in e for e in tall["console_errors"])
+    short = notes["/short.html"]
+    assert short["cut_short"] is False and short["bands"] == 1 and short["console_errors"] == []
+    assert short["captured_px"] == short["height"]
+    # the judge cites the bands as stored, the working copy is not re-stored
+    rec = judge_cli._stored_capture(tmp_path, "/tall.html", shots[0], tall)
+    assert rec["segments"] == tall["segments"] and rec["cut_short"] is True
+    assert rec["captured_px"] == 20000 and rec["page_height"] == tall["height"]
