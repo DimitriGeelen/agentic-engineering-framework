@@ -9,10 +9,10 @@ description: >
   should win over the cwd consumer's .agentic-framework when the operator names a
   clone path explicitly; and an auto-clone of master must never happen silently.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, upgrade, consumer, 055-report, arc:project-shape-resilience]
 components: []
 related_tasks: []
@@ -44,7 +44,7 @@ arc_id: project-shape-resilience
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-10-05T13:05:22Z
-last_update: 2026-11-23T17:36:19Z
+last_update: 2026-12-11T10:21:42Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -132,14 +132,20 @@ bvp_scores_proposed:
 
 ## Context
 
-<!-- One sentence for small tasks. Link to design docs for substantial ones. -->
+**Background / trigger:** 055-agentic-fleet-cockpit reported on 2026-10-02 (inbox @64, their T-413; second half of T-3714) that running a framework clone's `bin/fw upgrade` from inside a consumer used the consumer's vendored framework instead of the clone, and auto-cloned master without saying so.
+
+**Problem / hypothesis:** checked 2026-12-11 against current code: later work already fixed both halves. T-4362 (GitHub #105) and T-4680 make the invoked clone win over the consumer's vendored copy (bin/fw:1709-1733), with T-4453 and T-5214 covering the inherited-environment variants. The auto-clone path announces itself ("Bare-from-consumer detected — auto-cloning upstream", lib/upgrade.sh:1908, with URL, source and target) and only runs for the consumer's own vendored bin/fw.
+
+**Goal:** confirm by test that both behaviours hold today, then close; no code change.
+
+**Expected outcome:** the reproduction cases are pinned by existing suites that pass on HEAD, so the report is closed as fixed with the evidence named, and the peer can be told.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] The invoked clone wins over the consumer's vendored copy: `tests/unit/t4362_clone_fw_full_path_from_consumer.bats` (clone's bin/fw by full path from the consumer previews the clone; inherited vendored FRAMEWORK_ROOT does not re-route) and `tests/unit/t4680_upgrade_clone_inside_consumer.bats` (in-tree clone upgrades from the clone and pins its tag) pass on HEAD: 4/4 and 6/6, no skips (2026-12-11)
+- [x] The auto-clone is never silent: `tests/unit/upgrade_auto_clone.bats` asserts the "Bare-from-consumer detected" announcement (lines 92, 144) and passes on HEAD: 7/7, no skips; the control rows in both suites above show only the consumer's own vendored bin/fw takes that path (2026-12-11)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -299,8 +305,16 @@ bvp_scores_proposed:
 # reports a FAIL ("Enforcement baseline CHANGED") that accumulates silently.
 # Origin: T-1849/T-1730/T-1731 each added a legitimate hook without refreshing
 # the baseline — FAIL sat for multiple sessions until T-1886 cleaned up.
+timeout 600 bats tests/unit/t4362_clone_fw_full_path_from_consumer.bats > /tmp/.t3874a 2>&1 && ! grep -q "^not ok" /tmp/.t3874a && test "$(grep -c '# skip' /tmp/.t3874a)" -eq 0
+timeout 600 bats tests/unit/t4680_upgrade_clone_inside_consumer.bats > /tmp/.t3874b 2>&1 && ! grep -q "^not ok" /tmp/.t3874b && test "$(grep -c '# skip' /tmp/.t3874b)" -eq 0
+timeout 600 bats tests/unit/upgrade_auto_clone.bats > /tmp/.t3874c 2>&1 && ! grep -q "^not ok" /tmp/.t3874c && test "$(grep -c '# skip' /tmp/.t3874c)" -eq 0
 
 ## RCA
+
+**Symptom:** `<clone>/bin/fw upgrade` run inside a consumer upgraded from the consumer's vendored copy, and an auto-clone of master could happen without notice (055 report, 2026-10-02).
+**Root cause:** FRAMEWORK_ROOT resolution preferred an inherited or cwd-derived vendored copy over the binary actually invoked.
+**Why structurally allowed:** no test pinned "the invoked clone wins" until GitHub #105 surfaced the same case.
+**Prevention:** fixed and pinned by later tasks, not here: T-4362 (`t4362_clone_fw_full_path_from_consumer.bats`), T-4680 (`t4680_upgrade_clone_inside_consumer.bats`), announcement pinned by `upgrade_auto_clone.bats`. This task re-ran them on HEAD (2026-12-11) and closes as already fixed.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -403,3 +417,7 @@ bvp_scores_proposed:
 
 ### 2026-11-23T17:36:19Z — status-update [task-update-agent]
 - **Change:** tags: +arc:project-shape-resilience
+
+### 2026-12-11T10:21:42Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
