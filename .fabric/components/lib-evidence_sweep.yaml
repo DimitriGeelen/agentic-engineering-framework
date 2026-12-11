@@ -1,0 +1,21 @@
+id: lib/evidence_sweep.py
+name: evidence_sweep
+type: script
+subsystem: framework-core
+location: lib/evidence_sweep.py
+tags: []
+
+purpose: "Reference-aware sweep of review screenshots of closed tasks (T-5724, slice 1 of T-5723)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-11
+created_by: unknown
