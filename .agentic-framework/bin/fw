@@ -1899,6 +1899,7 @@ show_help() {
     echo -e "  ${GREEN}prompt${NC} <cmd>           Reusable agent prompts (create, list, show, copy)"
     echo -e "  ${GREEN}note${NC} [text]          Lightweight observation capture"
     echo -e "  ${GREEN}notify${NC} <cmd>          Push notifications (setup, test, enable, disable, status)"
+    echo -e "  ${GREEN}screenshots${NC} compact|check-quality  Store screenshots in SCREENSHOT_FORMAT (lib/screenshots.py save/find); compact an archive"
     echo -e "  ${GREEN}evidence${NC} sweep        Delete closed tasks' uncited review screenshots (dry-run unless --apply)"
     echo -e "  ${GREEN}runme${NC} <cmd>           Operator handoff as one logged script line (new, watch, path)"
     echo -e "  ${GREEN}operator${NC} pending      Live list of what waits on the operator (decided items never listed)"
@@ -12746,6 +12747,12 @@ PYPREDICT
             *) echo "Usage: fw operator pending [--json]" >&2; exit 2 ;;
         esac
         ;;
+    screenshots)
+        # T-5726: screenshot format setting, archive compaction, lossy readability check
+        _shot_fmt="$(source "$FRAMEWORK_ROOT/lib/config.sh" && PROJECT_ROOT="$PROJECT_ROOT" fw_config SCREENSHOT_FORMAT)"
+        _shot_q="$(source "$FRAMEWORK_ROOT/lib/config.sh" && PROJECT_ROOT="$PROJECT_ROOT" fw_config SCREENSHOT_QUALITY)"
+        exec env PROJECT_ROOT="$PROJECT_ROOT" FW_SCREENSHOT_FORMAT="$_shot_fmt" FW_SCREENSHOT_QUALITY="$_shot_q" \
+            python3 "$FRAMEWORK_ROOT/lib/screenshots.py" "${@:-help}" ;;
     evidence)
         # T-5724: reference-aware sweep of closed tasks' screenshots (dry-run unless --apply)
         case "${1:-}" in

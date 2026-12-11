@@ -41,7 +41,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T15:40:48Z
-last_update: 2026-12-11T17:41:09Z
+last_update: 2026-12-11T17:41:35Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -100,13 +100,21 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Registry keys for screenshot format (webp-lossless default; also webp, jpeg, png) and quality (default 95, used only by lossy formats), in BOTH lib/config.sh and web/blueprints/config.py; `fw config get` prints them; parity lint green
-- [ ] A library (`lib/screenshots.py`, or a name the worker prefers) with `save(image_or_png_bytes, dir, stem, purpose=None)` honouring the setting (per-purpose override, e.g. png for pixel diffs) and `find(dir, stem)` that resolves .webp/.png/.jpg/.jpeg; documented for consumer projects in the help of the CLI below
-- [ ] A compact command (e.g. `fw screenshots compact <dir> [--apply]`, dry-run default) converting PNGs to the configured format, decoding each output and comparing pixels (lossless) or dimensions (lossy) before deleting the original; it refuses every path under `.context/reviews/` and every file a review ledger cites by path (reuse lib/evidence_sweep.py's citation reader); prints counts and bytes saved
-- [ ] A quality check (e.g. `fw screenshots check-quality <dir> --format jpeg --quality N`) that OCRs a sample as original and as encoded and reports mismatching text per file; exit 3 NOT CHECKED with the reason when no OCR tool is installed
-- [ ] Tests (fixture images, no live repo state): save/find round trip per format; compact converts, verifies and deletes; a cited file and a `.context/reviews/` file are refused; quality check NOT CHECKED path; plus the render criterion for the new config rows (web/blueprints/config.py is a render surface), Visual Verification table, `bin/fw watchtower current` in Verification; `bin/fw vendor self --check --task T-5726` clean
+- [x] Registry keys for screenshot format (webp-lossless default; also webp, jpeg, png) and quality (default 95, used only by lossy formats), in BOTH lib/config.sh and web/blueprints/config.py; `fw config get` prints them; parity lint green — SCREENSHOT_FORMAT (webp-lossless) and SCREENSHOT_QUALITY (95) in lib/config.sh FW_CONFIG_REGISTRY and web/blueprints/config.py SETTINGS; `bin/fw config get` prints webp-lossless / 95; tests/lint/config-registry-parity.bats 3/3 ok
+- [x] A library (`lib/screenshots.py`, or a name the worker prefers) with `save(image_or_png_bytes, dir, stem, purpose=None)` honouring the setting (per-purpose override, e.g. png for pixel diffs) and `find(dir, stem)` that resolves .webp/.png/.jpg/.jpeg; documented for consumer projects in the help of the CLI below — lib/screenshots.py `save()` (atomic write; lossless output decoded and pixel-compared; >16383 px side saved as PNG with a warning; purpose map pixel-diff/diff -> png; `fmt=` override) and `find()` (.webp/.png/.jpg/.jpeg, configured extension first); usage documented in `bin/fw screenshots help`
+- [x] A compact command (e.g. `fw screenshots compact <dir> [--apply]`, dry-run default) converting PNGs to the configured format, decoding each output and comparing pixels (lossless) or dimensions (lossy) before deleting the original; it refuses every path under `.context/reviews/` and every file a review ledger cites by path (reuse lib/evidence_sweep.py's citation reader); prints counts and bytes saved — `fw screenshots compact <dir> [--apply] [--json]` (bin/fw route, `fw help` line); output decoded and verified, re-verified from disk before the original is unlinked; refuses `.context/reviews/` (dir and files) and ledger-cited files via evidence_sweep.scan_refs/cited plus a literal path match on every ledger line; prints converted/refused/skipped/failed counts and MB before/after/saved
+- [x] A quality check (e.g. `fw screenshots check-quality <dir> --format jpeg --quality N`) that OCRs a sample as original and as encoded and reports mismatching text per file; exit 3 NOT CHECKED with the reason when no OCR tool is installed — `fw screenshots check-quality <dir> --format F [--quality N] [--sample K]`: tesseract on original and re-encoded, per-file match/mismatch with word diff; exit 3 `NOT CHECKED: no OCR tool on PATH (tesseract)…` (also when OCR finds no text); manual run on a fixture: jpeg q30 1 checked, 0 mismatched
+- [x] Tests (fixture images, no live repo state): save/find round trip per format; compact converts, verifies and deletes; a cited file and a `.context/reviews/` file are refused; quality check NOT CHECKED path; plus the render criterion for the new config rows (web/blueprints/config.py is a render surface), Visual Verification table, `bin/fw watchtower current` in Verification; `bin/fw vendor self --check --task T-5726` clean — tests/unit/test_t5726_screenshots.py 25 passed (round trip ×4 formats, setting/env/purpose, tall-image PNG fallback, dry-run no-op, apply converts+verifies+deletes, failed verify keeps original, reviews dir/file refused, cited file refused (scoped and literal), CLI counts, NOT CHECKED, tesseract path); Human [REVIEW] criterion + Visual Verification table + `bin/fw watchtower current`; vendor check below
 
 ### Human
+- [ ] [REVIEW] The Watchtower configuration page shows the two screenshot settings with readable help text
+  **Steps:**
+  1. Open http://192.168.10.107:3000/config
+  2. Find the rows for `SCREENSHOT_FORMAT` and `SCREENSHOT_QUALITY`
+  3. Read their default values and help text
+  **Expected:** Both rows are present, SCREENSHOT_FORMAT with default webp-lossless and SCREENSHOT_QUALITY with default 95; the help text names the allowed formats, says quality applies only to webp and jpeg, and points to `fw screenshots check-quality`; the rows' layout matches the neighbouring rows and nothing is cut off.
+  **If not:** Note what is missing or misrendered (row absent, text cut off); the entries live in web/blueprints/config.py and lib/config.sh.
+  **Evidence (producer, 2026-12-11):** Visual Verification state `config` shot with a steps file cropping to these two rows (`.context/visual/T-5726/config.steps.yaml`, crop step), one shot per width; Watchtower restarted first and `bin/fw watchtower current` passes. Producer's observation: in the narrow raw-default column the value `webp-lossless` wraps mid-word ("webp-lossles / s") at every width; the bold value column shows it whole. The same column style is used by every row.
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -292,6 +300,22 @@ bvp_scores_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+bin/fw watchtower current
+python3 -m pytest tests/unit/test_t5726_screenshots.py -q > /tmp/.t5726-pytest 2>&1 && grep -q "25 passed" /tmp/.t5726-pytest && ! grep -q "failed" /tmp/.t5726-pytest
+timeout 300 bats tests/lint/config-registry-parity.bats > /tmp/.t5726-bats 2>&1 && ! grep -q "^not ok" /tmp/.t5726-bats
+test "$(grep -c '# skip' /tmp/.t5726-bats)" -eq 0
+bin/fw config get SCREENSHOT_FORMAT > /tmp/.t5726-cfg 2>&1 && grep -qx "webp-lossless" /tmp/.t5726-cfg
+bin/fw help > /tmp/.t5726-help 2>&1 && grep -q "screenshots" /tmp/.t5726-help
+bin/fw screenshots help > /tmp/.t5726-shelp 2>&1 && grep -q "find(" /tmp/.t5726-shelp
+bin/fw vendor self --check --task T-5726
+
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| config | SCREENSHOT_FORMAT and SCREENSHOT_QUALITY rows (defaults, help text) | ok | ok | ok | producer's observation: both rows present with defaults webp-lossless and 95; help text wraps within its cell; the raw-default column wraps webp-lossless mid-word, as that narrow column does for any long value |
+
+
 ## RCA
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
@@ -362,6 +386,18 @@ bvp_scores_proposed:
 -->
 
 ## Decisions
+
+### 2026-12-11 — citation test for compact outside the sweep scopes
+- **Chose:** lib/evidence_sweep.py's `scan_refs`/`cited` (unchanged), plus a literal match of the file's repo-relative path, or a directory above it cited as itself, on any `.context/reviews/**/*.jsonl` line.
+- **Why:** the sweep's reader only collects `.context/visual` and `.context/working/judge-evidence` paths; a project's own archive (e.g. `shots/`) would otherwise read as never cited. The extra match errs toward keeping.
+- **Rejected:** widening `_PATH_RE` in evidence_sweep (would change the sweep's behaviour, which is another task's surface).
+
+### 2026-12-11 — per-purpose format
+- **Chose:** a built-in map PURPOSE_FORMATS (pixel-diff, diff -> png) plus an explicit `fmt=` argument; no extra registry key.
+- **Why:** the brief names exactly two keys; a pixel diff needs PNG regardless of project setting.
+
+### 2026-12-11 — compact keeps a file whose encoding is not smaller
+- **Chose:** skip ("encoding is not smaller") rather than convert; JPEG of a flat UI capture can be larger than its PNG (T-5723 measurement).
 
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
