@@ -6490,6 +6490,24 @@ if should_run_section "enforcement"; then
 section_mark "enforcement"
 echo "=== ENFORCEMENT CHECKS ==="
 
+# T-3541 (migration option B): legacy path-form slot 3 in AEF addresses. Each
+# distinct path-form project= value read during the window leaves one WARN row in
+# .context/working/aef-path-form-reads.jsonl; after AEF_PATH_FORM_UNTIL such an
+# address is refused, so a non-zero count is the list of callers to migrate first.
+_pf_json=$(PROJECT_ROOT="$PROJECT_ROOT" FW_AEF_PATH_FORM_LOG="$CONTEXT_DIR/working/aef-path-form-reads.jsonl" \
+    python3 "$FRAMEWORK_ROOT/lib/aef_address.py" path-form-summary 2>/dev/null || true)
+if [ -n "$_pf_json" ]; then
+    _pf_line=$(printf '%s' "$_pf_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("%d|%d|%s|%s" % (d["count"], d["distinct"], d["example"] or "", d["window_end"]))' 2>/dev/null || true)
+    IFS='|' read -r _pf_count _pf_distinct _pf_example _pf_end <<< "$_pf_line"
+    if [ -n "${_pf_count:-}" ] && [ "$_pf_count" -gt 0 ] 2>/dev/null; then
+        warn "AEF addresses: $_pf_count path-form project= read(s) ($_pf_distinct distinct) — refused after $_pf_end (AEF_PATH_FORM_UNTIL)" \
+             "e.g. $_pf_example — log: .context/working/aef-path-form-reads.jsonl" \
+             "Re-issue those addresses with project=<project-id> (fw whoami shows the id); slot 3 carries the id since T-3541"
+    elif [ -n "${_pf_count:-}" ]; then
+        pass "AEF addresses: no path-form project= reads (window ends $_pf_end)"
+    fi
+fi
+
 # Check for bypass log
 if [ -f "$CONTEXT_DIR/bypass-log.yaml" ]; then
     pass "Bypass log exists"

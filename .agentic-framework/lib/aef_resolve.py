@@ -50,9 +50,11 @@ from typing import Callable, Mapping
 try:  # imported as lib.aef_resolve (test convention) or standalone
     from .aef_address import AEFAddress, parse, serialize
     from .aef_circuit import WriteClaim, WriteClaimHeld
+    from .aef_project_root import ProjectRootError, project_present, project_root
 except ImportError:  # pragma: no cover — lib/ directly on sys.path
     from aef_address import AEFAddress, parse, serialize
     from aef_circuit import WriteClaim, WriteClaimHeld
+    from aef_project_root import ProjectRootError, project_present, project_root
 
 # ── resolve outcomes (tri-state, the S2 Evolution contract) ──────────────
 FOUND = "found"
@@ -332,11 +334,13 @@ def provision(
         return result(REFUSED, res, reason=reason)
 
     if "project" in plan:
-        exists = (path_exists or _default_path_exists)(addr.project)
+        # Slot 3 is a project_id (T-3541; legacy path-form inside the
+        # window): an id with no local root on this host is an absence.
+        exists = project_present(addr.project, path_exists or _default_path_exists)
         if not exists:
             reason = (
-                f"project path {addr.project!r} not on disk — the ladder "
-                "never creates project paths; hand to S6 fleet-sourcing "
+                f"project {addr.project!r} has no local root on disk — the "
+                "ladder never creates project roots; hand to S6 fleet-sourcing "
                 "(D5 bound 3)"
             )
             emit("project", serialize(addr), "halted", reason)
@@ -360,11 +364,18 @@ def provision(
                 if intended.project is None:
                     raise ProvisionError(
                         "session provisioning needs project= — a session "
-                        "is bound to a project path (D2), and the D7 "
-                        "write-claim anchors there"
+                        "is bound to a project id resolved to a local root "
+                        "(D2, amended 2026-12-11), and the D7 write-claim "
+                        "anchors at that root"
                     )
+                try:
+                    claim_root = project_root(intended.project)
+                except ProjectRootError as exc:
+                    raise ProvisionError(
+                        f"cannot anchor the D7 write-claim: {exc}"
+                    ) from exc
                 claim = WriteClaim(
-                    intended.project,
+                    claim_root,
                     holder=claim_holder or "aef-resolve:provision",
                 )
                 if not claim.acquire(timeout=claim_timeout):
@@ -453,7 +464,8 @@ def termlink_probe(
           G3 self-heal operates here; an agent rung is probed by the
           liveness of its carrying session (agent-level presence within a
           live session is a v2 concern, documented not silent).
-      project -> ``path_exists(project)``  (filesystem; the ladder never
+      project -> ``path_exists(project_root(project))`` — the project id is
+          resolved to this host's root first (T-3541) (filesystem; the ladder never
           creates paths — D5 bound 3 — it only asks whether one is there).
       hub, local host -> ``termlink hub status --json`` (the local daemon;
           "no daemon" is a DEFINITIVE local absence).
@@ -530,7 +542,8 @@ def termlink_probe(
                 "agent-level presence is deferred to v2 (probe the circuit)"
             )
         if addr.project is not None:
-            return bool(_path_exists(addr.project))
+            # project_id -> local root via the per-host resolver (T-3541).
+            return project_present(addr.project, _path_exists)
         if addr.hub is not None or addr.host is not None:
             if _host_is_local(addr.host):
                 return _probe_local_hub()

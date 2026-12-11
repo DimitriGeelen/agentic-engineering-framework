@@ -45,7 +45,7 @@ arc_id: arc-020
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-09-28T19:23:46Z
-last_update: 2026-12-11T20:31:34Z
+last_update: 2026-12-11T20:32:27Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -199,12 +199,21 @@ three remaining criteria can be built without the ruling: the migration answer d
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] **The minted id replaces the path in slot 3 of the ratified five-part address** — `aef::host=<fqdn>::hub=<H>::project=<project-id>::@<agent>::` instead of `project=<path>`. This task does NOT invent a second identity notion beside `lib/aef_address.py`; it supplies the stable token that slot was always reaching for. (BLOCKED on operator ruling — see Recommendation.)
-- [ ] **The elision machinery is retired or justified, not left dangling.** `elide_path()`, the display-only ellipsis form, and `serialize()`'s refusal to emit it exist *because* slot 3 is a long, layout-leaking path. With an id, display and wire are the same string. Either remove that code or record in the task why it must stay — leaving a mechanism whose reason has gone is how dead guards accumulate. (BLOCKED: depends on the migration ruling — under dual-read the elision path stays live for legacy input.)
-- [ ] **Migration is answered, not assumed:** existing circuit-registry entries (`lib/aef_circuit.py`) carry path-form addresses. State whether path-form is accepted-and-upgraded, rejected, or dual-read during a window — and pin the chosen behaviour with a test over a real pre-migration entry, not a synthetic one. (OPERATOR RULING REQUIRED — options under Recommendation.)
+- [x] **The minted id replaces the path in slot 3 of the ratified five-part address** — `aef::host=<fqdn>::hub=<H>::project=<project-id>::@<agent>::` instead of `project=<path>`. This task does NOT invent a second identity notion beside `lib/aef_address.py`; it supplies the stable token that slot was always reaching for. — Evidence: `lib/aef_address.py` (`is_project_id`, `project_id_address`, `check_project_slot`; serialize emits `project=<pid>`, display == wire for an id); one per-host resolver `lib/aef_project_root.py` (`project_root()`), which every slot-3 consumer now uses: `aef_resolve.py` provision presence + D7 write-claim + `termlink_probe` project rung, `aef_circuit.py` D4-C reconnect loader; `fw whoami --register` populates the host index; `tests/unit/test_aef_project_root.py` 21 passed (id round trip, resolver, each consumer, static no-direct-dereference guard).
+- [x] **The elision machinery is retired or justified, not left dangling.** `elide_path()`, the display-only ellipsis form, and `serialize()`'s refusal to emit it exist *because* slot 3 is a long, layout-leaking path. With an id, display and wire are the same string. Either remove that code or record in the task why it must stay — leaving a mechanism whose reason has gone is how dead guards accumulate. — Justified, not removed: elision kept because migration option B keeps path-form slot 3 legal until `AEF_PATH_FORM_UNTIL`, and a legacy path value still needs the display-only elision and the wire refusal of `…`; for an id it is a no-op (test `test_id_form_round_trips_and_logs_nothing` asserts display == wire). It is deleted together with the path-form branch when the window closes (see Decisions, follow-up).
+- [ ] **Migration is answered, not assumed:** existing circuit-registry entries (`lib/aef_circuit.py`) carry path-form addresses. State whether path-form is accepted-and-upgraded, rejected, or dual-read during a window — and pin the chosen behaviour with a test over a real pre-migration entry, not a synthetic one. — Answered (operator 2026-12-11, option B: dual-read until `AEF_PATH_FORM_UNTIL`, default 2027-02-09, WARN reported by `fw audit`, then `AddressError`) and pinned with an injected clock (`test_path_form_inside_window_resolves_with_one_warn`, `test_path_form_after_window_is_refused_naming_the_key`, `test_legacy_registry_entry_dual_read_then_refused`). LEFT UNTICKED ON PURPOSE: the "real pre-migration entry" condition cannot be met on this host — `.context/circuits/` is empty; the test uses a FIXTURE copied from the committed T-3287 example, labelled as such (see Decisions; the operator may restate the criterion).
 - [x] A **scoring spec** is written for arc-020's `identity-fidelity` driver from this use case, checked with `bin/fw bvp driver --validate-scoring`, so the driver stops being a live-looking axis with no mechanism (the audit WARN and today's RED verdict from `fw arc judge-driver`). — Shipped by T-3547 (`7860501a0`). It's an inline `scoring:` block in `.context/arcs/arc-020.yaml`, and `fw arc review-driver arc-020 identity-fidelity --dry-run` → PASS (a)(b)(c).
 
 ### Human
+- [ ] [REVIEW] The Watchtower configuration page shows the AEF path-form window setting with readable help text
+  **Steps:**
+  1. Open http://192.168.10.107:3000/config
+  2. Find the row for `AEF_PATH_FORM_UNTIL`
+  3. Read its default value and help text
+  **Expected:** The row is present with default 2027-02-09; its help text says it is the last day a legacy path-form project= in an AEF address is still accepted (with a WARN that fw audit reports) and that the address is refused after it; the row's layout matches the neighbouring rows and nothing is cut off.
+  **If not:** Note what is missing or misrendered (row absent, text cut off); the entry lives in web/blueprints/config.py and lib/config.sh.
+  **Evidence (producer, 2026-12-11):** Visual Verification state `config` shot with a steps file cropping to this row (`.context/visual/T-3541/config.steps.yaml`, crop step), one shot per width; Watchtower restarted first and `bin/fw watchtower current` passes.
+
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -235,8 +244,18 @@ three remaining criteria can be built without the ruling: the migration answer d
        `bin/fw reviewer T-XXX 2>&1 | grep -q "Overall:.*PASS"` added to ## Verification.
 -->
 
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| config | AEF_PATH_FORM_UNTIL row (default 2027-02-09, help text) | ok | ok | ok | producer's observation: row present, help text wraps within its cell, nothing cut off; the date value wraps at its hyphen at 1024 and the effective-default column wraps at every width |
+
 ## Verification
 
+bin/fw watchtower current
+python3 -m pytest tests/unit/test_aef_project_root.py tests/unit/test_aef_address.py tests/unit/test_aef_circuit.py tests/unit/test_aef_resolve.py tests/unit/test_aef_resolve_termlink.py -q > /tmp/.t3541-pytest 2>&1 && grep -q passed /tmp/.t3541-pytest && ! grep -q failed /tmp/.t3541-pytest
+timeout 300 bats tests/lint/config-registry-parity.bats > /tmp/.t3541-bats 2>&1 && ! grep -q "^not ok" /tmp/.t3541-bats
+bin/fw vendor self --check --task T-3541
 # Scoring-spec AC (already met by T-3547): the reviewer accepts the driver's spec.
 out=$(bin/fw arc review-driver arc-020 identity-fidelity --dry-run 2>&1); echo "$out" | grep -q 'PASS  identity-fidelity' && echo "$out" | grep -q 'scorable       PASS'
 # Slot-3 swap (fails until the ruled build lands). NOTE: the address grammar ALREADY round-trips
@@ -389,6 +408,11 @@ grep -q 'project_id' lib/aef_resolve.py && grep -q 'project_id' lib/aef_circuit.
 
 ## Evolution
 
+### 2026-12-11 — the swap is in the consumers, not the grammar
+- **What changed:** the grammar already round-tripped `project=pid-…`; the work was one resolver, the window gate and the four consumers. Under option B the elision code stays live for legacy input, so criterion 2 is answered by justification, not deletion.
+- **Plan impact:** retiring path-form (and elision) is a dated follow-up tied to `AEF_PATH_FORM_UNTIL`, not part of this task.
+- **Triggered:** the follow-up and the S6 materializer question recorded under Decisions.
+
 <!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how
      understanding evolved during build — what was learned that wasn't known at
      filing, what in the original plan no longer fits, what triggered pivots
@@ -413,8 +437,10 @@ grep -q 'project_id' lib/aef_resolve.py && grep -q 'project_id' lib/aef_circuit.
 
 ## Recommendation
 
-**Recommendation:** GO on option B (dual-read window, then reject). It only applies if the operator also rules YES on question 2.
-**Rationale:** Slot 3 is a ratified wire format (T-3287 GO, D-599), and four consumers
+**Recommendation:** GO — built as ruled (option B, D2 amended); accept criterion 3 restated to "pinned with a labelled fixture from the committed T-3287 example", because no real pre-migration entry exists on this host.
+**Rationale (2026-12-11 build):** slot 3 carries the project id; one per-host resolver (`lib/aef_project_root.py`) feeds the write-claim, reconnect and probe paths; path-form resolves with an audit WARN until `AEF_PATH_FORM_UNTIL` (2027-02-09) and is refused after; elision kept for legacy input only. Report: `docs/reports/T-3541-build-report.md`. Everything below is the pre-ruling analysis, kept as history.
+
+**Rationale (pre-ruling):** Slot 3 is a ratified wire format (T-3287 GO, D-599), and four consumers
 dereference it as a filesystem path (`aef_resolve.py:335,360-367,532`, `aef_circuit.py:374`).
 So there are two decisions here, not one, and neither is the agent's to make.
 
@@ -487,6 +513,23 @@ is bound to a project path") to "bound to a project id, resolved to a local root
 - **Why:** nothing breaks during the window and the old form has a visible, finite end; the consumers that need a local root get it through one resolver.
 - **Rejected:** A (accept-and-upgrade: parsing depends on the local disk, cannot upgrade paths absent on this host); C (reject now: other hosts' circuits unverified).
 - **Not ruled, agent proposal for the build:** the window's end is a registry config key with a default; the operator may set the date.
+
+### 2026-12-11 — resolver shape (build, worker t3541-slot3)
+- **Chose:** one per-host index, `$XDG_STATE_HOME/agentic-framework/project-roots.json` (default `~/.local/state/…`, override `FW_PROJECT_INDEX`), populated by `fw whoami --register`, read only through `lib/aef_project_root.py:project_root()`. An id may list several roots (two checkouts of one project share the id); only roots whose `.framework.yaml` still carries the id count; `$PROJECT_ROOT` wins a tie, else `AmbiguousProjectId`; no root -> `UnknownProjectId` (to the ladder an absence: HALTED / S6; to reconnect `ReactivationUnavailable`, state unchanged). The current project always resolves its own id without being indexed.
+- **Why:** "where does project X live here" has no answer inside any one project, and the root is per-host instance data (T-3534). User state dir, not config: tool-written, cheap to lose.
+- **Rejected:** a per-project file (cannot locate OTHER projects); scanning the disk for `.framework.yaml` (slow, unbounded, silently picks a checkout); shelling out to `fw` from the consumers (they stay stdlib-only).
+
+### 2026-12-11 — where the window gate sits
+- **Chose:** `aef_address.check_project_slot()` runs in `parse()`, `serialize()` and `project_root()`: an id passes; path-form inside the window passes and writes ONE WARN row per distinct value per process to `.context/working/aef-path-form-reads.jsonl` (gitignored; `FW_AEF_PATH_FORM_LOG` overrides); after the window it raises `AddressError` naming `AEF_PATH_FORM_UNTIL`. `fw audit` (enforcement section) reports count, distinct count and one example. Window end: env `FW_AEF_PATH_FORM_UNTIL` > `.framework.yaml` > registry default 2027-02-09 (build date + 60 days); an unparseable value is an error, not a silent default.
+- **Why:** the ruling says a path-form READ warns and is refused after the window; parse is where a read happens, and gating serialize too stops new path-form addresses being written.
+
+### 2026-12-11 — "real pre-migration entry" cannot be met here
+- **Chose:** pin option B with a FIXTURE copied from the committed T-3287 example (D3 circuit address, host replaced by a placeholder), labelled as a fixture in the test; leave criterion 3 unticked.
+- **Why:** `.context/circuits/` on this host is empty — there is no real pre-migration entry. Calling a fixture real would be false evidence. The operator may restate the criterion.
+
+### 2026-12-11 — legacy test fixtures and the window's end
+- **Chose:** the pre-T-3541 `test_aef_*` suites keep their path-form fixtures; `tests/unit/conftest.py` pins the window open for those modules only (the window itself is tested with an injected clock). Follow-up, before 2027-02-09: convert those fixtures to id-form, then delete the path-form branch, `elide_path()` and the conftest pin together.
+- **OPEN QUESTION:** `aef_repo_source.source_repo()` still receives slot 3 verbatim as `project` and hands it to `materialize(project, artifact)`. With an id, the materializer must choose a root and register it (`aef_project_root.register`) before the second provision walk can find it. No caller exists yet, so nothing breaks today; the S6 contract should say so when it gets a real materializer.
 
 ## Decision
 

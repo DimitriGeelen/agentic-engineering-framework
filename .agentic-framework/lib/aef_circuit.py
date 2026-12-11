@@ -46,8 +46,10 @@ from typing import Callable, Iterable, Mapping
 
 try:  # imported as lib.aef_circuit (test convention) or standalone
     from .aef_address import AEFAddress, parse, serialize
+    from .aef_project_root import ProjectRootError, project_root, read_project_id
 except ImportError:  # pragma: no cover — lib/ directly on sys.path
     from aef_address import AEFAddress, parse, serialize
+    from aef_project_root import ProjectRootError, project_root, read_project_id
 
 LIVE = "live"
 DORMANT = "dormant"
@@ -221,6 +223,7 @@ def default_fabric_loader(project_path: str) -> dict:
     context_dir = Path(project_path) / ".context"
     return {
         "project": project_path,
+        "project_id": read_project_id(project_path),
         "context_dir": str(context_dir),
         "context_exists": context_dir.is_dir(),
         "attached_ts": _now(),
@@ -344,7 +347,8 @@ class CircuitRegistry:
         point of the retained circuit id is skipping discovery.
 
         On success the circuit re-plugs into the project fabric (D4-C):
-        ``fabric`` is called with the project path at reconnect time, so
+        ``fabric`` is called with the project's local root (the slot-3
+        project_id resolved on this host, T-3541) at reconnect time, so
         the resumed state is the agent's own latest project-durable state.
         Reconnecting a live circuit is legal and just re-plugs.
         """
@@ -366,12 +370,21 @@ class CircuitRegistry:
                 f"session {addr.session!r} does not carry profile "
                 f"@{addr.agent} (D4-B bound); state unchanged"
             )
+        # D4-C re-plug at the project's LOCAL root: slot 3 is a project_id
+        # (T-3541, D2 amended), resolved per host before any state changes —
+        # a project with no root here is unavailability, not death.
+        try:
+            root = project_root(addr.project)
+        except ProjectRootError as exc:
+            raise ReactivationUnavailable(
+                f"cannot re-plug the fabric: {exc}; state unchanged"
+            ) from exc
         if record.state == DORMANT:
             record = self._transition(record, LIVE, via="reactivate")
         loader = fabric or default_fabric_loader
         return ReconnectResult(
             record=record,
-            fabric_state=loader(addr.project),
+            fabric_state=loader(root),
             fast_path=True,
         )
 

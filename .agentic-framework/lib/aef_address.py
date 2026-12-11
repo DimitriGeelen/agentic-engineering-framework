@@ -22,15 +22,31 @@ Key semantics carried here:
   - Sparse/ladder token-drop: the ladder climbs by dropping the RIGHTMOST token
     (agent -> session -> project -> hub); a query may drop ANY token (labels are
     self-typing, so sparse stays unambiguous).
+  - Slot 3 carries the PROJECT ID (T-3541; T-3534 minted it, ``pid-<16 hex>``):
+        aef::host=<fqdn>::hub=<H>::project=<project-id>::@<agent>::
+    D2 amended 2026-12-11: a session is bound to a project id, resolved to a
+    local root on each host (lib/aef_project_root.py is that resolver).
+  - Legacy PATH-form slot 3 (migration option B, operator 2026-12-11): parse()
+    and serialize() still accept it until the window end (config key
+    AEF_PATH_FORM_UNTIL), logging one audit WARN row per distinct value
+    (reported by `fw audit`); after the window it is an AddressError.
   - Project-path elision (first/.../last-two for paths >3 segments) is
-    DISPLAY-ONLY. serialize() never emits the elided form and refuses a project
-    value carrying the elision marker — a collided display string re-entering
-    the wire would re-collapse two projects into one correspondent.
+    DISPLAY-ONLY and now applies to legacy path-form values only — an id is
+    the same string on the wire and on screen. serialize() never emits the
+    elided form and refuses a project value carrying the elision marker — a
+    collided display string re-entering the wire would re-collapse two
+    projects into one correspondent. Kept for the window (legacy input);
+    delete with the path-form branch when the window closes.
 """
 
 from __future__ import annotations
 
+import json
+import os
+import re
 from dataclasses import dataclass, replace
+from datetime import date, datetime, timezone
+from pathlib import Path
 
 SCHEME = "aef::"
 TERMINATOR = "::"
@@ -38,6 +54,14 @@ ELLIPSIS = "…"  # single-char ellipsis, NOT ".." (parent-dir collision)
 LABELS = ("host", "hub", "project", "session")
 # Ladder climb order: rightmost token first (level 5 down to level 2).
 _CLIMB_ORDER = ("agent", "session", "project", "hub")
+
+# ── slot 3: project id, legacy path-form window (T-3541) ─────────────────
+PROJECT_ID_RE = re.compile(r"pid-[0-9a-f]{16}")
+PATH_FORM_WINDOW_KEY = "AEF_PATH_FORM_UNTIL"
+PATH_FORM_WINDOW_DEFAULT = "2027-02-09"  # build date 2026-12-11 + 60 days
+PATH_FORM_LOG_ENV = "FW_AEF_PATH_FORM_LOG"
+PATH_FORM_LOG_RELPATH = Path(".context") / "working" / "aef-path-form-reads.jsonl"
+_path_form_logged: set[str] = set()
 
 
 class AddressError(ValueError):
@@ -113,8 +137,8 @@ class AEFAddress:
         return rungs
 
     # ── wire and display forms ───────────────────────────────────────────
-    def serialize(self) -> str:
-        return serialize(self)
+    def serialize(self, *, now: datetime | None = None) -> str:
+        return serialize(self, now=now)
 
     def display_format(self) -> str:
         """Human-facing rendering with the project path elided (display-ONLY).
@@ -128,17 +152,17 @@ class AEFAddress:
 # ── parsing ──────────────────────────────────────────────────────────────
 
 
-def parse(text: str) -> AEFAddress:
+def parse(text: str, *, now: datetime | None = None) -> AEFAddress:
     """Parse a V9 wire address or a V4 space-separated human alias."""
     text = text.strip()
     if not text:
         raise AddressError("empty address")
     if text.startswith(SCHEME):
-        return parse_v9(text)
-    return parse_v4(text)
+        return parse_v9(text, now=now)
+    return parse_v4(text, now=now)
 
 
-def parse_v9(text: str) -> AEFAddress:
+def parse_v9(text: str, *, now: datetime | None = None) -> AEFAddress:
     """Parse the canonical wire form: aef::label=value::...::@name::"""
     text = text.strip()
     if not text.startswith(SCHEME):
@@ -146,15 +170,15 @@ def parse_v9(text: str) -> AEFAddress:
     tokens = _tokenize_v9(text[len(SCHEME):])
     if not tokens:
         raise AddressError("address carries no tokens")
-    return _build(tokens)
+    return _build(tokens, now=now)
 
 
-def parse_v4(text: str) -> AEFAddress:
+def parse_v4(text: str, *, now: datetime | None = None) -> AEFAddress:
     """Parse the human alias: space-separated label=value tokens + @name."""
     tokens = text.split()
     if not tokens:
         raise AddressError("empty address")
-    return _build(tokens)
+    return _build(tokens, now=now)
 
 
 def _tokenize_v9(body: str) -> list[str]:
@@ -188,7 +212,7 @@ def _tokenize_v9(body: str) -> list[str]:
     return tokens
 
 
-def _build(tokens: list[str]) -> AEFAddress:
+def _build(tokens: list[str], *, now: datetime | None = None) -> AEFAddress:
     fields: dict[str, str] = {}
     agent = None
     for tok in tokens:
@@ -218,6 +242,8 @@ def _build(tokens: list[str]) -> AEFAddress:
                 "elided project path is display-only and cannot be parsed as "
                 "an identity value — pass the full path"
             )
+        if label == "project":
+            check_project_slot(value, now=now)
         fields[label] = value
     return AEFAddress(agent=agent, **fields)
 
@@ -235,12 +261,18 @@ def _unbracket_host(value: str) -> str:
 # ── serialization ────────────────────────────────────────────────────────
 
 
-def serialize(addr: AEFAddress) -> str:
-    """Emit the canonical V9 wire form. Full project path only, never elided."""
+def serialize(addr: AEFAddress, *, now: datetime | None = None) -> str:
+    """Emit the canonical V9 wire form: ``project=<project-id>``.
+
+    A legacy path-form slot 3 is still emitted during the migration window
+    (with the audit WARN) and refused after it; an elided path never is.
+    """
     if addr.project and ELLIPSIS in addr.project:
         raise AddressError(
             "elided project path is display-only and must never reach the wire"
         )
+    if addr.project is not None:
+        check_project_slot(addr.project, now=now)
     return _assemble(addr)
 
 
@@ -282,3 +314,143 @@ def elide_path(path: str) -> str:
     if len(segments) <= 3:
         return path
     return leading + "/".join([segments[0], ELLIPSIS, segments[-2], segments[-1]])
+
+
+# ── slot 3: project id vs legacy path-form (T-3541, migration option B) ──
+
+
+def is_project_id(value: str | None) -> bool:
+    """True for a T-3534 project id (``pid-<16 lowercase hex>``)."""
+    return bool(value) and PROJECT_ID_RE.fullmatch(value or "") is not None
+
+
+def project_id_address(project_id: str, **fields) -> AEFAddress:
+    """Build an address whose slot 3 is a project id (refuses anything else)."""
+    if not is_project_id(project_id):
+        raise AddressError(f"{project_id!r} is not a project id (pid-<16 hex>)")
+    return AEFAddress(project=project_id, **fields)
+
+
+def _project_root_env() -> Path | None:
+    r = os.environ.get("PROJECT_ROOT")
+    return Path(r) if r else None
+
+
+def path_form_window_end() -> date:
+    """Last day path-form slot 3 is accepted (inclusive).
+
+    Resolved like fw_config: env FW_AEF_PATH_FORM_UNTIL > .framework.yaml
+    ``AEF_PATH_FORM_UNTIL:`` > registry default. An unparseable value is an
+    AddressError naming the key — a typo must not silently move the window.
+    """
+    raw = os.environ.get("FW_" + PATH_FORM_WINDOW_KEY, "").strip()
+    if not raw:
+        root = _project_root_env()
+        if root is not None:
+            try:
+                text = (root / ".framework.yaml").read_text(encoding="utf-8")
+            except OSError:
+                text = ""
+            m = re.search(
+                rf"^{PATH_FORM_WINDOW_KEY}:\s*['\"]?([^'\"#\n]+?)['\"]?\s*(#.*)?$",
+                text, re.M,
+            )
+            raw = m.group(1).strip() if m else ""
+    raw = raw or PATH_FORM_WINDOW_DEFAULT
+    try:
+        return date.fromisoformat(raw)
+    except ValueError as exc:
+        raise AddressError(
+            f"{PATH_FORM_WINDOW_KEY}={raw!r} is not a YYYY-MM-DD date"
+        ) from exc
+
+
+def path_form_log_path() -> Path | None:
+    override = os.environ.get(PATH_FORM_LOG_ENV)
+    if override:
+        return Path(override)
+    root = _project_root_env()
+    if root is not None and (root / ".context").is_dir():
+        return root / PATH_FORM_LOG_RELPATH
+    return None
+
+
+def _record_path_form(value: str, until: date, now: datetime) -> None:
+    """One WARN row per distinct value per process; `fw audit` reports them."""
+    if value in _path_form_logged:
+        return
+    _path_form_logged.add(value)
+    log = path_form_log_path()
+    if log is None:
+        return
+    row = {
+        "ts": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "level": "WARN",
+        "project": value,
+        "window_key": PATH_FORM_WINDOW_KEY,
+        "window_end": until.isoformat(),
+        "pid": os.getpid(),
+    }
+    try:
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with open(log, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, sort_keys=True) + "\n")
+    except OSError:
+        pass  # the WARN is advisory; an unwritable log must not break a read
+
+
+def check_project_slot(value: str, *, now: datetime | None = None) -> str:
+    """Gate a slot-3 value. Returns "id" or "path"; raises after the window.
+
+    id-form passes silently. Path-form inside the window passes and records a
+    WARN row; after the window it is refused with an AddressError that names
+    the window key (operator ruling 2026-12-11, option B).
+    """
+    if is_project_id(value):
+        return "id"
+    now = now or datetime.now(timezone.utc)
+    until = path_form_window_end()
+    if now.date() > until:
+        raise AddressError(
+            f"path-form project={value!r} is refused: the migration window "
+            f"({PATH_FORM_WINDOW_KEY}={until.isoformat()}) has closed. Slot 3 "
+            "carries the project id (pid-<16 hex>, `project_id:` in "
+            ".framework.yaml) — T-3541, D2 amended"
+        )
+    _record_path_form(value, until, now)
+    return "path"
+
+
+def path_form_summary(log: str | Path | None = None) -> dict:
+    """Audit view of the WARN log: total rows, distinct values, one example."""
+    p = Path(log) if log is not None else path_form_log_path()
+    rows: list[dict] = []
+    if p is not None:
+        try:
+            for line in p.read_text(encoding="utf-8").splitlines():
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(r, dict) and r.get("project"):
+                    rows.append(r)
+        except OSError:
+            pass
+    distinct = sorted({r["project"] for r in rows})
+    return {
+        "count": len(rows),
+        "distinct": len(distinct),
+        "example": ("aef::project=" + rows[-1]["project"] + "::") if rows else None,
+        "window_end": path_form_window_end().isoformat(),
+        "log": str(p) if p is not None else None,
+    }
+
+
+if __name__ == "__main__":  # `python3 lib/aef_address.py path-form-summary`
+    import sys
+
+    if sys.argv[1:2] == ["path-form-summary"]:
+        print(json.dumps(path_form_summary(sys.argv[2] if len(sys.argv) > 2 else None)))
+        sys.exit(0)
+    print("usage: aef_address.py path-form-summary [LOG]", file=sys.stderr)
+    sys.exit(2)
