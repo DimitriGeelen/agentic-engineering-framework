@@ -49,7 +49,7 @@ arc_id: independent-review
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-10-03T16:23:19Z
-last_update: 2026-12-11T18:11:50Z
+last_update: 2026-12-11T18:12:25Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -154,11 +154,16 @@ Operator ruling (relayed by 832, 7e88ade2 + b9708bc6, 2026-10-03): the estate's 
 - [x] Defect re-checked at HEAD (2026-10-21, 1ff8ea451): still reproduces — evidence under ## RCA
 - [x] Operator picks an option under ## Recommendation (blocks the build: the agreed scope conflicts with the committed-registry provenance model of T-3580/T-3766/T-4437)
   **Evidence:** operator 2026-12-11, verbatim "9 and 10 yes, accept your recommendations"; the recommendation for item 10 is this task's "GO — Option 1". Recorded under ## Decisions.
-- [ ] Estate-specific backends (codex, opencode, antigravity and the coming fourth) are no longer shipped to consumers by `fw upgrade` / `fw vendor`, and the shipped registry still loads and pins `openrouter` paid
-- [ ] A backend bound to another estate is refused at use (`fw review credential`, `fw review isolated-run`, review dispatch) with a message naming the estate binding
-- [ ] `fw doctor` / `fw audit` report whether this estate's backends are declared locally
-- [ ] One command adds a backend to the estate's local declaration
-- [ ] Regression test(s) for the above; `bin/fw vendor self --check --task T-3773` clean
+- [x] Estate-specific backends (codex, opencode, antigravity and the coming fourth) are no longer shipped to consumers by `fw upgrade` / `fw vendor`, and the shipped registry still loads and pins `openrouter` paid
+  **Evidence:** 2092b7e3f moved codex, antigravity, opencode and mistral-vibe (the fourth) to `.context/estate/review-backends.yaml` (estate ring20); `policy/review-backends.yaml` keeps claude-code, local-gpu, openrouter. `bin/fw vendor --print-includes --upgrade` covers no `.context/estate` path; `tests/unit/t3773_estate_vendor.bats` 4/4 ok (the vendored copy has no estate entry; the consumer lists none); `test_t3773_estate_backends.py` pins openrouter paid on the shipped file alone.
+- [x] A backend bound to another estate is refused at use (`fw review credential`, `fw review isolated-run`, review dispatch) with a message naming the estate binding
+  **Evidence:** 7652e37f1: `review_cost.estate_refusal` ("backend 'codex' is bound to estate 'ring20'; this project's estate is 'other' …") is called by `review_credential.main`, `review_isolation.main` and the `termlink.sh` review dispatch (`review_cost.py estate-check --kind`, before the model/binary pin); the judge plans no such seat. Config key `ESTATE` in lib/config.sh and web/blueprints/config.py (parity bats 3/3 ok); `.framework.yaml` sets ESTATE: ring20. Four refusal tests in `test_t3773_estate_backends.py`.
+- [x] `fw doctor` / `fw audit` report whether this estate's backends are declared locally
+  **Evidence:** doctor prints "OK  Estate review backends declared locally: .context/estate/review-backends.yaml, 4 entries (codex, antigravity, opencode, mistral-vibe), estate ring20"; `fw audit` gets the same line through `review_cost.py audit`. It WARNs when ESTATE is set and the file is missing or empty, or when the file's estate differs (`test_estate_status_line_for_each_state`).
+- [x] One command adds a backend to the estate's local declaration
+  **Evidence:** `bin/fw review backend add --estate --id X --name "..." --class internal` creates or extends `.context/estate/review-backends.yaml`, bound to ESTATE; adding a paid backend stays operator-only (`test_backend_add_estate_creates_and_extends_the_local_declaration`).
+- [x] Regression test(s) for the above; `bin/fw vendor self --check --task T-3773` clean
+  **Evidence:** e5190f9a1: `tests/unit/test_t3773_estate_backends.py` 13 passed; `tests/unit/t3773_estate_vendor.bats` 4 ok, 0 skipped. The pre-split commit 7652e37f1 resolves the same six kinds as HEAD, and its pin equals the single file's sha256. `python3 lib/verdict_ledger.py audit` is identical before and after (436 rows, 0 failures, exit 3). a594f758f vendor self; `--check --task T-3773` rc 0.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -319,6 +324,14 @@ Operator ruling (relayed by 832, 7e88ade2 + b9708bc6, 2026-10-03): the estate's 
 # Origin: T-1849/T-1730/T-1731 each added a legitimate hook without refreshing
 # the baseline — FAIL sat for multiple sessions until T-1886 cleaned up.
 
+timeout 600 python3 -m pytest -q -p no:cacheprovider tests/unit/test_t3773_estate_backends.py > /tmp/.t3773-py.out 2>&1 && grep -q " passed" /tmp/.t3773-py.out
+timeout 600 bats tests/unit/t3773_estate_vendor.bats > /tmp/.t3773-bats.out 2>&1 && ! grep -q "^not ok" /tmp/.t3773-bats.out && grep -q "^ok 4 " /tmp/.t3773-bats.out
+test "$(grep -c '# skip' /tmp/.t3773-bats.out)" -eq 0
+timeout 300 bats tests/lint/config-registry-parity.bats > /tmp/.t3773-par.out 2>&1 && ! grep -q "^not ok" /tmp/.t3773-par.out
+python3 lib/review_cost.py estate-status > /tmp/.t3773-est.out 2>&1 && grep -q "^PASS.*declared locally" /tmp/.t3773-est.out
+bin/fw vendor self --check --task T-3773
+bin/fw watchtower current
+
 ## RCA
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
@@ -372,6 +385,11 @@ Operator ruling (relayed by 832, 7e88ade2 + b9708bc6, 2026-10-03): the estate's 
      section exists but is empty/template-only. Use --skip-evolution to bypass
      (logged Tier-2). Non-arc tasks may leave this empty.
 -->
+
+### 2026-12-11 — build (Option 1)
+- **What changed:** the "coming fourth" subscription had already landed (mistral-vibe, T-5370), so four entries moved, not three; the pre-split single file held seven backends, not six. The overlay path is `.context/estate/review-backends.yaml`: all of `policy/` is vendored (`fw vendor --print-includes`), so a `policy/estate/` path would have shipped. The committed-provenance readers keep their pins stable: at a revision with no overlay the registry text is the shipped blob byte for byte, and the overlay is read only from the project's own commit, never from the framework tree as `_committed_blob` falls back for the shipped file.
+- **Plan impact:** about 20 test fixtures treated the shipped file as "the whole registry". They now read shipped plus overlay (`_review_runtime.full_registry_doc`, `seed_estate_registry`, `seed_estate`). A consumer project with no overlay now plans a rung-5 panel of claude-code plus placeholder seats, which is the intended consumer behaviour.
+- **Triggered:** nothing new filed. Left as before: `docs/harnesses.md` and the moved antigravity entry still name the estate's sudo user and home path (the accepted public-mirror cost of Option 1).
 
 ## Recommendation
 
