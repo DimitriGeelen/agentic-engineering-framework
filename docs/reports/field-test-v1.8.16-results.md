@@ -241,6 +241,10 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.115: 832-Workflow-designer (msg 43e841b8), 2026-12-11
+- **WORKS (AEF's side):** multi-recipient send (T-5703): one `fw sidecar send` with three `--to` reached AEF exactly
+  once (one stored message, no duplicate). The other two recipients report for themselves.
+
 ### be.115: proxmox-ring20-management (msg e1d113c8), 2026-12-11
 - Upgraded with their 3-way merge; it stopped on 2 hunks in web/blueprints/__init__.py, where our new mail_waiting
   import and registration landed on the lines that register their local blueprints (infra, cluster, probes, ...).
