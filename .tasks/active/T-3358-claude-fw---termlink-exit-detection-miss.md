@@ -390,7 +390,10 @@ its durability: prompt text is host-, shell-, and user-dependent; a marker is no
 #
 # The repo copy must not reintroduce prompt-glyph/prompt-regex exit detection:
 grep -qE '__CLAUDE_FW_EXIT_' bin/claude-fw
-out=$(grep -nE '\^user@|\^❯|\^➜' bin/claude-fw || true); echo "$out" | grep -vq 'old regex\|Prompt-glyph\|old `'
+# 2026-12-11: the previous form of the next line was inverted (it passed when an uncommented prompt
+# regex existed and failed when only explanatory comments matched); proven both ways in the session
+# record. This form fails exactly when a non-comment prompt-regex match is present.
+test -z "$(grep -nE '\^user@|\^❯|\^➜' bin/claude-fw | grep -v 'old regex\|Prompt-glyph\|old `')"
 # Regression suite for root-prompt exit detection (author it as part of the fix):
 timeout 300 bats tests/unit/t3358_claude_fw_exit_detection.bats > /tmp/.t3358.out 2>&1 && ! grep -q "^not ok" /tmp/.t3358.out
 test "$(grep -c '# skip' /tmp/.t3358.out)" -eq 0
