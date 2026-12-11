@@ -1,8 +1,17 @@
 ---
 id: T-5704
-name: "fw task review's CLI hint quotes the template's format comment as the rationale on old-template inceptions"
+name: "fw task review's CLI hint quotes the template's format comment as the rationale
+  on old-template inceptions"
 description: >
-  AEF-ontology-agent be.114 field finding (msg 6f5a8d45, 2026-12-11): for their T-006 (inception filed 2026-11-22 from the old template, recommendation now GO with a rationale), fw task review printed the hint 'fw inception decide T-006 go --rationale "EXPLORING | GO | NO-GO | DEFER"'. That string is the format line inside the HTML comment of the template's Recommendation section; the hint reads the first line matching the Recommendation pattern without skipping HTML comments. The Watchtower page shows the right recommendation. Fix: strip HTML comments before extracting the rationale for the hint (same rule the page uses); regression test with an old-template inception.
+  AEF-ontology-agent be.114 field finding (msg 6f5a8d45, 2026-12-11): for their T-006
+  (inception filed 2026-11-22 from the old template, recommendation now GO with a
+  rationale), fw task review printed the hint 'fw inception decide T-006 go --rationale
+  "EXPLORING | GO | NO-GO | DEFER"'. That string is the format line inside the HTML
+  comment of the template's Recommendation section; the hint reads the first line
+  matching the Recommendation pattern without skipping HTML comments. The Watchtower
+  page shows the right recommendation. Fix: strip HTML comments before extracting
+  the rationale for the hint (same rule the page uses); regression test with an old-template
+  inception.
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T00:04:55Z
-last_update: 2026-12-11T00:04:55Z
-date_finished: null
+last_update: '2026-12-11T00:15:33Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-11T00:15:33Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5704: fw task review's CLI hint quotes the template's format comment as the rationale on old-template inceptions
