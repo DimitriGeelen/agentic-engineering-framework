@@ -88,7 +88,9 @@ so its answer counts as consultation, not as an independent verdict. Raw answers
   cap height at what can be reviewed and say so, never truncate silently.
 - **Lossy quality for photographic/game frames is set by a test, not assumed:** run the project's own
   OCR (and a vision-model read-back) on PNG vs encoded frames over a representative set and require
-  zero regressions. Start at JPEG q97 (the only level 117's data proves); opencode suggests JPEG with
+  zero regressions. Start at JPEG q97 (the only level 117's data proves); **correction (117, msg
+  cad1823e, 2026-12-11): 117 actually runs JPEG q95 and reports q95 held on their game frames (q90 lost
+  digits); they will confirm q95 with `fw screenshots check-quality` once adopted.** opencode suggests JPEG with
   4:4:4 chroma (no colour subsampling) at q90-92 may pass smaller on outlined coloured text (untested).
 
 **Where they differ: which lever saves most**
