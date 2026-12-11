@@ -167,13 +167,14 @@ bvp_scores_proposed:
        Conversion: this AC should be moved to ### Agent and
        `bin/fw reviewer T-XXX 2>&1 | grep -q "Overall:.*PASS"` added to ## Verification.
 -->
-- [ ] [REVIEW] The `/designer` "not yet synced" placeholder page reads as a usable next step, not a dead end
+- [x] [REVIEW] The `/designer` "not yet synced" placeholder page reads as a usable next step, not a dead end
   **Steps:**
   1. Look at the captured page at the three widths: `cd /opt/999-Agentic-Engineering-Framework && ls .context/visual/T-2768/` and open `placeholder@1024.png`, `placeholder@1440.png`, `placeholder@1920.png`
   2. Optional, live: the framework repo has the build vendored, so the placeholder only shows against a project without it. Start a throwaway Watchtower on an empty project root: `mkdir -p /tmp/t2768-wt/.context /tmp/t2768-wt/.tasks/active && cd /opt/999-Agentic-Engineering-Framework && PROJECT_ROOT=/tmp/t2768-wt python3 -m web.app --port 3917`, open `http://<this-host>:3917/designer`, stop it with Ctrl-C
   3. Read the page as an operator who has never synced the designer
   **Expected:** three numbered sources (`fw designer install`, `fw designer sync --from-tag` with the pin's origin and a bold "Precondition:" that it is a LAN repo reachable from this host, `fw designer sync --from <file>`), and the sha256 line; nothing clipped or running off the right edge at any width; you would know which command to run
   **If not:** note which source or sentence is unclear (or which width clips) on this task; the text lives in `web/blueprints/designer.py` `_placeholder()` and must stay in step with `agents/designer/designer.sh` `_not_synced_guidance`
+  **Reviewer verdict:** green V-20261211-f57fef86 — reviewer-judge-t-2768-r3-5ec3fc06f16d:reviewer (rung rung-3-termlink-single-reviewer), digest 427588b61ce2; dispatch judge-t-2768-r3-5ec3fc06f16d; evidence: .context/reviews/evidence/T-2768/AC1-judge-t-2768-r3-5ec3fc06f16d.md, .context/reviews/evidence/blobs/d058159ed86d8b3f04bb395cab6490c5461c6720c7321ae2d7b77b11885db033.webp, .context/reviews/evidence/blobs/c271c2e44d794bc98948c88a640f5dc007efe8ff2182516fac7115142e24fc51.webp, .context/reviews/evidence/blobs/63629721056913af32050ca8512f981a3677245005e79e192f2ee82ee14f2cbb.webp, .context/reviews/evidence/blobs/a021ad6a963bb553734fd3758f09fea089ed220d9f34e5f17ef3e21c8117f38e.webp; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 
@@ -308,6 +309,11 @@ Earlier shots: `bin/fw ux shots T-2768 "placeholder=http://192.168.10.107:3917/d
      section exists but is empty/template-only. Use --skip-evolution to bypass
      (logged Tier-2). Non-arc tasks may leave this empty.
 -->
+
+### 2026-12-11 — render check on current code
+- **What changed:** the October shots predated November changes to the page (command builder, designer be cuts), so the placeholder was re-shot on the current checkout via a throwaway instance; the guidance still names all three sources and the LAN precondition.
+- **Plan impact:** none; render panel green (V-20261211-f57fef86).
+- **Triggered:** nothing new.
 
 ## Recommendation
 
