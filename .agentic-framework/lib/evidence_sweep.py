@@ -12,9 +12,13 @@ Dry-run by default; files are deleted only with `--apply`. A file is deleted onl
    frontmatter `date_finished` is older than the grace period (config EVIDENCE_SWEEP_GRACE_DAYS,
    default 14; env FW_EVIDENCE_SWEEP_GRACE_DAYS > .framework.yaml > default);
 2. no line of any `.context/reviews/**/*.jsonl` cites it: not its path, not a directory above it
-   (a directory citation hashes every file under it), not a glob prefix of it, and not its
-   SHA-256 anywhere in the line. A scope root itself (`.context/visual`) counts as cited only
-   when a row carries it as an exact JSON value; mentioned inside prose it would keep every file;
+   (a directory citation hashes every file under it), and not a glob prefix of it. A scope root
+   itself (`.context/visual`) counts as cited only when a row carries it as an exact JSON value;
+   mentioned inside prose it would keep every file. A file whose SHA-256 alone appears in a
+   ledger is NOT kept (T-5727): no verifier re-opens a raw capture known only by its hash —
+   `verdict_ledger._visual_fault` compares hash sets, `_evidence_hash` re-reads only the paths in
+   a row's `evidence` list, and migrated originals are read from git blobs — so such a file is a
+   duplicate of bytes held elsewhere (reader list: T-5727 task file, "Evidence readers");
 3. no review for the task is in flight: no registered review dispatch for the task is without a
    completion while its `complete_by` window (or ts + the default TTL) is open, and no review run
    for the task was registered within the default TTL. When the ledgers cannot be read the task
@@ -60,7 +64,6 @@ DEFAULT_TTL = 4500
 _TASK_DIR_RE = re.compile(r"^T-\d+$")
 _PATH_RE = re.compile(r"\.context/(?:visual|working/judge-evidence)(?:/[^\s\"'\\,;)\]}>|]*)?")
 _STORE_RE = re.compile(r"\.context/reviews/evidence/blobs/([0-9a-f]{64})\.webp")
-_SHA_RE = re.compile(r"(?<![0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])")
 _GLOB_CHARS = "*?["
 
 
@@ -127,7 +130,6 @@ class Refs:
     def __init__(self) -> None:
         self.paths: set[str] = set()        # cited paths (files or directories), normalised
         self.prefixes: set[str] = set()     # glob citations, cut at the first glob char
-        self.shas: set[str] = set()         # every 64-hex token in any ledger line
         self.task_lines: dict[str, list[str]] = {}   # task id -> raw lines of rows naming it
 
 
@@ -165,7 +167,6 @@ def scan_refs(root: Path) -> Refs:
                     n = _norm(tok.rstrip("/.:"))
                     if n not in SCOPES:      # a bare scope root in prose is not a citation
                         refs.paths.add(n)
-                refs.shas.update(s.lower() for s in _SHA_RE.findall(line))
                 try:
                     row = json.loads(line)
                 except ValueError:
@@ -181,10 +182,9 @@ def scan_refs(root: Path) -> Refs:
     return refs
 
 
-def cited(rel: str, sha: str, refs: Refs) -> str:
-    """Why `rel` is cited ('' when it is not)."""
-    if sha in refs.shas:
-        return "sha256 cited"
+def cited(rel: str, refs: Refs) -> str:
+    """Why `rel` is cited ('' when it is not): its path, a directory above it, or a glob prefix.
+    A SHA-256 match alone is not a citation (T-5727)."""
     p = rel
     while p and p not in (".", ".context"):
         if p in refs.paths:
@@ -350,11 +350,10 @@ def sweep(root: Path, *, apply: bool = False, grace: int | None = None,
         for f in files:
             rel = _norm(str(f.relative_to(root)))
             fsize = f.stat().st_size
-            sha = _sha_file(f)
-            c = cited(rel, sha, refs)
-            if c:
+            if cited(rel, refs):
                 keep(1, fsize, "cited by a review ledger")
                 continue
+            sha = _sha_file(f)
             rep["deleted"] += 1
             rep["deleted_bytes"] += fsize
             row = {"path": rel, "size": fsize, "sha256": sha, "task": task,
