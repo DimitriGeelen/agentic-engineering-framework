@@ -108,6 +108,10 @@
           {
             "type": "command",
             "command": "${CLAUDE_PROJECT_DIR}/bin/fw hook check-worktree-governance-write"
+          },
+          {
+            "type": "command",
+            "command": "/opt/999-Agentic-Engineering-Framework/bin/fw hook check-task-ac-structure"
           }
         ]
       },

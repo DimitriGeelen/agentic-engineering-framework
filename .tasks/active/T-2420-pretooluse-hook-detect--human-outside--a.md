@@ -193,6 +193,8 @@ Implements T-2418 GO. T-2417's close cascade lost a Human AC because `## Build s
   4. Live-fire test: in a fresh Claude Code session, ask the agent to write a task file with `### Human` placed after a `## ` heading. Hook should block with `TASK AC STRUCTURE ERROR — T-2420 guard`.
   **Expected:** Hook fires on the next agent Write/Edit of a malformed `.tasks/{active,completed}/T-*.md` file; `fw doctor` reports no enforcement baseline FAIL.
   **If not:** Re-check JSON syntax (`python3 -m json.tool .claude/settings.json`); confirm the hook line shape matches its siblings.
+  **Evidence (2026-12-11):** the operator ran the prepared runme (`fw hook-wiring propose`, T-5403) at 20:07Z, exit 0. run.log: "hook added: PreToolUse [Write|Edit] …/bin/fw hook check-task-ac-structure; enforcement baseline refreshed". `.claude/settings.json` now names the hook once, and the settings file and `.context/project/enforcement-baseline.sha256` were committed with this note. Step 4 (live fire) still needs a fresh Claude Code session, because hooks load at session start (T-4240); the session that prepared this did not restart.
+
 ## Recommendation
 
 **Recommendation:** GO
