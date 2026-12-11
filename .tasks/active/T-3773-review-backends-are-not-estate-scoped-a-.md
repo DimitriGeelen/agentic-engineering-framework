@@ -49,7 +49,7 @@ arc_id: independent-review
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-10-03T16:23:19Z
-last_update: 2026-11-23T17:35:09Z
+last_update: 2026-12-11T18:11:50Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -136,6 +136,14 @@ bvp_scores_proposed:
 # T-3773: Review backends are not estate-scoped: a vendored policy/review-backends.yaml carries this estate's internal subscriptions (codex, opencode, antigravity) to any consumer anywhere; make backend entitlement bound to the estate (operator ruling relayed by 832, 2026-10-03)
 
 ## Context
+
+**Background / trigger:** the operator's ruling (relayed by 832, 2026-10-03) says this estate's review subscriptions (codex, opencode, antigravity) are for agents in this estate only; checking showed the framework's own `policy/review-backends.yaml` carries them and `fw upgrade` vendors it to every consumer.
+
+**Problem / hypothesis:** the registry has one scope, so a consumer in another estate is declared entitled to this estate's backends and their host details, and only fails at use when the credential is missing (details in ## RCA).
+
+**Goal:** Option 1, chosen by the operator 2026-12-11: generic entries stay in the vendored registry; this estate's entries move to a committed, non-vendored file with an estate binding, refused at use outside it.
+
+**Expected outcome:** consumers receive no estate-bound backend; a backend bound to another estate is refused with a message; doctor/audit report the local declaration; one command adds a backend to it; the committed-registry provenance still verifies existing ledger rows.
 
 Operator ruling (relayed by 832, 7e88ade2 + b9708bc6, 2026-10-03): the estate's subscriptions are usable easily by every agent IN this estate, and strictly estate-scoped. No credential values are committed (verified 2026-10-03), but the vendored registry and docs/harnesses.md DESCRIBE this estate's subscriptions (login paths, the dimitri-mint-dev sudo user, account kinds). Scope agreed with 832: move estate-specific entries and descriptions into estate-local config outside the vendored framework (not committed in the framework repo); ship only the mechanism plus an empty/example registry; a doctor/audit check that an estate's backends are declared locally; one command to add a backend (a fourth subscription is coming).
 
