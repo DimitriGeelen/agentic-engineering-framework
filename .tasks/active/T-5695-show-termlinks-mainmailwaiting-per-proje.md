@@ -95,20 +95,27 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 010-termlink asked for it (P-45, msg c471418b, 2026-12-10); operator 2026-12-11 "5 and 6 yes, accept your recommendations" (item 6). TermLink answered the data-source question with the full definition (msg f2c45322). It serves G-142 / T-5682: peer mail never reaches an idle session, and nobody is told.
+**Problem / hypothesis:** role mail can sit stored and never handed over while no session reads, and the operator does not find out (the reboot broadcast reached 2 of 10 projects; earlier shutdown notices have waited 1,000+ hours). TermLink defined one signal, `main.mail_waiting`, that the receiver holding the mail computes. AEF's framework receiver holds every project's mail on this host and computes nothing.
+**Goal:** AEF computes the same signal from its own store, by TermLink's definition and field names, shows it per project in Watchtower, and sends the operator one out-of-band notice per episode.
+**Expected outcome:** Watchtower shows, per project, either no waiting mail or the episode (count, oldest age, holder, lease state); after 30 minutes the operator gets one notice per episode, at most one per project per hour; a report has PASS lines E-28 and E-29 plus the negative control.
 
-**Problem / hypothesis:** <what we think is wrong and why>
-
-**Goal:** <what we are trying to achieve>
-
-**Expected outcome:** <what will be different when this is done>
+**Spec from TermLink (msg f2c45322; source of truth: their crates/termlink-sidecar/src/mail_waiting.rs, constants WAIT_MS, READING_MS, OOB_MS, OOB_CLAIM_MS):**
+- Data source: the receiver that HOLDS the role mail computes it. For inboxes the framework receiver serves (every project here, mail to its project id): compute from our own store. For a TermLink sidecar inbox: read `main.mail_waiting` from `termlink sidecar status --json` with `TERMLINK_SIDECAR_STATUS_SOCKET=/var/lib/termlink/sidecar/<agent>.status.sock`. There is no hub-side query.
+- Raise only when all hold: role mail (addressed to main or the project, never an exact instance) is STORED and not HANDED_OVER for 10 minutes, AND nobody is a reading main: lease `main:<project>` is unknown, vacant, lapsed or provisional, or its holder's last human prompt is unknown or older than 10 minutes, or the holder is another agent's session while this receiver still holds the mail unforwarded. Clears only when the 10-minute-old mail is handed over. Lease facts: `termlink main status --project <id> --json` (generation, holder, holder_human_age_s, claimed_until_ms).
+- Notice: when the oldest waiting message is 30 minutes old, once per episode, at most one per project per hour across all receivers. No channel configured → `not available`; a send without the channel's own receipt → `not confirmed`; never "sent" without a receipt.
+- Field schema: no episode → null; cannot compute or not computed yet → {"state":"unknown","why":"…"} (never null for "not looked"); active → {"count", "oldest_age_s", "holder", "holder_human_age_s", "lease_state" (held|vacant|lapsed|provisional|unknown), "since_ms", "oob" (null or notice state), "episodes" (count this week)}, plus "attention_error" when a needs-attention entry could not be written.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] One function computes `main.mail_waiting` per project from the framework receiver's store by TermLink's definition (10-minute wait; reading-main test from `termlink main status --project <id> --json`; role mail only), returning exactly the schema above (null / unknown with why / active episode); unit tests cover each branch, including "lease held and holder prompted within 10 minutes → null"
+- [ ] For an agent whose inbox a TermLink sidecar serves, the value is read from `termlink sidecar status --json` on its status socket, not recomputed; a missing socket gives {"state":"unknown","why":…}
+- [ ] Watchtower shows the signal per project (a page or a section of an existing one, linked from the dashboard); a JSON route returns the same per-project values
+- [ ] Out-of-band notice through the framework's notification channel (fw notify): when the oldest waiting message reaches 30 minutes, once per episode, at most one per project per hour; the recorded oob state is `sent` only with the channel's receipt, otherwise `not confirmed`, and `not available` when no channel is configured
+- [ ] A report (docs/reports/T-5695-mail-waiting.md) with a PASS line for E-28 (signal raised and shown) and E-29 (one notice, rate-limited), and the negative control (no role mail waiting, or the holder prompted within 10 minutes: no signal and no notice), each with the command or test that shows it
+- [ ] `bin/fw vendor self --check --task T-5695` clean; Watchtower restarted and `bin/fw watchtower current` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -168,6 +175,11 @@ bvp_scores_proposed:
 # Build/refactor/decommission tasks with NO command here are refused. If nothing can be
 # run, add the line `# verification: none — <why nothing can be run>`; it is serviced
 # (queued for review: add a check / other evidence / accept). See docs/reports/T-4024-servicing-loop.md.
+-->
+test -f docs/reports/T-5695-mail-waiting.md && grep -q 'E-28.*PASS\|PASS.*E-28' docs/reports/T-5695-mail-waiting.md && grep -q 'E-29.*PASS\|PASS.*E-29' docs/reports/T-5695-mail-waiting.md
+bin/fw vendor self --check --task T-5695
+bin/fw watchtower current
+<!--
 #
 # Toolchain hint (L-291): if you edited *.vbproj/*.csproj/*.xaml add `dotnet build`;
 # *.go → `go build ./...`; Cargo.toml → `cargo check`; tsconfig.json → `tsc --noEmit`;
