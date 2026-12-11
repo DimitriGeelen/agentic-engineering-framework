@@ -37,7 +37,7 @@ commits pushed with the session handover.
 | T-2410 | Stopped; codex red: focus-drift gate reads a task id in quoted prose as the target. Fix loosens a gate -> filed T-5722 |
 | T-2420 | Operator wiring: `bash /opt/999-Agentic-Engineering-Framework/.context/runme/t2420-ac-structure-hook/runme.sh` |
 | T-4788 | Operator close (sovereignty field): http://192.168.10.107:3000/review/T-4788 |
-| T-3541 | Two operator rulings (see §4) |
+| T-3541 | Rulings given (B, D2 amended) and built: 209 aef tests and 175/175 invariants green; criterion 3 restated by the operator ("1") and ticked. Render panel stopped after 2 attempts: attempt 2 had claude-code + codex green but antigravity's verdict was refused (did not cite the shot), so the panel is incomplete. Re-run the judge or the operator judges the row |
 | T-3128 | Sovereign question (see §4) |
 | T-4590 | Needs the operator's ledger restore |
 | T-2306 | Operator-only (adds global drivers) |
@@ -71,3 +71,12 @@ commits pushed with the session handover.
 - T-3874 (placeholder criteria) was zero-code: the estimator cannot see "already fixed".
 - Panel economics: rung-5 seats often return not-evaluated when they cannot run a command; recording verification output on the task let later seats judge (T-1542, T-2801, T-3298).
 - My own errors: estimated ~600 MB held by the SHA citation rule — measured 0.4 MB (T-5727); a pgrep waiter that matched itself; a T-3773 worker brief that did not require `fw test invariants` (learning recorded).
+
+## 7. After the first handback (operator present)
+
+- T-2420: operator ran the wiring runme; my runme used an absolute hook path and the invariant suite blocked the push; corrective runme (remove + add with ${CLAUDE_PROJECT_DIR}) run by the operator; pushed 66246423f. Live-fire check needs a fresh session.
+- T-3541: rulings (B, D2) built by a worker; criterion 3 restated by the operator; render panel stopped as above.
+- be.116 tagged at 032d0cba8 (origin + onedev), announced to 6 field projects (T-4940 record). 117 acknowledged; will test later.
+- Filed: T-5731 (150: empty operator stamps, inception), T-5732 (classifier path false positive, from 832).
+- Designer 0.55.0-be.3 available; re-pin (T-5699) not recommended until there is a reason (operator asked "why repin").
+- Own error: committed while the be.116 tag command was running; verified the tag points at 032d0cba8, not the later commit.
