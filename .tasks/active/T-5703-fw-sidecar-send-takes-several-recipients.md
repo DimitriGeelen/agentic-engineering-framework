@@ -1,8 +1,16 @@
 ---
 id: T-5703
-name: "fw sidecar send takes several recipients in one command (one shared --conversation id), for the four-party package thread"
+name: "fw sidecar send takes several recipients in one command (one shared --conversation
+  id), for the four-party package thread"
 description: >
-  Operator 2026-12-11 ('5 and 6 yes, accept your recommendations'), item 5, from inception T-5693: TermLink's operator keeps arc-011 P-58 (multi-member conversations) in its plan order (010 msg 3b2bcc98) and suggested AEF make the interim rule (one send per member on a shared conversation id) a single command. Today fw sidecar send takes one --to; a four-party message is N commands. Scope: repeatable --to (or a comma list), one --conversation id, one delivery per recipient through the existing path, each recipient's delivery state reported separately, and a non-zero exit when any recipient fails. No group-topic reader (TermLink's request).
+  Operator 2026-12-11 ('5 and 6 yes, accept your recommendations'), item 5, from inception
+  T-5693: TermLink's operator keeps arc-011 P-58 (multi-member conversations) in its
+  plan order (010 msg 3b2bcc98) and suggested AEF make the interim rule (one send
+  per member on a shared conversation id) a single command. Today fw sidecar send
+  takes one --to; a four-party message is N commands. Scope: repeatable --to (or a
+  comma list), one --conversation id, one delivery per recipient through the existing
+  path, each recipient's delivery state reported separately, and a non-zero exit when
+  any recipient fails. No group-topic reader (TermLink's request).
 
 status: captured
 workflow_type: build
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T00:02:25Z
-last_update: 2026-12-11T00:02:25Z
-date_finished: null
+last_update: '2026-12-11T00:03:26Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,33 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-11T00:03:23Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 3
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=3 (body:test-or-audit-check); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
+cost_estimate_proposed:
+  - ts: '2026-12-11T00:03:26Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 9
+      tier: 2
+      effort: 8
+    rationale: blast_radius=9 (2-fabric-paths, 731-dependents-cross-cutting); 
+      tier=2 (workflow:build); effort=8 (lines=307,acs=7)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5703: fw sidecar send takes several recipients in one command (one shared --conversation id), for the four-party package thread
