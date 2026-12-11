@@ -46,6 +46,7 @@ fw_working_ignore_rules() {
         '.handover-in-progress' \
         '.compact-log' \
         '.loop-detect.json' \
+        'evidence-gate-cache.json' \
         '.dispatch-flag' \
         '.dispatch-approval' \
         '.approval-notified' \
@@ -104,7 +105,8 @@ fw_working_ignore_rules() {
         'vendor-backup/' \
         'agent-notices.jsonl' \
         'watchtower-extensions.json' \
-        'watchtower.host'
+        'watchtower.host' \
+        'mail-waiting/'
 }
 
 # fw_working_keep_tracked

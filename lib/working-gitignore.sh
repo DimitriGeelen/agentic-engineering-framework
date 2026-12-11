@@ -46,6 +46,7 @@ fw_working_ignore_rules() {
         '.handover-in-progress' \
         '.compact-log' \
         '.loop-detect.json' \
+        'evidence-gate-cache.json' \
         '.dispatch-flag' \
         '.dispatch-approval' \
         '.approval-notified' \
