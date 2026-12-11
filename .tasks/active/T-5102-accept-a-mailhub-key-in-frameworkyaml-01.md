@@ -89,18 +89,22 @@ bvp_scores_proposed:
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
 **Background / trigger:** 010 asked for this (sidecar f4eb9aa0, conversation termlink-arc011-p46-mail-hub). mail_hub must be nested in .framework.yaml, with a shape-only check. **Owed: tell 010 on that conversation when this ships in a be-tag** (found open by the T-5230 backlog review, 2026-11-18).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+Operator ruling 2026-12-11: "7 and 8 yes, accept your recommendations" (item 7: build P-46 as a small task). TermLink's reader P-11 is blocked on it (010 msg 0182e185).
 
-**Goal:** <what we are trying to achieve>
-
-**Expected outcome:** <what will be different when this is done>
+**Problem / hypothesis:** a project cannot declare which TermLink hub carries its mail. TermLink's format (V-7, DR-7 A, R-54): `mail_hub: {id: <16 hex hub id>, address: <host:port>}`, nested in .framework.yaml. Nothing in AEF validates .framework.yaml keys in general, so a hand-written `mail_hub` is silently ignored today. A malformed one (wrong id length, no port) would reach TermLink's reader unchecked, and nothing documents the key.
+**Goal:** AEF owns the key: it can be set and read with fw, its shape is checked, and it is documented, so TermLink P-11 can read it.
+**Expected outcome:** `fw config` sets and reads `mail_hub` (id + address); `fw doctor` and `fw audit` report a malformed `mail_hub` (shape only: id is exactly 16 lowercase hex characters; address is host:port with a port 1–65535), and say nothing when it is absent or well-formed; the key is documented where .framework.yaml keys are; 010 is told on termlink-arc011-p46-mail-hub which be-tag carries it.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A shape check for `mail_hub` in .framework.yaml (one function, shape only, no network): absent → no finding; well-formed `{id: 16 lowercase hex, address: host:port}` → no finding; anything else (not a map, missing or extra field, wrong id length or characters, no port, port out of range) → a finding naming the field
+- [ ] `fw doctor` WARNs and `fw audit` (structure) FAILs on a malformed `mail_hub`, naming the field; both silent when it is absent or well-formed
+- [ ] `fw config` can set and read it: e.g. `bin/fw config set-mail-hub --id <hex> --address <host:port>` (refuses a malformed value with the same message) and `bin/fw config get mail_hub`; writes keep the rest of .framework.yaml unchanged
+- [ ] The key is documented beside the other .framework.yaml keys (format, who reads it: TermLink P-11, and that AEF checks shape only)
+- [ ] Regression tests in tests/unit/ cover each shape case, the doctor/audit lines and the set/get round trip; `bin/fw vendor self --check --task T-5102` clean
+- [ ] 010-termlink told on conversation termlink-arc011-p46-mail-hub with the be-tag that carries it (done by the parent after the tag)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -159,6 +163,9 @@ bvp_scores_proposed:
 # Build/refactor/decommission tasks with NO command here are refused. If nothing can be
 # run, add the line `# verification: none — <why nothing can be run>`; it is serviced
 # (queued for review: add a check / other evidence / accept). See docs/reports/T-4024-servicing-loop.md.
+-->
+bin/fw vendor self --check --task T-5102
+<!--
 #
 # Toolchain hint (L-291): if you edited *.vbproj/*.csproj/*.xaml add `dotnet build`;
 # *.go → `go build ./...`; Cargo.toml → `cargo check`; tsconfig.json → `tsc --noEmit`;
