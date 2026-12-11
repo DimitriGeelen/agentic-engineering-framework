@@ -128,7 +128,7 @@ Operator ruling 2026-12-11: "7 and 8 yes, accept your recommendations" (item 7: 
 - [x] `fw doctor` WARNs and `fw audit` (structure) FAILs on a malformed `mail_hub`, naming the field; both silent when it is absent or well-formed
 - [x] `fw config` can set and read it: e.g. `bin/fw config set-mail-hub --id <hex> --address <host:port>` (refuses a malformed value with the same message) and `bin/fw config get mail_hub`; writes keep the rest of .framework.yaml unchanged — built as exactly those two forms: `get mail_hub` prints the map as JSON (exit 1 when unset), `get mail_hub.id` one field; `fw config set mail_hub…` is refused and points at set-mail-hub
 - [x] The key is documented beside the other .framework.yaml keys (format, who reads it: TermLink P-11, and that AEF checks shape only) — docs/consumer-project-setup.md §.framework.yaml fields
-- [ ] Regression tests in tests/unit/ cover each shape case, the doctor/audit lines and the set/get round trip; `bin/fw vendor self --check --task T-5102` clean
+- [x] Regression tests in tests/unit/ cover each shape case, the doctor/audit lines and the set/get round trip; `bin/fw vendor self --check --task T-5102` clean
 - [ ] 010-termlink told on conversation termlink-arc011-p46-mail-hub with the be-tag that carries it (done by the parent after the tag)
 
 ### Human
