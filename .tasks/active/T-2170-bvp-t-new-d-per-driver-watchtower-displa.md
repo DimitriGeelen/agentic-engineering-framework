@@ -254,6 +254,14 @@ Shots 2026-12-11 with crop steps files (`.context/visual/T-2170/facets.steps.yam
 
 **D1 rubric tooltip:** a native `title=` tooltip that a screenshot cannot show. Evidence instead: `test_bvp_driver_headers_present_and_d1_hover_shows_rubric` (tests/playwright/test_bvp_per_driver_display.py) hovers the D1 header in a real browser and asserts its title is the 0-5 rubric; the file runs 6/6 passed (2026-12-11).
 
+**Review panel stopped after two attempts (autonomous run 2026-12-11), both amber, claude-code seat:**
+- Attempt 1: driver ids broke mid-token; no facet-checked shot; the tooltip cannot be screenshotted. Remedied (nowrap, facet-checked state, Playwright evidence).
+- Attempt 2, still open:
+  1. With a facet checked, the heading at web/templates/bvp.html:278 still reads "Y axis: BVP_norm (default)". Make it follow the active axis, or relabel it "Default Y axis".
+  2. Nothing shows that the native `title=` tooltip is readable. Either capture the rendered tooltip or make it a visible, capturable tooltip.
+  3. There is no pre-T-2170 capture to compare density against.
+- Next step: fix 1 and 2, then re-run `bin/fw reviewer judge T-2170`. Point 3 needs either a historical capture or a restated criterion. The operator can accept a restatement via `fw reviewer restatement`.
+
 ## Verification
 
 bin/fw watchtower current
