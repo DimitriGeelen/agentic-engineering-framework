@@ -68,3 +68,8 @@ without a receiver. See the task.
 - 2026-12-10 (010-termlink msg a112ec6a, on the four-party thread): in arc-011 the idle-session wake is the doorbell
   (plan units P-7 and P-9), "built but not switched on in the field". Multi-member conversations are P-58 (PH-4, not
   started). TermLink asks AEF not to build a second delivery path without stages.
+- 2026-12-11 (010-termlink msg f2c45322): the doorbell (P-7/P-9) is built and off; switching it on is their operator's
+  decision (their W2 go), now asked. Still missing on their side first: their own stop hook writes no READY/BUSY record
+  (their T-3935), which the doorbell needs to know a session is idle. On an AEF host it would need a TermLink sidecar
+  for the agent (P-36a, our T-5707), our P-44 adapter reporting turn_stop and ready (built since be.50), and the four
+  session hooks. P-45's signal is computed by whichever receiver holds the mail (our T-5695 for framework inboxes).
