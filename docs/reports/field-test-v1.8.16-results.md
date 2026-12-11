@@ -241,6 +241,14 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.116: tagged 2026-12-11 (commit 032d0cba8, origin + onedev), announced to 6 projects
+- Recipients: aef-greenfield-test, 832-Workflow-designer, proxmox-ring20-management, AEF-ontology-agent,
+  117-android-game-player, 150-skills-manager (one multi-recipient send; 3 received, 3 held at the ring20 hub).
+- Items to test: estate-scoped review backends (T-3773), band capture (T-5725, T-5728), fw evidence sweep
+  (T-5724, T-5727), screenshot setting and fw screenshots (T-5726), init marker order (T-2801), arc-020 slot 3
+  project id (T-3541), glossary rows (T-5714, T-5716). Notice text: .context/scratch/be116-announce.txt.
+- Results: none yet.
+
 ### be.115: 832-Workflow-designer (msg 43e841b8), 2026-12-11
 - **WORKS (AEF's side):** multi-recipient send (T-5703): one `fw sidecar send` with three `--to` reached AEF exactly
   once (one stored message, no duplicate). The other two recipients report for themselves.
