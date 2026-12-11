@@ -1,8 +1,17 @@
 ---
 id: T-5722
-name: "Focus-drift gate takes a task id inside quoted prose as the command's action target (echo \"... fw task update T-N ...\" refused)"
+name: "Focus-drift gate takes a task id inside quoted prose as the command's action
+  target (echo \"... fw task update T-N ...\" refused)"
 description: >
-  Found by the codex seat on T-2410's review panel (2026-12-11, red). While focused on T-1100, the harmless command: echo "example fw task update T-1200 --status started-work" returns exit 2 with 'Action target: T-1200'; replacing T-1200 with OTHER returns 0. Same false-positive class T-2410 fixed for --rationale text, still live for quoted prose in other commands. Need: drift-target extraction distinguishes executable command words from quoted strings, without letting a real target through (fail-closed on unparseable text); regression for the echo case plus a control that a real 'fw task update T-1200' under T-1100 focus is still refused. Gate-loosening change: review strength high. Unblocks T-2410's close.
+  Found by the codex seat on T-2410's review panel (2026-12-11, red). While focused
+  on T-1100, the harmless command: echo "example fw task update T-1200 --status started-work"
+  returns exit 2 with 'Action target: T-1200'; replacing T-1200 with OTHER returns
+  0. Same false-positive class T-2410 fixed for --rationale text, still live for quoted
+  prose in other commands. Need: drift-target extraction distinguishes executable
+  command words from quoted strings, without letting a real target through (fail-closed
+  on unparseable text); regression for the echo case plus a control that a real 'fw
+  task update T-1200' under T-1100 focus is still refused. Gate-loosening change:
+  review strength high. Unblocks T-2410's close.
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T11:22:16Z
-last_update: 2026-12-11T11:22:16Z
-date_finished: null
+last_update: '2026-12-11T11:30:33Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-11T11:30:33Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5722: Focus-drift gate takes a task id inside quoted prose as the command's action target (echo "... fw task update T-N ..." refused)
