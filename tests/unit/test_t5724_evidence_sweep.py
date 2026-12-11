@@ -70,7 +70,9 @@ def test_cited_by_path_kept_uncited_deleted_and_logged(tmp_path):
     assert log[0]["sha256"] == hashlib.sha256(b"T-1/loose.png").hexdigest()
 
 
-def test_cited_by_sha_and_by_directory_kept(tmp_path):
+def test_cited_by_directory_kept_cited_by_sha_only_deleted(tmp_path):
+    # T-5727: was test_cited_by_sha_and_by_directory_kept, which asserted the old rule (a SHA-256
+    # match alone keeps a file). A raw file cited only by its hash is now deleted.
     _task(tmp_path, "T-2", closed_days_ago=30)
     _task(tmp_path, "T-3", closed_days_ago=30)
     by_sha = _shot(tmp_path, ".context/visual", "T-2", "a.png", b"same-bytes")
@@ -80,8 +82,9 @@ def test_cited_by_sha_and_by_directory_kept(tmp_path):
               "captures": [{"sha256": hashlib.sha256(b"same-bytes").hexdigest()}]}])
     _ledger(tmp_path, "verdicts.jsonl", [{"task": "T-3", "evidence": [".context/working/judge-evidence/T-3/"]}])
     rep = _run(tmp_path, apply=True)
-    assert by_sha.exists() and in_dir.exists()
-    assert rep["deleted"] == 0
+    assert in_dir.exists()
+    assert not by_sha.exists()
+    assert rep["deleted"] == 1
 
 
 def test_bare_scope_root_in_prose_is_not_a_citation(tmp_path):
