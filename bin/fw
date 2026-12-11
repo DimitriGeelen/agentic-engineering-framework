@@ -5342,6 +5342,16 @@ print(sum(1 for e in entries if (e.get('status') or 'pending') == 'pending'))
         warnings=$((warnings + 1))
     done < <(fw_config_case_mismatches "$PROJECT_ROOT/.framework.yaml")
 
+    # T-5102: mail_hub (TermLink format V-7) — shape only, no network. Silent when
+    # absent or well-formed; one WARN per malformed field (lib/mail_hub.py decides).
+    local _mh_line
+    while IFS= read -r _mh_line; do
+        [ -n "$_mh_line" ] || continue
+        echo -e "  ${YELLOW}WARN${NC}  .framework.yaml $_mh_line"
+        echo -e "         Fix: $(_emit_user_command "config set-mail-hub --id <16 lowercase hex> --address <host:port>")  (TermLink P-11 reads this key)"
+        warnings=$((warnings + 1))
+    done < <(python3 "$FRAMEWORK_ROOT/lib/mail_hub.py" check "$PROJECT_ROOT/.framework.yaml" 2>/dev/null)
+
     # Check: Cron registry drift (T-1112/T-1114)
     # Catches the class of divergence where cron-registry.yaml and the
     # installed /etc/cron.d/ file are out of sync — the root cause of

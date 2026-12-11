@@ -1356,6 +1356,15 @@ else
          "Re-run fw init to reseed it, or copy .tasks/templates/default.md from the framework repo"
 fi
 
+# T-5102: mail_hub (TermLink format V-7) — shape only, no network. Silent when
+# absent or well-formed; one FAIL per malformed field (lib/mail_hub.py decides).
+while IFS= read -r _mh_line; do
+    [ -n "$_mh_line" ] || continue
+    fail ".framework.yaml $_mh_line" \
+         "mail_hub tells TermLink (reader P-11) which hub carries this project's mail; a malformed value reaches it unchecked" \
+         "Rewrite it: $(_emit_user_command "config set-mail-hub --id <16 lowercase hex> --address <host:port>"), or delete the mail_hub block"
+done < <(python3 "$FRAMEWORK_ROOT/lib/mail_hub.py" check "$PROJECT_ROOT/.framework.yaml" 2>/dev/null)
+
 # T-1279 (G-052) / T-3107 (slice 2 of 3): duplicate task IDs, over the WHOLE
 # corpus rather than the main checkout alone.
 #

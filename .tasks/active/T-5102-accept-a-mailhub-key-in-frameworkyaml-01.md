@@ -7,10 +7,10 @@ description: >
   AEF owns the key and its doc: accepted by fw config/validation and documented; TermLink
   P-11 reads it. Proposal; scope before building.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -41,7 +41,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-12T17:57:15Z
-last_update: '2026-12-11T00:09:05Z'
+last_update: 2026-12-11T00:09:39Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -124,10 +124,10 @@ Operator ruling 2026-12-11: "7 and 8 yes, accept your recommendations" (item 7: 
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A shape check for `mail_hub` in .framework.yaml (one function, shape only, no network): absent → no finding; well-formed `{id: 16 lowercase hex, address: host:port}` → no finding; anything else (not a map, missing or extra field, wrong id length or characters, no port, port out of range) → a finding naming the field
-- [ ] `fw doctor` WARNs and `fw audit` (structure) FAILs on a malformed `mail_hub`, naming the field; both silent when it is absent or well-formed
-- [ ] `fw config` can set and read it: e.g. `bin/fw config set-mail-hub --id <hex> --address <host:port>` (refuses a malformed value with the same message) and `bin/fw config get mail_hub`; writes keep the rest of .framework.yaml unchanged
-- [ ] The key is documented beside the other .framework.yaml keys (format, who reads it: TermLink P-11, and that AEF checks shape only)
+- [x] A shape check for `mail_hub` in .framework.yaml (one function, shape only, no network): absent → no finding; well-formed `{id: 16 lowercase hex, address: host:port}` → no finding; anything else (not a map, missing or extra field, wrong id length or characters, no port, port out of range) → a finding naming the field
+- [x] `fw doctor` WARNs and `fw audit` (structure) FAILs on a malformed `mail_hub`, naming the field; both silent when it is absent or well-formed
+- [x] `fw config` can set and read it: e.g. `bin/fw config set-mail-hub --id <hex> --address <host:port>` (refuses a malformed value with the same message) and `bin/fw config get mail_hub`; writes keep the rest of .framework.yaml unchanged — built as exactly those two forms: `get mail_hub` prints the map as JSON (exit 1 when unset), `get mail_hub.id` one field; `fw config set mail_hub…` is refused and points at set-mail-hub
+- [x] The key is documented beside the other .framework.yaml keys (format, who reads it: TermLink P-11, and that AEF checks shape only) — docs/consumer-project-setup.md §.framework.yaml fields
 - [ ] Regression tests in tests/unit/ cover each shape case, the doctor/audit lines and the set/get round trip; `bin/fw vendor self --check --task T-5102` clean
 - [ ] 010-termlink told on conversation termlink-arc011-p46-mail-hub with the be-tag that carries it (done by the parent after the tag)
 
@@ -190,6 +190,9 @@ Operator ruling 2026-12-11: "7 and 8 yes, accept your recommendations" (item 7: 
 # (queued for review: add a check / other evidence / accept). See docs/reports/T-4024-servicing-loop.md.
 -->
 bin/fw vendor self --check --task T-5102
+python3 -m pytest -q tests/unit/test_t5102_mail_hub.py
+bats tests/unit/t5102_mail_hub_surfaces.bats
+grep -q "mail_hub" docs/consumer-project-setup.md
 <!--
 #
 # Toolchain hint (L-291): if you edited *.vbproj/*.csproj/*.xaml add `dotnet build`;
@@ -415,3 +418,7 @@ bin/fw vendor self --check --task T-5102
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5102-accept-a-mailhub-key-in-frameworkyaml-01.md
 - **Context:** Initial task creation
+
+### 2026-12-11T00:09:39Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

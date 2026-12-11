@@ -53,6 +53,7 @@ do_config() {
         get)   _config_get "$@" ;;
         list)  _config_list "$@" ;;
         overrides) _config_overrides "$@" ;;
+        set-mail-hub) python3 "$(dirname "${BASH_SOURCE[0]}")/mail_hub.py" set "$_config_yaml" "$@" ;;  # T-5102
         components) python3 "$(dirname "${BASH_SOURCE[0]}")/config_components.py" "$@" ;;  # T-5080
         help|--help|-h) _config_help ;;
         *)
@@ -74,6 +75,10 @@ _config_help() {
     echo "  fw config get --file KEY   Get the value stored in the file only"
     echo "  fw config list             Show all custom settings"
     echo "  fw config overrides        Show all non-default settings (env + file)"
+    echo "  fw config set-mail-hub --id HEX --address HOST:PORT"
+    echo "                             Declare the TermLink hub that carries this project's mail"
+    echo "                             (id: 16 lowercase hex; shape checked, refused if malformed)"
+    echo "  fw config get mail_hub     Print it as JSON (exit 1 when not set)"
     echo "  fw config components       Choose optional components to leave out (arrow keys + space;"
     echo "                             --list, --set \"termlink node\" without a terminal)"
     echo ""
@@ -116,6 +121,13 @@ _config_set() {
 
     if [ -z "$key" ] || [ -z "$value" ]; then
         echo -e "${RED:-}Usage: fw config set KEY VALUE [--force]${NC:-}" >&2
+        exit 1
+    fi
+
+    # T-5102: mail_hub is a map with a shape; it has its own setter.
+    if [ "$key" = "mail_hub" ] || [[ "$key" == mail_hub.* ]]; then
+        echo -e "${RED:-}mail_hub is set as a whole, with its shape checked:${NC:-}" >&2
+        echo "  $(_emit_user_command "config set-mail-hub --id <16 lowercase hex> --address <host:port>")" >&2
         exit 1
     fi
 
@@ -310,6 +322,12 @@ _config_get() {
     if [ -z "$key" ]; then
         echo -e "${RED:-}Usage: fw config get [--file] KEY${NC:-}" >&2
         exit 1
+    fi
+
+    # T-5102: mail_hub is a map; print it as JSON (one decision point: lib/mail_hub.py).
+    if [ "$key" = "mail_hub" ]; then
+        python3 "$(dirname "${BASH_SOURCE[0]}")/mail_hub.py" get "$_config_yaml"
+        return $?
     fi
 
     # T-3924: same resolution as set — a registry key in any case reads the

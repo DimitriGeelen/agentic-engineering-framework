@@ -67,6 +67,31 @@ upgraded_from: 1.5.246
 last_upgrade: 2026-04-12T07:00:00Z
 ```
 
+### `mail_hub` — which TermLink hub carries this project's mail (optional, T-5102)
+
+| Field | Format |
+|-------|--------|
+| `mail_hub.id` | Hub id: exactly 16 lowercase hex characters (quote it, so an all-digit id stays a string) |
+| `mail_hub.address` | `host:port`, port 1–65535; an IPv6 host goes in brackets (`[::1]:4001`) |
+
+```yaml
+mail_hub:
+  id: "0123456789abcdef"
+  address: hub.local:4001
+```
+
+- **Format:** TermLink format V-7 (DR-7 A, R-54). **Reader:** TermLink P-11 — AEF owns
+  the key and its documentation, TermLink reads it.
+- **AEF checks the shape only** — no network, no hub lookup. Absent is fine; `fw doctor`
+  WARNs and `fw audit --section structure` FAILs on a malformed value, naming the field
+  (not a map, missing or unknown field, bad id, address without a port or with a port out
+  of range). The one decision point is `lib/mail_hub.py`.
+- **Set:** `bin/fw config set-mail-hub --id <hex> --address <host:port>` (consumer:
+  `.agentic-framework/bin/fw …`). It refuses a malformed value with the same message and
+  changes only the `mail_hub` lines. `fw config set mail_hub…` is refused and points here.
+- **Read:** `bin/fw config get mail_hub` prints it as JSON (exit 1 when not set);
+  `bin/fw config get mail_hub.id` prints one field.
+
 ## Architecture: shim model
 
 The framework uses a **shim model**, not vendoring:
