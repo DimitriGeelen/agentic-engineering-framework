@@ -2245,7 +2245,8 @@ def register_run(run_id: str, task_id: str, *, acs: list[int], rung: str, seats:
                  inputs: dict | None = None, reason: str = "", degraded: str = "",
                  rung_due: int | None = None, brief_sha256: str = "", revision: str = "",
                  visual: dict | None = None, excluded_kinds: list[str] | None = None,
-                 round_of: str = "", root: Path | None = None) -> dict:
+                 round_of: str = "", context_pages: dict | None = None,
+                 root: Path | None = None) -> dict:
     """(judge, before dispatching) record a review run: the seats it requires, how many distinct
     vendors it demands, and for render criteria the pages that must have been seen with the
     capture result of each. Signed; a partial capture failure is kept, never discarded.
@@ -2277,7 +2278,12 @@ def register_run(run_id: str, task_id: str, *, acs: list[int], rung: str, seats:
 
     `round_of` (T-5502): the run id of the review ROUND this run belongs to — set by the judge on a
     reassigned run (T-3852), which belongs to the round that started it (`criterion_rounds`). It is
-    bookkeeping for the round cap only; nothing that decides a vote reads it."""
+    bookkeeping for the round cap only; nothing that decides a vote reads it.
+
+    `context_pages` (T-5709, T-5700 GO option a): per criterion, the routes derived only from the
+    task's changed web files when the criterion names its own pages. Captured (their results are
+    among `captures`) and recorded apart from `pages`, which alone `_run_fault` requires. Written
+    only when non-empty, so a run without context keeps the earlier row shape."""
     root = root or _root()
     if any(r.get("kind") == "run" and r.get("run_id") == run_id for r in _read(RUNS, root)):
         raise ValueError(f"run {run_id!r} is already registered")
@@ -2295,6 +2301,9 @@ def register_run(run_id: str, task_id: str, *, acs: list[int], rung: str, seats:
            "reason": reason, "degraded": degraded, "ts": _now()}
     if str(round_of or "").strip():
         row["round_of"] = str(round_of).strip()
+    ctx_pages = {str(k): list(v) for k, v in (context_pages or {}).items() if v}
+    if ctx_pages:
+        row["context_pages"] = ctx_pages
     if visual is not None:
         row["visual"] = {"widths": [int(w) for w in visual.get("widths") or []],
                          "problems": [str(p) for p in visual.get("problems") or []],

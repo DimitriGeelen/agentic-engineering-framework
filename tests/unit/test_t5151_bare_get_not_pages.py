@@ -66,7 +66,8 @@ def test_derived_4xx_route_dropped(monkeypatch, server):
 
 def test_named_page_kept_even_when_4xx(monkeypatch, server):
     ev = _evidence(monkeypatch, server, ["/ok", "/ask"], named=["/ask"])
-    assert ev["pages"] == ["/ok", "/ask"] and ev["not_pages"] == {}
+    # T-5709: the named page is required; `/ok`, derived only, is a context page
+    assert ev["pages"] == ["/ask"] and ev["context_pages"] == ["/ok"] and ev["not_pages"] == {}
 
 
 def test_brief_names_what_was_left_out():

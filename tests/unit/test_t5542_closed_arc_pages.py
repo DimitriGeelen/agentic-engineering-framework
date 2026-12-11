@@ -67,5 +67,7 @@ def test_named_in_progress_arc_adds_nothing(tmp_path, monkeypatch):
     ev = judge_cli._gather_evidence(tmp_path, "T-9", {"text": ""},
                                     [_crit("x", "Open http://wt.test:3000/arcs/live/close")],
                                     _capturer([]), dry_run=True)
-    assert ev["pages"] == ["/arcs/live/close", "/arcs"] and ev["state_notes"] == []
+    # T-5709: `/arcs`, derived only, is a context page
+    assert ev["pages"] == ["/arcs/live/close"] and ev["context_pages"] == ["/arcs"]
+    assert ev["state_notes"] == []
     assert "/arcs/live/close" not in ev["labels"]

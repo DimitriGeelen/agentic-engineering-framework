@@ -43,12 +43,14 @@ def test_t2741_keeps_every_variant_of_the_judged_page(tmp_path, monkeypatch):
     assert len(arc) == 12                                         # 6 palettes x light/dark
     assert f"{ARC} [palette=console mode=dark]" in arc
     assert f"{ARC} [palette=bone mode=light]" in arc
-    for once in ("/settings/appearance", "/arcs"):
-        assert [k for k in ev["pages"] if judge_cli.split_key(k)[0] == once] == \
-            [f"{once} [palette=slate mode=light]"]
-    assert len(ev["pages"]) == 14 and ev["dropped"] == []
-    assert ev["incidental"] == {"/settings/appearance": "where a setting is changed",
-                                "/arcs": f"the page {ARC} is reached from"}
+    once = "/settings/appearance"
+    assert [k for k in ev["pages"] if judge_cli.split_key(k)[0] == once] == \
+        [f"{once} [palette=slate mode=light]"]
+    # T-5709: `/arcs` is only derived (the criterion does not name it): a context page, captured
+    # once, never required, so it is no longer an incidental page of the required plan.
+    assert ev["context_pages"] == ["/arcs"]
+    assert len(ev["pages"]) == 13 and ev["dropped"] == []
+    assert ev["incidental"] == {"/settings/appearance": "where a setting is changed"}
     assert "Captured once, not per palette (the criterion does not judge it): `/settings/appearance`" \
         in "\n".join(judge_cli.plan_lines(ev))
 
@@ -57,8 +59,7 @@ def test_incidental_pages_go_before_any_judged_variant(tmp_path, monkeypatch):
     ev = _t2741(tmp_path, monkeypatch, cap=12)
     assert len(ev["pages"]) == 12
     assert all(judge_cli.split_key(k)[0] == ARC for k in ev["pages"])
-    assert set(ev["dropped"]) == {"/settings/appearance [palette=slate mode=light]",
-                                  "/arcs [palette=slate mode=light]"}
+    assert set(ev["dropped"]) == {"/settings/appearance [palette=slate mode=light]"}  # T-5709
     lines = "\n".join(judge_cli.plan_lines(ev))
     assert "`/settings/appearance [palette=slate mode=light]`" in lines
 
@@ -66,7 +67,7 @@ def test_incidental_pages_go_before_any_judged_variant(tmp_path, monkeypatch):
 def test_judged_page_first_capture_is_never_dropped(tmp_path, monkeypatch):
     ev = _t2741(tmp_path, monkeypatch, cap=1)
     assert ev["pages"] == [f"{ARC} [palette=slate mode=light]"]
-    assert len(ev["dropped"]) == 11 + 2
+    assert len(ev["dropped"]) == 11 + 1          # T-5709: `/arcs` is a context page
 
 
 def test_navigation_wording_marks_a_named_page_incidental(tmp_path, monkeypatch):
@@ -99,4 +100,5 @@ def test_no_palette_fan_out_plan_is_unchanged(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch, pages=[ARC, "/arcs"])
     ev = judge_cli._gather_evidence(tmp_path, "T-9", {"text": ""}, [_crit(f"`{ARC}` shows the button")],
                                     _capturer([]), dry_run=True)
-    assert ev["pages"] == [ARC, "/arcs"] and ev["dropped"] == []
+    # T-5709: `/arcs`, derived only, is a context page; the required plan is the named page
+    assert ev["pages"] == [ARC] and ev["context_pages"] == ["/arcs"] and ev["dropped"] == []

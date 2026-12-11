@@ -542,6 +542,13 @@ def _criterion_pages(root: Path, body: str) -> list[str]:
     return pages
 
 
+def _names_pages(root: Path, c: dict) -> bool:
+    """T-5709: the criterion names at least one page (a route, an own-Watchtower URL, or a route
+    template the judge resolves), so the pages it names are what it is judged on."""
+    text = _named_text(c)
+    return bool(_criterion_pages(root, text) or evidence_need.route_templates(text))
+
+
 def _named_text(c: dict) -> str:
     """The text a criterion names its pages in: title and body, as `names_page` reads it."""
     return f"{c.get('text') or ''}\n{c.get('body') or ''}"
@@ -1501,7 +1508,8 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
     needed = bool(screened)
     ev = {"needed": needed, "pages": [], "shots": [], "error": "", "captures": [], "partial": [],
           "labels": {}, "state_notes": [], "fragments": {}, "dropped": [], "cap": 0,
-          "incidental": {}, "crop_plan": [], "crops": []}
+          "incidental": {}, "crop_plan": [], "crops": [], "context_pages": [],
+          "context_captures": []}
     if not needed:
         return ev
     base = _watchtower_url(root)
@@ -1539,6 +1547,16 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
             ev["pages"].insert(ev["pages"].index(frag), parent)
             ev["labels"][parent] = f"the page {frag} renders inside"
     ev["pages"] = [p for p in ev["pages"] if p not in ev["fragments"]]
+    # T-5709 (T-5700 GO, option a): when every screenshot criterion names a page, the pages named
+    # (with the parents of named fragments) are required, and routes derived only from the task's
+    # changed web files are context: captured once, never ledger-required, not counted by the seat
+    # cap (T-5694). A criterion naming no page keeps the derived routes required (T-4943).
+    named |= {_fragment_parent(f) for f in ev["fragments"] if f in named} - {None, ""}
+    if all(_names_pages(root, c) for c in screened):
+        required = [p for p in ev["pages"] if p in named]
+        if required:
+            ev["context_pages"] = [p for p in ev["pages"] if p not in named]
+            ev["pages"] = required
     ev["state_notes"] = notes + [n for probe in STATE_PROBES for n in [probe(root, text)] if n]
     ev["cap"] = max_captures(root)
     # T-5529: pages only mentioned as where a setting is changed or navigated from: once each.
@@ -1581,23 +1599,26 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
     if not ev["pages"]:
         # T-5687: no page to capture; a render criterion here is judged on the checklist shots.
         return ev
+    # T-5709: context pages are captured in the same browser run, after the required pages.
+    keys = ev["pages"] + ev["context_pages"]
     try:
-        shots, err = capture(_watchtower_url(root), ev["pages"], root / EVIDENCE_DIR / task_id)
+        shots, err = capture(_watchtower_url(root), keys, root / EVIDENCE_DIR / task_id)
     except Exception as e:  # noqa: BLE001
         shots, err = [], f"capture crashed: {e}"
     by_name = {Path(x).name: Path(x) for x in shots if Path(x).exists()}
     errs = err[len("partial: "):].split("; ") if err.startswith("partial: ") else []
-    for i, pg in enumerate(ev["pages"]):
+    for i, pg in enumerate(keys):
         f = by_name.get(_shot_name(i, pg))
+        dest = ev["captures"] if i < len(ev["pages"]) else ev["context_captures"]
         if f is not None:
-            ev["captures"].append(_stored_capture(root, pg, f))
+            dest.append(_stored_capture(root, pg, f))
         else:
             why = next((e for e in errs if e.startswith(f"{pg}:")), err or "not captured")
-            ev["captures"].append({"page": pg, "ok": False, "sha256": "", "path": "", "error": why})
+            dest.append({"page": pg, "ok": False, "sha256": "", "path": "", "error": why})
     ev["shots"] = [seg["path"] for c in ev["captures"] if c["ok"]
                    for seg in (c.get("segments") or [{"path": c["path"]}])]
     ev["partial"] = [c["page"] for c in ev["captures"] if not c["ok"]]
-    ev["notes"] = _capture_notes(root / EVIDENCE_DIR / task_id / CAPTURE_NOTES, ev["pages"])
+    ev["notes"] = _capture_notes(root / EVIDENCE_DIR / task_id / CAPTURE_NOTES, keys)
     ev["error"] = err if (err and not ev["shots"]) else ""
     if not ev["shots"] and not ev["error"]:
         ev["error"] = "no screenshot captured"
@@ -1730,6 +1751,58 @@ def shot_lines(ev: dict) -> list[str]:
     known = {s["path"] for c in ev.get("captures") or [] for s in c.get("segments") or []}
     known |= {c.get("path") for c in ev.get("captures") or []}
     out += [f"- `{p}`" for p in ev.get("shots") or [] if p not in known]
+    return out
+
+
+def _cited_image_count(text: str) -> int:
+    """How many images `text` cites, counted as review_seat_evidence attaches them (brief order)."""
+    return len([r for r in review_seat_evidence.cited(text)
+                if r.lower().endswith(review_seat_evidence.IMAGE_EXTS)]
+               + review_seat_evidence.cited_images(text))
+
+
+CONTEXT_HEADING = "context — not required; judge the criterion on the required pages"
+
+
+def context_lines(ev: dict, before: str) -> list[str]:
+    """T-5709: the brief's context pages (routes derived only from the task's changed web files,
+    when the criterion names its own pages), after all required evidence. A context capture is
+    cited only while every one of its segments still fits under review_seat_evidence.MAX_ATTACHED
+    after the images `before` cites; the rest are named by page, not cited, so nothing a seat is
+    not given is listed as evidence."""
+    pages = ev.get("context_pages") or []
+    if not pages:
+        return []
+    out = ["", f"### Pages for context ({CONTEXT_HEADING})", "",
+           "Routes of the task's changed web files that the criterion does not name. They are "
+           "not required: the ledger checks only the required pages above. Use them only where "
+           "they show something the criterion asks about, and cite one as --evidence only if you "
+           "relied on it."]
+    caps = ev.get("context_captures") or []
+    if not caps:                       # a dry run, or nothing captured yet
+        return out + ["Planned: " + ", ".join(f"`{p}`" for p in pages)]
+    room = review_seat_evidence.MAX_ATTACHED - _cited_image_count(before)
+    shown, left, failed = [], [], []
+    for c in caps:
+        if not c.get("ok"):
+            failed.append(c.get("page") or "")
+            continue
+        segs = c.get("segments") or [{"path": c.get("path") or ""}]
+        if len(segs) > room:
+            left.append(c.get("page") or "")
+            continue
+        room -= len(segs)
+        if len(segs) == 1:
+            shown.append(f"- `{segs[0]['path']}`: `{c['page']}`")
+        else:
+            shown += [f"- `{g['path']}`: `{c['page']}`, segment {j + 1} of {len(segs)}, page rows "
+                      f"{g.get('top')}-{g.get('bottom')}" for j, g in enumerate(segs)]
+    out += shown
+    if left:
+        out.append("Pages for context, not attached (over the seat attach cap of "
+                   f"{review_seat_evidence.MAX_ATTACHED}): " + ", ".join(f"`{p}`" for p in left))
+    if failed:
+        out.append("Pages for context, not captured: " + ", ".join(f"`{p}`" for p in failed))
     return out
 
 
@@ -1949,6 +2022,7 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
                 lines.append("Read EVERY screenshot above and judge it against the task's Visual "
                              "Verification checklist, control by control, at every width (visible, "
                              "reachable, unclipped, no overlap). Cite EVERY screenshot as --evidence.")
+        lines += context_lines(ev, "\n".join(lines))
         lines.append("")
 
     if kind in vl.HARNESS_KINDS:
@@ -2763,7 +2837,11 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
                     "brief_sha256": vl.brief_digest(briefs[s["seat"]])} for s in seats],
             required_vendors=required,
             pages={str(c["ac_index"]): evidence["pages"] for c in judged if needs_screenshots(c)},
-            captures=evidence["captures"], visual=evidence.get("visual"),
+            # T-5709: context pages are recorded apart; the ledger never requires them.
+            context_pages={str(c["ac_index"]): evidence.get("context_pages") or []
+                           for c in judged if needs_screenshots(c)},
+            captures=evidence["captures"] + (evidence.get("context_captures") or []),
+            visual=evidence.get("visual"),
             inputs=imp["inputs"], reason=reason + (f"; {note}" if note else ""),
             degraded=degraded, rung_due=due, revision=revision,
             excluded_kinds=sorted(set(exclude_kinds) | blind | shellless) if rung >= 5 else None,
@@ -3117,6 +3195,8 @@ def _print_result(res: dict) -> None:
     if ev.get("needed"):
         print(f"Screenshots: {len(ev['shots'])} (pages: {', '.join(ev['pages']) or 'none'})"
               + (f"; capture: {ev['error']}" if ev["error"] else ""))
+        if ev.get("context_pages"):      # T-5709
+            print(f"  Pages for context (not required): {', '.join(ev['context_pages'])}")
         for line in plan_lines(ev):      # T-5513: the capture plan and its cap
             print(f"  {line}")
     for u in res.get("reused") or []:
