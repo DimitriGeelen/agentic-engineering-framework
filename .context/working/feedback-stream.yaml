@@ -64537,3 +64537,21 @@ scan_id: R-91262932
 task_id: T-3335
 payload:
   task_file: .tasks/active/T-3335-arc-020-s8-termlink-wiring--connect-aef-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-11T16:19:26Z'
+scan_id: R-297df936
+task_id: T-5724
+payload:
+  overall: CONCERN
+  finding_count: 2
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-11T16:19:26Z'
+scan_id: R-297df936
+task_id: T-5724
+payload:
+  task_file: .tasks/active/T-5724-screenshot-retention-slice-1-after-a-tas.md

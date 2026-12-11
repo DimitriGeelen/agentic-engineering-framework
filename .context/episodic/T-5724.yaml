@@ -1,0 +1,122 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5724: Screenshot retention slice 1: after a task closes, delete raw captures and review working copies that no ledger row or active review still cites (reference-aware, grace period, sweep log)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-11T16:19:40Z
+# ============================================================================
+
+task_id: T-5724
+task_name: "Screenshot retention slice 1: after a task closes, delete raw captures and review working copies that no ledger row or active review still cites (reference-aware, grace period, sweep log)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-11T15:40:47Z
+completed: 2026-12-11T16:18:51Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-11T16:42:14+01:00
+last_commit: 2026-12-11T17:18:06+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  Context and criteria (reference-aware screenshot sweep). fw evidence sweep — reference-aware, dry-run-default sweep of closed tasks' screenshots; EVIDENCE_SWEEP_GRACE_DAYS key; fixture tests. vendor sync (fw evidence sweep, EVIDENCE_SWEEP_GRACE_DAYS). build report; criteria ticked with evidence, verification lines, dry-run/sweep/audit figures, open question on SHA citations. render criterion for the new config row, Visual Verification table (cropped shots at 3 widths), watchtower current in Verification. reviewer verdict
+
+# Key outcomes
+outcomes:
+  - 'A sweep verb (e.g. `fw evidence sweep`, name the worker''s choice, registered in `fw help`) is dry-run by default and deletes only with an explicit flag; it considers files under `.context/visual/<task>/` and `.context/working/judge-evidence/<task>/` only — `fw evidence sweep` (bin/fw route + `fw help` line, lib/evidence_sweep.py); dry-run unless `--apply`; walks only `.context/visual/T-*/` and `.context/working/judge-evidence/T-*/`'
+  - 'A file is deleted only when ALL hold: its task is closed (in `.tasks/completed/`) for longer than a grace period (a registry config key, default 14 days); no row in any `.context/reviews/*.jsonl` cites its path or its SHA-256; no review run for that task is in flight; and every evidence-store blob the task''s rows cite re-verifies against its recorded hash — `sweep()`: completed-only + `date_finished` older than EVIDENCE_SWEEP_GRACE_DAYS (lib/config.sh + web/blueprints/config.py, default 14); text scan of every `.context/reviews/**/*.jsonl` line for path, ancestor directory, glob prefix or SHA-256; an open dispatch window or a run younger than the 4500 s TTL means in flight; store blobs cited by the task''s rows (directly or via the migration map) re-hashed, any fault skips the whole task'
+  - 'Every deletion is appended to a sweep log (path, size, sha256, task, time); the verb prints counts and MB freed (or would free, in dry-run) — `.context/visual/sweep-log.jsonl` (git-ignored, append-only by the module), 142 rows from the real sweep; output prints files + MB deleted / would delete and kept-by-reason'
+  - '`python3 lib/verdict_ledger.py audit` gives the same result before and after a real sweep on this repo (record both outputs); the dry-run figures for this repo are recorded in the task — before and after both "424 row(s), 0 failure(s) … exit 3: warnings only", `diff` empty; figures under ## Decisions'
+  - 'Regression tests in a fixture tree: a cited file is kept, an uncited file of a closed task past grace is deleted, an open task''s files are kept, a file inside the grace period is kept, a failing blob re-verify aborts the sweep for that task; `tests/lint/config-registry-parity.bats` green; `bin/fw vendor self --check --task T-5724` clean — tests/unit/test_t5724_evidence_sweep.py 14 passed (also: SHA and directory citations kept, tampered and missing mapped blobs skip, in-flight dispatch and recent run keep, dry-run no-op); parity bats 3/3 ok; vendor check in sync'
+  - '[REVIEW] The Watchtower configuration page shows the evidence-sweep grace setting with readable help text'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'fw evidence sweep — reference-aware, dry-run-default sweep of closed tasks'' screenshots; EVIDENCE_SWEEP_GRACE_DAYS key; fixture tests'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-11 — verb, log location, citation test'
+    chose: '`fw evidence sweep` (lib/evidence_sweep.py); log at `.context/visual/sweep-log.jsonl` (inside the already git-ignored `.context/visual/`, outside every `T-*` directory the sweep walks, append-only by the module); citations found by a text scan of every ledger line instead of by `verdict_ledger` field readers.'
+    rationale: 'the scan covers every field verdict_ledger reads (`evidence`, `evidence_sha256`, run `captures`/`visual.shots`, completion `verdicts`, migration map) and keeps working when a ledger gains a field. A false "cited" keeps a file; a false "uncited" would break a row. In-flight is read from the dispatch/completion/run ledgers directly; unsigned rows count too, so it errs toward in flight.'
+    alternatives_rejected: ['reusing `verdict_ledger._read` per field (misses new fields, runs/captures); counting a bare `.context/visual` mention in prose as a directory citation (no row carries a scope root as a value, and counting prose kept every file). A scope root given as an exact JSON value still counts.']
+  - decision: '2026-12-11 — figures on this repo'
+  - decision: 'OPEN QUESTION — SHA-256 citations keep most of the space'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/config.sh'
+  - '.agentic-framework/lib/evidence_sweep.py'
+  - '.agentic-framework/web/blueprints/config.py'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-5724/AC1-judge-t-5724-r3-2660cc9d99a7.md'
+  - '.context/reviews/evidence/blobs/1729d2adde17f43ab945978b455a9665cfcc9ce1231ddcd87529930b5ea1728e.webp'
+  - '.context/reviews/evidence/blobs/2832ebe83e2b3ffd23a9a4a37a1f519e88ee6558eb4dea6fde72d14a86692958.webp'
+  - '.context/reviews/evidence/blobs/35c049062a5aa3e007cef2cfbbd895d2079cdff4a1003c1663c9c0ac80d4773f.webp'
+  - '.context/reviews/evidence/blobs/7a3f659983bdc84e0f0952138257a38053fb2d77aca129db8dcf704d2128f693.webp'
+  - '.context/reviews/evidence/blobs/9c820f0a2b632c5581ee2b89188e7552b2d0620ed16958aab81c36ea640fddc5.webp'
+  - '.context/reviews/evidence/blobs/a6da137ee59ecf0844c3836c9cd48568f458a2803a1acb8cc912a94e5ceb393d.webp'
+  - '.context/reviews/evidence/blobs/bec250e2b7dd7dbad8106eeeb3fe6f3015bae52c3fedc3c4ce042600ded65951.webp'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.fabric/components/lib-evidence_sweep.yaml'
+  - '.tasks/active/T-5724-screenshot-retention-slice-1-after-a-tas.md'
+  - 'bin/fw'
+  - 'docs/reports/T-5724-build-report.md'
+  - 'lib/config.sh'
+  - 'lib/evidence_sweep.py'
+  - 'tests/unit/test_t5724_evidence_sweep.py'
+  - 'web/blueprints/config.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-11T16:42:14'
+    action: 'T-5724: Context and criteria (reference-aware screenshot sweep)'
+  - time: '2026-12-11T16:47:15'
+    action: 'T-5724: fw evidence sweep — reference-aware, dry-run-default sweep of closed tasks'' screenshots; EVIDENCE_SWEEP_GRACE_DAYS key; fixture tests'
+  - time: '2026-12-11T16:50:24'
+    action: 'T-5724: vendor sync (fw evidence sweep, EVIDENCE_SWEEP_GRACE_DAYS)'
+  - time: '2026-12-11T16:52:10'
+    action: 'T-5724: build report; criteria ticked with evidence, verification lines, dry-run/sweep/audit figures, open question on SHA citations'
+  - time: '2026-12-11T16:54:47'
+    action: 'T-5724: render criterion for the new config row, Visual Verification table (cropped shots at 3 widths), watchtower current in Verification'
+  - time: '2026-12-11T17:18:06'
+    action: 'T-5724: reviewer verdict'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 6 commit(s), 38 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 38
+  commits: 7
+  files_changed: 29
+  lines_added: 1429
+  lines_removed: 24
+  footprint_refreshed_at: '2026-12-11T16:19:49Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5724-screenshot-retention-slice-1-after-a-tas.md
+generated_by: context-agent-hybrid

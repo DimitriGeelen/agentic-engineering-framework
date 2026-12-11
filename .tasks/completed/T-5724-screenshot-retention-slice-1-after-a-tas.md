@@ -7,12 +7,12 @@ description: >
   T-5723 GO (operator 2026-12-11: "go ahead with the three build slices"). Spec: docs/reports/T-5723-screenshot-storage.md
   (brief, measurements, outside consultation synthesis).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [bin/fw, lib/config.sh, lib/evidence_sweep.py, web/blueprints/config.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -41,8 +41,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T15:40:47Z
-last_update: 2026-12-11T15:53:26Z
-date_finished:
+last_update: 2026-12-11T16:18:51Z
+date_finished: 2026-12-11T16:18:51Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -107,7 +107,7 @@ cost_estimate_proposed:
 - [x] Regression tests in a fixture tree: a cited file is kept, an uncited file of a closed task past grace is deleted, an open task's files are kept, a file inside the grace period is kept, a failing blob re-verify aborts the sweep for that task; `tests/lint/config-registry-parity.bats` green; `bin/fw vendor self --check --task T-5724` clean — tests/unit/test_t5724_evidence_sweep.py 14 passed (also: SHA and directory citations kept, tampered and missing mapped blobs skip, in-flight dispatch and recent run keep, dry-run no-op); parity bats 3/3 ok; vendor check in sync
 
 ### Human
-- [ ] [REVIEW] The Watchtower configuration page shows the evidence-sweep grace setting with readable help text
+- [x] [REVIEW] The Watchtower configuration page shows the evidence-sweep grace setting with readable help text
   **Steps:**
   1. Open http://192.168.10.107:3000/config
   2. Find the row for `EVIDENCE_SWEEP_GRACE_DAYS`
@@ -160,6 +160,7 @@ cost_estimate_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+  **Reviewer verdict:** green V-20261211-3b1719dc — reviewer-judge-t-5724-r3-2660cc9d99a7:reviewer (rung rung-3-termlink-single-reviewer), digest 2e2a9f5598e6; dispatch judge-t-5724-r3-2660cc9d99a7; evidence: .context/reviews/evidence/T-5724/AC1-judge-t-5724-r3-2660cc9d99a7.md, .context/reviews/evidence/blobs/2832ebe83e2b3ffd23a9a4a37a1f519e88ee6558eb4dea6fde72d14a86692958.webp, .context/reviews/evidence/blobs/b2e906ca8488684f70d1a049b19955c13613e35a039420f44122b04ce7f76f7a.webp, .context/reviews/evidence/blobs/dc551243e57955672529f1ffbf2a92b1e5886ad844897de3a4cbbbbe58c1e3d8.webp, .context/reviews/evidence/blobs/97a9e56de8ee282519cf5d54ba6a2f6b5c8152b41e5f7ced0261eca4895689c9.webp, .context/reviews/evidence/blobs/1b4d06a94a62384c16cbd1bb713476b92a55b080c5f0fdb70af93b0254cee7cd.webp, .context/reviews/evidence/blobs/edf7ce87d8b7445dbe0ad8021eabd1325357fc3c5dd36627e61b6d92b83e56c8.webp, .context/reviews/evidence/blobs/2278d96c47fc298e19dea0a43460031424362315a44e14a18f5a651b642a63b5.webp, .context/reviews/evidence/blobs/ee63900c754b80c2369c4c45be44f7e98abec9585dc97764ca794888525275c4.webp, .context/reviews/evidence/blobs/c20438a526af6833aec76ee4558923d779226783d6f5419cfc71eeb9c8769eb0.webp, .context/reviews/evidence/blobs/f0c50c0b141a4a2983eec6c904cff97f2ba91dd5a2981bb95f1846a5db4f4b32.webp, .context/reviews/evidence/blobs/2cecddfea7a5a22aea5402a775414f22f6223cd6c45190b3da4780ff83d59590.webp, .context/reviews/evidence/blobs/c969a997e2cf4bfa7d7f32a3577d90c6604ff8db48ca35b712160034480701be.webp, .context/reviews/evidence/blobs/a8b7c7d88ff9a8d6a5a55896c89034bc88a78a767b8005395781acb1c2261c33.webp, .context/reviews/evidence/blobs/f933c737e52d723849a81483cdda76827506c4273928639540e024107e8ddd91.webp, .context/reviews/evidence/blobs/35c049062a5aa3e007cef2cfbbd895d2079cdff4a1003c1663c9c0ac80d4773f.webp, .context/reviews/evidence/blobs/a6da137ee59ecf0844c3836c9cd48568f458a2803a1acb8cc912a94e5ceb393d.webp, .context/reviews/evidence/blobs/9c820f0a2b632c5581ee2b89188e7552b2d0620ed16958aab81c36ea640fddc5.webp, .context/reviews/evidence/blobs/7a3f659983bdc84e0f0952138257a38053fb2d77aca129db8dcf704d2128f693.webp, .context/reviews/evidence/blobs/bec250e2b7dd7dbad8106eeeb3fe6f3015bae52c3fedc3c4ce042600ded65951.webp; ledger .context/reviews/verdicts.jsonl
 
 ## Visual Verification
 
@@ -427,3 +428,23 @@ The criterion keeps a file whose SHA-256 appears in any ledger row. On this repo
 
 ### 2026-12-11T15:41:56Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-11T16:18:51Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-297df936
+- **Timestamp:** 2026-12-11T16:19:26Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 2
+
+**Per-AC findings:**
+
+- **AC#2 (Agent)** — A file is deleted only when ALL hold: its task is closed (in `.tasks/completed/`) for longer than a grace period (a registry config key, default 14 days); no row in any `.context/reviews/*.jsonl` cite
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=web/blueprints/config.py in: A file is deleted only when ALL hold: its task is closed (in `.tasks/completed/`) for longer than a grace period (a registry config key, default 14 da`
+- **AC#3 (Agent)** — Every deletion is appended to a sweep log (path, size, sha256, task, time); the verb prints counts and MB freed (or would free, in dry-run) — `.context/visual/sweep-log.jsonl` (git-ignored, append-onl
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=context/visual/sweep-log.jsonl in: Every deletion is appended to a sweep log (path, size, sha256, task, time); the verb prints counts and MB freed (or would free, in dry-run) — `.contex`
