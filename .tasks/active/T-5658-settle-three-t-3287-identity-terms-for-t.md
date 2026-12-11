@@ -100,6 +100,7 @@ bvp_scores_proposed:
   disposition: answered
   rationale: operator 2026-12-11 ("12 yes"): "workflow" means the process map across the package (as the ontology operator ruled and as 832's maps use it); AEF's dispatch configuration keyed by task type is renamed "dispatch config" in CONTEXT.md and the glossary (avoiding Profile/Preset/Recipe per CONTEXT.md:74); the files under .context/project/workflows/ keep their path for now. No code change.
 - **IW-3: What are "project" and "session" (the other two T-3287 terms this inception names)?** Not yet put to the operator; open.
+- **IW-4: Is an agent profile a role or an instance identity?** Raised by AEF-ontology-agent (msg 02db3c2b, 2026-12-11) after reading our new glossary row (FRAMEWORK.md:373, "its identity and role (the T-3287 meaning)"): the T-3287 report says both — its table calls level 5 a profile active within a session and an agent a role (lines 38, 45), and its decision D1 says identity is instance-identity, not role-identity (line 243). The row fixes the name and that it is narrower than Agent, and leaves role-or-instance open. They advise their operator to agree the row anyway. Open; belongs with IW-3.
 
 ## Exploration Plan
 
