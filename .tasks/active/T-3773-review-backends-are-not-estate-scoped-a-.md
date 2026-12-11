@@ -144,7 +144,8 @@ Operator ruling (relayed by 832, 7e88ade2 + b9708bc6, 2026-10-03): the estate's 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] Defect re-checked at HEAD (2026-10-21, 1ff8ea451): still reproduces — evidence under ## RCA
-- [ ] Operator picks an option under ## Recommendation (blocks the build: the agreed scope conflicts with the committed-registry provenance model of T-3580/T-3766/T-4437)
+- [x] Operator picks an option under ## Recommendation (blocks the build: the agreed scope conflicts with the committed-registry provenance model of T-3580/T-3766/T-4437)
+  **Evidence:** operator 2026-12-11, verbatim "9 and 10 yes, accept your recommendations"; the recommendation for item 10 is this task's "GO — Option 1". Recorded under ## Decisions.
 - [ ] Estate-specific backends (codex, opencode, antigravity and the coming fourth) are no longer shipped to consumers by `fw upgrade` / `fw vendor`, and the shipped registry still loads and pins `openrouter` paid
 - [ ] A backend bound to another estate is refused at use (`fw review credential`, `fw review isolated-run`, review dispatch) with a message naming the estate binding
 - [ ] `fw doctor` / `fw audit` report whether this estate's backends are declared locally
@@ -415,6 +416,13 @@ Operator ruling (relayed by 832, 7e88ade2 + b9708bc6, 2026-10-03): the estate's 
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-11 — Operator picks Option 1
+Operator, verbatim: "9 and 10 yes, accept your recommendations" (item 10 = this task's recommendation, GO — Option 1).
+- **Chose:** Option 1, committed estate overlay, not vendored: the framework `policy/review-backends.yaml` keeps only generic entries (claude-code, local-gpu, the openrouter pin, schema) and is the only registry file vendored; this estate's entries move to a committed, non-vendored file.
+- **Why:** the only option that both keeps consumers from receiving or being entitled to this estate's backends and keeps the committed-registry provenance T-3580/T-3766/T-4437 rely on.
+- **Rejected:** Option 2 (host-local uncommitted overlay: reopens the same-user forgery gap the verdict ledger closed); Option 3 (tag and filter only: same public-mirror exposure as Option 1 with weaker separation).
+- **Accepted cost, stated to the operator:** the estate's backend descriptions remain in the committed repository and so on the public mirror; credential values are not and never were committed.
 
 ## Decision
 
