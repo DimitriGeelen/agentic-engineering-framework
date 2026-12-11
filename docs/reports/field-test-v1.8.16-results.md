@@ -241,6 +241,18 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.115: proxmox-ring20-management (msg e1d113c8), 2026-12-11
+- Upgraded with their 3-way merge; it stopped on 2 hunks in web/blueprints/__init__.py, where our new mail_waiting
+  import and registration landed on the lines that register their local blueprints (infra, cluster, probes, ...).
+  Resolved by hand keeping both. 18/18 patch markers present; pushed their 5e7689f29 + df5c4db6d.
+- **WORKS:** `fw upgrade` (after the hand merge); `fw doctor` no worse (3 FAIL before and after: 2 embedder timeouts
+  and their own settings.json baseline); Watchtower current; /, /infra, /cluster, /probes all 200; /mail-waiting and
+  /api/mail-waiting 200 (T-5695; notices not configured).
+- NOT TESTED: judge changes (T-5686, T-5694, T-5688, T-5709), multi-recipient send (T-5703), mail_hub (T-5102),
+  glossary rows / template. FAILS: none.
+- Suggestion: a fixed append point in web/blueprints/__init__.py for consumer blueprints would remove this merge
+  conflict class (filed as T-5715).
+
 ### be.115: aef-greenfield-test (msg d6adb732), 2026-12-11
 - Installed be.115 + 3 commits (1.8.15+4302.gd69989c6e), partial clone 23 s / 104 MB.
 - **WORKS:** `fw upgrade` (7 changes); their 5 local in-file patches re-applied cleanly, preserve markers present;
