@@ -220,8 +220,11 @@ Sibling of the T-2726/T-2727 init-ordering family.
   **Expected:** an independent reviewer records a green verdict for this criterion's current text
   **If not:** remediate the findings the reviewer lists, then re-run the judge
 
-**Recorded verification output (producer run, 2026-12-11, HEAD 339435b44; for reviewers whose sandbox may not run fw init or bats):**
-- `bats tests/unit/fw_init_atomic.bats` → 5 ok, 0 not ok, 0 skip.
+**Review panel attempt 1 (2026-12-11): amber** — claude-code found Agent AC1 not met as written: lib/init.sh cleared the marker BEFORE the bootstrap commit. Fixed in 955a31104: the commit stages with `:(exclude).fw-init-incomplete` and the marker is cleared after the commit block as the last write; new bats case "the marker outlives the bootstrap commit and is never in its tree" fails on the old order (stash run: 0 ok, 1 not ok) and passes now.
+
+**Recorded verification output (producer run, 2026-12-11, HEAD 955a31104; for reviewers whose sandbox may not run fw init or bats):**
+- `bats tests/unit/fw_init_atomic.bats` → 6 ok, 0 not ok, 0 skip.
+- `bats tests/unit/upgrade_fresh_machine_simulation.bats` (consumer-facing init rule) → 19 ok, 0 not ok, 0 skip.
 - `bats tests/unit/fw_router.bats` → 13 ok, 0 not ok, 0 skip.
 - `bats tests/unit/lib_init.bats tests/unit/init_validation_ordering.bats` → 15 ok, 0 not ok, 0 skip.
 - `bash -n lib/init.sh && bash -n bin/fw-router` → exit 0.
