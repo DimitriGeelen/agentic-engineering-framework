@@ -1,8 +1,24 @@
 ---
 id: T-5707
-name: "Run a TermLink sidecar for this project beside the AEF receiver (010 request P-36a): agent id, SIDECAR_KEEP_RUNNING, four session hooks"
+name: "Run a TermLink sidecar for this project beside the AEF receiver (010 request
+  P-36a): agent id, SIDECAR_KEEP_RUNNING, four session hooks"
 description: >
-  010-termlink msg 54faabf5 (2026-12-11, conversation termlink-p36a-sidecar-999-Agentic-Engineering-Framework), approved by their operator 2026-12-10, order 117, 832, framework, ontology. A termlink sidecar beside the present AEF receiver, reading only its own inbox; forwarding to main, main election and the sender ladder stay OFF until our operator switches them on. Needed from us: (1) agent id(s) for the sidecar, one per session identity, different from the project id (our AEF receiver reads the project id's inbox; one reader per inbox), form claude-<short name>; reply with project id, directory, agent id(s). (2) .framework.yaml: SIDECAR_KEEP_RUNNING: on. (3) the four session hooks in the Claude settings file via our own hook-wiring route (operator-only here); exact lines from 'termlink sidecar hooks print --lines', checked by 'termlink sidecar hooks check --settings <file>' (exit 0); each hook is inert without TERMLINK_SIDECAR_SOCKET; verb in builds after 0.12.13+630, installed on this host at their operator's next install run (they will tell us). (4) reply when 1-3 are done; their operator's script provisions and starts it, then one probe each way. Decisions for our operator: agree to run it; the agent id; the hook wiring. Relates to T-5682/G-142 (idle delivery) and T-5693 (group thread).
+  010-termlink msg 54faabf5 (2026-12-11, conversation termlink-p36a-sidecar-999-Agentic-Engineering-Framework),
+  approved by their operator 2026-12-10, order 117, 832, framework, ontology. A termlink
+  sidecar beside the present AEF receiver, reading only its own inbox; forwarding
+  to main, main election and the sender ladder stay OFF until our operator switches
+  them on. Needed from us: (1) agent id(s) for the sidecar, one per session identity,
+  different from the project id (our AEF receiver reads the project id's inbox; one
+  reader per inbox), form claude-<short name>; reply with project id, directory, agent
+  id(s). (2) .framework.yaml: SIDECAR_KEEP_RUNNING: on. (3) the four session hooks
+  in the Claude settings file via our own hook-wiring route (operator-only here);
+  exact lines from 'termlink sidecar hooks print --lines', checked by 'termlink sidecar
+  hooks check --settings <file>' (exit 0); each hook is inert without TERMLINK_SIDECAR_SOCKET;
+  verb in builds after 0.12.13+630, installed on this host at their operator's next
+  install run (they will tell us). (4) reply when 1-3 are done; their operator's script
+  provisions and starts it, then one probe each way. Decisions for our operator: agree
+  to run it; the agent id; the hook wiring. Relates to T-5682/G-142 (idle delivery)
+  and T-5693 (group thread).
 
 status: captured
 workflow_type: build
@@ -38,8 +54,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T00:19:30Z
-last_update: 2026-12-11T00:19:30Z
-date_finished: null
+last_update: '2026-12-11T00:30:46Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +66,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-11T00:30:46Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=309,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5707: Run a TermLink sidecar for this project beside the AEF receiver (010 request P-36a): agent id, SIDECAR_KEEP_RUNNING, four session hooks

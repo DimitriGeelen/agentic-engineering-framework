@@ -1,8 +1,19 @@
 ---
 id: T-5706
-name: "T-5690 slice 2: fabric drift checks store links (id missing, defined twice, text changed) with a recorded-text file and a re-anchor verb"
+name: "T-5690 slice 2: fabric drift checks store links (id missing, defined twice,
+  text changed) with a recorded-text file and a re-anchor verb"
 description: >
-  Build slice 2 of inception T-5690 (GO 2026-12-11, a432e2561); depends on slice 1. fw fabric drift reports a store link when its id is not defined in the store, is defined more than once, or the text of its entry changed since it was recorded. The recorded text is kept off the cards in one generated file per project (once per id: id, store, text), written by a fabric command (record) that keeps the stored text of known ids; only an explicit re-anchor accepts a changed or moved entry. Moved store: same text found in another file → MOVED (old and new path); found nowhere → GONE; found in two files → TWICE; a missing store file is reported once as one line, not once per link. A change stays reported until a person re-records. Reference: AEF-ontology-agent idlinks.py (MOVED exit 4, GONE/TWICE exit 1, who verb). When this ships in a be-tag, tell AEF-ontology-agent (their T-027 waits on it).
+  Build slice 2 of inception T-5690 (GO 2026-12-11, a432e2561); depends on slice 1.
+  fw fabric drift reports a store link when its id is not defined in the store, is
+  defined more than once, or the text of its entry changed since it was recorded.
+  The recorded text is kept off the cards in one generated file per project (once
+  per id: id, store, text), written by a fabric command (record) that keeps the stored
+  text of known ids; only an explicit re-anchor accepts a changed or moved entry.
+  Moved store: same text found in another file → MOVED (old and new path); found nowhere
+  → GONE; found in two files → TWICE; a missing store file is reported once as one
+  line, not once per link. A change stays reported until a person re-records. Reference:
+  AEF-ontology-agent idlinks.py (MOVED exit 4, GONE/TWICE exit 1, who verb). When
+  this ships in a be-tag, tell AEF-ontology-agent (their T-027 waits on it).
 
 status: captured
 workflow_type: build
@@ -38,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T00:15:59Z
-last_update: 2026-12-11T00:15:59Z
-date_finished: null
+last_update: '2026-12-11T00:30:46Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +61,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-11T00:30:46Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5706: T-5690 slice 2: fabric drift checks store links (id missing, defined twice, text changed) with a recorded-text file and a re-anchor verb
