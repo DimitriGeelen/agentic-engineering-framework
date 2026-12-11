@@ -32,7 +32,7 @@ arc_id: project-shape-resilience
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-08-04T20:54:04Z
-last_update: 2026-11-23T17:36:15Z
+last_update: 2026-12-11T10:12:59Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -139,6 +139,14 @@ bvp_scores_proposed:
 
 ## Context
 
+**Background / trigger:** OBS-157: on 2026-08-04 an interrupted `fw init` (through the T-2798 `--help` auto-init bug) left /opt/2345-test-install broken; reproduced here by killing an init run at 12 s.
+
+**Problem / hypothesis:** init vendors the framework long before it writes the project config, so an interruption leaves a partial vendor that captures the router and blocks a second `fw init`; only `rm -rf` recovers it (details below).
+
+**Goal:** make an interrupted init recoverable by `fw init` itself, and stop the router from running a half-vendored CLI.
+
+**Expected outcome:** an incomplete-init mark set first and cleared last; re-running `fw init` completes the debris; the router names the state and the recovery; a regression test proves recovery end to end and that a clean init leaves no mark.
+
 `do_init` vendors `.agentic-framework/` at `lib/init.sh:129-135` and writes
 `.framework.yaml` at `:251` — ~120 lines and one ~90 MB copy apart. Interrupt
 anywhere between and the directory is left with a partial vendor and no project
@@ -206,6 +214,11 @@ Sibling of the T-2726/T-2727 init-ordering family.
        Conversion: this AC should be moved to ### Agent and
        `bin/fw reviewer T-XXX 2>&1 | grep -q "Overall:.*PASS"` added to ## Verification.
 -->
+- [ ] [REVIEW] Close-readiness: the work meets its Agent criteria and the Verification section passes (T-2801, reviewer-judged, T-4156)
+  **Steps:**
+  1. Run `cd /opt/999-Agentic-Engineering-Framework && bin/fw reviewer judge T-2801`
+  **Expected:** an independent reviewer records a green verdict for this criterion's current text
+  **If not:** remediate the findings the reviewer lists, then re-run the judge
 
 ## Verification
 
@@ -445,3 +458,7 @@ marker is written first.
 
 ### 2026-11-23T17:36:15Z — status-update [task-update-agent]
 - **Change:** tags: +arc:project-shape-resilience
+
+### 2026-12-11T10:12:59Z — delegate ready-to-close [fw-task-delegate]
+- **Ruling:** D-626 / T-3557 / T-4156 — no Human criteria, Agent criteria done: one reviewer-judged close-readiness criterion added; owner unchanged.
+- **Close path:** `bin/fw reviewer judge T-2801`; a green verdict ticks it, red/amber returns findings to remediate.
