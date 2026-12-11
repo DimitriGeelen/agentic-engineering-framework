@@ -64,3 +64,56 @@ took it from 4.45 GB to 1.32 GB with zero decode-verification failures. They loc
 - WebP: 16383 px maximum dimension. Not every downstream tool or model API accepts WebP.
 - Several projects, several hosts; the setting must work for a project that never runs the review
   machinery.
+
+## Outside consultation (2026-12-11)
+
+Run with `fw review isolated-run` (seats outside the repo, tools off, this brief only), one seat at a
+time: codex (OpenAI), opencode (Z.ai GLM), mistral-vibe (Mistral). opencode and mistral-vibe were
+labelled independent; codex was labelled non-independent because it ran a command in its sandbox,
+so its answer counts as consultation, not as an independent verdict. Raw answers kept outside git
+(`.context/working/t5723-consult/`).
+
+**Where all three agree**
+- **Never re-encode a ledger-recorded file**, not even losslessly: it changes the hash. A new format
+  applies at write time to new captures only; old and new formats coexist. The verifier should
+  resolve evidence by hash (and the file's magic bytes), not by a hard-coded `.webp` name. New rows
+  record source hash -> stored hash, encoder settings and crop/segment offsets.
+- **UI screenshots: WebP lossless by default.** Drop "PNG for pixel-exact diffs": the requirement is
+  *lossless*, which WebP lossless already meets. Keep PNG only as a compatibility fallback (and for
+  images above WebP's 16383 px limit if not tiled).
+- **AVIF and JPEG XL: not now.** Not listed as accepted inputs by the major vision-model APIs;
+  benchmark later if at all.
+- **Tall pages: segment at capture.** Store segments plus a manifest (offsets, total height), never the
+  full-page file. A seat sees at most 20 images, so most of a 95 MP page is stored but never reviewed;
+  cap height at what can be reviewed and say so, never truncate silently.
+- **Lossy quality for photographic/game frames is set by a test, not assumed:** run the project's own
+  OCR (and a vision-model read-back) on PNG vs encoded frames over a representative set and require
+  zero regressions. Start at JPEG q97 (the only level 117's data proves); opencode suggests JPEG with
+  4:4:4 chroma (no colour subsampling) at q90-92 may pass smaller on outlined coloured text (untested).
+
+**Where they differ: which lever saves most**
+- codex and opencode: **retention > crop > format** for this repo. Retention removes up to ~600 MB of
+  the ~870 MB on disk with no ledger risk; format mostly shrinks bytes retention would delete anyway,
+  since the evidence store is already WebP. Crop is the only lever that shrinks the permanent store.
+- mistral-vibe: **crop > format > retention**.
+- For the game project all agree format is the whole win (4.45 -> 1.32 GB measured).
+
+**Retention must be reference-aware:** delete a raw capture or working copy only after tracing every
+ledger row, task and active review that cites it and re-verifying the kept blobs; grace period and a
+sweep log. opencode: unreviewed captures (beyond the 20-image cap) have no other copy.
+
+**Risks the brief missed**
+- Cropping can hide defects around the element: keep one full-page pass at one width (opencode,
+  codex).
+- Smaller files do not mean fewer vision tokens; vendor downscaling may hurt small text more than the
+  codec (codex, opencode).
+- Screenshots can contain secrets; redact before recording (codex).
+- After retention the evidence store is the only copy: back it up and re-hash periodically (opencode).
+- Samples are small (19 UI captures, 5 game frames).
+- For long game sessions, **skipping unchanged frames** (duplicate suppression) may save more than any
+  codec (opencode, codex).
+
+**Synthesis for the decision (agent's reading, not decided):** adopt all three levers, with retention
+first for AEF and format first for capture-heavy projects; WebP lossless for new UI evidence; lossy
+profiles per project gated by an OCR test; segment tall pages at capture; and never touch recorded
+evidence bytes.
