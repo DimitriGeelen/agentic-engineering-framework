@@ -4,10 +4,10 @@ name: "Rename glossary row Directive Scoring to Driver Scoring (operator ruling 
 description: >
   Rename glossary row Directive Scoring to Driver Scoring (operator ruling on the driver-layer names)
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
@@ -38,8 +38,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T08:08:32Z
-last_update: 2026-12-11T08:08:32Z
-date_finished: null
+last_update: 2026-12-11T08:09:45Z
+date_finished: 2026-12-11T08:09:45Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -71,7 +71,7 @@ date_finished: null
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] FRAMEWORK.md glossary row reads `**Driver Scoring**` with the unchanged definition, and no `**Directive Scoring**` row remains
 - [x] The three other driver rows (Value Driver, Free Driver, Arc-Scoped Driver) are unchanged
-- [ ] AEF-ontology-agent told the ruling on consult-AEF-ontology-agent
+- [x] AEF-ontology-agent told the ruling on consult-AEF-ontology-agent
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -362,3 +362,16 @@ grep -q '^| \*\*Value Driver\*\* |' FRAMEWORK.md && grep -q '^| \*\*Free Driver\
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5714-rename-glossary-row-directive-scoring-to.md
 - **Context:** Initial task creation
+
+### 2026-12-11T08:09:45Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-ebbb5680
+- **Timestamp:** 2026-12-11T08:09:57Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
