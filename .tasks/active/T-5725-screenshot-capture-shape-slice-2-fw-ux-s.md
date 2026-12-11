@@ -1,8 +1,11 @@
 ---
 id: T-5725
-name: "Screenshot capture shape slice 2: fw ux shots segments tall pages at capture (segments + manifest, never the full-page file) and crops to the checked element by default, keeping one full-page pass at one width"
+name: "Screenshot capture shape slice 2: fw ux shots segments tall pages at capture
+  (segments + manifest, never the full-page file) and crops to the checked element
+  by default, keeping one full-page pass at one width"
 description: >
-  T-5723 GO (operator 2026-12-11: "go ahead with the three build slices"). Spec: docs/reports/T-5723-screenshot-storage.md (brief, measurements, outside consultation synthesis).
+  T-5723 GO (operator 2026-12-11: "go ahead with the three build slices"). Spec: docs/reports/T-5723-screenshot-storage.md
+  (brief, measurements, outside consultation synthesis).
 
 status: captured
 workflow_type: build
@@ -38,8 +41,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T15:40:48Z
-last_update: 2026-12-11T15:40:48Z
-date_finished: null
+last_update: '2026-12-11T15:44:13Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +53,34 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-11T15:44:09Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 3
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 2
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=3 (body:test-or-audit-check); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=2 (body:lightly-promoted); 
+      F-AUTONOMY=0 (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 
+      (no-signal)
+    rubric_sha: e4a00f38e801
+cost_estimate_proposed:
+  - ts: '2026-12-11T15:44:13Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 9
+      tier: 2
+      effort: 8
+    rationale: blast_radius=9 (3-fabric-paths, 732-dependents-cross-cutting); 
+      tier=2 (workflow:build); effort=8 (lines=306,acs=7)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5725: Screenshot capture shape slice 2: fw ux shots segments tall pages at capture (segments + manifest, never the full-page file) and crops to the checked element by default, keeping one full-page pass at one width
@@ -57,20 +88,23 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** operator 2026-12-11, inception T-5723 GO, slice 2 of 3. Census: 112 of 848 captures are taller than 4000 px and hold 224 of 297 MB (~75%); one was 95 megapixels (docs/reports/T-5723-screenshot-storage.md).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `fw ux shots` writes a full-page PNG at every width (agents/ux-review/ux_shots.py `capture()`, `page.screenshot(..., full_page=True)`) and keeps it as the working copy; the evidence store then cuts it into viewport-height WebP segments (lib/evidence_store.py `put_page`), but a review seat sees at most 20 images, so most of a very tall page is stored and never reviewed. All three outside seats: segment at capture, never write the full-page file, keep one full-page pass at one width, never truncate silently.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** captures cost bytes only for what a review can see, without hiding layout defects.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** a tall page is captured as segments at capture time, full height at one width and a bounded band at the others unless a crop step says otherwise; anything not captured is named in the manifest and the output; review and Visual Verification gates still pass on existing tasks.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `fw ux shots` no longer writes a full-page image: each width is captured as viewport-height segments (clip per band) straight into the evidence store, with the manifest recording offsets and total page height; no single written image exceeds the store's MAX_SIDE
+- [ ] Full page height is captured at one width only (a registry config key, default 1440); other widths capture the top band up to a cap (a registry key, default 2 segments) unless the steps file ends in a crop step, which applies at every width as today
+- [ ] When a page is cut short, the capture output and the manifest say so (state, width, captured vs total height) — never silent; a page taller than what one review seat can receive (the existing 20-image cap) is reported with the crop-step hint, as segment_report does today
+- [ ] Existing review consumers still work: the judge evidence path, `fw reviewer judge --dry-run` on a render task with a Visual Verification table, and the check-visual-verification gate; their suites stay green (name each suite and its counts in the task)
+- [ ] Regression tests with a fixture page taller than the cap: segments written, no full-page file, cut-short reported; a crop step still crops at every width; `tests/lint/config-registry-parity.bats` green; `bin/fw vendor self --check --task T-5725` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
