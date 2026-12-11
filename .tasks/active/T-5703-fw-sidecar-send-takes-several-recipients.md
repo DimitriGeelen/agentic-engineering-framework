@@ -12,7 +12,7 @@ description: >
   path, each recipient's delivery state reported separately, and a non-zero exit when
   any recipient fails. No group-topic reader (TermLink's request).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T00:02:25Z
-last_update: '2026-12-11T00:03:26Z'
+last_update: 2026-12-11T00:03:58Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -101,9 +101,9 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `--to` may be given more than once (a comma-separated value is also accepted); each recipient gets its own delivery through the existing send path, with the same `--conversation` id and body, and its own client_msg_id
-- [ ] Output: one result line per recipient naming the recipient and its delivery state (as today's single-send line); exit status is 0 only when every recipient's send succeeded
-- [ ] Options that are per-message and cannot apply to a group are refused with a clear message when more than one recipient is given: `--in-reply-to` (it names one message) and `--urgent` (its per-sender daily cap counts sends); other options apply to every recipient
+- [x] `--to` may be given more than once (a comma-separated value is also accepted); each recipient gets its own delivery through the existing send path, with the same `--conversation` id and body, and its own client_msg_id
+- [x] Output: one result line per recipient naming the recipient and its delivery state (as today's single-send line); exit status is 0 only when every recipient's send succeeded
+- [x] Options that are per-message and cannot apply to a group are refused with a clear message when more than one recipient is given: `--in-reply-to` (it names one message) and `--urgent` (its per-sender daily cap counts sends); other options apply to every recipient
 - [ ] A single `--to` behaves exactly as before (existing sidecar send tests pass unchanged); duplicate recipients are sent once
 - [ ] Regression tests in tests/unit/ cover several recipients, a failing recipient (non-zero exit, others still sent), the refused options, and duplicates; `bin/fw vendor self --check --task T-5703` clean
 
@@ -168,6 +168,7 @@ cost_estimate_proposed:
 -->
 bin/fw sidecar send --help 2>&1 | grep -qi 'more than once\|several\|repeat'
 bin/fw vendor self --check --task T-5703
+python3 -m pytest tests/unit/test_t5703_sidecar_send_several.py -q > /tmp/.t5703 2>&1 && grep -q passed /tmp/.t5703
 <!--
 #
 # Toolchain hint (L-291): if you edited *.vbproj/*.csproj/*.xaml add `dotnet build`;
@@ -393,3 +394,6 @@ bin/fw vendor self --check --task T-5703
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5703-fw-sidecar-send-takes-several-recipients.md
 - **Context:** Initial task creation
+
+### 2026-12-11T00:03:58Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

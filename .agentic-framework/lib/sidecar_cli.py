@@ -211,7 +211,93 @@ def _warn_long_body(args) -> None:
               f"(sending anyway)", file=sys.stderr)
 
 
+def _recipients(values) -> list[str]:
+    """T-5703: --to values, comma lists split, blanks dropped, duplicates sent once."""
+    if isinstance(values, str):
+        values = [values]
+    seen: list[str] = []
+    for value in values or []:
+        for part in str(value).split(","):
+            part = part.strip()
+            if part and part not in seen:
+                seen.append(part)
+    return seen
+
+
 def cmd_send(args) -> int:
+    to = getattr(args, "to", None)
+    if not isinstance(to, list):   # a caller-built args with one recipient (or none set)
+        return _cmd_send_one(args)
+    recipients = _recipients(to)
+    if not recipients:
+        print("send: REFUSED, nothing posted — empty --to", file=sys.stderr)
+        return 2
+    if len(recipients) == 1:
+        args.to = recipients[0]
+        return _cmd_send_one(args)
+    return _cmd_send_group(args, recipients)
+
+
+def _cmd_send_group(args, recipients: list[str]) -> int:
+    """T-5703: one body to several recipients on one conversation id — one send
+    per recipient through the single-recipient path, each reported on its own."""
+    import contextlib
+    import copy
+    import io
+    refused = [flag for flag, on in (("--in-reply-to", args.in_reply_to),
+                                     ("--urgent", args.urgent)) if on]
+    if refused:
+        why = (f"{' and '.join(refused)} cannot be used with more than one recipient "
+               f"(--in-reply-to names one message; --urgent's daily cap counts sends) — "
+               f"send those to one recipient at a time")
+        if args.json:
+            print(json.dumps({"verdict": "NOT delivered", "delivered": False,
+                              "state": "REFUSED", "reason": why}))
+        print(f"send: REFUSED, nothing posted — {why}", file=sys.stderr)
+        return 2
+    if not (args.body or "").strip():
+        return _refuse_empty_body(args)
+    _warn_long_body(args)
+    worst, failed = 0, []
+    for to in recipients:
+        sub = copy.copy(args)
+        sub.to = to
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                rc = _cmd_send(sub)
+        except Exception as exc:  # one recipient's failure does not stop the others
+            rc = 1
+            print(f"send: {to}: {type(exc).__name__}: {exc}", file=sys.stderr)
+        for line in buf.getvalue().splitlines():
+            if args.json and line.startswith("{"):
+                try:
+                    row = json.loads(line)
+                    print(json.dumps({"to": to, **row}))
+                    continue
+                except ValueError:
+                    pass
+            print(f"[to {to}] {line}")
+        if rc != 0:
+            failed.append(to)
+            worst = max(worst, rc)
+    ok = len(recipients) - len(failed)
+    summary = f"send: {ok} of {len(recipients)} recipients sent"
+    if failed:
+        summary += f"; failed: {', '.join(failed)}"
+    print(summary, file=sys.stderr)
+    return worst
+
+
+def _refuse_empty_body(args) -> int:
+    reason = "empty --body (nothing to send)"
+    if args.json:
+        print(json.dumps({"verdict": "NOT delivered", "delivered": False, "state": "REFUSED", "reason": reason}))
+    print(f"send: REFUSED, nothing posted — {reason}", file=sys.stderr)
+    return 2
+
+
+def _cmd_send_one(args) -> int:
     # T-3889: an empty body is a caller fault (e.g. --body "$(cat <missing>)"),
     # never a message — refused before either path writes or posts anything.
     if not (args.body or "").strip():
@@ -1719,7 +1805,12 @@ def build_parser() -> argparse.ArgumentParser:
     who.set_defaults(func=cmd_whoami)
 
     send = sub.add_parser("send", help="send a consult to a peer agent")
-    send.add_argument("--to", required=True, help="recipient agent id")
+    send.add_argument("--to", required=True, action="append",
+                      help="recipient agent id. May be given more than once, or as a "
+                           "comma-separated list, to send the same body to several "
+                           "recipients on one --conversation id: one delivery and one "
+                           "result line per recipient, exit 0 only when all succeed "
+                           "(T-5703). --in-reply-to and --urgent take one recipient")
     send.add_argument("--body", required=True, help="the question or message")
     send.add_argument("--hub", default=None,
                       help="target hub host:port (omit for same-host)")
