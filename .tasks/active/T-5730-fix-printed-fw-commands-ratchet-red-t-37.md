@@ -277,6 +277,11 @@ bin/fw vendor self --check --task T-5730
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
 
+**Symptom:** the pre-push audit refused the push (invariant suite red: printed-fw-commands ratchet, lib/review_cost.py 4 vs baseline 3).
+**Root cause:** T-3773 added a hand-typed `bin/fw review backend add …` line to the text header it writes into the estate registry file; the ratchet counts every such literal in lib/.
+**Why structurally allowed:** the T-3773 worker brief listed the suites to run (registry, ledger, parity lint) but not `bin/fw test invariants`; its close gate does not run the invariant suite, so the red surfaced only at pre-push.
+**Prevention:** the pre-push invariant gate caught it before it reached origin (it worked as designed). For future worker briefs that touch lib/, the orchestrator adds `bin/fw test invariants` to the required checks (recorded as a learning).
+
 ## Evolution
 
 <!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how
