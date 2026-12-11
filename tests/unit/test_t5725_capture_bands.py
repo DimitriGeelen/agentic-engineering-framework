@@ -147,3 +147,27 @@ def test_short_page_is_one_band_and_not_cut(site, tmp_path, capsys):
     assert us.main(["T-9", f"short={p.as_uri()}", "--root", str(root)]) == us.EXIT_OK
     m = json.loads((root / ".context/visual/T-9/short.capture.json").read_text())
     assert all(len(x["store"]["segments"]) == 1 for x in m["shots"]) and "cut_short" not in m
+
+
+@pytest.mark.skipif(_REASON is not None, reason=f"browser capture not exercised: {_REASON}")
+def test_horizontal_overflow_is_reported_not_hidden(site, tmp_path, capsys):
+    _url, root = site
+    p = tmp_path / "site" / "wide.html"
+    p.write_text("<!doctype html><body style='margin:0'><div style='width:3000px;height:300px'>x</div></body>")
+    assert us.main(["T-9", f"wide={p.as_uri()}", "--root", str(root)]) == us.EXIT_OK
+    out = capsys.readouterr().out
+    assert out.count("OVERFLOW") == 3 and "wide@1024" in out
+    m = json.loads((root / ".context/visual/T-9/wide.capture.json").read_text())
+    assert {x["width"]: x["store"]["overflow_x_px"] for x in m["shots"]} == {1024: 1976, 1440: 1560, 1920: 1080}
+
+
+@pytest.mark.skipif(_REASON is not None, reason=f"browser capture not exercised: {_REASON}")
+def test_a_band_error_is_not_checked_and_leaves_no_files(site, monkeypatch, capsys):
+    url, root = site
+
+    def boom(page, shot):
+        raise RuntimeError("Page.screenshot: Timeout 30000ms exceeded.")
+    monkeypatch.setattr(us, "shoot_bands", boom)
+    assert us.main(["T-9", f"tall={url}", "--root", str(root)]) == us.EXIT_NOT_CHECKED
+    assert "Timeout 30000ms" in capsys.readouterr().err
+    assert not list(root.rglob("*.png")) and not list(root.rglob("*.capture.json"))

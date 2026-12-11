@@ -588,12 +588,21 @@ def shoot_bands(page, shot: Shot) -> tuple[list[tuple[int, int, bytes]], dict]:
                      "captured": {"top": top, "bottom": top + height}}
     width, height = page_size(page)
     rows = bands(height, VIEWPORT_HEIGHT, limit=shot.band_limit)
-    # full_page=True with a clip renders only that band (measured: 0.07 s per band on a 50,000 px
-    # page) and lays fixed/sticky elements out once, as the old full-page shot did.
-    out = [(t, b, page.screenshot(clip={"x": 0, "y": t, "width": width, "height": b - t},
-                                  full_page=True)) for t, b in rows]
-    return out, {"mode": "full" if shot.band_limit is None else "top", "page_height": height,
-                 "captured": {"top": 0, "bottom": rows[-1][1] if rows else 0}}
+    # Scroll to each band and clip it out of the viewport. Not full_page=True with a clip: that
+    # re-lays-out the whole document per band, and on the 63,000 px /approvals each band ran past
+    # Playwright's 30 s screenshot timeout (measured 2026-12-11). Fixed and sticky elements show
+    # in every band they cover, as they do for a reader scrolling the page.
+    out = []
+    for t, b in rows:
+        page.evaluate("y => window.scrollTo(0, y)", t)
+        sy = int(page.evaluate("() => window.scrollY"))
+        out.append((t, b, page.screenshot(clip={"x": 0, "y": t - sy, "width": shot.width,
+                                                "height": b - t})))
+    info = {"mode": "full" if shot.band_limit is None else "top", "page_height": height,
+            "captured": {"top": 0, "bottom": rows[-1][1] if rows else 0}}
+    if width > shot.width:
+        info["overflow_x_px"] = width - shot.width   # reported, never captured silently away
+    return out, info
 
 
 def capture(shots: list[Shot], root: Path | None = None, captured: dict | None = None) -> list[Path]:
@@ -622,7 +631,13 @@ def capture(shots: list[Shot], root: Path | None = None, captured: dict | None =
                     else:
                         page.goto(shot.url, wait_until="load")
                     shot.path.parent.mkdir(parents=True, exist_ok=True)
-                    pieces, info = shoot_bands(page, shot)
+                    try:
+                        pieces, info = shoot_bands(page, shot)
+                    except NotChecked:
+                        raise
+                    except Exception as exc:  # noqa: BLE001 - screenshot timeout, page crash
+                        raise NotChecked(f"{shot.state}@{shot.width}: a band could not be shot "
+                                         f"({str(exc).splitlines()[0][:200]})") from exc
                     if not pieces:
                         raise NotChecked(f"{shot.state}@{shot.width}: the page has no rows to capture")
                     segs = []
@@ -702,6 +717,11 @@ def main(argv: list[str] | None = None) -> int:
     print(f"fw ux shots: {len(written)} shot(s) — {len(args.targets)} state(s) x {len(widths)} width(s)")
     print(f"fw ux shots: stored as {len(blobs)} evidence blob(s) in {STORE_NOTE} (T-5662); "
           f"cite those, each named in .context/visual/{args.task}/<state>.capture.json")
+    for (state, width), e in sorted(stored.items()):
+        if e.get("overflow_x_px"):
+            print(f"fw ux shots: OVERFLOW — {state}@{width}: the page is {e['overflow_x_px']:,} px wider "
+                  f"than the {width}px viewport; the bands show the viewport width only. Recorded as "
+                  f"`overflow_x_px` in .context/visual/{args.task}/{state}.capture.json")
     for c in cut_short(stored):
         print(f"fw ux shots: CUT SHORT — {c['state']}@{c['width']}: captured the top "
               f"{c['captured_px']:,} of {c['total_px']:,} px (full height is shot at {full}px only; "

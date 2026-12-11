@@ -100,11 +100,11 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `fw ux shots` no longer writes a full-page image: each width is captured as viewport-height segments (clip per band) straight into the evidence store, with the manifest recording offsets and total page height; no single written image exceeds the store's MAX_SIDE
-- [ ] Full page height is captured at one width only (a registry config key, default 1440); other widths capture the top band up to a cap (a registry key, default 2 segments) unless the steps file ends in a crop step, which applies at every width as today
-- [ ] When a page is cut short, the capture output and the manifest say so (state, width, captured vs total height) — never silent; a page taller than what one review seat can receive (the existing 20-image cap) is reported with the crop-step hint, as segment_report does today
-- [ ] Existing review consumers still work: the judge evidence path, `fw reviewer judge --dry-run` on a render task with a Visual Verification table, and the check-visual-verification gate; their suites stay green (name each suite and its counts in the task)
-- [ ] Regression tests with a fixture page taller than the cap: segments written, no full-page file, cut-short reported; a crop step still crops at every width; `tests/lint/config-registry-parity.bats` green; `bin/fw vendor self --check --task T-5725` clean
+- [x] `fw ux shots` no longer writes a full-page image: each width is captured as viewport-height segments (clip per band) straight into the evidence store, with the manifest recording offsets and total page height; no single written image exceeds the store's MAX_SIDE — evidence: `shoot_bands`/`capture` in agents/ux-review/ux_shots.py; test_t5725 `test_tall_page_is_bands_never_a_full_page_file` (every PNG and segment ≤ 1000 px tall); live /approvals: 67 segments, store entry has `page_height` and per-segment top/bottom
+- [x] Full page height is captured at one width only (a registry config key, default 1440); other widths capture the top band up to a cap (a registry key, default 2 segments) unless the steps file ends in a crop step, which applies at every width as today — evidence: UX_SHOT_FULL_WIDTH / UX_SHOT_BAND_SEGMENTS in lib/config.sh + web/blueprints/config.py, wired in bin/fw; live /approvals 1440: 63 bands (full), 1024/1920: 2 bands; `test_crop_still_crops_at_every_width`
+- [x] When a page is cut short, the capture output and the manifest say so (state, width, captured vs total height) — never silent; a page taller than what one review seat can receive (the existing 20-image cap) is reported with the crop-step hint, as segment_report does today — evidence: live run printed `CUT SHORT — approvals@1024: captured the top 2,000 of 68,071 px` and the 63-segment seat-cap WARNING; manifest `cut_short` list; horizontal overflow also reported (`OVERFLOW`, `overflow_x_px`)
+- [x] Existing review consumers still work: the judge evidence path, `fw reviewer judge --dry-run` on a render task with a Visual Verification table, and the check-visual-verification gate; their suites stay green (name each suite and its counts in the task) — evidence: `bin/fw reviewer judge T-5725 --dry-run` rc 0, cites the 3 store blobs; 93 consumer Python test files 1470 passed / 0 failed / 0 skipped (before the scroll fix), ux_shots + new suites 117 passed after it; bats t4212 (5), t4213_visual_checklist (10), t5632_visual_gate_scoped_focus (7) = 22 ok, t4381 (9) + t4916 (8) ok
+- [x] Regression tests with a fixture page taller than the cap: segments written, no full-page file, cut-short reported; a crop step still crops at every width; `tests/lint/config-registry-parity.bats` green; `bin/fw vendor self --check --task T-5725` clean — evidence: tests/unit/test_t5725_capture_bands.py 13 passed, 0 skipped (real Chromium); parity 3 ok; vendor check "in sync"
 
 ### Human
 - [ ] [REVIEW] The Watchtower configuration page shows the two new screenshot settings with readable help text
@@ -308,7 +308,7 @@ cost_estimate_proposed:
 -->
 
 bin/fw watchtower current
-python3 -m pytest tests/unit/test_t5725_capture_bands.py -q -rs > /tmp/.t5725-new 2>&1 && grep -q "11 passed" /tmp/.t5725-new && ! grep -qi "skipped" /tmp/.t5725-new
+python3 -m pytest tests/unit/test_t5725_capture_bands.py -q -rs > /tmp/.t5725-new 2>&1 && grep -q "13 passed" /tmp/.t5725-new && ! grep -qi "skipped" /tmp/.t5725-new
 python3 -m pytest tests/unit/test_ux_shots.py tests/unit/test_t4391_ux_steps.py tests/unit/test_t5662_store_captures.py tests/unit/test_t5686_seat_attach_cap.py tests/unit/test_t5173_oversized_evidence.py -q > /tmp/.t5725-ux 2>&1 && grep -q " passed" /tmp/.t5725-ux && ! grep -qE "failed|error" /tmp/.t5725-ux
 timeout 300 bats tests/unit/t4212_ux_shots.bats tests/unit/t4213_visual_checklist.bats tests/unit/t5632_visual_gate_scoped_focus.bats > /tmp/.t5725-bats 2>&1 && ! grep -q "^not ok" /tmp/.t5725-bats
 test "$(grep -c '# skip' /tmp/.t5725-bats)" -eq 0
@@ -392,9 +392,11 @@ bin/fw vendor self --check --task T-5725
 - **Rejected:** no file at all (the gate would refuse every new capture); a small JSON index at a `.png` path (breaks every image reader that opens it).
 
 ### 2026-12-11 — how a band is shot
-- **Chose:** `page.screenshot(clip=band, full_page=True)` per 1000 px band, at the page's scroll width.
-- **Why:** fixed and sticky elements are laid out once, as in the old full-page shot. Scrolling the viewport band by band would repeat a sticky header on every band and hide what it covers. Measured 0.07 s per band on a 50,000 px fixture page.
-- **Rejected:** scroll-and-shoot (repeats sticky headers); a full-page shot cut afterwards (writes the very file this task removes).
+- **Chose:** scroll to each 1000 px band and clip it out of the viewport, at the viewport width. Horizontal overflow is measured, printed (`OVERFLOW`) and recorded as `overflow_x_px` in the manifest, so it is never dropped silently.
+- **Why:** the first version used `page.screenshot(clip=band, full_page=True)`. It took 0.07 s per band on a simple 50,000 px fixture, but on the live 63,000 px /approvals each band re-laid out the whole document and ran past Playwright's 30 s timeout. The old `frame_band` comment had already recorded that class.
+- **Cost accepted:** fixed and sticky elements appear in every band they cover, as they do for a reader scrolling the page, and not once as in a full-page shot.
+- **Rejected:** full_page clips (timeouts on real tall pages); a full-page shot cut afterwards (writes the very file this task removes).
+- **Also:** any browser error while shooting a band is now NOT CHECKED (exit 3) with no files left. The first version let a Playwright timeout escape as a traceback.
 - **Crop steps** keep their existing framing (`frame_band`: the viewport is sized to the band) and are cut into 1000 px bands inside it. A crop is captured whole at every width, never capped.
 
 ### 2026-12-11 — full-height width not in UX_SHOT_WIDTHS
