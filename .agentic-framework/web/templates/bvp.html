@@ -419,6 +419,9 @@
       the latest <code>bvp_scores_proposed:</code> entry. "—" = driver not
       scored for this task (e.g. new driver added after the proposal cron).
     </p>
+    {#- T-2170 (2026-12-11): with 9 drivers the table is wider than a 1024 px viewport; it
+        scrolls inside its own box instead of running past the page edge. -#}
+    <div class="bvp-driver-scores-wrap" style="overflow-x: auto; max-width: 100%;">
     <table class="bvp-driver-scores" style="font-size: 0.85rem;">
       <thead>
         <tr>
@@ -434,7 +437,7 @@
                        Rubric not parsed for {{ d_id }}
                      {%- endif -%}"
               style="text-align: center;">
-            <code>{{ d_id }}</code>
+            <code style="white-space: nowrap;">{{ d_id }}</code>
             {%- if driver_names and driver_names[d_id] %}<br><small class="muted">{{ driver_names[d_id] }}</small>{% endif %}
             <br><small class="muted">w={{ w }}</small>
           </th>
@@ -444,7 +447,7 @@
       <tbody>
         {%- for p in task_points %}
         <tr>
-          <td><a href="/tasks/{{ p.id }}"><code>{{ p.id }}</code></a>{{ set_badge(p) }}</td>
+          <td style="white-space: nowrap;"><a href="/tasks/{{ p.id }}"><code>{{ p.id }}</code></a>{{ set_badge(p) }}</td>
           <td style="max-width: 24rem;">{{ p.name }}</td>
           {%- for d_id, w in weights.items() %}
           <td class="bvp-score-cell" data-driver-id="{{ d_id }}" style="text-align: center;">
@@ -459,6 +462,7 @@
         {%- endfor %}
       </tbody>
     </table>
+    </div>
     {{ bvp_pager('driver-scores') }}
   </details>
   {%- endif %}
