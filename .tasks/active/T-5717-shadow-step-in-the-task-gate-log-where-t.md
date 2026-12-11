@@ -70,6 +70,7 @@ bvp_scores_proposed:
 
 <!-- What problem are we exploring? For whom? Why now? -->
 **Update (ontology msg 11923791, 2026-12-11, their T-122; proposal unchanged):** agreement test widened on be.115 to 91 cases, 91 agree, covering 10 of the 22 rules that carry a moment at 3 of 7 moments: source-write (all 3), task-save (TR-002, TR-003, TR-004 via check-inception-schema.py and check-inception-recommendation.py, CLAUDECODE=1), close (TR-012, TR-014, TR-018, TR-058). Each situation has a control; a self-test shows a removed rule is reported. Not-run list: their docs/reports/T-086-agreement-test.md. They mention, without proposing, that the evidence would also support a shadow step at task-save in those two hooks.
+**Final figures (ontology msg a3f06689, 2026-12-11, their T-122/T-123):** 119 cases, 119 agree, 13 of 22 moment-carrying rules at 5 of 7 moments: filing 2/2 (TR-005, TR-006 via create-task.sh, CLAUDECODE=1), task-save 3/4, source-write 3/3, decide 1/1 (TR-001), close 4/8. Self-test removes a rule at each of four moments and the difference is reported. Not run: commit (TR-010, TR-011), review hand-off (TR-019, TR-020), TR-021, close TR-013/015/016/017.
 
 ## Assumptions
 
