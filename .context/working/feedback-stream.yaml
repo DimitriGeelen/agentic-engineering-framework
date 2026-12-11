@@ -64439,3 +64439,21 @@ scan_id: R-a1024708
 task_id: T-5716
 payload:
   task_file: .tasks/active/T-5716-glossary-value-driver-row-says-that-driv.md
+---
+kind: scan_emitted
+timestamp: '2026-12-11T10:25:02Z'
+scan_id: R-ba0e387e
+task_id: T-3874
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-11T10:25:02Z'
+scan_id: R-ba0e387e
+task_id: T-3874
+payload:
+  task_file: .tasks/active/T-3874-running-clonebinfw-upgrade-from-inside-a.md

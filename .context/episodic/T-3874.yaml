@@ -1,0 +1,78 @@
+# ============================================================================
+# EPISODIC MEMORY - T-3874: Running <clone>/bin/fw upgrade from INSIDE a consumer resolves the consumer's vendored framework instead of the clone it was invoked from, and silently auto-clones master — split from T-3714 (one bug = one task)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-11T10:25:31Z
+# ============================================================================
+
+task_id: T-3874
+task_name: "Running <clone>/bin/fw upgrade from INSIDE a consumer resolves the consumer's vendored framework instead of the clone it was invoked from, and silently auto-clones master — split from T-3714 (one bug = one task)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-10-05T13:05:22Z
+completed: 2026-12-11T10:22:39Z
+duration_days: 67
+updates_count: 5
+first_commit: 2026-12-11T11:22:24+01:00
+last_commit: 2026-12-11T11:22:24+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  reproduced against HEAD — both halves already fixed by T-4362/T-4680 and pinned by tests; real ACs and verification
+
+# Key outcomes
+outcomes:
+  - 'The invoked clone wins over the consumer''s vendored copy: `tests/unit/t4362_clone_fw_full_path_from_consumer.bats` (clone''s bin/fw by full path from the consumer previews the clone; inherited vendored FRAMEWORK_ROOT does not re-route) and `tests/unit/t4680_upgrade_clone_inside_consumer.bats` (in-tree clone upgrades from the clone and pins its tag) pass on HEAD: 4/4 and 6/6, no skips (2026-12-11)'
+  - 'The auto-clone is never silent: `tests/unit/upgrade_auto_clone.bats` asserts the "Bare-from-consumer detected" announcement (lines 92, 144) and passes on HEAD: 7/7, no skips; the control rows in both suites above show only the consumer''s own vendored bin/fw takes that path (2026-12-11)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'reproduced against HEAD — both halves already fixed by T-4362/T-4680 and pinned by tests; real ACs and verification'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-3874-running-clonebinfw-upgrade-from-inside-a.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-11T11:22:24'
+    action: 'T-3874: reproduced against HEAD — both halves already fixed by T-4362/T-4680 and pinned by tests; real ACs and verification'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 96317 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, upgrade, consumer, 055-report, arc:project-shape-resilience]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 96317
+  commits: 2
+  files_changed: 4
+  lines_added: 142
+  lines_removed: 10
+  footprint_refreshed_at: '2026-12-11T10:25:50Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-3874-running-clonebinfw-upgrade-from-inside-a.md
+generated_by: context-agent-hybrid
