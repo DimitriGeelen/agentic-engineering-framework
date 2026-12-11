@@ -119,7 +119,13 @@ bvp_scores_proposed:
 
 ## Context
 
-<!-- One sentence for small tasks. Link to design docs for substantial ones. -->
+**Background / trigger:** T-2757 (GO, slice 2, IW-4): when the pinned Workflow Designer build is not on disk, `fw designer status`, `fw designer path` and the Watchtower `/designer` page told the operator it was "not synced" and stopped there.
+
+**Problem / hypothesis:** the message dead-ends: it names no source to get the build from and does not say the sync needs the designer's origin to be reachable on the LAN, so the reader cannot recover without asking. The placeholder appears whenever a pin moves ahead of the artifact, so it stays reachable after slice 1.
+
+**Goal:** every not-synced surface names the three ways to get the build (vendored install, sync from a tag at the pin's origin, local clone) and states the LAN precondition.
+
+**Expected outcome:** CLI and page carry the same guidance; regression tests pin it (agent criteria done); the page reads as a usable next step (render criterion, reviewer-judged).
 
 ## Acceptance Criteria
 
