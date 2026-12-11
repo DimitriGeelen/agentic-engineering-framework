@@ -1,0 +1,145 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5725: Screenshot capture shape slice 2: fw ux shots segments tall pages at capture (segments + manifest, never the full-page file) and crops to the checked element by default, keeping one full-page pass at one width
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-11T17:11:46Z
+# ============================================================================
+
+task_id: T-5725
+task_name: "Screenshot capture shape slice 2: fw ux shots segments tall pages at capture (segments + manifest, never the full-page file) and crops to the checked element by default, keeping one full-page pass at one width"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-11T15:40:48Z
+completed: 2026-12-11T17:09:52Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-11T16:44:19+01:00
+last_commit: 2026-12-11T18:08:58+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  Context and criteria (segment at capture, full height at one width). fw ux shots captures viewport-height bands straight into the evidence store. regression tests (tall fixture, crop at every width), plan-only stdout kept to paths, task criteria/visual/verification, vendor sync. bands by scroll-and-clip (full_page clips timed out on the live 63,000 px /approvals), overflow reported, band errors NOT CHECKED; criteria ticked; build report. reviewer verdict
+
+# Key outcomes
+outcomes:
+  - '`fw ux shots` no longer writes a full-page image: each width is captured as viewport-height segments (clip per band) straight into the evidence store, with the manifest recording offsets and total page height; no single written image exceeds the store''s MAX_SIDE — evidence: `shoot_bands`/`capture` in agents/ux-review/ux_shots.py; test_t5725 `test_tall_page_is_bands_never_a_full_page_file` (every PNG and segment ≤ 1000 px tall); live /approvals: 67 segments, store entry has `page_height` and per-segment top/bottom'
+  - 'Full page height is captured at one width only (a registry config key, default 1440); other widths capture the top band up to a cap (a registry key, default 2 segments) unless the steps file ends in a crop step, which applies at every width as today — evidence: UX_SHOT_FULL_WIDTH / UX_SHOT_BAND_SEGMENTS in lib/config.sh + web/blueprints/config.py, wired in bin/fw; live /approvals 1440: 63 bands (full), 1024/1920: 2 bands; `test_crop_still_crops_at_every_width`'
+  - 'When a page is cut short, the capture output and the manifest say so (state, width, captured vs total height) — never silent; a page taller than what one review seat can receive (the existing 20-image cap) is reported with the crop-step hint, as segment_report does today — evidence: live run printed `CUT SHORT — approvals@1024: captured the top 2,000 of 68,071 px` and the 63-segment seat-cap WARNING; manifest `cut_short` list; horizontal overflow also reported (`OVERFLOW`, `overflow_x_px`)'
+  - 'Existing review consumers still work: the judge evidence path, `fw reviewer judge --dry-run` on a render task with a Visual Verification table, and the check-visual-verification gate; their suites stay green (name each suite and its counts in the task) — evidence: `bin/fw reviewer judge T-5725 --dry-run` rc 0, cites the 3 store blobs; 93 consumer Python test files 1470 passed / 0 failed / 0 skipped (before the scroll fix), ux_shots + new suites 117 passed after it; bats t4212 (5), t4213_visual_checklist (10), t5632_visual_gate_scoped_focus (7) = 22 ok, t4381 (9) + t4916 (8) ok'
+  - 'Regression tests with a fixture page taller than the cap: segments written, no full-page file, cut-short reported; a crop step still crops at every width; `tests/lint/config-registry-parity.bats` green; `bin/fw vendor self --check --task T-5725` clean — evidence: tests/unit/test_t5725_capture_bands.py 13 passed, 0 skipped (real Chromium); parity 3 ok; vendor check "in sync"'
+  - '[REVIEW] The Watchtower configuration page shows the two new screenshot settings with readable help text'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'bands by scroll-and-clip (full_page clips timed out on the live 63,000 px /approvals), overflow reported, band errors NOT CHECKED; criteria ticked; build report'
+    source: git-mined
+  - description: 'regression tests (tall fixture, crop at every width), plan-only stdout kept to paths, task criteria/visual/verification, vendor sync'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-11 — what sits at the convention path `.context/visual/<task>/<state>@<width>.png`'
+    chose: 'the first band (top 1000 px, or the top of the crop band) as a PNG. The evidence is the store segments named in the manifest; the PNG is the local working copy.'
+    rationale: '`agents/context/visual_checklist.py` (the check-visual-verification gate) only checks that the file exists, and `judge_cli._gather_visual` cites the store blob when the manifest names one, falling back to the PNG only for captures made before T-5662. The first band keeps both working with no code change and is never a full-page image.'
+    alternatives_rejected: ['no file at all (the gate would refuse every new capture); a small JSON index at a `.png` path (breaks every image reader that opens it).']
+  - decision: '2026-12-11 — how a band is shot'
+    chose: 'scroll to each 1000 px band and clip it out of the viewport, at the viewport width. Horizontal overflow is measured, printed (`OVERFLOW`) and recorded as `overflow_x_px` in the manifest, so it is never dropped silently.'
+    rationale: 'the first version used `page.screenshot(clip=band, full_page=True)`. It took 0.07 s per band on a simple 50,000 px fixture, but on the live 63,000 px /approvals each band re-laid out the whole document and ran past Playwright''s 30 s timeout. The old `frame_band` comment had already recorded that class. - **Cost accepted:** fixed and sticky elements appear in every band they cover, as they do for a reader scrolling the page, and not once as in a full-page shot.'
+    alternatives_rejected: ['full_page clips (timeouts on real tall pages); a full-page shot cut afterwards (writes the very file this task removes).']
+  - decision: '2026-12-11 — full-height width not in UX_SHOT_WIDTHS'
+    chose: 'the nearest configured width (the wider one on a tie) is shot at full height, so every capture has exactly one full-height pass. The manifest records it as `full_height_width`.'
+    alternatives_rejected: ['refusing the capture (a project with widths 800,1280,1920 would be locked out by the default); shooting no width at full height (hides layout defects, which T-5723 ruled out).']
+  - decision: '2026-12-11 — a band the store cannot hold'
+    chose: 'NOT CHECKED (exit 3), and none of the run''s convention files are kept. Silently falling back to the PNG would record one band as the whole shot.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/ux-review/ux_shots.py'
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/config.sh'
+  - '.agentic-framework/web/blueprints/config.py'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-5725/AC1-judge-t-5725-r3-711a87c04287.md'
+  - '.context/reviews/evidence/blobs/20c39ca6c2f38db2c5ff03291202e069d5c8b1f44bc982b5a7a9ac8e8c3fcf67.webp'
+  - '.context/reviews/evidence/blobs/56f292a363d2e82729842789b37c290a6883e40b6247c2a55af59b7b26cd3604.webp'
+  - '.context/reviews/evidence/blobs/574708a231ffaab05ab4b5da26ea76c96cdfbd91e9bae4876aa9c22ed34dd30f.webp'
+  - '.context/reviews/evidence/blobs/5c9dda961bac6229b8a636b154bc5d8be0163d4a677ef38d5bcb29b4dbc338c9.webp'
+  - '.context/reviews/evidence/blobs/5d72e51ec36c9b149f6cab39277ead13adc2b1a0c2748af24ed98eaf8645eea2.webp'
+  - '.context/reviews/evidence/blobs/759b0b36edd12ca16baebafbe34759079e899d48e1f08129225c3015c4c16b6d.webp'
+  - '.context/reviews/evidence/blobs/795327ab3ea8805b2909d34bee4c334db9e342ced40f62b2e7bfbd7177ea2648.webp'
+  - '.context/reviews/evidence/blobs/79ec682834743ad0d2c6f24d7ab195611530e266f3a7ea8e1cd0d1f679c1a1a9.webp'
+  - '.context/reviews/evidence/blobs/9d617f05ff03912786cd5ef6ec549821b7b8a46c535969ab659a13de180a9a32.webp'
+  - '.context/reviews/evidence/blobs/bedf44df5974bf4d38d94f8c1a9ca198b5d0c5698b2c00e2ea0b2deb06f9c56d.webp'
+  - '.context/reviews/evidence/blobs/c6f72b29612c2c156b7dececffe8b58c4eadc78a8b2704518e908d79a152838b.webp'
+  - '.context/reviews/evidence/blobs/cfdde175ea157e78840864ade9554011a6d8019027625f90318d9a60803b7e2f.webp'
+  - '.context/reviews/evidence/blobs/da6e7eaf380288a534d35993db16f316c1b7325d241d101e7d2688c8a55146f3.webp'
+  - '.context/reviews/evidence/blobs/dcdf7935cf4fc67192b067280ea51c49a8fcc088f782eae49ab536d0c8332696.webp'
+  - '.context/reviews/evidence/blobs/e3ba9041bb743536964cfbc16de12ff2e9c49abaac0a56832d1d4f4e643c6815.webp'
+  - '.context/reviews/evidence/blobs/e64467c9508ce547ca5cd60e2c52067cfc7a60e1ad9c741d7b50506bca7d7d2d.webp'
+  - '.context/reviews/evidence/blobs/f77a42f2b273218e287aee207aac9c12b081a3d7637ed565db33bb3112e3d82b.webp'
+  - '.context/reviews/evidence/blobs/f909a71a0de03ad5bf140242fe6529b43b6a4d86e10b52d71c6c0bc5c52b30d9.webp'
+  - '.context/reviews/evidence/blobs/f90efe333641fb677ab24f77053d04823683dddbe892e8321f9fa38604eb7fb5.webp'
+  - '.context/reviews/evidence/blobs/f9a69fe827e850d9ef461b6d30b1ea3e0ab845e54f4136f287346cc676790ee2.webp'
+  - '.context/reviews/evidence/blobs/ffbc1fced8c8ef647062a9e58c507c29a40d907eae5dc0aea4eda3cc7ac583a5.webp'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.tasks/active/T-5725-screenshot-capture-shape-slice-2-fw-ux-s.md'
+  - 'agents/ux-review/ux_shots.py'
+  - 'bin/fw'
+  - 'docs/reports/T-5725-build-report.md'
+  - 'lib/config.sh'
+  - 'tests/unit/test_t4391_ux_steps.py'
+  - 'tests/unit/test_t5173_oversized_evidence.py'
+  - 'tests/unit/test_t5686_seat_attach_cap.py'
+  - 'tests/unit/test_t5725_capture_bands.py'
+  - 'web/blueprints/config.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-11T16:44:19'
+    action: 'T-5725: Context and criteria (segment at capture, full height at one width)'
+  - time: '2026-12-11T17:34:28'
+    action: 'T-5725: fw ux shots captures viewport-height bands straight into the evidence store'
+  - time: '2026-12-11T17:58:21'
+    action: 'T-5725: regression tests (tall fixture, crop at every width), plan-only stdout kept to paths, task criteria/visual/verification, vendor sync'
+  - time: '2026-12-11T18:05:26'
+    action: 'T-5725: bands by scroll-and-clip (full_page clips timed out on the live 63,000 px /approvals), overflow reported, band errors NOT CHECKED; criteria ticked; build report'
+  - time: '2026-12-11T18:08:58'
+    action: 'T-5725: reviewer verdict'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 5 commit(s), 89 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 89
+  commits: 6
+  files_changed: 45
+  lines_added: 991
+  lines_removed: 86
+  footprint_refreshed_at: '2026-12-11T17:11:56Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5725-screenshot-capture-shape-slice-2-fw-ux-s.md
+generated_by: context-agent-hybrid

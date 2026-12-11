@@ -64591,3 +64591,21 @@ scan_id: R-1ab894c4
 task_id: T-5727
 payload:
   task_file: .tasks/active/T-5727-screenshot-retention-slice-1b-keep-only-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-11T17:11:31Z'
+scan_id: R-a05634f8
+task_id: T-5725
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-11T17:11:31Z'
+scan_id: R-a05634f8
+task_id: T-5725
+payload:
+  task_file: .tasks/active/T-5725-screenshot-capture-shape-slice-2-fw-ux-s.md

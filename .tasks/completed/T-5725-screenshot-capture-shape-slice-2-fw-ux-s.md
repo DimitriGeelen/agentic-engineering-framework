@@ -7,12 +7,12 @@ description: >
   T-5723 GO (operator 2026-12-11: "go ahead with the three build slices"). Spec: docs/reports/T-5723-screenshot-storage.md
   (brief, measurements, outside consultation synthesis).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [agents/ux-review/ux_shots.py, bin/fw, lib/config.sh, web/blueprints/config.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -41,8 +41,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T15:40:48Z
-last_update: 2026-12-11T16:30:32Z
-date_finished:
+last_update: 2026-12-11T17:09:52Z
+date_finished: 2026-12-11T17:09:52Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -107,7 +107,7 @@ cost_estimate_proposed:
 - [x] Regression tests with a fixture page taller than the cap: segments written, no full-page file, cut-short reported; a crop step still crops at every width; `tests/lint/config-registry-parity.bats` green; `bin/fw vendor self --check --task T-5725` clean — evidence: tests/unit/test_t5725_capture_bands.py 13 passed, 0 skipped (real Chromium); parity 3 ok; vendor check "in sync"
 
 ### Human
-- [ ] [REVIEW] The Watchtower configuration page shows the two new screenshot settings with readable help text
+- [x] [REVIEW] The Watchtower configuration page shows the two new screenshot settings with readable help text
   **Steps:**
   1. Open http://192.168.10.107:3000/config
   2. Find the rows for `UX_SHOT_FULL_WIDTH` and `UX_SHOT_BAND_SEGMENTS`
@@ -160,6 +160,7 @@ cost_estimate_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+  **Reviewer verdict:** green V-20261211-c121c2f3 — reviewer-judge-t-5725-r3-711a87c04287:reviewer (rung rung-3-termlink-single-reviewer), digest b0a8e183682d; dispatch judge-t-5725-r3-711a87c04287; evidence: .context/reviews/evidence/T-5725/AC1-judge-t-5725-r3-711a87c04287.md, .context/reviews/evidence/blobs/56f292a363d2e82729842789b37c290a6883e40b6247c2a55af59b7b26cd3604.webp, .context/reviews/evidence/blobs/dcdf7935cf4fc67192b067280ea51c49a8fcc088f782eae49ab536d0c8332696.webp, .context/reviews/evidence/blobs/cfdde175ea157e78840864ade9554011a6d8019027625f90318d9a60803b7e2f.webp, .context/reviews/evidence/blobs/574708a231ffaab05ab4b5da26ea76c96cdfbd91e9bae4876aa9c22ed34dd30f.webp, .context/reviews/evidence/blobs/79ec682834743ad0d2c6f24d7ab195611530e266f3a7ea8e1cd0d1f679c1a1a9.webp, .context/reviews/evidence/blobs/f90efe333641fb677ab24f77053d04823683dddbe892e8321f9fa38604eb7fb5.webp, .context/reviews/evidence/blobs/759b0b36edd12ca16baebafbe34759079e899d48e1f08129225c3015c4c16b6d.webp, .context/reviews/evidence/blobs/5d72e51ec36c9b149f6cab39277ead13adc2b1a0c2748af24ed98eaf8645eea2.webp, .context/reviews/evidence/blobs/f909a71a0de03ad5bf140242fe6529b43b6a4d86e10b52d71c6c0bc5c52b30d9.webp, .context/reviews/evidence/blobs/e3ba9041bb743536964cfbc16de12ff2e9c49abaac0a56832d1d4f4e643c6815.webp, .context/reviews/evidence/blobs/da6e7eaf380288a534d35993db16f316c1b7325d241d101e7d2688c8a55146f3.webp, .context/reviews/evidence/blobs/e64467c9508ce547ca5cd60e2c52067cfc7a60e1ad9c741d7b50506bca7d7d2d.webp, .context/reviews/evidence/blobs/9d617f05ff03912786cd5ef6ec549821b7b8a46c535969ab659a13de180a9a32.webp, .context/reviews/evidence/blobs/ffbc1fced8c8ef647062a9e58c507c29a40d907eae5dc0aea4eda3cc7ac583a5.webp, .context/reviews/evidence/blobs/795327ab3ea8805b2909d34bee4c334db9e342ced40f62b2e7bfbd7177ea2648.webp, .context/reviews/evidence/blobs/c6f72b29612c2c156b7dececffe8b58c4eadc78a8b2704518e908d79a152838b.webp, .context/reviews/evidence/blobs/f77a42f2b273218e287aee207aac9c12b081a3d7637ed565db33bb3112e3d82b.webp, .context/reviews/evidence/blobs/bedf44df5974bf4d38d94f8c1a9ca198b5d0c5698b2c00e2ea0b2deb06f9c56d.webp, .context/reviews/evidence/blobs/5c9dda961bac6229b8a636b154bc5d8be0163d4a677ef38d5bcb29b4dbc338c9.webp; ledger .context/reviews/verdicts.jsonl
 
 ## Visual Verification
 
@@ -434,3 +435,21 @@ bin/fw vendor self --check --task T-5725
 
 ### 2026-12-11T16:30:14Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-11T17:09:52Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-a05634f8
+- **Timestamp:** 2026-12-11T17:11:31Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#2 (Agent)** — Full page height is captured at one width only (a registry config key, default 1440); other widths capture the top band up to a cap (a registry key, default 2 segments) unless the steps file ends in a
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=web/blueprints/config.py in: Full page height is captured at one width only (a registry config key, default 1440); other widths capture the top band up to a cap (a registry key, d`
