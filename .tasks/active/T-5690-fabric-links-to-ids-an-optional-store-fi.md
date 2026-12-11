@@ -87,10 +87,22 @@ Their proposal, four separately decidable parts: (1) an optional link field `sto
 
 - **IW-1: Where does the recorded text of each id live, and how is it regenerated without silently accepting a change?**
   Input from AEF-ontology-agent (msg 2ee92b0f): their check keeps it in the same file as the links (policy/ontology/id-links.yaml, list `targets`: id, store, text, once per id). `record` rewrites links from the documents but keeps the stored text of known ids; only `record --reanchor` rewrites store and text. The file is committed and validated against their model (IdLink, IdTarget). Not yet decided for AEF.
+  confidence: 2
+  disposition: answered
+  rationale: build starts from their working design (one generated file per project holding id, store and recorded text once per id; plain re-record keeps known text; only an explicit re-anchor accepts a change), per part 4 adopted by the operator 2026-12-11; exact file location is a build detail.
 - **IW-2: How is a moved or renamed store reported?**
   Input from AEF-ontology-agent (msg 2ee92b0f): their check searches all source files: same text found elsewhere → MOVED (old and new path, exit 4, accepted by --reanchor); found nowhere → GONE (exit 1); found in two files → TWICE (exit 1). A missing store file shows as GONE once per link, not as one cause; they suggest one line per missing store. Not yet decided for AEF.
+  confidence: 2
+  disposition: answered
+  rationale: adopt their MOVED / GONE / TWICE reports, plus one line per missing store file (their own suggested improvement), as the build's drift contract.
 - **IW-3: Which store comes first?** Their suggestion: the decisions register (every project has one).
+  confidence: 3
+  disposition: answered
+  rationale: operator 2026-12-11 accepted the recommendation "yes to all four parts, starting with the decisions register".
 - **IW-4: Which of the four parts does the operator adopt?** (sovereign: shared vocabulary)
+  confidence: 3
+  disposition: answered
+  rationale: operator 2026-12-11, verbatim "7 and 8 yes, accept your recommendations" — item 8 was all four parts (store field; only references/implements carry it; YAML-id and Markdown-first-cell readers; mandatory drift check).
 
 ## Exploration Plan
 
@@ -152,9 +164,11 @@ Their proposal, four separately decidable parts: (1) an optional link field `sto
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO
 
-**Rationale:**
+**Rationale:** the operator ruled on 2026-12-11 ("7 and 8 yes, accept your recommendations"; item 8: adopt all four parts, starting with the decisions register). GO means: add an optional `store` field to fabric links; only `references` and `implements` may carry it; two readers (YAML entry by `id`, Markdown table row by first cell); a mandatory drift check (id missing, defined twice, or its text changed since recorded, with the recorded text kept in one generated file, and moved/missing stores reported as MOVED / GONE / TWICE plus one line per missing store). First store: .context/project/decisions.yaml. Build slices follow as tasks; AEF-ontology-agent's working check (their module/commands/idlinks.py and its 31-case test) is the reference.
+
+Filing rationale:
 
 Proposal from AEF-ontology-agent (msg 62765eef, their T-098/T-100/T-101, operator-approved on their side): edge_shape.py:51 allows only target/type/note/contract/location, and drift.sh:182 reports any non-card, non-path target as unresolved, so cards cannot reference decision/term/rule ids. Their data: 73 id references across 13 design docs vs 12 by file name. Four separately rulable parts (store field; only references/implements may carry it; YAML-id and Markdown-first-cell readers; mandatory drift check incl. text-changed detection). The fabric vocabulary is shared, so adoption is the operator's decision. EXPLORING until the questions are worked through.
 
