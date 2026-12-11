@@ -1,10 +1,13 @@
 ---
 id: T-5724
-name: "Screenshot retention slice 1: after a task closes, delete raw captures and review working copies that no ledger row or active review still cites (reference-aware, grace period, sweep log)"
+name: "Screenshot retention slice 1: after a task closes, delete raw captures and
+  review working copies that no ledger row or active review still cites (reference-aware,
+  grace period, sweep log)"
 description: >
-  T-5723 GO (operator 2026-12-11: "go ahead with the three build slices"). Spec: docs/reports/T-5723-screenshot-storage.md (brief, measurements, outside consultation synthesis).
+  T-5723 GO (operator 2026-12-11: "go ahead with the three build slices"). Spec: docs/reports/T-5723-screenshot-storage.md
+  (brief, measurements, outside consultation synthesis).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +41,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T15:40:47Z
-last_update: 2026-12-11T15:40:47Z
-date_finished: null
+last_update: '2026-12-11T15:42:08Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +53,34 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-11T15:41:58Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 3
+      D2: 2
+      D3: 0
+      D4: 0
+      F-RECALL: 2
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=3 (body:test-or-audit-check); D2=2 
+      (body:telemetry-or-audit-entry); D3=0 (no-signal); D4=0 (no-signal); 
+      F-RECALL=2 (body:lightly-promoted); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
+cost_estimate_proposed:
+  - ts: '2026-12-11T15:42:08Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 9
+      tier: 2
+      effort: 8
+    rationale: blast_radius=9 (2-fabric-paths, 732-dependents-cross-cutting); 
+      tier=2 (workflow:build); effort=8 (lines=309,acs=7)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5724: Screenshot retention slice 1: after a task closes, delete raw captures and review working copies that no ledger row or active review still cites (reference-aware, grace period, sweep log)
@@ -57,20 +88,23 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** operator 2026-12-11: screenshot storage is too large ("4 gigs for this session is a lot"); inception T-5723 GO, slice 1 of 3. Here: raw captures `.context/visual/` 303 MB PNG and review working copies `.context/working/judge-evidence/` 298 MB PNG, both untracked and never cleaned (docs/reports/T-5723-screenshot-storage.md).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** nothing removes a task's screenshots once its review is over, so they accumulate forever. They cannot simply be deleted: verdict ledger rows cite some of them by path and SHA-256 (measured 2026-12-11 over .context/reviews/verdicts.jsonl: 39 citations under `.context/visual/`, 30 under `.context/working/judge-evidence/`, the rest in the evidence store), and a missing cited file fails verification.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** a reference-aware sweep that deletes only screenshots no record or live review still needs, after a grace period, and logs what it did.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `fw` has a sweep verb, dry-run by default, that lists and (with an explicit flag) deletes unreferenced raw captures and working copies of closed tasks; every cited file stays; `python3 lib/verdict_ledger.py audit` reports the same before and after; a log records each deletion. Scheduling it (cron) is the operator's call, not part of this slice.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A sweep verb (e.g. `fw evidence sweep`, name the worker's choice, registered in `fw help`) is dry-run by default and deletes only with an explicit flag; it considers files under `.context/visual/<task>/` and `.context/working/judge-evidence/<task>/` only
+- [ ] A file is deleted only when ALL hold: its task is closed (in `.tasks/completed/`) for longer than a grace period (a registry config key, default 14 days); no row in any `.context/reviews/*.jsonl` cites its path or its SHA-256; no review run for that task is in flight; and every evidence-store blob the task's rows cite re-verifies against its recorded hash
+- [ ] Every deletion is appended to a sweep log (path, size, sha256, task, time); the verb prints counts and MB freed (or would free, in dry-run)
+- [ ] `python3 lib/verdict_ledger.py audit` gives the same result before and after a real sweep on this repo (record both outputs); the dry-run figures for this repo are recorded in the task
+- [ ] Regression tests in a fixture tree: a cited file is kept, an uncited file of a closed task past grace is deleted, an open task's files are kept, a file inside the grace period is kept, a failing blob re-verify aborts the sweep for that task; `tests/lint/config-registry-parity.bats` green; `bin/fw vendor self --check --task T-5724` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -354,3 +388,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5724-screenshot-retention-slice-1-after-a-tas.md
 - **Context:** Initial task creation
+
+### 2026-12-11T15:41:56Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
