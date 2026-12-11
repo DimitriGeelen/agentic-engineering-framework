@@ -1,0 +1,119 @@
+# ============================================================================
+# EPISODIC MEMORY - T-3335: arc-020 S8: termlink wiring — connect aef identity substrate seams (probe, claim, peer-query, provisioners) to live termlink verbs + capture the headline-mechanic demo
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-11T16:15:10Z
+# ============================================================================
+
+task_id: T-3335
+task_name: "arc-020 S8: termlink wiring — connect aef identity substrate seams (probe, claim, peer-query, provisioners) to live termlink verbs + capture the headline-mechanic demo"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-09-07T07:29:59Z
+completed: 2026-12-11T16:14:31Z
+duration_days: 95
+updates_count: 4
+first_commit: 2026-09-07T09:30:25+02:00
+last_commit: 2026-12-11T17:14:29+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file arc-020 S8 termlink-wiring follow-on (arc close gate needs the wire-level demo). wire live termlink claim-backend (arc-020 S8 claim seam). Recommendation GO (claim seam) + partial-complete handoff. four-part Context; live claim-mutex smoke run recorded (SMOKE PASS). reviewer verdict. Evolution entry; verdict applied (panel green)
+
+# Key outcomes
+outcomes:
+  - '`TermlinkChannelClaimBackend.try_claim` / `holder` and its ticket''s `release` implement the `ClaimBackend`/`ClaimTicket` protocols against the live `termlink channel claim|claims|release` verbs — no `NotImplementedError` / "wiring is deferred" stub remains in `lib/aef_election.py`.'
+  - 'Each AEF election target (a serialized V9 address) maps deterministically to a `(topic, offset)` termlink claim coordinate; the mapping is stable (same address → same coordinate) and collision-resistant (sha256-derived).'
+  - 'The `invoke` seam is injectable — default is a subprocess invoker over the `termlink` binary; tests inject a fake so won / lost / holder / release / release-idempotent paths verify with **no live hub required**.'
+  - 'A contested claim returns `None` (not an exception) so `elect()` yields role=LOST naming the holder; `release` reopens the coordinate for the next claimant and is idempotent.'
+  - '`tests/unit/test_aef_election_termlink.py` covers those paths with a fake invoke, and the existing `tests/unit/test_aef_election.py` stays green.'
+  - '[REVIEW] Live wire-level smoke of the claim mutex (the arc-close demo''s foundation). Against a running local hub, two distinct `candidate_id`s race one AEF target: exactly one gets role=WON, the other gets role=LOST naming the holder, and the winner''s `release` returns the target to electable. This proves the F5 first-claim-wins mutex fires on real termlink — the substrate the full G1 (distinct co-resident correspondents) + G3 (self-heal, message still lands) demo builds on.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-09-07 — termlink claim is a work-queue offset lease, not a named mutex'
+    chose: 'Map each AEF election target to a `(topic, offset=0)` coordinate — one topic per target (`election_topic(channel, target_wire)` = channel + sha256[:16]), offset 0 as the single mutex slot, seeded with one sentinel message.'
+    rationale: 'The `lib/aef_election.py` docstring assumed `termlink channel claim <channel> <key>` — a named mutex keyed on the address. The real verb (verified live, T-3335 probe) is `channel claim --claimer <id> <topic> <offset>`: an **offset lease within a topic** (T-2032 work-queue semantics), 30s default TTL, hub-clamped 1h, returns `claim_id`. A target has no natural offset, so it maps onto a dedicated topic and a fixed offset.'
+    alternatives_rejected: ['(a) single shared topic + `offset = hash(target) mod N` — collision risk and semantic abuse of the offset space. (b) KV compare-and-set as the mutex — would abandon the F5 `channel claim` substrate the design explicitly chose, and lose the TTL-lease crash-recovery that matches S2 stale-pid semantics for free.']
+  - decision: '2026-09-07 — an offset cannot be claimed at/beyond the frontier (seed a sentinel)'
+    chose: '`_ensure_seeded()` posts exactly one sentinel message when `channel info` reports `count == 0`, so offset 0 exists before any candidate races it.'
+    rationale: 'The hub rejects claiming an unposted offset (`code=-32022: offset 0 ... is at/beyond the frontier 0 (cannot claim unposted work)`). The mutex slot must be a real message position. A concurrent first-post can seat two sentinels (offsets 0 and 1); that is **harmless** — every candidate still races offset 0, so exactly-one-wins holds. - **Consequence (renew-or-lapse):** the claim is a *lease*, not a permanent mutex. A crashed winner''s slot reopens on TTL expiry (good — matches S2 crash recovery), but a winner whose provision outlives `ttl_ms` (default 60s) MUST renew (`channel renew`) or lose the slot mid-provision. Renewal is out of scope for this seam and belongs with the provisioner-wiring follow-on; noted here so the next slice inherits the constraint.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/aef_election.py'
+  - '.context/audits/2026-09-07.yaml'
+  - '.context/audits/cron/LATEST-CRON.yaml'
+  - '.context/monitors/watchtower-rss-latest.yaml'
+  - '.context/monitors/watchtower-rss.jsonl'
+  - '.context/project/metrics-history.yaml'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-3335/AC1-judge-t-3335-r3-56401b3993ff.md'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.context/working/.gate-bypass-log.yaml'
+  - '.context/working/.hook-counter'
+  - '.context/working/.mirror-sync.log'
+  - '.context/working/.session-baseline'
+  - '.context/working/session.yaml'
+  - '.tasks/active/T-3335-arc-020-s8-termlink-wiring--connect-aef-.md'
+  - 'lib/aef_election.py'
+  - 'tests/manual/s8_claim_smoke.py'
+  - 'tests/unit/test_aef_election.py'
+  - 'tests/unit/test_aef_election_termlink.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-09-07T09:30:25'
+    action: 'T-3335: file arc-020 S8 termlink-wiring follow-on (arc close gate needs the wire-level demo)'
+  - time: '2026-09-07T12:19:08'
+    action: 'T-3335: wire live termlink claim-backend (arc-020 S8 claim seam)'
+  - time: '2026-09-07T12:20:30'
+    action: 'T-3335: Recommendation GO (claim seam) + partial-complete handoff'
+  - time: '2026-12-11T16:50:56'
+    action: 'T-3335: four-part Context; live claim-mutex smoke run recorded (SMOKE PASS)'
+  - time: '2026-12-11T17:11:24'
+    action: 'T-3335: reviewer verdict'
+  - time: '2026-12-11T17:14:29'
+    action: 'T-3335: Evolution entry; verdict applied (panel green)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 6 commit(s), 137324 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [arc:arc-020]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 137324
+  commits: 7
+  files_changed: 26
+  lines_added: 1424
+  lines_removed: 136
+  footprint_refreshed_at: '2026-12-11T16:15:19Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-3335-arc-020-s8-termlink-wiring--connect-aef-.md
+generated_by: context-agent-hybrid

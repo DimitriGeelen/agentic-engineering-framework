@@ -64519,3 +64519,21 @@ scan_id: R-24354fea
 task_id: T-3358
 payload:
   task_file: .tasks/active/T-3358-claude-fw---termlink-exit-detection-miss.md
+---
+kind: scan_emitted
+timestamp: '2026-12-11T16:14:53Z'
+scan_id: R-91262932
+task_id: T-3335
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-11T16:14:53Z'
+scan_id: R-91262932
+task_id: T-3335
+payload:
+  task_file: .tasks/active/T-3335-arc-020-s8-termlink-wiring--connect-aef-.md
