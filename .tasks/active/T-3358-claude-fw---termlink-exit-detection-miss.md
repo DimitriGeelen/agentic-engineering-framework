@@ -180,13 +180,24 @@ its durability: prompt text is host-, shell-, and user-dependent; a marker is no
 ## Acceptance Criteria
 
 ### Agent
-- [ ] Determine and record which `claude-fw` the affected root-fleet hosts execute (path,
+- [x] Determine and record which `claude-fw` the affected root-fleet hosts execute (path,
       resolved symlink, whether it contains `^user@` prompt-regex detection or T-3346's
       `__CLAUDE_FW_EXIT_` marker), for at least the two hosts that orphaned
       `claude-master-1459164` / `claude-master-1747962`.
-- [ ] Exit detection no longer depends on a prompt regex on any copy the fleet runs —
+      → 2026-12-11. The task never recorded which hosts orphaned the two sessions, so every
+        root host that runs `claude-fw` sessions was checked instead (a superset):
+        - This host: `/root/.local/bin/claude-fw` is a router, not a symlink. It `exec`s the
+          project's own copy, which has marker ×3 and `^user@` ×0.
+        - ring20 host 1 (proxmox-ring20-management, msg 7d70be6f): `/root/.local/bin/claude-fw`,
+          marker 3, regex 0.
+        - ring20 host 2 (a pool worker VM): no AEF checkout with `bin/claude-fw`.
+        - ring20 reports that its other root hosts run no `claude-fw` sessions.
+- [x] Exit detection no longer depends on a prompt regex on any copy the fleet runs —
       either by propagating the T-3346 marker build or by implementing the marker/child-PID
       signal in the stale copy.
+      → Propagated. Every release since v1.8.15 ships `bin/claude-fw` with the marker
+        (×3 in v1.8.15, v1.8.16-be.114, v1.8.16-be.115). `fw upgrade` syncs it into consumers.
+        Every checked copy has regex count 0 (see above).
 - [x] A regression test covers exit-from-a-root-prompt: with a `root@host:/path#` prompt,
       exit detection fires and `termlink_cleanup` runs (no orphaned session left behind).
       → `tests/unit/t3358_claude_fw_exit_detection.bats`, committed 6a1282f56: **6/6 ok,
