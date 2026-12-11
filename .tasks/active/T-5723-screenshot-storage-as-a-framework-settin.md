@@ -16,17 +16,17 @@ description: >
   rows reference .png paths; which writers (fw ux shots, judge evidence store, Playwright)
   would read the setting.
 
-status: captured
+status: started-work
 workflow_type: inception
 owner: human
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-18
 created: 2026-12-11T12:53:52Z
-last_update: '2026-12-11T13:01:22Z'
+last_update: 2026-12-11T15:28:33Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -81,6 +81,15 @@ bvp_scores_proposed:
 <!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
 
 ## Open Questions
+
+- **IW-1: Which storage format (and quality) per content kind keeps screenshots readable to review seats and OCR while cutting size most: UI captures vs photographic/game frames vs pixel-exact diffs?**
+  confidence: 1
+- **IW-2: How much do capture shape (crop by default, full-page only on request; very tall pages) and retention (delete raw captures and working copies after close) save, compared with format alone?**
+  confidence: 1
+- **IW-3: How does a format change or retention sweep coexist with the append-only evidence ledger, whose rows record the SHA-256 of each evidence file?**
+  confidence: 0
+- **IW-4: What is the setting's shape for every project (keys, defaults, per-purpose override) and which writers read it (fw ux shots, judge evidence store, project tools)?**
+  confidence: 0
 
 <!-- T-2190 (T-2186 Slice 4): every IW-N question must be disposed before
      --status work-completed. Disposition gate (agents/task-create/update-task.sh
@@ -181,3 +190,7 @@ bvp_scores_proposed:
 
 <!-- Auto-populated by git mining at task completion.
      Manual entries optional during execution. -->
+
+### 2026-12-11T15:28:33Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
