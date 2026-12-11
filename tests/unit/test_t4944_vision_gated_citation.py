@@ -24,10 +24,17 @@ from lib import review_cost as rc  # noqa: E402
 from lib import verdict_ledger as vl  # noqa: E402
 
 REG = _HERE.parent.parent / "policy" / "review-backends.yaml"
+#: T-3773: this estate's seats (codex, opencode) live in the committed, non-vendored overlay.
+ESTATE = _HERE.parent.parent / ".context" / "estate" / "review-backends.yaml"
+
+
+def _full_doc():
+    import _review_runtime
+    return _review_runtime.full_registry_doc()
 
 
 def _registry(tmp_path, **vision):
-    data = yaml.safe_load(REG.read_text())
+    data = _full_doc()
     for b in data["backends"]:
         if b.get("worker_kind") in vision:
             b["vision"] = vision[b["worker_kind"]]
@@ -42,13 +49,13 @@ def test_vision_must_be_boolean(tmp_path):
 
 
 def test_committed_registry_declares_the_probed_kinds():
-    got = rc.worker_vision(REG)
+    got = rc.worker_vision(REG, ESTATE)
     # T-5309: codex true again — screenshots are attached at launch (-i); T-5289 had set it false.
     assert got["codex"] is True and got["opencode"] is False and got["claude"] is True
 
 
 def test_absent_vision_is_unknown_not_false(tmp_path):
-    data = yaml.safe_load(REG.read_text())
+    data = _full_doc()
     for b in data["backends"]:
         b.pop("vision", None)
     p = tmp_path / "reg.yaml"

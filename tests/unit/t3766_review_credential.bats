@@ -21,7 +21,9 @@ setup() {
     unset CLAUDECODE FW_SESSION_SCOPED_FOCUS OPENROUTER_API_KEY
     mkdir -p "$PROJECT_ROOT/policy" "$PROJECT_ROOT/.context/working" "$PROJECT_ROOT/.tasks/active"
     cp "$FRAMEWORK_ROOT/policy/review-backends.yaml" "$PROJECT_ROOT/policy/"
+    seed_estate_registry "$PROJECT_ROOT"   # T-3773: codex/opencode/antigravity live in the overlay
     POLICY="$PROJECT_ROOT/policy/review-backends.yaml"
+    ESTATE_POLICY="$PROJECT_ROOT/.context/estate/review-backends.yaml"
     CRED="$TEST_TEMP_DIR/cred.env"
     # Fake values, assembled so no literal key shape sits in this file.
     FILEVAL="sk-""or-v1-""FILEVALUE$(date +%N)abcdef"
@@ -60,9 +62,9 @@ no_value() {  # the fake values never appear in captured output
 # ── registry ──────────────────────────────────────────────────────────────────
 
 @test "seeded registry: every backend records a credential source; openrouter is env-file" {
-    run python3 - "$FRAMEWORK_ROOT/policy/review-backends.yaml" <<'PY'
+    run python3 - "$FRAMEWORK_ROOT/policy/review-backends.yaml" "$FRAMEWORK_ROOT/.context/estate/review-backends.yaml" <<'PY'
 import sys, yaml
-bs = yaml.safe_load(open(sys.argv[1]))["backends"]
+bs = yaml.safe_load(open(sys.argv[1]))["backends"] + yaml.safe_load(open(sys.argv[2]))["backends"]
 for b in bs:
     assert b.get("credential"), b["id"]
 o = next(b for b in bs if b["id"] == "openrouter")["credential"]
@@ -356,7 +358,7 @@ SH
 }
 
 @test "R2-3: credential.files on an internal (no-approval) backend is refused by validation" {
-    python3 - "$POLICY" "$CRED" <<'PY'
+    python3 - "$ESTATE_POLICY" "$CRED" <<'PY'
 import sys
 p, f = sys.argv[1], sys.argv[2]; s = open(p).read()
 old = '      source: cli-login\n      note: "codex login'

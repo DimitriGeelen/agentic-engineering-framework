@@ -24,6 +24,13 @@ LISTING = "zai-coding-plan/glm-5.3\nzai-coding-plan/glm-5.3-flash\nzai-coding-pl
 OC = {"id": "opencode", "worker_kind": "opencode", "binary": "/x/opencode"}
 
 
+def _rt_full_registry_text():  # T-3773: shipped registry + estate overlay, one doc
+    import sys as _s
+    _s.path.insert(0, str(Path(__file__).resolve().parent))
+    import _review_runtime
+    return _review_runtime.full_registry_text()
+
+
 def _lister(rc=0, text=LISTING, calls=None):
     def f(binary, provider):
         if calls is not None:
@@ -73,7 +80,7 @@ def test_only_opencode_backends_with_provider_models_are_checked_and_listed_once
 
 
 def test_the_committed_registry_pin_is_not_the_retired_glm_5_2():
-    text = (_HERE / "policy/review-backends.yaml").read_text()
+    text = _rt_full_registry_text()
     block = text.split("id: opencode", 1)[1].split("- id:", 1)[0]
     # T-5413: assert the purpose (not the retired 5.2, still a Z.ai GLM pin), not one exact
     # value; the operator moves the pin (glm-5.3 -> glm-5.4 on 2026-11-25, T-5412).

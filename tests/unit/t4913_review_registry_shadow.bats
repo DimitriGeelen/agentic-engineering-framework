@@ -41,13 +41,15 @@ import sys, yaml
 d = yaml.safe_load(open(sys.argv[1]))
 for b in d["backends"]:
     b.pop("isolation", None)
-d["backends"] = [b for b in d["backends"] if b["id"] != "antigravity"]
+d["backends"] = [b for b in d["backends"] if b["id"] != "local-gpu"]
 yaml.safe_dump(d, open(sys.argv[2], "w"), sort_keys=False)
 PY
+    # T-3773: the shipped registry holds the generic entries only (claude-code carries the
+    # isolation block); estate backends are compared nowhere here — they are not vendored.
     _shadow
     [ "$status" -eq 1 ]
-    echo "$output" | sed -n 2p | grep -q "^MISSING	isolation block (T-4437, review seats run unisolated): .*opencode"
-    echo "$output" | grep -q "^MISSING	backends: antigravity"
+    echo "$output" | sed -n 2p | grep -q "^MISSING	isolation block (T-4437, review seats run unisolated): .*claude-code"
+    echo "$output" | grep -q "^MISSING	backends: local-gpu"
 }
 
 @test "fw doctor WARNs on a shadowing registry (wiring)" {

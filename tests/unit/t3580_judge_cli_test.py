@@ -16,6 +16,13 @@ sys.path.insert(0, str(_HERE))
 from lib.reviewer import judge_cli  # noqa: E402
 
 
+def _rt_full_registry_text():  # T-3773: shipped registry + estate overlay, one doc
+    import sys as _s
+    _s.path.insert(0, str(Path(__file__).resolve().parent))
+    import _review_runtime
+    return _review_runtime.full_registry_text()
+
+
 class TestLoadTask:
     """Test task file loading."""
 
@@ -351,7 +358,7 @@ def _all_kinds(monkeypatch, root):
     and — round 5 — the ONE kind→vendor mapping, written as a fixture registry the ledger reads
     (vendor = kind name, so a panel over the three kinds spans three vendors)."""
     import yaml
-    reg = yaml.safe_load((_HERE / "policy" / "review-backends.yaml").read_text())
+    reg = yaml.safe_load(_rt_full_registry_text())
     kinds = {"claude-code": "claude", "codex": "codex", "opencode": "opencode"}
     for b in reg["backends"]:
         b.pop("binary", None)   # T-3582: commit_registry pins the fixture binary

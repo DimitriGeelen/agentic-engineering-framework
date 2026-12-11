@@ -21,8 +21,15 @@ from lib.reviewer import probe_vision  # noqa: E402
 TERMLINK = ROOT / "agents" / "termlink" / "termlink.sh"
 
 
+def _rt_full_registry_text():  # T-3773: shipped registry + estate overlay, one doc
+    import sys as _s
+    _s.path.insert(0, str(Path(__file__).resolve().parent))
+    import _review_runtime
+    return _review_runtime.full_registry_text()
+
+
 def _reg() -> dict:
-    return {b["id"]: b for b in yaml.safe_load((ROOT / "policy" / "review-backends.yaml").read_text())["backends"]}
+    return {b["id"]: b for b in yaml.safe_load(_rt_full_registry_text())["backends"]}
 
 
 def _run_sh() -> str:

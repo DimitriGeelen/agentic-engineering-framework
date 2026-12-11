@@ -18,6 +18,7 @@ setup() {
     unset CLAUDECODE FW_SESSION_SCOPED_FOCUS
     mkdir -p "$PROJECT_ROOT/policy" "$PROJECT_ROOT/.context/working" "$PROJECT_ROOT/.tasks/active"
     cp "$FRAMEWORK_ROOT/policy/review-backends.yaml" "$PROJECT_ROOT/policy/"
+    seed_estate_registry "$PROJECT_ROOT"   # T-3773: codex/opencode live in the estate overlay
     echo "framework_root: $FRAMEWORK_ROOT" > "$PROJECT_ROOT/.framework.yaml"
     POLICY="$PROJECT_ROOT/policy/review-backends.yaml"
     LEDGER="$PROJECT_ROOT/.context/costs/reviews.jsonl"

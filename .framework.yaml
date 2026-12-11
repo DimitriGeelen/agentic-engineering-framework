@@ -49,3 +49,4 @@ TERMLINK_ADAPTER2: 1
 VIEWABLE_DIRS: scripts .context/private
 ISSUES_PR_PROCESS_COMMENT: 1
 SIDECAR_INBOX_ALIASES: agentic-engineering-framework
+ESTATE: ring20

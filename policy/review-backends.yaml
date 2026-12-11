@@ -38,9 +38,17 @@
 # review worker of that kind is launched with. The dispatcher reads both AS COMMITTED at the
 # reviewed revision; a caller cannot choose either. Without `binary:` the dispatcher resolves the
 # kind's binary itself (claude: PATH at dispatch; ollama-loop: tools/ollama-tool-loop.py).
-# codex, opencode and antigravity are "harness" kinds: their runtime runs them read-only in a
+# Harness kinds (codex, opencode, antigravity, vibe): their runtime runs them read-only in a
 # `git archive` export of the reviewed revision and records their printed verdict on their behalf
 # (docs/harnesses.md).
+#
+# ESTATE SCOPE (T-3773, operator ruling 2026-12-11, Option 1): this file is VENDORED to every
+# consumer, so it carries only generic entries (claude-code, local-gpu) and the openrouter pin.
+# An estate's own subscriptions live in that project's committed, non-vendored
+# .context/estate/review-backends.yaml, each entry bound with `estate: <id>`; lib/review_cost.py
+# merges the two, and a backend bound to another estate is refused at use. Optional field
+# `estate:` (an id) binds an entry here too. Add an estate backend:
+#   bin/fw review backend add --estate --id X --name "..." --class internal
 #
 # credential (T-3766): WHERE the backend's credential lives — never the value (a value-looking
 # string is refused). `source: env-file` + `env:` (the variable a runner expects) + optional
@@ -77,113 +85,6 @@ backends:
       stdin: closed
       tool_markers:
       - '"type"\s*:\s*"tool_use"'
-
-  - id: codex
-    name: "OpenAI Codex (GPT-4 turbo with code interpreter)"
-    harness_class: subscription
-    cost_class: internal
-    approval_required: false
-    cost_estimate_method: unmetered
-    description: "Codex review via subscription account (ChatGPT login, ~/.codex/auth.json)"
-    worker_kind: codex
-    vendor: openai
-    # T-5309: true again — the review runtime now ATTACHES every screenshot the brief cites at
-    # launch (`codex exec -i <file>`, listed with sha256 in the dispatch's attached-images.json),
-    # and lib/vote_checker.py counts an attached image as viewed. History: T-5289 / G-136 set this
-    # false because in judge runs (T-5226, T-5236, T-5260, T-5261, T-5262) codex never called
-    # view_image yet voted on screenshot criteria; the T-4944 probe showed it CAN see an image.
-    vision: true
-    credential:
-      source: cli-login
-      note: "codex login with the ChatGPT account (~/.codex/auth.json) — the CLI authenticates itself"
-    model: gpt-6-astra
-    binary: /root/.nvm/versions/node/v22.22.1/bin/codex
-    match:
-      - '(^|[;&|]\s*|/)codex\s'
-      - '--worker-kind[= ]codex\b'
-    isolation:   # T-4437: read-only sandbox in the seat's empty dir; any exec is flagged
-      argv: ["{binary}", "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", "-C", "{seat_dir}", "-m", "{model}", "{prompt}"]
-      stdin: closed
-      tool_markers:
-      - '^(\[[^\]]*\]\s*)?exec\b'
-      - '\bapply_patch\b'
-      - '"type"\s*:\s*"tool_use"'
-
-  - id: antigravity
-    name: "Google Antigravity (agy CLI)"
-    harness_class: "subscription"
-    cost_class: "internal"
-    approval_required: false
-    cost_estimate_method: "unmetered"
-    description: "Antigravity 1.5.x CLI (1.5.18 seen 2026-11-28) on the operator's Google account; runs as user dimitri-mint-dev via sudo -n -u dimitri-mint-dev -H <binary> -p ... --mode plan --sandbox (operator approved 2026-09-30; the absolute path is needed because sudo's secure_path does not include ~/.local/bin). Third rung-5 panel seat: moved ahead of opencode by the operator 2026-11-23 (opencode votes were refused three times on citation format, T-5301). Headless 1.5.x auto-denies run_command, so the judge's brief for this seat says to judge by reading files only (T-5442); no command allow-rule is granted."
-    worker_kind: antigravity
-    vision: true   # T-5175: probe 2026-11-16 (fw reviewer probe-vision, T-5176): 8 cards + exact title via read_file; set on the operator's yes (2026-11-16)
-    vendor: google
-    credential:
-      source: cli-login
-      note: "agy CLI signed in to the operator's Google account as user dimitri-mint-dev — the CLI authenticates itself"
-    binary: /home/dimitri-mint-dev/.local/bin/agy
-    match:
-      - "\\bagy\\b"
-      - '--worker-kind[= ]antigravity\b'
-
-  - id: opencode
-    name: "Z.ai Coding Plan (opencode)"
-    harness_class: subscription
-    cost_class: internal
-    approval_required: false
-    cost_estimate_method: unmetered
-    description: "Z.ai opencode via subscription coding plan"
-    worker_kind: opencode
-    vendor: zai
-    vision: false  # T-4944 probe: "this model does not support image input" (docs/reports/T-4944-harness-seat-vision.md)
-    credential:
-      source: cli-login
-      note: "opencode auth login with the Z.ai coding plan (opencode's own auth store) — the CLI authenticates itself"
-    model: zai-coding-plan/glm-5.4  # operator 2026-11-24 (was glm-5.3)
-    binary: /root/.opencode/bin/opencode
-    match:
-      - '(^|[;&|]\s*|/)opencode\s'
-      - '--worker-kind[= ]opencode\b'
-    isolation:   # T-4437: --pure, every tool false via OPENCODE_CONFIG, stdin closed (the T-4435 re-run)
-      argv: ["{binary}", "run", "--pure", "--dir", "{seat_dir}", "-m", "{model}", "{prompt}"]
-      stdin: closed
-      tools_off_config:
-        env: OPENCODE_CONFIG
-        content:
-          $schema: "https://opencode.ai/config.json"
-          tools: {"*": false, bash: false, edit: false, write: false, read: false, grep: false, glob: false, list: false, patch: false, todowrite: false, todoread: false, webfetch: false, websearch: false, task: false, skill: false, lsp: false}
-      tool_markers:
-      - '^\s*[|│]\s+(Read|Glob|Grep|List|Bash|Edit|Write|Patch|WebFetch|Webfetch|Task|Skill|Todo\w*)\b'
-      - '"type"\s*:\s*"tool_use"'
-
-  - id: mistral-vibe
-    name: "Mistral Vibe (subscription)"
-    harness_class: subscription
-    cost_class: internal      # T-5370: operator 2026-11-23 — "a true subscription"
-    approval_required: false
-    cost_estimate_method: unmetered
-    description: "Mistral Vibe CLI via the operator's Mistral subscription"
-    worker_kind: vibe
-    vendor: mistral
-    vision: false  # T-5370: not probed for image input; no image attachment path in the seat
-    credential:
-      source: cli-login
-      note: "vibe's own login (vibe --setup; auth state under its VIBE_HOME) — the CLI authenticates itself"
-    binary: /root/.local/bin/vibe
-    match:
-      - '(^|[;&|]\s*|/)vibe\s'
-      - '--worker-kind[= ]vibe\b'
-    isolation:   # T-5370: headless, every tool denied, one turn, workdir untrusted, stdin closed
-      # vibe has no --model flag (the model is vibe's own config). `--enabled-tools <a name
-      # that matches no tool>` in headless mode disables every tool: the model may still ASK
-      # for one, and each ask is refused ("Tool execution denied by approval policy", probed
-      # 2026-11-23). --output streaming: JSONL events, so an attempted tool call is visible.
-      argv: ["{binary}", "--workdir", "{seat_dir}", "--agent", "plan", "--enabled-tools", "__no_tool__", "--max-turns", "1", "--output", "streaming", "-p", "{prompt}"]
-      stdin: closed
-      tool_markers:
-      - '"type"\s*:\s*"effect"'
-      - '"toolName"\s*:'
 
   - id: local-gpu
     name: "Local GPU (operator's machine)"

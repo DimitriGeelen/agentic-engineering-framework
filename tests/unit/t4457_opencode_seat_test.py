@@ -20,6 +20,13 @@ PROVIDER = [{"type": "error", "timestamp": 1, "sessionID": "ses_x",
                                 "ref": "err_87ccce84"}}}]
 
 
+def _rt_full_registry_text():  # T-3773: shipped registry + estate overlay, one doc
+    import sys as _s
+    _s.path.insert(0, str(Path(__file__).resolve().parent))
+    import _review_runtime
+    return _review_runtime.full_registry_text()
+
+
 def test_the_opencode_launch_passes_the_registered_model_and_closes_stdin():
     body = (_HERE / "agents/termlink/termlink.sh").read_text()
     line = next(l for l in body.splitlines() if 'run ${MODEL:+-m "$MODEL"}' in l)
@@ -27,7 +34,7 @@ def test_the_opencode_launch_passes_the_registered_model_and_closes_stdin():
 
 
 def test_the_registry_pins_a_model_for_the_opencode_kind():
-    text = (_HERE / "policy/review-backends.yaml").read_text()
+    text = _rt_full_registry_text()
     block = text.split("id: opencode", 1)[1].split("- id:", 1)[0]
     assert "model: zai-coding-plan/" in block, block
 

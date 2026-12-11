@@ -200,7 +200,8 @@ class TestKindsAndVendors:
 
     def test_codex_and_opencode_stay_internal_and_pin_a_binary_and_model(self):
         import yaml
-        reg = {b["id"]: b for b in yaml.safe_load((_HERE / vl.BACKENDS).read_text())["backends"]}
+        import _review_runtime  # T-3773: codex/opencode/antigravity live in the estate overlay
+        reg = {b["id"]: b for b in _review_runtime.full_registry_doc()["backends"]}
         for bid in ("codex", "opencode"):
             assert reg[bid]["cost_class"] == "internal" and reg[bid]["approval_required"] is False
             assert reg[bid]["binary"].startswith("/") and reg[bid]["model"]

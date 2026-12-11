@@ -231,3 +231,26 @@ def bound_spend(root, seats: int, *, task: str = "T-1") -> float:
         subprocess.run(["git", "-c", "core.hooksPath=/dev/null", *args], cwd=root, check=True,
                        capture_output=True, env=env)
     return seats * rp.RUNG_COST[3]
+
+
+_REPO = Path(__file__).resolve().parent.parent.parent
+
+
+def full_registry_doc() -> dict:
+    """T-3773: the whole review registry as ONE document — the shipped policy/review-backends.yaml
+    followed by this estate's committed overlay (.context/estate/review-backends.yaml), with the
+    estate bindings dropped. That is the pre-split shape a fixture project commits as its single
+    registry; the binding itself is tested in test_t3773_estate_backends.py."""
+    import yaml
+    doc = yaml.safe_load((_REPO / "policy" / "review-backends.yaml").read_text())
+    est = _REPO / ".context" / "estate" / "review-backends.yaml"
+    if est.is_file():
+        for b in yaml.safe_load(est.read_text()).get("backends") or []:
+            b.pop("estate", None)
+            doc["backends"].append(b)
+    return doc
+
+
+def full_registry_text() -> str:
+    import yaml
+    return yaml.safe_dump(full_registry_doc(), sort_keys=False)

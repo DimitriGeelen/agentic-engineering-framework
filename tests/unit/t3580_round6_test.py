@@ -33,6 +33,13 @@ R1 = "rung-1-same-vendor-independent"
 R3 = "rung-3-termlink-single-reviewer"
 
 
+def _rt_full_registry_text():  # T-3773: shipped registry + estate overlay, one doc
+    import sys as _s
+    _s.path.insert(0, str(Path(__file__).resolve().parent))
+    import _review_runtime
+    return _review_runtime.full_registry_text()
+
+
 def _ticked(root):
     return [t["ac"] for t in vl.apply(TID, root)["ticked"]]
 
@@ -468,7 +475,7 @@ class TestVendorProvenance:
         first three seat backends in registry order (claude, codex, antigravity); opencode is
         the spare."""
         import yaml
-        reg = yaml.safe_load((_HERE / "policy" / "review-backends.yaml").read_text())["backends"]
+        reg = yaml.safe_load(_rt_full_registry_text())["backends"]
         agy = next(b for b in reg if b["id"] == "antigravity")
         assert agy["worker_kind"] == "antigravity" and agy["vendor"] == "google"
         assert agy["binary"].startswith("/") and agy["cost_class"] == "internal"

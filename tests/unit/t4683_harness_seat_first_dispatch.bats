@@ -23,11 +23,15 @@ setup() {
     mkdir -p "$PROJ/.context/working" "$PROJ/policy" "$LEGACY" "$T/bin" "$MARK" "$T/tmux" "$T/tlrt"
     echo "framework_root: $FRAMEWORK_ROOT" > "$PROJ/.framework.yaml"
     # The registry as committed in the sandbox project, with codex pinned to a stub binary.
-    sed "s#^\(    binary: \).*codex\$#\1$T/bin/codex#" "$FRAMEWORK_ROOT/policy/review-backends.yaml" \
-        > "$PROJ/policy/review-backends.yaml"
-    grep -q "binary: $T/bin/codex" "$PROJ/policy/review-backends.yaml"
+    # T-3773: codex lives in the estate overlay (.context/estate/, committed, not vendored).
+    cp "$FRAMEWORK_ROOT/policy/review-backends.yaml" "$PROJ/policy/review-backends.yaml"
+    mkdir -p "$PROJ/.context/estate"
+    sed "s#^\(    binary: \).*codex\$#\1$T/bin/codex#" "$FRAMEWORK_ROOT/.context/estate/review-backends.yaml" \
+        > "$PROJ/.context/estate/review-backends.yaml"
+    grep -q "binary: $T/bin/codex" "$PROJ/.context/estate/review-backends.yaml"
+    awk '/^estate:/{print "ESTATE: " $2; exit}' "$PROJ/.context/estate/review-backends.yaml" >> "$PROJ/.framework.yaml"
     git -C "$PROJ" init -q
-    git -C "$PROJ" -c user.name=t -c user.email=t@t add policy/review-backends.yaml .framework.yaml
+    git -C "$PROJ" -c user.name=t -c user.email=t@t add policy/review-backends.yaml .context/estate/review-backends.yaml .framework.yaml
     git -C "$PROJ" -c user.name=t -c user.email=t@t commit -qm init
 
     cat > "$T/bin/termlink" <<SH

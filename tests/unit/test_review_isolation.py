@@ -47,7 +47,9 @@ def outside(tmp_path, monkeypatch):
 # ── registry ─────────────────────────────────────────────────────────────────
 
 def test_registry_has_isolation_for_the_three_external_seats():
-    regs = {b["id"]: b for b in review_cost.load_registry(REPO / "policy" / "review-backends.yaml")}
+    # T-3773: the external seats are this estate's, in the committed, non-vendored overlay.
+    regs = {b["id"]: b for b in review_cost.load_registry(REPO / "policy" / "review-backends.yaml",
+                                                         REPO / ".context" / "estate" / "review-backends.yaml")}
     for bid in ("claude-code", "codex", "opencode"):
         assert "isolation" in regs[bid], bid
     oc = regs["opencode"]["isolation"]
@@ -73,11 +75,11 @@ def test_bad_isolation_block_is_refused(iso, frag):
 
 
 def test_registry_loader_rejects_a_tools_on_profile(tmp_path):
-    src = (REPO / "policy" / "review-backends.yaml").read_text(encoding="utf-8")
+    src = (REPO / ".context" / "estate" / "review-backends.yaml").read_text(encoding="utf-8")
     bad = tmp_path / "r.yaml"
     bad.write_text(src.replace("read: false,", "read: true,", 1), encoding="utf-8")
     with pytest.raises(review_cost.CostError, match="every tool to false"):
-        review_cost.load_registry(bad)
+        review_cost.load_registry(REPO / "policy" / "review-backends.yaml", bad)
 
 
 # ── refusals ─────────────────────────────────────────────────────────────────

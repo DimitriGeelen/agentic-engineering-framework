@@ -125,3 +125,15 @@ echo "ok"
 EOF
     echo "$file"
 }
+
+# T-3773: this estate's review backends (codex, opencode, antigravity, vibe…) live in the
+# committed, NON-vendored .context/estate/review-backends.yaml, merged after the shipped
+# policy/review-backends.yaml by lib/review_cost.py. A fixture project that copies the shipped
+# registry and expects those backends seeds the overlay too, and runs as that estate.
+seed_estate_registry() {
+    local proj="${1:-$PROJECT_ROOT}"
+    mkdir -p "$proj/.context/estate"
+    cp "$FRAMEWORK_ROOT/.context/estate/review-backends.yaml" "$proj/.context/estate/"
+    FW_ESTATE="$(awk '/^estate:/{print $2; exit}' "$proj/.context/estate/review-backends.yaml")"
+    export FW_ESTATE
+}
