@@ -628,8 +628,9 @@ def _registered_cred_files():
     try:
         sys.path.insert(0, os.environ.get('_BOUNDARY_FW_LIB', ''))
         import review_cost, review_credential
-        return review_credential.registered_files(review_cost.policy_path(),
-                                                  review_cost.load_registry())
+        regs = review_cost.load_registry()  # T-3773: shipped registry + estate overlay
+        return set().union(*(review_credential.registered_files(f, regs)
+                             for f in review_cost.registry_files()))
     except Exception:
         return set()
 

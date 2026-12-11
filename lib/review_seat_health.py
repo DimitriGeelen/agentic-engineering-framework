@@ -99,16 +99,10 @@ def committed_registry(root: Path, revision: str = "") -> list[dict] | None:
         return None
     key = (hashlib.sha256(blob.encode()).hexdigest(), "")
     if key not in _REG_CACHE:
-        import tempfile
-        with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as fh:
-            fh.write(blob)
-            tmp = Path(fh.name)
-        try:
-            _REG_CACHE[key] = review_cost.load_registry(tmp)
+        try:  # T-3773: shipped registry + the project's committed estate overlay
+            _REG_CACHE[key] = vl.committed_registry_parse(review_cost.load_registry, Path(root), revision)
         except (review_cost.CostError, OSError, ValueError):
             _REG_CACHE[key] = None
-        finally:
-            tmp.unlink(missing_ok=True)
     return _REG_CACHE[key]
 
 

@@ -4903,6 +4903,18 @@ except Exception:
             warnings=$((warnings + 1))
         fi
     fi
+    # Check: this estate's review backends declared locally (T-3773). One line: the non-vendored
+    # .context/estate/review-backends.yaml, its entry count and estate id; WARN when ESTATE is
+    # set but the file is missing or empty, or the file's estate is not this project's.
+    if [ -f "$FRAMEWORK_ROOT/lib/review_cost.py" ]; then
+        local _est_lvl="" _est_msg=""
+        IFS=$'\t' read -r _est_lvl _est_msg < <(PROJECT_ROOT="$PROJECT_ROOT" FRAMEWORK_ROOT="$FRAMEWORK_ROOT" python3 "$FRAMEWORK_ROOT/lib/review_cost.py" estate-status 2>/dev/null) || true
+        case "$_est_lvl" in
+            PASS) echo -e "  ${GREEN}OK${NC}  $_est_msg" ;;
+            WARN) echo -e "  ${YELLOW}WARN${NC}  $_est_msg"; warnings=$((warnings + 1)) ;;
+            *) echo -e "  ${YELLOW}WARN${NC}  estate review backends: status unavailable (python3 lib/review_cost.py estate-status)"; warnings=$((warnings + 1)) ;;
+        esac
+    fi
 
     # Check: subscription registry (T-5200): neutral ids only, never account data. Silent when
     # policy/subscriptions.yaml is absent; lib/subscriptions.py is the only parser.

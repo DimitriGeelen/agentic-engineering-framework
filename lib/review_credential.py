@@ -383,8 +383,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--task", default="", help="task for the paid-approval check (default: focus)")
     a = ap.parse_args(argv)
     try:
-        backend = rc_.get_backend(a.backend)
-        path = rc_.policy_path()
+        backend = rc_.check_estate(rc_.get_backend(a.backend))  # T-3773: estate-bound
+        path = rc_.backend_file(backend["id"])
         if not cmd:
             cred = credential_for(backend, path)
             src = cred.get("source", "env-file")

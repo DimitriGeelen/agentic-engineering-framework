@@ -280,6 +280,7 @@ fw_consumer_yamls() {
 FW_CONFIG_REGISTRY=(
     "CONTEXT_WINDOW|800000|Context window size for budget enforcement (tokens)"
     "PORT|3000|Watchtower web UI listen port"
+    "ESTATE||Estate this project belongs to (T-3773): review backends in the project's committed, non-vendored .context/estate/review-backends.yaml carry estate: <id> and are refused at use (fw review credential, isolated-run, review dispatch) unless this matches. Empty = no estate: only the shipped generic backends. An id: lowercase letters, digits, dashes."
     "UX_SHOT_WIDTHS|1024,1440,1920|Comma-separated viewport widths for fw ux shots (agents/ux-review/ux_shots.py). T-4202: a render-surface state is screenshotted at every width here; at least 3 entries, each 320-7680, no duplicates, validated at capture. Read by the check-visual-verification gate's width minimum. T-4212."
     "UX_SHOT_FULL_WIDTH|1440|Width shot at full page height by fw ux shots (T-5725). One width per capture; when it is not in UX_SHOT_WIDTHS the nearest configured width is used. Integer 320-7680."
     "UX_SHOT_BAND_SEGMENTS|2|Viewport-height bands (1000 px each) fw ux shots captures at every width except UX_SHOT_FULL_WIDTH (T-5725). A page taller than that is cut short and the cut is named in the output and the capture manifest; a steps file ending in a crop step captures its whole band at every width. Integer 1-20."
