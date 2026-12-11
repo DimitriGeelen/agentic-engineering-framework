@@ -4,12 +4,12 @@ name: "audit.sh unlinks the flock'd lock file in its exit trap, breaking mutual 
 description: >
   Promoted from observation OBS-308
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [arc:parallel-execution-aef]
-components: []
+components: [agents/audit/audit.sh, tests/unit/audit_flock.bats]
 related_tasks: []
 arc_id: parallel-execution-aef
 # arc_id:                         # T-1849: optional — slug (e.g. "arc-grooming") OR arc-NNN (e.g. "arc-005")
@@ -23,8 +23,8 @@ arc_id: parallel-execution-aef
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-09-06T18:14:56Z
-last_update: 2026-12-11T10:50:51Z
-date_finished:
+last_update: 2026-12-11T16:08:52Z
+date_finished: 2026-12-11T16:08:52Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -555,3 +555,21 @@ exit 75 + foreground-message/quiet-silence against a hermetic fixture.
 ### 2026-12-11T10:50:51Z — delegate ready-to-close [fw-task-delegate]
 - **Ruling:** D-626 / T-3557 / T-4156 — no Human criteria, Agent criteria done: one reviewer-judged close-readiness criterion added; owner unchanged.
 - **Close path:** `bin/fw reviewer judge T-3298`; a green verdict ticks it, red/amber returns findings to remediate.
+
+### 2026-12-11T16:08:52Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-01aa2b5e
+- **Timestamp:** 2026-12-11T16:09:25Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Verification-level findings:**
+
+  1. **mock-only-integration** (partial, heuristic) @ AC vs Verification cross-check
+     - evidence: `timeout 300 bats tests/unit/t3298_audit_lock_integrity.bats > /tmp/.t3298-bats.out 2>&1 && ! grep -q "^not ok" /tmp/.t3298-bats.out`

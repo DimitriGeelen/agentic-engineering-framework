@@ -64483,3 +64483,21 @@ task_id: T-5723
 payload:
   overall: CONFIRMED
   claim_count: 3
+---
+kind: scan_emitted
+timestamp: '2026-12-11T16:09:25Z'
+scan_id: R-01aa2b5e
+task_id: T-3298
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-11T16:09:25Z'
+scan_id: R-01aa2b5e
+task_id: T-3298
+payload:
+  task_file: .tasks/active/T-3298-auditsh-unlinks-the-flockd-lock-file-in-.md

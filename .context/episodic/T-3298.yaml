@@ -1,0 +1,159 @@
+# ============================================================================
+# EPISODIC MEMORY - T-3298: audit.sh unlinks the flock'd lock file in its exit trap, breaking mutual exclusion
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-11T16:09:44Z
+# ============================================================================
+
+task_id: T-3298
+task_name: "audit.sh unlinks the flock'd lock file in its exit trap, breaking mutual exclusion"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-09-06T18:14:56Z
+completed: 2026-12-11T16:08:52Z
+duration_days: 96
+updates_count: 5
+first_commit: 2026-09-07T02:46:49+02:00
+last_commit: 2026-12-11T17:08:50+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  audit lock integrity — flock arm never unlinks the lock; watchdog kills its own sleep child. vendor self — sync audit.sh lock fix to .agentic-framework/. fix dead negation in lock-integrity suite (T-3138/AC3 invariant). tick A4 with integration evidence — audit.bats 10/11 green, test-11 red is pre-existing (T-3315). GO recommendation + review handoff. repair mangled name: frontmatter (promote-quoting YAML break, T-2069 class). align audit_flock.bats collision tests to T-2930 contract (exit 75, not 0) — tests were stale, not the code. refresh Recommendation with close-handoff evidence; hand to operator. four-part Context, close-readiness criterion and recorded output (13/5 ok). reviewer verdict. reviewer verdict (codex seat codex, recorded by the runtime). reviewer verdict (antigravity seat antigravity, recorded by the runtime). reviewer verdict (opencode seat opencode, recorded by the runtime). restore ## Decisions heading (panel amber, opencode); record audit.bats 20/20 for A4. reviewer verdict (vibe seat mistral-vibe, recorded by the runtime). Evolution entries; verdict applied (panel attempt 2 green)
+
+# Key outcomes
+outcomes:
+  - '**A1 Lock integrity:** audit.sh''s mutual exclusion no longer unlinks the'
+  - '**A2 Watchdog orphan:** the timeout watchdog''s `sleep` no longer outlives'
+  - '**A3 Pinned:** new bats suite `tests/unit/t3298_audit_lock_integrity.bats`'
+  - '**A5 Legacy suite aligned:** the two behavioural collision tests in'
+  - '**A4 No-widening:** `bash -n agents/audit/audit.sh` clean and the'
+  - '[REVIEW] Close-readiness: the work meets its Agent criteria and the Verification section passes (T-3298, reviewer-judged, T-4156)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'fix dead negation in lock-integrity suite (T-3138/AC3 invariant)'
+    source: git-mined
+  - description: 'vendor self — sync audit.sh lock fix to .agentic-framework/'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-09-06 — Lock fix shape: no-unlink in place, not keylock.sh migration'
+    chose: 'Keep audit.sh''s own `exec 200>` + `flock -n` block and remove every unlink route from the flock arm (the EXIT trap''s `rm -f`, and the shared pre-acquire mtime stale sweep, which moved into the no-flock fallback arm where unlink IS the release mechanism). The lock file becomes a permanent rendezvous point, exactly as lib/keylock.py prescribes.'
+    rationale: 'The defect is the unlink, not the primitive. The flock arm needs no staleness heuristic at all — the kernel drops the lock when its holder dies. Contention semantics (`flock -n` → exit 75, T-2930) stay byte-identical.'
+    alternatives_rejected: ['Migration to `lib/keylock.sh` — it would have REINTRODUCED the same bug class: `keylock_acquire` runs `_keylock_clean_stale`, which `rm -f`s any lock file older than KEYLOCK_TIMEOUT (default 300s) even while held — a full audit (3000s budget) would have its lock unlinked out from under it by any contender after 5 minutes. keylock is also blocking-by- default (audit needs try-lock → 75), and its lock path is not overridable for hermetic tests. Migrating safely would mean fixing keylock.sh first — a separate task (one bug = one task).']
+  - decision: '2026-09-06 — Watchdog fix shape: TERM trap in the subshell, not process-group kill'
+    chose: 'The watchdog subshell traps TERM, kills its own `sleep` child (spawned as a background job so its PID is known), and `wait`s on it — `wait` being the one builtin a trap interrupts promptly.'
+    rationale: 'A process-group kill (`kill -- -$AUDIT_TIMEOUT_PID`) is not safe here: without job control a background subshell shares the script''s process group, so the group kill would TERM the audit itself. `setsid` would give the watchdog its own group but adds a dependency and changes `$$` semantics inside the watchdog for no gain over the explicit child kill.'
+    alternatives_rejected: ['`setsid` + group kill (above); leaving the orphan and documenting it (it holds no fds since T-1772, but a 3000s stray sleep per audit run is exactly the OBS-304..307 noise this task exists to end).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/VERSION'
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.context/episodic/T-2494.yaml'
+  - '.context/episodic/T-3256.yaml'
+  - '.context/reviews/evidence/T-3298/AC1-judge-t-3298-r5-antigravity-2aef75283ca4.md'
+  - '.context/reviews/evidence/T-3298/AC1-judge-t-3298-r5-antigravity-6ffd134d4328.md'
+  - '.context/reviews/evidence/T-3298/AC1-judge-t-3298-r5-claude-code-03d726cff902.md'
+  - '.context/reviews/evidence/T-3298/AC1-judge-t-3298-r5-claude-code-7a09b441f10a.md'
+  - '.context/reviews/evidence/T-3298/AC1-judge-t-3298-r5-codex-3eb04264babf.md'
+  - '.context/reviews/evidence/T-3298/AC1-judge-t-3298-r5-codex-d259b1b46541.md'
+  - '.context/reviews/evidence/T-3298/AC1-judge-t-3298-r5-mistral-vibe-0472d7f78234.md'
+  - '.context/reviews/evidence/T-3298/AC1-judge-t-3298-r5-mistral-vibe-fix-84f49cfe4b8b.md'
+  - '.context/reviews/evidence/T-3298/AC1-judge-t-3298-r5-opencode-6f65dd5a92df.md'
+  - '.context/reviews/evidence/T-3298/AC1-judge-t-3298-r5-opencode-9ec51f66a89d.md'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/refusals-interim.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.context/working/focus.yaml'
+  - '.tasks/active/T-3298-auditsh-unlinks-the-flockd-lock-file-in-.md'
+  - '.tasks/active/T-3305-t-3179s-partial-complete-commit-allowanc.md'
+  - '.tasks/completed/T-2494-rca-host-deploy-is-whack-a-mole--declare.md'
+  - '.tasks/completed/T-3256-termlink-product-feedback--injectpty-inj.md'
+  - '.tasks/completed/T-3314-ctl-030-repair-completed-t-2876t-3278-ca.md'
+  - 'agents/audit/audit.sh'
+  - 'tests/unit/audit_flock.bats'
+  - 'tests/unit/t3298_audit_lock_integrity.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-09-07T02:46:49'
+    action: 'T-3298: audit lock integrity — flock arm never unlinks the lock; watchdog kills its own sleep child'
+  - time: '2026-09-07T02:47:08'
+    action: 'T-3298: vendor self — sync audit.sh lock fix to .agentic-framework/'
+  - time: '2026-09-07T02:53:24'
+    action: 'T-3298: fix dead negation in lock-integrity suite (T-3138/AC3 invariant)'
+  - time: '2026-09-07T04:18:22'
+    action: 'T-3298: tick A4 with integration evidence — audit.bats 10/11 green, test-11 red is pre-existing (T-3315)'
+  - time: '2026-09-07T08:22:43'
+    action: 'T-3298: GO recommendation + review handoff'
+  - time: '2026-09-07T14:41:52'
+    action: 'T-3298: repair mangled name: frontmatter (promote-quoting YAML break, T-2069 class)'
+  - time: '2026-09-08T23:40:33'
+    action: 'T-3298: align audit_flock.bats collision tests to T-2930 contract (exit 75, not 0) — tests were stale, not the code'
+  - time: '2026-09-19T23:52:24'
+    action: 'T-3298: refresh Recommendation with close-handoff evidence; hand to operator'
+  - time: '2026-12-11T11:51:05'
+    action: 'T-3298: four-part Context, close-readiness criterion and recorded output (13/5 ok)'
+  - time: '2026-12-11T12:25:06'
+    action: 'T-3298: reviewer verdict'
+  - time: '2026-12-11T12:27:13'
+    action: 'T-3298: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-11T12:30:53'
+    action: 'T-3298: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+  - time: '2026-12-11T12:41:11'
+    action: 'T-3298: reviewer verdict (opencode seat opencode, recorded by the runtime)'
+  - time: '2026-12-11T16:47:41'
+    action: 'T-3298: restore ## Decisions heading (panel amber, opencode); record audit.bats 20/20 for A4'
+  - time: '2026-12-11T16:50:13'
+    action: 'T-3298: reviewer verdict'
+  - time: '2026-12-11T16:52:25'
+    action: 'T-3298: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-11T16:55:38'
+    action: 'T-3298: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+  - time: '2026-12-11T17:03:10'
+    action: 'T-3298: reviewer verdict (opencode seat opencode, recorded by the runtime)'
+  - time: '2026-12-11T17:05:16'
+    action: 'T-3298: reviewer verdict (vibe seat mistral-vibe, recorded by the runtime)'
+  - time: '2026-12-11T17:07:20'
+    action: 'T-3298: reviewer verdict (vibe seat mistral-vibe, recorded by the runtime)'
+  - time: '2026-12-11T17:08:50'
+    action: 'T-3298: Evolution entries; verdict applied (panel attempt 2 green)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 21 commit(s), 138113 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [arc:parallel-execution-aef]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 138113
+  commits: 22
+  files_changed: 32
+  lines_added: 1535
+  lines_removed: 278
+  footprint_refreshed_at: '2026-12-11T16:09:54Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-3298-auditsh-unlinks-the-flockd-lock-file-in-.md
+generated_by: context-agent-hybrid
