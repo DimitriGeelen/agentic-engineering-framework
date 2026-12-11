@@ -1,0 +1,89 @@
+{# T-5695: main.mail_waiting per project, rendered by web/blueprints/mail_waiting.py. #}
+<h1>Mail waiting</h1>
+
+<p class="muted">
+    Peer mail addressed to a project (not to one session) that has been stored for
+    10 minutes or more and not handed to anyone, while nobody is reading that
+    project's main session. After 30 minutes the project's watcher sends you one
+    notice per episode, at most one per hour.
+</p>
+
+{% if error %}
+<article style="border-left: 4px solid #c62828; padding: 0.6rem 1rem;">
+    <strong>Could not read mail waiting:</strong> {{ error }}
+</article>
+{% endif %}
+
+<p>
+    <strong>{{ n_active }}</strong> project{{ 's' if n_active != 1 }} with mail waiting
+    {% if n_unknown %}&middot; <strong>{{ n_unknown }}</strong> could not be checked{% endif %}
+    &middot; <small class="muted">checked {{ generated }} &middot;
+    <a href="/api/mail-waiting">JSON</a></small>
+</p>
+
+<h2>Projects on this host</h2>
+{% if rows %}
+<table role="grid" id="mail-waiting-projects">
+    <thead>
+        <tr>
+            <th>Project</th>
+            <th>Waiting</th>
+            <th>Oldest</th>
+            <th>Main session</th>
+            <th>Last human prompt</th>
+            <th>Since</th>
+            <th>Notice</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in rows %}
+        {% set v = r.mail_waiting %}
+        <tr id="mw-{{ r.project }}">
+            <td><strong>{{ r.project }}</strong></td>
+            {% if r.kind == 'active' %}
+            <td style="color:#c62828; font-weight:600;">{{ v.count }} message{{ 's' if v.count != 1 }}</td>
+            <td>{{ r.oldest_label }}</td>
+            <td>{{ v.lease_state }}{% if v.holder %}<br><small class="muted"><code>{{ v.holder }}</code></small>{% endif %}</td>
+            <td>{{ r.human_label }}</td>
+            <td><small>{{ r.since_label }}</small></td>
+            <td>{{ v.oob or 'not due yet' }}{% if v.episodes %}<br><small class="muted">{{ v.episodes }} this week</small>{% endif %}</td>
+            {% elif r.kind == 'unknown' %}
+            <td colspan="6" style="color:#e65100;">Unknown: {{ r.why }}</td>
+            {% else %}
+            <td colspan="6" class="muted">No mail waiting</td>
+            {% endif %}
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="muted">No project on this host has a framework receiver.</p>
+{% endif %}
+
+<h2>TermLink sidecar inboxes</h2>
+<p class="muted"><small>Read from each sidecar's own status, not recomputed here.</small></p>
+{% if sidecars %}
+<table role="grid" id="mail-waiting-sidecars">
+    <thead>
+        <tr><th>Inbox</th><th>Project</th><th>Mail waiting</th></tr>
+    </thead>
+    <tbody>
+        {% for r in sidecars %}
+        {% set v = r.mail_waiting %}
+        <tr>
+            <td><code>{{ r.agent }}</code></td>
+            <td>{{ r.project or '-' }}</td>
+            {% if r.kind == 'active' %}
+            <td style="color:#c62828;">{{ v.count }} waiting, oldest {{ r.oldest_label }}, main {{ v.lease_state }}, notice {{ v.oob or 'not due yet' }}</td>
+            {% elif r.kind == 'unknown' %}
+            <td style="color:#e65100;">Unknown: {{ r.why }}</td>
+            {% else %}
+            <td class="muted">No mail waiting</td>
+            {% endif %}
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="muted">No TermLink sidecar status sockets on this host.</p>
+{% endif %}

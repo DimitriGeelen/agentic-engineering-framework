@@ -116,6 +116,14 @@
 </article>
 {% endif %}
 
+{# --- Mail waiting per project (T-5695) --------------------- #}
+<article style="padding: calc(0.6rem * var(--wt-density-scale)) calc(1rem * var(--wt-density-scale)); margin-bottom: calc(1rem * var(--wt-density-scale)); display: flex; align-items: center; gap: calc(1.5rem * var(--wt-density-scale)); flex-wrap: wrap;">
+    <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--pico-muted-color); font-weight: 600; letter-spacing: 0.04em;">Mail waiting</span>
+    <span style="font-size: 0.85rem; color: var(--pico-muted-color);">Peer mail stored 10+ minutes per project while nobody reads that project's main session</span>
+    <a href="/mail-waiting" hx-target="#content" hx-swap="innerHTML" hx-push-url="true"
+       style="font-size: 0.8rem; margin-left: auto;">Per project &rarr;</a>
+</article>
+
 {% if scan_status == 'partial' %}
 <article style="border-left:4px solid var(--wt-warn); padding:calc(0.5rem * var(--wt-density-scale)) calc(1rem * var(--wt-density-scale)); margin-bottom:calc(1rem * var(--wt-density-scale));">
     <small>Scan partially completed — some data sources were unavailable.</small>

@@ -348,8 +348,12 @@ curl -sf "$(bin/fw watchtower url)/api/mail-waiting" -o /tmp/.t5695.json && pyth
 
 | state | control | 1024 | 1440 | 1920 | note |
 |-------|---------|------|------|------|------|
-| mail-waiting | projects table | ok | ok | ok | shots taken by the parent at review |
-| dashboard | Mail waiting strip link | ok | ok | ok | shots taken by the parent at review |
+| mail-waiting | projects table | ok | ok | ok | parent's observation 2026-12-11 (fw ux shots): table renders, columns Project / Waiting / Oldest / Main session / Last human prompt / Since / Notice. Data is suspect, not layout: see Updates (106 of AEF's own rows were claimed by the injector but never confirmed HANDED_OVER) |
+| dashboard | Mail waiting strip link | ok | ok | ok | parent's observation: link present in the cockpit strip; this state's full-page shots are 175 segments, over the 20-image seat cap, so it must be re-shot with a crop step before `fw reviewer judge` |
+
+### 2026-12-11 — parent finding before review (not fixed here)
+- The page reports 16 projects with mail waiting, e.g. AEF 106 messages (67.5 d), 832 185 messages (66.2 d), while 832 reads its mail daily. For AEF's own store: 2,968 messages with .ready, 108 dropped, 2,754 HANDED_OVER; the remaining 106 all carry a `.injected` marker (the injector's claim that a line was typed into a session) and no HANDED_OVER confirmation. `lib/sidecar/hooks.py:715-727` removes `.injected` when a handover is unconfirmed, so a surviving marker means claimed, not confirmed — likely mail from before handover confirmation existed.
+- Decision needed (not taken by the agent): treat legacy injected-but-unconfirmed mail as handed over, set a cutoff date before which stored mail is not counted, or keep counting it (and drop/acknowledge it). Until then the signal shows legacy backlog as waiting. No notice was sent: the oob state reads "not available" (no channel configured).
 
 ## RCA
 
