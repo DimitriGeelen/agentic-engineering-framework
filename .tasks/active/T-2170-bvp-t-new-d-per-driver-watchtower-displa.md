@@ -185,6 +185,14 @@ cost_estimate_proposed:
 
 ## Context
 
+**Background / trigger:** BVP v3 (T-2166) added free drivers (F-RECALL, F-ORCH) beside D1-D4, but the Watchtower `/bvp` scatter still showed one aggregated `norm_bvp` axis, so the operator could not see which driver drives a task's score.
+
+**Problem / hypothesis:** the data layer already carries per-driver scores; only the page hides them (details below).
+
+**Goal:** show per-driver scores on `/bvp` (columns with rubric tooltips) and let the operator pick a driver as the scatter axis.
+
+**Expected outcome:** slice 1 (columns, tooltips) and slice 2 (T-2346: facet axis-swap and Playwright tests) are in place; each criterion is ticked only against a test or a check that names it.
+
 `web/blueprints/bvp.py` already iterates `free_drivers` at lines 55/70/132 — the data layer is ready. v3 schema (T-2166) ships F-RECALL (w6) and F-ORCH (w5) but the scatter UI still aggregates to a single `norm_bvp` axis, hiding per-driver signal. The estimator (T-2168, captured) will populate `bvp_scores_proposed[*].scores.{F-RECALL,F-ORCH}` when implemented; this task makes those values surfaceable on /bvp. Predecessor cards: T-1928 (static scatter), T-1929 (live sliders).
 
 Suggested implementation surface:
