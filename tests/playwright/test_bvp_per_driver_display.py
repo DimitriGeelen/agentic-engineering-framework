@@ -49,6 +49,25 @@ def test_bvp_facet_row_present_one_checkbox_per_driver(page, base_url):
         )
 
 
+def test_bvp_driver_headers_present_and_d1_hover_shows_rubric(page, base_url):
+    """T-2170 Playwright pin (a)+(b): the per-driver table carries D1-D4 headers, and the D1
+    header's hover tooltip is the D1 rubric (a native title= tooltip, so the hover reveals
+    exactly the title text)."""
+    page.goto(f"{base_url}/bvp", wait_until="domcontentloaded")
+    table_ids = _table_driver_ids(page)
+    for d in ("D1", "D2", "D3", "D4"):
+        assert d in table_ids, f"per-driver header {d} missing; headers: {table_ids!r}"
+    # The per-driver columns are collapsed in a <details> by default (T-2170 criterion 1);
+    # a reader expands it first, so the test does too.
+    section = page.locator("#bvp-driver-scores-section")  # the <details> element itself
+    if section.get_attribute("open") is None:
+        section.locator("> summary").first.click()
+    d1 = section.locator('th[data-driver-id="D1"]').first
+    d1.hover()
+    title = d1.get_attribute("title") or ""
+    assert "0:" in title and "5:" in title, f"D1 header tooltip is not the 0-5 rubric: {title[:120]!r}"
+
+
 def test_bvp_facet_default_state_is_bvp_norm(page, base_url):
     page.goto(f"{base_url}/bvp", wait_until="domcontentloaded")
     label = page.locator("#bvp-y-axis-label")
