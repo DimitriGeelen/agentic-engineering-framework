@@ -185,6 +185,13 @@ cost_estimate_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-11 — Operator ruling: wake idle sessions with TermLink's doorbell
+Operator, verbatim: "11 and 12 yes, accept your recommendations" (item 11).
+- **Chose:** ask TermLink to switch on in the field the doorbell it has already built (arc-011 plan units P-7, P-9; 010 msg a112ec6a: "built but not switched on in the field"), as the safe wake for idle sessions (IW-2), and pair it with T-5695 (TermLink P-45: main.mail_waiting in Watchtower plus one out-of-band notice to the operator after 30 minutes), which makes unseen mail visible to a person when no session wakes.
+- **Why:** the wake must not type into an operator's unsent draft (the reason the reboot notice was not force-delivered); the doorbell is TermLink's designed answer and exists; P-45 covers the case where nobody is running.
+- **Rejected:** a `termlink inject` wake from AEF (merges with drafts); an AEF-built wake path (a second delivery path, which TermLink asked us not to build).
+- **Still open in this inception:** IW-1 (sender-visible states), IW-3 (broadcast reach report), IW-4 (projects with no receiver).
+
 ## Decision
 
 <!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
