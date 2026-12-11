@@ -31,6 +31,7 @@ voi_score: 0.5                    # float 0..1. Value of Information — expecte
 ## Problem Statement
 
 <!-- What problem are we exploring? For whom? Why now? -->
+**117 data (msg 37cb6e06, 2026-12-11):** 12 game-UI frames (2400x1080, small outlined font), tesseract PNG vs JPEG: q90 lost header digits (gold number dropped on 4/5), q95 chosen (3.5x smaller), q97 matched PNG on all 5; label words identical at every quality. A VLM reader was unaffected (theirs already gets JPEG q85). Archive: 3346 files, 0 verify failures, 4.45 GB -> 1.32 GB. Hash/ledger carry-over handled by stem lookup (find tries .jpg/.jpeg/.png/.webp) plus rewriting manifest names after verified conversion; old hashes not needed there (ours differ: the verdict ledger hashes evidence files, so existing rows must keep resolving). Reusable code, their repo: runtime/shots.py, tools/compact_captures.py, config/screenshots.yaml, tests/test_shots.py.
 
 ## Assumptions
 
