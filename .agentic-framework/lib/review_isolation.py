@@ -282,6 +282,10 @@ def main(argv: list[str] | None = None) -> int:
         unknown = [i for i in ids if i not in regs]
         if unknown:
             raise IsolationError(f"unknown backend id(s): {', '.join(unknown)} — see `fw review list-backends`")
+        for i in ids:  # T-3773: a backend bound to another estate is not this project's to run
+            why = review_cost.estate_refusal(regs[i])
+            if why:
+                raise IsolationError(why)
         prompt = (Path(a.prompt_file).read_text(encoding="utf-8") + "\n\n---- BUNDLE ----\n\n"
                   + Path(a.bundle).read_text(encoding="utf-8"))
         run_dir = Path(a.run_dir) if a.run_dir else Path(tempfile.mkdtemp(prefix="fw-review-"))

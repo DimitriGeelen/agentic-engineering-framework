@@ -84,6 +84,112 @@ def policy_path() -> Path:
     return local if local.is_file() else fw / "policy" / "review-backends.yaml"
 
 
+# ── estate overlay (T-3773) ──────────────────────────────────────────────────
+#: An estate's own review backends (its subscriptions) live in the PROJECT, committed, in a file
+#: `fw vendor` / `fw upgrade` never copy (.context/ is outside every vendored path). The shipped
+#: policy/review-backends.yaml keeps only generic entries and the openrouter pin. Every entry
+#: here carries `estate: <id>`; a backend bound to another estate is refused at use
+#: (`estate_refusal`). Operator ruling 2026-12-11, Option 1.
+ESTATE_REL = Path(".context") / "estate" / "review-backends.yaml"
+ESTATE_KEY = "ESTATE"
+
+
+def estate_path() -> Path:
+    return _roots()[0] / ESTATE_REL
+
+
+def estate_id() -> str:
+    """This project's estate: env FW_ESTATE, else ESTATE in .framework.yaml; '' when unset."""
+    raw = (os.environ.get(f"FW_{ESTATE_KEY}") or "").strip()
+    if raw:
+        return raw
+    try:
+        data = yaml.safe_load((_roots()[0] / ".framework.yaml").read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return ""
+    for scope in (data, data.get("config") if isinstance(data, dict) else None):
+        if isinstance(scope, dict) and scope.get(ESTATE_KEY) not in (None, ""):
+            return str(scope[ESTATE_KEY]).strip()
+    return ""
+
+
+def _estate_doc(text: str, where: object) -> tuple[str, list]:
+    """(estate id, backends) of an estate file's text; CostError when it is malformed."""
+    try:
+        doc = yaml.safe_load(text) or {}
+    except yaml.YAMLError as e:  # never echo source text
+        mark = getattr(e, "problem_mark", None)
+        raise CostError(f"estate backend file is not valid YAML{f' (line {mark.line + 1})' if mark else ''}: {where}")
+    if not isinstance(doc, dict):
+        raise CostError(f"estate backend file is not a mapping: {where}")
+    est = doc.get("estate")
+    if not isinstance(est, str) or not ID_RE.match(est):
+        raise CostError(f"estate backend file needs a top-level `estate:` matching {ID_RE.pattern}: {where}")
+    backends = doc.get("backends") or []
+    if not isinstance(backends, list):
+        raise CostError(f"estate backend file `backends:` is not a list: {where}")
+    for b in backends:
+        if isinstance(b, dict) and b.get("estate") != est:
+            raise CostError(f"{b.get('id')}: an estate entry must carry `estate: {est}` "
+                            f"(the file's estate): {where}")
+    return est, backends
+
+
+def estate_declaration(path: Path | None = None) -> dict:
+    """What this project declares locally: {path, exists, estate, count, error}."""
+    path = path or estate_path()
+    out = {"path": str(path), "exists": path.is_file(), "estate": "", "count": 0, "ids": [], "error": ""}
+    if out["exists"]:
+        try:
+            out["estate"], bs = _estate_doc(path.read_text(encoding="utf-8"), path)
+            out["ids"] = [b.get("id") for b in bs if isinstance(b, dict)]
+            out["count"] = len(out["ids"])
+        except (CostError, OSError) as e:
+            out["error"] = str(e)
+    return out
+
+
+def estate_refusal(b: dict) -> str:
+    """'' when backend `b` may be used here; else the refusal naming its binding and this
+    project's estate (T-3773: an estate's subscriptions are usable only inside it)."""
+    bound = b.get("estate")
+    if not bound:
+        return ""
+    mine = estate_id()
+    if bound == mine:
+        return ""
+    return (f"backend {b.get('id')!r} is bound to estate {bound!r}; this project's estate is "
+            f"{repr(mine) if mine else 'unset'} (FW_{ESTATE_KEY} / .framework.yaml {ESTATE_KEY}). "
+            f"An estate's review subscriptions are usable only inside it — declare this estate's own "
+            f"in {ESTATE_REL} ({_fwc('review backend add --estate ...')}) (T-3773)")
+
+
+def check_estate(b: dict) -> dict:
+    why = estate_refusal(b)
+    if why:
+        raise CostError(why)
+    return b
+
+
+def backend_file(bid: str) -> Path:
+    """The registry file that declares backend `bid` (estate overlay or shipped registry)."""
+    ep = estate_path()
+    if ep.is_file():
+        try:
+            if any(isinstance(b, dict) and b.get("id") == bid
+                   for b in _estate_doc(ep.read_text(encoding="utf-8"), ep)[1]):
+                return ep
+        except CostError:
+            pass
+    return policy_path()
+
+
+def registry_files() -> list[Path]:
+    """Every registry file the default load reads: the shipped registry, then the estate overlay."""
+    ep = estate_path()
+    return [policy_path()] + ([ep] if ep.is_file() else [])
+
+
 def registry_shadow() -> dict | None:
     """T-4913: a project-level registry REPLACES the framework's as a whole file, so later
     framework changes (new backends, T-4437 isolation blocks, model re-pins) never reach the
@@ -207,6 +313,10 @@ def validate(backends: object) -> list[str]:
         mdl = b.get("model")
         if mdl is not None and (not isinstance(mdl, str) or not MODEL_RE.match(mdl)):
             errs.append(f"{bid}: model must match {MODEL_RE.pattern}")
+        # T-3773: the estate a backend is bound to (usable only inside it; estate_refusal).
+        est = b.get("estate")
+        if est is not None and (not isinstance(est, str) or not ID_RE.match(est)):
+            errs.append(f"{bid}: estate must match {ID_RE.pattern}")
         # T-4944: whether this kind's model can see an image it is handed (probed, not assumed:
         # docs/reports/T-4944-harness-seat-vision.md). Absent means unknown, which is never "yes".
         if "vision" in b and not isinstance(b.get("vision"), bool):
@@ -252,8 +362,16 @@ def _isolation_mod():
     return review_isolation
 
 
-def load_registry(path: Path | None = None) -> list[dict]:
-    path = path or policy_path()
+def load_registry(path: Path | None = None, estate: Path | None = None) -> list[dict]:
+    """The merged registry: the shipped file's backends, then the estate overlay's (T-3773).
+
+    With no arguments: policy_path() plus this project's estate file when it exists. With an
+    explicit `path`, only that file unless `estate` is passed too (the committed-provenance
+    readers pass both blobs as committed at one revision)."""
+    if path is None:
+        path = policy_path()
+        if estate is None and estate_path().is_file():
+            estate = estate_path()
     if not path.is_file():
         raise CostError(f"backend registry not found: {path}")
     try:
@@ -262,44 +380,53 @@ def load_registry(path: Path | None = None) -> list[dict]:
         mark = getattr(e, "problem_mark", None)
         raise CostError(f"backend registry is not valid YAML{f' (line {mark.line + 1})' if mark else ''}: {path}")
     backends = data.get("backends") if isinstance(data, dict) else None
+    where = str(path)
+    if estate is not None and isinstance(backends, list):
+        try:
+            text = estate.read_text(encoding="utf-8")
+        except OSError as e:
+            raise CostError(f"estate backend file unreadable ({type(e).__name__}): {estate}")
+        backends = backends + list(_estate_doc(text, estate)[1])
+        where += f" + {estate}"
     errs = validate(backends)
     if errs:
         raise CostError("backend registry is invalid — refusing:\n  " + "\n  ".join(errs)
-                        + f"\n  ({path})")
+                        + f"\n  ({where})")
     return backends  # type: ignore[return-value]
 
 
-def worker_vendors(path: Path | None = None) -> dict[str, str]:
+def worker_vendors(path: Path | None = None, estate: Path | None = None) -> dict[str, str]:
     """{worker kind: vendor} — the ONE mapping (T-3580 round 5). The dispatcher prints it
     (`fw termlink worker-kinds --vendors`) and the verdict ledger derives every review
     dispatch's vendor from it; free text never names a vendor."""
-    return {b["worker_kind"]: b["vendor"] for b in load_registry(path)
+    return {b["worker_kind"]: b["vendor"] for b in load_registry(path, estate)
             if b.get("worker_kind") and b.get("vendor")}
 
 
-def worker_models(path: Path | None = None) -> dict[str, str]:
+def worker_models(path: Path | None = None, estate: Path | None = None) -> dict[str, str]:
     """{worker kind: model} for the kinds whose registry entry pins one (T-3580 round 8). A review
     dispatch of that kind is launched with exactly that model; a kind with none uses its default."""
-    return {b["worker_kind"]: b["model"] for b in load_registry(path)
+    return {b["worker_kind"]: b["model"] for b in load_registry(path, estate)
             if b.get("worker_kind") and b.get("model")}
 
 
-def worker_vision(path: Path | None = None) -> dict[str, bool]:
+def worker_vision(path: Path | None = None, estate: Path | None = None) -> dict[str, bool]:
     """{worker kind: vision} for the kinds whose registry entry declares it (T-4944). A kind that
     is absent is unknown: it is neither cited as having seen a screenshot nor excluded."""
-    return {b["worker_kind"]: b["vision"] for b in load_registry(path)
+    return {b["worker_kind"]: b["vision"] for b in load_registry(path, estate)
             if b.get("worker_kind") and isinstance(b.get("vision"), bool)}
 
 
-def worker_binaries(path: Path | None = None) -> dict[str, str]:
+def worker_binaries(path: Path | None = None, estate: Path | None = None) -> dict[str, str]:
     """{worker kind: absolute binary} for the kinds whose registry entry commits one (T-3582). A
     review dispatch of that kind is launched with exactly that binary (resolved through symlinks
     at dispatch); a kind with none is resolved by the dispatcher."""
-    return {b["worker_kind"]: b["binary"] for b in load_registry(path)
+    return {b["worker_kind"]: b["binary"] for b in load_registry(path, estate)
             if b.get("worker_kind") and b.get("binary")}
 
 
 def get_backend(bid: str) -> dict:
+    """The backend `bid` from the merged registry (no estate check: see check_estate)."""
     for b in load_registry():
         if b["id"] == bid:
             return b
@@ -321,10 +448,23 @@ def _yaml_scalar(v: object) -> str:
 
 def add_backend(*, bid: str, name: str, cost_class: str, harness_class: str,
                 approval_required: bool | None, method: str, description: str,
-                match: list[str], i_am_human: bool) -> dict:
+                match: list[str], i_am_human: bool, estate_local: bool = False) -> dict:
     """Append a backend block to the registry. Text append, not a YAML re-dump, so the
-    operator's comments survive."""
+    operator's comments survive. `estate_local` (T-3773): append to this estate's own, non-vendored
+    declaration (.context/estate/review-backends.yaml), bound to estate_id(); the file is created
+    on first use."""
     backends = load_registry()
+    est = estate_id() if estate_local else ""
+    if estate_local and not est:
+        raise CostError(f"--estate needs this project's estate id: {_fwc('config set ' + ESTATE_KEY + ' <id>')} "
+                        f"(or FW_{ESTATE_KEY}) (T-3773)")
+    if estate_local:
+        decl = estate_declaration()
+        if decl["error"]:
+            raise CostError(decl["error"])
+        if decl["exists"] and decl["estate"] != est:
+            raise CostError(f"{ESTATE_REL} declares estate {decl['estate']!r}, this project is {est!r} "
+                            f"— fix one of them before adding (T-3773)")
     if any(b["id"] == bid for b in backends):
         raise CostError(f"backend {bid!r} already exists — use `fw review backend set`")
     if cost_class == "paid" and _is_agent() and not i_am_human:
@@ -336,23 +476,39 @@ def add_backend(*, bid: str, name: str, cost_class: str, harness_class: str,
     new = {"id": bid, "name": name, "harness_class": harness_class, "cost_class": cost_class,
            "approval_required": approval_required, "cost_estimate_method": method,
            "description": description}
+    if est:
+        new["estate"] = est
     if match:
         new["match"] = match
     errs = validate(backends + [new])
     if errs:
         raise CostError("refusing — the registry would be invalid:\n  " + "\n  ".join(errs))
-    path = policy_path()
+    path = estate_path() if estate_local else policy_path()
+    if estate_local and not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(_ESTATE_HEADER + f"estate: {est}\nbackends:\n", encoding="utf-8")
     lines = [f"\n  - id: {bid}"]
-    for k in ("name", "harness_class", "cost_class", "approval_required", "cost_estimate_method", "description"):
+    for k in ("name", "harness_class", "cost_class", "approval_required", "cost_estimate_method",
+              "description") + (("estate",) if est else ()):
         lines.append(f"    {k}: {_yaml_scalar(new[k])}")
     if match:
         lines.append("    match:")
         lines += [f"      - {_yaml_scalar(p)}" for p in match]
     text = path.read_text(encoding="utf-8").rstrip("\n") + "\n" + "\n".join(lines) + "\n"
     path.write_text(text, encoding="utf-8")
-    load_registry(path)  # re-validate what is on disk
+    load_registry()  # re-validate what is on disk (shipped + estate)
     _log_registry_change("add", new, before=None, override=i_am_human)
     return new
+
+
+_ESTATE_HEADER = """# This estate's own review backends (T-3773, operator ruling 2026-12-11, Option 1).
+# Committed in THIS project and never vendored: `fw vendor` / `fw upgrade` copy nothing under
+# .context/, so a framework installed in another estate does not receive these entries.
+# Merged after policy/review-backends.yaml by lib/review_cost.py load_registry (the shipped
+# file keeps the generic entries and the openrouter pin). Every entry carries `estate:`; a
+# backend bound to another estate is refused at use. Field rules: the shipped file's header.
+# Add one: bin/fw review backend add --estate --id X --name "..." --class internal
+"""
 
 
 def set_backend(*, bid: str, cost_class: str | None, approval_required: bool | None,
@@ -377,7 +533,7 @@ def set_backend(*, bid: str, cost_class: str | None, approval_required: bool | N
     errs = validate([after if b["id"] == bid else b for b in backends])
     if errs:
         raise CostError("refusing — the registry would be invalid:\n  " + "\n  ".join(errs))
-    path = policy_path()
+    path = backend_file(bid)
     out, inside = [], False
     for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
         m = re.match(r"^  - id:\s*(\S+)", line)
@@ -389,7 +545,7 @@ def set_backend(*, bid: str, cost_class: str | None, approval_required: bool | N
             line = f"    approval_required: {_yaml_scalar(after['approval_required'])}\n"
         out.append(line)
     path.write_text("".join(out), encoding="utf-8")
-    reread = next(b for b in load_registry(path) if b["id"] == bid)
+    reread = next(b for b in load_registry() if b["id"] == bid)
     if (reread["cost_class"], reread["approval_required"]) != (after["cost_class"], after["approval_required"]):
         raise CostError(f"registry edit for {bid} did not take — check the block's layout in {path}")
     _log_registry_change("set", after, override=i_am_human,
@@ -614,18 +770,44 @@ def unapproved_paid(recs: list[dict]) -> list[dict]:
     return bad
 
 
+def estate_status() -> tuple[str, str]:
+    """(level, line) for fw doctor / fw audit (T-3773): whether this estate's review backends are
+    declared locally — file path, entry count, estate id."""
+    est, d = estate_id(), estate_declaration()
+    rel = str(ESTATE_REL)
+    if d["error"]:
+        return "WARN", f"Estate review backends: {rel} is invalid — {d['error'].splitlines()[0]}"
+    if not est:
+        if d["exists"]:
+            return "WARN", (f"Estate review backends: {rel} declares {d['count']} for estate {d['estate']!r} "
+                            f"but this project's estate is unset — they are refused at use until "
+                            f"{_fwc('config set ' + ESTATE_KEY + ' ' + d['estate'])}")
+        return "PASS", ("Estate review backends: none declared (ESTATE unset) — only the shipped generic "
+                      "backends are available here")
+    if not d["exists"] or d["count"] == 0:
+        return "WARN", (f"Estate review backends: estate {est!r} is set but {rel} "
+                        f"{'is missing' if not d['exists'] else 'declares no backend'} — add them with "
+                        f"{_fwc('review backend add --estate --id X --name ... --class internal')}")
+    if d["estate"] != est:
+        return "WARN", (f"Estate review backends: {rel} is bound to estate {d['estate']!r} but this "
+                        f"project's estate is {est!r} — its {d['count']} backend(s) are refused at use")
+    return "PASS", (f"Estate review backends declared locally: {rel}, {d['count']} entr"
+                  f"{'y' if d['count'] == 1 else 'ies'} ({', '.join(map(str, d['ids']))}), estate {est}")
+
+
 def audit_lines(weeks: int = 4) -> list[tuple[str, str]]:
     """(level, message) for `fw audit`. Levels: PASS WARN FAIL INFO."""
     out: list[tuple[str, str]] = []
     try:
         regs = load_registry()
-        out.append(("PASS", f"Review-backend registry valid ({policy_path().name})"))
+        out.append(("PASS", f"Review-backend registry valid ({', '.join(p.name if p == policy_path() else str(ESTATE_REL) for p in registry_files())})"))
         nocred = [b["id"] for b in regs if not b.get("credential")]
         if nocred:  # T-3766: a backend with no credential location sends agents to ask the operator
             out.append(("WARN", f"Review backend(s) with no `credential:` block: {', '.join(nocred)} "
                                 f"— record where the credential lives (fw review credential)"))
     except CostError as e:
         out.append(("FAIL", str(e).splitlines()[0] + " — " + "; ".join(l.strip() for l in str(e).splitlines()[1:3])))
+    out.append(estate_status())
     recs, bad = read_jsonl(ledger("reviews.jsonl"))
     if bad:
         out.append(("WARN", f"Review cost ledger: {len(bad)} unparseable line(s) (first at line {bad[0]}) in .context/costs/reviews.jsonl"))
@@ -865,6 +1047,8 @@ def main(argv: list[str] | None = None) -> int:
     ad.add_argument("--description", default="")
     ad.add_argument("--match", action="append", default=[])
     ad.add_argument("--i-am-human", action="store_true")
+    ad.add_argument("--estate", action="store_true",
+                    help=f"add to this estate's own non-vendored declaration ({ESTATE_REL}), bound to ESTATE (T-3773)")
     st = bk.add_parser("set")
     st.add_argument("--id", required=True); st.add_argument("--class", dest="cls", choices=CLASSES)
     st.add_argument("--approval-required", type=_bool); st.add_argument("--i-am-human", action="store_true")
@@ -872,6 +1056,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("credential", help="resolve a backend's credential (T-3766): <backend> [--check] [--exec -- cmd...]")
     sub.add_parser("isolated-run", help="run external review seats outside the repo, tools off, one at a time (T-4437)")
     sub.add_parser("audit")
+    sub.add_parser("estate-status", help="T-3773: are this estate's backends declared locally? (fw doctor)")
+    ec = sub.add_parser("estate-check", help="T-3773: refuse a backend (or worker kind) bound to another estate")
+    ec.add_argument("--id", default=""); ec.add_argument("--kind", default="")
     sub.add_parser("registry-shadow", help="T-4913: does a project registry shadow the framework's? (fw doctor)")
     hk = sub.add_parser("check-command"); hk.add_argument("--task", default="")
 
@@ -911,8 +1098,11 @@ def main(argv: list[str] | None = None) -> int:
         elif a.cmd == "backend" and a.sub == "add":
             b = add_backend(bid=a.id, name=a.name, cost_class=a.cls, harness_class=a.harness_class,
                             approval_required=a.approval_required, method=a.cost_estimate_method,
-                            description=a.description, match=a.match, i_am_human=a.i_am_human)
-            print(f"Added {b['id']} ({b['cost_class']}) — logged to .context/costs/registry-changes.jsonl")
+                            description=a.description, match=a.match, i_am_human=a.i_am_human,
+                            estate_local=a.estate)
+            print(f"Added {b['id']} ({b['cost_class']}"
+                  f"{', estate ' + b['estate'] + ' in ' + str(ESTATE_REL) if b.get('estate') else ''})"
+                  f" — logged to .context/costs/registry-changes.jsonl")
         elif a.cmd == "backend" and a.sub == "set":
             b = set_backend(bid=a.id, cost_class=a.cls, approval_required=a.approval_required, i_am_human=a.i_am_human)
             print(f"Set {b['id']}: class={b['cost_class']} approval_required={str(b['approval_required']).lower()} — logged")
@@ -932,6 +1122,16 @@ def main(argv: list[str] | None = None) -> int:
             for bid, keys in sorted(r["missing_keys"].items()):
                 print(f"MISSING\t{bid}: {', '.join(keys)}")
             return 1
+        elif a.cmd == "estate-status":
+            lvl, msg = estate_status()
+            print(f"{lvl}\t{msg}")
+        elif a.cmd == "estate-check":
+            regs = load_registry()
+            hits = [b for b in regs if (a.id and b["id"] == a.id) or (a.kind and b.get("worker_kind") == a.kind)]
+            if a.id and not hits:
+                raise CostError(f"unknown backend id: {a.id!r} — see `fw review list-backends`")
+            for b in hits:
+                check_estate(b)
         elif a.cmd == "audit":
             for lvl, msg in audit_lines():
                 print(f"{lvl}\t{msg}")

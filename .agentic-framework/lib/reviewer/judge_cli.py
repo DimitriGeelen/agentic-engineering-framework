@@ -270,7 +270,8 @@ def _backends(root: Path) -> tuple[list[dict], list[dict]]:
     A seat backend is internal and declares the worker kind that runs it in its `match:` list
     (`--worker-kind[= ]<kind>`); it carries `kind`. A paid backend needs an approved proposal."""
     with _Env(root) as rc:
-        reg = rc.load_registry()
+        # T-3773: a backend bound to another estate is never planned (its dispatch is refused).
+        reg = [b for b in rc.load_registry() if not rc.estate_refusal(b)]
     paid = [dict(b) for b in reg if b.get("cost_class") == "paid" or b.get("approval_required")]
     # T-5449: the one seat rule, shared with the ledger's own panel check.
     return review_seat_health.seat_backends(reg), paid

@@ -1436,6 +1436,11 @@ cmd_dispatch() {
         # Never the route cache, DISPATCH_MODEL_* config or a caller --model; the ledger signs
         # it into the registration and start checks run.sh was given exactly it.
         [ -n "$review_revision" ] || review_revision=$(git -C "${project_dir:-$(pwd)}" rev-parse -q --verify HEAD 2>/dev/null || true)
+        # T-3773: a backend bound to another estate is refused before anything is pinned.
+        local _estate_err
+        _estate_err=$(PROJECT_ROOT="${project_dir:-$(pwd)}" FRAMEWORK_ROOT="$FRAMEWORK_ROOT" python3 \
+            "$FRAMEWORK_ROOT/lib/review_cost.py" estate-check --kind "${worker_kind:-claude}" 2>&1 >/dev/null) \
+            || die "review dispatch refused: ${_estate_err#ERROR: }"
         local _pinned
         _pinned=$(PROJECT_ROOT="${project_dir:-$(pwd)}" python3 "$FRAMEWORK_ROOT/lib/verdict_ledger.py" \
             kind-model --kind "${worker_kind:-claude}" --revision "$review_revision") \

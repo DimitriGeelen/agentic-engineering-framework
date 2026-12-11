@@ -1371,9 +1371,59 @@ def approve_exception(root: Path, rel: Path, reason: str, approved_by: str) -> d
     return ent
 
 
+#: T-3773: the project's own estate overlay (committed, never vendored). Read ONLY from the
+#: project's own commit — never from the framework's tree, which would hand one estate's
+#: subscriptions to another.
+ESTATE_BACKENDS = Path(".context/estate/review-backends.yaml")
+#: Joins the two blobs in the combined text `_registry_blob` returns (and registry_pin hashes).
+_ESTATE_SEP = "\n# ---- T-3773 estate overlay: .context/estate/review-backends.yaml ----\n"
+
+
+def _registry_blobs(root: Path, revision: str) -> tuple[str, str, str]:
+    """(shipped, estate, where) as committed at `revision`. `estate` is '' when the project has no
+    committed overlay there — every revision before the T-3773 split, where the single shipped
+    file still holds every backend and so resolves exactly as it did."""
+    blob, where = _committed_blob(root, revision, BACKENDS)
+    if not blob:
+        return "", "", where
+    rev = (revision or "").strip() or "HEAD"
+    rc, est = _git_out(root, "show", f"{rev}:{ESTATE_BACKENDS}")
+    if rc != 0 or not est.strip():
+        return blob, "", where
+    rc2, sha = _git_out(root, "rev-parse", "-q", "--verify", f"{rev}^{{commit}}")
+    return blob, est, f"{where} + {root}@{sha.strip() if rc2 == 0 else rev}:{ESTATE_BACKENDS}"
+
+
 def _registry_blob(root: Path, revision: str) -> tuple[str, str]:
-    """policy/review-backends.yaml as committed (see `_committed_blob`)."""
-    return _committed_blob(root, revision, BACKENDS)
+    """policy/review-backends.yaml as committed (see `_committed_blob`), followed by the project's
+    committed estate overlay when there is one (T-3773). With no overlay the text is the shipped
+    blob byte for byte, so pins recorded before the split keep their sha256."""
+    blob, est, where = _registry_blobs(root, revision)
+    return (blob + _ESTATE_SEP + est if est else blob), where
+
+
+def committed_registry_parse(reader, root: Path, revision: str):
+    """`reader(path, estate)` over the registry blobs AS COMMITTED at `revision`, written to temp
+    files. Raises what the reader raises; None when no shipped registry is committed."""
+    import tempfile
+
+    blob, est, _where = _registry_blobs(root, revision)
+    if not blob:
+        return None
+    tmps = []
+    try:
+        for text in (blob, est):
+            if not text:
+                tmps.append(None)
+                continue
+            with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as fh:
+                fh.write(text)
+                tmps.append(Path(fh.name))
+        return reader(tmps[0], tmps[1])
+    finally:
+        for t in tmps:
+            if t is not None:
+                t.unlink(missing_ok=True)
 
 
 def registry_pin(root: Path, revision: str) -> dict:
@@ -1383,22 +1433,12 @@ def registry_pin(root: Path, revision: str) -> dict:
 
 
 def _committed_registry_map(reader, root: Path | None, revision: str):
-    """`reader(path)` over policy/review-backends.yaml AS COMMITTED at `revision`; None when no
-    committed registry exists or it is invalid."""
-    import tempfile
-
-    blob, _where = _registry_blob(root or _root(), revision)
-    if not blob:
-        return None
-    with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as fh:
-        fh.write(blob)
-        tmp = Path(fh.name)
+    """`reader(path, estate)` over policy/review-backends.yaml (plus the project's estate overlay,
+    T-3773) AS COMMITTED at `revision`; None when no committed registry exists or it is invalid."""
     try:
-        return reader(tmp)
+        return committed_registry_parse(reader, root or _root(), revision)
     except (review_cost.CostError, OSError, ValueError):
         return None
-    finally:
-        tmp.unlink(missing_ok=True)
 
 
 def kind_vendors(root: Path | None = None, revision: str = "") -> dict[str, str]:
