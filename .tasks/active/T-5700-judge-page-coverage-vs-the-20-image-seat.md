@@ -83,6 +83,11 @@ bvp_scores_proposed:
      FW_SKIP_DISPOSITION_GATE=1 (env-var, T-1890 producer/consumer parity).
 -->
 
+- **IW-1: Must every GET route of a changed blueprint stay a ledger-required page, when that makes a criterion's evidence exceed the 20-image seat cap?**
+  confidence: 3
+  disposition: answered
+  rationale: operator 2026-12-11, verbatim "9 and 10 yes, accept your recommendations" — item 9 was option (a): pages the criterion names stay required; routes derived only from changed blueprints become context (captured, attached if room, not ledger-required).
+
 ## Exploration Plan
 
 <!-- How will we validate assumptions? Spikes, prototypes, research? Time-box each. -->
@@ -143,9 +148,11 @@ bvp_scores_proposed:
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO — option (a)
 
-**Rationale:**
+**Rationale:** operator ruling 2026-12-11 (IW-1). Build: in `_pages_for` (lib/reviewer/judge_cli.py:561) keep pages the criterion names (and, for a render criterion with no named page, the derived routes as today) as ledger-required; when a criterion names pages, routes derived only from changed blueprints become context pages: captured, attached after required evidence while room remains under the seat cap, never required by the ledger and never counted by the T-5694 refusal. The brief says which pages are context. T-4458 (criterion names /search and the dashboard) should then fit and be judged.
+
+Filing rationale:
 
 T-4458 (2026-12-10): its criterion names /search and the dashboard, but _pages_for (lib/reviewer/judge_cli.py:561) also requires every GET route of each changed blueprint (discovery.py: /decisions, /learnings, /gaps, /patterns, /graduation, /search/feedback/analytics), 11 pages = 37 stored screenshots. With T-5694 the judge now refuses (47 images > 20), so T-4458 has no route to a verdict. Every-route coverage is deliberate (T-4943). Options: (a) pages the criterion names stay required; routes derived from changed blueprints become context (captured, attached if room, not ledger-required); (b) keep all required but split pages across seats or rounds; (c) keep as is: such tasks need the criterion reworded or the operator. Trade-off: coverage of collateral pages vs a reachable verdict. Operator's call. EXPLORING.
 
