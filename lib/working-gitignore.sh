@@ -104,7 +104,8 @@ fw_working_ignore_rules() {
         'vendor-backup/' \
         'agent-notices.jsonl' \
         'watchtower-extensions.json' \
-        'watchtower.host'
+        'watchtower.host' \
+        'mail-waiting/'
 }
 
 # fw_working_keep_tracked

@@ -1,0 +1,21 @@
+id: lib/sidecar/mail_waiting.py
+name: mail_waiting
+type: script
+subsystem: framework-core
+location: lib/sidecar/mail_waiting.py
+tags: []
+
+purpose: "T-5695 — `main.mail_waiting` per project, by TermLink's definition."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-11
+created_by: unknown

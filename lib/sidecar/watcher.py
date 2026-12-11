@@ -671,6 +671,15 @@ def run_tick(seq: int, tick_s: float, runner=subprocess.run, hub_reader=None) ->
             {k: r[k] for k in ("id", "side", "level", "push")} for r in waiting.escalate()]
     except Exception as e:
         report["operator_escalations_error"] = f"{type(e).__name__}: {e}"[:300]
+    # T-5695: main.mail_waiting (TermLink's definition) — episode bookkeeping and
+    # one out-of-band notice per episode at 30 min, at most one per hour.
+    try:
+        from . import mail_waiting
+        mwv = mail_waiting.tick()
+        if mwv is not None:
+            report["mail_waiting"] = mwv
+    except Exception as e:
+        report["mail_waiting_error"] = f"{type(e).__name__}: {e}"[:300]
     probe = self_probe()
     report["probe"] = probe
     write_liveness({

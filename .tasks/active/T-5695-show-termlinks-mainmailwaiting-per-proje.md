@@ -14,10 +14,10 @@ description: >
   says 'oob: not available'. Directly serves G-142/T-5682 (idle sessions never see
   mail). Proposal only; build decision is the operator's.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T19:24:43Z
-last_update: '2026-12-11T00:27:26Z'
+last_update: 2026-12-11T00:28:45Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -136,14 +136,22 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] One function computes `main.mail_waiting` per project from the framework receiver's store by TermLink's definition (10-minute wait; reading-main test from `termlink main status --project <id> --json`; role mail only), returning exactly the schema above (null / unknown with why / active episode); unit tests cover each branch, including "lease held and holder prompted within 10 minutes → null"
-- [ ] For an agent whose inbox a TermLink sidecar serves, the value is read from `termlink sidecar status --json` on its status socket, not recomputed; a missing socket gives {"state":"unknown","why":…}
-- [ ] Watchtower shows the signal per project (a page or a section of an existing one, linked from the dashboard); a JSON route returns the same per-project values
-- [ ] Out-of-band notice through the framework's notification channel (fw notify): when the oldest waiting message reaches 30 minutes, once per episode, at most one per project per hour; the recorded oob state is `sent` only with the channel's receipt, otherwise `not confirmed`, and `not available` when no channel is configured
-- [ ] A report (docs/reports/T-5695-mail-waiting.md) with a PASS line for E-28 (signal raised and shown) and E-29 (one notice, rate-limited), and the negative control (no role mail waiting, or the holder prompted within 10 minutes: no signal and no notice), each with the command or test that shows it
+- [x] One function computes `main.mail_waiting` per project from the framework receiver's store by TermLink's definition (10-minute wait; reading-main test from `termlink main status --project <id> --json`; role mail only), returning exactly the schema above (null / unknown with why / active episode); unit tests cover each branch, including "lease held and holder prompted within 10 minutes → null"
+- [x] For an agent whose inbox a TermLink sidecar serves, the value is read from `termlink sidecar status --json` on its status socket, not recomputed; a missing socket gives {"state":"unknown","why":…}
+- [x] Watchtower shows the signal per project (a page or a section of an existing one, linked from the dashboard); a JSON route returns the same per-project values
+- [x] Out-of-band notice through the framework's notification channel (fw notify): when the oldest waiting message reaches 30 minutes, once per episode, at most one per project per hour; the recorded oob state is `sent` only with the channel's receipt, otherwise `not confirmed`, and `not available` when no channel is configured
+- [x] A report (docs/reports/T-5695-mail-waiting.md) with a PASS line for E-28 (signal raised and shown) and E-29 (one notice, rate-limited), and the negative control (no role mail waiting, or the holder prompted within 10 minutes: no signal and no notice), each with the command or test that shows it
 - [ ] `bin/fw vendor self --check --task T-5695` clean; Watchtower restarted and `bin/fw watchtower current` passes
 
 ### Human
+- [ ] [REVIEW] The mail-waiting view reads clearly: for each project you can tell at a glance whether mail is waiting, how long, and whether anyone is reading its main session
+  **Steps:**
+  1. Open http://192.168.10.107:3000/ and find the "Mail waiting" strip under the token line; click "Per project".
+  2. On http://192.168.10.107:3000/mail-waiting read the "Projects on this host" table: projects with mail waiting come first, then any that could not be checked, then the rest.
+  3. Open http://192.168.10.107:3000/api/mail-waiting and compare one project's values with its row.
+  **Expected:** Each row says either "No mail waiting", "Unknown: <why>", or the count, oldest age, main-session state, last human prompt, since and notice state; the wording needs no explanation; the JSON matches the rows.
+  **If not:** Note which row or column is unclear or wrong (a screenshot helps) and send it back on this task.
+
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -205,6 +213,8 @@ bvp_scores_proposed:
 test -f docs/reports/T-5695-mail-waiting.md && grep -q 'E-28.*PASS\|PASS.*E-28' docs/reports/T-5695-mail-waiting.md && grep -q 'E-29.*PASS\|PASS.*E-29' docs/reports/T-5695-mail-waiting.md
 bin/fw vendor self --check --task T-5695
 bin/fw watchtower current
+python3 -m pytest tests/unit/test_mail_waiting_t5695.py -q > /tmp/.t5695.out 2>&1 && grep -q passed /tmp/.t5695.out
+curl -sf "$(bin/fw watchtower url)/api/mail-waiting" -o /tmp/.t5695.json && python3 -c "import json; d=json.load(open('/tmp/.t5695.json')); assert isinstance(d['projects'], dict)"
 <!--
 #
 # Toolchain hint (L-291): if you edited *.vbproj/*.csproj/*.xaml add `dotnet build`;
@@ -334,6 +344,13 @@ bin/fw watchtower current
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| mail-waiting | projects table | ok | ok | ok | shots taken by the parent at review |
+| dashboard | Mail waiting strip link | ok | ok | ok | shots taken by the parent at review |
+
 ## RCA
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
@@ -405,6 +422,16 @@ bin/fw watchtower current
 
 ## Decisions
 
+### 2026-12-11 — where the periodic check and the host view live
+- **Chose:** each project's own watcher tick runs `mail_waiting.tick()` (episodes and notice; state in that project's `.context/working/mail-waiting/`); Watchtower reads every project read-only through the receiver host registry.
+- **Why:** the receiver that holds the mail computes it (TermLink's rule); one writer per project keeps "once per episode, one per hour" without writing into other projects.
+- **Rejected:** AEF's Watchtower computing and notifying for all projects (writes into other projects' state, and stops whenever Watchtower is down).
+
+### 2026-12-11 — oob on today's channel
+- **Chose:** a dispatched notice is recorded `not confirmed`, never `sent`: the framework dispatcher returns no ntfy receipt.
+- **Why:** the spec says never "sent" without the channel's own receipt.
+- **Rejected:** posting straight to ntfy to get a receipt (a second notify path beside the framework channel).
+
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:
@@ -430,3 +457,7 @@ bin/fw watchtower current
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5695-show-termlinks-mainmailwaiting-per-proje.md
 - **Context:** Initial task creation
+
+### 2026-12-11T00:28:45Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
