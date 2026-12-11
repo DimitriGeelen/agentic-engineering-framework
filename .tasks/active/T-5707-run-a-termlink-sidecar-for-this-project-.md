@@ -336,6 +336,12 @@ date_finished: null
      - **Chose:** [what was decided]
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
+
+### 2026-12-11 — Operator: run it, agent id claude-aef
+Operator, verbatim: "12 yes, and yes to T-5707 with claude-aef".
+- **Chose:** run a TermLink sidecar for this project beside the AEF receiver, agent id `claude-aef`. Forwarding to main, main election and the sender ladder stay OFF until the operator switches them on.
+- **State of the three steps:** (1) agent id sent to 010; (2) `.framework.yaml:46` already has `SIDECAR_KEEP_RUNNING: 'on'` (fw config overrides: source file); (3) the four session hooks wait for TermLink's `hooks print` verb to be installed on this host (010 will say when); wiring them into settings is operator-only, handed over as a runme then.
+- **Why:** TermLink's route for group conversations (P-58) and the idle-session doorbell (T-5682) runs through its sidecar.
 -->
 
 ## Decision
