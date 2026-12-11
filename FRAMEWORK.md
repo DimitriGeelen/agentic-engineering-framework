@@ -369,11 +369,14 @@ fw tier0 approve     # Approve a blocked destructive command
 
 | Term | Definition |
 |------|------------|
+| **Agent** | The acting AI in a session. In the authority model it has initiative: it proposes, requests and suggests, and never decides. The task owner value `agent` and the mechanical scripts under `agents/` are separate uses of the word. |
+| **Agent profile** | A named configuration of an agent: its identity and role (the T-3287 meaning). Narrower than Agent. |
 | **Antifragility** | Constitutional directive #1. The system strengthens under stress — failures become learning events that improve future behavior, not just errors to recover from. |
 | **Arc** | A multi-task workspace grouping work by theme. Holds the longitudinal narrative around several tasks pursuing one user-observable mechanic. Has a four-state lifecycle (`draft → in-progress → closed/abandoned`), an immutable `arc-NNN` id, and a human-readable slug. Optional — tasks without an arc remain first-class. See `012-ArcSystem.md`. |
 | **D-Immutability** | The arc-system axiom that identifiers are append-only: no renumber, no reuse, no delete. Slug rename is permitted but rare. The historical record (including closed and abandoned arcs) is the artefact. |
 | **Blast Radius** | The set of downstream components affected by a change. Computed by the Component Fabric via `fw fabric blast-radius`. |
 | **Context Fabric** | The persistent memory system managed by the Context Agent. Stores working memory (session state), project memory (patterns, decisions), and episodic memory (task histories). Lives in `.context/`. |
+| **Dispatch config** | The human-curated configuration that maps a task type to a Delegation envelope template: one YAML file per task type in `.context/project/workflows/`. Called Workflow before 2026-12-11; the path is unchanged. |
 | **Enforcement Tiers** | Four levels of action governance. Tier 0: human-approved destructive actions. Tier 1: standard operations (require active task). Tier 2: human situational overrides. Tier 3: pre-approved safe operations. |
 | **Episodic Memory** | Condensed history of completed tasks — what was done, what worked, what failed. Auto-generated on task completion. Stored in `.context/episodic/`. Used by agents to learn from past experience. |
 | **Healing Loop** | The antifragile error-recovery cycle: classify failure, look up similar patterns, suggest recovery, log resolution. Triggered when a task enters `issues` status. See `fw healing`. |
@@ -382,6 +385,7 @@ fw tier0 approve     # Approve a blocked destructive command
 | **Project Memory** | Patterns, decisions, and learnings accumulated across all tasks. Persists between sessions. Stored in `.context/project/`. |
 | **Sovereignty** | The human's absolute authority in the Authority Model. Humans can override anything but are accountable for the outcome. Structural gates enforce sovereignty — agents cannot bypass them. |
 | **Working Memory** | Active session state: current focus, pending actions, recent context. Lives in `.context/working/`. Refreshed each session via `fw context init`. |
+| **Workflow** | A process map: the BPMN maps the Workflow Designer draws, kept in a designer corpus (for example `aef-task-lifecycle`, read with `fw corpus explain`). Not the dispatch configuration (see Dispatch config). |
 | **BVP (Business Value Points)** | A directive-weighted score on tasks/arcs: `Σ(driver_weight × driver_score)` where score is 0–5 and weight is 0–9. Surfaces high-value/low-cost work in the quadrant view. Adapted from Geelen 2019; see `040-ValueDrivers.md`. |
 | **Value Driver** | A named dimension along which work is scored. Carries a weight (integer 0–9). Total drivers (protected + free) ≤ 9. See `040-ValueDrivers.md`. |
 | **Free Driver** | A project-level value driver beyond the four constitutional directives. Up to 5 per project; adding a 6th triggers M1 add-one-drop-one. Managed via `fw bvp driver --add/--remove` (§ACD). |
