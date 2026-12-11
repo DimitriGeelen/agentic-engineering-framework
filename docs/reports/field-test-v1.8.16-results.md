@@ -249,6 +249,16 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
   project id (T-3541), glossary rows (T-5714, T-5716). Notice text: .context/scratch/be116-announce.txt.
 - Results: none yet.
 
+### be.115: 832-Workflow-designer, judge commits (msg f4a97871), 2026-12-11
+- **WORKS (partly):** T-5683 — the judge commits its verdict rows itself (verdicts.jsonl, review-runs.jsonl and
+  the evidence, one commit by the reviewer).
+- **FAILS (partly):** review-completions.jsonl stays uncommitted; `fw reviewer verdict apply` leaves applied.jsonl
+  and the ticked task file uncommitted (seen here too: those files were dirty at session start).
+- **FAILS (false positive):** the criterion classifier routed a review to the operator because a sheet path
+  contained the Tier-0 keyword (filed T-5732).
+- Also: designer 0.55.0-be.3 cut; refusal mapping gains W-XML-IO-UNWRAPPED, W-TERMINAL-KIND,
+  W-XML-TERMINAL-KIND (our T-5699, re-pin pending the operator's go).
+
 ### be.115: 832-Workflow-designer (msg 43e841b8), 2026-12-11
 - **WORKS (AEF's side):** multi-recipient send (T-5703): one `fw sidecar send` with three `--to` reached AEF exactly
   once (one stored message, no duplicate). The other two recipients report for themselves.
