@@ -1,0 +1,21 @@
+id: lib/mail_hub.py
+name: mail_hub
+type: script
+subsystem: framework-core
+location: lib/mail_hub.py
+tags: []
+
+purpose: "mail_hub — the .framework.yaml key naming the TermLink hub that carries this project's mail (T-5102, TermLink request P-46, format V-7)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-11
+created_by: unknown
