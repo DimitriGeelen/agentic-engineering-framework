@@ -1,8 +1,16 @@
 ---
 id: T-5710
-name: "fw fabric impact ignores reads edges: a write-then-read chain is invisible unless the data card has a readers: field"
+name: "fw fabric impact ignores reads edges: a write-then-read chain is invisible
+  unless the data card has a readers: field"
 description: >
-  AEF-ontology-agent be.114 field finding (msg 0092e867, 2026-12-11, their T-117): agents/fabric/lib/traverse.sh builds a reads map from depends_on entries of type reads (lines 66-78) and never consults it; the traversal finds readers of a written file only through a readers: field on the data card (lines 110-120). Their case: generate.py writes schema.json; lookup.py, validate.py and check.sh each carry a reads edge to schema.json; fw fabric impact module/commands/generate.py prints the written files and callers, no reader. fw fabric deps on the data file does list the readers. impact must follow declared reads edges.
+  AEF-ontology-agent be.114 field finding (msg 0092e867, 2026-12-11, their T-117):
+  agents/fabric/lib/traverse.sh builds a reads map from depends_on entries of type
+  reads (lines 66-78) and never consults it; the traversal finds readers of a written
+  file only through a readers: field on the data card (lines 110-120). Their case:
+  generate.py writes schema.json; lookup.py, validate.py and check.sh each carry a
+  reads edge to schema.json; fw fabric impact module/commands/generate.py prints the
+  written files and callers, no reader. fw fabric deps on the data file does list
+  the readers. impact must follow declared reads edges.
 
 status: captured
 workflow_type: build
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T00:44:53Z
-last_update: 2026-12-11T00:44:53Z
-date_finished: null
+last_update: '2026-12-11T01:00:41Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-11T01:00:41Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5710: fw fabric impact ignores reads edges: a write-then-read chain is invisible unless the data card has a readers: field
