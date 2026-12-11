@@ -507,7 +507,7 @@ _ESTATE_HEADER = """# This estate's own review backends (T-3773, operator ruling
 # Merged after policy/review-backends.yaml by lib/review_cost.py load_registry (the shipped
 # file keeps the generic entries and the openrouter pin). Every entry carries `estate:`; a
 # backend bound to another estate is refused at use. Field rules: the shipped file's header.
-# Add one: bin/fw review backend add --estate --id X --name "..." --class internal
+# To add one, use the `review backend add` verb with its --estate flag (see its --help).
 """
 
 
