@@ -12,7 +12,7 @@ description: >
 
 status: started-work
 workflow_type: build
-owner: human
+owner: agent
 horizon: now
 tags: [arc:arc-020]
 components: []
@@ -183,7 +183,7 @@ renew-or-lapse *lease*, not a permanent mutex. Both facts are captured in ## Dec
 - [x] `tests/unit/test_aef_election_termlink.py` covers those paths with a fake invoke, and the existing `tests/unit/test_aef_election.py` stays green.
 
 ### Human
-- [ ] [REVIEW] Live wire-level smoke of the claim mutex (the arc-close demo's foundation). Against a running local hub, two distinct `candidate_id`s race one AEF target: exactly one gets role=WON, the other gets role=LOST naming the holder, and the winner's `release` returns the target to electable. This proves the F5 first-claim-wins mutex fires on real termlink — the substrate the full G1 (distinct co-resident correspondents) + G3 (self-heal, message still lands) demo builds on.
+- [x] [REVIEW] Live wire-level smoke of the claim mutex (the arc-close demo's foundation). Against a running local hub, two distinct `candidate_id`s race one AEF target: exactly one gets role=WON, the other gets role=LOST naming the holder, and the winner's `release` returns the target to electable. This proves the F5 first-claim-wins mutex fires on real termlink — the substrate the full G1 (distinct co-resident correspondents) + G3 (self-heal, message still lands) demo builds on.
   **Steps:**
   1. `cd /opt/999-Agentic-Engineering-Framework && termlink hub status 2>&1 | head` — confirm a hub is running (if not: `termlink hub start`).
   2. `cd /opt/999-Agentic-Engineering-Framework && python3 tests/manual/s8_claim_smoke.py` (the smoke script committed with this task).
@@ -202,6 +202,7 @@ released → re-electable
 SMOKE PASS
 ```
 exit 0. The script uses a synthetic target (smoke.local) and releases its claims; it does not touch any project's live lease.
+  **Reviewer verdict:** green V-20261211-4a416644 — reviewer-judge-t-3335-r3-56401b3993ff:reviewer (rung rung-3-termlink-single-reviewer), digest 9b2bb54de567; dispatch judge-t-3335-r3-56401b3993ff; evidence: .context/reviews/evidence/T-3335/AC1-judge-t-3335-r3-56401b3993ff.md; ledger .context/reviews/verdicts.jsonl
 
 ## Recommendation
 
@@ -387,6 +388,11 @@ bin/fw vendor self --check
      section exists but is empty/template-only. Use --skip-evolution to bypass
      (logged Tier-2). Non-arc tasks may leave this empty.
 -->
+
+### 2026-12-11 — live smoke closes the claim seam
+- **What changed:** the claim backend, built earlier against the live `termlink channel claim|claims|release` verbs, was smoke-tested on the running hub: one WON, one LOST naming the holder, re-electable after release (SMOKE PASS).
+- **Plan impact:** the claim seam is proven on real TermLink; the full G1/G3 headline demo for arc-020 remains its own work.
+- **Triggered:** nothing new; reviewer panel green (V-20261211-4a416644).
 
 ## Recommendation
 
