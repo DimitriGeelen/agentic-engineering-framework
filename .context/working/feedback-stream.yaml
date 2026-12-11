@@ -64421,3 +64421,21 @@ scan_id: R-ebbb5680
 task_id: T-5714
 payload:
   task_file: .tasks/active/T-5714-rename-glossary-row-directive-scoring-to.md
+---
+kind: scan_emitted
+timestamp: '2026-12-11T09:50:57Z'
+scan_id: R-a1024708
+task_id: T-5716
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-11T09:50:57Z'
+scan_id: R-a1024708
+task_id: T-5716
+payload:
+  task_file: .tasks/active/T-5716-glossary-value-driver-row-says-that-driv.md
