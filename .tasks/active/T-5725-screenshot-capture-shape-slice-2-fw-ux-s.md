@@ -7,7 +7,7 @@ description: >
   T-5723 GO (operator 2026-12-11: "go ahead with the three build slices"). Spec: docs/reports/T-5723-screenshot-storage.md
   (brief, measurements, outside consultation synthesis).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -41,7 +41,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T15:40:48Z
-last_update: '2026-12-11T15:44:13Z'
+last_update: 2026-12-11T16:30:32Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -107,6 +107,15 @@ cost_estimate_proposed:
 - [ ] Regression tests with a fixture page taller than the cap: segments written, no full-page file, cut-short reported; a crop step still crops at every width; `tests/lint/config-registry-parity.bats` green; `bin/fw vendor self --check --task T-5725` clean
 
 ### Human
+- [ ] [REVIEW] The Watchtower configuration page shows the two new screenshot settings with readable help text
+  **Steps:**
+  1. Open http://192.168.10.107:3000/config
+  2. Find the rows for `UX_SHOT_FULL_WIDTH` and `UX_SHOT_BAND_SEGMENTS`
+  3. Read each row's default value and help text
+  **Expected:** Both rows are present, `UX_SHOT_FULL_WIDTH` with default 1440 and `UX_SHOT_BAND_SEGMENTS` with default 2. The first help text says it is the one width shot at full page height. The second says how many 1000 px bands are shot at the other widths and that a cut is named in the output and the manifest. Both rows' layout matches the neighbouring rows and nothing is cut off.
+  **If not:** Note what is missing or misrendered (row absent, text cut off); the entries live in web/blueprints/config.py and lib/config.sh.
+  **Evidence (producer, 2026-12-11):** Visual Verification state `config` shot with a steps file cropping to these two rows (`.context/visual/T-5725/config.steps.yaml`, crop step), one shot per width; Watchtower restarted first and `bin/fw watchtower current` passes.
+
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -151,6 +160,12 @@ cost_estimate_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| config | UX_SHOT_FULL_WIDTH and UX_SHOT_BAND_SEGMENTS rows (defaults 1440 and 2, help text) | ok | ok | ok | producer's observation: both rows present with their defaults; help text wraps within its cell at every width, nothing cut off |
 
 ## Verification
 
@@ -292,6 +307,14 @@ cost_estimate_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+bin/fw watchtower current
+python3 -m pytest tests/unit/test_t5725_capture_bands.py -q -rs > /tmp/.t5725-new 2>&1 && grep -q "11 passed" /tmp/.t5725-new && ! grep -qi "skipped" /tmp/.t5725-new
+python3 -m pytest tests/unit/test_ux_shots.py tests/unit/test_t4391_ux_steps.py tests/unit/test_t5662_store_captures.py tests/unit/test_t5686_seat_attach_cap.py tests/unit/test_t5173_oversized_evidence.py -q > /tmp/.t5725-ux 2>&1 && grep -q " passed" /tmp/.t5725-ux && ! grep -qE "failed|error" /tmp/.t5725-ux
+timeout 300 bats tests/unit/t4212_ux_shots.bats tests/unit/t4213_visual_checklist.bats tests/unit/t5632_visual_gate_scoped_focus.bats > /tmp/.t5725-bats 2>&1 && ! grep -q "^not ok" /tmp/.t5725-bats
+test "$(grep -c '# skip' /tmp/.t5725-bats)" -eq 0
+timeout 300 bats tests/lint/config-registry-parity.bats > /tmp/.t5725-parity 2>&1 && ! grep -q "^not ok" /tmp/.t5725-parity
+bin/fw vendor self --check --task T-5725
+
 ## RCA
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
@@ -363,6 +386,24 @@ cost_estimate_proposed:
 
 ## Decisions
 
+### 2026-12-11 — what sits at the convention path `.context/visual/<task>/<state>@<width>.png`
+- **Chose:** the first band (top 1000 px, or the top of the crop band) as a PNG. The evidence is the store segments named in the manifest; the PNG is the local working copy.
+- **Why:** `agents/context/visual_checklist.py` (the check-visual-verification gate) only checks that the file exists, and `judge_cli._gather_visual` cites the store blob when the manifest names one, falling back to the PNG only for captures made before T-5662. The first band keeps both working with no code change and is never a full-page image.
+- **Rejected:** no file at all (the gate would refuse every new capture); a small JSON index at a `.png` path (breaks every image reader that opens it).
+
+### 2026-12-11 — how a band is shot
+- **Chose:** `page.screenshot(clip=band, full_page=True)` per 1000 px band, at the page's scroll width.
+- **Why:** fixed and sticky elements are laid out once, as in the old full-page shot. Scrolling the viewport band by band would repeat a sticky header on every band and hide what it covers. Measured 0.07 s per band on a 50,000 px fixture page.
+- **Rejected:** scroll-and-shoot (repeats sticky headers); a full-page shot cut afterwards (writes the very file this task removes).
+- **Crop steps** keep their existing framing (`frame_band`: the viewport is sized to the band) and are cut into 1000 px bands inside it. A crop is captured whole at every width, never capped.
+
+### 2026-12-11 — full-height width not in UX_SHOT_WIDTHS
+- **Chose:** the nearest configured width (the wider one on a tie) is shot at full height, so every capture has exactly one full-height pass. The manifest records it as `full_height_width`.
+- **Rejected:** refusing the capture (a project with widths 800,1280,1920 would be locked out by the default); shooting no width at full height (hides layout defects, which T-5723 ruled out).
+
+### 2026-12-11 — a band the store cannot hold
+- **Chose:** NOT CHECKED (exit 3), and none of the run's convention files are kept. Silently falling back to the PNG would record one band as the whole shot.
+
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:
@@ -388,3 +429,6 @@ cost_estimate_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5725-screenshot-capture-shape-slice-2-fw-ux-s.md
 - **Context:** Initial task creation
+
+### 2026-12-11T16:30:14Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

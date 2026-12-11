@@ -683,9 +683,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.plan_only:
         for s in shots:
             print(s.path)
-        print(f"fw ux shots: full page height at {full}px; other widths: the top "
-              f"{band_n} band(s) of "
-              f"{VIEWPORT_HEIGHT}px, unless a steps file ends in a crop step", file=sys.stderr)
         return EXIT_OK
 
     try:
