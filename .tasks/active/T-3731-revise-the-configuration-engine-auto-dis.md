@@ -8,11 +8,12 @@ description: >
   + external modules TermLink, Workflow Designer, LiteLLM) onto the Watchtower config
   surface, with version monitoring and currency per external module
 
-status: captured
+status: started-work
 workflow_type: inception
 owner: human
-horizon: next
-tags: [config, high-value, arc-candidate, termlink, designer, litellm, version-monitoring, arc:project-shape-resilience]
+horizon: now
+tags: [config, high-value, arc-candidate, termlink, designer, litellm, 
+      version-monitoring, arc:project-shape-resilience]
 components: []
 related_tasks: []
 arc_id: project-shape-resilience
@@ -21,7 +22,7 @@ revisit_at: 2026-11-25
 waiting_on: agent
 origin: {kind: "operator", source: "", ref: "operator request 2026-10-02"}
 created: 2026-10-02T14:55:03Z
-last_update: 2026-11-23T17:35:06Z
+last_update: '2026-12-11T10:04:23Z'
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -41,7 +42,23 @@ cost_estimate_proposed:
     rationale: blast_radius=3 (target_blast_radius:inception-T-2189); tier=4 
       (workflow:inception); effort=6 (lines=129,acs=4)
     rubric_sha: e4a00f38e801
-bvp_scores_proposed: []
+bvp_scores_proposed:
+  - ts: '2026-12-11T10:04:23Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 2
+      D2: 2
+      D3: 2
+      D4: 2
+      F-RECALL: 2
+      F-AUTONOMY: 2
+      F3: 2
+      F1: 2
+      F2: 2
+    rationale: D1=2 (no-signal); D2=2 (no-signal); D3=2 (no-signal); D4=2 
+      (no-signal); F-RECALL=2 (no-signal); F-AUTONOMY=2 (no-signal); F3=2 
+      (no-signal); F1=2 (no-signal); F2=2 (no-signal)
+    rubric_sha: e4a00f38e801
 bvp_scores:
   D1: 3
   D2: 4
@@ -64,22 +81,32 @@ bvp_scores_stamp:
 
 ## Problem Statement
 
-<!-- What problem are we exploring? For whom? Why now? -->
+For the operator (origin: operator request 2026-10-02): a setting that code reads should show up on the Watchtower config page without anyone remembering to add it, and each external module the framework depends on (TermLink, Workflow Designer, LiteLLM, review CLIs) should say whether the installed version is current, below its floor, or behind the latest release. Today framework keys are held in two hand-kept lists kept equal by a lint, three live keys are read by code but missing from both (PROTECT_MASTER among them), and only the Designer has a currency check. Research artifact: docs/reports/T-3731-config-engine-inventory.md.
 
 ## Assumptions
 
-<!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
+- A1: keys read in code but missing from the registry exist today. **Validated**: PROTECT_MASTER (agents/git/lib/master-guard.sh:49), TERMLINK_VANISHED_MINUTES (agents/termlink/termlink.sh:621), WATCHTOWER_URL (lib/arc.sh:944).
+- A2: the config page and the registry can drift. **Refuted**: tests/lint/config-registry-parity.bats:10 holds them equal; both have 119 keys, 0 differences.
+- A3: no external module has a currency check. **Refuted for Designer** (agents/designer/designer.sh:488 checks the pin against origin's newest release); **validated for TermLink** (floor only in lib/sidecar/termlink_transport.py:52, not in doctor), **LiteLLM** and the review CLIs (no version read at all).
 
 ## Open Questions
 
 - **IW-1: Inventory: where does configuration live today (FW_CONFIG_REGISTRY, .framework.yaml, policy/*.yaml pins, env-only FW_* keys, hard-coded floors like termlink_transport VERSION_FLOOR, LiteLLM base URL/model routes, Workflow Designer pin), and which keys exist in code but not in the registry?**
-  confidence: 1
+  confidence: 2
+  disposition: answered
+  rationale: lib/config.sh:280 registry (119 keys) mirrored by web/blueprints/config.py SETTINGS, parity held by tests/lint/config-registry-parity.bats:10; 60 keys read via fw_config*, 3 not registered (PROTECT_MASTER, TERMLINK_VANISHED_MINUTES, WATCHTOWER_URL); pins in policy/designer-pin.yaml, TermLink floor in lib/sidecar/termlink_transport.py:52; report §1.
 - **IW-2: Discovery: how are new config keys found automatically (static scan of fw_config/FW_* reads, a module manifest each external module publishes, or both) and surfaced on the Watchtower config page with owner, default, source and validation?**
-  confidence: 0
+  confidence: 2
+  disposition: answered
+  rationale: static lint, not a runtime scan: add a code-to-registry leg beside the existing registry-to-page parity test, so an unregistered read fails fw test lint and the parity leg then puts the key on the page; runtime scan rejected (slow, no default/description, moves an author error to the operator); report §3.
 - **IW-3: External modules (TermLink, Workflow Designer, LiteLLM, plus future ones): one module registry with installed version, required floor, latest available, currency status and upgrade advice, consumed by fw doctor, audit and the config page?**
-  confidence: 0
+  confidence: 2
+  disposition: answered
+  rationale: yes: policy/modules.yaml generalising the Designer's existing check (agents/designer/designer.sh:488); TermLink floor moves from code into it; LiteLLM and review CLIs start as installed-version-only; doctor and /config read the one file; report §2 and §4 slice B.
 - **IW-4: Scope: one inception plus build slices, or a separate arc (operator: "maybe even a separate arc later"); and what is the headline mechanic an operator would observe?**
   confidence: 1
+  disposition: answered
+  rationale: agent recommendation only, the scope choice is the operator's at the decision: two slices under project-shape-resilience (slice A small, slice B medium, below arc size); headline: the operator opens /config and sees every live setting plus one row per external module saying current / below floor / behind latest with the upgrade command; report §4.
 
 <!-- T-2190 (T-2186 Slice 4): every IW-N question must be disposed before
      --status work-completed. Disposition gate (agents/task-create/update-task.sh
@@ -157,10 +184,17 @@ bvp_scores_stamp:
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO
+
+**Rationale:** The bounded fix path exists and is small. Framework keys already reach the config page through a lint-held registry; what is missing is a lint that every key read in code is registered (three live keys, PROTECT_MASTER among them, are invisible today). External modules have no common record; the Designer's pin check is a working pattern to generalise into one policy file read by doctor and /config. Two slices under project-shape-resilience (O-4); the arc question (IW-4) is yours: keep it as slices (recommended) or make slice B the anchor of a new arc.
+
+**Evidence:**
+- docs/reports/T-3731-config-engine-inventory.md (inventory, options, slices, headline mechanic)
+- Unregistered reads: agents/git/lib/master-guard.sh:49, agents/termlink/termlink.sh:621, lib/arc.sh:944
+- Parity already enforced: tests/lint/config-registry-parity.bats:10 (119 = 119 keys)
+- Only currency check today: agents/designer/designer.sh:488; TermLink floor only in lib/sidecar/termlink_transport.py:52
 
 Earlier filing-time recommendation (before T-5226): GO — rationale kept below.
-Back to EXPLORING by T-5228 triage (4 IW questions not disposed). Waiting on: agent — dispose IW-1..IW-4.
 
 **Rationale:**
 
@@ -198,3 +232,7 @@ Operator request 2026-10-02, high value. Today: a hand-maintained registry (lib/
 
 ### 2026-11-23T17:35:06Z — status-update [task-update-agent]
 - **Change:** tags: +arc:project-shape-resilience
+
+### 2026-12-11T10:04:19Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
