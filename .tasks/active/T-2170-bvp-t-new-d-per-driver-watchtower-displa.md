@@ -242,7 +242,18 @@ Out of scope: arc-level rollup (T-1936 covers that). Auto-promote (still OFF per
   **Expected:** Layout reads clean; tooltip readable; facet behaviour matches expectation.
   **If not:** Note which interaction felt off and re-scope the build slice.
 
+## Visual Verification
+
+Shots 2026-12-11 with crop steps files (`.context/visual/T-2170/facets.steps.yaml`, `driver-scores.steps.yaml`; `goto` timeout 60 s because the page loads slowly from a cold cache). The driver-scores state expands the collapsed section and crops to its first rows.
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| facets | Y-axis facet checkboxes, one per driver, default BVP_norm | ok | ok | ok | producer's observation: 9 drivers listed with names, helper line below |
+| driver-scores | per-driver table: ID, Name, D1-D4 + free-driver columns with weights | ok | ok | ok | before 2026-12-11 at 1024: ID wrapped one character per line and the table ran past the page edge; fixed in web/templates/bvp.html (ID nowrap, table in an overflow-x box); now remaining columns scroll inside the box |
+
 ## Verification
+
+bin/fw watchtower current
 
 # Shell commands that MUST pass before work-completed. One per line.
 # Lines starting with # are comments (skipped). Empty lines ignored.
