@@ -486,6 +486,11 @@ open-ended by construction and every unenumerated prompt is a silent hang.
      (logged Tier-2). Non-arc tasks may leave this empty.
 -->
 
+### 2026-12-11 — the fix was already shipped; the open question was the fleet
+- **What changed:** T-3346 had already replaced prompt-glyph detection with an exit marker at HEAD; what remained was whether the fleet's hosts run that copy. The PATH `claude-fw` turned out to be a router to each project's own copy, which `fw upgrade` keeps current; ring20 confirmed its root host carries the marker.
+- **Plan impact:** no code change in this task beyond the regression suite; closure on fleet evidence.
+- **Triggered:** the task's own verification line was found inverted (passed on a real regex) and was corrected here.
+
 ## Recommendation
 
 <!-- T-2945: same shape as inception.md's block — the gate that reads it
