@@ -41,7 +41,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T15:40:47Z
-last_update: 2026-12-11T15:42:48Z
+last_update: 2026-12-11T15:53:26Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -107,6 +107,15 @@ cost_estimate_proposed:
 - [x] Regression tests in a fixture tree: a cited file is kept, an uncited file of a closed task past grace is deleted, an open task's files are kept, a file inside the grace period is kept, a failing blob re-verify aborts the sweep for that task; `tests/lint/config-registry-parity.bats` green; `bin/fw vendor self --check --task T-5724` clean — tests/unit/test_t5724_evidence_sweep.py 14 passed (also: SHA and directory citations kept, tampered and missing mapped blobs skip, in-flight dispatch and recent run keep, dry-run no-op); parity bats 3/3 ok; vendor check in sync
 
 ### Human
+- [ ] [REVIEW] The Watchtower configuration page shows the evidence-sweep grace setting with readable help text
+  **Steps:**
+  1. Open http://192.168.10.107:3000/config
+  2. Find the row for `EVIDENCE_SWEEP_GRACE_DAYS`
+  3. Read its default value and help text
+  **Expected:** The row is present with default 14; its help text says it is the number of days after a task closes before `fw evidence sweep` may delete that task's screenshots that no review ledger cites; the row's layout matches the neighbouring rows and nothing is cut off.
+  **If not:** Note what is missing or misrendered (row absent, text cut off); the entry lives in web/blueprints/config.py and lib/config.sh.
+  **Evidence (producer, 2026-12-11):** Visual Verification state `config` shot with a steps file cropping to this row (`.context/visual/T-5724/config.steps.yaml`, crop step), one shot per width; Watchtower restarted first and `bin/fw watchtower current` passes.
+
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -152,8 +161,15 @@ cost_estimate_proposed:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
 
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| config | EVIDENCE_SWEEP_GRACE_DAYS row (default 14, help text) | ok | ok | ok | producer's observation: row present with default 14; help text wraps within its cell at every width, nothing cut off |
+
 ## Verification
 
+bin/fw watchtower current
 python3 -m pytest tests/unit/test_t5724_evidence_sweep.py -q > /tmp/.t5724-pytest 2>&1 && grep -q "14 passed" /tmp/.t5724-pytest
 timeout 300 bats tests/lint/config-registry-parity.bats > /tmp/.t5724-bats 2>&1 && ! grep -q "^not ok" /tmp/.t5724-bats
 test "$(grep -c '# skip' /tmp/.t5724-bats)" -eq 0
