@@ -41,7 +41,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T15:40:47Z
-last_update: '2026-12-11T15:42:08Z'
+last_update: 2026-12-11T15:42:48Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -100,11 +100,11 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A sweep verb (e.g. `fw evidence sweep`, name the worker's choice, registered in `fw help`) is dry-run by default and deletes only with an explicit flag; it considers files under `.context/visual/<task>/` and `.context/working/judge-evidence/<task>/` only
-- [ ] A file is deleted only when ALL hold: its task is closed (in `.tasks/completed/`) for longer than a grace period (a registry config key, default 14 days); no row in any `.context/reviews/*.jsonl` cites its path or its SHA-256; no review run for that task is in flight; and every evidence-store blob the task's rows cite re-verifies against its recorded hash
-- [ ] Every deletion is appended to a sweep log (path, size, sha256, task, time); the verb prints counts and MB freed (or would free, in dry-run)
-- [ ] `python3 lib/verdict_ledger.py audit` gives the same result before and after a real sweep on this repo (record both outputs); the dry-run figures for this repo are recorded in the task
-- [ ] Regression tests in a fixture tree: a cited file is kept, an uncited file of a closed task past grace is deleted, an open task's files are kept, a file inside the grace period is kept, a failing blob re-verify aborts the sweep for that task; `tests/lint/config-registry-parity.bats` green; `bin/fw vendor self --check --task T-5724` clean
+- [x] A sweep verb (e.g. `fw evidence sweep`, name the worker's choice, registered in `fw help`) is dry-run by default and deletes only with an explicit flag; it considers files under `.context/visual/<task>/` and `.context/working/judge-evidence/<task>/` only — `fw evidence sweep` (bin/fw route + `fw help` line, lib/evidence_sweep.py); dry-run unless `--apply`; walks only `.context/visual/T-*/` and `.context/working/judge-evidence/T-*/`
+- [x] A file is deleted only when ALL hold: its task is closed (in `.tasks/completed/`) for longer than a grace period (a registry config key, default 14 days); no row in any `.context/reviews/*.jsonl` cites its path or its SHA-256; no review run for that task is in flight; and every evidence-store blob the task's rows cite re-verifies against its recorded hash — `sweep()`: completed-only + `date_finished` older than EVIDENCE_SWEEP_GRACE_DAYS (lib/config.sh + web/blueprints/config.py, default 14); text scan of every `.context/reviews/**/*.jsonl` line for path, ancestor directory, glob prefix or SHA-256; an open dispatch window or a run younger than the 4500 s TTL means in flight; store blobs cited by the task's rows (directly or via the migration map) re-hashed, any fault skips the whole task
+- [x] Every deletion is appended to a sweep log (path, size, sha256, task, time); the verb prints counts and MB freed (or would free, in dry-run) — `.context/visual/sweep-log.jsonl` (git-ignored, append-only by the module), 142 rows from the real sweep; output prints files + MB deleted / would delete and kept-by-reason
+- [x] `python3 lib/verdict_ledger.py audit` gives the same result before and after a real sweep on this repo (record both outputs); the dry-run figures for this repo are recorded in the task — before and after both "424 row(s), 0 failure(s) … exit 3: warnings only", `diff` empty; figures under ## Decisions
+- [x] Regression tests in a fixture tree: a cited file is kept, an uncited file of a closed task past grace is deleted, an open task's files are kept, a file inside the grace period is kept, a failing blob re-verify aborts the sweep for that task; `tests/lint/config-registry-parity.bats` green; `bin/fw vendor self --check --task T-5724` clean — tests/unit/test_t5724_evidence_sweep.py 14 passed (also: SHA and directory citations kept, tampered and missing mapped blobs skip, in-flight dispatch and recent run keep, dry-run no-op); parity bats 3/3 ok; vendor check in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -153,6 +153,13 @@ cost_estimate_proposed:
 -->
 
 ## Verification
+
+python3 -m pytest tests/unit/test_t5724_evidence_sweep.py -q > /tmp/.t5724-pytest 2>&1 && grep -q "14 passed" /tmp/.t5724-pytest
+timeout 300 bats tests/lint/config-registry-parity.bats > /tmp/.t5724-bats 2>&1 && ! grep -q "^not ok" /tmp/.t5724-bats
+test "$(grep -c '# skip' /tmp/.t5724-bats)" -eq 0
+bin/fw evidence sweep --task T-0 > /tmp/.t5724-cli 2>&1 && grep -q "dry-run" /tmp/.t5724-cli
+bin/fw help > /tmp/.t5724-help 2>&1; grep -q "evidence.*sweep" /tmp/.t5724-help
+bin/fw vendor self --check --task T-5724
 
 <!-- T-4906: guidance is an HTML comment so GitHub does not render its `#` lines as
      headings; the completion gate strips HTML comments before running anything.
@@ -362,6 +369,19 @@ cost_estimate_proposed:
 -->
 
 ## Decisions
+
+### 2026-12-11 — verb, log location, citation test
+- **Chose:** `fw evidence sweep` (lib/evidence_sweep.py); log at `.context/visual/sweep-log.jsonl` (inside the already git-ignored `.context/visual/`, outside every `T-*` directory the sweep walks, append-only by the module); citations found by a text scan of every ledger line instead of by `verdict_ledger` field readers.
+- **Why:** the scan covers every field verdict_ledger reads (`evidence`, `evidence_sha256`, run `captures`/`visual.shots`, completion `verdicts`, migration map) and keeps working when a ledger gains a field. A false "cited" keeps a file; a false "uncited" would break a row. In-flight is read from the dispatch/completion/run ledgers directly; unsigned rows count too, so it errs toward in flight.
+- **Rejected:** reusing `verdict_ledger._read` per field (misses new fields, runs/captures); counting a bare `.context/visual` mention in prose as a directory citation (no row carries a scope root as a value, and counting prose kept every file). A scope root given as an exact JSON value still counts.
+
+### 2026-12-11 — figures on this repo
+- Dry-run: would delete 142 files, 11.6 MB; kept 1712 files, 614.1 MB (1061 cited by a review ledger, 479 closed less than 14 days ago, 172 task active).
+- Real sweep (`--apply`): deleted the same 142 files / 11.6 MB across 51 tasks, 142 log rows. Backup of the deleted files: /tmp/t5724-backup/files.tar (local to this host, not durable).
+- `python3 lib/verdict_ledger.py audit` before and after: identical (`diff` empty), "424 row(s), 0 failure(s), 5 acknowledged refusal(s), 0 void/provisional row(s), 35 not-checkable vote(s) — exit 3: warnings only".
+
+### OPEN QUESTION — SHA-256 citations keep most of the space
+The criterion keeps a file whose SHA-256 appears in any ledger row. On this repo almost every capture is hashed somewhere: review-runs `visual.shots[].sha256` / `captures[].sha256`, the T-5664 migration map's `old_sha256` (bytes the evidence store already holds), and verdict `evidence_sha256` values for the copy under `.context/reviews/evidence/`. So 1061 files (most of the ~600 MB) stay. Whether a hash recorded only in a run's capture list, or one whose bytes the store already holds, should still pin the raw file is a policy call this slice does not make. Narrowing it would free most of the space, but first needs proof that `verdict_ledger audit` never re-reads those files.
 
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
