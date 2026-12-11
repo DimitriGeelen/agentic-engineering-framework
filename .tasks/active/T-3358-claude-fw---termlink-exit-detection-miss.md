@@ -25,7 +25,7 @@ arc_id: continuous-run
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-09-10T20:31:54Z
-last_update: 2026-11-23T17:36:28Z
+last_update: 2026-12-11T16:03:47Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -130,6 +130,16 @@ bvp_scores_proposed:
 # T-3358: claude-fw --termlink exit-detection misses root prompt, orphans sessions
 
 ## Context
+
+**Background / trigger:** on 2026-09-10 the operator found sessions `claude-master-1459164` and `claude-master-1747962` frozen on root-fleet hosts: Claude had exited, but the `claude-fw --termlink` wrapper never noticed, so it neither restarted nor cleaned up.
+
+**Problem / hypothesis:** the wrapper copy those hosts ran decided "exited" by matching a shell-prompt regex that has no branch for a root prompt (`root@host:/path#`); HEAD already replaced the regex with an exit marker (T-3346), so the open question is which copy the fleet actually runs (details below).
+
+**Goal:** make sure every copy the fleet runs detects exit by the marker, not by a prompt regex.
+
+**Expected outcome:** the copy each affected host executes is identified and carries the marker; a regression test pins exit-from-a-root-prompt (done: t3358_claude_fw_exit_detection.bats 6/6).
+
+**Fleet check (2026-12-11, this host):** the `claude-fw` on PATH (`/root/.local/bin/claude-fw`, 72 lines) is a router: it walks up from the working directory and `exec`s the project's own copy (`<repo>/bin/claude-fw` in the framework repo, `<project>/.agentic-framework/bin/claude-fw` in a consumer), so the copy that runs is the project's. Here both carry the T-3346 marker (`__CLAUDE_FW_EXIT_` x3) and no `^user@` regex, and are identical. Every release since v1.8.15 ships that copy (marker x3 in v1.8.15, v1.8.16-be.114, v1.8.16-be.115); `fw upgrade` syncs `bin/claude-fw` into consumers (lib/upgrade.sh ~523-563). Field projects report be.114/be.115. Direct confirmation from the root-fleet host asked of proxmox-ring20-management (2026-12-11).
 
 `claude-fw --termlink` runs a poll loop that decides "Claude has exited" by grepping the
 PTY tail for a shell-prompt regex — in the reported build, around line 299:
