@@ -270,7 +270,7 @@ three remaining criteria can be built without the ruling: the migration answer d
 
 | state | control | 1024 | 1440 | 1920 | note |
 |-------|---------|------|------|------|------|
-| config | AEF_PATH_FORM_UNTIL row (default 2027-02-09, help text) | ok | ok | ok | producer's observation: row present, help text wraps within its cell, nothing cut off; the date value wraps at its hyphen at 1024 and the effective-default column wraps at every width |
+| config | AEF_PATH_FORM_UNTIL row (default 2027-02-09, help text) | ok | ok | ok | producer's observation: row present, help text wraps within its cell, nothing cut off; the date value wraps at its hyphen at 1024 and the effective-default column wraps at every width. Re-shot 2026-12-11 after panel attempt 1 with a taller crop (three rows above to three rows below the target) so cited regions fall inside the image |
 
 ## Verification
 
