@@ -1,0 +1,95 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5727: Screenshot retention slice 1b: keep only raw captures a ledger row cites by PATH; a raw file cited only by SHA-256 is a duplicate of bytes held elsewhere
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-11T16:29:45Z
+# ============================================================================
+
+task_id: T-5727
+task_name: "Screenshot retention slice 1b: keep only raw captures a ledger row cites by PATH; a raw file cited only by SHA-256 is a duplicate of bytes held elsewhere"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-11T15:55:01Z
+completed: 2026-12-11T16:29:20Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-11T16:55:06+01:00
+last_commit: 2026-12-11T17:26:29+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file slice 1b (narrow evidence-sweep keep rule to path citations; code evidence recorded). Context and criteria; scored. evidence readers checked — none re-opens a raw capture by hash. evidence sweep keeps path-cited captures only; SHA-256 match alone no longer keeps. vendor sync evidence_sweep. report section, figures, criteria ticked, verification lines
+
+# Key outcomes
+outcomes:
+  - 'Before changing code, the claim is checked (13 readers listed under "Evidence readers"; none re-opens a raw capture by hash): every reader of evidence files in lib/ (grep for opens/reads of `.context/visual`, `judge-evidence`, `evidence_sha256`, `old_sha256`, store paths) is listed in the task with whether it re-reads a raw capture by hash; if any does, stop and record it (the narrowing is then wrong)'
+  - '`lib/evidence_sweep.py` keeps a file when a row cites its path, a directory above it or a glob prefix, and no longer keeps it for a SHA-256 match alone; the blob re-verify and in-flight checks are unchanged (commit 9d2df4615: `cited()` drops the sha branch, `Refs.shas` and `_SHA_RE` removed; `Flight` and `blob_faults` untouched)'
+  - 'A fixture test deletes raw files cited only by SHA-256 and shows `verdict_ledger` audit output identical before and after; path-cited files are still kept; the existing 14 sweep tests still pass (tests/unit/test_t5727_evidence_sweep_sha_only.py: 2 tests — audit output + direct evidence probes identical, and a control that the probe sees a deleted path-cited file; the 14 T-5724 tests pass with one inverted and renamed, `test_cited_by_sha_and_by_directory_kept` → `test_cited_by_directory_kept_cited_by_sha_only_deleted`; 16 passed)'
+  - 'On this repo: dry-run figures recorded; then `python3 lib/verdict_ledger.py audit` before, one real sweep, audit after, `diff` empty (recorded); if not empty, stop and report (15 files / 0.4 MB deleted, audit diff empty — see "Sweep on this repo")'
+  - '`bin/fw vendor self --check --task T-5727` clean (exit 0, "in sync with source")'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/evidence_sweep.py'
+  - '.tasks/active/T-5727-screenshot-retention-slice-1b-keep-only-.md'
+  - 'docs/reports/T-5724-build-report.md'
+  - 'lib/evidence_sweep.py'
+  - 'tests/unit/test_t5724_evidence_sweep.py'
+  - 'tests/unit/test_t5727_evidence_sweep_sha_only.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-11T16:55:06'
+    action: 'T-5727: file slice 1b (narrow evidence-sweep keep rule to path citations; code evidence recorded)'
+  - time: '2026-12-11T16:56:56'
+    action: 'T-5727: Context and criteria; scored'
+  - time: '2026-12-11T17:21:23'
+    action: 'T-5727: evidence readers checked — none re-opens a raw capture by hash'
+  - time: '2026-12-11T17:23:17'
+    action: 'T-5727: evidence sweep keeps path-cited captures only; SHA-256 match alone no longer keeps'
+  - time: '2026-12-11T17:25:30'
+    action: 'T-5727: vendor sync evidence_sweep'
+  - time: '2026-12-11T17:26:29'
+    action: 'T-5727: report section, figures, criteria ticked, verification lines'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 6 commit(s), 34 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 34
+  commits: 7
+  files_changed: 9
+  lines_added: 788
+  lines_removed: 53
+  footprint_refreshed_at: '2026-12-11T16:29:53Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5727-screenshot-retention-slice-1b-keep-only-.md
+generated_by: context-agent-hybrid
