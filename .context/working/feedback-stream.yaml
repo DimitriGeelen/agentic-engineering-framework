@@ -64457,3 +64457,29 @@ scan_id: R-ba0e387e
 task_id: T-3874
 payload:
   task_file: .tasks/active/T-3874-running-clonebinfw-upgrade-from-inside-a.md
+---
+kind: scan_emitted
+timestamp: '2026-12-11T15:45:35Z'
+scan_id: R-53d8bada
+task_id: T-5723
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-11T15:45:35Z'
+scan_id: R-53d8bada
+task_id: T-5723
+payload:
+  task_file: .tasks/active/T-5723-screenshot-storage-as-a-framework-settin.md
+---
+kind: recommendation_claims_verdict
+timestamp: '2026-12-11T15:45:35Z'
+scan_id: RC-2ab8be89
+task_id: T-5723
+payload:
+  overall: CONFIRMED
+  claim_count: 3

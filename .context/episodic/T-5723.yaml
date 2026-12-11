@@ -1,0 +1,101 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5723: Screenshot storage as a framework setting (format, quality, scale): JPEG default for evidence and project captures? (117 proposal)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-11T15:45:56Z
+# ============================================================================
+
+task_id: T-5723
+task_name: "Screenshot storage as a framework setting (format, quality, scale): JPEG default for evidence and project captures? (117 proposal)"
+workflow_type: inception
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-11T12:53:52Z
+completed: 2026-12-11T15:45:33Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-11T13:53:59+01:00
+last_commit: 2026-12-11T16:45:36+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file 117's screenshot-storage proposal as an inception. record 117's quality/OCR measurements and archive result. operator confirms origin (efficiency, not a format); AEF format/size measurement and store census. research brief (redacted, for outside consult) and IW-1..IW-4. outside consultation (codex, opencode, mistral-vibe) synthesised; costs logged. IW-1..IW-4 disposed, recommendation GO (operator: go ahead with the three build slices); slices filed T-5724, T-5725, T-5726. inception decision GO (via Watchtower)
+
+# Key outcomes
+outcomes:
+  - 'Problem statement validated'
+  - 'Assumptions tested'
+  - 'Recommendation written with rationale'
+  - '[REVIEW] Review exploration findings and approve go/no-go decision'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-11 — operator: build all three slices'
+    chose: 'retention (T-5724), capture shape (T-5725), format (T-5726), in that order. Operator, verbatim: "go ahead with the three build slices".'
+    rationale: 'each lever is measured; retention saves most here with no ledger risk, format is the whole win for capture-heavy projects.'
+    alternatives_rejected: ['format-only (JPEG everywhere: larger than PNG on UI captures); re-encoding recorded evidence (breaks ledger hashes).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.context/costs/reviews.jsonl'
+  - '.context/reviews/human-ac-ticks.jsonl'
+  - '.tasks/active/T-5723-screenshot-storage-as-a-framework-settin.md'
+  - '.tasks/active/T-5724-screenshot-retention-slice-1-after-a-tas.md'
+  - '.tasks/active/T-5725-screenshot-capture-shape-slice-2-fw-ux-s.md'
+  - '.tasks/active/T-5726-screenshot-format-slice-3-new-ui-capture.md'
+  - '.tasks/completed/T-5723-screenshot-storage-as-a-framework-settin.md'
+  - 'docs/reports/T-5723-screenshot-storage.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-11T13:53:59'
+    action: 'T-5723: file 117''s screenshot-storage proposal as an inception'
+  - time: '2026-12-11T13:58:55'
+    action: 'T-5723: record 117''s quality/OCR measurements and archive result'
+  - time: '2026-12-11T14:00:50'
+    action: 'T-5723: operator confirms origin (efficiency, not a format); AEF format/size measurement and store census'
+  - time: '2026-12-11T16:29:00'
+    action: 'T-5723: research brief (redacted, for outside consult) and IW-1..IW-4'
+  - time: '2026-12-11T16:36:48'
+    action: 'T-5723: outside consultation (codex, opencode, mistral-vibe) synthesised; costs logged'
+  - time: '2026-12-11T16:41:08'
+    action: 'T-5723: IW-1..IW-4 disposed, recommendation GO (operator: go ahead with the three build slices); slices filed T-5724, T-5725, T-5726'
+  - time: '2026-12-11T16:45:36'
+    action: 'T-5723: inception decision GO (via Watchtower)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 7 commit(s), 171 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 171
+  commits: 8
+  files_changed: 10
+  lines_added: 1618
+  lines_removed: 22
+  footprint_refreshed_at: '2026-12-11T15:46:06Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5723-screenshot-storage-as-a-framework-settin.md
+generated_by: context-agent-hybrid
