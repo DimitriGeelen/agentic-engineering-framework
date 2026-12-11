@@ -10,12 +10,12 @@ description: >
   discipline per L-399: name every mechanism the reader needs, so they do not route
   around it.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [arc:project-shape-resilience]
-components: []
+components: [agents/designer/designer.sh, tests/unit/t2768_designer_not_synced_guidance.bats, tests/unit/test_t2768_designer_placeholder.py, web/blueprints/designer.py]
 related_tasks: []
 arc_id: project-shape-resilience
 # arc_id:                         # T-1849: optional — slug (e.g. "arc-grooming") OR arc-NNN (e.g. "arc-005")
@@ -29,8 +29,8 @@ arc_id: project-shape-resilience
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-08-03T15:31:55Z
-last_update: 2026-11-23T17:36:22Z
-date_finished:
+last_update: 2026-12-11T16:28:04Z
+date_finished: 2026-12-11T16:28:04Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -357,3 +357,21 @@ Earlier shots: `bin/fw ux shots T-2768 "placeholder=http://192.168.10.107:3917/d
 
 ### 2026-11-23T17:36:22Z — status-update [task-update-agent]
 - **Change:** tags: +arc:project-shape-resilience
+
+### 2026-12-11T16:28:04Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-37b336af
+- **Timestamp:** 2026-12-11T16:28:39Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — Defect reproduces at HEAD before the fix: `fw designer status` NOT SYNCED line (agents/designer/designer.sh:89) and the web placeholder (web/blueprints/designer.py `_placeholder`) name no source and n
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=web/blueprints/designer.py in: Defect reproduces at HEAD before the fix: `fw designer status` NOT SYNCED line (agents/designer/designer.sh:89) and the web placeholder (web/blueprint`

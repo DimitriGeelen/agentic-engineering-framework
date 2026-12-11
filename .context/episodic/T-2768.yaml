@@ -1,0 +1,112 @@
+# ============================================================================
+# EPISODIC MEMORY - T-2768: fix not-synced guidance to name a source + state LAN precondition (T-2757 GO slice 2)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-11T16:28:53Z
+# ============================================================================
+
+task_id: T-2768
+task_name: "fix not-synced guidance to name a source + state LAN precondition (T-2757 GO slice 2)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-08-03T15:31:55Z
+completed: 2026-12-11T16:28:04Z
+duration_days: 130
+updates_count: 4
+first_commit: 2026-10-20T23:55:21+02:00
+last_commit: 2026-12-11T17:28:03+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  designer not-synced guidance names all three sources (install / sync --from-tag / sync --from) and the LAN precondition of the pin's source_origin — CLI status+path and /designer placeholder; regression bats + pytest. tick Agent ACs, add watchtower currency to Verification. render-review closure — [REVIEW] Human AC for the /designer placeholder, Visual Verification table (shots at 1024/1440/1920 from a throwaway not-synced Watchtower, overflow measured), Recommendation GO. four-part Context. re-shot the placeholder on current code (throwaway instance, 3 widths); notes on bare fw in an empty project. reviewer verdict. Evolution entry; verdict applied (render panel green)
+
+# Key outcomes
+outcomes:
+  - 'Defect reproduces at HEAD before the fix: `fw designer status` NOT SYNCED line (agents/designer/designer.sh:89) and the web placeholder (web/blueprints/designer.py `_placeholder`) name no source and no LAN precondition'
+  - '`fw designer status` (not synced) names all three sources: `fw designer install` (vendored copy, offline), `fw designer sync --from-tag` with the pin''s `source_origin` and the explicit statement that it must be reachable from this host (LAN), and `fw designer sync --from <file>` for an artifact delivered by 832'
+  - '`fw designer path` error and the `/designer` placeholder page carry the same source + LAN-precondition guidance'
+  - 'Regression tests (bats for CLI, pytest for the placeholder) fail on the old message and pass on the new one; existing designer bats stay green'
+  - '`bin/fw vendor self --check --task T-2768` clean'
+  - '[REVIEW] The `/designer` "not yet synced" placeholder page reads as a usable next step, not a dead end'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/designer/designer.sh'
+  - '.agentic-framework/web/blueprints/designer.py'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-2768/AC1-judge-t-2768-r3-5ec3fc06f16d.md'
+  - '.context/reviews/evidence/blobs/63629721056913af32050ca8512f981a3677245005e79e192f2ee82ee14f2cbb.webp'
+  - '.context/reviews/evidence/blobs/9896f894c2fcffc192647bf61155f177faf31f77e5f7f4f37da9991c7ce0a207.webp'
+  - '.context/reviews/evidence/blobs/a021ad6a963bb553734fd3758f09fea089ed220d9f34e5f17ef3e21c8117f38e.webp'
+  - '.context/reviews/evidence/blobs/b2be16e0a6bad30b24607b414bbf27ad04e5da998a0125de86489df574e42d0c.webp'
+  - '.context/reviews/evidence/blobs/c271c2e44d794bc98948c88a640f5dc007efe8ff2182516fac7115142e24fc51.webp'
+  - '.context/reviews/evidence/blobs/d058159ed86d8b3f04bb395cab6490c5461c6720c7321ae2d7b77b11885db033.webp'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.tasks/active/T-2768-fix-not-synced-guidance-to-name-a-source.md'
+  - 'agents/designer/designer.sh'
+  - 'tests/unit/t2768_designer_not_synced_guidance.bats'
+  - 'tests/unit/test_t2768_designer_placeholder.py'
+  - 'web/blueprints/designer.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-10-20T23:55:21'
+    action: 'T-2768: designer not-synced guidance names all three sources (install / sync --from-tag / sync --from) and the LAN precondition of the pin''s source_origin — CLI status+path and /designer placeholder; regression bats + pytest'
+  - time: '2026-10-20T23:56:32'
+    action: 'T-2768: tick Agent ACs, add watchtower currency to Verification'
+  - time: '2026-10-21T02:12:12'
+    action: 'T-2768: render-review closure — [REVIEW] Human AC for the /designer placeholder, Visual Verification table (shots at 1024/1440/1920 from a throwaway not-synced Watchtower, overflow measured), Recommendation GO'
+  - time: '2026-12-11T17:22:05'
+    action: 'T-2768: four-part Context'
+  - time: '2026-12-11T17:24:18'
+    action: 'T-2768: re-shot the placeholder on current code (throwaway instance, 3 widths); notes on bare fw in an empty project'
+  - time: '2026-12-11T17:26:10'
+    action: 'T-2768: reviewer verdict'
+  - time: '2026-12-11T17:28:03'
+    action: 'T-2768: Evolution entry; verdict applied (render panel green)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 7 commit(s), 187256 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [arc:project-shape-resilience]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 187256
+  commits: 8
+  files_changed: 23
+  lines_added: 428
+  lines_removed: 30
+  footprint_refreshed_at: '2026-12-11T16:29:07Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-2768-fix-not-synced-guidance-to-name-a-source.md
+generated_by: context-agent-hybrid
