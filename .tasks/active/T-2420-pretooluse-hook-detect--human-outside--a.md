@@ -153,6 +153,14 @@ bvp_scores_proposed:
 
 ## Context
 
+**Background / trigger:** T-2417's close lost a Human criterion because a `## Build summary` heading sat between `### Agent` and `### Human`; the same class recurred on T-3028 (2026-08-16), and on 2026-12-11 T-2200 and T-2202 were found with `## Status: COMPLETED` inside their criteria, hiding their `### Human` criterion from `fw task delegate` and the close gate.
+
+**Problem / hypothesis:** nothing stops a write that puts a `## ` heading between the criteria headings, so the parser stops early and a Human criterion silently disappears (details below).
+
+**Goal:** refuse such a write at save time with a PreToolUse hook (T-2418 GO).
+
+**Expected outcome:** the hook and close-gate check are built and tested (agent criteria done; check_task_ac_structure.bats 10/10, ac_structure_close_gate.bats 4/4 on 2026-12-11); once the operator wires the hook (runme prepared 2026-12-11: `bash /opt/999-Agentic-Engineering-Framework/.context/runme/t2420-ac-structure-hook/runme.sh`), a malformed task file write is blocked with `TASK AC STRUCTURE ERROR — T-2420 guard`.
+
 Implements T-2418 GO. T-2417's close cascade lost a Human AC because `## Build summary` was inserted between `### Agent` and `### Human`, closing the `## Acceptance Criteria` block before the parser reached the Human AC (`sed -n '/^## Acceptance Criteria/,/^## /p'` in `update-task.sh`). PreToolUse hook prevents the structural error at write-time across all 1900+ tasks.
 
 **Second live occurrence (T-3029, 2026-08-16):** the class recurred on T-3028, which put `## Measured Result` between `### Agent` and `### Human`. `HUMAN_AC_TOTAL` computed 0, `PARTIAL_COMPLETE` stayed false, and `--status work-completed` archived T-3028 to `completed/` with `owner: agent` while an unticked `[REVIEW]` AC sat in the body — the exact symptom this hook exists to prevent, and it fired on a file this hook's Human AC (the settings.json wiring below) had not yet reached, because the hook was still sitting unwired. T-3029 fixed the instance and added a close-time backstop directly in `check_acceptance_criteria` (`agents/task-create/update-task.sh`, `FW_ALLOW_AC_STRUCTURE_DRIFT=1` bypass, pinned by `tests/unit/ac_structure_close_gate.bats`) that refuses the close rather than silently reporting zero Human ACs — narrower than this hook's write-time prevention, and no substitute for wiring it in: the backstop only catches the close, not the 1900+ other edit sites this hook covers. This is the second instance of the class going undetected while the fix sat unwired; it is evidence for prioritising the remaining Human AC below, not a reason to defer it further.
