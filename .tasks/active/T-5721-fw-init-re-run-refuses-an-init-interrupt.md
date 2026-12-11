@@ -13,10 +13,10 @@ description: >
   and leaves a resolvable HEAD. Keep upgrade_fresh_machine_simulation.bats green.
   Unblocks T-2801's close.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T11:16:21Z
-last_update: '2026-12-11T11:30:33Z'
+last_update: '2026-12-11T19:14:06Z'
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -76,6 +76,22 @@ bvp_scores_proposed:
       (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
       (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+  - ts: '2026-12-11T19:13:56Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 2
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=2 
+      (body:env-class-handled); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 cost_estimate_proposed:
   - ts: '2026-12-11T11:30:33Z'
     estimator: bvp-estimator-v1-heuristic
@@ -87,6 +103,15 @@ cost_estimate_proposed:
       (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
       (workflow:build); effort=8 (lines=303,acs=4)
     rubric_sha: e4a00f38e801
+  - ts: '2026-12-11T19:14:06Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 9
+      tier: 2
+      effort: 8
+    rationale: blast_radius=9 (3-fabric-paths, 730-dependents-cross-cutting); 
+      tier=2 (workflow:build); effort=8 (lines=309,acs=6)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5721: fw init re-run refuses an init interrupted after .framework.yaml was written: the already-initialized check ignores the incomplete-init marker
@@ -94,20 +119,22 @@ cost_estimate_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-2801's second review panel (2026-12-11, claude-code seat, amber on Agent criterion 2) reproduced it: an `fw init` interrupted after `.framework.yaml` is written and before the incomplete-init marker is cleared is refused on a plain re-run ("Project already initialized", rc 1, marker left), and the router refuses too.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/init.sh:133` refuses whenever `.framework.yaml` exists (no `--force`), without looking at `.fw-init-incomplete`; `.framework.yaml` is written around line 502 and the marker is now cleared last (after the bootstrap commit, 955a31104), so the whole window between them is unrecoverable by re-running init. A new user's only way out is `rm -rf` or `--force`, which T-2801 exists to avoid.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** a plain `fw init` re-run completes any init the marker says was interrupted, wherever it was cut.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** the already-initialized check passes when the marker is present; a test kills init at `git commit` and proves a plain re-run exits 0, clears the marker and leaves a resolvable HEAD; T-2801's review can be re-run.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `lib/init.sh`'s already-initialized check lets a re-run proceed when `.fw-init-incomplete` exists in the target (and still refuses a finished project without `--force`)
+- [ ] A bats case in `tests/unit/fw_init_atomic.bats` kills `fw init` at `git commit` (git wrapper on PATH, as the existing marker-order test does), then shows a plain re-run exits 0, removes the marker and leaves `git rev-parse HEAD` resolvable; it fails on the current code
+- [ ] A control case: re-running `fw init` on a finished project (no marker) is still refused
+- [ ] `tests/unit/fw_init_atomic.bats`, `fw_router.bats`, `lib_init.bats`, `init_validation_ordering.bats` and `upgrade_fresh_machine_simulation.bats` pass with no skips; `bin/fw test invariants` all green; `bin/fw vendor self --check --task T-5721` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -391,3 +418,7 @@ cost_estimate_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5721-fw-init-re-run-refuses-an-init-interrupt.md
 - **Context:** Initial task creation
+
+### 2026-12-11T19:13:54Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
