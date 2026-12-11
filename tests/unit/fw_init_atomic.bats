@@ -201,3 +201,36 @@ STUB
     [ ! -f "$proj/.fw-init-incomplete" ]
     [ -f "$proj/.framework.yaml" ]
 }
+
+@test "the marker outlives the bootstrap commit and is never in its tree" {
+    # Review panel 2026-12-11: the marker was cleared BEFORE the bootstrap commit,
+    # so a kill during git add/commit left no marker and an unborn HEAD. A git
+    # wrapper records whether the marker exists at the moment `git commit` runs;
+    # on the old order it did not, so this test fails there.
+    local proj="$TEST_TEMP_DIR/order"
+    local stub="$TEST_TEMP_DIR/gitstub"
+    local seen="$TEST_TEMP_DIR/marker-at-commit"
+    local real_git
+    real_git="$(command -v git)"
+    mkdir -p "$proj" "$stub"
+    cat > "$stub/git" <<EOF
+#!/bin/bash
+for a in "\$@"; do
+    if [ "\$a" = "commit" ] && [ -f "$proj/.fw-init-incomplete" ]; then
+        : > "$seen"
+    fi
+done
+exec "$real_git" "\$@"
+EOF
+    chmod +x "$stub/git"
+    cd "$proj"
+    PATH="$stub:$PATH" run "$(FW)" init "$proj" --provider claude --no-first-run
+    [ "$status" -eq 0 ]
+    [ -f "$seen" ]                                   # marker present while committing
+    [ ! -f "$proj/.fw-init-incomplete" ]             # cleared after
+    run git -C "$proj" rev-parse -q --verify HEAD
+    [ "$status" -eq 0 ]
+    run git -C "$proj" ls-tree -r --name-only HEAD
+    [ "$status" -eq 0 ]
+    [[ "$output" != *".fw-init-incomplete"* ]]       # never committed
+}
