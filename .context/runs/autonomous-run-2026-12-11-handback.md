@@ -41,7 +41,7 @@ commits pushed with the session handover.
 | T-3128 | Sovereign question (see §4) |
 | T-4590 | Needs the operator's ledger restore |
 | T-2306 | Operator-only (adds global drivers) |
-| T-2170 | Panel attempt 2 in flight at handback |
+| T-2170 | Stopped after 2 panel attempts (both amber). Fixed: 1024 layout, header nowrap, facet-checked shot, D1 hover test. Still open: the facet heading says "BVP_norm (default)" while another axis is active; tooltip readability; no pre-T-2170 capture to compare against (criterion restatement is the operator's) |
 
 ## 4. Sovereign questions (priority order)
 
