@@ -1,0 +1,21 @@
+id: lib/screenshots.py
+name: screenshots
+type: script
+subsystem: framework-core
+location: lib/screenshots.py
+tags: []
+
+purpose: "Screenshot storage for projects that take their own captures (T-5726, slice 3 of T-5723)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-11
+created_by: unknown

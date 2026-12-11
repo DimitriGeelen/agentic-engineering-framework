@@ -1,0 +1,21 @@
+id: web/templates/mail_waiting.html
+name: mail_waiting
+type: template
+subsystem: watchtower
+location: web/templates/mail_waiting.html
+tags: []
+
+purpose: "T-5695: main.mail_waiting per project, rendered by web/blueprints/mail_waiting.py."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-11
+created_by: unknown
