@@ -9,7 +9,7 @@ description: >
 status: captured
 workflow_type: build
 owner: agent
-horizon: next
+horizon: later
 tags: [arc:project-shape-resilience]
 components: []
 related_tasks: []
@@ -25,7 +25,7 @@ arc_id: project-shape-resilience
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-08-24T20:31:10Z
-last_update: 2026-11-23T17:36:21Z
+last_update: 2026-12-11T10:14:44Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -147,6 +147,16 @@ bvp_scores_proposed:
 # T-3128: the framework has a canonical list of its own self-churning paths and one consumer uses it
 
 ## Context
+
+**Sovereign question (autonomous run 2026-12-11, parked):** this task predates T-4695 (operator 2026-10-23, completed), which settled cron-written churn the other way: each writer commits its own output or the file stops being tracked (lib/working-gitignore.sh, T-4231/T-4689/T-4701). This task's premise is the reverse (a shared filter that keeps churn uncommitted). Still live on this tree 2026-12-11: tracked records modified and uncommitted (`.context/working/.gate-bypass-log.yaml`, `delegations.jsonl`, `happiness.jsonl`, `.context/inbox.yaml`, `.context/project/decisions.yaml`). Decide: (a) superseded by T-4695, close as no longer needed; (b) narrow to the record files T-4695 kept tracked: have their writers commit them (T-4695 rule); (c) keep the three-kind classification here. Not decided by the agent.
+
+**Background / trigger:** 001-CashWeb (their G-023) and 832 reported the same thing independently: tracked framework files the framework itself rewrites stay dirty, so `git merge --ff-only` and `fw integrate` abort on files nobody edited (details below).
+
+**Problem / hypothesis:** the knowledge of which paths are self-churn lives in one regex used only by the audit (producer/consumer parity class); and the paths are three kinds (noise, accumulating record, regenerated pointer) needing different handling.
+
+**Goal:** landing operations stop aborting on framework self-churn without discarding records either side appended.
+
+**Expected outcome:** see the ACs; subject to the Sovereign question above.
 
 Two consumer projects reported the same symptom independently, four days apart, on trees
 with no shared history: the main checkout is permanently dirty on exactly the paths a
@@ -472,3 +482,6 @@ since the merge itself rewrites the file.
 
 ### 2026-11-23T17:36:21Z — status-update [task-update-agent]
 - **Change:** tags: +arc:project-shape-resilience
+
+### 2026-12-11T10:14:44Z — status-update [task-update-agent]
+- **Change:** horizon: next → later
