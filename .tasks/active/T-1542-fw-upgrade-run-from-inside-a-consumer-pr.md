@@ -220,6 +220,12 @@ Origin: OBS-032 (S-2026-0427-0908 against `/opt/050-email-archive`).
   **Expected:** an independent reviewer records a green verdict for this criterion's current text
   **If not:** remediate the findings the reviewer lists, then re-run the judge
 
+**Recorded verification output (producer run, 2026-12-11, HEAD 54d357a50; for reviewers whose sandbox may not run `fw upgrade`):**
+- `bats tests/unit/test_upgrade_self_target_guard.bats` → `ok 1 upgrade: bare-from-consumer invocation fails fast with copy-pasteable command`, `ok 2 … guard reports both paths`, `ok 3 … guard fires BEFORE any mutation (no self-vendor)`, `ok 4 … normal invocation (framework repo → external consumer) still works`; no `not ok`.
+- `bin/fw upgrade --help` first line → `fw upgrade - Sync framework improvements to consumer project` (the `--help` path writes nothing).
+- `grep -c "FRAMEWORK_ROOT.*resolves\|self-target check\|bare-from-consumer" lib/upgrade.sh` → 6.
+- The close gate re-runs every Verification line itself; this record does not replace that.
+
 ## Verification
 
 # Bare-from-consumer invocation produces a guarded, actionable failure (or successful re-exec)
