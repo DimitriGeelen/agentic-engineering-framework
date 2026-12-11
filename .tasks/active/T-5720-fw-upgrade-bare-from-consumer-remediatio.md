@@ -1,8 +1,14 @@
 ---
 id: T-5720
-name: "fw upgrade bare-from-consumer remediation lines print the target path unquoted (breaks for paths with spaces)"
+name: "fw upgrade bare-from-consumer remediation lines print the target path unquoted
+  (breaks for paths with spaces)"
 description: >
-  Found by the codex seat on T-1542's review panel (2026-12-11, red): lib/upgrade.sh:1873 (echo ... >> $target_dir/.framework.yaml) and :1880 (bin/fw upgrade $target_dir) print the consumer path unquoted, so the copy-pasteable remediation breaks for a path containing spaces. Fix: shell-quote the path (printf %q or the _emit_user_command helpers) and add a bats case with a spaced consumer path to tests/unit/test_upgrade_self_target_guard.bats. Unblocks T-1542's close-readiness verdict.
+  Found by the codex seat on T-1542's review panel (2026-12-11, red): lib/upgrade.sh:1873
+  (echo ... >> $target_dir/.framework.yaml) and :1880 (bin/fw upgrade $target_dir)
+  print the consumer path unquoted, so the copy-pasteable remediation breaks for a
+  path containing spaces. Fix: shell-quote the path (printf %q or the _emit_user_command
+  helpers) and add a bats case with a spaced consumer path to tests/unit/test_upgrade_self_target_guard.bats.
+  Unblocks T-1542's close-readiness verdict.
 
 status: captured
 workflow_type: build
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T10:45:18Z
-last_update: 2026-12-11T10:45:18Z
-date_finished: null
+last_update: '2026-12-11T10:46:24Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,60 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-11T10:45:51Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
+  - ts: '2026-12-11T10:46:21Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 4
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=4 
+      (body:framework-level-ux); D4=0 (no-signal); F-RECALL=0 (no-signal); 
+      F-AUTONOMY=0 (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 
+      (no-signal)
+    rubric_sha: e4a00f38e801
+cost_estimate_proposed:
+  - ts: '2026-12-11T10:45:54Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
+  - ts: '2026-12-11T10:46:24Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 9
+      tier: 2
+      effort: 8
+    rationale: blast_radius=9 (2-fabric-paths, 731-dependents-cross-cutting); 
+      tier=2 (workflow:build); effort=8 (lines=304,acs=5)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5720: fw upgrade bare-from-consumer remediation lines print the target path unquoted (breaks for paths with spaces)
@@ -57,20 +117,21 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** the codex seat on T-1542's rung-5 review panel (2026-12-11, second attempt) voted red: the bare-from-consumer guard in `fw upgrade` prints remediation commands with the consumer path unquoted.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** lib/upgrade.sh:1873 (`echo 'upstream_repo: …' >> $target_dir/.framework.yaml`) and :1880 (`bin/fw upgrade $target_dir`) splice the path raw, so for a consumer path containing a space the copy-pasted command writes to the wrong file or passes two arguments. Usability defect in an error path (D3), and the user is the one who pastes it (copy-pasteable command rule).
 
-**Goal:** <what we are trying to achieve>
+**Goal:** every remediation line the guard prints is safe to paste for any path, including spaces.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** the two lines quote the path (or use the `_emit_user_command*` helpers like the lines around them); a regression case with a spaced consumer path proves it; T-1542's review can be re-run.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] The guard's remediation lines 1 and 3 print the target path shell-quoted; pasting them with a consumer path containing a space writes `.framework.yaml` in that consumer and passes the path as one argument
+- [ ] `tests/unit/test_upgrade_self_target_guard.bats` gains a case with a spaced consumer path that fails on the old code and passes on the new; the existing 4 cases still pass
+- [ ] `bin/fw vendor self --check --task T-5720` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
