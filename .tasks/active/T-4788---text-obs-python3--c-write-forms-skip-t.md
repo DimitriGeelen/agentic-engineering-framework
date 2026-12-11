@@ -435,6 +435,16 @@ bin/fw vendor self --check --task T-4788
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
 
+**Recommendation:** GO (close)
+
+**Rationale:** Every Agent criterion is ticked and the fix is pinned by tests: `python3 -c` write forms no longer pass the Bash task gate as read-only. Re-run 2026-12-11 at HEAD 90f8cde4f, everything passes. The task stays with the operator only because its text touches a sovereignty field (`fw task delegate --dry-run`: "sovereignty field ('change ownership')"), so the close is yours.
+
+**Evidence:**
+- `bats tests/unit/t4788_python_c_not_readonly.bats` → 7 ok, 0 not ok, 0 skip
+- `bats tests/unit/context_safe_commands.bats` → 50 ok, 0 not ok, 0 skip
+- `bash -n agents/context/lib/safe-commands.sh` → exit 0; `bin/fw vendor self --check --task T-4788` → in sync
+- Verification lines guarded against skips (2026-12-11)
+
 ## Decisions
 
 <!-- Record decisions ONLY when choosing between alternatives.
