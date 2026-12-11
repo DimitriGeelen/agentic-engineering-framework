@@ -24,7 +24,7 @@ arc_id: payload-mediation
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-06-15T19:55:42Z
-last_update: 2026-11-23T17:35:16Z
+last_update: 2026-12-11T10:50:06Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -175,6 +175,14 @@ cost_estimate_proposed:
 
 ## Context
 
+**Background / trigger:** agents were blocked by the task gate on harmless commands while the focused task was completed: `fw inception start` refused because a completed task id appeared inside a `--rationale` string, and `fw upstream --help` / `status` refused purely because of focus state (cases below).
+
+**Problem / hypothesis:** check-active-task.sh matched task ids anywhere in the command text and treated read-only subcommands as writes under a completed focus.
+
+**Goal:** match task ids only where they name a target, and exempt read-only subcommands regardless of focus status.
+
+**Expected outcome:** both cases pass the gate, real writes under a completed task are still refused, and regression suites pin it (delivered: check_active_task_fp_fix.bats and siblings).
+
 The check-active-task PreToolUse hook produces two false positives, both when the focused task is work-completed under CLAUDECODE=1.
 
 Case 1 (task-ID substring match in free text): `fw inception start` / `fw work-on` were BLOCKED as "Cannot modify completed task T-065" only because that completed task ID appeared inside an unrelated `--rationale` string. The byte-identical command with the ID reworded out of the prose succeeded. The hook scans the whole command string for any task-ID token and treats a mention as a modification target.
@@ -277,6 +285,21 @@ reach for `FW_SAFE_MODE` rather than write the task.
 - [x] `bash -n` passes on both edited files (L-408)
 - [x] 7/7 new bats PASS; 35/35 existing hook bats PASS (no regression).
 
+### Human
+- [ ] [REVIEW] Close-readiness: the work meets its Agent criteria and the Verification section passes (T-2410, reviewer-judged, T-4156)
+  **Steps:**
+  1. Run `cd /opt/999-Agentic-Engineering-Framework && bin/fw reviewer judge T-2410`
+  **Expected:** an independent reviewer records a green verdict for this criterion's current text
+  **If not:** remediate the findings the reviewer lists, then re-run the judge
+
+**Recorded verification output (producer run, 2026-12-11, HEAD f2d6bd52b; for reviewers whose sandbox may not run bats):**
+- `bash -n agents/context/check-active-task.sh` and `bash -n agents/context/lib/safe-commands.sh` → exit 0.
+- `bats tests/unit/check_active_task_fp_fix.bats` → 7 ok, 0 not ok, 0 skip.
+- `bats tests/unit/check_active_task_memory_exempt.bats` → 6 ok, 0 not ok, 0 skip.
+- `bats tests/unit/check_active_task_switch_focus.bats` → 9 ok, 0 not ok, 0 skip.
+- `bats tests/integration/check_active_task.bats` → 20 ok, 0 not ok, 0 skip.
+- Verification lines guarded against unchecked exit codes and skips (T-2738, T-3217) on 2026-12-11; same suites. The close gate re-runs them itself.
+
 ## Verification
 
 # Shell commands that MUST pass before work-completed. One per line.
@@ -312,10 +335,10 @@ reach for `FW_SAFE_MODE` rather than write the task.
 
 bash -n agents/context/check-active-task.sh
 bash -n agents/context/lib/safe-commands.sh
-bats tests/unit/check_active_task_fp_fix.bats
-bats tests/unit/check_active_task_memory_exempt.bats
-bats tests/unit/check_active_task_switch_focus.bats
-bats tests/integration/check_active_task.bats
+timeout 900 bats tests/unit/check_active_task_fp_fix.bats > /tmp/.t2410a 2>&1 && ! grep -q "^not ok" /tmp/.t2410a && test "$(grep -c '# skip' /tmp/.t2410a)" -eq 0
+timeout 900 bats tests/unit/check_active_task_memory_exempt.bats > /tmp/.t2410b 2>&1 && ! grep -q "^not ok" /tmp/.t2410b && test "$(grep -c '# skip' /tmp/.t2410b)" -eq 0
+timeout 900 bats tests/unit/check_active_task_switch_focus.bats > /tmp/.t2410c 2>&1 && ! grep -q "^not ok" /tmp/.t2410c && test "$(grep -c '# skip' /tmp/.t2410c)" -eq 0
+timeout 900 bats tests/integration/check_active_task.bats > /tmp/.t2410d 2>&1 && ! grep -q "^not ok" /tmp/.t2410d && test "$(grep -c '# skip' /tmp/.t2410d)" -eq 0
 
 ## Recommendation
 
@@ -468,6 +491,10 @@ Still owner: human. No fix proposed here.
 
 ### 2026-11-23T17:35:16Z — status-update [task-update-agent]
 - **Change:** tags: +arc:payload-mediation
+
+### 2026-12-11T10:50:06Z — delegate ready-to-close [fw-task-delegate]
+- **Ruling:** D-626 / T-3557 / T-4156 — no Human criteria, Agent criteria done: one reviewer-judged close-readiness criterion added; owner unchanged.
+- **Close path:** `bin/fw reviewer judge T-2410`; a green verdict ticks it, red/amber returns findings to remediate.
 
 ## Reviewer Verdict (v1.5)
 
