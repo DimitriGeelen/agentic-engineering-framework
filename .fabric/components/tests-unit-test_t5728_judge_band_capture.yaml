@@ -1,0 +1,21 @@
+id: tests/unit/test_t5728_judge_band_capture.py
+name: test_t5728_judge_band_capture
+type: script
+subsystem: tests
+location: tests/unit/test_t5728_judge_band_capture.py
+tags: []
+
+purpose: "T-5728: the judge's own page captures are bands (ux_shots.shoot_bands, T-5725) put straight in the evidence store."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-11
+created_by: unknown
