@@ -51,3 +51,37 @@ Sweep log: `.context/visual/sweep-log.jsonl`, one row per deletion with path, si
 As a result 1061 files stay. Narrowing the rule is a policy call. It also needs proof that the audit never re-reads those raw files.
 
 No cron entry was added; scheduling is the operator's call.
+
+## T-5727: keep rule narrowed to path citations (2026-12-11)
+
+### Readers of evidence files (checked before any code change)
+I grepped `lib/`, `bin/` and `agents/` for every reader of evidence files. None of them re-opens a raw capture that it knows only by its hash. The full table, with file:line for each reader, is in the T-5727 task file under "Evidence readers". In summary:
+- `verdict_ledger._evidence_fault` and `_evidence_hash` (the latter through `evidence_migration.hash_path`) read only the paths in a row's `evidence` list.
+- `_visual_fault` compares sets of hashes and opens no file.
+- `_seat_named_screenshots` opens run `captures[].path` and `shots[].path`, and only at record time, while the review is in flight.
+- `evidence_migration.read_bytes` reads git blobs or the store.
+- `vote_checker`, `review_seat_evidence` and `restatement_cli` read by path.
+- `judge_cli` and `visual_checklist` read `.context/visual/<task>/<state>@<width>.png` by naming convention, at judge or commit time.
+
+### Rule change
+In `lib/evidence_sweep.py`, `cited()` now keeps a file only for one of three reasons: its path is cited, a directory above it is cited, or a glob prefix covers it. A SHA-256 that appears in a ledger is no longer a reason to keep the file, and `Refs.shas` and `_SHA_RE` are removed. The grace check, the in-flight check and the blob re-verify are unchanged.
+
+### Tests
+16 passed:
+- 14 are the T-5724 tests. One of them asserted the old rule, so I inverted and renamed it (`test_cited_by_sha_and_by_directory_kept` → `test_cited_by_directory_kept_cited_by_sha_only_deleted`).
+- 2 are new, in `tests/unit/test_t5727_evidence_sweep_sha_only.py`. The fixture is a git repo with committed ledgers. After the sweep deletes the files cited only by SHA-256, the `verdict_ledger.audit` output is identical. The direct evidence probes (`_evidence_fault`, `_evidence_hash`, `_visual_fault`) are also identical. The path-cited file is kept, and a control test shows the probe does detect a path-cited file that has been deleted.
+- The fixture rows have no signed dispatch, so the audit itself stops at the schema check. That is why the direct probes are needed.
+
+### Figures on this repo
+- Dry-run: would delete 15 files (0.4 MB): 3 walk PNGs and 12 `*.steps.yaml`. It keeps 1704 files (616.1 MB):
+  - 1046 cited by path or directory (292.7 MB)
+  - 486 belong to tasks closed less than 14 days ago
+  - 172 belong to active tasks
+- Real sweep: before deleting, I saved the 15 files to `/tmp/t5727-backup/swept-files.tgz` (on this host only). The sweep deleted those 15 files (0.4 MB), and the log paths match the backup list. `python3 lib/verdict_ledger.py audit` before and after: `diff` empty (431 rows, 0 failures, exit 3).
+
+### Finding: the premise was wrong
+The open question assumed that the SHA rule was holding about 600 MB. It was holding 15 files. The space that is kept splits two ways:
+- **Path-cited files.** Review-runs `captures[].path` and `visual.shots[].path` cite 761 files (290 MB). Verdict `evidence` paths cite 609 files (152 MB). The two sets overlap, so these add up to the 292.7 MB above, not to their sum.
+- **The rest.** Files of tasks still inside the 14-day grace period or still active.
+
+Run-row paths are re-opened only while their review is in flight (`_seat_named_screenshots`). After that, the audit uses only their hashes. So a further narrowing that stops counting run-row `path` fields as citations is possible, but it is a separate policy call. Verdict `evidence` paths must stay, because `_evidence_hash` re-reads them.

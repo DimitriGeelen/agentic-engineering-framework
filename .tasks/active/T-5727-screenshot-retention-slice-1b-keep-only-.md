@@ -110,10 +110,10 @@ cost_estimate_proposed:
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] Before changing code, the claim is checked (13 readers listed under "Evidence readers"; none re-opens a raw capture by hash): every reader of evidence files in lib/ (grep for opens/reads of `.context/visual`, `judge-evidence`, `evidence_sha256`, `old_sha256`, store paths) is listed in the task with whether it re-reads a raw capture by hash; if any does, stop and record it (the narrowing is then wrong)
-- [ ] `lib/evidence_sweep.py` keeps a file when a row cites its path, a directory above it or a glob prefix, and no longer keeps it for a SHA-256 match alone; the blob re-verify and in-flight checks are unchanged
-- [ ] A fixture test deletes raw files cited only by SHA-256 and shows `verdict_ledger` audit output identical before and after; path-cited files are still kept; the existing 14 sweep tests still pass
-- [ ] On this repo: dry-run figures recorded; then `python3 lib/verdict_ledger.py audit` before, one real sweep, audit after, `diff` empty (recorded); if not empty, stop and report
-- [ ] `bin/fw vendor self --check --task T-5727` clean
+- [x] `lib/evidence_sweep.py` keeps a file when a row cites its path, a directory above it or a glob prefix, and no longer keeps it for a SHA-256 match alone; the blob re-verify and in-flight checks are unchanged (commit 9d2df4615: `cited()` drops the sha branch, `Refs.shas` and `_SHA_RE` removed; `Flight` and `blob_faults` untouched)
+- [x] A fixture test deletes raw files cited only by SHA-256 and shows `verdict_ledger` audit output identical before and after; path-cited files are still kept; the existing 14 sweep tests still pass (tests/unit/test_t5727_evidence_sweep_sha_only.py: 2 tests — audit output + direct evidence probes identical, and a control that the probe sees a deleted path-cited file; the 14 T-5724 tests pass with one inverted and renamed, `test_cited_by_sha_and_by_directory_kept` → `test_cited_by_directory_kept_cited_by_sha_only_deleted`; 16 passed)
+- [x] On this repo: dry-run figures recorded; then `python3 lib/verdict_ledger.py audit` before, one real sweep, audit after, `diff` empty (recorded); if not empty, stop and report (15 files / 0.4 MB deleted, audit diff empty — see "Sweep on this repo")
+- [x] `bin/fw vendor self --check --task T-5727` clean (exit 0, "in sync with source")
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -301,6 +301,9 @@ cost_estimate_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+python3 -m pytest tests/unit/test_t5724_evidence_sweep.py tests/unit/test_t5727_evidence_sweep_sha_only.py -q > /tmp/.t5727-out 2>&1 && grep -q passed /tmp/.t5727-out && ! grep -q failed /tmp/.t5727-out
+bin/fw vendor self --check --task T-5727
+
 ## RCA
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
@@ -393,6 +396,24 @@ Grep of lib/, bin/, agents/ for `.context/visual`, `judge-evidence`, `evidence_s
 | lib/evidence_gate.py | git blobs of committed `.context/reviews/evidence/` files | no — git |
 
 Result: no reader re-opens a raw capture known only by its hash. The narrowing is safe.
+
+## Sweep on this repo (2026-12-11)
+
+Dry-run with the narrowed rule: would delete **15 files / 0.4 MB** (3 walk PNGs + 12
+`*.steps.yaml`, cited only through `steps_sha256` or a capture sha). Kept 1704 files / 616.1 MB:
+1046 cited by a review ledger by path or directory (292.7 MB: `.context/visual` path 543 /
+168.5 MB, directory 263 / 2.5 MB; `judge-evidence` path 240 / 121.7 MB), 486 closed less than
+14 days ago, 172 task active. No task skipped.
+
+The task's premise (~600 MB held by the hash rule) did not hold: the old rule's extra keeps were
+15 files. The kept bulk is path-cited — review-runs `captures[].path` / `visual.shots[].path`
+(761 files, 290 MB) and verdict `evidence` paths (609 files, 152 MB), overlapping — plus files
+still inside the grace window or of active tasks.
+
+Real sweep: backup `/tmp/t5727-backup/swept-files.tgz` (the 15 dry-run paths); audit before
+`/tmp/.t5727-before` (rc 3, 431 rows, 0 failures); `bin/fw evidence sweep --apply` deleted 15
+files / 0.4 MB (logged paths equal the backup list); audit after `/tmp/.t5727-after` (rc 3);
+`diff` **empty**.
 
 ## Decisions
 
