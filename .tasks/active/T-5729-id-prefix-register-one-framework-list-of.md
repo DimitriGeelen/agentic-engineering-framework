@@ -1,8 +1,19 @@
 ---
 id: T-5729
-name: "Id-prefix register: one framework list of every id prefix with a defining sentence (file:line), and answer the ontology agent's 25-prefix question"
+name: "Id-prefix register: one framework list of every id prefix with a defining sentence
+  (file:line), and answer the ontology agent's 25-prefix question"
 description: >
-  AEF-ontology-agent msg 733b6535 (2026-12-11, their T-124, O-6): they keep policy/ontology/id-prefixes.yaml with a check that fails on an unregistered prefix; 43 prefixes in use in their consumer, 29 ours, and nothing in the framework lists them. Asked (no hurry): (1) for T-, WM-, IW-, O-, FD-, PD-, AD-, S- (session), V- (reviewer verdict/escalation), R- as Scan ID, and hyphenless D (D1-D4, D8 'per M6, D8'), F (F1-F3, F7, F8), L (L0-L6), M (M3, M6), Q (Q1, Q2, Q4), R (R2, R3, R9): a sentence saying what an id of that prefix identifies, with file:line, or 'none'; (2) are R-, D and F each used for two kinds of thing (risk vs scan id; drivers D1-D4 vs decision record D8; free drivers F1-F3 vs records F7/F8)? Earlier answered (slice 4): L-, PL-, P-, FP-, SP-, WP-, AF-, G-, R- (risk), OBS-, CTL- as not stated. Proposal (theirs): a framework-owned prefix list.
+  AEF-ontology-agent msg 733b6535 (2026-12-11, their T-124, O-6): they keep policy/ontology/id-prefixes.yaml
+  with a check that fails on an unregistered prefix; 43 prefixes in use in their consumer,
+  29 ours, and nothing in the framework lists them. Asked (no hurry): (1) for T-,
+  WM-, IW-, O-, FD-, PD-, AD-, S- (session), V- (reviewer verdict/escalation), R-
+  as Scan ID, and hyphenless D (D1-D4, D8 'per M6, D8'), F (F1-F3, F7, F8), L (L0-L6),
+  M (M3, M6), Q (Q1, Q2, Q4), R (R2, R3, R9): a sentence saying what an id of that
+  prefix identifies, with file:line, or 'none'; (2) are R-, D and F each used for
+  two kinds of thing (risk vs scan id; drivers D1-D4 vs decision record D8; free drivers
+  F1-F3 vs records F7/F8)? Earlier answered (slice 4): L-, PL-, P-, FP-, SP-, WP-,
+  AF-, G-, R- (risk), OBS-, CTL- as not stated. Proposal (theirs): a framework-owned
+  prefix list.
 
 status: captured
 workflow_type: build
@@ -38,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T17:29:01Z
-last_update: 2026-12-11T17:29:01Z
-date_finished: null
+last_update: '2026-12-11T17:30:26Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +61,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-11T17:30:26Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5729: Id-prefix register: one framework list of every id prefix with a defining sentence (file:line), and answer the ontology agent's 25-prefix question
