@@ -7,12 +7,12 @@ description: >
   AEF owns the key and its doc: accepted by fw config/validation and documented; TermLink
   P-11 reads it. Proposal; scope before building.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [agents/audit/audit.sh, bin/fw, lib/config-file.sh, lib/mail_hub.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -41,8 +41,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-11-12T17:57:15Z
-last_update: 2026-12-11T00:09:39Z
-date_finished:
+last_update: 2026-12-11T02:03:57Z
+date_finished: 2026-12-11T02:03:57Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -129,7 +129,8 @@ Operator ruling 2026-12-11: "7 and 8 yes, accept your recommendations" (item 7: 
 - [x] `fw config` can set and read it: e.g. `bin/fw config set-mail-hub --id <hex> --address <host:port>` (refuses a malformed value with the same message) and `bin/fw config get mail_hub`; writes keep the rest of .framework.yaml unchanged — built as exactly those two forms: `get mail_hub` prints the map as JSON (exit 1 when unset), `get mail_hub.id` one field; `fw config set mail_hub…` is refused and points at set-mail-hub
 - [x] The key is documented beside the other .framework.yaml keys (format, who reads it: TermLink P-11, and that AEF checks shape only) — docs/consumer-project-setup.md §.framework.yaml fields
 - [x] Regression tests in tests/unit/ cover each shape case, the doctor/audit lines and the set/get round trip; `bin/fw vendor self --check --task T-5102` clean
-- [ ] 010-termlink told on conversation termlink-arc011-p46-mail-hub with the be-tag that carries it (done by the parent after the tag)
+- [x] 010-termlink told on conversation termlink-arc011-p46-mail-hub with the be-tag that carries it (done by the parent after the tag)
+  **Evidence:** sent 2026-12-11 after v1.8.16-be.115 (commit b01821b01) was tagged and verified on origin; sidecar reply "delivered: RECEIVED -> 010-termlink receiver".
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -422,3 +423,16 @@ grep -q "mail_hub" docs/consumer-project-setup.md
 ### 2026-12-11T00:09:39Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-11T02:03:57Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-3eceec74
+- **Timestamp:** 2026-12-11T02:05:21Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

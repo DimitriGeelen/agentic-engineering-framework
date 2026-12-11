@@ -1,0 +1,97 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5102: Accept a mail_hub key in .framework.yaml (010-termlink request P-46, arc-011)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-11T02:05:46Z
+# ============================================================================
+
+task_id: T-5102
+task_name: "Accept a mail_hub key in .framework.yaml (010-termlink request P-46, arc-011)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-11-12T17:57:15Z
+completed: 2026-12-11T02:03:57Z
+duration_days: 29
+updates_count: 3
+first_commit: 2026-12-11T01:17:10+01:00
+last_commit: 2026-12-11T01:28:56+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  mail_hub key in .framework.yaml — shape check, doctor/audit, fw config set-mail-hub / get. register lib/mail_hub.py in the component fabric. tick AC 5 (30 pytest + 7 bats green, range suite 40/40, vendor check clean)
+
+# Key outcomes
+outcomes:
+  - 'A shape check for `mail_hub` in .framework.yaml (one function, shape only, no network): absent → no finding; well-formed `{id: 16 lowercase hex, address: host:port}` → no finding; anything else (not a map, missing or extra field, wrong id length or characters, no port, port out of range) → a finding naming the field'
+  - '`fw doctor` WARNs and `fw audit` (structure) FAILs on a malformed `mail_hub`, naming the field; both silent when it is absent or well-formed'
+  - '`fw config` can set and read it: e.g. `bin/fw config set-mail-hub --id <hex> --address <host:port>` (refuses a malformed value with the same message) and `bin/fw config get mail_hub`; writes keep the rest of .framework.yaml unchanged — built as exactly those two forms: `get mail_hub` prints the map as JSON (exit 1 when unset), `get mail_hub.id` one field; `fw config set mail_hub…` is refused and points at set-mail-hub'
+  - 'The key is documented beside the other .framework.yaml keys (format, who reads it: TermLink P-11, and that AEF checks shape only) — docs/consumer-project-setup.md §.framework.yaml fields'
+  - 'Regression tests in tests/unit/ cover each shape case, the doctor/audit lines and the set/get round trip; `bin/fw vendor self --check --task T-5102` clean'
+  - '010-termlink told on conversation termlink-arc011-p46-mail-hub with the be-tag that carries it (done by the parent after the tag)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/config-file.sh'
+  - '.agentic-framework/lib/mail_hub.py'
+  - '.fabric/components/lib-mail_hub.yaml'
+  - '.tasks/active/T-5102-accept-a-mailhub-key-in-frameworkyaml-01.md'
+  - 'agents/audit/audit.sh'
+  - 'bin/fw'
+  - 'docs/consumer-project-setup.md'
+  - 'lib/config-file.sh'
+  - 'lib/mail_hub.py'
+  - 'tests/unit/t5102_mail_hub_surfaces.bats'
+  - 'tests/unit/test_t5102_mail_hub.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-11T01:17:10'
+    action: 'T-5102: mail_hub key in .framework.yaml — shape check, doctor/audit, fw config set-mail-hub / get'
+  - time: '2026-12-11T01:26:57'
+    action: 'T-5102: register lib/mail_hub.py in the component fabric'
+  - time: '2026-12-11T01:28:56'
+    action: 'T-5102: tick AC 5 (30 pytest + 7 bats green, range suite 40/40, vendor check clean)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 40806 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 40806
+  commits: 4
+  files_changed: 16
+  lines_added: 830
+  lines_removed: 14
+  footprint_refreshed_at: '2026-12-11T02:06:08Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5102-accept-a-mailhub-key-in-frameworkyaml-01.md
+generated_by: context-agent-hybrid
