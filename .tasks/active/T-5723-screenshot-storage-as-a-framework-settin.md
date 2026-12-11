@@ -1,8 +1,20 @@
 ---
 id: T-5723
-name: "Screenshot storage as a framework setting (format, quality, scale): JPEG default for evidence and project captures? (117 proposal)"
+name: "Screenshot storage as a framework setting (format, quality, scale): JPEG default
+  for evidence and project captures? (117 proposal)"
 description: >
-  117-android-game-player (msg 208ef446, 2026-12-11, says on behalf of the operator; treated as a proposal): .framework.yaml keys SCREENSHOT_FORMAT (default jpg), SCREENSHOT_QUALITY (90-95), SCREENSHOT_SCALE (1.0), read by a helper that tools use when persisting screenshots, incl. Visual Verification evidence; per-purpose override (png for pixel-exact diffs). Their measurement: JPEG q95 3.5x smaller than PNG, q90 4.8x but OCR lost digit reads on game fonts. Their reference code: config/screenshots.yaml, runtime/shots.py (save/find by stem), tools/compact_captures.py (convert with decode check). Our side: fw audit WARNs review evidence over budget (2026-W50 206 MB vs 100 MB, EVIDENCE_WEEKLY_BUDGET_MB); fw ux shots writes PNG. Questions: does JPEG at q90-95 keep review seats' verdicts reliable (text in screenshots, crop steps); evidence hashes and existing ledger rows reference .png paths; which writers (fw ux shots, judge evidence store, Playwright) would read the setting.
+  117-android-game-player (msg 208ef446, 2026-12-11, says on behalf of the operator;
+  treated as a proposal): .framework.yaml keys SCREENSHOT_FORMAT (default jpg), SCREENSHOT_QUALITY
+  (90-95), SCREENSHOT_SCALE (1.0), read by a helper that tools use when persisting
+  screenshots, incl. Visual Verification evidence; per-purpose override (png for pixel-exact
+  diffs). Their measurement: JPEG q95 3.5x smaller than PNG, q90 4.8x but OCR lost
+  digit reads on game fonts. Their reference code: config/screenshots.yaml, runtime/shots.py
+  (save/find by stem), tools/compact_captures.py (convert with decode check). Our
+  side: fw audit WARNs review evidence over budget (2026-W50 206 MB vs 100 MB, EVIDENCE_WEEKLY_BUDGET_MB);
+  fw ux shots writes PNG. Questions: does JPEG at q90-95 keep review seats' verdicts
+  reliable (text in screenshots, crop steps); evidence hashes and existing ledger
+  rows reference .png paths; which writers (fw ux shots, judge evidence store, Playwright)
+  would read the setting.
 
 status: captured
 workflow_type: inception
@@ -14,8 +26,8 @@ related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-18
 created: 2026-12-11T12:53:52Z
-last_update: 2026-12-11T12:53:52Z
-date_finished: null
+last_update: '2026-12-11T13:00:40Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -24,6 +36,16 @@ target_blast_radius: 3            # int 0..9. Anticipated component count of the
                                   # Guide: 0=docs only, 1=single file, 3=small subsystem (S), 5=cross-subsystem (M), 7=multi-arc (L), 9=framework-wide (XL).
 voi_score: 0.5                    # float 0..1. Value of Information — expected value of resolving this question,
                                   # independent of build cost. Higher when answer affects many tasks or unblocks a strategic decision. Required.
+cost_estimate_proposed:
+  - ts: '2026-12-11T13:00:40Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 3
+      tier: 4
+      effort: 6
+    rationale: blast_radius=3 (target_blast_radius:inception-T-2189); tier=4 
+      (workflow:inception); effort=6 (lines=113,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5723: Screenshot storage as a framework setting (format, quality, scale): JPEG default for evidence and project captures? (117 proposal)
@@ -31,6 +53,10 @@ voi_score: 0.5                    # float 0..1. Value of Information — expecte
 ## Problem Statement
 
 <!-- What problem are we exploring? For whom? Why now? -->
+**Origin confirmed by the operator (2026-12-11, in session):** "it came from me. It doesn't have to be JPEG, it can be in any other format, but 4 gigs for this session is a lot ... if there's a way to make it more efficient." The question is efficiency, not a format.
+
+**AEF measurement (2026-12-11, 19 random Watchtower captures from .context/visual, encoded in memory):** PNG as stored 1.8 MB; WebP lossless 0.6 MB (2.9x smaller, pixel-identical); WebP q90 1.2 MB (1.5x); JPEG q95 3.0 MB and q90 2.3 MB (LARGER than PNG: UI text and flat colour suit lossless coders, JPEG suits photographic frames like 117's). Store census: 848 PNG, 297 MB; 112 captures taller than 4000 px hold 224 MB (~75%); one sample was 95 Mpx and above WebP's 16383 px limit. On disk: .context/visual 303 MB PNG, .context/working/judge-evidence 298 MB PNG (both untracked, never cleaned), .context/reviews/evidence 271 MB already content-addressed WebP blobs. Direction to weigh: (1) format per content kind (UI: WebP lossless; photographic: lossy JPEG/WebP; PNG for pixel diffs), (2) element crop by default, full-page on request (T-4958 crop step exists), (3) retention: after close keep only the evidence-store copy.
+
 **117 data (msg 37cb6e06, 2026-12-11):** 12 game-UI frames (2400x1080, small outlined font), tesseract PNG vs JPEG: q90 lost header digits (gold number dropped on 4/5), q95 chosen (3.5x smaller), q97 matched PNG on all 5; label words identical at every quality. A VLM reader was unaffected (theirs already gets JPEG q85). Archive: 3346 files, 0 verify failures, 4.45 GB -> 1.32 GB. Hash/ledger carry-over handled by stem lookup (find tries .jpg/.jpeg/.png/.webp) plus rewriting manifest names after verified conversion; old hashes not needed there (ours differ: the verdict ledger hashes evidence files, so existing rows must keep resolving). Reusable code, their repo: runtime/shots.py, tools/compact_captures.py, config/screenshots.yaml, tests/test_shots.py.
 
 ## Assumptions
