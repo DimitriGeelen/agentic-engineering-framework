@@ -64627,3 +64627,21 @@ scan_id: R-4b5a8b58
 task_id: T-5728
 payload:
   task_file: .tasks/active/T-5728-screenshot-capture-shape-slice-2b-the-ju.md
+---
+kind: scan_emitted
+timestamp: '2026-12-11T17:59:28Z'
+scan_id: R-35eeb8ef
+task_id: T-5726
+payload:
+  overall: CONCERN
+  finding_count: 3
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-11T17:59:28Z'
+scan_id: R-35eeb8ef
+task_id: T-5726
+payload:
+  task_file: .tasks/active/T-5726-screenshot-format-slice-3-new-ui-capture.md

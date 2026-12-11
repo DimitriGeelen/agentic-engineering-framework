@@ -7,12 +7,12 @@ description: >
   T-5723 GO (operator 2026-12-11: "go ahead with the three build slices"). Spec: docs/reports/T-5723-screenshot-storage.md
   (brief, measurements, outside consultation synthesis).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [bin/fw, lib/config.sh, lib/screenshots.py, tests/unit/test_t5726_screenshots.py, web/blueprints/config.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -41,8 +41,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T15:40:48Z
-last_update: 2026-12-11T17:41:35Z
-date_finished:
+last_update: 2026-12-11T17:58:45Z
+date_finished: 2026-12-11T17:58:45Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -107,7 +107,7 @@ bvp_scores_proposed:
 - [x] Tests (fixture images, no live repo state): save/find round trip per format; compact converts, verifies and deletes; a cited file and a `.context/reviews/` file are refused; quality check NOT CHECKED path; plus the render criterion for the new config rows (web/blueprints/config.py is a render surface), Visual Verification table, `bin/fw watchtower current` in Verification; `bin/fw vendor self --check --task T-5726` clean — tests/unit/test_t5726_screenshots.py 25 passed (round trip ×4 formats, setting/env/purpose, tall-image PNG fallback, dry-run no-op, apply converts+verifies+deletes, failed verify keeps original, reviews dir/file refused, cited file refused (scoped and literal), CLI counts, NOT CHECKED, tesseract path); Human [REVIEW] criterion + Visual Verification table + `bin/fw watchtower current`; vendor check below
 
 ### Human
-- [ ] [REVIEW] The Watchtower configuration page shows the two screenshot settings with readable help text
+- [x] [REVIEW] The Watchtower configuration page shows the two screenshot settings with readable help text
   **Steps:**
   1. Open http://192.168.10.107:3000/config
   2. Find the rows for `SCREENSHOT_FORMAT` and `SCREENSHOT_QUALITY`
@@ -159,6 +159,7 @@ bvp_scores_proposed:
   listed state needs screenshots at every UX_SHOT_WIDTHS width:
   fw ux shots <T-ID> <state>=<URL>. This comment is inert: the gate ignores it.
 -->
+  **Reviewer verdict:** green V-20261211-90068ec5 — reviewer-judge-t-5726-r5-codex-28fff6d43c01:codex (rung rung-5-panel:codex), digest b08773dee60c; dispatch judge-t-5726-r5-codex-28fff6d43c01; evidence: .context/reviews/evidence/T-5726/AC1-judge-t-5726-r5-codex-28fff6d43c01.md, .context/reviews/evidence/blobs/51512b343dd2aace88641a6c2479104149811e5b83d158a30e6d07da191277a2.webp, .context/reviews/evidence/blobs/7acf45ca0faff49658d1fc8e206a59fdd88aaa6244ef9adae6c5367ee1f2aadf.webp, .context/reviews/evidence/blobs/2a117562db5ba14c168f15631c0dd1cbdb31f1762ee79587b1a53b7a683fcd64.webp, .context/reviews/evidence/blobs/930f2a9e88145082cb3d1962fcb7fc74a11452741b3ef6bfaac236831681cda5.webp, .context/reviews/evidence/blobs/c455ad46c68a8e8f2176ecb800ff94fc2df13bbba9d1dd0070dcad066aba44d9.webp, .context/reviews/evidence/blobs/40ebda7a871accb223c5af955c2c92549130fc2a3e8230e56f99c08d584e229f.webp, .context/reviews/evidence/blobs/2928728ed553d700d687032854e6822495686f7d4c9a458fa330a4ae5b85b2c6.webp, .context/reviews/evidence/blobs/66d331348ab53daf2c6d91dfa16605f281a100949f011cdea7af313913566950.webp, .context/reviews/evidence/blobs/eb728247be2af8ddced5dd0304552d529bead308d6ed4b7a3b5784943efa5056.webp, .context/reviews/evidence/blobs/d7e5e7746011b817ed37f6cfe89577258a1bccf5ca2fbc79ece845f6cb42902b.webp, .context/reviews/evidence/blobs/a60995148a6355e8ed506bf611510c1d2b4b2608b26ff916b2ee98f8184e0acf.webp, .context/reviews/evidence/blobs/74ae20df53405bf8715af448d73fe5ff12168efc86a5f927cc442803ae607d09.webp, .context/reviews/evidence/blobs/d8484d77bf911edf7e3c2e2221bb9d74647eda505118b7d55d03a9008147538b.webp, .context/reviews/evidence/blobs/fe1ccc4fb2d1da59bddfe804826314809748239a35f9133096f276ecce004522.webp, .context/reviews/evidence/blobs/f9daf5dddbdffabfe4dbf1ee4d4f1866c6ab41afd091cec300632891b8e7d2bf.webp, .context/reviews/evidence/blobs/cad574f440d8c73f7ba1e83ec83ed84edab3e911ea4a94962172db728529e492.webp, .context/reviews/evidence/blobs/5d6340aa586e6c5ebea706fc9920090d46852129b85d506d970b0b72122f6de1.webp, .context/reviews/evidence/blobs/e1ecd934e162c6542f75c673f0711677b3de8eeb09c2546920778c171e67a34c.webp; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 
@@ -427,3 +428,25 @@ bin/fw vendor self --check --task T-5726
 
 ### 2026-12-11T17:12:10Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-11T17:58:45Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-35eeb8ef
+- **Timestamp:** 2026-12-11T17:59:28Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 3
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — Registry keys for screenshot format (webp-lossless default; also webp, jpeg, png) and quality (default 95, used only by lossy formats), in BOTH lib/config.sh and web/blueprints/config.py; `fw config g
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=web/blueprints/config.py in: Registry keys for screenshot format (webp-lossless default; also webp, jpeg, png) and quality (default 95, used only by lossy formats), in BOTH lib/co`
+- **AC#5 (Agent)** — Tests (fixture images, no live repo state): save/find round trip per format; compact converts, verifies and deletes; a cited file and a `.context/reviews/` file are refused; quality check NOT CHECKED 
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=web/blueprints/config.py in: Tests (fixture images, no live repo state): save/find round trip per format; compact converts, verifies and deletes; a cited file and a `.context/revi`
+- **AC#1 (Human)** — [REVIEW] The Watchtower configuration page shows the two screenshot settings with readable help text
+  - **human-ac-mechanical-signal** (partial, heuristic) — `matched='points to' in Expected: Both rows are present, SCREENSHOT_FORMAT with default webp-lossless and SCREENSHOT_QUALITY with default 95; the help text names the allowed `
