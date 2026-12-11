@@ -1,0 +1,119 @@
+# ============================================================================
+# EPISODIC MEMORY - T-3358: claude-fw --termlink exit-detection misses root prompt, orphans sessions
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-11T16:13:28Z
+# ============================================================================
+
+task_id: T-3358
+task_name: "claude-fw --termlink exit-detection misses root prompt, orphans sessions"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-09-10T20:31:54Z
+completed: 2026-12-11T16:12:38Z
+duration_days: 92
+updates_count: 6
+first_commit: 2026-09-16T21:50:38+02:00
+last_commit: 2026-12-11T17:12:36+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  widen claude-fw drift check to every PATH hit + export CLEAN_PATH_DIR. refresh vendored copies (bin/fw drift-wording change). tick AC4 — claude-fw drift rail live and verified (4/4, was 4/4 RED at exit 127). commit the root-prompt exit-detection regression suite (AC3), 6/6 green. tick AC3 — root-prompt exit-detection regression suite green (6/6, 0 skips). document AC1/AC2 fleet-forensics blocker (broken remote-exec skill + no SSH identity). re-verify orchestrator-rethink/T-3358 blockers still hold, file OBS-442. four-part Context; fleet check — PATH claude-fw is a router to the project copy; every release since v1.8.15 ships the exit marker. fleet confirmation (ring20 msg 7d70be6f): every root host running claude-fw has the exit marker, no prompt regex; criteria ticked. fix inverted verification line (passed on a real prompt regex, failed on explanatory comments); proven both ways. Evolution entry
+
+# Key outcomes
+outcomes:
+  - 'Determine and record which `claude-fw` the affected root-fleet hosts execute (path,'
+  - 'Exit detection no longer depends on a prompt regex on any copy the fleet runs —'
+  - 'A regression test covers exit-from-a-root-prompt: with a `root@host:/path#` prompt,'
+  - 'Prevention rail exists for the stale-copy class if that is the confirmed cause:'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'fix inverted verification line (passed on a real prompt regex, failed on explanatory comments); proven both ways'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/bin/fw'
+  - '.context/audits/2026-09-16.yaml'
+  - '.context/episodic/T-3377.yaml'
+  - '.context/inbox.yaml'
+  - '.context/monitors/watchtower-rss-latest.yaml'
+  - '.context/monitors/watchtower-rss.jsonl'
+  - '.context/project/metrics-history.yaml'
+  - '.context/working/.edit-counter'
+  - '.context/working/.hook-counter'
+  - '.context/working/.loop-detect.json'
+  - '.context/working/.mirror-sync.log'
+  - '.context/working/.obs-highwater'
+  - '.context/working/.session-baseline'
+  - '.context/working/feedback-stream.yaml'
+  - '.context/working/focus.yaml'
+  - '.fabric/components/tests-unit-t3358_claude_fw_exit_detection.yaml'
+  - '.tasks/active/T-3358-claude-fw---termlink-exit-detection-miss.md'
+  - 'bin/fw'
+  - 'tests/integration/t2501_claude_fw_drift.bats'
+  - 'tests/unit/t3358_claude_fw_exit_detection.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-09-16T21:50:38'
+    action: 'T-3358: widen claude-fw drift check to every PATH hit + export CLEAN_PATH_DIR'
+  - time: '2026-09-16T21:50:56'
+    action: 'T-3358: refresh vendored copies (bin/fw drift-wording change)'
+  - time: '2026-09-16T22:11:59'
+    action: 'T-3358: tick AC4 — claude-fw drift rail live and verified (4/4, was 4/4 RED at exit 127)'
+  - time: '2026-09-16T22:18:53'
+    action: 'T-3358: commit the root-prompt exit-detection regression suite (AC3), 6/6 green'
+  - time: '2026-09-16T22:23:27'
+    action: 'T-3358: tick AC3 — root-prompt exit-detection regression suite green (6/6, 0 skips)'
+  - time: '2026-09-20T21:02:53'
+    action: 'T-3358: document AC1/AC2 fleet-forensics blocker (broken remote-exec skill + no SSH identity)'
+  - time: '2026-09-20T22:55:53'
+    action: 'T-3358: re-verify orchestrator-rethink/T-3358 blockers still hold, file OBS-442'
+  - time: '2026-12-11T17:04:35'
+    action: 'T-3358: four-part Context; fleet check — PATH claude-fw is a router to the project copy; every release since v1.8.15 ships the exit marker'
+  - time: '2026-12-11T17:10:44'
+    action: 'T-3358: fleet confirmation (ring20 msg 7d70be6f): every root host running claude-fw has the exit marker, no prompt regex; criteria ticked'
+  - time: '2026-12-11T17:11:47'
+    action: 'T-3358: fix inverted verification line (passed on a real prompt regex, failed on explanatory comments); proven both ways'
+  - time: '2026-12-11T17:12:36'
+    action: 'T-3358: Evolution entry'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 11 commit(s), 132220 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, arc:continuous-run]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 132220
+  commits: 12
+  files_changed: 22
+  lines_added: 796
+  lines_removed: 162
+  footprint_refreshed_at: '2026-12-11T16:13:37Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-3358-claude-fw---termlink-exit-detection-miss.md
+generated_by: context-agent-hybrid
