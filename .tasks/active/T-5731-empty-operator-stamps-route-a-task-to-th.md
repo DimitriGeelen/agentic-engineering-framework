@@ -1,8 +1,20 @@
 ---
 id: T-5731
-name: "Empty operator stamps: route a task to the operator only while an open criterion is operator-only; bulk hand-back for all-ticked human-owned tasks; re-cite a verdict when only unjudged text changed (150 field finding)"
+name: "Empty operator stamps: route a task to the operator only while an open criterion
+  is operator-only; bulk hand-back for all-ticked human-owned tasks; re-cite a verdict
+  when only unjudged text changed (150 field finding)"
 description: >
-  150-skills-manager msg bb0267b8 (2026-12-11, operator-requested): (1) T-036/T-286 owner human with every AC ticked for months; the sovereignty gate (R-033) still needed a Watchtower click or --i-am-human handback. (2) T-563 stayed the operator's after a moot [OPERATOR] risk-acceptance AC. (3) Editing T-563's AC text auto-withdrew a green verdict and flipped owner back to human mid-close. Asks: route to the operator only while an open AC classifies operator-only (fw task delegate computes this); one bulk 'hand back + close' for all-ticked human-owned tasks; re-cite rather than withdraw when the change is outside the judged text. Same shape here 2026-12-11: T-1542, T-2801, T-2410, T-3298 were owner-human with all Agent ACs done and needed a delegate close-readiness criterion plus a rung-5 panel each. Their evidence: owner-handover.jsonl, applied.jsonl, commits b323f101, 0ed60c1b (their repo).
+  150-skills-manager msg bb0267b8 (2026-12-11, operator-requested): (1) T-036/T-286
+  owner human with every AC ticked for months; the sovereignty gate (R-033) still
+  needed a Watchtower click or --i-am-human handback. (2) T-563 stayed the operator's
+  after a moot [OPERATOR] risk-acceptance AC. (3) Editing T-563's AC text auto-withdrew
+  a green verdict and flipped owner back to human mid-close. Asks: route to the operator
+  only while an open AC classifies operator-only (fw task delegate computes this);
+  one bulk 'hand back + close' for all-ticked human-owned tasks; re-cite rather than
+  withdraw when the change is outside the judged text. Same shape here 2026-12-11:
+  T-1542, T-2801, T-2410, T-3298 were owner-human with all Agent ACs done and needed
+  a delegate close-readiness criterion plus a rung-5 panel each. Their evidence: owner-handover.jsonl,
+  applied.jsonl, commits b323f101, 0ed60c1b (their repo).
 
 status: captured
 workflow_type: inception
@@ -14,8 +26,8 @@ related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-18
 created: 2026-12-11T20:33:07Z
-last_update: 2026-12-11T20:33:07Z
-date_finished: null
+last_update: '2026-12-11T20:45:29Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -24,6 +36,16 @@ target_blast_radius: 3            # int 0..9. Anticipated component count of the
                                   # Guide: 0=docs only, 1=single file, 3=small subsystem (S), 5=cross-subsystem (M), 7=multi-arc (L), 9=framework-wide (XL).
 voi_score: 0.5                    # float 0..1. Value of Information — expected value of resolving this question,
                                   # independent of build cost. Higher when answer affects many tasks or unblocks a strategic decision. Required.
+cost_estimate_proposed:
+  - ts: '2026-12-11T20:45:29Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 3
+      tier: 4
+      effort: 6
+    rationale: blast_radius=3 (target_blast_radius:inception-T-2189); tier=4 
+      (workflow:inception); effort=6 (lines=112,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5731: Empty operator stamps: route a task to the operator only while an open criterion is operator-only; bulk hand-back for all-ticked human-owned tasks; re-cite a verdict when only unjudged text changed (150 field finding)
