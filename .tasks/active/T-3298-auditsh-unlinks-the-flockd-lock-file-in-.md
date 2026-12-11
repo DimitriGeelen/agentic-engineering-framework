@@ -222,6 +222,8 @@ PPID 1 on the host before the fix).
 
 **Recorded verification output (producer run, 2026-12-11, HEAD 3f239861e; for reviewers whose sandbox may not run bats):**
 - `bats tests/unit/t3298_audit_lock_integrity.bats` → 13 ok, 0 not ok, 0 skip.
+- `bats tests/unit/audit.bats` (A4 no-widening) → 20 ok, 0 not ok, 0 skip (re-run 2026-12-11 at HEAD 60f0d7400, after panel attempt 1).
+- Panel attempt 1 (2026-12-11): claude-code green; codex and antigravity not-evaluated (sandbox could not run bats); opencode amber: `## Decisions` heading missing above the two decision entries — restored.
 - `bats tests/unit/audit_flock.bats` → 5 ok, 0 not ok, 0 skip.
 - `bash -n agents/audit/audit.sh` → exit 0.
 - The close gate re-runs every Verification line itself; this record does not replace that.
@@ -473,6 +475,8 @@ exit 75 + foreground-message/quiet-silence against a hermetic fixture.
   ACs. There are no Human ACs to verify — the `### Human` section contains only the
   template's commented-out examples. Ownership alone is the boundary, so this needs
   an operator approval, not further agent work.
+
+## Decisions
 
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
