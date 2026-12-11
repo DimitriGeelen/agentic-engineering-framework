@@ -100,7 +100,7 @@ def test_url_targets_are_unchanged(tmp_path):
 
 # ── manifest: what produced each image ────────────────────────────────────
 
-def _fake_capture(shots):
+def _fake_capture(shots, *_a, **_k):
     """A browser stand-in: writes each planned PNG so the manifest can be checked."""
     for s in shots:
         s.path.parent.mkdir(parents=True, exist_ok=True)

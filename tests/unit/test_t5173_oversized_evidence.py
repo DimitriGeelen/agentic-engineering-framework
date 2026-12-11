@@ -57,7 +57,7 @@ def test_size_report(tmp_path, monkeypatch):
 def test_main_exits_nonzero_on_an_oversized_shot(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("FW_LARGE_FILE_BLOCK_BYTES", "1000")
 
-    def fake_capture(shots):
+    def fake_capture(shots, *_a, **_k):
         out = []
         for s in shots:
             Path(s.path).parent.mkdir(parents=True, exist_ok=True)

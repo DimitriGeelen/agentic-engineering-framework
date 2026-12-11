@@ -122,14 +122,14 @@ def test_segment_report_warns_per_state_and_width():
 
 
 def test_main_warns_and_still_writes(tmp_path, monkeypatch, capsys):
-    def fake_capture(shots):
+    def fake_capture(shots, *_a, **_k):
         for s in shots:
             Path(s.path).parent.mkdir(parents=True, exist_ok=True)
             Path(s.path).write_bytes(b"x" * 10)
         return [s.path for s in shots]
     monkeypatch.setattr(ux_shots, "capture", fake_capture)
     monkeypatch.setattr(ux_shots, "store_shots",
-                        lambda shots, root: {(s.state, s.width): {"sha256": "x", "path": str(s.path),
+                        lambda shots, root, *_a: {(s.state, s.width): {"sha256": "x", "path": str(s.path),
                                                                   "segments": _segs(CAP + 1, "z")}
                                              for s in shots})
     written = []

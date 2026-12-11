@@ -7559,7 +7559,12 @@ case "$cmd" in
                 shift
                 # Width list comes from the UX_SHOT_WIDTHS registry key; FW_UX_SHOT_WIDTHS env overrides it.
                 _ux_widths="$(source "$FRAMEWORK_ROOT/lib/config.sh" && PROJECT_ROOT="$PROJECT_ROOT" fw_config UX_SHOT_WIDTHS)"
+                # T-5725: the full-height width and the band count at the other widths.
+                _ux_full="$(source "$FRAMEWORK_ROOT/lib/config.sh" && PROJECT_ROOT="$PROJECT_ROOT" fw_config UX_SHOT_FULL_WIDTH)"
+                _ux_bands="$(source "$FRAMEWORK_ROOT/lib/config.sh" && PROJECT_ROOT="$PROJECT_ROOT" fw_config UX_SHOT_BAND_SEGMENTS)"
                 exec env PROJECT_ROOT="$PROJECT_ROOT" FW_UX_SHOT_WIDTHS="${FW_UX_SHOT_WIDTHS:-$_ux_widths}" \
+                    FW_UX_SHOT_FULL_WIDTH="${FW_UX_SHOT_FULL_WIDTH:-$_ux_full}" \
+                    FW_UX_SHOT_BAND_SEGMENTS="${FW_UX_SHOT_BAND_SEGMENTS:-$_ux_bands}" \
                     python3 "$AGENTS_DIR/ux-review/ux_shots.py" "$@"
                 ;;
             *)
