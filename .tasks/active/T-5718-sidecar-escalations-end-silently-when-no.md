@@ -1,8 +1,18 @@
 ---
 id: T-5718
-name: "Sidecar escalations end silently when notifications are disabled: a skipped push counts as escalated, so waiting mail warns nobody"
+name: "Sidecar escalations end silently when notifications are disabled: a skipped
+  push counts as escalated, so waiting mail warns nobody"
 description: >
-  100-Video (msg a48517bf, their T-427): mail sat 6-27 days; 050 messages reached warn/overdue and nobody saw it. Verified here 2026-12-11: lib/sidecar/waiting.py _escalated_levels (lines 319-333) treats a push recorded as 'disabled' as a finished level, and notifications are disabled by default (fw notify status: Enabled false on this host). So with push off, the escalation ladder completes with no operator-visible signal outside a session. Need: when push is disabled, an escalation still reaches the operator through a surface they see without a session (fw doctor/audit WARN naming waiting mail past warn, the Watchtower banner), and doctor says that sidecar escalation has no channel. Siblings: T-5695 (mail_waiting page + 30-min notice, same channel problem), T-5682 (idle-session delivery, doorbell).
+  100-Video (msg a48517bf, their T-427): mail sat 6-27 days; 050 messages reached
+  warn/overdue and nobody saw it. Verified here 2026-12-11: lib/sidecar/waiting.py
+  _escalated_levels (lines 319-333) treats a push recorded as 'disabled' as a finished
+  level, and notifications are disabled by default (fw notify status: Enabled false
+  on this host). So with push off, the escalation ladder completes with no operator-visible
+  signal outside a session. Need: when push is disabled, an escalation still reaches
+  the operator through a surface they see without a session (fw doctor/audit WARN
+  naming waiting mail past warn, the Watchtower banner), and doctor says that sidecar
+  escalation has no channel. Siblings: T-5695 (mail_waiting page + 30-min notice,
+  same channel problem), T-5682 (idle-session delivery, doorbell).
 
 status: captured
 workflow_type: build
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T10:34:31Z
-last_update: 2026-12-11T10:34:31Z
-date_finished: null
+last_update: '2026-12-11T10:45:32Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-11T10:45:32Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5718: Sidecar escalations end silently when notifications are disabled: a skipped push counts as escalated, so waiting mail warns nobody
