@@ -1,0 +1,101 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5728: Screenshot capture shape slice 2b: the judge's own page captures use band capture (no full-page PNG in judge-evidence)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-11T17:40:34Z
+# ============================================================================
+
+task_id: T-5728
+task_name: "Screenshot capture shape slice 2b: the judge's own page captures use band capture (no full-page PNG in judge-evidence)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-11T17:12:43Z
+completed: 2026-12-11T17:39:17Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-11T18:13:18+01:00
+last_commit: 2026-12-11T18:38:41+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file slice 2b (judge captures as bands), Context and criteria, scored. judge page captures are bands (ux_shots.shoot_bands), bounded by the seat attach cap, cut short recorded; /approvals 2.84 MB -> 0.99 MB; build report. fabric card for the band-capture test
+
+# Key outcomes
+outcomes:
+  - 'Judge page captures (judge_cli ~663-666) use T-5725''s band capture (reuse `shoot_bands` from agents/ux-review/ux_shots.py, do not copy it); no full-page image is written under `.context/working/judge-evidence/`; the working copy is the first band; `_stored_capture` cites the bands'' store blobs — evidence: `_shoot_page_bands` calls `ux_shots.shoot_bands`; no `full_page` left in judge_cli; real-Chromium test asserts working copy is 1000 px tall and `_stored_capture` returns the noted segments (t4960 + test_t5728)'
+  - 'Captured height is bounded by what one review seat can receive (the existing per-seat image cap, lib/review_seat_evidence.py); a page cut short is reported in the judge output and the run record (page, captured vs total px), never silently — evidence: `MAX_PAGE_BANDS = review_seat_evidence.MAX_ATTACHED` (20 x 1000 px); capture records carry `cut_short`, `captured_px`, `page_height`; `cut_short_lines` printed by `_print_result`; brief note names captured px (test_t5728_judge_band_capture.py, 3 passed)'
+  - 'Judge and ledger suites stay green (grep tests/ for judge_cli, review_seat_evidence, verdict_ledger captures/visual; name each suite with counts in the task); `bin/fw reviewer judge <a render task> --dry-run` still plans — evidence: 123 Python files naming judge_cli / review_seat_evidence / verdict_ledger / evidence_store / ux_shots: 1858 passed, 0 failed, 0 skipped; 10 bats files naming them (t3445, t3579, t3695, t3959, t3962, t4381, t4469, t4623, t4916, t5117): 100 ok, 0 not ok, 0 skip; `bin/fw reviewer judge T-1719 --dry-run` rc 0, plans pages /embeddings at rung 5'
+  - 'Before/after bytes for one real judge capture of a tall page recorded in the task (e.g. via a dry-run or capture-only path, or a fixture page if no capture-only path exists) — evidence: live /approvals (62,990 px), scratch script in an isolated root: before (T-5513 path, 16,000 px PNG + put_page, 18 segments) 2,840,733 B (working PNG 2,187,443 + store 653,290), covering 16,000 px; after (`_capture_playwright`, 20 bands) 986,647 B (working first band 137,475 + notes 5,130 + store 844,042), covering 20,000 px; cut_short reported'
+  - '`bin/fw vendor self --check --task T-5728` clean — evidence: "vendored .agentic-framework/ in sync with source"'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-11 — bound on captured height'
+    chose: '`MAX_PAGE_BANDS = review_seat_evidence.MAX_ATTACHED` (20) bands of `ux_shots.VIEWPORT_HEIGHT` (1000 px): at most 20,000 px per page. `MAX_FULL_PAGE_PX` is now derived from it (it was a separate 16,000). No new registry key.'
+    rationale: 'the criterion names the existing per-seat image cap as the bound. `UX_SHOT_FULL_WIDTH` / `UX_SHOT_BAND_SEGMENTS` do not fit: the judge shoots one width (1280), always full height up to the bound, while band-segments means "top N bands at the non-full widths", a different policy.'
+    alternatives_rejected: ['a new `REVIEWER_JUDGE_PAGE_BANDS` key (a registry key plus a render criterion for a value the seat cap already fixes).']
+  - decision: '2026-12-11 — how the bands reach the capture record'
+    chose: 'the real capturer puts each band in the evidence store and writes the band segments into the page''s note (`capture-notes.json`); `_stored_capture` cites them when every named blob is present in the store, else falls back to `put_page` of the working copy as before. The `Capturer` signature `(base_url, pages, outdir)` is unchanged.'
+    rationale: 'writing a full-page PNG for `_stored_capture` to re-segment is what this slice removes; changing the `Capturer` return type would touch every fake capturer in the judge suites.'
+    alternatives_rejected: ['returning band records from the capturer (breaks the `Capturer` contract).']
+  - decision: '2026-12-11 — capture viewport 1280x900 -> 1280x1000'
+    chose: '`ux_shots.VIEWPORT_HEIGHT` (1000), because `shoot_bands` clips each band out of the viewport and its bands are `VIEWPORT_HEIGHT` tall. Pages styled on `100vh` see 1000 px instead of 900.'
+  - decision: 'OPEN QUESTION — short pages now cost more seat images'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.fabric/components/tests-unit-test_t5728_judge_band_capture.yaml'
+  - '.tasks/active/T-5728-screenshot-capture-shape-slice-2b-the-ju.md'
+  - 'docs/reports/T-5728-build-report.md'
+  - 'lib/reviewer/judge_cli.py'
+  - 'tests/unit/t4960_judge_capture_notes_test.py'
+  - 'tests/unit/test_t5513_capture_plan.py'
+  - 'tests/unit/test_t5728_judge_band_capture.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-11T18:13:18'
+    action: 'T-5728: file slice 2b (judge captures as bands), Context and criteria, scored'
+  - time: '2026-12-11T18:38:24'
+    action: 'T-5728: judge page captures are bands (ux_shots.shoot_bands), bounded by the seat attach cap, cut short recorded; /approvals 2.84 MB -> 0.99 MB; build report'
+  - time: '2026-12-11T18:38:41'
+    action: 'T-5728: fabric card for the band-capture test'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 26 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 26
+  commits: 4
+  files_changed: 11
+  lines_added: 992
+  lines_removed: 81
+  footprint_refreshed_at: '2026-12-11T17:40:44Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5728-screenshot-capture-shape-slice-2b-the-ju.md
+generated_by: context-agent-hybrid
