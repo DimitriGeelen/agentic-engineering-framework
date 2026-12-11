@@ -1,8 +1,17 @@
 ---
 id: T-5734
-name: "T-3731 slice B: one external-module registry (policy/modules.yaml) read by fw doctor and the config page — installed, floor, latest, verdict, upgrade command"
+name: "T-3731 slice B: one external-module registry (policy/modules.yaml) read by
+  fw doctor and the config page — installed, floor, latest, verdict, upgrade command"
 description: >
-  T-3731 GO (operator 2026-12-11). Spec: docs/reports/T-3731-config-engine-inventory.md §2, §4 slice B. Per module: how to read the installed version, the required floor, how to read the latest release (or none), the upgrade command. Designer's existing check (agents/designer/designer.sh:488) becomes the first entry; TermLink's floor moves from lib/sidecar/termlink_transport.py:52 into the file (the code reads it from there); LiteLLM and the review CLIs start installed-version-only. fw doctor prints one line per module; the config page shows the same table. No network call on page load (latest is cached by the doctor/cron run). Render surface -> [REVIEW] criterion + Visual Verification; bin/fw test invariants green.
+  T-3731 GO (operator 2026-12-11). Spec: docs/reports/T-3731-config-engine-inventory.md
+  §2, §4 slice B. Per module: how to read the installed version, the required floor,
+  how to read the latest release (or none), the upgrade command. Designer's existing
+  check (agents/designer/designer.sh:488) becomes the first entry; TermLink's floor
+  moves from lib/sidecar/termlink_transport.py:52 into the file (the code reads it
+  from there); LiteLLM and the review CLIs start installed-version-only. fw doctor
+  prints one line per module; the config page shows the same table. No network call
+  on page load (latest is cached by the doctor/cron run). Render surface -> [REVIEW]
+  criterion + Visual Verification; bin/fw test invariants green.
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T22:02:43Z
-last_update: 2026-12-11T22:02:43Z
-date_finished: null
+last_update: '2026-12-11T22:15:28Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-11T22:15:28Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5734: T-3731 slice B: one external-module registry (policy/modules.yaml) read by fw doctor and the config page — installed, floor, latest, verdict, upgrade command
