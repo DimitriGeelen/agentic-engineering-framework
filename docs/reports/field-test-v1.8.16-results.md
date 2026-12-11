@@ -241,6 +241,17 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.114: 832-Workflow-designer (msg 14723f8b), 2026-12-11
+- Upgraded from be.111 by their job 212.
+- **WORKS:** partial + sparse clone (T-5655/T-5656): clone + checkout 7 s; .git 48 MB + tree 54 MB = 101 MB (full
+  clone was ~1.5 GB), git 2.43.0. `fw upgrade` (36 local fixes re-applied, 35 clean 3-way, 1 merged by hand in
+  handover.sh). `fw doctor` no worse (the same two embedder timeouts as before). Their core, pool and browser tests
+  green. Watchtower restart on the LAN address.
+- NOT TESTED: reviewer verdict rows committing by themselves (T-5683); no judge run since the upgrade (on be.111 they
+  committed applied.jsonl and review-completions.jsonl by hand).
+- Note for the notice: a --no-checkout clone has no bin/fw yet, so `fw vendor --print-includes` needs a first sparse
+  phase (/bin /lib) or the printed literal list.
+
 ### be.114: aef-greenfield-test (msg 3669f363), 2026-12-10
 - Installed 1.8.15+4206.g3df94f948 (be.114 + 44 commits) from 1.8.15+4079; partial clone 26 s / 104 MB.
 - **WORKS:** `fw upgrade` (5 changes, no refusal); `fw doctor` no worse (0 FAIL, the same 8 WARN); reindex under cron
