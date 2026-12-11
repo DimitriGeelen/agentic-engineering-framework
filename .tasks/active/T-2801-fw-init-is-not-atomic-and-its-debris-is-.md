@@ -222,6 +222,8 @@ Sibling of the T-2726/T-2727 init-ordering family.
 
 **Review panel attempt 1 (2026-12-11): amber** — claude-code found Agent AC1 not met as written: lib/init.sh cleared the marker BEFORE the bootstrap commit. Fixed in 955a31104: the commit stages with `:(exclude).fw-init-incomplete` and the marker is cleared after the commit block as the last write; new bats case "the marker outlives the bootstrap commit and is never in its tree" fails on the old order (stash run: 0 ok, 1 not ok) and passes now.
 
+**Review panel attempt 2 (2026-12-11): amber — stopped (two attempts, autonomous-run rule).** claude-code: Agent AC2 not fully met; an init interrupted after `.framework.yaml` is written and before the marker clear is refused on re-run by the already-initialized check (lib/init.sh:133). Fix filed as T-5721; re-run `bin/fw reviewer judge T-2801` after it lands.
+
 **Recorded verification output (producer run, 2026-12-11, HEAD 955a31104; for reviewers whose sandbox may not run fw init or bats):**
 - `bats tests/unit/fw_init_atomic.bats` → 6 ok, 0 not ok, 0 skip.
 - `bats tests/unit/upgrade_fresh_machine_simulation.bats` (consumer-facing init rule) → 19 ok, 0 not ok, 0 skip.
