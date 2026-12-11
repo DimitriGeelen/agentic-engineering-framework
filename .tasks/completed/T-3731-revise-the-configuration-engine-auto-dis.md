@@ -8,10 +8,10 @@ description: >
   + external modules TermLink, Workflow Designer, LiteLLM) onto the Watchtower config
   surface, with version monitoring and currency per external module
 
-status: started-work
+status: work-completed
 workflow_type: inception
 owner: human
-horizon: now
+horizon: null
 tags: [config, high-value, arc-candidate, termlink, designer, litellm, 
       version-monitoring, arc:project-shape-resilience]
 components: []
@@ -22,8 +22,8 @@ revisit_at: 2026-11-25
 waiting_on: agent
 origin: {kind: "operator", source: "", ref: "operator request 2026-10-02"}
 created: 2026-10-02T14:55:03Z
-last_update: '2026-12-11T10:15:26Z'
-date_finished:
+last_update: 2026-12-11T22:02:04Z
+date_finished: 2026-12-11T22:02:04Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -153,15 +153,15 @@ For the operator (origin: operator request 2026-10-02): a setting that code read
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
-- [ ] Recommendation written with rationale
+- [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -228,7 +228,13 @@ Operator request 2026-10-02, high value. Today: a hand-maintained registry (lib/
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: GO
+
+**Rationale**: The bounded fix path exists and is small. Framework keys already reach the config page through a lint-held registry; what is missing is a lint that every key read in code is registered (three live keys, PROTECT_MASTER among them, are invisible today). External modules have no common record; the Designer's pin check is a working pattern to generalise into one policy file read by doctor and the config page (http://192.168.10.107:3000/config). Two slices under project-shape-resilience (O-4); the arc question (IW-4) is yours: keep it as slices (recommended) or make slice B the anchor of a new arc.
+
+Operator request 2026-10-02, high value. Today: a hand-maintained registry (lib/config.sh FW_CONFIG_REGISTRY, ~47 keys, Watchtower http://192.168.10.107:3000/config); external-module settings and versions are scattered and ad hoc: designer pin + fw designer check-currency (whose advice is wrong, T-3729), a hard-coded TermLink VERSION_FLOOR in lib/sidecar/termlink_transport.py, LiteLLM referenced only as an ANTHROPIC_BASE_URL override with no config entry or version check. New settings appear without being registered (config-registry parity lint only checks one direction). GO on exploration: inventory every config and version surface, design discovery + a module registry, decide whether it becomes its own arc.
+
+**Date**: 2026-12-11T22:02:02Z
 
 ## Updates
 
@@ -245,3 +251,41 @@ Operator request 2026-10-02, high value. Today: a hand-maintained registry (lib/
 ### 2026-12-11T10:04:19Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-11T22:02:02Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** The bounded fix path exists and is small. Framework keys already reach the config page through a lint-held registry; what is missing is a lint that every key read in code is registered (three live keys, PROTECT_MASTER among them, are invisible today). External modules have no common record; the Designer's pin check is a working pattern to generalise into one policy file read by doctor and the config page (http://192.168.10.107:3000/config). Two slices under project-shape-resilience (O-4); the arc question (IW-4) is yours: keep it as slices (recommended) or make slice B the anchor of a new arc.
+
+Operator request 2026-10-02, high value. Today: a hand-maintained registry (lib/config.sh FW_CONFIG_REGISTRY, ~47 keys, Watchtower http://192.168.10.107:3000/config); external-module settings and versions are scattered and ad hoc: designer pin + fw designer check-currency (whose advice is wrong, T-3729), a hard-coded TermLink VERSION_FLOOR in lib/sidecar/termlink_transport.py, LiteLLM referenced only as an ANTHROPIC_BASE_URL override with no config entry or version check. New settings appear without being registered (config-registry parity lint only checks one direction). GO on exploration: inventory every config and version surface, design discovery + a module registry, decide whether it becomes its own arc.
+
+### 2026-12-11T22:02:04Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-03d44458
+- **Timestamp:** 2026-12-11T22:02:05Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Verification-level findings:**
+
+  1. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-2
+     - evidence: `IW-2 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-01d115f7
+- **Timestamp:** 2026-12-11T22:02:05Z
+- **Overall:** CONFIRMED
+- **Claims:** 2
+
+| Claim | Type | Status |
+|-------|------|--------|
+| `T-5226` | task | ✓ pass |
+| `T-3729` | task | ✓ pass |
