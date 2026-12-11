@@ -166,6 +166,15 @@ Operator ruling (relayed by 832, 7e88ade2 + b9708bc6, 2026-10-03): the estate's 
   **Evidence:** e5190f9a1: `tests/unit/test_t3773_estate_backends.py` 13 passed; `tests/unit/t3773_estate_vendor.bats` 4 ok, 0 skipped. The pre-split commit 7652e37f1 resolves the same six kinds as HEAD, and its pin equals the single file's sha256. `python3 lib/verdict_ledger.py audit` is identical before and after (436 rows, 0 failures, exit 3). a594f758f vendor self; `--check --task T-3773` rc 0.
 
 ### Human
+- [ ] [REVIEW] The Watchtower configuration page shows the estate setting with readable help text
+  **Steps:**
+  1. Open http://192.168.10.107:3000/config
+  2. Find the row for `ESTATE`
+  3. Read its value, source and help text
+  **Expected:** The row is present with this project's value (`ring20`, source file); its help text says review backends in the committed, non-vendored estate file are refused at use unless this matches, and that empty means only the shipped generic backends; nothing is cut off and the row matches its neighbours.
+  **If not:** Note what is missing or misrendered; the entry lives in web/blueprints/config.py and lib/config.sh.
+  **Evidence (producer, 2026-12-11):** Visual Verification state `config` shot with a crop steps file (`.context/visual/T-3773/config.steps.yaml`), one shot per width; Watchtower current.
+
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -195,6 +204,12 @@ Operator ruling (relayed by 832, 7e88ade2 + b9708bc6, 2026-10-03): the estate's 
        Conversion: this AC should be moved to ### Agent and
        `bin/fw reviewer T-XXX 2>&1 | grep -q "Overall:.*PASS"` added to ## Verification.
 -->
+
+## Visual Verification
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| config | ESTATE row (value ring20, source file, help text) | ok | ok | ok | producer's observation at 1024: help text wraps within its cell, nothing cut off |
 
 ## Verification
 
