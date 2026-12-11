@@ -19,7 +19,7 @@ components: []
 related_tasks: []
 arc_id: project-shape-resilience
 created: 2026-04-27T13:19:34Z
-last_update: '2026-11-23T15:00:12Z'
+last_update: 2026-12-11T10:10:51Z
 date_finished:
 bvp_scores_proposed:
   - ts: '2026-05-19T18:27:45Z'
@@ -180,6 +180,14 @@ cost_estimate_proposed:
 
 ## Context
 
+**Background / trigger:** OBS-032 (session S-2026-0427-0908, against /opt/050-email-archive): running `fw upgrade` with no target from inside a consumer project crashed at step 4b/9 with "Source and target resolve to the same directory", after steps 1-4a had already run.
+
+**Problem / hypothesis:** from inside a consumer, FRAMEWORK_ROOT and the implicit target both resolve to the consumer's vendored copy, and the `do_vendor` fallback through FW_BIN_DIR stays inside it too, so the upgrade has no real source and fails part-way (details below).
+
+**Goal:** detect the bare-from-consumer case before any step writes, and either re-exec against the real framework or fail fast with the exact command to run instead.
+
+**Expected outcome:** the same invocation stops before step 1 with a message naming both paths and the corrected command, leaves the consumer unchanged, and a bats test pins it (delivered: fail-fast guard, tests/unit/test_upgrade_self_target_guard.bats).
+
 `fw upgrade` (no target arg) from inside a consumer project fails at step 4b/9 ("Vendored framework scripts") with "Source and target resolve to the same directory". When invoked via `consumer/.agentic-framework/bin/fw`, `FRAMEWORK_ROOT` resolves to `consumer/.agentic-framework` and the implicit target is the cwd → both canonicalize to the same path. `do_vendor` (`bin/fw:223-242`) already attempts a fallback via `FW_BIN_DIR/..`, but in the bare-from-consumer case `FW_BIN_DIR` is also inside the consumer's vendored copy — fallback fails and the upgrade aborts after partial progress through steps 1-4a.
 
 Workaround today: always run from a framework repo with explicit target (`fw upgrade /path/to/consumer`). The fix is to detect the bare-from-consumer case in `do_upgrade` (or in `do_vendor`) early and either fail-fast with a copy-pasteable corrected command, or re-exec against a discoverable upstream framework path.
@@ -195,6 +203,13 @@ Origin: OBS-032 (S-2026-0427-0908 against `/opt/050-email-archive`).
 - [x] No partial-state damage on failure: steps 1-4a do not write changes if 4b will inevitably fail — guard fires before line 195 self-vendor; bats test asserts pre/post md5 of vendored file unchanged
 - [x] Bats regression test reproduces the bare-from-consumer scenario and asserts the chosen behaviour — `tests/unit/test_upgrade_self_target_guard.bats` (4/4 pass)
 - [x] Same-class sweep: any other `fw` subcommand whose source resolution can collapse to target gets the same guard (or is documented as not applicable) — `do_vendor` already has its own guard at `bin/fw:223` (T-680); `do_init` requires `.framework.yaml` absence so cannot collapse; no other subcommand performs cross-tree copy operations
+
+### Human
+- [ ] [REVIEW] Close-readiness: the work meets its Agent criteria and the Verification section passes (T-1542, reviewer-judged, T-4156)
+  **Steps:**
+  1. Run `cd /opt/999-Agentic-Engineering-Framework && bin/fw reviewer judge T-1542`
+  **Expected:** an independent reviewer records a green verdict for this criterion's current text
+  **If not:** remediate the findings the reviewer lists, then re-run the judge
 
 ## Verification
 
@@ -237,6 +252,10 @@ grep -q "FRAMEWORK_ROOT.*resolves\|self-target check\|bare-from-consumer" lib/up
 - **Action:** Added bare-from-consumer detection in `lib/upgrade.sh:do_upgrade` after the existing self-target check (line 187) and BEFORE the self-vendor block at line 195.
 - **Output:** `lib/upgrade.sh` (+44 lines), `tests/unit/test_upgrade_self_target_guard.bats` (new, 4 tests, 4/4 pass)
 - **Context:** Detects when canonicalized `FRAMEWORK_ROOT` equals canonicalized `target_dir/.agentic-framework`. On match, prints both paths + a copy-pasteable corrected command and returns 1 with no mutation. Existing 12 lib_upgrade.bats tests still pass.
+
+### 2026-12-11T10:10:51Z — delegate ready-to-close [fw-task-delegate]
+- **Ruling:** D-626 / T-3557 / T-4156 — no Human criteria, Agent criteria done: one reviewer-judged close-readiness criterion added; owner unchanged.
+- **Close path:** `bin/fw reviewer judge T-1542`; a green verdict ticks it, red/amber returns findings to remediate.
 
 ## Recommendation
 
