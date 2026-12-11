@@ -1,0 +1,81 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5730: Fix printed-fw-commands ratchet red: T-3773 estate header hand-types a bin/fw command (lib/review_cost.py:504)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-11T19:03:17Z
+# ============================================================================
+
+task_id: T-5730
+task_name: "Fix printed-fw-commands ratchet red: T-3773 estate header hand-types a bin/fw command (lib/review_cost.py:504)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-11T19:00:18Z
+completed: 2026-12-11T19:02:42Z
+duration_days: 0
+updates_count: 2
+first_commit: 2026-12-11T20:02:10+01:00
+last_commit: 2026-12-11T20:02:40+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  estate header names the backend-add verb in prose (printed-fw-commands ratchet back to baseline; invariants 175/175). RCA
+
+# Key outcomes
+outcomes:
+  - '`_ESTATE_HEADER` in lib/review_cost.py no longer contains a `bin/fw` / `fw` command literal; it names the `review backend add --estate` verb in prose — line now reads "To add one, use the `review backend add` verb with its --estate flag (see its --help)."'
+  - '`tests/lint/printed-fw-commands-ratchet.bats` passes and `bin/fw test invariants` reports no red; the T-3773 estate tests still pass; `bin/fw vendor self --check --task T-5730` clean — ratchet 7/7 ok; invariants 175 ok, 0 not ok; test_t3773_estate_backends 13 passed; t3773_estate_vendor 4/4 ok; vendor in sync (2026-12-11)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/review_cost.py'
+  - '.tasks/active/T-5730-fix-printed-fw-commands-ratchet-red-t-37.md'
+  - 'lib/review_cost.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-11T20:02:10'
+    action: 'T-5730: estate header names the backend-add verb in prose (printed-fw-commands ratchet back to baseline; invariants 175/175)'
+  - time: '2026-12-11T20:02:40'
+    action: 'T-5730: RCA'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 2 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 2
+  commits: 3
+  files_changed: 6
+  lines_added: 488
+  lines_removed: 7
+  footprint_refreshed_at: '2026-12-11T19:03:31Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5730-fix-printed-fw-commands-ratchet-red-t-37.md
+generated_by: context-agent-hybrid

@@ -64663,3 +64663,21 @@ scan_id: R-b3e9b0ce
 task_id: T-3773
 payload:
   task_file: .tasks/active/T-3773-review-backends-are-not-estate-scoped-a-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-11T19:03:00Z'
+scan_id: R-957aa1b7
+task_id: T-5730
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-11T19:03:00Z'
+scan_id: R-957aa1b7
+task_id: T-5730
+payload:
+  task_file: .tasks/active/T-5730-fix-printed-fw-commands-ratchet-red-t-37.md
