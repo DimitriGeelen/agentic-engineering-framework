@@ -418,3 +418,4 @@
 {"ac":1,"outcome":"amber","task":"T-2801","ts":"2026-12-11T10:52:40Z","verdict_id":"V-20261211-431e307d"}
 {"ac":1,"outcome":"amber","task":"T-2801","ts":"2026-12-11T11:15:24Z","verdict_id":"V-20261211-f4ca8b4f"}
 {"ac":1,"outcome":"green","task":"T-2410","ts":"2026-12-11T11:19:23Z","verdict_id":"V-20261211-5a6eeb40"}
+{"ac":1,"outcome":"red","task":"T-2410","ts":"2026-12-11T11:21:37Z","verdict_id":"V-20261211-0deadcab"}
