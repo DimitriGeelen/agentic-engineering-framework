@@ -132,7 +132,7 @@ bvp_scores_proposed:
 - [x] The judge's plan separates required pages (named by the criterion) from context pages (derived only from changed web files) whenever the criterion names a page; a criterion naming no page keeps derived routes required as today
 - [x] The verdict ledger requires a cited verified screenshot only for required pages; a context page never causes "required page … has no verified screenshot" or "not cited" (the run record carries required and context pages separately; ledger rows from before the change validate as before)
 - [x] The T-5694 seat-cap count includes required pages only; context pages are attached after required evidence while room remains, and the brief names them as context ("not required; judge the criterion on the required pages")
-- [ ] Regression tests in tests/unit/: named + derived → split; no named page → unchanged; ledger accepts a green citing all required pages and no context page; cap count excludes context; existing t5686/t5687/t5688/t5694 and judge tests still pass
+- [x] Regression tests in tests/unit/: named + derived → split; no named page → unchanged; ledger accepts a green citing all required pages and no context page; cap count excludes context; existing t5686/t5687/t5688/t5694 and judge tests still pass
 - [ ] `bin/fw reviewer judge T-4458 --dry-run` no longer prints "nothing dispatched"; `bin/fw vendor self --check --task T-5709` clean
 
 ### Human
