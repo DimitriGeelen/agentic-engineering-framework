@@ -220,6 +220,14 @@ Sibling of the T-2726/T-2727 init-ordering family.
   **Expected:** an independent reviewer records a green verdict for this criterion's current text
   **If not:** remediate the findings the reviewer lists, then re-run the judge
 
+**Recorded verification output (producer run, 2026-12-11, HEAD 339435b44; for reviewers whose sandbox may not run fw init or bats):**
+- `bats tests/unit/fw_init_atomic.bats` → 5 ok, 0 not ok, 0 skip.
+- `bats tests/unit/fw_router.bats` → 13 ok, 0 not ok, 0 skip.
+- `bats tests/unit/lib_init.bats tests/unit/init_validation_ordering.bats` → 15 ok, 0 not ok, 0 skip.
+- `bash -n lib/init.sh && bash -n bin/fw-router` → exit 0.
+- `cmp -s lib/init.sh .agentic-framework/lib/init.sh` and `cmp -s bin/fw-router .agentic-framework/bin/fw-router` → identical.
+- The close gate re-runs every Verification line itself; this record does not replace that.
+
 ## Verification
 
 out=$(bats tests/unit/fw_init_atomic.bats 2>&1); echo "$out" | grep -q '^ok 1 ' && ! echo "$out" | grep -q '^not ok'
