@@ -7,7 +7,7 @@ description: >
   T-5723 GO (operator 2026-12-11: "go ahead with the three build slices"). Spec: docs/reports/T-5723-screenshot-storage.md
   (brief, measurements, outside consultation synthesis).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -41,7 +41,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T15:40:48Z
-last_update: '2026-12-11T15:46:07Z'
+last_update: 2026-12-11T17:41:09Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -88,20 +88,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** operator 2026-12-11 (T-5723 GO, slice 3 of 3), originating in 117's 4.2 GB of PNG game captures in one session ("it doesn't have to be JPEG ... 4 gigs for this session is a lot"). Slices 1, 2 and 2b (T-5724, T-5727, T-5725, T-5728) cut AEF's own review screenshots; AEF's evidence store was already lossless WebP.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** projects that take their own screenshots (117's emulator frames, other Playwright users) have no framework setting or helper, so each picks a format ad hoc; and there is no safe way to compact an existing archive. Measured: UI captures are 2.9x smaller as lossless WebP (JPEG is larger than PNG there); photographic/game frames need lossy, and q90 lost OCR digits on 117's game font while q97 matched (docs/reports/T-5723-screenshot-storage.md).
 
-**Goal:** <what we are trying to achieve>
+**Goal:** one framework setting and helper that projects use to store screenshots, defaulting to lossless WebP, with a lossy profile only after a readability check, and a compact command that never touches review evidence.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `fw config get` returns the screenshot format/quality; a small library saves and finds screenshots by stem whatever their extension; a compact command converts an archive with a decode check before deleting each original and refuses any file a review ledger cites; a quality check compares OCR on original vs encoded frames and is NOT CHECKED when no OCR tool exists.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Registry keys for screenshot format (webp-lossless default; also webp, jpeg, png) and quality (default 95, used only by lossy formats), in BOTH lib/config.sh and web/blueprints/config.py; `fw config get` prints them; parity lint green
+- [ ] A library (`lib/screenshots.py`, or a name the worker prefers) with `save(image_or_png_bytes, dir, stem, purpose=None)` honouring the setting (per-purpose override, e.g. png for pixel diffs) and `find(dir, stem)` that resolves .webp/.png/.jpg/.jpeg; documented for consumer projects in the help of the CLI below
+- [ ] A compact command (e.g. `fw screenshots compact <dir> [--apply]`, dry-run default) converting PNGs to the configured format, decoding each output and comparing pixels (lossless) or dimensions (lossy) before deleting the original; it refuses every path under `.context/reviews/` and every file a review ledger cites by path (reuse lib/evidence_sweep.py's citation reader); prints counts and bytes saved
+- [ ] A quality check (e.g. `fw screenshots check-quality <dir> --format jpeg --quality N`) that OCRs a sample as original and as encoded and reports mismatching text per file; exit 3 NOT CHECKED with the reason when no OCR tool is installed
+- [ ] Tests (fixture images, no live repo state): save/find round trip per format; compact converts, verifies and deletes; a cited file and a `.context/reviews/` file are refused; quality check NOT CHECKED path; plus the render criterion for the new config rows (web/blueprints/config.py is a render surface), Visual Verification table, `bin/fw watchtower current` in Verification; `bin/fw vendor self --check --task T-5726` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -385,3 +388,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5726-screenshot-format-slice-3-new-ui-capture.md
 - **Context:** Initial task creation
+
+### 2026-12-11T17:12:10Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
