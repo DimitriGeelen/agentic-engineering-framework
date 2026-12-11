@@ -285,6 +285,32 @@ never "ask the project" — it is "ask the HUB to start an instance bound to
 project-path P." The project is uniquely *addressable* (by path) but never
 *callable*. This dissolves an apparent 5-actor ladder into 4 actors + 1 address.
 
+**D2 AMENDED (2026-12-11, operator ruling, T-3541) — level 3 is the project ID,
+resolved to a local root per host.** Operator, verbatim: *"B for T-3541 migration,
+and yes to D2"*.
+
+- **Old text (row 3 of the table above):** "Project | the **root directory / path**
+  it is bound to | **PASSIVE** — a location, not a process", and in code: "a
+  session is bound to a project path (D2)".
+- **New text:** Project | the **project id** (`pid-<16 hex>`, minted once by T-3534,
+  `project_id:` in `.framework.yaml`, shared by every clone) | **PASSIVE**. **A
+  session is bound to a project id, resolved to a local root on each host.** The
+  root is per-host instance data (T-3534: instance = id + host + root), looked up
+  through ONE resolver, `lib/aef_project_root.py` (a per-host index that
+  `fw whoami --register` populates; the current project always resolves its own
+  id). The write-claim (D7), the reconnect loader (D4-C) and the ladder's
+  existence/liveness probes all dereference slot 3 through it.
+- **What does not change:** the project is still passive and never callable; the
+  ladder still never creates a project root (D5 bound 3) — an id with no root on
+  this host is an absence handed to S6.
+- **Migration (option B):** path-form `project=<path>` addresses are accepted until
+  `AEF_PATH_FORM_UNTIL` (default 2027-02-09) with a WARN that `fw audit` reports,
+  and refused (`AddressError`) after it. The display-only path elision below
+  stays for that legacy input only, and goes with it.
+
+The passive-project paragraph that follows is kept as ratified history; read
+"path" there as "local root of the project id".
+
 **Agent refinement — separate the two strings the operator briefly merged.** The
 operator's composite ("L1 FQDN / L2 hub / L3 path / L4 session / L5 @name") is
 correct but names *two different things* at once. Split cleanly:

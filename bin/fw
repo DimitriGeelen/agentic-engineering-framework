@@ -11068,6 +11068,14 @@ with open('$BYPASS_LOG', 'w') as f:
             else
                 echo -e "  ${GREEN}registered:${NC} $_wai_new  (written to .framework.yaml)"
             fi
+            # T-3541 (D2 amended): slot 3 of an AEF address carries the project id;
+            # this host resolves it to a local root through a per-host index.
+            # Registering puts this checkout in it (idempotent).
+            if _wai_idx=$(python3 "$FRAMEWORK_ROOT/lib/aef_project_root.py" register "$PROJECT_ROOT" 2>&1); then
+                echo -e "  ${GREEN}host index:${NC} this root resolves $_wai_idx on this host ($(python3 "$FRAMEWORK_ROOT/lib/aef_project_root.py" index-path))"
+            else
+                echo -e "  ${YELLOW}host index:${NC} not updated — $_wai_idx"
+            fi
         fi
         exit 0
         ;;

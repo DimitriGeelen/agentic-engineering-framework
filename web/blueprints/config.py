@@ -114,6 +114,7 @@ SETTINGS = [
     ("HANDOVER_DIGEST", "1", "Digest the three handover state dumps (Observation Inbox, Work in Progress, Awaiting Your Action) to count + regenerating command + top-N. 0 emits the full dumps as before. Narrative sections are unaffected either way. T-3028"),
     ("HANDOVER_DIGEST_TOP_N", "5", "How many entries each digested handover section retains in full before referring the reader to the regenerating command. T-3028"),
     ("HANDOVER_PUSH", "1", "0 = handover commits locally and never pushes; for projects where a push deploys (050, T-5051)"),
+    ("AEF_PATH_FORM_UNTIL", "2027-02-09", "Last day (YYYY-MM-DD, inclusive) a legacy path-form project= in an AEF address is still accepted, with a WARN that fw audit reports; after it the address is refused. Slot 3 carries the project id. T-3541"),
     ("TESTHOST_BACKEND", "stub", "Hypervisor backend for fw testhost: stub (a temp dir and a child process, for tests) or proxmox (phase 4, refuses until the operator chooses the node). T-5009"),
     ("TESTHOST_TIMEOUT", "1800", "Wall-clock seconds a fw testhost run may take before the controller stops the VM and records state timeout. T-5009"),
     ("TESTHOST_SERIAL_CAP_BYTES", "5242880", "Bytes of sanitised serial-console log fw testhost keeps per run; past the cap a visible truncation line is written and the rest is drained and dropped. T-5009"),

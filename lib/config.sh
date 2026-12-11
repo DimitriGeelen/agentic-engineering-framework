@@ -408,6 +408,8 @@ FW_CONFIG_REGISTRY=(
     # T-5051: on some consumers (050) a push to the remote deploys production, so
     # the handover push must be switchable off per project, on every --commit path.
     "HANDOVER_PUSH|1|0 = handover commits locally and never pushes; for projects where a push deploys (050, T-5051)."
+    # T-3541: legacy path-form slot 3 of the five-part address (migration option B).
+    "AEF_PATH_FORM_UNTIL|2027-02-09|Last day (YYYY-MM-DD, inclusive) a legacy path-form project= in an AEF address is still accepted, with a WARN that fw audit reports; after it the address is refused. Slot 3 carries the project id. T-3541."
     # T-5009: the isolated test host controller (fw testhost, lib/testhost.py).
     "TESTHOST_BACKEND|stub|Hypervisor backend for fw testhost: stub (a temp dir and a child process, for tests) or proxmox (phase 4, refuses until the operator chooses the node). T-5009."
     "TESTHOST_TIMEOUT|1800|Wall-clock seconds a fw testhost run may take before the controller stops the VM and records state timeout. T-5009."

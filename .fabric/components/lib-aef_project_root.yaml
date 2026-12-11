@@ -1,0 +1,21 @@
+id: lib/aef_project_root.py
+name: aef_project_root
+type: script
+subsystem: framework-core
+location: lib/aef_project_root.py
+tags: []
+
+purpose: "T-3541 (arc-020): slot 3 of the five-part address -> a local project root."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-11
+created_by: unknown
