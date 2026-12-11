@@ -5389,3 +5389,9 @@ X'` returning empty group."
   task: T-5618
   date: 2026-12-07
   context: Added via context agent
+- id: L-739
+  learning: "Worker briefs that touch lib/ must require bin/fw test invariants (175 structural lints, e.g. the printed-fw-commands ratchet): close gates do not run it, so a red surfaces only at pre-push (T-3773 -> T-5730)"
+  source: P-001
+  task: T-5730
+  date: 2026-12-11
+  context: Added via context agent
