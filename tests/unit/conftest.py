@@ -323,3 +323,31 @@ def _tests_cannot_write_the_real_quota_ledger(monkeypatch, tmp_path_factory):
     if not os.environ.get("FW_QUOTA_LEDGER", "").startswith(str(tmp_path_factory.getbasetemp())):
         monkeypatch.setenv("FW_QUOTA_LEDGER",
                            str(tmp_path_factory.mktemp("quota") / "quota-ledger.jsonl"))
+
+
+@pytest.fixture(autouse=True)
+def _tests_cannot_write_the_real_path_form_log(request, monkeypatch, tmp_path_factory):
+    """T-3541: lib/aef_address.py appends one WARN row per legacy path-form slot-3
+    value to <PROJECT_ROOT>/.context/working/aef-path-form-reads.jsonl, which
+    `fw audit` reports. Tests parse path-form addresses on purpose; their rows must
+    not reach the real log, nor may the real host index of project roots be read
+    or written. Point both at temp files and reset the per-process dedupe."""
+    monkeypatch.setenv("FW_AEF_PATH_FORM_LOG",
+                       str(tmp_path_factory.mktemp("aefpf") / "aef-path-form-reads.jsonl"))
+    monkeypatch.setenv("FW_PROJECT_INDEX",
+                       str(tmp_path_factory.mktemp("aefidx") / "project-roots.json"))
+    # The arc-020 suites written before T-3541 use path-form slot-3 fixtures
+    # (legacy, accepted only inside the migration window). Pin the window open
+    # for THEM so they do not start failing on the window's end date; the window
+    # itself, the WARN and the refusal are pinned with an injected clock in
+    # test_aef_project_root.py. Converting these fixtures to id-form before the
+    # window closes is the follow-up named in T-3541's Decisions.
+    mod_name = getattr(getattr(request, "module", None), "__name__", "") or ""
+    if (mod_name.rsplit(".", 1)[-1].startswith("test_aef_")
+            and not mod_name.endswith("test_aef_project_root")
+            and not os.environ.get("FW_AEF_PATH_FORM_UNTIL")):
+        monkeypatch.setenv("FW_AEF_PATH_FORM_UNTIL", "9999-12-31")
+    for name in ("lib.aef_address", "aef_address"):
+        mod = sys.modules.get(name)
+        if mod is not None and hasattr(mod, "_path_form_logged"):
+            mod._path_form_logged.clear()
