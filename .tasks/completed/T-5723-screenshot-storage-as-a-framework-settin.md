@@ -16,18 +16,18 @@ description: >
   rows reference .png paths; which writers (fw ux shots, judge evidence store, Playwright)
   would read the setting.
 
-status: started-work
+status: work-completed
 workflow_type: inception
 owner: human
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-18
 created: 2026-12-11T12:53:52Z
-last_update: 2026-12-11T15:28:33Z
-date_finished:
+last_update: 2026-12-11T15:45:33Z
+date_finished: 2026-12-11T15:45:33Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -135,15 +135,15 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
-- [ ] Recommendation written with rationale
+- [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -201,7 +201,11 @@ bvp_scores_proposed:
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: GO
+
+**Rationale**: Screenshot storage is several times larger than it needs to be (117: 4.2 GB in one session; here ~870 MB, never cleaned). Three levers, each measured and checked by three outside seats: reference-aware retention (largest saving here, no ledger risk), capture shape (tall pages hold ~75% of capture bytes), and format (lossless WebP 2.9x smaller for UI; lossy per project behind an OCR gate). Recorded evidence is never re-encoded. Operator already said go (2026-12-11, verbatim "go ahead with the three build slices"); build slices T-5724, T-5725, T-5726.
+
+**Date**: 2026-12-11T15:45:32Z
 
 ## Updates
 
@@ -211,3 +215,40 @@ bvp_scores_proposed:
 ### 2026-12-11T15:28:33Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-11T15:45:32Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** Screenshot storage is several times larger than it needs to be (117: 4.2 GB in one session; here ~870 MB, never cleaned). Three levers, each measured and checked by three outside seats: reference-aware retention (largest saving here, no ledger risk), capture shape (tall pages hold ~75% of capture bytes), and format (lossless WebP 2.9x smaller for UI; lossy per project behind an OCR gate). Recorded evidence is never re-encoded. Operator already said go (2026-12-11, verbatim "go ahead with the three build slices"); build slices T-5724, T-5725, T-5726.
+
+### 2026-12-11T15:45:33Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-53d8bada
+- **Timestamp:** 2026-12-11T15:45:35Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Verification-level findings:**
+
+  1. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-3
+     - evidence: `IW-3 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-2ab8be89
+- **Timestamp:** 2026-12-11T15:45:35Z
+- **Overall:** CONFIRMED
+- **Claims:** 3
+
+| Claim | Type | Status |
+|-------|------|--------|
+| `T-5724` | task | ✓ pass |
+| `T-5725` | task | ✓ pass |
+| `T-5726` | task | ✓ pass |
