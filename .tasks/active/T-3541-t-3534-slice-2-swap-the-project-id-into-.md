@@ -45,7 +45,7 @@ arc_id: arc-020
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-09-28T19:23:46Z
-last_update: '2026-11-23T17:45:31Z'
+last_update: 2026-12-11T20:31:34Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -152,6 +152,14 @@ bvp_scores_proposed:
 # T-3541: T-3534 slice 2: swap the project id into slot 3 of the five-part address, retire the elision machinery, answer migration, and write the identity-fidelity scoring spec
 
 ## Context
+
+**Background / trigger:** T-3534 minted an immutable project id; arc-020's five-part address (T-3287 GO, D-599) still carries a filesystem path in slot 3, which leaks host layout and needs elision machinery to display.
+
+**Problem / hypothesis:** slot 3 should carry the project id, but four consumers dereference it as a path (`aef_resolve.py`, `aef_circuit.py`), and ratified D2 binds a session to a project path, so the swap needs a migration rule and an id -> local root resolver.
+
+**Goal:** operator rulings 2026-12-11 — migration option B (dual-read for a window, then reject) and YES to amending D2 (a session is bound to a project id, resolved to a local root per host).
+
+**Expected outcome:** addresses carry `project=<project-id>`; path-form still resolves during the window with an audit WARN and is refused after it; a per-host id -> root resolver feeds the claim, reconnect and probe paths; the elision machinery is removed or justified.
 
 Slice 2 of T-3534 (closed `ba781dbea`). The four criteria below come verbatim from T-3534 as
 filed (`git show da23708cc:.tasks/active/T-3534-project-identity-an-immutable-project-id.md`,
@@ -473,6 +481,12 @@ is bound to a project path") to "bound to a project id, resolved to a local root
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-11 — operator rulings on migration and D2
+- **Chose:** Question 1, option **B**: path-form and id-form addresses both resolve during a window; a path-form read logs an audit WARN; after the window path-form is refused. Question 2: **YES**, amend ratified D2 to "a session is bound to a project id, resolved to a local root" with a per-host id -> root resolver. Operator, verbatim: "B for T-3541 migration, and yes to D2".
+- **Why:** nothing breaks during the window and the old form has a visible, finite end; the consumers that need a local root get it through one resolver.
+- **Rejected:** A (accept-and-upgrade: parsing depends on the local disk, cannot upgrade paths absent on this host); C (reject now: other hosts' circuits unverified).
+- **Not ruled, agent proposal for the build:** the window's end is a registry config key with a default; the operator may set the date.
 
 ## Decision
 
