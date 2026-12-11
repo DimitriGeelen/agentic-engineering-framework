@@ -92,7 +92,14 @@ bvp_scores_proposed:
 -->
 
 - **IW-1: How is "agent" defined against "agent profile"?** Input from AEF-ontology-agent (msg c6ed1931, 2026-12-10): their operator's 5 Dec ruling splits the word four ways (the acting AI in a session; agent scripts under agents/; owner value `agent`; "agent profile" for the T-3287 meaning) and keeps "agent" as a candidate until this inception rules on "agent profile". Their draft: "The acting AI in a session. In the authority model it has initiative: it can propose, request and suggest, and never decides." Ours today: CLAUDE.md authority model (same sense); CONTEXT.md:7-9 narrower ("the parent Claude Code session running the project's CLAUDE.md"; one Agent per session).
+  confidence: 3
+  disposition: answered
+  rationale: operator 2026-12-11, verbatim "12 yes" on the recommendation: "agent" = the acting AI in a session (initiative: proposes, requests, suggests; never decides), matching the CLAUDE.md authority model and the ontology draft; "agent profile" = the narrower T-3287 meaning, a named configuration of an agent (identity, role).
 - **IW-2: Does "workflow" stay the name of the dispatch configuration?** Clash raised in the same message: their operator ruled (P1, 5 Dec) that "workflow" means the process map and proposed "dispatch profile" for what CONTEXT.md:15 calls Workflow, but CONTEXT.md:74 lists Profile as a word to avoid. A rename is the operator's call.
+  confidence: 3
+  disposition: answered
+  rationale: operator 2026-12-11 ("12 yes"): "workflow" means the process map across the package (as the ontology operator ruled and as 832's maps use it); AEF's dispatch configuration keyed by task type is renamed "dispatch config" in CONTEXT.md and the glossary (avoiding Profile/Preset/Recipe per CONTEXT.md:74); the files under .context/project/workflows/ keep their path for now. No code change.
+- **IW-3: What are "project" and "session" (the other two T-3287 terms this inception names)?** Not yet put to the operator; open.
 
 ## Exploration Plan
 
