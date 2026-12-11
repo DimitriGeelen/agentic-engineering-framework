@@ -64645,3 +64645,21 @@ scan_id: R-35eeb8ef
 task_id: T-5726
 payload:
   task_file: .tasks/active/T-5726-screenshot-format-slice-3-new-ui-capture.md
+---
+kind: scan_emitted
+timestamp: '2026-12-11T18:54:03Z'
+scan_id: R-b3e9b0ce
+task_id: T-3773
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-11T18:54:03Z'
+scan_id: R-b3e9b0ce
+task_id: T-3773
+payload:
+  task_file: .tasks/active/T-3773-review-backends-are-not-estate-scoped-a-.md

@@ -1,0 +1,210 @@
+# ============================================================================
+# EPISODIC MEMORY - T-3773: Review backends are not estate-scoped: a vendored policy/review-backends.yaml carries this estate's internal subscriptions (codex, opencode, antigravity) to any consumer anywhere; make backend entitlement bound to the estate (operator ruling relayed by 832, 2026-10-03)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-11T18:54:19Z
+# ============================================================================
+
+task_id: T-3773
+task_name: "Review backends are not estate-scoped: a vendored policy/review-backends.yaml carries this estate's internal subscriptions (codex, opencode, antigravity) to any consumer anywhere; make backend entitlement bound to the estate (operator ruling relayed by 832, 2026-10-03)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-10-03T16:23:19Z
+completed: 2026-12-11T18:53:17Z
+duration_days: 69
+updates_count: 4
+first_commit: 2026-10-03T22:12:49+02:00
+last_commit: 2026-12-11T19:52:26+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  scope — estate-specific backend entries/descriptions move to estate-local config (832 operator question); T-3772 onboarding finding #7 (hub-id seed); file T-3779. context — estate-scoping scope agreed with 832. defect reproduces at HEAD; real ACs, RCA, and operator options (estate overlay vs committed-registry provenance) under Recommendation — build paused for decision. operator picks Option 1 (committed, non-vendored estate overlay); AC 2 ticked. four-part Context before dispatch. estate-scoped review backends — loader merges a committed non-vendored estate overlay, ESTATE config key, refusal at use, doctor/audit line, backend add --estate. split the review registry — codex, antigravity, opencode, mistral-vibe move to .context/estate/review-backends.yaml (estate ring20); ESTATE set for this repo; fixtures read shipped + overlay. regression tests — vendor sync ships no estate backend, shipped registry pins openrouter, estate mismatch refused, pre-split provenance resolves, doctor/audit line, backend add --estate. vendor self — sync the estate-scope mechanism and the shipped-only registry into .agentic-framework/. build report, Agent criteria ticked with evidence, Verification lines, fabric cards for the new tests. render criterion for the ESTATE config row, Visual Verification table (cropped shots at 3 widths). reviewer verdict. reviewer verdict (codex seat codex, recorded by the runtime). reviewer verdict (antigravity seat antigravity, recorded by the runtime)
+
+# Key outcomes
+outcomes:
+  - 'Defect re-checked at HEAD (2026-10-21, 1ff8ea451): still reproduces — evidence under ## RCA'
+  - 'Operator picks an option under ## Recommendation (blocks the build: the agreed scope conflicts with the committed-registry provenance model of T-3580/T-3766/T-4437)'
+  - 'Estate-specific backends (codex, opencode, antigravity and the coming fourth) are no longer shipped to consumers by `fw upgrade` / `fw vendor`, and the shipped registry still loads and pins `openrouter` paid'
+  - 'A backend bound to another estate is refused at use (`fw review credential`, `fw review isolated-run`, review dispatch) with a message naming the estate binding'
+  - '`fw doctor` / `fw audit` report whether this estate''s backends are declared locally'
+  - 'One command adds a backend to the estate''s local declaration'
+  - 'Regression test(s) for the above; `bin/fw vendor self --check --task T-3773` clean'
+  - '[REVIEW] The Watchtower configuration page shows the estate setting with readable help text'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'split the review registry — codex, antigravity, opencode, mistral-vibe move to .context/estate/review-backends.yaml (estate ring20); ESTATE set for this repo; fixtures read shipped + overlay'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-11 — Operator picks Option 1'
+    chose: 'Option 1, committed estate overlay, not vendored: the framework `policy/review-backends.yaml` keeps only generic entries (claude-code, local-gpu, the openrouter pin, schema) and is the only registry file vendored; this estate''s entries move to a committed, non-vendored file.'
+    rationale: 'the only option that both keeps consumers from receiving or being entitled to this estate''s backends and keeps the committed-registry provenance T-3580/T-3766/T-4437 rely on.'
+    alternatives_rejected: ['Option 2 (host-local uncommitted overlay: reopens the same-user forgery gap the verdict ledger closed); Option 3 (tag and filter only: same public-mirror exposure as Option 1 with weaker separation). - **Accepted cost, stated to the operator:** the estate''s backend descriptions remain in the committed repository and so on the public mirror; credential values are not and never were committed.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/check-project-boundary.sh'
+  - '.agentic-framework/agents/termlink/termlink.sh'
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/config.sh'
+  - '.agentic-framework/lib/review_cost.py'
+  - '.agentic-framework/lib/review_credential.py'
+  - '.agentic-framework/lib/review_isolation.py'
+  - '.agentic-framework/lib/review_seat_health.py'
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.agentic-framework/policy/review-backends.yaml'
+  - '.agentic-framework/web/blueprints/config.py'
+  - '.context/estate/review-backends.yaml'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-3773/AC1-judge-t-3773-r5-antigravity-35ce80d3119d.md'
+  - '.context/reviews/evidence/T-3773/AC1-judge-t-3773-r5-claude-code-dcecc0c21c7b.md'
+  - '.context/reviews/evidence/T-3773/AC1-judge-t-3773-r5-codex-66aee0791c99.md'
+  - '.context/reviews/evidence/blobs/0ce1265ce0560d15bee966aedb6677917d362b771da814ac80576dff8eb85a0b.webp'
+  - '.context/reviews/evidence/blobs/10d8ebe5140a89dfa8e23e930bf1e061d98a1f32e0f80e435d71461d10ceb0ae.webp'
+  - '.context/reviews/evidence/blobs/18d89f05418f67ff735249bf7888f5de2a5529398b53561ac6f455571eae3c02.webp'
+  - '.context/reviews/evidence/blobs/194ffa57b6487df64a158603cd91308f6a8112f1d3f7b91ebf3cef40eb28379f.webp'
+  - '.context/reviews/evidence/blobs/1bb8b100bd8d3d86769ee0155b9dfcf72408dd3541beaa256ab36c2ac6a2f004.webp'
+  - '.context/reviews/evidence/blobs/20165b56f7fb5349d359c6797f78e745b450e2b133b27319077f5045496f0cb5.webp'
+  - '.context/reviews/evidence/blobs/2bfff705b456a333c4865b653d3ea357e428619204e2da95375af65cd72d7c09.webp'
+  - '.context/reviews/evidence/blobs/31a8dccb8850d0d0f991239136c5df8093ab3dfe94685a39bb44bb0f9052d4ff.webp'
+  - '.context/reviews/evidence/blobs/382fddd46f112b70f81bce2bbb08e9439a224f38f02d65aaa3c0c76764cbb911.webp'
+  - '.context/reviews/evidence/blobs/3d8da2d8ba3da3c562c585e681624294d7c9ddf7926bb6ca3589d6d633c5c707.webp'
+  - '.context/reviews/evidence/blobs/4232a0012c089a85060911b8b383fb3c1f7f9ee14a332760e63889bb36852b0d.webp'
+  - '.context/reviews/evidence/blobs/46211015bdb9585845e47871cb55e68304e502789fca7fa29ddb8baae52f8a21.webp'
+  - '.context/reviews/evidence/blobs/515af0254399fe14784c950b7f945a99fe51dd4f4e155cb00312036630c50834.webp'
+  - '.context/reviews/evidence/blobs/5518e0aa2f4dd468ab1e430ea750d76b244f531654f1a9b120dcbec3a4ac6375.webp'
+  - '.context/reviews/evidence/blobs/69ff1cd8cc844ac7cff5d7303b96db74f0e1868665dda443fd6c4108ec64517d.webp'
+  - '.context/reviews/evidence/blobs/717aa1fbce9db64ecfdbddbff8993856b8a261082d28191c90547ed6452e4d53.webp'
+  - '.context/reviews/evidence/blobs/78fe834c16dc4f334b24b4c9f7af023a9e2ea6a2632e15d22a8296e3d4c2ea28.webp'
+  - '.context/reviews/evidence/blobs/7a6c70f81d1ec857e550870e50b5538df0d8dca774df35f25f521a557b43fc89.webp'
+  - '.context/reviews/evidence/blobs/7ae79dbdffa96afd11c21b3714a8c33272a45904627b62a4ee0fdf0845a30ce8.webp'
+  - '.context/reviews/evidence/blobs/82b85450fcae207c9320082674d4a49315c50e453d06edc2ab4156d5054c05d8.webp'
+  - '.context/reviews/evidence/blobs/8c2fd770b16b31e5958b7c3b227c9ee1d7273cea9aa6286924e20b5179ec34f0.webp'
+  - '.context/reviews/evidence/blobs/92acad97f0318d2ef1374d01eeade244ffb1b5f74ba00e96873e0d388f0bdc38.webp'
+  - '.context/reviews/evidence/blobs/92f2b8684dc1b21fb659af0bc250df16e6813c96341b4531a352d308b3d5fea0.webp'
+  - '.context/reviews/evidence/blobs/951c6a7aa4503b49bc22ddc3e96e74af0b335f69d18ad3186662c5221f95a4aa.webp'
+  - '.context/reviews/evidence/blobs/a000b8d13f74c7dfda78e64dee7eae2614ac0012d94925797e39698bd17d3eeb.webp'
+  - '.context/reviews/evidence/blobs/a39d4bf4c699eeca73f49590d9c16783533b062d3406ca8509d605592f5e956b.webp'
+  - '.context/reviews/evidence/blobs/a658ea39810e37d05a6ab48a5f5f18f349ac4cb2784d0b0d4ce14c39ca6e224e.webp'
+  - '.context/reviews/evidence/blobs/b68a47feb840ae4c2e0207424718dc15838356cacc4a810f0c8c4285eff4aab2.webp'
+  - '.context/reviews/evidence/blobs/bb3f685763ce8d85a3f2365b425e2cf59809e0cfde34b332745beb0fa274b5fe.webp'
+  - '.context/reviews/evidence/blobs/be7bee1b55a29d7f979eab75c86b0708084d53d37f6ec9e6da573e4a40da2f2a.webp'
+  - '.context/reviews/evidence/blobs/c00a3144ae0f71893c93ad8453a895f22e53f4fded78ad32ce8f6601f4b20fb0.webp'
+  - '.context/reviews/evidence/blobs/c0a92321253ceb20b8932f64b1be0cd7e7c94cc1b7803682492199bfa1420e70.webp'
+  - '.context/reviews/evidence/blobs/cfb216a310881b395efaed023548f4ae59740ed98a1bff3eb039df2053a51fcd.webp'
+  - '.context/reviews/evidence/blobs/e094555ed29c8348f0bf66e0e49d7e10e084c40d4480ca1d6cc55b420701a8b8.webp'
+  - '.context/reviews/evidence/blobs/ec9c55a73070deb0d4b3858f63c90f21d12f4ec75265031c096bc269f4a0f675.webp'
+  - '.context/reviews/evidence/blobs/f9997b02eda896aaad08dd4ab803e40d1fb8dca4516e3e5ceeaa4b3e0847d38e.webp'
+  - '.context/reviews/evidence/blobs/fd3e1992e75a028c42232648ddde8c4145c9d1863c662942f99c730b30aa336d.webp'
+  - '.context/reviews/evidence/blobs/fddaa113df7b75905fa19880d2bd1489182fa1a0ecaff6258be5b39e52ef660f.webp'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.fabric/components/tests-unit-t3773_estate_vendor.yaml'
+  - '.fabric/components/tests-unit-test_t3773_estate_backends.yaml'
+  - '.framework.yaml'
+  - '.tasks/active/T-3772-opencode-harness-parity-every-aef-termli.md'
+  - '.tasks/active/T-3773-review-backends-are-not-estate-scoped-a-.md'
+  - '.tasks/active/T-3779-termlinkruntimedir-split-brain-agents-st.md'
+  - 'agents/context/check-project-boundary.sh'
+  - 'agents/termlink/termlink.sh'
+  - 'bin/fw'
+  - 'docs/reports/T-3773-build-report.md'
+  - 'lib/config.sh'
+  - 'lib/review_cost.py'
+  - 'lib/review_credential.py'
+  - 'lib/review_isolation.py'
+  - 'lib/review_seat_health.py'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/verdict_ledger.py'
+  - 'policy/review-backends.yaml'
+  - 'tests/test_helper.bash'
+  - 'tests/unit/_review_runtime.py'
+  - 'tests/unit/t3580_judge_cli_test.py'
+  - 'tests/unit/t3580_round2_test.py'
+  - 'tests/unit/t3580_round3_test.py'
+  - 'tests/unit/t3580_round6_test.py'
+  - 'tests/unit/t3582_harness_kinds_test.py'
+  - 'tests/unit/t3586_review_cost.bats'
+  - 'tests/unit/t3766_review_credential.bats'
+  - 'tests/unit/t3773_estate_vendor.bats'
+  - 'tests/unit/t4457_opencode_seat_test.py'
+  - 'tests/unit/t4683_harness_seat_first_dispatch.bats'
+  - 'tests/unit/t4913_review_registry_shadow.bats'
+  - 'tests/unit/test_review_isolation.py'
+  - 'tests/unit/test_t3773_estate_backends.py'
+  - 'tests/unit/test_t4506_model_preflight.py'
+  - 'tests/unit/test_t4944_vision_gated_citation.py'
+  - 'tests/unit/test_t5370_mistral_seat.py'
+  - 'tests/unit/test_t5449_seat_health.py'
+  - 'web/blueprints/config.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-10-03T22:12:49'
+    action: 'T-3773: scope — estate-specific backend entries/descriptions move to estate-local config (832 operator question); T-3772 onboarding finding #7 (hub-id seed); file T-3779'
+  - time: '2026-10-03T22:13:02'
+    action: 'T-3773: context — estate-scoping scope agreed with 832'
+  - time: '2026-10-21T09:05:23'
+    action: 'T-3773: defect reproduces at HEAD; real ACs, RCA, and operator options (estate overlay vs committed-registry provenance) under Recommendation — build paused for decision'
+  - time: '2026-12-11T01:14:15'
+    action: 'T-3773: operator picks Option 1 (committed, non-vendored estate overlay); AC 2 ticked'
+  - time: '2026-12-11T19:12:15'
+    action: 'T-3773: four-part Context before dispatch'
+  - time: '2026-12-11T19:29:38'
+    action: 'T-3773: estate-scoped review backends — loader merges a committed non-vendored estate overlay, ESTATE config key, refusal at use, doctor/audit line, backend add --estate'
+  - time: '2026-12-11T19:29:44'
+    action: 'T-3773: split the review registry — codex, antigravity, opencode, mistral-vibe move to .context/estate/review-backends.yaml (estate ring20); ESTATE set for this repo; fixtures read shipped + overlay'
+  - time: '2026-12-11T19:37:38'
+    action: 'T-3773: regression tests — vendor sync ships no estate backend, shipped registry pins openrouter, estate mismatch refused, pre-split provenance resolves, doctor/audit line, backend add --estate'
+  - time: '2026-12-11T19:37:59'
+    action: 'T-3773: vendor self — sync the estate-scope mechanism and the shipped-only registry into .agentic-framework/'
+  - time: '2026-12-11T19:40:54'
+    action: 'T-3773: build report, Agent criteria ticked with evidence, Verification lines, fabric cards for the new tests'
+  - time: '2026-12-11T19:43:26'
+    action: 'T-3773: render criterion for the ESTATE config row, Visual Verification table (cropped shots at 3 widths)'
+  - time: '2026-12-11T19:46:22'
+    action: 'T-3773: reviewer verdict'
+  - time: '2026-12-11T19:48:38'
+    action: 'T-3773: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-11T19:52:26'
+    action: 'T-3773: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 14 commit(s), 99509 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [arc:independent-review]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 99509
+  commits: 15
+  files_changed: 101
+  lines_added: 2353
+  lines_removed: 359
+  footprint_refreshed_at: '2026-12-11T18:54:30Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-3773-review-backends-are-not-estate-scoped-a-.md
+generated_by: context-agent-hybrid

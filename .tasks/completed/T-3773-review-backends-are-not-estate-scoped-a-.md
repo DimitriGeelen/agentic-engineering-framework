@@ -14,12 +14,12 @@ description: >
   allowlist in the registry or a host-local overlay), a doctor/audit check, and a
   one-command way to add the fourth backend.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [arc:independent-review]
-components: []
+components: [agents/context/check-project-boundary.sh, agents/termlink/termlink.sh, bin/fw, lib/config.sh, lib/review_cost.py, lib/review_credential.py, lib/review_isolation.py, lib/review_seat_health.py, lib/verdict_ledger.py, tests/unit/t3586_review_cost.bats, tests/unit/t3766_review_credential.bats, tests/unit/t3773_estate_vendor.bats, tests/unit/t4457_opencode_seat_test.py, tests/unit/test_review_isolation.py, tests/unit/test_t3773_estate_backends.py, tests/unit/test_t5370_mistral_seat.py, web/blueprints/config.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -49,8 +49,8 @@ arc_id: independent-review
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-10-03T16:23:19Z
-last_update: '2026-12-11T18:45:24Z'
-date_finished:
+last_update: 2026-12-11T18:53:17Z
+date_finished: 2026-12-11T18:53:17Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -183,7 +183,7 @@ Operator ruling (relayed by 832, 7e88ade2 + b9708bc6, 2026-10-03): the estate's 
   **Evidence:** e5190f9a1: `tests/unit/test_t3773_estate_backends.py` 13 passed; `tests/unit/t3773_estate_vendor.bats` 4 ok, 0 skipped. The pre-split commit 7652e37f1 resolves the same six kinds as HEAD, and its pin equals the single file's sha256. `python3 lib/verdict_ledger.py audit` is identical before and after (436 rows, 0 failures, exit 3). a594f758f vendor self; `--check --task T-3773` rc 0.
 
 ### Human
-- [ ] [REVIEW] The Watchtower configuration page shows the estate setting with readable help text
+- [x] [REVIEW] The Watchtower configuration page shows the estate setting with readable help text
   **Steps:**
   1. Open http://192.168.10.107:3000/config
   2. Find the row for `ESTATE`
@@ -221,6 +221,7 @@ Operator ruling (relayed by 832, 7e88ade2 + b9708bc6, 2026-10-03): the estate's 
        Conversion: this AC should be moved to ### Agent and
        `bin/fw reviewer T-XXX 2>&1 | grep -q "Overall:.*PASS"` added to ## Verification.
 -->
+  **Reviewer verdict:** green V-20261211-52de7a69 — reviewer-judge-t-3773-r5-antigravity-35ce80d3119d:antigravity (rung rung-5-panel:antigravity), digest 58fc823c5d49; dispatch judge-t-3773-r5-antigravity-35ce80d3119d; evidence: .context/reviews/evidence/T-3773/AC1-judge-t-3773-r5-antigravity-35ce80d3119d.md, .context/reviews/evidence/blobs/194ffa57b6487df64a158603cd91308f6a8112f1d3f7b91ebf3cef40eb28379f.webp, .context/reviews/evidence/blobs/4232a0012c089a85060911b8b383fb3c1f7f9ee14a332760e63889bb36852b0d.webp, .context/reviews/evidence/blobs/5518e0aa2f4dd468ab1e430ea750d76b244f531654f1a9b120dcbec3a4ac6375.webp, .context/reviews/evidence/blobs/be7bee1b55a29d7f979eab75c86b0708084d53d37f6ec9e6da573e4a40da2f2a.webp, .context/reviews/evidence/blobs/bb3f685763ce8d85a3f2365b425e2cf59809e0cfde34b332745beb0fa274b5fe.webp, .context/reviews/evidence/blobs/18d89f05418f67ff735249bf7888f5de2a5529398b53561ac6f455571eae3c02.webp, .context/reviews/evidence/blobs/c0a92321253ceb20b8932f64b1be0cd7e7c94cc1b7803682492199bfa1420e70.webp, .context/reviews/evidence/blobs/951c6a7aa4503b49bc22ddc3e96e74af0b335f69d18ad3186662c5221f95a4aa.webp, .context/reviews/evidence/blobs/e094555ed29c8348f0bf66e0e49d7e10e084c40d4480ca1d6cc55b420701a8b8.webp, .context/reviews/evidence/blobs/b68a47feb840ae4c2e0207424718dc15838356cacc4a810f0c8c4285eff4aab2.webp, .context/reviews/evidence/blobs/fddaa113df7b75905fa19880d2bd1489182fa1a0ecaff6258be5b39e52ef660f.webp, .context/reviews/evidence/blobs/7ae79dbdffa96afd11c21b3714a8c33272a45904627b62a4ee0fdf0845a30ce8.webp, .context/reviews/evidence/blobs/a39d4bf4c699eeca73f49590d9c16783533b062d3406ca8509d605592f5e956b.webp, .context/reviews/evidence/blobs/78fe834c16dc4f334b24b4c9f7af023a9e2ea6a2632e15d22a8296e3d4c2ea28.webp, .context/reviews/evidence/blobs/31a8dccb8850d0d0f991239136c5df8093ab3dfe94685a39bb44bb0f9052d4ff.webp, .context/reviews/evidence/blobs/20165b56f7fb5349d359c6797f78e745b450e2b133b27319077f5045496f0cb5.webp, .context/reviews/evidence/blobs/0ce1265ce0560d15bee966aedb6677917d362b771da814ac80576dff8eb85a0b.webp, .context/reviews/evidence/blobs/2bfff705b456a333c4865b653d3ea357e428619204e2da95375af65cd72d7c09.webp; ledger .context/reviews/verdicts.jsonl
 
 ## Visual Verification
 
@@ -504,3 +505,16 @@ Operator, verbatim: "9 and 10 yes, accept your recommendations" (item 10 = this 
 
 ### 2026-11-23T17:35:09Z — status-update [task-update-agent]
 - **Change:** tags: +arc:independent-review
+
+### 2026-12-11T18:53:17Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-b3e9b0ce
+- **Timestamp:** 2026-12-11T18:54:03Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
