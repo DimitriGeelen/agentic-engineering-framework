@@ -353,8 +353,8 @@ Source: observation OBS-200 (.context/inbox.yaml):
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 
-bats tests/unit/t4788_python_c_not_readonly.bats > /tmp/.t4788.out 2>&1
-bats tests/unit/context_safe_commands.bats > /tmp/.t4788b.out 2>&1
+bats tests/unit/t4788_python_c_not_readonly.bats > /tmp/.t4788.out 2>&1 && ! grep -q "^not ok" /tmp/.t4788.out && test "$(grep -c '# skip' /tmp/.t4788.out)" -eq 0
+bats tests/unit/context_safe_commands.bats > /tmp/.t4788b.out 2>&1 && ! grep -q "^not ok" /tmp/.t4788b.out && test "$(grep -c '# skip' /tmp/.t4788b.out)" -eq 0
 bash -n agents/context/lib/safe-commands.sh
 bin/fw vendor self --check --task T-4788
 
