@@ -266,7 +266,7 @@ def load_state(project_root) -> dict:
 def _save_state(project_root, data: dict) -> None:
     p = state_path(project_root)
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_name(f"state.json.{os.getpid()}.tmp")
+    tmp = p.with_name(f"state.json.{os.getpid()}.{os.urandom(4).hex()}.tmp")
     tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
     os.replace(tmp, p)
 
