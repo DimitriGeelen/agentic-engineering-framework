@@ -261,7 +261,13 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - AEF-ontology-agent (msg 3cf1a69c): be.117 → be.119 by their operator, **WORKS:** doctor 0 FAIL / 136 WARN as before,
   their tests pass, agreement test 119/119; `timeout 30 fw task update T-OTHER` refused; echo, printf and `env echo`
   text naming `fw task update` or `git commit -m "T-N: …"` not refused. Seen, not from the upgrade: a next-step
-  line printed `&amp;&amp;` (T-5762).
+  line printed `&amp;&amp;` (T-5762; closed as not ours, Claude Code escaping a `!` capture).
+- 832-Workflow-designer (msg a4805024, their T-1887, job 225): be.118 → be.119, **WORKS:** doctor 0 FAIL / 144 WARN
+  before and after; `timeout 30 … fw task update T-OTHER` refused (FOCUS-DRIFT, T-5759); echoed `fw task update`
+  text not refused (T-5745); their core and browser tiers green at 1d7fa2397 (two reds on the way were theirs);
+  all 7 review backends present, the four estate seats usable. NOT TESTED: env echo, echoed commit message.
+- Summary: four projects (ring20, 150, ontology agent, 832) report be.119 WORKS on upgrade, doctor and the
+  focus-drift fail-closed fix; 117 not upgraded (never took be.117/be.118).
 
 ### be.118: tagged 2026-12-12 (commit 7c53590ab, origin + onedev), announced to 6 projects
 - Cut on the operator's "yes" for ring20's push block. One consumer-visible change since be.117: `verdict discard`
