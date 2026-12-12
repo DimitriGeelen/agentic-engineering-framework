@@ -1262,6 +1262,10 @@ generate_claude_code_config() {
           },
           {
             "type": "command",
+            "command": "$fw_prefix hook check-task-ac-structure"
+          },
+          {
+            "type": "command",
             "command": "$fw_prefix hook check-onboarding-gate"
           },
           {
