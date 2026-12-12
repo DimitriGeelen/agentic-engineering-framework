@@ -6,8 +6,6 @@
 
 ## What It Does
 
-Ladder climb order: rightmost token first (level 5 down to level 2).
-
 ## Used By (5)
 
 | Component | Relationship | Description |
