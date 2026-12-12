@@ -1,8 +1,23 @@
 ---
 id: T-5746
-name: "An orphan verdict receipt (recorded.jsonl id with no ledger row) has no sanctioned clearing path and blocks every push"
+name: "An orphan verdict receipt (recorded.jsonl id with no ledger row) has no sanctioned
+  clearing path and blocks every push"
 description: >
-  ring20 be.116 (msg 5479965e, their T-2114), blocks their pushes. Pre-push audit FAIL: 'V-20261212-71671782 (T-911): deleted verdict — recorded but absent from the ledger'. recorded.jsonl holds the receipt of a first record attempt (16:11:22Z); verdicts.jsonl never held that id in any commit; a second record of the same review (V-20261212-510b9e24, 16:11:54Z) was committed. record (lib/verdict_ledger.py ~4827) appends the row then the receipt; record_and_commit leaves a failed-commit row in place, so the row must have been removed outside the ledger API (suspected: the seat reverted verdicts.jsonl after a refused commit, as in 832's T-5744 sequence). verdict discard refuses ('no uncommitted row', ~5378) and acknowledge needs a committed row, so nothing clears it. Fix: (1) a sanctioned, operator-only path for an orphan receipt (e.g. discard of a receipt whose row is absent, recorded in discarded.jsonl with the reason); (2) make an uncommitted row's removal outside discard detectable at the moment it happens or impossible for a worker (record the receipt under the same lock and name the remedy in the audit line); (3) regression test reproducing receipt-without-row.
+  ring20 be.116 (msg 5479965e, their T-2114), blocks their pushes. Pre-push audit
+  FAIL: 'V-20261212-71671782 (T-911): deleted verdict — recorded but absent from the
+  ledger'. recorded.jsonl holds the receipt of a first record attempt (16:11:22Z);
+  verdicts.jsonl never held that id in any commit; a second record of the same review
+  (V-20261212-510b9e24, 16:11:54Z) was committed. record (lib/verdict_ledger.py ~4827)
+  appends the row then the receipt; record_and_commit leaves a failed-commit row in
+  place, so the row must have been removed outside the ledger API (suspected: the
+  seat reverted verdicts.jsonl after a refused commit, as in 832's T-5744 sequence).
+  verdict discard refuses ('no uncommitted row', ~5378) and acknowledge needs a committed
+  row, so nothing clears it. Fix: (1) a sanctioned, operator-only path for an orphan
+  receipt (e.g. discard of a receipt whose row is absent, recorded in discarded.jsonl
+  with the reason); (2) make an uncommitted row's removal outside discard detectable
+  at the moment it happens or impossible for a worker (record the receipt under the
+  same lock and name the remedy in the audit line); (3) regression test reproducing
+  receipt-without-row.
 
 status: captured
 workflow_type: build
@@ -39,8 +54,8 @@ origin: {kind: "peer", source: "proxmox-ring20-management", ref: "5479965e"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T16:49:48Z
-last_update: 2026-12-12T16:49:48Z
-date_finished: null
+last_update: '2026-12-12T17:00:29Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +66,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T17:00:29Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5746: An orphan verdict receipt (recorded.jsonl id with no ledger row) has no sanctioned clearing path and blocks every push
