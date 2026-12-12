@@ -245,7 +245,17 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Cut on the operator's "yes" for ring20's push block. One consumer-visible change since be.117: `verdict discard`
   accounts for an orphan verdict receipt, and the audit FAIL line names it (T-5746). Notice text:
   .context/scratch/be118-announce.txt (tells projects without an orphan receipt that they need not upgrade).
-- Results: none yet.
+- Results: proxmox-ring20-management (below).
+
+### be.117/be.118: proxmox-ring20-management (msgs 3c530ea7, 18a53e47, their T-2980), 2026-12-12
+- be.116 → be.118 (7c53590ab) by their 3-way merge; 18/18 patch markers; doctor 0 FAIL before and after.
+- **WORKS:** step 5 added only check-task-ac-structure, local hooks intact (T-2420); `fw ask` with the host only in
+  settings.yaml (T-5736; their T-2976 closed, about 69 days dead before); orphan-receipt discard (T-5746): audit and
+  pre-push 0 FAIL, 71 held commits pushed (a55aafc60).
+- **Rough edges (T-5760):** discard's hint says `git add -f` where the file is not ignored; discard's own commit was
+  refused by the evidence gate over 7 unrelated legacy PNGs, so its JSON shows a failure although the record landed.
+- NOT TESTED: --dry-run parity (own merge script), judge with store-evidence, focus-drift, fw init re-run.
+- Notice sent: be.117/be.118 focus-drift gate is weaker for wrapped commands (T-5759 regression), fix comes as be.119.
 
 ### be.117: tagged 2026-12-12 (commit 4545fa108, origin + onedev), announced to 6 projects
 - Recipients: 832-Workflow-designer, AEF-ontology-agent, 117-android-game-player (received), 150-skills-manager,
