@@ -131,12 +131,11 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `lib/init.sh`'s already-initialized check lets a re-run proceed when `.fw-init-incomplete` exists in the target (and still refuses a finished project without `--force`)
-- [ ] A bats case in `tests/unit/fw_init_atomic.bats` kills `fw init` at `git commit` (git wrapper on PATH, as the existing marker-order test does), then shows a plain re-run exits 0, removes the marker and leaves `git rev-parse HEAD` resolvable; it fails on the current code
-- [ ] A control case: re-running `fw init` on a finished project (no marker) is still refused
-- [ ] `tests/unit/fw_init_atomic.bats`, `fw_router.bats`, `lib_init.bats`, `init_validation_ordering.bats` and `upgrade_fresh_machine_simulation.bats` pass with no skips; `bin/fw test invariants` all green; `bin/fw vendor self --check --task T-5721` clean
+- [x] `lib/init.sh`'s already-initialized check lets a re-run proceed when `.fw-init-incomplete` exists in the target (and still refuses a finished project without `--force`)
+- [x] A bats case in `tests/unit/fw_init_atomic.bats` kills `fw init` at `git commit` (git wrapper on PATH, as the existing marker-order test does), then shows a plain re-run exits 0, removes the marker and leaves `git rev-parse HEAD` resolvable; it fails on the current code (case 7; on the old code it fails at the re-run's `status -eq 0`)
+- [x] A control case: re-running `fw init` on a finished project (no marker) is still refused (case 8, green on old and new code)
+- [x] `tests/unit/fw_init_atomic.bats`, `fw_router.bats`, `lib_init.bats`, `init_validation_ordering.bats` and `upgrade_fresh_machine_simulation.bats` pass with no skips; `bin/fw test invariants` all green; `bin/fw vendor self --check --task T-5721` clean
 
-### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -321,8 +320,21 @@ cost_estimate_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 900 bats tests/unit/fw_init_atomic.bats > /tmp/.t5721a.out 2>&1 && ! grep -q "^not ok" /tmp/.t5721a.out
+test "$(grep -c '# skip' /tmp/.t5721a.out)" -eq 0
+timeout 900 bats tests/unit/fw_router.bats tests/unit/lib_init.bats tests/unit/init_validation_ordering.bats > /tmp/.t5721b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5721b.out
+test "$(grep -c '# skip' /tmp/.t5721b.out)" -eq 0
+timeout 900 bats tests/unit/upgrade_fresh_machine_simulation.bats > /tmp/.t5721c.out 2>&1 && ! grep -q "^not ok" /tmp/.t5721c.out
+bin/fw vendor self --check --task T-5721
 
 ## RCA
+**Symptom:** T-2801's second panel (claude-code, amber on Agent criterion 2): an `fw init` interrupted after `.framework.yaml` is written and before the marker is cleared was refused on a plain re-run with "Project already initialized" (rc 1, marker left). The only ways out were `--force` or `rm -rf`.
+
+**Root cause:** The already-initialized check (`lib/init.sh:133`) took `.framework.yaml` as proof of a finished init. Since 955a31104 the marker is cleared last, after the bootstrap commit, so `.framework.yaml` exists for most of an init's run. The marker was read only later (`_resuming_partial_init`, line ~179), after the refusal had already fired.
+
+**Why structurally allowed:** The recovery test (case 4) kills init mid-vendor, before `.framework.yaml` exists, so it never reached the refusal. No test interrupted init after the config file was written. T-2801 moved the marker clear later and so widened this window, but the existing tests could not see it.
+
+**Prevention:** Case 7 kills init at the bootstrap commit, the latest point the marker covers, and requires a plain re-run to finish (rc 0, marker gone, HEAD resolvable). Case 8 pins the other side: a finished project is still refused.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).

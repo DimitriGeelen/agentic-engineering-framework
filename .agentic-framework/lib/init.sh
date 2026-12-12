@@ -129,8 +129,12 @@ do_init() {
     source "$(dirname "${BASH_SOURCE[0]}")/fs-root-guard.sh"
     fw_refuse_fs_root "fw init target" "$target_dir" || return 1
 
-    # Check if already initialized
-    if [ -f "$target_dir/.framework.yaml" ] && [ "${force:-false}" != true ]; then
+    # Check if already initialized. A .fw-init-incomplete marker (T-2801) means the
+    # earlier init recorded itself as unfinished: .framework.yaml is written long
+    # before the marker is cleared, so its presence alone does not mean "finished".
+    # A plain re-run then completes that init instead of refusing it (T-5721).
+    if [ -f "$target_dir/.framework.yaml" ] && [ "${force:-false}" != true ] \
+        && [ ! -f "$target_dir/.fw-init-incomplete" ]; then
         echo -e "${YELLOW}Project already initialized at $target_dir${NC}"
         echo "Use --force to reinitialize"
         return 1

@@ -234,3 +234,54 @@ EOF
     [ "$status" -eq 0 ]
     [[ "$output" != *".fw-init-incomplete"* ]]       # never committed
 }
+
+@test "an init killed at the bootstrap commit is completed by a plain re-run (T-5721)" {
+    # .framework.yaml is written long before the marker is cleared, so a kill at
+    # `git commit` leaves both. The already-initialized check refused that state
+    # (rc 1, marker left); it must now read the marker and finish the init.
+    local proj="$TEST_TEMP_DIR/killed-at-commit"
+    local stub="$TEST_TEMP_DIR/gitkill"
+    local real_git
+    real_git="$(command -v git)"
+    mkdir -p "$proj" "$stub"
+    cat > "$stub/git" <<EOF
+#!/bin/bash
+for a in "\$@"; do
+    if [ "\$a" = "commit" ]; then
+        touch "$TEST_TEMP_DIR/interrupted"
+        # \$PPID can be a subshell around the commit; killing only that lets init
+        # carry on. Kill the fw init process itself, as a real interruption would.
+        pkill -KILL -f "init $proj --provider"; exit 137
+    fi
+done
+exec "$real_git" "\$@"
+EOF
+    chmod +x "$stub/git"
+    cd "$proj"
+    PATH="$stub:$PATH" "$(FW)" init "$proj" --provider claude --no-first-run >/dev/null 2>&1 || true
+
+    # Interrupted by the stub, in the window this task is about.
+    [ -f "$TEST_TEMP_DIR/interrupted" ]
+    [ -f "$proj/.framework.yaml" ]
+    [ -f "$proj/.fw-init-incomplete" ]
+
+    run "$(FW)" init "$proj" --provider claude --no-first-run
+    [ "$status" -eq 0 ]
+    [ ! -f "$proj/.fw-init-incomplete" ]
+    run git -C "$proj" rev-parse -q --verify HEAD
+    [ "$status" -eq 0 ]
+}
+
+@test "CONTROL: re-running fw init on a finished project (no marker) is still refused (T-5721)" {
+    local proj="$TEST_TEMP_DIR/finished"
+    mkdir -p "$proj"
+    cd "$proj"
+    run "$(FW)" init "$proj" --provider claude --no-first-run
+    [ "$status" -eq 0 ]
+    [ -f "$proj/.framework.yaml" ]
+    [ ! -f "$proj/.fw-init-incomplete" ]
+
+    run "$(FW)" init "$proj" --provider claude --no-first-run
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"already initialized"* ]]
+}
