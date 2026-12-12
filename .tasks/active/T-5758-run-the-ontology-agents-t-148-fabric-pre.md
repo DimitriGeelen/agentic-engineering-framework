@@ -1,8 +1,10 @@
 ---
 id: T-5758
-name: "Run the ontology agent's T-148 fabric-prediction measure read-only on AEF history (operator yes 2026-12-12)"
+name: "Run the ontology agent's T-148 fabric-prediction measure read-only on AEF history
+  (operator yes 2026-12-12)"
 description: >
-  Run the ontology agent's T-148 fabric-prediction measure read-only on AEF history (operator yes 2026-12-12)
+  Run the ontology agent's T-148 fabric-prediction measure read-only on AEF history
+  (operator yes 2026-12-12)
 
 status: started-work
 workflow_type: test
@@ -38,8 +40,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T19:18:38Z
-last_update: 2026-12-12T19:18:38Z
-date_finished: null
+last_update: '2026-12-12T20:15:27Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +52,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T20:15:27Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 1
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=1 
+      (workflow:test); effort=8 (lines=305,acs=5)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5758: Run the ontology agent's T-148 fabric-prediction measure read-only on AEF history (operator yes 2026-12-12)
