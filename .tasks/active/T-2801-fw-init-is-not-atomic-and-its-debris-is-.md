@@ -224,6 +224,8 @@ Sibling of the T-2726/T-2727 init-ordering family.
 
 **Review panel attempt 2 (2026-12-11): amber — stopped (two attempts, autonomous-run rule).** claude-code: Agent AC2 not fully met; an init interrupted after `.framework.yaml` is written and before the marker clear is refused on re-run by the already-initialized check (lib/init.sh:133). Fix filed as T-5721; re-run `bin/fw reviewer judge T-2801` after it lands.
 
+**Review panel attempt 3 (2026-12-12, after T-5721, operator: "yes" to one re-run): incomplete, no vote against — stopped.** claude-code green. codex and antigravity not-evaluated (sandbox), opencode unavailable (rate limit), mistral-vibe green but not checkable (its quotes carry escaped `\"` that do not match lib/init.sh literally). A rung-5 panel needs three vendors' greens; only one counts. Next: re-run when opencode is available, or the operator judges the criterion.
+
 **T-5721 landed 2026-12-12 (a9ffbbc7c, closed 2aee5c5b3):** the already-initialized check (`lib/init.sh:133`) now lets a re-run through when `.fw-init-incomplete` is present. `tests/unit/fw_init_atomic.bats` case 7 kills `fw init` at `git commit`, then proves a plain re-run exits 0, clears the marker and leaves HEAD resolvable (it fails on the old code). Case 8 is the control: a finished project is still refused.
 
 **Recorded verification output (producer run, 2026-12-12, HEAD f53fe0006, after T-5721; for reviewers whose sandbox may not run fw init or bats):**

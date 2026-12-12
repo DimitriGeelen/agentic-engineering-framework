@@ -294,6 +294,8 @@ reach for `FW_SAFE_MODE` rather than write the task.
 
 **Review panel attempt 1 (2026-12-11): claude-code green, codex red — stopped.** Codex: the same false-positive class remains for quoted prose: under T-1100 focus, `echo "example fw task update T-1200 --status started-work"` is refused (exit 2, "Action target: T-1200"). A fix loosens a gate, so it is filed as its own task, T-5722, rather than patched in this run; re-run `bin/fw reviewer judge T-2410` after it lands.
 
+**Review panel attempt 2 (2026-12-12, after T-5722, operator: "yes" to one re-run): claude-code green, codex red — stopped.** Codex found two remaining false positives: `env echo fw task update T-9999 …` (the T-5722 wrapper rule reads past `echo`) and `echo "example git commit -m 'T-9999: docs'"` (pattern 3, left on the old regex by T-5722). Filed as T-5745; re-run `bin/fw reviewer judge T-2410` after it lands.
+
 **T-5722 landed 2026-12-12 (34a24ed11, a894453de, closed f53fe0006):** focus-drift patterns 1 and 2 now take a task id only from words bash executes (`lib/drift_target.py`, called from `_fw_extract_drift_target` in agents/context/check-active-task.sh). Codex's probe, `echo "example fw task update T-1200 --status started-work"` under another focus, now exits 0. `tests/unit/t5722_focus_drift_executed_words.bats` (22 ok, 0 skip) pins it with 16 controls showing a real cross-task command is still refused in every executed position, plus 2 fail-closed cases.
 
 **Recorded verification output (producer run, 2026-12-12, HEAD f53fe0006, after T-5722; same counts as 2026-12-11; for reviewers whose sandbox may not run bats):**
