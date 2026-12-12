@@ -1,8 +1,19 @@
 ---
 id: T-5745
-name: "Focus-drift: wrapper scan reads past echo; pattern 3 matches git commit text inside quoted prose"
+name: "Focus-drift: wrapper scan reads past echo; pattern 3 matches git commit text
+  inside quoted prose"
 description: >
-  Codex red on T-2410's rung-5 panel, 2026-12-12 (evidence .context/reviews/evidence/T-2410/AC1-judge-t-2410-r5-codex-06681622cf58.md). Two false positives remain after T-5722: (1) 'env echo fw task update T-9999 --status started-work' is refused: lib/drift_target.py's wrapper rule (T-5722) jumps to the first fw/shell/eval word after env/sudo/etc, so it reads past echo into its arguments. Fix: model each wrapper's options that take an argument (sudo -u/-g/-C/-h/-p/-U/-r/-t/-D, nice -n, env -u/-C/-S, time -f/-o, etc.), skip VAR= and options, and treat the first other word as the command; keep the sudo -u USER control refusing. (2) 'echo "example git commit -m T-9999: docs"' is refused by pattern 3 (git commit -m 'T-N:'), which T-5722 left on the old regex. Fix: move pattern 3 into drift_target.py so it reads only an executed git commit's -m/--message value. Keep every T-5722 control, add both probes as regressions. Last blocker of T-2410's close.
+  Codex red on T-2410's rung-5 panel, 2026-12-12 (evidence .context/reviews/evidence/T-2410/AC1-judge-t-2410-r5-codex-06681622cf58.md).
+  Two false positives remain after T-5722: (1) 'env echo fw task update T-9999 --status
+  started-work' is refused: lib/drift_target.py's wrapper rule (T-5722) jumps to the
+  first fw/shell/eval word after env/sudo/etc, so it reads past echo into its arguments.
+  Fix: model each wrapper's options that take an argument (sudo -u/-g/-C/-h/-p/-U/-r/-t/-D,
+  nice -n, env -u/-C/-S, time -f/-o, etc.), skip VAR= and options, and treat the first
+  other word as the command; keep the sudo -u USER control refusing. (2) 'echo "example
+  git commit -m T-9999: docs"' is refused by pattern 3 (git commit -m 'T-N:'), which
+  T-5722 left on the old regex. Fix: move pattern 3 into drift_target.py so it reads
+  only an executed git commit's -m/--message value. Keep every T-5722 control, add
+  both probes as regressions. Last blocker of T-2410's close.
 
 status: captured
 workflow_type: build
@@ -39,8 +50,8 @@ origin: {kind: "agent", source: "T-2410-panel"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T15:49:42Z
-last_update: 2026-12-12T15:49:42Z
-date_finished: null
+last_update: '2026-12-12T16:00:46Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +62,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T16:00:46Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5745: Focus-drift: wrapper scan reads past echo; pattern 3 matches git commit text inside quoted prose
