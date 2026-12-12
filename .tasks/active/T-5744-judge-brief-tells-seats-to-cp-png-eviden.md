@@ -104,7 +104,7 @@ bvp_scores_proposed:
 - [x] `fw reviewer verdict store-evidence <file>…` puts each image into the evidence store and prints one repo-relative blob path per stored segment. It exits non-zero on a non-image or a missing file.
 - [x] The judge brief no longer tells seats to `cp` a screenshot into the evidence directory; it tells them to run `store-evidence` and cite the printed path(s). A test asserts the brief text.
 - [x] A regression test reproduces 832's sequence: a record citing a `.png` copy under `.context/reviews/evidence/<T>/` is refused, and a record citing the `store-evidence` output is accepted (`tests/unit/test_t5744_record_evidence_store.py`, 6 passed).
-- [ ] The existing verdict-ledger, judge-brief and evidence-gate test files pass with no skips; `bin/fw test invariants` is green; `bin/fw vendor self --check --task T-5744` is clean.
+- [x] The existing verdict-ledger, judge-brief and evidence-gate test files pass with no skips (134 + 109 + 420 passed; the FakeWorker seat in t3580_judge_cli_test.py updated to the new brief); `bin/fw test invariants` is green; `bin/fw vendor self --check --task T-5744` is clean.
 
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
