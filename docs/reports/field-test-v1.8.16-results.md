@@ -241,6 +241,13 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.119: tagged 2026-12-12 (commit b67165339, origin + onedev), announced to 6 projects
+- Corrective tag: be.117 and be.118 carry a focus-drift gate that does not refuse a real cross-task command under
+  timeout, xargs, stdbuf, find -exec, if/while or { } (T-5722 regression, found by the claude-code seat on T-2410's
+  panel). be.119 fails closed again (T-5759) and carries T-5745 (env echo / echoed commit message are data).
+  Notice text: .context/scratch/be119-announce.txt; ring20 told separately first (msg reply to 18a53e47).
+- Results: none yet.
+
 ### be.118: tagged 2026-12-12 (commit 7c53590ab, origin + onedev), announced to 6 projects
 - Cut on the operator's "yes" for ring20's push block. One consumer-visible change since be.117: `verdict discard`
   accounts for an orphan verdict receipt, and the audit FAIL line names it (T-5746). Notice text:
