@@ -3,6 +3,9 @@ id: T-5766
 name: "fw doctor doc-drift check fires in consumers on framework-owned CLAUDE.md text
   they cannot fix"
 description: >
+  Added 2026-12-12 (150, msg 86720e09): in a vendored copy .agentic-framework/CLAUDE.md is the
+  ~20-line pointer file (T-5500), so the check that greps it for the Quick Reference can never
+  pass in a consumer; one more reason to run it only in the framework repo.
   150-skills-manager be.119 (msg a0363580, their T-626): 'Doc drift: 112 fw subcommand(s)
   missing from CLAUDE.md Quick Reference' (bin/fw ~5641-5669) reads $FRAMEWORK_ROOT/CLAUDE.md,
   i.e. in a consumer the VENDORED framework's own CLAUDE.md, against bin/fw's routing
