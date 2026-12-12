@@ -1,8 +1,17 @@
 ---
 id: T-5765
-name: "revisit-due-scan resolves the vendored .agentic-framework as the project and exits 0 when the tasks dir is missing"
+name: "revisit-due-scan resolves the vendored .agentic-framework as the project and
+  exits 0 when the tasks dir is missing"
 description: >
-  010-termlink (msg 45defc7b, their U-001 / T-2711), still present at our HEAD: agents/context/revisit-due-scan.sh, run without PROJECT_ROOT in a consumer, walks up from its own dir and accepts FRAMEWORK.md as a project marker (line ~54), so it stops at <consumer>/.agentic-framework/; then 'tasks dir not found at …/.agentic-framework/.tasks/active' and exit 0 (line ~98), a silent no-op. Repro: cd <consumer> && env -u PROJECT_ROOT bash .agentic-framework/agents/context/revisit-due-scan.sh; echo rc=$? -> 0. Fix: prefer .framework.yaml over FRAMEWORK.md when both are on the path (or skip a dir named .agentic-framework), and exit non-zero when the tasks dir is missing; check other scripts using the same walk; regression test in a synthetic consumer.
+  010-termlink (msg 45defc7b, their U-001 / T-2711), still present at our HEAD: agents/context/revisit-due-scan.sh,
+  run without PROJECT_ROOT in a consumer, walks up from its own dir and accepts FRAMEWORK.md
+  as a project marker (line ~54), so it stops at <consumer>/.agentic-framework/; then
+  'tasks dir not found at …/.agentic-framework/.tasks/active' and exit 0 (line ~98),
+  a silent no-op. Repro: cd <consumer> && env -u PROJECT_ROOT bash .agentic-framework/agents/context/revisit-due-scan.sh;
+  echo rc=$? -> 0. Fix: prefer .framework.yaml over FRAMEWORK.md when both are on
+  the path (or skip a dir named .agentic-framework), and exit non-zero when the tasks
+  dir is missing; check other scripts using the same walk; regression test in a synthetic
+  consumer.
 
 status: captured
 workflow_type: build
@@ -39,8 +48,8 @@ origin: {kind: "peer", source: "010-termlink", ref: "45defc7b"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T21:17:49Z
-last_update: 2026-12-12T21:17:49Z
-date_finished: null
+last_update: '2026-12-12T21:30:30Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T21:30:30Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5765: revisit-due-scan resolves the vendored .agentic-framework as the project and exits 0 when the tasks dir is missing
