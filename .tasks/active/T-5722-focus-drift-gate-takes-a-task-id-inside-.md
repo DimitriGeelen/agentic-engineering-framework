@@ -366,6 +366,10 @@ bvp_scores_proposed:
 
 ## Decisions
 
+### 2026-12-12 — operator-directed
+- **Chose:** do this next session although the scorer ranks it low. Operator, verbatim: "1 yes" (to: do T-5720, T-5721, T-5722 next session even though the scorer ranks them low).
+- **Why:** it is the last blocker of T-2410's close (codex red on its review panel). It loosens a gate, so it needs a strict control test that a real cross-task command is still refused; score left unchanged.
+
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:

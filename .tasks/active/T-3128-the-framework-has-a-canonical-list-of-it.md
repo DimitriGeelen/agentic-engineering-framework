@@ -451,6 +451,11 @@ since the merge itself rewrites the file.
 
 ## Decisions
 
+### 2026-12-12 — operator: dropped (answers the Sovereign question in ## Context)
+- **Chose:** option (a), superseded by T-4695's commit-or-untrack ruling; not built. Operator, verbatim: "3 yes" (to: drop T-3128, superseded by T-4695).
+- **Why:** T-4695 (operator 2026-10-23) settled self-churn the other way: writers commit their own output or the file stops being tracked.
+- **State:** parked (horizon later) with this record; there is no "dropped" status, so the task stays open until the operator archives it.
+
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:

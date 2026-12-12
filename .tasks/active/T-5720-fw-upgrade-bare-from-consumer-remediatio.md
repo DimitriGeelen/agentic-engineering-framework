@@ -390,6 +390,10 @@ cost_estimate_proposed:
 
 ## Decisions
 
+### 2026-12-12 — operator-directed
+- **Chose:** do this next session although the scorer ranks it lv-lc (BVP 20). Operator, verbatim: "1 yes" (to: do T-5720, T-5721, T-5722 next session even though the scorer ranks them low).
+- **Why:** it is the last blocker of T-1542's close (codex red on its review panel); the heuristic scores wording, not what a task unblocks. Score left unchanged.
+
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:
