@@ -3099,8 +3099,45 @@ print(f'{len(fw_hooks)}|{len(consumer_hooks)}|{len(missing)}|{stale}|{missing_na
                 reason="${reason}${hook_nonportable} non-portable path(s) (host checkout baked in; expected \${CLAUDE_PROJECT_DIR})"
             fi
             if [ "$dry_run" = true ]; then
-                echo -e "  ${CYAN}WOULD UPDATE${NC}  $reason"
-                changes=$((changes + 1))
+                # T-5740: the real run verifies its own effect (T-2912 below); the dry-run
+                # used to promise WOULD UPDATE on the detector's reason alone, and be.116
+                # consumers then got "Regeneration made no change … template does not know
+                # these hooks" and a PARTIAL. Regenerate into a scratch copy — never the
+                # target — and run the same detector on the result.
+                local _t5740_dir _t5740_after _t5740_missing _t5740_names _t5740_stale _t5740_np
+                _t5740_dir=$(mktemp -d)
+                mkdir -p "$_t5740_dir/.claude"
+                cp "$settings_file" "$_t5740_dir/.claude/settings.json"
+                # The generator picks the fw prefix from these markers (framework repo vs consumer).
+                if [ -x "$target_dir/bin/fw" ] && [ -f "$target_dir/FRAMEWORK.md" ]; then
+                    mkdir -p "$_t5740_dir/bin"
+                    : > "$_t5740_dir/bin/fw"; chmod +x "$_t5740_dir/bin/fw"
+                    : > "$_t5740_dir/FRAMEWORK.md"
+                fi
+                ( force=true; generate_claude_code_config "$_t5740_dir" ) >/dev/null 2>&1 || true
+                _t5740_after=$(_t2912_hook_gap "$_t5740_dir/.claude/settings.json")
+                rm -rf "$_t5740_dir"
+                _t5740_missing=$(echo "$_t5740_after" | cut -d'|' -f3)
+                _t5740_names=$(echo "$_t5740_after" | cut -d'|' -f5)
+                _t5740_stale=$(echo "$_t5740_after" | cut -d'|' -f4)
+                _t5740_np=$(echo "$_t5740_after" | cut -d'|' -f6)
+                if [ "${_t5740_missing:-0}" -gt 0 ] || [ "${_t5740_stale:-0}" -gt 0 ] || [ "${_t5740_np:-0}" -gt 0 ]; then
+                    local _t5740_left=""
+                    [ "${_t5740_missing:-0}" -gt 0 ] && _t5740_left="missing ${_t5740_missing} hook(s): ${_t5740_names}"
+                    if [ "${_t5740_stale:-0}" -gt 0 ]; then
+                        [ -n "$_t5740_left" ] && _t5740_left="$_t5740_left + "
+                        _t5740_left="${_t5740_left}${_t5740_stale} hardcoded paths"
+                    fi
+                    if [ "${_t5740_np:-0}" -gt 0 ]; then
+                        [ -n "$_t5740_left" ] && _t5740_left="$_t5740_left + "
+                        _t5740_left="${_t5740_left}${_t5740_np} non-portable path(s)"
+                    fi
+                    echo -e "  ${RED}WOULD FAIL${NC}  $reason — regeneration would not close it; still ${_t5740_left}. lib/init.sh generate_claude_code_config's template does not know these hooks — fix the template, not the consumer."
+                    failed_steps=$((failed_steps + 1))
+                else
+                    echo -e "  ${CYAN}WOULD UPDATE${NC}  $reason"
+                    changes=$((changes + 1))
+                fi
             else
                 # T-2912: verify the regeneration's OWN effect — never trust the
                 # pre-write "reason" string as a report of outcome. Snapshot the

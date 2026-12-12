@@ -166,3 +166,56 @@ YAML
     [ "$status" -eq 0 ]
     [[ "$output" != *"t2912-unmirrored-probe"* ]]
 }
+
+# ── T-5740: the dry-run must agree with the real run ─────────────────────────
+# be.116 field (150-skills-manager, AEF-ontology-agent): `--dry-run` printed
+# WOULD UPDATE for a hook the template could not write; the real run then
+# FAILED and ended PARTIAL. The dry-run now regenerates into a scratch copy and
+# runs the same detector on the result.
+
+@test "T-5740: dry-run says WOULD FAIL for a hook the template cannot write, and writes nothing" {
+    make_upstream_with_unmirrored_hook
+    local proj="$TEST_TEMP_DIR/proj-dry"
+    make_consumer_missing_the_hook "$proj"
+    local before
+    before=$(sha256sum "$proj/.claude/settings.json" | cut -d' ' -f1)
+
+    run fresh_run "$proj" upgrade "$proj" --dry-run
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WOULD FAIL"*"t2912-unmirrored-probe"* ]]
+    [[ "$output" != *"WOULD UPDATE  missing 1 hook(s): PreToolUse:t2912-unmirrored-probe"* ]]
+    [ "$(sha256sum "$proj/.claude/settings.json" | cut -d' ' -f1)" = "$before" ]
+}
+
+@test "T-5740 CONTROL: dry-run still says WOULD UPDATE for a hook the template does write" {
+    local work="$TEST_TEMP_DIR/upstream-ctl"
+    local bare="$TEST_TEMP_DIR/upstream-ctl.git"
+    local proj="$TEST_TEMP_DIR/proj-ctl"
+    git clone --quiet --bare --shared "$FRAMEWORK_ROOT" "$bare" 2>/dev/null
+    mkdir -p "$proj/.claude"
+    git clone --quiet --depth=1 "file://$bare" "$proj/.agentic-framework" 2>/dev/null
+    cat > "$proj/.framework.yaml" <<YAML
+project_name: proj-ctl
+version: 1.0.0
+provider: claude
+upstream_repo: file://$bare
+YAML
+    # The consumer's settings as the template writes them, minus one hook the template owns.
+    (cd "$TEST_TEMP_DIR" && FRAMEWORK_ROOT="$FRAMEWORK_ROOT" bash -c '
+        source "$FRAMEWORK_ROOT/lib/colors.sh"; source "$FRAMEWORK_ROOT/lib/init.sh"
+        force=true; generate_claude_code_config "'"$proj"'"' >/dev/null 2>&1)
+    python3 - "$proj/.claude/settings.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+for grp in d.get("hooks", {}).get("PreToolUse", []):
+    grp["hooks"] = [h for h in grp.get("hooks", []) if "check-task-ac-structure" not in h.get("command", "")]
+json.dump(d, open(p, "w"), indent=2)
+PY
+    ! grep -q "check-task-ac-structure" "$proj/.claude/settings.json" || false
+
+    run fresh_run "$proj" upgrade "$proj" --dry-run
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WOULD UPDATE"*"check-task-ac-structure"* ]]
+    [[ "$output" != *"WOULD FAIL"* ]]
+}

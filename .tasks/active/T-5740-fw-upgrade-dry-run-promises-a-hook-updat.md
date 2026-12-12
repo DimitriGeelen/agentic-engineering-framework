@@ -8,10 +8,10 @@ description: >
   dry-run should run the same template check and say the update cannot be made, so
   dry-run and real run agree. 150-skills-manager and AEF-ontology-agent be.116 reports.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, upgrade, be116-field]
 components: []
 related_tasks: []
@@ -43,7 +43,7 @@ origin: {kind: "peer", source: "150-skills-manager", ref: "4d89ee71"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T13:52:48Z
-last_update: '2026-12-12T14:01:26Z'
+last_update: 2026-12-12T16:03:24Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -90,20 +90,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager (msg 4d89ee71) and AEF-ontology-agent (msg a64d1598), upgrading to be.116. `fw upgrade --dry-run` printed `[5/10] WOULD UPDATE missing 1 hook(s): PreToolUse:check-task-ac-structure`. The real run then printed `FAILED Regeneration made no change … the template does not know these hooks` and ended "Upgrade PARTIAL". The template gap itself was fixed by e7f91eac6 (T-2420).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** In step 5 (`lib/upgrade.sh`, around line 3100) the real run regenerates the settings and re-runs the gap detector on the result (T-2912), so it knows when the template cannot close the gap. The dry-run prints the detector's reason as WOULD UPDATE without that check. So the dry-run promises a change the real run cannot make, and an operator who read the dry-run as safe gets a PARTIAL.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The dry-run and the real run agree. When regeneration would not close the gap, the dry-run says so, naming the hooks the template does not know.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** For a template gap, the dry-run prints `WOULD FAIL` (counted as a failure, not a change), with the same names and the same "fix the template" pointer as the real run. When regeneration would close the gap, it still prints WOULD UPDATE. A dry-run still writes nothing in the target.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] In dry-run, step 5 regenerates the consumer's settings into a scratch copy (never the target) and runs the same gap detector on the result: a gap that remains prints `WOULD FAIL` with the remaining hook names; a closed gap prints `WOULD UPDATE` as before
+- [ ] A regression test with a hook the template does not write (an extra hook in the framework's own settings) shows dry-run `WOULD FAIL` naming it, and the target's `.claude/settings.json` byte-identical after the dry-run; it fails on the old code
+- [ ] A control test: a consumer missing a hook the template DOES write still gets dry-run `WOULD UPDATE`
+- [ ] `tests/unit/upgrade_fresh_machine_simulation.bats` and the existing step-5 hook tests pass with no skips; `bin/fw test invariants` green; `bin/fw vendor self --check --task T-5740` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -387,3 +389,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5740-fw-upgrade-dry-run-promises-a-hook-updat.md
 - **Context:** Initial task creation
+
+### 2026-12-12T16:03:24Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
