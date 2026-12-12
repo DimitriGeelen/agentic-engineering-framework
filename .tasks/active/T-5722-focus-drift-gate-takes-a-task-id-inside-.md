@@ -126,7 +126,7 @@ bvp_scores_proposed:
 - [x] Strict controls: a real cross-task command is still refused (exit 2, FOCUS-DRIFT) in each executed position. The positions are: top level; after `cd … &&`; after `;`; behind `VAR=1`/`env`; inside `bash -c '…'` and `sh -c "…"`; inside `eval "…"`; in a `$(…)` substitution, also one inside a double-quoted echo argument; in a backtick substitution; inside a `( … )` subshell; with `.agentic-framework/bin/fw`; and `fw context add-learning "x" --task T-OTHER`.
 - [x] Fail-closed: a command the lexer cannot parse (a heredoc) that contains a real cross-task `fw task update` is still refused through the old regex. If the python helper is unavailable, the old regex runs.
 - [x] Pattern 3 is unchanged: `git commit -m "T-OTHER: x"` is still refused, and the T-4825 sidecar body cases still pass.
-- [ ] `focus_drift_gate.bats`, `t4825_focus_drift_body_is_data.bats`, `drift_gate_not_shadowed_by_safelist.bats`, `check_active_task_fp_fix.bats`, `check_active_task_switch_focus.bats` and the new test file all pass with no skips. `bin/fw test invariants` is green, and `bin/fw vendor self --check --task T-5722` is clean.
+- [x] `focus_drift_gate.bats`, `t4825_focus_drift_body_is_data.bats`, `drift_gate_not_shadowed_by_safelist.bats`, `check_active_task_fp_fix.bats`, `check_active_task_switch_focus.bats` and the new test file all pass with no skips. `bin/fw test invariants` is green, and `bin/fw vendor self --check --task T-5722` is clean.
 
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
