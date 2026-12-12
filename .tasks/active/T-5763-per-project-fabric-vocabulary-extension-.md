@@ -1,8 +1,20 @@
 ---
 id: T-5763
-name: "Per-project fabric vocabulary extension: a consumer declares its own node types and link kinds, each mapped to a core type"
+name: "Per-project fabric vocabulary extension: a consumer declares its own node types
+  and link kinds, each mapped to a core type"
 description: >
-  Operator ruling 2026-12-12, verbatim: '2' (to: a consumer project's own node types and link kinds are declared in a per-project extension file, each mapped to a core type; the core list grows only when the same type recurs across projects). Origin: AEF-ontology-agent T-153 (msg 3a7a1d99): TermLink's fabric uses workflow-step (51 cards), slash-command (35), cron-declaration (31), agent-script (3) and link kinds exports-via, declares, none declared in agents/fabric/lib/vocabulary.py. Deliverable: a committed per-project extension file (e.g. .fabric/vocabulary.yaml: node_types {name: core_type}, link_kinds {name: {core_kind or inverse}}), read by vocabulary.py alongside NODE_TYPE_ALIASES so fabric tools, drift and audit accept the declared names and resolve them to core types; an undeclared name stays a finding; never shipped by fw upgrade (project state); doc in the fabric docs; tests. Tell the ontology agent the file format when it ships.
+  Operator ruling 2026-12-12, verbatim: '2' (to: a consumer project's own node types
+  and link kinds are declared in a per-project extension file, each mapped to a core
+  type; the core list grows only when the same type recurs across projects). Origin:
+  AEF-ontology-agent T-153 (msg 3a7a1d99): TermLink's fabric uses workflow-step (51
+  cards), slash-command (35), cron-declaration (31), agent-script (3) and link kinds
+  exports-via, declares, none declared in agents/fabric/lib/vocabulary.py. Deliverable:
+  a committed per-project extension file (e.g. .fabric/vocabulary.yaml: node_types
+  {name: core_type}, link_kinds {name: {core_kind or inverse}}), read by vocabulary.py
+  alongside NODE_TYPE_ALIASES so fabric tools, drift and audit accept the declared
+  names and resolve them to core types; an undeclared name stays a finding; never
+  shipped by fw upgrade (project state); doc in the fabric docs; tests. Tell the ontology
+  agent the file format when it ships.
 
 status: captured
 workflow_type: build
@@ -39,8 +51,8 @@ origin: {kind: "operator", source: "2026-12-12"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T21:00:39Z
-last_update: 2026-12-12T21:00:39Z
-date_finished: null
+last_update: '2026-12-12T21:15:40Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +63,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T21:15:40Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5763: Per-project fabric vocabulary extension: a consumer declares its own node types and link kinds, each mapped to a core type
