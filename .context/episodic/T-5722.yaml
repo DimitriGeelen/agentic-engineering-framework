@@ -1,0 +1,93 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5722: Focus-drift gate takes a task id inside quoted prose as the command's action target (echo \"... fw task update T-N ...\" refused)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-12T14:14:55Z
+# ============================================================================
+
+task_id: T-5722
+task_name: "Focus-drift gate takes a task id inside quoted prose as the command's action target (echo \"... fw task update T-N ...\" refused)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-11T11:22:16Z
+completed: 2026-12-12T14:13:28Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-12T15:04:36+01:00
+last_commit: 2026-12-12T15:06:28+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  focus-drift patterns 1/2 read only executed command words (lib/drift_target.py); echo/grep/printf text is data, bash -c/eval/$()/backtick/.agentic-framework/bin/fw now caught; unparseable or helper-absent falls back to the old regex. vendor lib/drift_target.py; criteria ticked (drift suites 7/7 files green, 87/89 gate files green with 2 load timeouts re-run alone, invariants green)
+
+# Key outcomes
+outcomes:
+  - 'Codex''s probe passes. With focus on another task, `echo "example fw task update T-OTHER --status started-work"` exits 0, and so do a grep pattern and a `printf` holding `fw context add-learning "x" --task T-OTHER`.'
+  - 'Strict controls: a real cross-task command is still refused (exit 2, FOCUS-DRIFT) in each executed position. The positions are: top level; after `cd … &&`; after `;`; behind `VAR=1`/`env`; inside `bash -c ''…''` and `sh -c "…"`; inside `eval "…"`; in a `$(…)` substitution, also one inside a double-quoted echo argument; in a backtick substitution; inside a `( … )` subshell; with `.agentic-framework/bin/fw`; and `fw context add-learning "x" --task T-OTHER`.'
+  - 'Fail-closed: a command the lexer cannot parse (a heredoc) that contains a real cross-task `fw task update` is still refused through the old regex. If the python helper is unavailable, the old regex runs.'
+  - 'Pattern 3 is unchanged: `git commit -m "T-OTHER: x"` is still refused, and the T-4825 sidecar body cases still pass.'
+  - '`focus_drift_gate.bats`, `t4825_focus_drift_body_is_data.bats`, `drift_gate_not_shadowed_by_safelist.bats`, `check_active_task_fp_fix.bats`, `check_active_task_switch_focus.bats` and the new test file all pass with no skips. `bin/fw test invariants` is green, and `bin/fw vendor self --check --task T-5722` is clean.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-12 — operator-directed'
+    chose: 'do this next session although the scorer ranks it low. Operator, verbatim: "1 yes" (to: do T-5720, T-5721, T-5722 next session even though the scorer ranks them low).'
+    rationale: 'it is the last blocker of T-2410''s close (codex red on its review panel). It loosens a gate, so it needs a strict control test that a real cross-task command is still refused; score left unchanged.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/check-active-task.sh'
+  - '.agentic-framework/lib/drift_target.py'
+  - '.fabric/components/lib-drift_target.yaml'
+  - '.fabric/components/tests-unit-t5722_focus_drift_executed_words.yaml'
+  - '.fabric/components/web-blueprints-mail_waiting.yaml'
+  - '.fabric/components/web-templates-mail_waiting.yaml'
+  - '.tasks/active/T-5722-focus-drift-gate-takes-a-task-id-inside-.md'
+  - 'agents/context/check-active-task.sh'
+  - 'lib/drift_target.py'
+  - 'tests/unit/t5722_focus_drift_executed_words.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-12T15:04:36'
+    action: 'T-5722: focus-drift patterns 1/2 read only executed command words (lib/drift_target.py); echo/grep/printf text is data, bash -c/eval/$()/backtick/.agentic-framework/bin/fw now caught; unparseable or helper-absent falls back to the old regex'
+  - time: '2026-12-12T15:06:28'
+    action: 'T-5722: vendor lib/drift_target.py; criteria ticked (drift suites 7/7 files green, 87/89 gate files green with 2 load timeouts re-run alone, invariants green)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 1611 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1611
+  commits: 3
+  files_changed: 13
+  lines_added: 822
+  lines_removed: 20
+  footprint_refreshed_at: '2026-12-12T14:15:07Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5722-focus-drift-gate-takes-a-task-id-inside-.md
+generated_by: context-agent-hybrid

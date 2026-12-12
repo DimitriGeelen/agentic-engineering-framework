@@ -64797,3 +64797,21 @@ scan_id: R-d888cf2f
 task_id: T-5721
 payload:
   task_file: .tasks/active/T-5721-fw-init-re-run-refuses-an-init-interrupt.md
+---
+kind: scan_emitted
+timestamp: '2026-12-12T14:14:35Z'
+scan_id: R-d8d0fc85
+task_id: T-5722
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-12T14:14:35Z'
+scan_id: R-d8d0fc85
+task_id: T-5722
+payload:
+  task_file: .tasks/active/T-5722-focus-drift-gate-takes-a-task-id-inside-.md
