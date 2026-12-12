@@ -2,7 +2,15 @@
 id: T-5743
 name: "Audit lists open real-work tasks that name no arc (informational, fails nothing)"
 description: >
-  Operator ruling 2026-12-12, verbatim: '2' (to: tasks without an arc — option 2: no rule, plus a check that lists open real-work tasks (build, design, test, inception) naming no arc, failing nothing). Origin: AEF-ontology-agent consult (msgs 708f7ef5, f32da66d); six of six polled projects chose it. Why: arc-less real work drops out of the objective-arc-task selection the autonomous runs use and is scored without its arc's drivers (010-termlink: several high-scored hub defects; 41 of 219 scored tasks unassessed). Deliverable: an fw audit / handover line (INFO or WARN, never FAIL) with the count and ids of open build/design/test/inception tasks whose arc_id is empty, linked to where they can be assigned. Not a gate, not a catch-all arc.
+  Operator ruling 2026-12-12, verbatim: '2' (to: tasks without an arc — option 2:
+  no rule, plus a check that lists open real-work tasks (build, design, test, inception)
+  naming no arc, failing nothing). Origin: AEF-ontology-agent consult (msgs 708f7ef5,
+  f32da66d); six of six polled projects chose it. Why: arc-less real work drops out
+  of the objective-arc-task selection the autonomous runs use and is scored without
+  its arc's drivers (010-termlink: several high-scored hub defects; 41 of 219 scored
+  tasks unassessed). Deliverable: an fw audit / handover line (INFO or WARN, never
+  FAIL) with the count and ids of open build/design/test/inception tasks whose arc_id
+  is empty, linked to where they can be assigned. Not a gate, not a catch-all arc.
 
 status: captured
 workflow_type: build
@@ -39,8 +47,8 @@ origin: {kind: "operator", source: "2026-12-12"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T13:55:06Z
-last_update: 2026-12-12T13:55:06Z
-date_finished: null
+last_update: '2026-12-12T14:00:43Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T14:00:43Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5743: Audit lists open real-work tasks that name no arc (informational, fails nothing)

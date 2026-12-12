@@ -1,8 +1,13 @@
 ---
 id: T-5738
-name: "agent-chat-arc-recent.sh template is the August copy without the T-2758 seek/drain fix"
+name: "agent-chat-arc-recent.sh template is the August copy without the T-2758 seek/drain
+  fix"
 description: >
-  lib/templates/scripts/agent-chat-arc-recent.sh (sha256 b713706fb0440fc2, 0 T-2758 markers) is vendored to consumers by be.116; fw upgrade reports the messaging toolkit in sync. A project using it reads 0 posts from a hub with more than a page of history. Current termlink copy 7c60d0255b240080 at termlink 720c9e5d. Decide: sync the template from termlink (with a drift check) or drop it in favour of the MCP tool.
+  lib/templates/scripts/agent-chat-arc-recent.sh (sha256 b713706fb0440fc2, 0 T-2758
+  markers) is vendored to consumers by be.116; fw upgrade reports the messaging toolkit
+  in sync. A project using it reads 0 posts from a hub with more than a page of history.
+  Current termlink copy 7c60d0255b240080 at termlink 720c9e5d. Decide: sync the template
+  from termlink (with a drift check) or drop it in favour of the MCP tool.
 
 status: captured
 workflow_type: build
@@ -39,8 +44,8 @@ origin: {kind: "peer", source: "150-skills-manager", ref: "733f45ca"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T13:52:47Z
-last_update: 2026-12-12T13:52:47Z
-date_finished: null
+last_update: '2026-12-12T14:00:43Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +56,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T14:00:43Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5738: agent-chat-arc-recent.sh template is the August copy without the T-2758 seek/drain fix

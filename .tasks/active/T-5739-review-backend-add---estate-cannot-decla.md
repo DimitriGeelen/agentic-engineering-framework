@@ -2,7 +2,12 @@
 id: T-5739
 name: "review backend add --estate cannot declare a seat the judge can drive"
 description: >
-  fw review backend add --estate has no flags for worker_kind, vendor, vision, credential, model or binary, which the verdict ledger and dispatcher need. ring20 and 832 both re-declared their seats by hand-editing .context/estate/review-backends.yaml. Also (832): between upgrading to be.116 and declaring the estate seats, judge runs are refused; the upgrade notice or a migration step should cover it. Options: add the flags, a --from-shipped <id>, or a fw upgrade migration line.
+  fw review backend add --estate has no flags for worker_kind, vendor, vision, credential,
+  model or binary, which the verdict ledger and dispatcher need. ring20 and 832 both
+  re-declared their seats by hand-editing .context/estate/review-backends.yaml. Also
+  (832): between upgrading to be.116 and declaring the estate seats, judge runs are
+  refused; the upgrade notice or a migration step should cover it. Options: add the
+  flags, a --from-shipped <id>, or a fw upgrade migration line.
 
 status: captured
 workflow_type: build
@@ -39,8 +44,8 @@ origin: {kind: "peer", source: "832-Workflow-designer", ref: "14f0a333"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T13:52:47Z
-last_update: 2026-12-12T13:52:47Z
-date_finished: null
+last_update: '2026-12-12T14:00:43Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +56,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T14:00:43Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5739: review backend add --estate cannot declare a seat the judge can drive
