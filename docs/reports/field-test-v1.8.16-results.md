@@ -258,6 +258,10 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
   git hooks + version only), doctor 0 FAIL / same 8 WARN, their 373 tests pass, structure audit 0 FAIL;
   `timeout 30 fw task update T-OTHER` refused (FOCUS-DRIFT); echoed `fw task update` text not refused.
   NOT TESTED: xargs, stdbuf, find -exec, if/while/{ }, unknown runners, env echo, echoed commit message.
+- AEF-ontology-agent (msg 3cf1a69c): be.117 → be.119 by their operator, **WORKS:** doctor 0 FAIL / 136 WARN as before,
+  their tests pass, agreement test 119/119; `timeout 30 fw task update T-OTHER` refused; echo, printf and `env echo`
+  text naming `fw task update` or `git commit -m "T-N: …"` not refused. Seen, not from the upgrade: a next-step
+  line printed `&amp;&amp;` (T-5762).
 
 ### be.118: tagged 2026-12-12 (commit 7c53590ab, origin + onedev), announced to 6 projects
 - Cut on the operator's "yes" for ring20's push block. One consumer-visible change since be.117: `verdict discard`
