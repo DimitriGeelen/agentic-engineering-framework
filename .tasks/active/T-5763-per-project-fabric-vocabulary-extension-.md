@@ -3,6 +3,10 @@ id: T-5763
 name: "Per-project fabric vocabulary extension: a consumer declares its own node types
   and link kinds, each mapped to a core type"
 description: >
+  Scope extended by operator ruling 2026-12-12, verbatim: '2 yes' (to: the same per-project file
+  also declares the project's own task fields; declared fields are accepted, undeclared ones
+  still flagged as probable mistakes; e.g. TermLink depends_on, plan_unit, renumbered_from;
+  Workflow Designer current_node, observation; AEF-ontology-agent msg d4eb6c38).
   Operator ruling 2026-12-12, verbatim: '2' (to: a consumer project's own node types
   and link kinds are declared in a per-project extension file, each mapped to a core
   type; the core list grows only when the same type recurs across projects). Origin:
