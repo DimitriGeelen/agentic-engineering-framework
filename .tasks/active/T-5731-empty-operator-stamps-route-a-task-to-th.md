@@ -71,6 +71,11 @@ bvp_scores_proposed:
 
 <!-- What problem are we exploring? For whom? Why now? -->
 
+**Field input, 150-skills-manager, 2026-12-12 (msg f27d292c), relaying their operator verbatim:** "Why do I need a tick? That is rubber stamping again, right? ... there are things where we want operators to really do stuff or review stuff or approve stuff, but a lot not." Five tasks on 12 Dec waited only on a Watchtower tick for something the operator had already decided in the session (T-285, T-485 `[RUBBER-STAMP]`; T-559, T-567, T-569 `[REVIEW]` wording of his own objectives, "A done"). The classifier sent "phone received the alert" and "repo visible on OneDev" to reviewer seats, which cannot observe them; they escalated back to the operator, so the loop ended in the same click. Their operator considers this a policy problem. Three asks, beyond this inception's original routing question:
+1. Reserve the per-criterion tick for genuine operator acts: Tier 0 or bypass approval, credential scope, acts in the world with consequence, real design choices.
+2. A batchable operator statement as provenance, for confirmations stated in one line (one operator-terminal command recording several criteria with the quote). Nothing does this today: `--i-am-human` does not tick, there is no CLI tick, and `fw reviewer ruling record` still routes through a reviewer per criterion.
+3. Author-time guidance not to write Human criteria for confirmations the operator can state, and the classifier not to send operator-observation criteria to seats that cannot observe them.
+
 ## Assumptions
 
 <!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
