@@ -1,8 +1,18 @@
 ---
 id: T-5754
-name: "Verdict commit-refusal text invites a seat to edit verdicts.jsonl; say re-record, never edit the ledger"
+name: "Verdict commit-refusal text invites a seat to edit verdicts.jsonl; say re-record,
+  never edit the ledger"
 description: >
-  ring20 root cause for T-5746 (msg 6369e7b5): the refused evidence commit returned '… (the ledger paths were unstaged; the row stays uncommitted on disk)' (lib/verdict_ledger.py:393). The seat read that as a mess to clean up: its result file says 'I removed my PNG copies and the uncommitted row … and recorded again', which stranded the receipt (orphan). T-5744 removes the trigger (record refuses gate-refused evidence) and T-5746 gives the operator an exit, but the refusal text still invites hand edits. Fix: the commit-refusal message (and record_and_commit's VerdictRefused) states: do not edit verdicts.jsonl or recorded.jsonl; fix the cause and record again; an uncommitted row that will never commit is the operator's to discard. Regression test on the message text.
+  ring20 root cause for T-5746 (msg 6369e7b5): the refused evidence commit returned
+  '… (the ledger paths were unstaged; the row stays uncommitted on disk)' (lib/verdict_ledger.py:393).
+  The seat read that as a mess to clean up: its result file says 'I removed my PNG
+  copies and the uncommitted row … and recorded again', which stranded the receipt
+  (orphan). T-5744 removes the trigger (record refuses gate-refused evidence) and
+  T-5746 gives the operator an exit, but the refusal text still invites hand edits.
+  Fix: the commit-refusal message (and record_and_commit's VerdictRefused) states:
+  do not edit verdicts.jsonl or recorded.jsonl; fix the cause and record again; an
+  uncommitted row that will never commit is the operator's to discard. Regression
+  test on the message text.
 
 status: captured
 workflow_type: build
@@ -39,8 +49,8 @@ origin: {kind: "peer", source: "proxmox-ring20-management", ref: "6369e7b5"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T18:32:48Z
-last_update: 2026-12-12T18:32:48Z
-date_finished: null
+last_update: '2026-12-12T18:45:48Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +61,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T18:45:48Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5754: Verdict commit-refusal text invites a seat to edit verdicts.jsonl; say re-record, never edit the ledger
