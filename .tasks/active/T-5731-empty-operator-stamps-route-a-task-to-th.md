@@ -76,6 +76,8 @@ bvp_scores_proposed:
 2. A batchable operator statement as provenance, for confirmations stated in one line (one operator-terminal command recording several criteria with the quote). Nothing does this today: `--i-am-human` does not tick, there is no CLI tick, and `fw reviewer ruling record` still routes through a reviewer per criterion.
 3. Author-time guidance not to write Human criteria for confirmations the operator can state, and the classifier not to send operator-observation criteria to seats that cannot observe them.
 
+**Follow-up from 150 (msg d5819fac):** a dry-run of `fw reviewer ruling record` on the five decided-in-session criteria refused every one. T-285 AC1 was refused as "act-outcome-observable … not operator-only, nothing to lift". T-559, T-567 and T-569 AC1 were refused as "unclassified … not operator-only, nothing to lift". T-444 AC1 was refused as "tier0-or-bypass … stays with the operator", though it is a design choice the operator answered "option 1". The ruling verb only lifts act-in-the-world criteria, so for this operator a Watchtower tick per box is the only path. Ask 2 is the whole gap.
+
 ## Assumptions
 
 <!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
