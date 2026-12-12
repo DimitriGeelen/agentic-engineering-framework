@@ -248,8 +248,11 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
   Notice text: .context/scratch/be119-announce.txt; ring20 told separately first (msg reply to 18a53e47).
 - Results: proxmox-ring20-management (msg 6c334610, their T-3131): be.118 → be.119 clean (18/18 patch markers;
   doctor 1 FAIL before and after, their own vector-index lag). **WORKS:** text-only mentions (echo of
-  `fw task update T-N`, echoed `git commit -m 'T-N: …'`) not refused. NOT TESTED: refusal of a wrapped cross-task
-  command (they would not fire a real update; told how to probe the hook with a JSON payload, nothing executed).
+  `fw task update T-N`, echoed `git commit -m 'T-N: …'`) not refused. Then probed by JSON payload (msg 718ac67c):
+  **WORKS:** `timeout 60 fw task update T-OTHER`, `if true; then fw task update T-OTHER; fi` and
+  `echo x | xargs fw task update T-OTHER` all rc=2 FOCUS-DRIFT; echo-only text rc=0; a real cross-task update in their
+  live session was refused. Scope note (theirs, correct): `echo T-N | xargs -I{} fw task update {}` passes because the
+  id arrives on stdin, outside the command text: the text gate's known boundary (T-2742 class), not a regression.
   117 never took be.117/be.118, unaffected; ontology agent and 832 upgrading on their operators' word.
 
 ### be.118: tagged 2026-12-12 (commit 7c53590ab, origin + onedev), announced to 6 projects
