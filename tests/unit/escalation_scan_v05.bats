@@ -45,7 +45,10 @@ print('OK')
     [ -f .context/working/escalation-drift-LATEST.yaml ] || skip "v0 LATEST.yaml absent"
     run python3 tools/escalation-scan-v0.5.py --dry-run --limit 1 --window-days 90
     [ "$status" -eq 0 ]
-    [[ "$output" == *"dispatch_id="* ]] || [[ "$output" == *"nothing to triage"* ]]
+    # Three valid live states (T-5735): a new candidate, no candidate, or the
+    # only candidate(s) already dispatched (idempotent skip, count >= 1).
+    [[ "$output" == *"dispatch_id="* ]] || [[ "$output" == *"nothing to triage"* ]] \
+        || [[ "$output" =~ skipped_idempotent=[1-9] ]]
 }
 
 # ---- A3: idempotency ----
