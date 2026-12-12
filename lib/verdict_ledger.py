@@ -5236,7 +5236,9 @@ def audit(root: Path | None = None) -> tuple[int, list[str]]:
         out.append(f"FAIL torn/non-object line in verdicts.jsonl: {ln[:80]!r}")
     for vid, task in led.missing:
         bad += 1
-        out.append(f"FAIL {vid} ({task}): deleted verdict — recorded but absent from the ledger")
+        out.append(f"FAIL {vid} ({task}): deleted verdict — recorded but absent from the ledger "
+                   f"(operator: `reviewer verdict discard {vid} --reason \"…\"` accounts for an "
+                   f"orphan receipt, T-5746)")
     for task in sorted({str(r.get("task")) for r in _read(APPLIED, root) if r.get("task")}):
         tp, sub = _find_task(root, task)
         if tp is None or sub != "active":
@@ -5375,7 +5377,21 @@ def discard(row_id: str, *, reason: str, root: Path | None = None, i_am_human: b
                                  f"acknowledge it instead if a fixed defect refuses it")
         row = next((r for r in led.pending if r.get("id") == row_id), None)
         if row is None:
-            raise VerdictRefused(f"no uncommitted row {row_id!r} in {VERDICTS}")
+            # T-5746: an ORPHAN receipt — recorded.jsonl names the id, the ledger has no row for
+            # it (removed outside this API, e.g. a seat restoring verdicts.jsonl before a retry).
+            # The audit FAILs it as a deleted verdict forever unless the operator accounts for it
+            # here; the ledger itself is not touched.
+            receipt = next((j for j in _read(RECORDED, root) if j.get("verdict_id") == row_id), None)
+            if receipt is not None and (row_id, str(receipt.get("task"))) in led.missing:
+                rec = {"ts": _now(), "row": {"id": row_id, "task": receipt.get("task"),
+                                              "ac": receipt.get("ac"), "outcome": receipt.get("outcome")},
+                       "orphan_receipt": True, "receipt": receipt, "reason": reason.strip(),
+                       "commit_error": commit_error_for(root, row_id),
+                       "by": "agent-override" if os.environ.get("CLAUDECODE") == "1" else "operator"}
+                _append(DISCARDED, rec, root)
+                return {"discarded": row_id, **rec}
+            raise VerdictRefused(f"no uncommitted row {row_id!r} in {VERDICTS}, and no orphan "
+                                 f"receipt for it in {RECORDED}")
         p = root / VERDICTS
         kept = [ln for ln in p.read_text(encoding="utf-8", errors="replace").splitlines()
                 if ln.strip() and (_parse(ln) or {}).get("id") != row_id]
@@ -5779,8 +5795,12 @@ def _cli(argv: list[str] | None = None) -> int:
             print(f"REFUSED: {e}", file=sys.stderr)
             return 1
         print(json.dumps(rec, sort_keys=True))
-        print(f"removed {args.row_id} from {VERDICTS}; logged to {DISCARDED} — commit both "
-              f"(git add -f {VERDICTS} {DISCARDED})", file=sys.stderr)
+        if rec.get("orphan_receipt"):
+            print(f"accounted for the orphan receipt {args.row_id} (no ledger row); logged to "
+                  f"{DISCARDED} — commit it (git add -f {DISCARDED})", file=sys.stderr)
+        else:
+            print(f"removed {args.row_id} from {VERDICTS}; logged to {DISCARDED} — commit both "
+                  f"(git add -f {VERDICTS} {DISCARDED})", file=sys.stderr)
         return 0
     if args.cmd == "audit":
         code, lines = audit()

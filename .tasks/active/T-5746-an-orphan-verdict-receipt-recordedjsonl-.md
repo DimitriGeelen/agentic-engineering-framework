@@ -19,7 +19,7 @@ description: >
   same lock and name the remedy in the audit line); (3) regression test reproducing
   receipt-without-row.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -54,7 +54,7 @@ origin: {kind: "peer", source: "proxmox-ring20-management", ref: "5479965e"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T16:49:48Z
-last_update: '2026-12-12T17:00:58Z'
+last_update: 2026-12-12T17:51:51Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -102,22 +102,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** proxmox-ring20-management, be.116 (msg 5479965e, their T-2114). This blocks their pushes. The pre-push audit FAILs with "V-20261212-71671782 (T-911): deleted verdict — recorded but absent from the ledger". `recorded.jsonl` holds a receipt for that id, from a first record attempt at 16:11:22Z. `verdicts.jsonl` never held the id in any commit. A second record of the same review (V-20261212-510b9e24) was committed at 16:12:00. No verdict was lost in substance.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `record` appends the row, then the receipt (lib/verdict_ledger.py ~4827). `record_and_commit` leaves a row whose commit failed in place. So the first row was removed outside the ledger API; the suspect is the seat reverting `verdicts.jsonl` before retrying. `discard`, the only sanctioned removal, requires the uncommitted row itself and refuses when it is already gone. `acknowledge` needs a committed row. So an orphan receipt has no sanctioned exit, and the audit FAILs on it forever.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The operator can clear an orphan receipt through a logged, sanctioned path. The audit line names that path. Finding what removed the row depends on ring20's commit-error line and transcript (asked); that is follow-up, not this task.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `verdict discard <id>` also accepts an id that has a receipt in `recorded.jsonl` and no row in the ledger, committed or not. It is operator-only, logged to `discarded.jsonl` with the reason and a marker that the row was already gone. The audit then accounts for the id. The "deleted verdict" audit line names this remedy.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `discard` on an id that has a receipt and no ledger row appends a `discarded.jsonl` record (`orphan_receipt: true`, the receipt, the reason, and the commit error if any) and leaves `verdicts.jsonl` untouched. Afterwards `load_ledger(...).missing` no longer lists the id.
+- [x] `discard` still refuses a committed row, an id with neither row nor receipt, and an agent call without `--i-am-human`
+- [x] The audit's "deleted verdict" FAIL line names the remedy (the discard verb, operator-only)
+- [ ] Regression tests in a new file reproduce receipt-without-row and cover the three refusals; the existing verdict-ledger suites pass; `bin/fw test invariants` is green; `bin/fw vendor self --check --task T-5746` is clean
 
-### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -302,8 +303,17 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5746_orphan_receipt.py tests/unit/test_t3863_verdict_commit_gitignored_context.py > /tmp/.t5746a.out 2>&1 && grep -q " passed" /tmp/.t5746a.out && ! grep -qE "failed|skipped" /tmp/.t5746a.out
+bin/fw vendor self --check --task T-5746
 
 ## RCA
+**Symptom:** ring20's pre-push audit FAILed on every push: "V-20261212-71671782 (T-911): deleted verdict — recorded but absent from the ledger". There was no command that could clear it (msg 5479965e).
+
+**Root cause:** A receipt in `recorded.jsonl` outlived its row. `record` writes the row and then the receipt, and a failed commit leaves the row in place. So the row was removed outside the ledger API; the suspect is the seat restoring `verdicts.jsonl` before its retry, which is still to be confirmed from ring20's commit-error line and transcript. The framework had exits for an uncommitted row (`discard`, T-3863) and for a committed row (`acknowledge`, T-3657), but not for a receipt whose row is gone. The audit correctly refuses a vanished row as a deletion, and nothing could ever account for this one.
+
+**Why structurally allowed:** T-3863 designed `discard` around the 050 case, where the row is still there and its commit failed. The receipt-without-row state was reachable but never modelled, and the audit line named no remedy, so a project that hit it had no way forward without hand-editing an append-only file.
+
+**Prevention:** `discard` now accounts for an orphan receipt (operator-only, logged with `orphan_receipt: true` and the receipt), and the audit's FAIL line names that verb. `tests/unit/test_t5746_orphan_receipt.py` reproduces ring20's shape. Finding what removes a row, and making that impossible for a worker, is follow-up once ring20 sends its evidence.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -399,3 +409,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5746-an-orphan-verdict-receipt-recordedjsonl-.md
 - **Context:** Initial task creation
+
+### 2026-12-12T17:51:51Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
