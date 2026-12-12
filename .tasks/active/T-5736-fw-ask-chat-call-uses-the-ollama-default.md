@@ -107,7 +107,7 @@ bvp_scores_proposed:
 - [x] `lib/ask.py` sends its chat through a client built on the host of the manager's Ollama provider (the probe's host), falling back to `Config.OLLAMA_HOST`; no module-level `ollama.chat` call remains in lib/ask.py
 - [x] A regression test sets a remote host on the manager's Ollama provider, with the module-level `ollama.chat` raising if called, and shows `ask()` chats through a client on that remote host; it fails on the old code (`tests/unit/test_t5736_ask_ollama_host.py`: 4 passed; 4 failed on the old code)
 - [x] `agents/docgen/generate_article.py` takes the same resolution, so it reaches a remote Ollama too
-- [ ] `tests/unit/t1719_ask_routing.bats` and `tests/unit/test_t4468_ask_stream_import.py` still pass with no skips; `bin/fw test invariants` is green; `bin/fw vendor self --check --task T-5736` is clean
+- [x] `tests/unit/t1719_ask_routing.bats` and `tests/unit/test_t4468_ask_stream_import.py` still pass with no skips; `bin/fw test invariants` is green; `bin/fw vendor self --check --task T-5736` is clean
 
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
