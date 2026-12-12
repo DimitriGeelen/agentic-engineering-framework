@@ -242,3 +242,67 @@ refuses() { [ "$status" -eq 2 ] && [[ "$output" == *"FOCUS-DRIFT"* ]] && [[ "$ou
     run_hook 'git -C /tmp commit -m "T-9999: x"'
     refuses
 }
+
+# ── T-5759: fail closed (claude-code seat, T-2410 panel, 2026-12-12) ─────────
+# T-5722 read every unmodelled command's arguments as data, so these real cross-task
+# commands passed; the hook before T-5722 refused them.
+
+@test "T-5759 CONTROL: timeout 60 bin/fw task update T-OTHER refuses" {
+    run_hook "timeout 60 bin/fw task update T-9999 --status work-completed"
+    refuses
+}
+
+@test "T-5759 CONTROL: timeout -s KILL 60 bin/fw task update T-OTHER refuses" {
+    run_hook "timeout -s KILL 60 bin/fw task update T-9999 --status issues"
+    refuses
+}
+
+@test "T-5759 CONTROL: if true; then bin/fw task update T-OTHER; fi refuses" {
+    run_hook "if true; then bin/fw task update T-9999 --status issues; fi"
+    refuses
+}
+
+@test "T-5759 CONTROL: { bin/fw task update T-OTHER; } refuses" {
+    run_hook "{ bin/fw task update T-9999 --status issues; }"
+    refuses
+}
+
+@test "T-5759 CONTROL: ! bin/fw task update T-OTHER refuses" {
+    run_hook "! bin/fw task update T-9999 --status issues"
+    refuses
+}
+
+@test "T-5759 CONTROL: while …; do bin/fw task update T-OTHER; done refuses" {
+    run_hook "while true; do bin/fw task update T-9999 --status issues; done"
+    refuses
+}
+
+@test "T-5759 CONTROL: xargs bin/fw task update T-OTHER refuses" {
+    run_hook "xargs bin/fw task update T-9999 --status issues"
+    refuses
+}
+
+@test "T-5759 CONTROL: stdbuf -oL bin/fw task update T-OTHER refuses" {
+    run_hook "stdbuf -oL bin/fw task update T-9999 --status issues"
+    refuses
+}
+
+@test "T-5759 CONTROL: find -exec bin/fw task update T-OTHER refuses" {
+    run_hook "find . -exec bin/fw task update T-9999 --status issues \\;"
+    refuses
+}
+
+@test "T-5759 CONTROL: an unknown runner in front of bin/fw task update T-OTHER refuses" {
+    run_hook "myrunner bin/fw task update T-9999 --status issues"
+    refuses
+}
+
+@test "T-5759 CONTROL: timeout 60 git commit -m \"T-OTHER: x\" refuses" {
+    run_hook 'timeout 60 git commit -m "T-9999: x"'
+    refuses
+}
+
+@test "T-5759: a pipeline of data commands mentioning a cross-task update still passes" {
+    run_hook "cat notes.md | grep 'fw task update T-9999'"
+    passes
+}

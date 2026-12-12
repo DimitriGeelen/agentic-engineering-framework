@@ -16,7 +16,12 @@ looks only at command words bash executes:
   * the string of `bash|sh|zsh|dash|ksh -c STRING` and the words of `eval ...`, recursively;
   * every $( ... ) and backtick body found in any word, quoted or not, recursively.
 
-The arguments of any other command are data and are not read.
+T-5759 (fail closed): only the arguments of a KNOWN data command (`_DATA_COMMANDS`: echo,
+printf, grep, cat …) are data. Shell reserved words (`if`, `then`, `{`, `!` …) are skipped as
+prefixes, and `timeout` is a wrapper. For any other head (`xargs`, `stdbuf`, `find -exec`, a
+runner this module does not know), the words are searched for an embedded fw or git command.
+T-5722 had read every unmodelled command's arguments as data, which let real cross-task commands
+under `timeout`, `if … then` or `{ … }` through (claude-code seat, T-2410 panel, 2026-12-12).
 
 Output contract (CLI): prints the target id, or nothing when there is none, exit 0.
 Exit 3 means the command could not be parsed (a heredoc, unbalanced quoting) or recursion
@@ -50,7 +55,15 @@ _WRAPPERS: dict[str, set[str]] = {
     "nohup": set(),
     "command": set(),
     "builtin": set(),
+    # T-5759: timeout DURATION; -s/--signal and -k/--kill-after take values.
+    "timeout": {"-s", "--signal", "-k", "--kill-after"},
 }
+#: T-5759: words that open or continue a compound command; the command follows them.
+_RESERVED = {"if", "then", "elif", "else", "while", "until", "do", "!", "{", "}", "fi", "done"}
+#: T-5759: commands whose arguments are text, never a command they run. Only these are read as
+#: data; every other head is searched for an embedded fw/git command (fail closed).
+_DATA_COMMANDS = {"echo", "printf", "grep", "egrep", "fgrep", "rg", "cat", "head", "tail",
+                  "less", "more", "wc", "true", ":", "false", "test", "["}
 #: env -S / --split-string runs its value as a command line.
 _ENV_SPLIT = {"-S", "--split-string"}
 _GIT_GLOBAL_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path",
@@ -157,6 +170,8 @@ def _skip_wrapper(words: list[str], k: int, depth: int) -> tuple[int, str | None
             j += 2 if w in takes_value else 1
         else:
             break
+    if words[k] == "timeout" and j < len(words):
+        j += 1  # T-5759: the DURATION positional precedes the command
     return j, None
 
 
@@ -183,37 +198,46 @@ def target(command: str, depth: int = 0) -> str | None:
                 t = target(w[x:y], depth + 1)
                 if t:
                     return t
-        words = [_dequote(w) for w in raw]
-        k = 0
-        while k < len(words):
-            if _ASSIGN.match(words[k]):
-                k += 1
-            elif words[k] in _WRAPPERS:
-                k, t = _skip_wrapper(words, k, depth)
-                if t:
-                    return t
-            else:
-                break
-        words = words[k:]
-        if not words:
-            continue
-        head = os.path.basename(words[0])
-        if head in _SHELLS:
-            for i in range(1, len(words) - 1):
-                if words[i].startswith("-") and "c" in words[i][1:] and not words[i].startswith("--"):
-                    t = target(words[i + 1], depth + 1)
-                    if t:
-                        return t
-                    break
-            continue
-        if head == "eval":
-            t = target(" ".join(words[1:]), depth + 1)
-            if t:
-                return t
-            continue
-        t = _segment_target(words)
+        t = _command_target([_dequote(w) for w in raw], depth)
         if t:
             return t
+    return None
+
+
+def _command_target(words: list[str], depth: int, scan: bool = True) -> str | None:
+    """The target of one executed simple command (dequoted words), fail closed (T-5759)."""
+    k = 0
+    while k < len(words):
+        if _ASSIGN.match(words[k]) or words[k] in _RESERVED:
+            k += 1
+        elif words[k] in _WRAPPERS:
+            k, t = _skip_wrapper(words, k, depth)
+            if t:
+                return t
+        else:
+            break
+    words = words[k:]
+    if not words:
+        return None
+    head = os.path.basename(words[0])
+    if head in _SHELLS:
+        for i in range(1, len(words) - 1):
+            if words[i].startswith("-") and "c" in words[i][1:] and not words[i].startswith("--"):
+                return target(words[i + 1], depth + 1)
+        return None
+    if head == "eval":
+        return target(" ".join(words[1:]), depth + 1)
+    t = _segment_target(words)
+    if t or head in _DATA_COMMANDS or head in ("fw", "git") or not scan:
+        return t
+    # T-5759: a head this module does not model (xargs, stdbuf, find -exec, a runner it does
+    # not know) may run a command given in its arguments. Search them, fail closed.
+    for i in range(1, len(words)):
+        if os.path.basename(words[i]) in ("fw", "git", "eval") or os.path.basename(words[i]) in _SHELLS \
+                or words[i] in _WRAPPERS:
+            t = _command_target(words[i:], depth, scan=False)
+            if t:
+                return t
     return None
 
 
