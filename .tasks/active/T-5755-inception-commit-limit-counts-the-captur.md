@@ -58,7 +58,7 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager be.117, msgs 4c8aee0e and 9e1f7383 (their T-565). In their case the capture commit was counted as exploration. Second data point: once the count reaches the limit, the gate also refuses a commit whose only change is the inception's own task file, so recording IW dispositions or the recommendation is blocked too, even though the counter itself would not count that commit. The gate should let through any commit the counter would not count.
 
 **Problem / hypothesis:** <what we think is wrong and why>
 
