@@ -1,0 +1,85 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5720: fw upgrade bare-from-consumer remediation lines print the target path unquoted (breaks for paths with spaces)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-12T12:57:20Z
+# ============================================================================
+
+task_id: T-5720
+task_name: "fw upgrade bare-from-consumer remediation lines print the target path unquoted (breaks for paths with spaces)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-11T10:45:18Z
+completed: 2026-12-12T12:47:48Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-11T11:46:36+01:00
+last_commit: 2026-12-12T13:47:44+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  Context, criteria, scored (D3=4). bare-from-consumer guard quotes the consumer path in remediation lines 1 and 3 (spaced-path paste case; old code fails it)
+
+# Key outcomes
+outcomes:
+  - 'The guard''s remediation lines 1 and 3 print the target path shell-quoted; pasting them with a consumer path containing a space writes `.framework.yaml` in that consumer and passes the path as one argument'
+  - '`tests/unit/test_upgrade_self_target_guard.bats` gains a case with a spaced consumer path that fails on the old code and passes on the new; the existing 4 cases still pass (new code 5/5; old code: case 5 not ok at the line-1 append check)'
+  - '`bin/fw vendor self --check --task T-5720` clean'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-12 — operator-directed'
+    chose: 'do this next session although the scorer ranks it lv-lc (BVP 20). Operator, verbatim: "1 yes" (to: do T-5720, T-5721, T-5722 next session even though the scorer ranks them low).'
+    rationale: 'it is the last blocker of T-1542''s close (codex red on its review panel); the heuristic scores wording, not what a task unblocks. Score left unchanged.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/upgrade.sh'
+  - '.tasks/active/T-5720-fw-upgrade-bare-from-consumer-remediatio.md'
+  - 'lib/upgrade.sh'
+  - 'tests/unit/test_upgrade_self_target_guard.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-11T11:46:36'
+    action: 'T-5720: Context, criteria, scored (D3=4)'
+  - time: '2026-12-12T13:47:44'
+    action: 'T-5720: bare-from-consumer guard quotes the consumer path in remediation lines 1 and 3 (spaced-path paste case; old code fails it)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 1562 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1562
+  commits: 3
+  files_changed: 7
+  lines_added: 245
+  lines_removed: 26
+  footprint_refreshed_at: '2026-12-12T12:57:35Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5720-fw-upgrade-bare-from-consumer-remediatio.md
+generated_by: context-agent-hybrid

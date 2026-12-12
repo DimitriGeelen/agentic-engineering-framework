@@ -64761,3 +64761,21 @@ scan_id: R-a7acb56b
 task_id: T-5735
 payload:
   task_file: .tasks/active/T-5735-escalationscanv05-a2-fails-when-the-only.md
+---
+kind: scan_emitted
+timestamp: '2026-12-12T12:56:43Z'
+scan_id: R-9c59aeac
+task_id: T-5720
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-12T12:56:43Z'
+scan_id: R-9c59aeac
+task_id: T-5720
+payload:
+  task_file: .tasks/active/T-5720-fw-upgrade-bare-from-consumer-remediatio.md
