@@ -102,12 +102,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] In dry-run, step 5 regenerates the consumer's settings into a scratch copy (never the target) and runs the same gap detector on the result: a gap that remains prints `WOULD FAIL` with the remaining hook names; a closed gap prints `WOULD UPDATE` as before
-- [ ] A regression test with a hook the template does not write (an extra hook in the framework's own settings) shows dry-run `WOULD FAIL` naming it, and the target's `.claude/settings.json` byte-identical after the dry-run; it fails on the old code
-- [ ] A control test: a consumer missing a hook the template DOES write still gets dry-run `WOULD UPDATE`
-- [ ] `tests/unit/upgrade_fresh_machine_simulation.bats` and the existing step-5 hook tests pass with no skips; `bin/fw test invariants` green; `bin/fw vendor self --check --task T-5740` clean
+- [x] In dry-run, step 5 regenerates the consumer's settings into a scratch copy (never the target) and runs the same gap detector on the result: a gap that remains prints `WOULD FAIL` with the remaining hook names; a closed gap prints `WOULD UPDATE` as before
+- [x] A regression test with a hook the template does not write (an extra hook in the framework's own settings) shows dry-run `WOULD FAIL` naming it, and the target's `.claude/settings.json` byte-identical after the dry-run; it fails on the old code (t2912 file, T-5740 case: not ok on the committed old code, ok after)
+- [x] A control test: a consumer missing a hook the template DOES write still gets dry-run `WOULD UPDATE` (passes on old and new code)
+- [x] `tests/unit/upgrade_fresh_machine_simulation.bats` and the existing step-5 hook tests pass with no skips; `bin/fw test invariants` green; `bin/fw vendor self --check --task T-5740` clean
 
-### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -292,8 +291,19 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 1800 bats tests/unit/t2912_upgrade_hook_regen_convergence.bats tests/unit/t3906_upgrade_project_hooks_not_a_gap.bats > /tmp/.t5740a.out 2>&1 && ! grep -q "^not ok" /tmp/.t5740a.out
+test "$(grep -c '# skip' /tmp/.t5740a.out)" -eq 0
+timeout 1500 bats tests/unit/upgrade_fresh_machine_simulation.bats > /tmp/.t5740b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5740b.out
+bin/fw vendor self --check --task T-5740
 
 ## RCA
+**Symptom:** On be.116, `fw upgrade --dry-run` printed `WOULD UPDATE missing 1 hook(s): PreToolUse:check-task-ac-structure`. The real run then printed `FAILED Regeneration made no change … template does not know these hooks` and ended "Upgrade PARTIAL" (150-skills-manager msg 4d89ee71, AEF-ontology-agent msg a64d1598).
+
+**Root cause:** T-2912 made the real run verify its own effect: regenerate, re-run the gap detector, and report FAILED when the gap remains. The dry-run branch was left printing the detector's pre-write reason as WOULD UPDATE. So the two answered different questions: "is there a gap?" and "can regeneration close it?".
+
+**Why structurally allowed:** The T-2912 tests drove only the real run. No test compared a dry-run with the real run on the same input, so the promise could diverge from the outcome unseen.
+
+**Prevention:** The dry-run regenerates into a scratch copy, with the same `fw` prefix markers as the target, and runs the same detector on the result. Two new cases in `t2912_upgrade_hook_regen_convergence.bats` pin both outcomes. WOULD FAIL for a template gap (red on the old code) leaves the target untouched. WOULD UPDATE for a hook the template writes is the control.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
