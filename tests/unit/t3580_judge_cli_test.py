@@ -310,9 +310,13 @@ class FakeWorker:
             rep.write_text(vf.example_vote(task_id, {c.index: outcome}, reviewer=did))
             evidence = [str(rep.relative_to(root))]
             for sh in shots:
-                cp = ev_dir / f"AC{c.index}-{did}-{Path(sh).name}"
-                cp.write_bytes((root / sh).read_bytes())
-                evidence.append(str(cp.relative_to(root)))
+                # T-5744: the brief no longer says to cp a screenshot into the evidence directory
+                # (the commit gate refuses any image there that is not a store blob, and record
+                # refuses to cite one). A seat stores it (store-evidence) and cites the blob; these
+                # fixture shots are not real images, so the store refuses them, and the seat cites
+                # the captured path as the brief lists it.
+                st = _cli(root, "store-evidence", sh)
+                evidence += st.stdout.split() if st.returncode == 0 else [sh]
             dg = vl.criterion_digest(c)
             args = ["record", task_id, "--ac", str(c.index), "--outcome", outcome,
                     "--reviewer", f"reviewer-{did}:{vendor}", "--rung", rung,

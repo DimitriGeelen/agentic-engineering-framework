@@ -4597,6 +4597,49 @@ def _task_ctx(root: Path, task_id: str) -> _Ctx | None:
 # ── record ───────────────────────────────────────────────────────────────────
 
 
+def _gate_refusal(root: Path, e: str) -> str:
+    """T-5744: why the evidence commit gate would refuse `e` ('' when it would not, or when the
+    path is missing or not under .context/reviews/ — other checks own those cases)."""
+    from lib import evidence_gate  # stdlib only
+    rel = str(e).strip().removeprefix("./")
+    if not rel.startswith(evidence_gate.REVIEWS):
+        return ""
+    p = root / rel
+    if not p.is_file():
+        return ""
+    try:
+        data = p.read_bytes()
+    except OSError:
+        return ""
+    return evidence_gate.refusal(rel, data, new_path=False, cap_bytes=0) or ""
+
+
+def _fw_store_evidence_cmd() -> str:
+    try:
+        from lib import fw_command
+        return fw_command.fw_path() + " reviewer verdict store-evidence"
+    except Exception:  # noqa: BLE001 - wording only
+        return "the `reviewer verdict store-evidence` verb"
+
+
+def store_evidence(paths: list[str], root: Path | None = None) -> list[str]:
+    """T-5744: put each image into the evidence store; the repo-relative blob paths to cite
+    (one per segment). Raises ValueError for a missing file or one that is not an image."""
+    from lib import evidence_gate, evidence_store  # evidence_store needs PIL
+    root = root or _root()
+    out = []
+    for p in paths:
+        src = Path(p)
+        if not src.is_absolute():
+            src = Path.cwd() / src
+        if not src.is_file():
+            raise ValueError(f"{p}: no such file")
+        if not evidence_gate.is_image(str(src), src.read_bytes()[:32]):
+            raise ValueError(f"{p}: not an image")
+        out += [evidence_store.rel(b.path, root) for b in evidence_store.put(src, root)]
+    return out
+
+
 def record(task_id: str, ac_index: int, outcome: str, *, reviewer: str, rung: str,
            guidance: str = "", evidence: list[str] | None = None,
            digest: str = "", dispatch_id: str = "", run_id: str = "",
@@ -4670,6 +4713,17 @@ def record(task_id: str, ac_index: int, outcome: str, *, reviewer: str, rung: st
     elif structured is not None and (structured.get("ac") != ac_index
                                      or (structured.get("criterion") or {}).get("vote") != outcome):
         refuse("verdict-format", "the structured vote names another criterion or outcome than the row")
+
+    # T-5744: a row may only cite evidence its commit can carry. The commit gate
+    # (lib/evidence_gate.py, T-5662) refuses every image under .context/reviews/ that is not a
+    # store blob; a row citing one was written, its evidence commit refused, and the row later
+    # committed without it (832, be.116): an audit FAIL that blocked every push. Same rule, here.
+    for e in evidence:
+        why = _gate_refusal(root, e)
+        if why:
+            refuse("evidence-outside-store",
+                   f"evidence {e!r}: {why}. Put the image into the store with "
+                   f"`{_fw_store_evidence_cmd()} <file>` and cite the blob path it prints")
 
     path, sub = _find_task(root, task_id)
     if path is None:
@@ -5482,6 +5536,9 @@ def _cli(argv: list[str] | None = None) -> int:
     c = sub.add_parser("check-render", help="exit 0 when a green verdict satisfies the render gate")
     c.add_argument("task_id")
 
+    se = sub.add_parser("store-evidence", help="(T-5744) put screenshots into the evidence store "
+                        "and print the blob path(s) to cite with `record --evidence`")
+    se.add_argument("files", nargs="+")
     d = sub.add_parser("digest", help="print the digest of a Human criterion's current text "
                        "(the reviewer submits it with `record --digest`)")
     d.add_argument("task_id")
@@ -5688,6 +5745,14 @@ def _cli(argv: list[str] | None = None) -> int:
         v = vs[0]
         print(f"green verdict {v['id']} by {v['reviewer']} (rung {v['rung']}) on "
               f"AC#{v['ac']} of {args.task_id}")
+        return 0
+    if args.cmd == "store-evidence":
+        try:
+            for p in store_evidence(args.files):
+                print(p)
+        except Exception as e:  # noqa: BLE001 - one line for the seat, never a traceback
+            print(f"store-evidence: {e}", file=sys.stderr)
+            return 1
         return 0
     if args.cmd == "digest":
         ctx = _task_ctx(_root(), args.task_id)

@@ -2179,12 +2179,11 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
         "you record), then any free notes after `===END===`. `record` reads it strictly and "
         "refuses a report that is not a valid vote, writing the reason into it. A screenshot under "
         f"`{evidence_store.STORE_REL}/` is already recorded evidence (its name is its sha256, "
-        "nothing overwrites it): cite it by that path, never copy it (T-5662). Copy (`cp`) any "
-        "OTHER screenshot you cite into the same directory "
-        "as `<name>-$FW_SIDECAR_AGENT_ID.png` and cite that copy, where `<name>` is the source "
-        "file's name unchanged (`designer@1920.png` → `designer@1920-$FW_SIDECAR_AGENT_ID.png`, "
-        "never `designer-1920-…`): your view of the source counts for the copy only under that "
-        "name (T-5353). Files already in that directory "
+        "nothing overwrites it): cite it by that path, never copy it (T-5662). Any OTHER "
+        f"screenshot you cite goes into the store too: run `{_fwc('reviewer verdict store-evidence <file>')}` "
+        "and cite the blob path(s) it prints. Never copy an image into "
+        f"`{REPORT_DIR}/` yourself: the commit refuses any image there that is not a store blob, "
+        "and `record` refuses to cite one (T-5744). Files already in that directory "
         "are other runs' recorded evidence: never move, rename, overwrite or delete them (T-4514).",
         f"2. Compute the digest you read: `{_fwc('reviewer verdict digest ' + str(task_id) + ' --ac <N>')}`",
         "3. Record it (replace <N>, <OUTCOME>, <DIGEST>, <REPORT>; run it exactly as written, so "
