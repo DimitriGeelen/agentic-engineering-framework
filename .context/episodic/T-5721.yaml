@@ -1,0 +1,86 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5721: fw init re-run refuses an init interrupted after .framework.yaml was written: the already-initialized check ignores the incomplete-init marker
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-12T13:56:21Z
+# ============================================================================
+
+task_id: T-5721
+task_name: "fw init re-run refuses an init interrupted after .framework.yaml was written: the already-initialized check ignores the incomplete-init marker"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-11T11:16:21Z
+completed: 2026-12-12T13:34:57Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-11T20:14:11+01:00
+last_commit: 2026-12-12T14:34:53+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  Context and criteria; scored. plain fw init re-run completes an init the marker says was interrupted (kill-at-commit case 7, finished-project control case 8)
+
+# Key outcomes
+outcomes:
+  - '`lib/init.sh`''s already-initialized check lets a re-run proceed when `.fw-init-incomplete` exists in the target (and still refuses a finished project without `--force`)'
+  - 'A bats case in `tests/unit/fw_init_atomic.bats` kills `fw init` at `git commit` (git wrapper on PATH, as the existing marker-order test does), then shows a plain re-run exits 0, removes the marker and leaves `git rev-parse HEAD` resolvable; it fails on the current code (case 7; on the old code it fails at the re-run''s `status -eq 0`)'
+  - 'A control case: re-running `fw init` on a finished project (no marker) is still refused (case 8, green on old and new code)'
+  - '`tests/unit/fw_init_atomic.bats`, `fw_router.bats`, `lib_init.bats`, `init_validation_ordering.bats` and `upgrade_fresh_machine_simulation.bats` pass with no skips; `bin/fw test invariants` all green; `bin/fw vendor self --check --task T-5721` clean'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-12 — operator-directed'
+    chose: 'do this next session although the scorer ranks it lv-lc (BVP 6). Operator, verbatim: "1 yes" (to: do T-5720, T-5721, T-5722 next session even though the scorer ranks them low).'
+    rationale: 'it is the last blocker of T-2801''s close (claude-code amber on its review panel); score left unchanged.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/init.sh'
+  - '.tasks/active/T-5721-fw-init-re-run-refuses-an-init-interrupt.md'
+  - 'lib/init.sh'
+  - 'tests/unit/fw_init_atomic.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-11T20:14:11'
+    action: 'T-5721: Context and criteria; scored'
+  - time: '2026-12-12T14:34:53'
+    action: 'T-5721: plain fw init re-run completes an init the marker says was interrupted (kill-at-commit case 7, finished-project control case 8)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 1578 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1578
+  commits: 3
+  files_changed: 7
+  lines_added: 242
+  lines_removed: 23
+  footprint_refreshed_at: '2026-12-12T13:56:54Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5721-fw-init-re-run-refuses-an-init-interrupt.md
+generated_by: context-agent-hybrid
