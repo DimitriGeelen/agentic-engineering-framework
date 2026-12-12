@@ -64707,3 +64707,57 @@ task_id: T-3731
 payload:
   overall: CONFIRMED
   claim_count: 2
+---
+kind: scan_emitted
+timestamp: '2026-12-12T06:21:07Z'
+scan_id: R-82ac51ed
+task_id: T-1985
+payload:
+  overall: CONCERN
+  finding_count: 3
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-12T06:21:07Z'
+scan_id: R-82ac51ed
+task_id: T-1985
+payload:
+  task_file: .tasks/active/T-1985-t-1950a-reviewer-auto-tick-reviewer-agen.md
+---
+kind: override_expired
+timestamp: '2026-12-12T06:21:07Z'
+scan_id: R-82ac51ed
+task_id: T-1985
+payload:
+  id: OV-f3632338
+  pattern_id: mock-only-integration
+  expired_at: '2026-08-20T07:40:14Z'
+---
+kind: override_expired
+timestamp: '2026-12-12T06:21:07Z'
+scan_id: R-82ac51ed
+task_id: T-1985
+payload:
+  id: OV-21992fcb
+  pattern_id: AC-verify-mismatch
+  expired_at: '2026-08-20T07:40:18Z'
+---
+kind: scan_emitted
+timestamp: '2026-12-12T12:21:49Z'
+scan_id: R-a7acb56b
+task_id: T-5735
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-12T12:21:49Z'
+scan_id: R-a7acb56b
+task_id: T-5735
+payload:
+  task_file: .tasks/active/T-5735-escalationscanv05-a2-fails-when-the-only.md
