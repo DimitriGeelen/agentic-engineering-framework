@@ -10,17 +10,17 @@ description: >
   early and re-exec against the real upstream framework, or fail fast with a clear
   message.
 
-status: started-work
+status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: []
-components: []
+components: [lib/upgrade.sh, tests/unit/upgrade_fresh_machine_simulation.bats]
 related_tasks: []
 arc_id: project-shape-resilience
 created: 2026-04-27T13:19:34Z
-last_update: 2026-12-12T13:04:43Z
-date_finished:
+last_update: 2026-12-12T15:48:00Z
+date_finished: 2026-12-12T15:48:00Z
 bvp_scores_proposed:
   - ts: '2026-05-19T18:27:45Z'
     estimator: bvp-estimator-v1-heuristic
@@ -214,7 +214,7 @@ Origin: OBS-032 (S-2026-0427-0908 against `/opt/050-email-archive`).
 - [x] Same-class sweep: any other `fw` subcommand whose source resolution can collapse to target gets the same guard (or is documented as not applicable) — `do_vendor` already has its own guard at `bin/fw:223` (T-680); `do_init` requires `.framework.yaml` absence so cannot collapse; no other subcommand performs cross-tree copy operations
 
 ### Human
-- [ ] [REVIEW] Close-readiness: the work meets its Agent criteria and the Verification section passes (T-1542, reviewer-judged, T-4156)
+- [x] [REVIEW] Close-readiness: the work meets its Agent criteria and the Verification section passes (T-1542, reviewer-judged, T-4156)
   **Steps:**
   1. Run `cd /opt/999-Agentic-Engineering-Framework && bin/fw reviewer judge T-1542`
   **Expected:** an independent reviewer records a green verdict for this criterion's current text
@@ -230,6 +230,7 @@ Origin: OBS-032 (S-2026-0427-0908 against `/opt/050-email-archive`).
 - `grep -c "FRAMEWORK_ROOT.*resolves\|self-target check\|bare-from-consumer" lib/upgrade.sh` → 6.
 - The T-5720 quoting fix is at `lib/upgrade.sh:1873` (`>> $(_fw_quote_word "$target_dir/.framework.yaml")`) and `:1880` (`bin/fw upgrade $(_fw_quote_word "$target_dir")`).
 - The close gate re-runs every Verification line itself; this record does not replace that.
+  **Reviewer verdict:** green V-20261212-42712210 — reviewer-judge-t-1542-r5-mistral-vibe-bc2d349fefa9:mistral-vibe (rung rung-5-panel:mistral-vibe), digest 720e684d2a1e; dispatch judge-t-1542-r5-mistral-vibe-bc2d349fefa9; evidence: .context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-mistral-vibe-bc2d349fefa9.md; ledger .context/reviews/verdicts.jsonl
 
 ## Verification
 
@@ -277,6 +278,9 @@ grep -q "FRAMEWORK_ROOT.*resolves\|self-target check\|bare-from-consumer" lib/up
 - **Ruling:** D-626 / T-3557 / T-4156 — no Human criteria, Agent criteria done: one reviewer-judged close-readiness criterion added; owner unchanged.
 - **Close path:** `bin/fw reviewer judge T-1542`; a green verdict ticks it, red/amber returns findings to remediate.
 
+### 2026-12-12T15:48:00Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
 ## Recommendation
 
 **Recommendation:** GO
@@ -291,10 +295,11 @@ grep -q "FRAMEWORK_ROOT.*resolves\|self-target check\|bare-from-consumer" lib/up
 
 ## Reviewer Verdict (v1.5)
 
-- **Scan ID:** R-0bca758b
-- **Timestamp:** 2026-06-11T19:57:19Z
+- **Scan ID:** R-9338b4a1
+- **Timestamp:** 2026-12-12T15:48:36Z
 - **Catalogue:** v1.3-seed
 - **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
 - **Needs Human:** no
 - **Findings:** none
 ### 2026-05-02T10:07:11Z — status-update [task-update-agent]

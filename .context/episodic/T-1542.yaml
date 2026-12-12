@@ -1,0 +1,215 @@
+# ============================================================================
+# EPISODIC MEMORY - T-1542: fw upgrade from inside a consumer crashes at step 4b/9 — detect bare-from-consumer case and route to upstream
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-12T15:49:03Z
+# ============================================================================
+
+task_id: T-1542
+task_name: "fw upgrade from inside a consumer crashes at step 4b/9 — detect bare-from-consumer case and route to upstream"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-04-27T13:19:34Z
+completed: 2026-12-12T15:48:00Z
+duration_days: 229
+updates_count: 5
+first_commit: 2026-04-28T19:22:34+02:00
+last_commit: 2026-12-12T15:46:21+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  fail-fast guard for bare-from-consumer fw upgrade. tighten Verification — content-asserted commands clear reviewer. close trio T-1822/T-1824/T-1825 (fw-upgrade-incident response). close T-1823 (FB-B web tests consumer-bleed) under arc umbrella. close T-1826 (OPS-1 pickup queue stall) under arc umbrella. L-374 + L-375 — fw-upgrade-incident antifragility lock-in. close T-1635 (fresh-machine simulation slim slice) under arc umbrella. register fabric card for upgrade_fresh_machine_simulation.bats. wire-evidence demo artefact for project-shape-resilience arc. L-387 verification fix + reviewer PASS (stale-PC surfaced to /review). four-part Context; close-readiness criterion added for the reviewer (fw task delegate, D-626). reviewer verdict. reviewer verdict (codex seat codex, recorded by the runtime). reviewer verdict (antigravity seat antigravity, recorded by the runtime). reviewer verdict (opencode seat opencode, recorded by the runtime). reviewer verdict (vibe seat mistral-vibe, recorded by the runtime). record verification output for review seats that cannot run fw upgrade (judge attempt 1: 1 green, 4 not-evaluated). panel stopped after two attempts (codex red: unquoted target path); fix filed as T-5720
+
+# Key outcomes
+outcomes:
+  - '`do_upgrade` (`lib/upgrade.sh`) detects bare-from-consumer invocation BEFORE step 1/9 and either: (a) re-execs against a discoverable upstream framework path, or (b) fails fast with a copy-pasteable corrected command (`fw upgrade /path/to/consumer` from a known framework repo) — chose (b)'
+  - 'If re-exec is chosen: upstream discovery uses an explicit, documented mechanism — N/A (chose fail-fast)'
+  - 'If fail-fast is chosen: error message names both paths involved and the exact command to run instead — `FRAMEWORK_ROOT`, `target_dir`, `Vendored copy` lines + `cd <upstream> && bin/fw upgrade <target>` suggestion (best-effort upstream from `~/.local/bin/fw` symlink, generic placeholder otherwise)'
+  - 'No partial-state damage on failure: steps 1-4a do not write changes if 4b will inevitably fail — guard fires before line 195 self-vendor; bats test asserts pre/post md5 of vendored file unchanged'
+  - 'Bats regression test reproduces the bare-from-consumer scenario and asserts the chosen behaviour — `tests/unit/test_upgrade_self_target_guard.bats` (4/4 pass)'
+  - 'Same-class sweep: any other `fw` subcommand whose source resolution can collapse to target gets the same guard (or is documented as not applicable) — `do_vendor` already has its own guard at `bin/fw:223` (T-680); `do_init` requires `.framework.yaml` absence so cannot collapse; no other subcommand performs cross-tree copy operations'
+  - '[REVIEW] Close-readiness: the work meets its Agent criteria and the Verification section passes (T-1542, reviewer-judged, T-4156)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'panel stopped after two attempts (codex red: unquoted target path); fix filed as T-5720'
+    source: git-mined
+  - description: 'L-387 verification fix + reviewer PASS (stale-PC surfaced to /review)'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-04-28 — Fail-fast vs re-exec'
+    chose: '(b) Fail-fast with copy-pasteable corrected command, before any state mutation.'
+    rationale: 'Re-exec via "discoverable upstream" requires either silent path-walking (rejected by AC) or relying on `~/.local/bin/fw`. The shim is now project-detecting (T-665) — it resolves back to whichever consumer the user is standing in, including the same vendored copy we''re trying to escape. So re-exec has no reliable target. Fail-fast is explicit, predictable, and matches existing framework patterns (T-609, T-1257 — copy-pasteable commands always preferred over magic).'
+    alternatives_rejected: ['Letting `do_vendor`''s late guard handle it — that guard fires at step 4b, AFTER steps 1-4a have mutated CLAUDE.md, templates, seeds, hooks. Partial state is the worst outcome.']
+  - decision: '2026-04-28 — Best-effort upstream suggestion'
+    chose: 'Probe `~/.local/bin/fw` only when it''s a real symlink (legacy global install), not a shim. Fall back to generic `/path/to/agentic-engineering-framework` placeholder.'
+    rationale: 'Shim files with `find_fw` resolve back to whichever project the human is currently in — useless as an "upstream" hint. Symlinks pre-T-665 still point at a real framework repo, which IS useful.'
+    alternatives_rejected: ['Probing `$FW_VENDOR_UPSTREAM` env var or `.framework.yaml: upstream_repo` — would require additional plumbing for a single-purpose hint; fail-fast still works without it.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/upgrade.sh'
+  - '.context/audits/2026-06-11.yaml'
+  - '.context/episodic/T-1635.yaml'
+  - '.context/episodic/T-1822.yaml'
+  - '.context/episodic/T-1823.yaml'
+  - '.context/episodic/T-1824.yaml'
+  - '.context/episodic/T-1825.yaml'
+  - '.context/episodic/T-1826.yaml'
+  - '.context/monitors/liveness-latest.yaml'
+  - '.context/monitors/liveness.jsonl'
+  - '.context/monitors/watchtower-rss-latest.yaml'
+  - '.context/monitors/watchtower-rss.jsonl'
+  - '.context/pickup/processed/P-046-bug-report.yaml'
+  - '.context/project/decisions.yaml'
+  - '.context/project/learnings.yaml'
+  - '.context/project/metrics-history.yaml'
+  - '.context/reviews/applied.jsonl'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-antigravity-4ed3783d6f8d.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-antigravity-a5006bc9dbb3.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-antigravity-d8070a713a93.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-claude-code-038227722c41.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-claude-code-40af02bd9693.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-claude-code-d17501c0ab06.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-claude-code-e8716fd6e46a.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-codex-b584210e4bab.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-codex-c38b5cd3edf7.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-codex-c868440d0591.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-codex-ffe9afd0e145.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-mistral-vibe-3b01fad91e69.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-mistral-vibe-bc2d349fefa9.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-mistral-vibe-bff5229a614d.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-mistral-vibe-fix-97a83859fa4b.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-opencode-84749f479bcb.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-opencode-c154395080c8.md'
+  - '.context/reviews/evidence/T-1542/AC1-judge-t-1542-r5-opencode-ff0eed93e24c.md'
+  - '.context/reviews/recorded.jsonl'
+  - '.context/reviews/refusals-interim.jsonl'
+  - '.context/reviews/review-completions.jsonl'
+  - '.context/reviews/review-dispatches.jsonl'
+  - '.context/reviews/review-runs.jsonl'
+  - '.context/reviews/verdicts.jsonl'
+  - '.context/working/.edit-counter'
+  - '.context/working/.gate-bypass-log.yaml'
+  - '.context/working/.hook-counter'
+  - '.context/working/.publish-learning-bus.log'
+  - '.context/working/feedback-stream.yaml'
+  - '.context/working/focus.yaml'
+  - '.context/working/watchtower.log'
+  - '.fabric/components/tests-unit-upgrade_fresh_machine_simulation.yaml'
+  - '.tasks/active/T-1542-fw-upgrade-run-from-inside-a-consumer-pr.md'
+  - '.tasks/active/T-1635-fw-upgrade-fresh-machine-simulation-guar.md'
+  - '.tasks/active/T-5720-fw-upgrade-bare-from-consumer-remediatio.md'
+  - '.tasks/completed/T-1635-fw-upgrade-fresh-machine-simulation-guar.md'
+  - '.tasks/completed/T-1822-fix-project-boundary-cwd-trap--vendored-.md'
+  - '.tasks/completed/T-1823-webtestapppy-consumer-vs-framework-data-.md'
+  - '.tasks/completed/T-1824-libupgradesh1068-pyccount-grep--c--echo-.md'
+  - '.tasks/completed/T-1825-agentshandoverhandoversh512-unquoted-pye.md'
+  - '.tasks/completed/T-1826-frameworkpickup-queue-termlink-agents-of.md'
+  - 'CLAUDE.md'
+  - 'VERSION'
+  - 'docs/reports/T-1542-project-shape-resilience-arc-demo.md'
+  - 'lib/upgrade.sh'
+  - 'tests/unit/test_upgrade_self_target_guard.bats'
+  - 'tests/unit/upgrade_fresh_machine_simulation.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-04-28T19:22:34'
+    action: 'T-1542: fail-fast guard for bare-from-consumer fw upgrade'
+  - time: '2026-04-28T22:12:36'
+    action: 'T-1542: tighten Verification — content-asserted commands clear reviewer'
+  - time: '2026-05-14T16:02:58'
+    action: 'T-1542: close trio T-1822/T-1824/T-1825 (fw-upgrade-incident response)'
+  - time: '2026-05-14T16:22:59'
+    action: 'T-1542: close T-1823 (FB-B web tests consumer-bleed) under arc umbrella'
+  - time: '2026-05-14T16:26:53'
+    action: 'T-1542: close T-1826 (OPS-1 pickup queue stall) under arc umbrella'
+  - time: '2026-05-14T16:47:48'
+    action: 'T-1542: L-374 + L-375 — fw-upgrade-incident antifragility lock-in'
+  - time: '2026-05-14T17:34:49'
+    action: 'T-1542: close T-1635 (fresh-machine simulation slim slice) under arc umbrella'
+  - time: '2026-05-14T17:35:19'
+    action: 'T-1542: register fabric card for upgrade_fresh_machine_simulation.bats'
+  - time: '2026-05-14T17:41:37'
+    action: 'T-1542: wire-evidence demo artefact for project-shape-resilience arc'
+  - time: '2026-06-11T21:58:25'
+    action: 'T-1542: L-387 verification fix + reviewer PASS (stale-PC surfaced to /review)'
+  - time: '2026-12-11T11:11:17'
+    action: 'T-1542: four-part Context; close-readiness criterion added for the reviewer (fw task delegate, D-626)'
+  - time: '2026-12-11T11:15:20'
+    action: 'T-1542: reviewer verdict'
+  - time: '2026-12-11T11:17:24'
+    action: 'T-1542: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-11T11:20:07'
+    action: 'T-1542: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+  - time: '2026-12-11T11:27:51'
+    action: 'T-1542: reviewer verdict (opencode seat opencode, recorded by the runtime)'
+  - time: '2026-12-11T11:31:30'
+    action: 'T-1542: reviewer verdict (vibe seat mistral-vibe, recorded by the runtime)'
+  - time: '2026-12-11T11:34:17'
+    action: 'T-1542: record verification output for review seats that cannot run fw upgrade (judge attempt 1: 1 green, 4 not-evaluated)'
+  - time: '2026-12-11T11:42:33'
+    action: 'T-1542: reviewer verdict'
+  - time: '2026-12-11T11:44:28'
+    action: 'T-1542: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-11T11:45:27'
+    action: 'T-1542: panel stopped after two attempts (codex red: unquoted target path); fix filed as T-5720'
+  - time: '2026-12-12T14:09:37'
+    action: 'T-1542: reviewer verdict'
+  - time: '2026-12-12T14:11:27'
+    action: 'T-1542: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-12T14:15:10'
+    action: 'T-1542: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+  - time: '2026-12-12T14:31:55'
+    action: 'T-1542: reviewer verdict (opencode seat opencode, recorded by the runtime)'
+  - time: '2026-12-12T14:35:18'
+    action: 'T-1542: reviewer verdict (vibe seat mistral-vibe, recorded by the runtime)'
+  - time: '2026-12-12T14:39:15'
+    action: 'T-1542: reviewer verdict (vibe seat mistral-vibe, recorded by the runtime)'
+  - time: '2026-12-12T15:35:09'
+    action: 'T-1542: reviewer verdict'
+  - time: '2026-12-12T15:36:47'
+    action: 'T-1542: reviewer verdict (codex seat codex, recorded by the runtime)'
+  - time: '2026-12-12T15:39:58'
+    action: 'T-1542: reviewer verdict (antigravity seat antigravity, recorded by the runtime)'
+  - time: '2026-12-12T15:43:53'
+    action: 'T-1542: reviewer verdict (opencode seat opencode, recorded by the runtime)'
+  - time: '2026-12-12T15:46:21'
+    action: 'T-1542: reviewer verdict (vibe seat mistral-vibe, recorded by the runtime)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 33 commit(s), 329908 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 329908
+  commits: 34
+  files_changed: 75
+  lines_added: 3753
+  lines_removed: 307
+  footprint_refreshed_at: '2026-12-12T15:49:18Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-1542-fw-upgrade-run-from-inside-a-consumer-pr.md
+generated_by: context-agent-hybrid
