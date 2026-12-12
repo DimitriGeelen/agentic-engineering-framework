@@ -241,6 +241,15 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.117: tagged 2026-12-12 (commit 4545fa108, origin + onedev), announced to 6 projects
+- Recipients: 832-Workflow-designer, AEF-ontology-agent, 117-android-game-player (received), 150-skills-manager,
+  proxmox-ring20-management, aef-greenfield-test (sent via hub). Notice text: .context/scratch/be117-announce.txt.
+- Items to test: upgrade step 5 ends OK on check-task-ac-structure (T-2420) and --dry-run agrees with it (T-5740);
+  verdict record refuses non-store image evidence + `fw reviewer verdict store-evidence` (T-5744, 832's push block);
+  `fw ask` on the configured Ollama host (T-5736); focus-drift reads executed words only (T-5722; known remaining
+  false positives T-5745); interrupted `fw init` re-run completes (T-5721); quoted recovery paths (T-5720).
+- Results: none yet.
+
 ### be.116: tagged 2026-12-11 (commit 032d0cba8, origin + onedev), announced to 6 projects
 - Recipients: aef-greenfield-test, 832-Workflow-designer, proxmox-ring20-management, AEF-ontology-agent,
   117-android-game-player, 150-skills-manager (one multi-recipient send; 3 received, 3 held at the ring20 hub).
