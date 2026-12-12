@@ -177,6 +177,29 @@ def estate_context(query: str, chunks: list, scope: str = "own", mode: str = "de
     return (extra + chunks if mode == "solution-finder" else chunks + extra), estate
 
 
+def ollama_host() -> str:
+    """T-5736: the Ollama host `fw ask` and the model probe share.
+
+    get_model() lists models through web/llm/manager.py, whose Ollama provider resolves the host
+    from OLLAMA_HOST and then .context/settings.yaml `ollama_host`. The module-level
+    `ollama.chat()` reads only OLLAMA_HOST (else localhost:11434), so with the host set in
+    settings the probe succeeded and the chat failed ("Failed to connect to Ollama"): fw ask was
+    dead on ring20 for about 69 days. One resolution, used by both."""
+    try:
+        from web.llm.manager import get_manager
+        host = getattr(get_manager().get("ollama"), "host", None)
+        if host:
+            return host
+    except Exception:  # noqa: BLE001 - fall back to the Config the manager starts from
+        pass
+    from web.config import Config
+    return Config.OLLAMA_HOST
+
+
+def _ollama_client() -> "ollama.Client":
+    return ollama.Client(host=ollama_host())
+
+
 def ask(query: str, limit: int = 10, concise: bool = False, think: bool | None = None,
         scope: str = "own", mode: str = "default", margin: float | None = None,
         include_superseded: bool = False) -> dict:
@@ -232,7 +255,7 @@ def ask(query: str, limit: int = 10, concise: bool = False, think: bool | None =
     try:
         if model == "unavailable":
             raise ConnectionError("ollama unreachable during model probe")
-        response = ollama.chat(
+        response = _ollama_client().chat(
             model=model,
             messages=[
                 {"role": "system", "content": prompt},

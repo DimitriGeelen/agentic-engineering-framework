@@ -141,7 +141,7 @@ ask.rag_retrieve = lambda q, limit=10: []
 ask.estate_context = lambda q, c, **kw: (c, {'available': True})
 ask.get_model = lambda: 'stub-model'
 msg = types.SimpleNamespace(content='stub answer', thinking='')
-ollama.chat = lambda **kw: types.SimpleNamespace(message=msg)
+ask._ollama_client = lambda: types.SimpleNamespace(chat=lambda **kw: types.SimpleNamespace(message=msg))  # T-5736
 r = ask.ask('what is P-011', limit=1, concise=True)
 print('ROUTE', r['route'], r['dispatch_id'])
 \""
@@ -190,7 +190,7 @@ import ask, ollama
 ask.rag_retrieve = lambda q, limit=10: []
 ask.get_model = lambda: 'stub-model'
 def boom(**kw): raise ConnectionError('connection refused')
-ollama.chat = boom
+import types; ask._ollama_client = lambda: types.SimpleNamespace(chat=boom)  # T-5736
 entered = {'fallback': False}
 def fake_fb(wf, prompt, um):
     entered['fallback'] = True

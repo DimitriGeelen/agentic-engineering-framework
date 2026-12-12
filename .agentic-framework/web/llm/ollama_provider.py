@@ -26,6 +26,11 @@ class OllamaProvider(LLMProvider):
     def name(self) -> str:
         return "ollama"
 
+    @property
+    def host(self) -> str:
+        """The Ollama host this provider talks to (T-5736: `fw ask` chats on the same host)."""
+        return self._host
+
     def chat_stream(
         self,
         model: str,

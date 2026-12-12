@@ -9,10 +9,10 @@ description: >
   (as web/embeddings.py does); check other module-level ollama.* calls; regression
   test with a fake remote host.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, ask, be116-field]
 components: []
 related_tasks: []
@@ -44,7 +44,7 @@ origin: {kind: "peer", source: "proxmox-ring20-management", ref: "642cf508"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T13:52:45Z
-last_update: '2026-12-12T14:01:25Z'
+last_update: 2026-12-12T15:55:38Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,22 +92,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** proxmox-ring20-management bug report, be.116 (msg 642cf508, their T-2976). With `ollama_host: http://<remote>:11434` in `.context/settings.yaml` and nothing on localhost:11434, `fw ask 'x'` fails: "ask failed on both providers - ollama: Failed to connect to Ollama". Setting `OLLAMA_HOST=<remote>` works around it. `fw ask` was dead on ring20 for about 69 days, unnoticed.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Confirmed at `lib/ask.py:235`. The model probe (`get_model()` → `web/llm/manager.py`) resolves the host from `OLLAMA_HOST`, then `.context/settings.yaml` `ollama_host`. The chat call then uses the module-level `ollama.chat()`, whose default client reads only `OLLAMA_HOST`, else localhost. So the probe passes and the chat goes to the wrong host. `agents/docgen/generate_article.py:350` has the same module-level call.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** `fw ask` chats on the host the probe used, resolved in one place.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** With the host set only in settings, `fw ask` reaches it. The workaround is no longer needed.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `lib/ask.py` sends its chat through a client built on the host of the manager's Ollama provider (the probe's host), falling back to `Config.OLLAMA_HOST`; no module-level `ollama.chat` call remains in lib/ask.py
+- [x] A regression test sets a remote host on the manager's Ollama provider, with the module-level `ollama.chat` raising if called, and shows `ask()` chats through a client on that remote host; it fails on the old code (`tests/unit/test_t5736_ask_ollama_host.py`: 4 passed; 4 failed on the old code)
+- [x] `agents/docgen/generate_article.py` takes the same resolution, so it reaches a remote Ollama too
+- [ ] `tests/unit/t1719_ask_routing.bats` and `tests/unit/test_t4468_ask_stream_import.py` still pass with no skips; `bin/fw test invariants` is green; `bin/fw vendor self --check --task T-5736` is clean
 
-### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -292,8 +293,20 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5736_ask_ollama_host.py tests/unit/test_t4468_ask_stream_import.py > /tmp/.t5736a.out 2>&1 && grep -q " passed" /tmp/.t5736a.out && ! grep -qE "failed|skipped" /tmp/.t5736a.out
+timeout 600 bats tests/unit/t1719_ask_routing.bats > /tmp/.t5736b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5736b.out
+test "$(grep -c '# skip' /tmp/.t5736b.out)" -eq 0
+bin/fw vendor self --check --task T-5736
+bin/fw watchtower current
 
 ## RCA
+**Symptom:** On ring20 (`ollama_host` set in `.context/settings.yaml`, nothing on localhost), `fw ask` failed with "ask failed on both providers - ollama: Failed to connect to Ollama". It had been dead for about 69 days, unnoticed (ring20 msg 642cf508).
+
+**Root cause:** The host was resolved twice, in two different ways. The model probe goes through `web/llm/manager.py` (`OLLAMA_HOST`, then the saved `ollama_host`). The chat call used the library's module-level client, which reads only `OLLAMA_HOST`. With the host set only in settings, the two disagreed.
+
+**Why structurally allowed:** The routing tests (`t1719_ask_routing.bats`) faked the chat by replacing the module-level `ollama.chat`, so they asserted the very call that ignored the configured host. No test set a non-default host. Nothing reports `fw ask` health, so a dead command looked the same as an unused one.
+
+**Prevention:** One resolution, `ask.ollama_host()`, reads the manager's provider host, which the probe also uses. `test_t5736_ask_ollama_host.py` makes the module-level chat raise and requires the chat client to be on the remote host. An AST check keeps module-level `ollama.chat` out of lib/ask.py. The routing tests now fake the client, not the module call.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -389,3 +402,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5736-fw-ask-chat-call-uses-the-ollama-default.md
 - **Context:** Initial task creation
+
+### 2026-12-12T15:55:38Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

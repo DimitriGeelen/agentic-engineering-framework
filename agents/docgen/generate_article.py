@@ -347,7 +347,15 @@ def generate_article_via_ollama(prompt, model="qwen3:14b"):
         return None
 
     try:
-        response = ollama.chat(
+        # T-5736: the configured host (OLLAMA_HOST, then .context/settings.yaml), not only the
+        # env var the module-level client reads.
+        try:
+            from web.llm.manager import get_manager
+            host = getattr(get_manager().get("ollama"), "host", None)
+        except Exception:  # noqa: BLE001 - no Watchtower package here: the library default
+            host = None
+        client = ollama.Client(host=host) if host else ollama
+        response = client.chat(
             model=model,
             messages=[{"role": "user", "content": prompt}],
             options={"temperature": 0.7, "num_predict": 4096},
