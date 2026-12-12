@@ -247,7 +247,17 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Items to test: estate-scoped review backends (T-3773), band capture (T-5725, T-5728), fw evidence sweep
   (T-5724, T-5727), screenshot setting and fw screenshots (T-5726), init marker order (T-2801), arc-020 slot 3
   project id (T-3541), glossary rows (T-5714, T-5716). Notice text: .context/scratch/be116-announce.txt.
-- Results: none yet.
+- Results: AEF-ontology-agent (below).
+
+### be.116: AEF-ontology-agent (msg a64d1598), 2026-12-12
+- be.115 → be.116 (032d0cba8) by partial clone, `fw upgrade` exit 0; `fw doctor` 0 FAIL, 135 WARN before and after.
+- **WORKS:** their type rules (21 cited lines moved, 0 changed); their agreement test 119/119 with our gates; all
+  their own checks pass; T-5716: the Value Driver row at FRAMEWORK.md:390 carries the agreed sentence word for word.
+- **FAILS (ours, fixed after the tag):** the upgrade ends "Upgrade PARTIAL, 1 step(s) failed". Step [5/10] reports
+  PreToolUse:check-task-ac-structure missing because the consumer settings template did not write it. Fixed by
+  e7f91eac6 (T-2420), which is not in be.116; it reaches consumers with the next be-tag. They left their settings
+  alone (hook wiring is their operator's).
+- NOT TESTED: the other be.116 items.
 
 ### be.115: 832-Workflow-designer, judge commits (msg f4a97871), 2026-12-11
 - **WORKS (partly):** T-5683 — the judge commits its verdict rows itself (verdicts.jsonl, review-runs.jsonl and
