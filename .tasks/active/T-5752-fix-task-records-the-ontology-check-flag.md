@@ -1,8 +1,17 @@
 ---
 id: T-5752
-name: "Fix task records the ontology check flags: owner null/claude, missing horizon, integer github_issue, arc 'bvp' that does not exist"
+name: "Fix task records the ontology check flags: owner null/claude, missing horizon,
+  integer github_issue, arc 'bvp' that does not exist"
 description: >
-  Ontology module run on AEF, 2026-12-12 (T-5751; output sent to AEF-ontology-agent): tasks 4664 of 4715 pass. Faults in our own records, against our own declared lists: 10 tasks with owner null; 6 with owner 'claude' (declared: human, agent, claude-code); 9 missing horizon; 27 with github_issue as an integer (ids 86-113) where the schema expects a string; 4 tasks naming arc_id 'bvp', which does not resolve (T-1964, T-1965 active; T-1966, T-1967 completed) — check-arc-id should have refused the active ones. Fix the active records; for completed ones decide whether the closed-record gate allows a data fix, and find which producer writes an integer github_issue and a null owner so new records are right. Re-run the module's validate after.
+  Ontology module run on AEF, 2026-12-12 (T-5751; output sent to AEF-ontology-agent):
+  tasks 4664 of 4715 pass. Faults in our own records, against our own declared lists:
+  10 tasks with owner null; 6 with owner 'claude' (declared: human, agent, claude-code);
+  9 missing horizon; 27 with github_issue as an integer (ids 86-113) where the schema
+  expects a string; 4 tasks naming arc_id 'bvp', which does not resolve (T-1964, T-1965
+  active; T-1966, T-1967 completed) — check-arc-id should have refused the active
+  ones. Fix the active records; for completed ones decide whether the closed-record
+  gate allows a data fix, and find which producer writes an integer github_issue and
+  a null owner so new records are right. Re-run the module's validate after.
 
 status: captured
 workflow_type: build
@@ -39,8 +48,8 @@ origin: {kind: "agent", source: "T-5751"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T17:50:55Z
-last_update: 2026-12-12T17:50:55Z
-date_finished: null
+last_update: '2026-12-12T18:00:31Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T18:00:31Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5752: Fix task records the ontology check flags: owner null/claude, missing horizon, integer github_issue, arc 'bvp' that does not exist

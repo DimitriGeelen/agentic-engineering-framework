@@ -2,7 +2,14 @@
 id: T-5750
 name: "Audit treats a standing arc as close-ready and owes it a close recommendation"
 description: >
-  150-skills-manager (msg 9c3947b0, be.116): their only arc is a standing arc (arc-001 risk, standing: true, 'the arc never closes'). With all constituent tasks completed, fw audit warns 'Arc arc-001: 3/3 tasks completed but arc still in-progress' and 'arc risk is close-ready but has no close recommendation' (T-5517 check near agents/audit/audit.sh:10034). Closing a standing arc is refused by design, so both warnings are noise and a KEEP-OPEN recommendation would only add a no-op item to the operator's approvals page. Fix: the completion-ratio WARN and the close-ready predicate skip arcs with standing: true; regression test with a standing arc at 100%.
+  150-skills-manager (msg 9c3947b0, be.116): their only arc is a standing arc (arc-001
+  risk, standing: true, 'the arc never closes'). With all constituent tasks completed,
+  fw audit warns 'Arc arc-001: 3/3 tasks completed but arc still in-progress' and
+  'arc risk is close-ready but has no close recommendation' (T-5517 check near agents/audit/audit.sh:10034).
+  Closing a standing arc is refused by design, so both warnings are noise and a KEEP-OPEN
+  recommendation would only add a no-op item to the operator's approvals page. Fix:
+  the completion-ratio WARN and the close-ready predicate skip arcs with standing:
+  true; regression test with a standing arc at 100%.
 
 status: captured
 workflow_type: build
@@ -39,8 +46,8 @@ origin: {kind: "peer", source: "150-skills-manager", ref: "9c3947b0"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T16:56:39Z
-last_update: 2026-12-12T16:56:39Z
-date_finished: null
+last_update: '2026-12-12T18:00:31Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +58,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T18:00:31Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5750: Audit treats a standing arc as close-ready and owes it a close recommendation
