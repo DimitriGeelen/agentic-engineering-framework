@@ -15,10 +15,10 @@ description: >
   only an executed git commit's -m/--message value. Keep every T-5722 control, add
   both probes as regressions. Last blocker of T-2410's close.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, focus-drift, gate]
 components: []
 related_tasks: []
@@ -50,7 +50,7 @@ origin: {kind: "agent", source: "T-2410-panel"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T15:49:42Z
-last_update: '2026-12-12T16:01:26Z'
+last_update: 2026-12-12T18:40:01Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -97,22 +97,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Codex voted red on T-2410's rung-5 panel on 2026-12-12, after T-5722 (evidence `.context/reviews/evidence/T-2410/AC1-judge-t-2410-r5-codex-06681622cf58.md`). With focus on T-1001, two commands that only print text were refused as targeting T-9999. One was `env echo fw task update T-9999 --status started-work`. The other was `echo "example git commit -m 'T-9999: docs'"`. Operator, 2026-12-12: "On 4-year go ahead" (go ahead with T-5745).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** There are two separate causes. (1) After a wrapper (`env`, `sudo`, `nice` …), `lib/drift_target.py` skips to the first word that is `fw`, a shell or `eval`. That was T-5722's deliberate over-strict choice, and it reads past `echo` into echo's arguments. (2) Pattern 3, the `git commit -m "T-N: …"` message, still runs the old whole-string regex in `agents/context/check-active-task.sh`, so a commit command quoted inside echo text matches.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A task id counts as a target only in words bash executes, for all three patterns, without losing any real cross-task command that is refused today.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Both probes exit 0. Every T-5722 control still refuses. Real commits and wrapped commands with a cross-task id still refuse. T-2410's review can be re-run.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] After a wrapper, the wrapped command is the first word that is not a `VAR=` assignment, not one of the wrapper's own options, and not the argument of one of its options that takes a value (`sudo -u USER`, `nice -n N`, `env -u NAME`, `env -C DIR`, `time -f FMT`, …). So `env echo fw task update T-OTHER` passes, and `sudo -u someone bin/fw task update T-OTHER` and `env FOO=1 nice -n 5 bin/fw task update T-OTHER` still refuse.
+- [x] Pattern 3 is read from executed words: `git … commit` in an executed position, with the id from its own `-m`/`--message` value (`-m X`, `-mX`, `--message=X`, `-am X`). So `echo "example git commit -m 'T-OTHER: docs'"` passes, while `git commit -m "T-OTHER: x"`, `cd x && git commit -m "T-OTHER: x"` and `bash -c 'git commit -m "T-OTHER: x"'` still refuse. Unparseable text falls back to the old regex.
+- [x] Both codex probes are added to `tests/unit/t5722_focus_drift_executed_words.bats` as data cases, with the new controls. All the existing cases there pass, as do the T-4825 sidecar-body cases (pattern 3 inside `--body` stays data).
+- [ ] `focus_drift_gate.bats`, `t4825_focus_drift_body_is_data.bats`, `drift_gate_not_shadowed_by_safelist.bats`, `check_active_task_fp_fix.bats`, `check_active_task_switch_focus.bats` and the T-5722 file pass with no skips. `bin/fw test invariants` is green, and `bin/fw vendor self --check --task T-5745` is clean.
 
-### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -297,8 +298,20 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 900 bats tests/unit/t5722_focus_drift_executed_words.bats tests/unit/focus_drift_gate.bats tests/unit/t4825_focus_drift_body_is_data.bats > /tmp/.t5745a.out 2>&1 && ! grep -q "^not ok" /tmp/.t5745a.out
+test "$(grep -c '# skip' /tmp/.t5745a.out)" -eq 0
+timeout 900 bats tests/unit/drift_gate_not_shadowed_by_safelist.bats tests/unit/check_active_task_fp_fix.bats tests/unit/check_active_task_switch_focus.bats tests/unit/t4182_closure_commit_drift.bats > /tmp/.t5745b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5745b.out
+test "$(grep -c '# skip' /tmp/.t5745b.out)" -eq 0
+bin/fw vendor self --check --task T-5745
 
 ## RCA
+**Symptom:** After T-5722, codex (T-2410 panel, 2026-12-12) still found two harmless commands refused as focus drift. They were `env echo fw task update T-9999 …` and `echo "example git commit -m 'T-9999: docs'"`.
+
+**Root cause:** Two independent gaps in T-5722. (1) After a wrapper it skipped to the next `fw`, shell or `eval` word instead of modelling each wrapper's options, so it read past `echo` into echo's arguments. That was chosen on purpose to err towards refusing, and it erred too far. (2) Pattern 3, the commit message, was left on the whole-string regex, which cannot tell an executed `git commit` from quoted text.
+
+**Why structurally allowed:** T-5722's tests covered data shapes without a wrapper, and covered only patterns 1 and 2. The wrapper rule was argued as "can only add a target", which is true, but adding a target is exactly the false positive the task existed to remove.
+
+**Prevention:** Each wrapper's value-taking options are declared (`_WRAPPERS`), and `env -S` runs its value as a command. Pattern 3 is read from the executed `git … commit`'s own `-m`/`--message` value. Ten new cases pin both probes and the controls. Six of those cases fail on the old code: the three probes, plus `env -S`, `bash -c 'git commit …'` and `git -C DIR commit`, which the old regex never caught.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -394,3 +407,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5745-focus-drift-wrapper-scan-reads-past-echo.md
 - **Context:** Initial task creation
+
+### 2026-12-12T18:40:01Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

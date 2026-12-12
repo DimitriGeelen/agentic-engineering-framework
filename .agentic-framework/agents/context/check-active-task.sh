@@ -122,7 +122,9 @@ _fw_extract_drift_target() {
     # target when the words task+update or context+add- occur. Quotes and backslashes are
     # stripped first, so a quote-split spelling (ta''sk) still reaches the helper.
     _dt_plain="${1//[\'\"\\]/}"
-    if [[ "$_dt_plain" == *task*update* || "$_dt_plain" == *context*add-* ]]; then
+    # T-5745: pattern 3 (git commit -m "T-N: …") is read by the helper too.
+    if [[ "$_dt_plain" == *task*update* || "$_dt_plain" == *context*add-* \
+          || "$_dt_plain" == *git*commit* ]]; then
         _dt=$(python3 "$FRAMEWORK_ROOT/lib/drift_target.py" "$1" 2>/dev/null); _dt_rc=$?
     else
         _dt=""; _dt_rc=0
@@ -180,7 +182,11 @@ _fw_extract_drift_target() {
     # Known residual limit, not fixed here: a doc-write whose payload
     # literally contains a working `git commit -m "T-N: ..."` example still
     # matches, since bash regex cannot see quote-nesting. See T-2833.
-    if [[ "$c" =~ (^|[[:space:]])git[[:space:]]+commit ]] && \
+    # T-5745: when the helper parsed the command, pattern 3 was already read from executed
+    # words (an echoed `git commit -m "T-N: …"` is data); this regex is the fail-closed
+    # fallback for text the helper cannot parse, as for patterns 1 and 2.
+    if [ "$_dt_skip_regex_12" != 1 ] && \
+       [[ "$c" =~ (^|[[:space:]])git[[:space:]]+commit ]] && \
        [[ "$c" =~ (^|[[:space:]])(-[a-zA-Z]*m[a-zA-Z]*|--message)(=|[[:space:]]+)[\'\"]?(T-[0-9]+): ]]; then
         printf '%s' "${BASH_REMATCH[4]}"; return 0
     fi

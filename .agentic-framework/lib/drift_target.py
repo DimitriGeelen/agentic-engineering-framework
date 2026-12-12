@@ -34,7 +34,28 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shell_write_scan import ParseError, _lex_spans, _top_words  # noqa: E402
 
 _ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
-_WRAPPERS = {"env", "command", "nohup", "time", "exec", "nice", "sudo", "builtin"}
+#: T-5745: each wrapper with the short and long options that take a SEPARATE value word. The
+#: wrapped command is the first word after the wrapper that is not an assignment, not an option
+#: and not such an option's value (T-5722 skipped to the next fw/shell word instead, which read
+#: past `env echo` into echo's arguments: codex, T-2410 panel). A long option written `--x=v`
+#: carries its own value.
+_WRAPPERS: dict[str, set[str]] = {
+    "env": {"-u", "--unset", "-C", "--chdir", "-S", "--split-string"},
+    "sudo": {"-u", "--user", "-g", "--group", "-C", "--close-from", "-h", "--host",
+             "-p", "--prompt", "-U", "--other-user", "-r", "--role", "-t", "--type",
+             "-D", "--chdir", "-T", "--command-timeout", "-R", "--chroot"},
+    "nice": {"-n", "--adjustment"},
+    "time": {"-f", "--format", "-o", "--output"},
+    "exec": {"-a"},
+    "nohup": set(),
+    "command": set(),
+    "builtin": set(),
+}
+#: env -S / --split-string runs its value as a command line.
+_ENV_SPLIT = {"-S", "--split-string"}
+_GIT_GLOBAL_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path",
+                          "--config-env"}
+_COMMIT_ID = re.compile(r"^(T-[0-9]+):")
 _SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
 _TASK_ID = re.compile(r"^(T-[0-9]+)")
 _CTX_ADD = re.compile(r"^add-[a-z-]+$")
@@ -75,7 +96,68 @@ def _segment_target(words: list[str]) -> str | None:
                 m = _TASK_ID.match(w[len("--task="):])
                 if m:
                     return m.group(1)
+    return _commit_target(words)
+
+
+def _commit_target(words: list[str]) -> str | None:
+    """T-5745, pattern 3 on ONE executed simple command: `git [global opts] commit … -m "T-N: …"`.
+    The id comes from the commit's own message value, never from other text."""
+    if not words or os.path.basename(words[0]) != "git":
+        return None
+    i = 1
+    while i < len(words) and words[i].startswith("-"):
+        w = words[i]
+        i += 2 if (w in _GIT_GLOBAL_WITH_VALUE) else 1
+    if i >= len(words) or words[i] != "commit":
+        return None
+    args = words[i + 1:]
+    j = 0
+    while j < len(args):
+        w, msg = args[j], None
+        if w == "--":
+            break
+        if w in ("-m", "--message"):
+            msg = args[j + 1] if j + 1 < len(args) else None
+            j += 1
+        elif w.startswith("--message="):
+            msg = w[len("--message="):]
+        elif w.startswith("-") and not w.startswith("--") and "m" in w[1:]:
+            # A short-option cluster: the value follows `m` in the same word, or is the next word.
+            rest = w[w.index("m", 1) + 1:]
+            if rest:
+                msg = rest
+            else:
+                msg = args[j + 1] if j + 1 < len(args) else None
+                j += 1
+        if msg is not None:
+            m = _COMMIT_ID.match(msg.lstrip("'\""))
+            if m:
+                return m.group(1)
+        j += 1
     return None
+
+
+def _skip_wrapper(words: list[str], k: int, depth: int) -> tuple[int, str | None]:
+    """(index of the wrapped command, a target found in `env -S <string>`) for the wrapper at k."""
+    takes_value = _WRAPPERS[words[k]]
+    is_env = words[k] == "env"
+    j = k + 1
+    while j < len(words):
+        w = words[j]
+        if is_env and _ASSIGN.match(w):
+            j += 1
+        elif w == "--":
+            j += 1
+            break
+        elif w.startswith("-"):
+            if is_env and w in _ENV_SPLIT and j + 1 < len(words):
+                return len(words), target(words[j + 1], depth + 1)
+            if is_env and w.startswith("--split-string="):
+                return len(words), target(w.split("=", 1)[1], depth + 1)
+            j += 2 if w in takes_value else 1
+        else:
+            break
+    return j, None
 
 
 def target(command: str, depth: int = 0) -> str | None:
@@ -107,16 +189,9 @@ def target(command: str, depth: int = 0) -> str | None:
             if _ASSIGN.match(words[k]):
                 k += 1
             elif words[k] in _WRAPPERS:
-                # Wrappers take options with arguments (sudo -u USER, nice -n N, env -u NAME).
-                # Rather than model each, the wrapped command starts at the first word that
-                # is fw, a shell or eval. A wrong guess here can only add a target (refuse
-                # more), never hide one.
-                j = k + 1
-                while j < len(words) and not (
-                        _is_fw(words[j]) or os.path.basename(words[j]) in _SHELLS
-                        or words[j] == "eval" or words[j] in _WRAPPERS):
-                    j += 1
-                k = j if j < len(words) else k + 1
+                k, t = _skip_wrapper(words, k, depth)
+                if t:
+                    return t
             else:
                 break
         words = words[k:]

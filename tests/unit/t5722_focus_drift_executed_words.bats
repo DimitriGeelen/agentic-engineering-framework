@@ -190,3 +190,55 @@ refuses() { [ "$status" -eq 2 ] && [[ "$output" == *"FOCUS-DRIFT"* ]] && [[ "$ou
     run_hook 'echo "example fw task update T-9999 --status started-work"' "$fw/agents/context/check-active-task.sh"
     refuses
 }
+
+# ── T-5745: codex's two remaining false positives (T-2410 panel, 2026-12-12) ──
+
+@test "T-5745 codex probe: env echo of a cross-task 'fw task update' passes" {
+    run_hook "env echo fw task update T-9999 --status started-work"
+    passes
+}
+
+@test "T-5745 codex probe: echo of a cross-task 'git commit -m \"T-N: …\"' passes" {
+    run_hook "echo \"example git commit -m 'T-9999: docs'\""
+    passes
+}
+
+@test "T-5745: sudo -u USER echo … is data" {
+    run_hook "sudo -u someone echo fw task update T-9999"
+    passes
+}
+
+@test "T-5745 CONTROL: env FOO=1 nice -n 5 bin/fw task update T-OTHER refuses" {
+    run_hook "env FOO=1 nice -n 5 bin/fw task update T-9999 --status issues"
+    refuses
+}
+
+@test "T-5745 CONTROL: env -S 'bin/fw task update T-OTHER' refuses" {
+    run_hook "env -S 'bin/fw task update T-9999 --status issues'"
+    refuses
+}
+
+@test "T-5745 CONTROL: cd x && git commit -m \"T-OTHER: x\" refuses" {
+    run_hook 'cd /tmp && git commit -m "T-9999: x"'
+    refuses
+}
+
+@test "T-5745 CONTROL: git commit -am \"T-OTHER: x\" refuses" {
+    run_hook 'git commit -am "T-9999: x"'
+    refuses
+}
+
+@test "T-5745 CONTROL: git commit --message=\"T-OTHER: x\" refuses" {
+    run_hook 'git commit --message="T-9999: x"'
+    refuses
+}
+
+@test "T-5745 CONTROL: bash -c 'git commit -m \"T-OTHER: x\"' refuses" {
+    run_hook "bash -c 'git commit -m \"T-9999: x\"'"
+    refuses
+}
+
+@test "T-5745 CONTROL: git -C DIR commit -m \"T-OTHER: x\" refuses (the old regex missed it)" {
+    run_hook 'git -C /tmp commit -m "T-9999: x"'
+    refuses
+}
