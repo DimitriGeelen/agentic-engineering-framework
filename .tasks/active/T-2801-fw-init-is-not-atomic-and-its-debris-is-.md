@@ -224,8 +224,10 @@ Sibling of the T-2726/T-2727 init-ordering family.
 
 **Review panel attempt 2 (2026-12-11): amber — stopped (two attempts, autonomous-run rule).** claude-code: Agent AC2 not fully met; an init interrupted after `.framework.yaml` is written and before the marker clear is refused on re-run by the already-initialized check (lib/init.sh:133). Fix filed as T-5721; re-run `bin/fw reviewer judge T-2801` after it lands.
 
-**Recorded verification output (producer run, 2026-12-11, HEAD 955a31104; for reviewers whose sandbox may not run fw init or bats):**
-- `bats tests/unit/fw_init_atomic.bats` → 6 ok, 0 not ok, 0 skip.
+**T-5721 landed 2026-12-12 (a9ffbbc7c, closed 2aee5c5b3):** the already-initialized check (`lib/init.sh:133`) now lets a re-run through when `.fw-init-incomplete` is present. `tests/unit/fw_init_atomic.bats` case 7 kills `fw init` at `git commit`, then proves a plain re-run exits 0, clears the marker and leaves HEAD resolvable (it fails on the old code). Case 8 is the control: a finished project is still refused.
+
+**Recorded verification output (producer run, 2026-12-12, HEAD f53fe0006, after T-5721; for reviewers whose sandbox may not run fw init or bats):**
+- `bats tests/unit/fw_init_atomic.bats` → 8 ok, 0 not ok, 0 skip (includes case 7 kill-at-commit and case 8 control).
 - `bats tests/unit/upgrade_fresh_machine_simulation.bats` (consumer-facing init rule) → 19 ok, 0 not ok, 0 skip.
 - `bats tests/unit/fw_router.bats` → 13 ok, 0 not ok, 0 skip.
 - `bats tests/unit/lib_init.bats tests/unit/init_validation_ordering.bats` → 15 ok, 0 not ok, 0 skip.

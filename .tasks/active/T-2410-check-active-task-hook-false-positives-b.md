@@ -294,7 +294,9 @@ reach for `FW_SAFE_MODE` rather than write the task.
 
 **Review panel attempt 1 (2026-12-11): claude-code green, codex red — stopped.** Codex: the same false-positive class remains for quoted prose: under T-1100 focus, `echo "example fw task update T-1200 --status started-work"` is refused (exit 2, "Action target: T-1200"). A fix loosens a gate, so it is filed as its own task, T-5722, rather than patched in this run; re-run `bin/fw reviewer judge T-2410` after it lands.
 
-**Recorded verification output (producer run, 2026-12-11, HEAD f2d6bd52b; for reviewers whose sandbox may not run bats):**
+**T-5722 landed 2026-12-12 (34a24ed11, a894453de, closed f53fe0006):** focus-drift patterns 1 and 2 now take a task id only from words bash executes (`lib/drift_target.py`, called from `_fw_extract_drift_target` in agents/context/check-active-task.sh). Codex's probe, `echo "example fw task update T-1200 --status started-work"` under another focus, now exits 0. `tests/unit/t5722_focus_drift_executed_words.bats` (22 ok, 0 skip) pins it with 16 controls showing a real cross-task command is still refused in every executed position, plus 2 fail-closed cases.
+
+**Recorded verification output (producer run, 2026-12-12, HEAD f53fe0006, after T-5722; same counts as 2026-12-11; for reviewers whose sandbox may not run bats):**
 - `bash -n agents/context/check-active-task.sh` and `bash -n agents/context/lib/safe-commands.sh` → exit 0.
 - `bats tests/unit/check_active_task_fp_fix.bats` → 7 ok, 0 not ok, 0 skip.
 - `bats tests/unit/check_active_task_memory_exempt.bats` → 6 ok, 0 not ok, 0 skip.

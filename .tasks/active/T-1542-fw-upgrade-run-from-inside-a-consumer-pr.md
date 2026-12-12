@@ -19,7 +19,7 @@ components: []
 related_tasks: []
 arc_id: project-shape-resilience
 created: 2026-04-27T13:19:34Z
-last_update: '2026-12-11T10:15:11Z'
+last_update: 2026-12-12T13:04:43Z
 date_finished:
 bvp_scores_proposed:
   - ts: '2026-05-19T18:27:45Z'
@@ -222,10 +222,13 @@ Origin: OBS-032 (S-2026-0427-0908 against `/opt/050-email-archive`).
 
 **Review panel, 2026-12-11 (stopped after two attempts, autonomous-run rule):** attempt 1 — claude-code green, four seats not-evaluated (sandbox may not run `fw upgrade`). Attempt 2 — claude-code green, codex **red**: the remediation lines print the target path unquoted (lib/upgrade.sh:1873, :1880), breaking for paths with spaces; wants a spaced-path regression case. Fix filed as T-5720; re-run `bin/fw reviewer judge T-1542` after it lands.
 
-**Recorded verification output (producer run, 2026-12-11, HEAD 54d357a50; for reviewers whose sandbox may not run `fw upgrade`):**
-- `bats tests/unit/test_upgrade_self_target_guard.bats` → `ok 1 upgrade: bare-from-consumer invocation fails fast with copy-pasteable command`, `ok 2 … guard reports both paths`, `ok 3 … guard fires BEFORE any mutation (no self-vendor)`, `ok 4 … normal invocation (framework repo → external consumer) still works`; no `not ok`.
-- `bin/fw upgrade --help` first line → `fw upgrade - Sync framework improvements to consumer project` (the `--help` path writes nothing).
+**Review panel, 2026-12-12 (after T-5720 landed):** claude-code and opencode green; mistral-vibe green but not-checkable (it quoted the `--help` text as a literal in lib/upgrade.sh, where colour codes sit between the words, see below); codex and antigravity not-evaluated (codex: brief forbids running fw, but it ran the guard tests itself, all 5 passed including the spaced-path case; antigravity: cannot list files, and the record below was from before T-5720). Record refreshed for the next run.
+
+**Recorded verification output (producer run, 2026-12-12, HEAD f53fe0006, after T-5720; for reviewers whose sandbox may not run `fw upgrade`):**
+- `bats tests/unit/test_upgrade_self_target_guard.bats` → `ok 1 upgrade: bare-from-consumer invocation fails fast with copy-pasteable command`, `ok 2 … guard reports both paths`, `ok 3 … guard fires BEFORE any mutation (no self-vendor)`, `ok 4 … normal invocation (framework repo → external consumer) still works`, `ok 5 upgrade: remediation lines quote a consumer path with a space (T-5720)`; no `not ok`.
+- `bin/fw upgrade --help` first line → `fw upgrade - Sync framework improvements to consumer project` (the `--help` path writes nothing). Source: `lib/upgrade.sh:1707`, written as `echo -e "${BOLD}fw upgrade${NC} - Sync framework improvements to consumer project"`, so a literal search for the whole sentence will not match; search for `Sync framework improvements to consumer project`.
 - `grep -c "FRAMEWORK_ROOT.*resolves\|self-target check\|bare-from-consumer" lib/upgrade.sh` → 6.
+- The T-5720 quoting fix is at `lib/upgrade.sh:1873` (`>> $(_fw_quote_word "$target_dir/.framework.yaml")`) and `:1880` (`bin/fw upgrade $(_fw_quote_word "$target_dir")`).
 - The close gate re-runs every Verification line itself; this record does not replace that.
 
 ## Verification
