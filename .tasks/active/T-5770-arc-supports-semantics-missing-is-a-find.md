@@ -1,8 +1,17 @@
 ---
 id: T-5770
-name: "Arc supports semantics: missing is a finding, supports: [] means deliberately serves no objective"
+name: "Arc supports semantics: missing is a finding, supports: [] means deliberately
+  serves no objective"
 description: >
-  Operator ruling 2026-12-12, verbatim: '3 yes' (to: an arc with no supports field is flagged as an undecided link; supports: [] means the arc deliberately serves no objective, listed by the audit but not treated as an error). Origin: AEF-ontology-agent (msg d4eb6c38): the Workflow Designer's hygiene and method arcs carry supports: []; today nothing in the framework reads supports at all. Deliverable: an audit check over .context/arcs/*.yaml (missing supports -> WARN naming the arc; supports: [] -> INFO list; every listed O-id must exist in objectives.yaml); doc of the field in the arc format; this repo's arcs triaged; consistent with T-5757 (objectives serve directives); tests; tell the ontology agent.
+  Operator ruling 2026-12-12, verbatim: '3 yes' (to: an arc with no supports field
+  is flagged as an undecided link; supports: [] means the arc deliberately serves
+  no objective, listed by the audit but not treated as an error). Origin: AEF-ontology-agent
+  (msg d4eb6c38): the Workflow Designer's hygiene and method arcs carry supports:
+  []; today nothing in the framework reads supports at all. Deliverable: an audit
+  check over .context/arcs/*.yaml (missing supports -> WARN naming the arc; supports:
+  [] -> INFO list; every listed O-id must exist in objectives.yaml); doc of the field
+  in the arc format; this repo's arcs triaged; consistent with T-5757 (objectives
+  serve directives); tests; tell the ontology agent.
 
 status: captured
 workflow_type: build
@@ -39,8 +48,8 @@ origin: {kind: "operator", source: "2026-12-12"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T21:40:46Z
-last_update: 2026-12-12T21:40:46Z
-date_finished: null
+last_update: '2026-12-12T21:45:28Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T21:45:28Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5770: Arc supports semantics: missing is a finding, supports: [] means deliberately serves no objective

@@ -1,8 +1,19 @@
 ---
 id: T-5767
-name: "CTL-013 evals stored verification lines in the audit's own shell: wrong cwd, and a cd leaks into later lines"
+name: "CTL-013 evals stored verification lines in the audit's own shell: wrong cwd,
+  and a cd leaks into later lines"
 description: >
-  150-skills-manager be.119 (msg 7f6603b5, their T-609..T-611): CTL-013 recorded T-552's '.agentic-framework/bin/fw config get CONTEXT_WINDOW' and two fabric lines as fail rc=127 (command not found) though they pass by hand from the project root; T-496's 'cd skills-mcp-server && …' line changed the directory for the lines after it. Confirmed in agents/audit/audit.sh (~7920-7940): each line is eval'd in the audit's own shell (brace group, T-1475), so it runs from the audit's cwd and shares state with later lines. The close gate and lib/verify_queue.py (~170: bash -c per line, cwd=PROJECT_ROOT) run each line alone from PROJECT_ROOT. Fix: run each CTL-013 line in its own bash -c with cwd=PROJECT_ROOT and the gate's options (pipefail, no errexit), keeping T-1475's lesson about bats under a subshell; regression test with a relative-path line and a cd line followed by another.
+  150-skills-manager be.119 (msg 7f6603b5, their T-609..T-611): CTL-013 recorded T-552's
+  '.agentic-framework/bin/fw config get CONTEXT_WINDOW' and two fabric lines as fail
+  rc=127 (command not found) though they pass by hand from the project root; T-496's
+  'cd skills-mcp-server && …' line changed the directory for the lines after it. Confirmed
+  in agents/audit/audit.sh (~7920-7940): each line is eval'd in the audit's own shell
+  (brace group, T-1475), so it runs from the audit's cwd and shares state with later
+  lines. The close gate and lib/verify_queue.py (~170: bash -c per line, cwd=PROJECT_ROOT)
+  run each line alone from PROJECT_ROOT. Fix: run each CTL-013 line in its own bash
+  -c with cwd=PROJECT_ROOT and the gate's options (pipefail, no errexit), keeping
+  T-1475's lesson about bats under a subshell; regression test with a relative-path
+  line and a cd line followed by another.
 
 status: captured
 workflow_type: build
@@ -39,8 +50,8 @@ origin: {kind: "peer", source: "150-skills-manager", ref: "7f6603b5"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T21:36:50Z
-last_update: 2026-12-12T21:36:50Z
-date_finished: null
+last_update: '2026-12-12T21:45:28Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +62,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T21:45:28Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5767: CTL-013 evals stored verification lines in the audit's own shell: wrong cwd, and a cd leaks into later lines

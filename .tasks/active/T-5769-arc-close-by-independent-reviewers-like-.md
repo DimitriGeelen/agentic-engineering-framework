@@ -1,8 +1,21 @@
 ---
 id: T-5769
-name: "Arc close by independent reviewers, like task close; operator only for high-risk or strategic arcs"
+name: "Arc close by independent reviewers, like task close; operator only for high-risk
+  or strategic arcs"
 description: >
-  Operator ruling 2026-12-12, verbatim: '1 yes' (to: arc closes go to the independent reviewers like task closes, with the operator asked only when the arc is high-risk or strategic; same principle as the 3 Dec no-rubber-stamping ruling, T-5481). Origin: AEF-ontology-agent (msg d4eb6c38), two consumer arcs waiting with demos and close recommendations. Today: lib/arc.sh ~905-940 refuses an agent close (T-1671 default-to-open gate, T-3508 default ON; the arc-close decision class was parked under T-3487). Deliverable: a reviewer route for arc close (delegate + judge on the arc anchor's close criteria; the reviewer checks the --demo artefact shows the headline_mechanic firing, per CLAUDE.md §Arc Completion Discipline), with the operator kept for arcs the risk model rates high or strategic; CLAUDE.md §Arc Completion Discipline and §Arc Action Handoffs updated to say so; FW_REQUIRE_ARC_CLOSE_APPROVAL semantics revisited (the identity check stays for the operator-only class); tests; tell the ontology agent.
+  Operator ruling 2026-12-12, verbatim: '1 yes' (to: arc closes go to the independent
+  reviewers like task closes, with the operator asked only when the arc is high-risk
+  or strategic; same principle as the 3 Dec no-rubber-stamping ruling, T-5481). Origin:
+  AEF-ontology-agent (msg d4eb6c38), two consumer arcs waiting with demos and close
+  recommendations. Today: lib/arc.sh ~905-940 refuses an agent close (T-1671 default-to-open
+  gate, T-3508 default ON; the arc-close decision class was parked under T-3487).
+  Deliverable: a reviewer route for arc close (delegate + judge on the arc anchor's
+  close criteria; the reviewer checks the --demo artefact shows the headline_mechanic
+  firing, per CLAUDE.md §Arc Completion Discipline), with the operator kept for arcs
+  the risk model rates high or strategic; CLAUDE.md §Arc Completion Discipline and
+  §Arc Action Handoffs updated to say so; FW_REQUIRE_ARC_CLOSE_APPROVAL semantics
+  revisited (the identity check stays for the operator-only class); tests; tell the
+  ontology agent.
 
 status: captured
 workflow_type: build
@@ -39,8 +52,8 @@ origin: {kind: "operator", source: "2026-12-12"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T21:40:46Z
-last_update: 2026-12-12T21:40:46Z
-date_finished: null
+last_update: '2026-12-12T21:45:28Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +64,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T21:45:28Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5769: Arc close by independent reviewers, like task close; operator only for high-risk or strategic arcs

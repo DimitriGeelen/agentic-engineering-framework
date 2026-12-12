@@ -1,8 +1,23 @@
 ---
 id: T-5771
-name: "Antigravity review seat can read nothing under agy 1.5.30 headless: read_file auto-denied, no allow rule"
+name: "Antigravity review seat can read nothing under agy 1.5.30 headless: read_file
+  auto-denied, no allow rule"
 description: >
-  150-skills-manager be.119 (msg a24c0dad, their T-585): the antigravity seat returns no verdict (2 green-degraded closes, T-409 AC#1, T-444 AC#2). Seat log, dispatch judge-t-444-r5-antigravity-ffe42e70d903 (agy 1.5.30): 'a tool required the read_file permission that headless mode cannot prompt for, so it was auto-denied. Add an allow-rule under permissions.allow in settings.json'. The generated seat settings.json carries only permissions.deny (pkill/killall/kill); review-backends.yaml notes 1.5.x headless auto-denies run_command so the brief judges by reading files (T-5442), but with 1.5.30 read_file is denied too, so the seat cannot read anything. Matches our own panels on 12 Dec: antigravity not-evaluated on T-1542 and T-2801 ('lacks directory-listing/search tools … cannot read the task file'). Fix: the antigravity seat settings carry a read-only allow rule (read_file and list/grep equivalents) scoped to the run dir, nothing that writes or executes; a seat-start probe that fails loudly when the seat can read nothing (seat health marks it unavailable with that reason). Granting a permission to a review seat is a security-relevant change: state exactly what is allowed and confirm it reads only inside the run dir.
+  150-skills-manager be.119 (msg a24c0dad, their T-585): the antigravity seat returns
+  no verdict (2 green-degraded closes, T-409 AC#1, T-444 AC#2). Seat log, dispatch
+  judge-t-444-r5-antigravity-ffe42e70d903 (agy 1.5.30): 'a tool required the read_file
+  permission that headless mode cannot prompt for, so it was auto-denied. Add an allow-rule
+  under permissions.allow in settings.json'. The generated seat settings.json carries
+  only permissions.deny (pkill/killall/kill); review-backends.yaml notes 1.5.x headless
+  auto-denies run_command so the brief judges by reading files (T-5442), but with
+  1.5.30 read_file is denied too, so the seat cannot read anything. Matches our own
+  panels on 12 Dec: antigravity not-evaluated on T-1542 and T-2801 ('lacks directory-listing/search
+  tools … cannot read the task file'). Fix: the antigravity seat settings carry a
+  read-only allow rule (read_file and list/grep equivalents) scoped to the run dir,
+  nothing that writes or executes; a seat-start probe that fails loudly when the seat
+  can read nothing (seat health marks it unavailable with that reason). Granting a
+  permission to a review seat is a security-relevant change: state exactly what is
+  allowed and confirm it reads only inside the run dir.
 
 status: captured
 workflow_type: build
@@ -39,8 +54,8 @@ origin: {kind: "peer", source: "150-skills-manager", ref: "a24c0dad"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T21:44:44Z
-last_update: 2026-12-12T21:44:44Z
-date_finished: null
+last_update: '2026-12-12T21:45:28Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +66,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T21:45:28Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5771: Antigravity review seat can read nothing under agy 1.5.30 headless: read_file auto-denied, no allow rule
