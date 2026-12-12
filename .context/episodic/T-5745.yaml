@@ -1,0 +1,86 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5745: Focus-drift: wrapper scan reads past echo; pattern 3 matches git commit text inside quoted prose
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-12T19:02:25Z
+# ============================================================================
+
+task_id: T-5745
+task_name: "Focus-drift: wrapper scan reads past echo; pattern 3 matches git commit text inside quoted prose"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-12T15:49:42Z
+completed: 2026-12-12T19:00:21Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-12T19:59:07+01:00
+last_commit: 2026-12-12T20:00:18+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  focus-drift wrappers modelled per option (env echo … is data); pattern 3 read from an executed git commit's own -m value (echoed commit text is data); env -S, bash -c git commit, git -C commit now caught. criteria ticked (drift file 32/32, 89/89 gate files, invariants green)
+
+# Key outcomes
+outcomes:
+  - 'After a wrapper, the wrapped command is the first word that is not a `VAR=` assignment, not one of the wrapper''s own options, and not the argument of one of its options that takes a value (`sudo -u USER`, `nice -n N`, `env -u NAME`, `env -C DIR`, `time -f FMT`, …). So `env echo fw task update T-OTHER` passes, and `sudo -u someone bin/fw task update T-OTHER` and `env FOO=1 nice -n 5 bin/fw task update T-OTHER` still refuse.'
+  - 'Pattern 3 is read from executed words: `git … commit` in an executed position, with the id from its own `-m`/`--message` value (`-m X`, `-mX`, `--message=X`, `-am X`). So `echo "example git commit -m ''T-OTHER: docs''"` passes, while `git commit -m "T-OTHER: x"`, `cd x && git commit -m "T-OTHER: x"` and `bash -c ''git commit -m "T-OTHER: x"''` still refuse. Unparseable text falls back to the old regex.'
+  - 'Both codex probes are added to `tests/unit/t5722_focus_drift_executed_words.bats` as data cases, with the new controls. All the existing cases there pass, as do the T-4825 sidecar-body cases (pattern 3 inside `--body` stays data).'
+  - '`focus_drift_gate.bats`, `t4825_focus_drift_body_is_data.bats`, `drift_gate_not_shadowed_by_safelist.bats`, `check_active_task_fp_fix.bats`, `check_active_task_switch_focus.bats` and the T-5722 file pass with no skips. `bin/fw test invariants` is green, and `bin/fw vendor self --check --task T-5745` is clean.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/check-active-task.sh'
+  - '.agentic-framework/lib/drift_target.py'
+  - '.tasks/active/T-5745-focus-drift-wrapper-scan-reads-past-echo.md'
+  - 'agents/context/check-active-task.sh'
+  - 'lib/drift_target.py'
+  - 'tests/unit/t5722_focus_drift_executed_words.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-12T19:59:07'
+    action: 'T-5745: focus-drift wrappers modelled per option (env echo … is data); pattern 3 read from an executed git commit''s own -m value (echoed commit text is data); env -S, bash -c git commit, git -C commit now caught'
+  - time: '2026-12-12T20:00:18'
+    action: 'T-5745: criteria ticked (drift file 32/32, 89/89 gate files, invariants green)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 190 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, focus-drift, gate]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 190
+  commits: 3
+  files_changed: 9
+  lines_added: 390
+  lines_removed: 42
+  footprint_refreshed_at: '2026-12-12T19:02:50Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5745-focus-drift-wrapper-scan-reads-past-echo.md
+generated_by: context-agent-hybrid
