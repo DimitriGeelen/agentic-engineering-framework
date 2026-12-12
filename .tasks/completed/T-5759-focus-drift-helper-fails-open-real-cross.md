@@ -17,12 +17,12 @@ description: >
   …). Keep every T-5722/T-5745 data case passing; pin the seat's probes as controls.
   Then tell the field projects (be.117/be.118 carry the weaker gate) and cut a be-tag.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug, regression, focus-drift, gate, security]
-components: []
+components: [lib/drift_target.py, tests/unit/t5722_focus_drift_executed_words.bats]
 related_tasks: []
 origin: {kind: "agent", source: "T-2410-panel"}
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
@@ -52,8 +52,8 @@ origin: {kind: "agent", source: "T-2410-panel"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T19:21:29Z
-last_update: '2026-12-12T19:30:32Z'
-date_finished:
+last_update: 2026-12-12T19:33:50Z
+date_finished: 2026-12-12T19:33:50Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -410,3 +410,16 @@ bin/fw vendor self --check --task T-5759
 
 ### 2026-12-12T19:21:33Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-12T19:33:50Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-df492698
+- **Timestamp:** 2026-12-12T19:35:16Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

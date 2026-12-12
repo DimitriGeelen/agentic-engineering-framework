@@ -1,0 +1,84 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5759: Focus-drift helper fails open: real cross-task commands under timeout/xargs/stdbuf/find -exec/if/{ } pass since T-5722
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-12T19:35:42Z
+# ============================================================================
+
+task_id: T-5759
+task_name: "Focus-drift helper fails open: real cross-task commands under timeout/xargs/stdbuf/find -exec/if/{ } pass since T-5722"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-12T19:21:29Z
+completed: 2026-12-12T19:33:50Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-12T20:24:47+01:00
+last_commit: 2026-12-12T20:33:48+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  focus-drift helper fails closed — only known data commands are data; reserved words and timeout are prefixes; unknown heads are searched for an embedded fw/git command (regression from T-5722, found by claude-code on T-2410). criteria ticked (44/44 drift cases, 89/89 gate files, invariants green)
+
+# Key outcomes
+outcomes:
+  - 'These refuse (exit 2, FOCUS-DRIFT) with focus elsewhere: `timeout 60 bin/fw task update T-OTHER`, `timeout -s KILL 60 bin/fw task update T-OTHER`, `if true; then bin/fw task update T-OTHER; fi`, `{ bin/fw task update T-OTHER; }`, `! bin/fw task update T-OTHER`, `xargs bin/fw task update T-OTHER`, `stdbuf -oL bin/fw task update T-OTHER`, `find . -exec bin/fw task update T-OTHER \;`, `timeout 60 git commit -m "T-OTHER: x"`, `while true; do bin/fw task update T-OTHER; done`, and an unknown runner `myrunner bin/fw task update T-OTHER`.'
+  - 'Only an allowlist of data commands (echo, printf, grep/egrep/fgrep/rg, cat, head, tail, less, wc, true, `:`) has its arguments treated as data. Every T-5722 and T-5745 data case still passes.'
+  - 'All of these pass with no skips: the T-5722 test file, `focus_drift_gate.bats`, `t4825_focus_drift_body_is_data.bats`, `drift_gate_not_shadowed_by_safelist.bats`, `check_active_task_fp_fix.bats`, `check_active_task_switch_focus.bats`, `t4182_closure_commit_drift.bats`, and the 89 files that drive check-active-task. `bin/fw test invariants` is green, and `bin/fw vendor self --check --task T-5759` is clean.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'focus-drift helper fails closed — only known data commands are data; reserved words and timeout are prefixes; unknown heads are searched for an embedded fw/git command (regression from T-5722, found by claude-code on T-2410)'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/drift_target.py'
+  - '.tasks/active/T-5759-focus-drift-helper-fails-open-real-cross.md'
+  - 'lib/drift_target.py'
+  - 'tests/unit/t5722_focus_drift_executed_words.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-12T20:24:47'
+    action: 'T-5759: focus-drift helper fails closed — only known data commands are data; reserved words and timeout are prefixes; unknown heads are searched for an embedded fw/git command (regression from T-5722, found by claude-code on T-2410)'
+  - time: '2026-12-12T20:33:48'
+    action: 'T-5759: criteria ticked (44/44 drift cases, 89/89 gate files, invariants green)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 12 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, regression, focus-drift, gate, security]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 12
+  commits: 3
+  files_changed: 7
+  lines_added: 695
+  lines_removed: 66
+  footprint_refreshed_at: '2026-12-12T19:36:02Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5759-focus-drift-helper-fails-open-real-cross.md
+generated_by: context-agent-hybrid
