@@ -1,0 +1,90 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5736: fw ask chat call uses the ollama default client, not the configured host
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-12T16:02:01Z
+# ============================================================================
+
+task_id: T-5736
+task_name: "fw ask chat call uses the ollama default client, not the configured host"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-12T13:52:45Z
+completed: 2026-12-12T16:01:19Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-12T16:59:32+01:00
+last_commit: 2026-12-12T17:01:17+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  fw ask chats on the host the model probe used (manager's Ollama provider), not the library default; docgen too. criteria ticked (t1719 12/12 with its fakes moved to the client, invariants green)
+
+# Key outcomes
+outcomes:
+  - '`lib/ask.py` sends its chat through a client built on the host of the manager''s Ollama provider (the probe''s host), falling back to `Config.OLLAMA_HOST`; no module-level `ollama.chat` call remains in lib/ask.py'
+  - 'A regression test sets a remote host on the manager''s Ollama provider, with the module-level `ollama.chat` raising if called, and shows `ask()` chats through a client on that remote host; it fails on the old code (`tests/unit/test_t5736_ask_ollama_host.py`: 4 passed; 4 failed on the old code)'
+  - '`agents/docgen/generate_article.py` takes the same resolution, so it reaches a remote Ollama too'
+  - '`tests/unit/t1719_ask_routing.bats` and `tests/unit/test_t4468_ask_stream_import.py` still pass with no skips; `bin/fw test invariants` is green; `bin/fw vendor self --check --task T-5736` is clean'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/docgen/generate_article.py'
+  - '.agentic-framework/lib/ask.py'
+  - '.agentic-framework/web/llm/ollama_provider.py'
+  - '.fabric/components/tests-unit-test_t5736_ask_ollama_host.yaml'
+  - '.tasks/active/T-5736-fw-ask-chat-call-uses-the-ollama-default.md'
+  - 'agents/docgen/generate_article.py'
+  - 'lib/ask.py'
+  - 'tests/unit/t1719_ask_routing.bats'
+  - 'tests/unit/test_t5736_ask_ollama_host.py'
+  - 'web/llm/ollama_provider.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-12T16:59:32'
+    action: 'T-5736: fw ask chats on the host the model probe used (manager''s Ollama provider), not the library default; docgen too'
+  - time: '2026-12-12T17:01:17'
+    action: 'T-5736: criteria ticked (t1719 12/12 with its fakes moved to the client, invariants green)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 128 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, ask, be116-field]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 128
+  commits: 3
+  files_changed: 13
+  lines_added: 340
+  lines_removed: 22
+  footprint_refreshed_at: '2026-12-12T16:02:11Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5736-fw-ask-chat-call-uses-the-ollama-default.md
+generated_by: context-agent-hybrid

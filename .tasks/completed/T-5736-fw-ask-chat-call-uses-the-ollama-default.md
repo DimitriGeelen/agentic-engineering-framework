@@ -9,12 +9,12 @@ description: >
   (as web/embeddings.py does); check other module-level ollama.* calls; regression
   test with a fake remote host.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug, ask, be116-field]
-components: []
+components: [agents/docgen/generate_article.py, lib/ask.py, tests/unit/t1719_ask_routing.bats, tests/unit/test_t5736_ask_ollama_host.py, web/llm/ollama_provider.py]
 related_tasks: []
 origin: {kind: "peer", source: "proxmox-ring20-management", ref: "642cf508"}
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
@@ -44,8 +44,8 @@ origin: {kind: "peer", source: "proxmox-ring20-management", ref: "642cf508"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T13:52:45Z
-last_update: 2026-12-12T15:55:38Z
-date_finished:
+last_update: 2026-12-12T16:01:19Z
+date_finished: 2026-12-12T16:01:19Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -406,3 +406,16 @@ bin/fw watchtower current
 ### 2026-12-12T15:55:38Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-12T16:01:19Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-8ac5e31c
+- **Timestamp:** 2026-12-12T16:01:42Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
