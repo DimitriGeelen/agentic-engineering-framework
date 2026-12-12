@@ -1870,14 +1870,14 @@ do_upgrade() {
             echo -e "${BOLD}Remediation (pick one):${NC}" >&2
             echo "" >&2
             echo "  1. Add the upstream URL to .framework.yaml (one-time, persists):" >&2
-            echo "       echo 'upstream_repo: https://github.com/OWNER/REPO.git' >> $target_dir/.framework.yaml" >&2
+            echo "       echo 'upstream_repo: https://github.com/OWNER/REPO.git' >> $(_fw_quote_word "$target_dir/.framework.yaml")" >&2
             echo "       $(_emit_user_command_in "$target_dir" "upgrade")" >&2
             echo "" >&2
             echo "  2. Specify upstream URL inline:" >&2
             echo "       $(_emit_user_command_in "$target_dir" "upgrade --from-upstream https://github.com/OWNER/REPO.git")" >&2
             echo "" >&2
             echo "  3. Run from an upstream framework checkout with explicit target:" >&2
-            echo "       cd /path/to/agentic-engineering-framework && bin/fw upgrade $target_dir" >&2
+            echo "       cd /path/to/agentic-engineering-framework && bin/fw upgrade $(_fw_quote_word "$target_dir")" >&2
             echo "" >&2
             return 1
         fi

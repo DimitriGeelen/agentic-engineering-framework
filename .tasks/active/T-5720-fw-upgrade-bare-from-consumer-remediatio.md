@@ -10,10 +10,10 @@ description: >
   helpers) and add a bats case with a spaced consumer path to tests/unit/test_upgrade_self_target_guard.bats.
   Unblocks T-1542's close-readiness verdict.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T10:45:18Z
-last_update: '2026-12-11T10:46:24Z'
+last_update: 2026-12-12T12:36:30Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -129,11 +129,10 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] The guard's remediation lines 1 and 3 print the target path shell-quoted; pasting them with a consumer path containing a space writes `.framework.yaml` in that consumer and passes the path as one argument
-- [ ] `tests/unit/test_upgrade_self_target_guard.bats` gains a case with a spaced consumer path that fails on the old code and passes on the new; the existing 4 cases still pass
-- [ ] `bin/fw vendor self --check --task T-5720` clean
+- [x] The guard's remediation lines 1 and 3 print the target path shell-quoted; pasting them with a consumer path containing a space writes `.framework.yaml` in that consumer and passes the path as one argument
+- [x] `tests/unit/test_upgrade_self_target_guard.bats` gains a case with a spaced consumer path that fails on the old code and passes on the new; the existing 4 cases still pass (new code 5/5; old code: case 5 not ok at the line-1 append check)
+- [x] `bin/fw vendor self --check --task T-5720` clean
 
-### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -318,6 +317,10 @@ cost_estimate_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/test_upgrade_self_target_guard.bats > /tmp/.t5720.out 2>&1 && ! grep -q "^not ok" /tmp/.t5720.out
+test "$(grep -c '# skip' /tmp/.t5720.out)" -eq 0
+timeout 600 bats tests/unit/upgrade_fresh_machine_simulation.bats > /tmp/.t5720fm.out 2>&1 && ! grep -q "^not ok" /tmp/.t5720fm.out
+bin/fw vendor self --check --task T-5720
 
 ## RCA
 
@@ -334,6 +337,13 @@ cost_estimate_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** Codex on T-1542's rung-5 panel voted red because the bare-from-consumer guard printed `>> $target_dir/.framework.yaml` and `bin/fw upgrade $target_dir` with the path raw. With a consumer path containing a space, a pasted line 1 appends to the wrong file and line 3 passes two arguments.
+
+**Root cause:** The two lines were written as plain string interpolation. Lines 2 and 4 of the same block go through `_emit_user_command_in`, which quotes (`_fw_quote_word`, T-5303). Lines 1 and 3 are not `cd … && fw …` shapes, so they had no builder and were hand-spliced.
+
+**Why structurally allowed:** The printed-fw-commands ratchet checks for bare `fw` and a `cd` prefix, not for quoting of interpolated paths. The existing tests used mktemp paths with no special characters, so quoting was invisible to them.
+
+**Prevention:** The new case 5 pastes both lines as printed, against a path with a space: the append must land in the consumer's file, and the argument count must be 1. Both lines now use `_fw_quote_word`, the same quoter as the builder.
 
 ## Evolution
 
@@ -419,3 +429,7 @@ cost_estimate_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5720-fw-upgrade-bare-from-consumer-remediatio.md
 - **Context:** Initial task creation
+
+### 2026-12-12T12:36:30Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

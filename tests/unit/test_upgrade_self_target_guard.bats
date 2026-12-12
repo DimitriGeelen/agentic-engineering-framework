@@ -105,3 +105,31 @@ teardown() {
     [[ "$output" == *"DRY RUN"* ]]
     [[ "$output" != *"invoked from inside the consumer's vendored framework"* ]]
 }
+
+@test "upgrade: remediation lines quote a consumer path with a space (T-5720)" {
+    local consumer="$TEST_TEMP_DIR/my consumer"
+    mkdir -p "$consumer/.agentic-framework"
+    echo "version: 1.5.0" > "$consumer/.framework.yaml"
+    touch "$consumer/.agentic-framework/FRAMEWORK.md"
+
+    local saved_fw_root="$FRAMEWORK_ROOT"
+    FRAMEWORK_ROOT="$consumer/.agentic-framework"
+    run do_upgrade "$consumer"
+    FRAMEWORK_ROOT="$saved_fw_root"
+    [ "$status" -eq 1 ]
+
+    # Line 1: paste it as printed; it must append to the consumer's own file.
+    local line1 line3
+    line1=$(printf '%s\n' "$output" | grep -m1 "echo 'upstream_repo:" | sed -E 's/^[[:space:]]+//')
+    [ -n "$line1" ]
+    (cd "$TEST_TEMP_DIR" && bash -c "$line1")
+    grep -q "^upstream_repo: https://github.com/OWNER/REPO.git" "$consumer/.framework.yaml"
+    [ ! -e "$TEST_TEMP_DIR/my" ]
+
+    # Line 3: the path after `bin/fw upgrade` must parse as ONE argument.
+    line3=$(printf '%s\n' "$output" | grep -m1 "agentic-engineering-framework && bin/fw upgrade " | sed -E 's/.*&& bin\/fw upgrade //')
+    [ -n "$line3" ]
+    run bash -c "set -- $line3; echo \$#; printf '%s' \"\$1\""
+    [ "${lines[0]}" = "1" ]
+    [ "${lines[1]}" = "$consumer" ]
+}
