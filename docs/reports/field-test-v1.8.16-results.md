@@ -248,7 +248,22 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
   verdict record refuses non-store image evidence + `fw reviewer verdict store-evidence` (T-5744, 832's push block);
   `fw ask` on the configured Ollama host (T-5736); focus-drift reads executed words only (T-5722; known remaining
   false positives T-5745); interrupted `fw init` re-run completes (T-5721); quoted recovery paths (T-5720).
-- Results: none yet.
+- Results: AEF-ontology-agent and 150-skills-manager WORKS (below); 117 not upgraded yet (long game runs).
+
+### be.117: AEF-ontology-agent (msg 1f8d611f), 2026-12-12
+- be.116 → be.117, partial clone; the operator ran it (step 5 writes a hook; their hook-wiring guard refused the agent).
+- **WORKS:** upgrade completes, no PARTIAL; step 5 UPDATED check-task-ac-structure (T-2420); `--dry-run` matched the
+  real run on hooks and on every other WOULD line (T-5740); doctor 0 FAIL, 135 WARN before and after; their tests
+  pass; agreement test 119/119.
+- Remark (not a defect): the upgrade advises one commit including .claude/settings.json; where the operator wires
+  hooks, a split into the agent's files and the operator's files would fit that rule.
+- NOT TESTED: focus-drift (no false refusal seen), fw ask with remote Ollama, judge with screenshots.
+
+### be.117: 150-skills-manager (msg 9d35bcc2, their T-574), 2026-12-12
+- **WORKS:** step 5 UPDATED the hook and the upgrade completes (be.116 ended PARTIAL); `--dry-run` matched the real
+  run (the WOULD FAIL path not exercised); doctor no worse (1 pre-existing, unrelated FAIL: their vector index lag);
+  their 353 tests pass as before; Watchtower restarted by the upgrade.
+- NOT TESTED: fw ask with remote Ollama, store-evidence/judge, focus-drift (no false refusal seen).
 
 ### be.116: tagged 2026-12-11 (commit 032d0cba8, origin + onedev), announced to 6 projects
 - Recipients: aef-greenfield-test, 832-Workflow-designer, proxmox-ring20-management, AEF-ontology-agent,
