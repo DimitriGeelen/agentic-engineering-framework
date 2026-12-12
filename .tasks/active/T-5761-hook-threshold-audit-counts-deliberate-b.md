@@ -1,8 +1,20 @@
 ---
 id: T-5761
-name: "Hook-threshold audit counts deliberate blocks as failures, and failures can exceed fires"
+name: "Hook-threshold audit counts deliberate blocks as failures, and failures can
+  exceed fires"
 description: >
-  ring20 be.118 (msg def66435, their T-2990): the audit WARN 'Hook threshold: N hook(s) failing' (T-1626/T-1631) cannot be cleared on the consumer side. (1) Counting: their .context/working/.hook-failure-counter has block-plan-mode=48 and block-task-tools=48 while .hook-counter has 21 for each (failures 2.29x fires), so some path increments a failure without a fire or twice. Not reproduced here (our failure counter has no entries for those hooks), so localise from their counters and lib/hook-telemetry.sh. (2) Semantics: a deliberate block (exit 2 by design: check-active-task 497 of 1186 there, check-project-boundary, check-human-ac-tick) is counted as a failure, so any gate doing its job exceeds the 10% ratio forever; --register only files G-entries and does not clear the WARN. Fix: count as failures only crashes / non-zero exits other than the designed block code (or split blocked vs errored and threshold on errored); fix the double increment; regression tests for both.
+  ring20 be.118 (msg def66435, their T-2990): the audit WARN 'Hook threshold: N hook(s)
+  failing' (T-1626/T-1631) cannot be cleared on the consumer side. (1) Counting: their
+  .context/working/.hook-failure-counter has block-plan-mode=48 and block-task-tools=48
+  while .hook-counter has 21 for each (failures 2.29x fires), so some path increments
+  a failure without a fire or twice. Not reproduced here (our failure counter has
+  no entries for those hooks), so localise from their counters and lib/hook-telemetry.sh.
+  (2) Semantics: a deliberate block (exit 2 by design: check-active-task 497 of 1186
+  there, check-project-boundary, check-human-ac-tick) is counted as a failure, so
+  any gate doing its job exceeds the 10% ratio forever; --register only files G-entries
+  and does not clear the WARN. Fix: count as failures only crashes / non-zero exits
+  other than the designed block code (or split blocked vs errored and threshold on
+  errored); fix the double increment; regression tests for both.
 
 status: captured
 workflow_type: build
@@ -39,8 +51,8 @@ origin: {kind: "peer", source: "proxmox-ring20-management", ref: "def66435"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T19:56:28Z
-last_update: 2026-12-12T19:56:28Z
-date_finished: null
+last_update: '2026-12-12T20:00:35Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +63,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T20:00:35Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5761: Hook-threshold audit counts deliberate blocks as failures, and failures can exceed fires
