@@ -1,0 +1,81 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5751: Run the ontology agent's module read-only on AEF cards, tasks and arcs (operator yes 2026-12-12)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-12T17:51:30Z
+# ============================================================================
+
+task_id: T-5751
+task_name: "Run the ontology agent's module read-only on AEF cards, tasks and arcs (operator yes 2026-12-12)"
+workflow_type: test
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-12T17:48:31Z
+completed: 2026-12-12T17:51:14Z
+duration_days: 0
+updates_count: 2
+first_commit: 2026-12-12T18:51:11+01:00
+last_commit: 2026-12-12T18:51:11+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  ontology module run on AEF (operator yes): output sent; own-record faults filed as T-5752; also files T-5749, T-5750
+
+# Key outcomes
+outcomes:
+  - 'The module is cloned at commit ad2a7bf into a scratch folder outside the project. Its instructions (`module/RUNNING-IN-ANOTHER-PROJECT.md`) and entry script are read before anything runs. Every subcommand `check.sh` calls is a check or `--check` mode.'
+  - 'Both commands are run from the project root, and the working tree is unchanged by the run: `git status --porcelain` is identical before and after (64 s; both exit 1 = findings, as documented).'
+  - 'The output is sent to the ontology agent as text (reply to msg 1133467e), and the findings that point at our own records are summarised here for triage. Cards 1924/1934 and tasks 4664/4715 pass; typerules 64/64; trace has 13 faults (9 arcs without an objective, 4 tasks naming a non-existent arc `bvp`). Our own record faults are filed as T-5752.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5749-upgrade-tasks-build-pinned-verification-.md'
+  - '.tasks/active/T-5750-audit-treats-a-standing-arc-as-close-rea.md'
+  - '.tasks/active/T-5751-run-the-ontology-agents-module-read-only.md'
+  - '.tasks/active/T-5752-fix-task-records-the-ontology-check-flag.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-12T18:51:11'
+    action: 'T-5751: ontology module run on AEF (operator yes): output sent; own-record faults filed as T-5752; also files T-5749, T-5750'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 2 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 2
+  commits: 2
+  files_changed: 7
+  lines_added: 1544
+  lines_removed: 4
+  footprint_refreshed_at: '2026-12-12T17:51:40Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5751-run-the-ontology-agents-module-read-only.md
+generated_by: context-agent-hybrid

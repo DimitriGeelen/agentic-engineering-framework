@@ -64887,3 +64887,21 @@ scan_id: R-b4e1f4f1
 task_id: T-5740
 payload:
   task_file: .tasks/active/T-5740-fw-upgrade-dry-run-promises-a-hook-updat.md
+---
+kind: scan_emitted
+timestamp: '2026-12-12T17:51:15Z'
+scan_id: R-b956dee1
+task_id: T-5751
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-12T17:51:15Z'
+scan_id: R-b956dee1
+task_id: T-5751
+payload:
+  task_file: .tasks/active/T-5751-run-the-ontology-agents-module-read-only.md
