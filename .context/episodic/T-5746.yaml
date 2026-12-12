@@ -1,0 +1,85 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5746: An orphan verdict receipt (recorded.jsonl id with no ledger row) has no sanctioned clearing path and blocks every push
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-12T17:55:36Z
+# ============================================================================
+
+task_id: T-5746
+task_name: "An orphan verdict receipt (recorded.jsonl id with no ledger row) has no sanctioned clearing path and blocks every push"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-12T16:49:48Z
+completed: 2026-12-12T17:55:11Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-12T18:54:20+01:00
+last_commit: 2026-12-12T18:55:09+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  verdict discard accounts for an orphan receipt (receipt with no ledger row), operator-only and logged; audit FAIL line names the remedy (ring20 push block). criteria ticked (5 new + 119 ledger tests, invariants green)
+
+# Key outcomes
+outcomes:
+  - '`discard` on an id that has a receipt and no ledger row appends a `discarded.jsonl` record (`orphan_receipt: true`, the receipt, the reason, and the commit error if any) and leaves `verdicts.jsonl` untouched. Afterwards `load_ledger(...).missing` no longer lists the id.'
+  - '`discard` still refuses a committed row, an id with neither row nor receipt, and an agent call without `--i-am-human`'
+  - 'The audit''s "deleted verdict" FAIL line names the remedy (the discard verb, operator-only)'
+  - 'Regression tests in a new file reproduce receipt-without-row and cover the three refusals; the existing verdict-ledger suites pass; `bin/fw test invariants` is green; `bin/fw vendor self --check --task T-5746` is clean'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.fabric/components/tests-unit-test_t5746_orphan_receipt.yaml'
+  - '.tasks/active/T-5746-an-orphan-verdict-receipt-recordedjsonl-.md'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t5746_orphan_receipt.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-12T18:54:20'
+    action: 'T-5746: verdict discard accounts for an orphan receipt (receipt with no ledger row), operator-only and logged; audit FAIL line names the remedy (ring20 push block)'
+  - time: '2026-12-12T18:55:09'
+    action: 'T-5746: criteria ticked (5 new + 119 ledger tests, invariants green)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 65 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, reviewer, ledger, be116-field, blocks-peer]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 65
+  commits: 3
+  files_changed: 8
+  lines_added: 300
+  lines_removed: 23
+  footprint_refreshed_at: '2026-12-12T17:55:46Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5746-an-orphan-verdict-receipt-recordedjsonl-.md
+generated_by: context-agent-hybrid
