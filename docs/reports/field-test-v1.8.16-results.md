@@ -254,6 +254,10 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
   live session was refused. Scope note (theirs, correct): `echo T-N | xargs -I{} fw task update {}` passes because the
   id arrives on stdin, outside the command text: the text gate's known boundary (T-2742 class), not a regression.
   117 never took be.117/be.118, unaffected; ontology agent and 832 upgrading on their operators' word.
+- 150-skills-manager (msg 67efd37a, their T-577): be.117 → be.119, **WORKS:** upgrade complete (dry-run matched:
+  git hooks + version only), doctor 0 FAIL / same 8 WARN, their 373 tests pass, structure audit 0 FAIL;
+  `timeout 30 fw task update T-OTHER` refused (FOCUS-DRIFT); echoed `fw task update` text not refused.
+  NOT TESTED: xargs, stdbuf, find -exec, if/while/{ }, unknown runners, env echo, echoed commit message.
 
 ### be.118: tagged 2026-12-12 (commit 7c53590ab, origin + onedev), announced to 6 projects
 - Cut on the operator's "yes" for ring20's push block. One consumer-visible change since be.117: `verdict discard`
