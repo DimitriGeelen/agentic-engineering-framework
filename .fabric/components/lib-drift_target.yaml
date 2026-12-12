@@ -1,0 +1,21 @@
+id: lib/drift_target.py
+name: drift_target
+type: script
+subsystem: framework-core
+location: lib/drift_target.py
+tags: []
+
+purpose: "Focus-drift target for patterns 1 and 2, read from commands bash would RUN (T-5722)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-12
+created_by: unknown

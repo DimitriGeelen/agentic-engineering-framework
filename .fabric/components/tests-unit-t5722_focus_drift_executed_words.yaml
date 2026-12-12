@@ -1,0 +1,21 @@
+id: tests/unit/t5722_focus_drift_executed_words.bats
+name: t5722_focus_drift_executed_words
+type: script
+subsystem: tests
+location: tests/unit/t5722_focus_drift_executed_words.bats
+tags: []
+
+purpose: "T-5722: the focus-drift gate (T-1730) takes a target for patterns 1 and 2 (`fw task update T-N`, `fw context add-* --task T-N`) only from commands bash would RUN, read by lib/drift_target.py."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-12
+created_by: unknown

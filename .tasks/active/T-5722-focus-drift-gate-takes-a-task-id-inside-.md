@@ -13,10 +13,10 @@ description: >
   task update T-1200' under T-1100 focus is still refused. Gate-loosening change:
   review strength high. Unblocks T-2410's close.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T11:22:16Z
-last_update: '2026-12-11T11:31:11Z'
+last_update: '2026-12-12T13:30:41Z'
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -87,6 +87,22 @@ bvp_scores_proposed:
       (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
       (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+  - ts: '2026-12-12T13:30:41Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 3
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=3 (body:fw-recall-or-memory-link); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5722: Focus-drift gate takes a task id inside quoted prose as the command's action target (echo "... fw task update T-N ..." refused)
@@ -94,22 +110,24 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** On 2026-12-11 the codex seat on T-2410's rung-5 panel voted red (`.context/reviews/evidence/T-2410/AC1-judge-t-2410-r5-codex-e9faae704ed8.md`). With focus on T-1100, the harmless command `echo "example fw task update T-1200 --status started-work"` was refused, exit 2, "Action target: T-1200". The same command with OTHER in place of T-1200 returned 0. T-2410's first Agent criterion says task IDs count only in target-argument positions, not in free text.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `_fw_extract_drift_target` (agents/context/check-active-task.sh) runs regexes over the whole command string, and bash regex cannot see quoting. So a `fw task update T-N` or `fw context add-* --task T-N` that is only text (an echo, a grep pattern, a doc write) reads as a target. T-4825 blanked quoted data for `fw sidecar send --body` only. The code comments already record this residual (T-2833, T-2879) and rate it high for agents whose medium is prose containing commands (832 rail 478).
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Patterns 1 and 2 (task update, context add-* --task) take a task ID only from a command bash would run: a top-level segment, a `bash/sh -c` string, `eval`, or a `$(…)`/backtick body. Text passed as data to another command is ignored. Pattern 3 (the `git commit -m "T-N:"` message) is unchanged, because there the quoted text is the signal.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Codex's probe returns 0. Every real cross-task command, in each executed position, is still refused (strict controls, the condition the operator set when directing this task). A command the lexer cannot parse falls back to today's regex, so it fails closed. T-2410's review can be re-run.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Codex's probe passes. With focus on another task, `echo "example fw task update T-OTHER --status started-work"` exits 0, and so do a grep pattern and a `printf` holding `fw context add-learning "x" --task T-OTHER`.
+- [x] Strict controls: a real cross-task command is still refused (exit 2, FOCUS-DRIFT) in each executed position. The positions are: top level; after `cd … &&`; after `;`; behind `VAR=1`/`env`; inside `bash -c '…'` and `sh -c "…"`; inside `eval "…"`; in a `$(…)` substitution, also one inside a double-quoted echo argument; in a backtick substitution; inside a `( … )` subshell; with `.agentic-framework/bin/fw`; and `fw context add-learning "x" --task T-OTHER`.
+- [x] Fail-closed: a command the lexer cannot parse (a heredoc) that contains a real cross-task `fw task update` is still refused through the old regex. If the python helper is unavailable, the old regex runs.
+- [x] Pattern 3 is unchanged: `git commit -m "T-OTHER: x"` is still refused, and the T-4825 sidecar body cases still pass.
+- [ ] `focus_drift_gate.bats`, `t4825_focus_drift_body_is_data.bats`, `drift_gate_not_shadowed_by_safelist.bats`, `check_active_task_fp_fix.bats`, `check_active_task_switch_focus.bats` and the new test file all pass with no skips. `bin/fw test invariants` is green, and `bin/fw vendor self --check --task T-5722` is clean.
 
-### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -294,8 +312,20 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 bats tests/unit/t5722_focus_drift_executed_words.bats tests/unit/focus_drift_gate.bats tests/unit/t4825_focus_drift_body_is_data.bats > /tmp/.t5722a.out 2>&1 && ! grep -q "^not ok" /tmp/.t5722a.out
+test "$(grep -c '# skip' /tmp/.t5722a.out)" -eq 0
+timeout 600 bats tests/unit/drift_gate_not_shadowed_by_safelist.bats tests/unit/check_active_task_fp_fix.bats tests/unit/check_active_task_switch_focus.bats > /tmp/.t5722b.out 2>&1 && ! grep -q "^not ok" /tmp/.t5722b.out
+test "$(grep -c '# skip' /tmp/.t5722b.out)" -eq 0
+bin/fw vendor self --check --task T-5722
 
 ## RCA
+**Symptom:** With focus on another task, `echo "example fw task update T-N --status started-work"` was refused as focus drift (codex, T-2410 panel, 2026-12-11). Agents writing prose that contains commands (rail posts, doc text, examples) were blocked; 832 hit this in two consecutive sessions (rail 478).
+
+**Root cause:** `_fw_extract_drift_target` matched patterns 1 and 2 with bash regexes over the whole command string. A regex cannot tell an executed word from quoted data, so any space-preceded `fw task update T-N` inside a quoted argument read as a target. The same blindness ran the other way. A real cross-task command inside `bash -c '…'`, `eval`, `$(…)`, backticks, or written as `.agentic-framework/bin/fw` was NOT matched, because the regex needs a space or line start right before `fw`. Seven of the new strict controls fail on the old hook.
+
+**Why structurally allowed:** The residual was written down twice in code comments (T-2833 for pattern 3, T-2879 for pattern 2) as "not fixable with bash regex", and a lexer-based fix was applied only to one shape, `sidecar send --body` (T-4825). The tests pinned only the shapes the regex handled, so neither the false positives nor the misses were visible to them.
+
+**Prevention:** Patterns 1 and 2 now read only executed words, through `lib/drift_target.py`, which reuses the tick guard's lexer. `tests/unit/t5722_focus_drift_executed_words.bats` pins three data cases, sixteen controls covering every executed position, and two fail-closed cases (unparseable text; helper absent).
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -395,3 +425,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5722-focus-drift-gate-takes-a-task-id-inside-.md
 - **Context:** Initial task creation
+
+### 2026-12-12T13:30:34Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

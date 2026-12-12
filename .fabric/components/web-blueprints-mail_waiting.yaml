@@ -1,0 +1,21 @@
+id: web/blueprints/mail_waiting.py
+name: mail_waiting
+type: route
+subsystem: watchtower
+location: web/blueprints/mail_waiting.py
+tags: []
+
+purpose: "T-5695 — main.mail_waiting per project (TermLink's definition, msg f2c45322)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-11
+created_by: unknown
