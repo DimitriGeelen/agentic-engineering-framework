@@ -117,7 +117,7 @@ bvp_scores_proposed:
 - [x] `discard` on an id that has a receipt and no ledger row appends a `discarded.jsonl` record (`orphan_receipt: true`, the receipt, the reason, and the commit error if any) and leaves `verdicts.jsonl` untouched. Afterwards `load_ledger(...).missing` no longer lists the id.
 - [x] `discard` still refuses a committed row, an id with neither row nor receipt, and an agent call without `--i-am-human`
 - [x] The audit's "deleted verdict" FAIL line names the remedy (the discard verb, operator-only)
-- [ ] Regression tests in a new file reproduce receipt-without-row and cover the three refusals; the existing verdict-ledger suites pass; `bin/fw test invariants` is green; `bin/fw vendor self --check --task T-5746` is clean
+- [x] Regression tests in a new file reproduce receipt-without-row and cover the three refusals; the existing verdict-ledger suites pass; `bin/fw test invariants` is green; `bin/fw vendor self --check --task T-5746` is clean
 
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
