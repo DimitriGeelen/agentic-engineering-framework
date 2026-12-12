@@ -1,8 +1,19 @@
 ---
 id: T-5774
-name: "Task-id allocator reissues ids that foreign commits and learnings already cite, hiding traceability findings"
+name: "Task-id allocator reissues ids that foreign commits and learnings already cite,
+  hiding traceability findings"
 description: >
-  150-skills-manager be.119 (msg 9ef33410, their T-642): old commits in 150 cite ring20 task ids (T-637, T-639, T-641) that never existed there and were flagged 'Commit X references non-existent task'. lib/idalloc.sh then issued T-629..T-641 to new local tasks, so the next audit cleared those findings without any fix (commit cf489431 'T-641: register kea-manager' now resolves to local T-641 'vector index lag'); learnings PL-033/PL-035 cite ring20's T-632, now a local build task. git log --grep and recall mix unrelated histories. Options: (a) the allocator skips ids already referenced in the repo's commits and learnings; (b) foreign references carry a project marker (e.g. T-NNN (ring20) or a prefix per T-5729) that the traceability check reads. Related: T-5729 (id-prefix register). Decide with T-5729, then fix the allocator and/or the check; regression test with a foreign-cited id.
+  150-skills-manager be.119 (msg 9ef33410, their T-642): old commits in 150 cite ring20
+  task ids (T-637, T-639, T-641) that never existed there and were flagged 'Commit
+  X references non-existent task'. lib/idalloc.sh then issued T-629..T-641 to new
+  local tasks, so the next audit cleared those findings without any fix (commit cf489431
+  'T-641: register kea-manager' now resolves to local T-641 'vector index lag'); learnings
+  PL-033/PL-035 cite ring20's T-632, now a local build task. git log --grep and recall
+  mix unrelated histories. Options: (a) the allocator skips ids already referenced
+  in the repo's commits and learnings; (b) foreign references carry a project marker
+  (e.g. T-NNN (ring20) or a prefix per T-5729) that the traceability check reads.
+  Related: T-5729 (id-prefix register). Decide with T-5729, then fix the allocator
+  and/or the check; regression test with a foreign-cited id.
 
 status: captured
 workflow_type: build
@@ -39,8 +50,8 @@ origin: {kind: "peer", source: "150-skills-manager", ref: "9ef33410"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T22:00:41Z
-last_update: 2026-12-12T22:00:41Z
-date_finished: null
+last_update: '2026-12-12T22:15:25Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +62,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T22:15:25Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5774: Task-id allocator reissues ids that foreign commits and learnings already cite, hiding traceability findings

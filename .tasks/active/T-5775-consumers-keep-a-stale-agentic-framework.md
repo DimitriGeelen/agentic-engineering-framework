@@ -1,8 +1,21 @@
 ---
 id: T-5775
-name: "Consumers keep a stale .agentic-framework/tests/ that fw upgrade never refreshes; the unit suite runs it against current code"
+name: "Consumers keep a stale .agentic-framework/tests/ that fw upgrade never refreshes;
+  the unit suite runs it against current code"
 description: >
-  150-skills-manager be.119 (msgs cbba9c21, 86720e09, 30699a81): their check_active_task.bats reds (#13/#14/#17/#18, fixture T-042 blocked by the T-4907 context gate) and the pre-push-blocking test_placeholder.bats red come from test files under .agentic-framework/tests/ that are older than the code they test. tests/ is not in fw vendor's include list (bin/fw vendor --print-includes: bin lib agents web docs policy …), so a tests/ dir left by an earlier install or clone is never refreshed, while the gate code is; our tests/test_helper.bash create_test_task writes the four Context parts since T-4972, theirs does not. agents/audit/unit-suite.sh runs $FRAMEWORK_ROOT/tests/unit, i.e. those stale files, and the pre-push ratchet then FAILs on their reds (150: 47 commits blocked). Fix: in a consumer the unit-suite runs only the project's own tests (or refuses $FRAMEWORK_ROOT/tests when it is not vendored); fw upgrade reports (and on consent removes) a stale non-vendored tests/ under .agentic-framework/; doctor names it. Supersedes the localisation in T-5772 and part (a) of T-5773.
+  150-skills-manager be.119 (msgs cbba9c21, 86720e09, 30699a81): their check_active_task.bats
+  reds (#13/#14/#17/#18, fixture T-042 blocked by the T-4907 context gate) and the
+  pre-push-blocking test_placeholder.bats red come from test files under .agentic-framework/tests/
+  that are older than the code they test. tests/ is not in fw vendor's include list
+  (bin/fw vendor --print-includes: bin lib agents web docs policy …), so a tests/
+  dir left by an earlier install or clone is never refreshed, while the gate code
+  is; our tests/test_helper.bash create_test_task writes the four Context parts since
+  T-4972, theirs does not. agents/audit/unit-suite.sh runs $FRAMEWORK_ROOT/tests/unit,
+  i.e. those stale files, and the pre-push ratchet then FAILs on their reds (150:
+  47 commits blocked). Fix: in a consumer the unit-suite runs only the project's own
+  tests (or refuses $FRAMEWORK_ROOT/tests when it is not vendored); fw upgrade reports
+  (and on consent removes) a stale non-vendored tests/ under .agentic-framework/;
+  doctor names it. Supersedes the localisation in T-5772 and part (a) of T-5773.
 
 status: captured
 workflow_type: build
@@ -39,8 +52,8 @@ origin: {kind: "peer", source: "150-skills-manager", ref: "cbba9c21"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T22:05:24Z
-last_update: 2026-12-12T22:05:24Z
-date_finished: null
+last_update: '2026-12-12T22:15:25Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +64,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T22:15:25Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5775: Consumers keep a stale .agentic-framework/tests/ that fw upgrade never refreshes; the unit suite runs it against current code
