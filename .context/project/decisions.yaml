@@ -8263,3 +8263,458 @@ decisions:
     date: 2026-12-09
     task: T-4940
     rationale: "Operator ruling 2026-12-09, verbatim: 'no, keep the restart automatic' — after the ontology agent noted that its permission layer refuses a direct agent restart while the operator-approved upgrade performs one."
+
+  - id: D-1180
+    decision: "the CLONE's own `bin/fw vendor --print-includes --upgrade`, run after a first sparse stage of `bin/` + the designer pin; the includes array moved into a top-of-file function `_fw_vendor_includes` that do_vendor also reads (`mapfile`), with a fast path at the top of bin/fw so the printer runs before any lib or path resolution."
+    scope: project
+    date: 2026-12-09
+    task: T-5655
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1181
+    decision: "`--upgrade` adds `.claude/settings.json` (step 5 compares the consumer's hooks with it; without it the gap check sees no framework hooks and never regenerates, silently) and `VERSION` (the clone's version fallback). Local path clones (T-4302) take the same sparse route."
+    scope: project
+    date: 2026-12-09
+    task: T-5655
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1182
+    decision: "a profile passes the pre-check when any one of secret / secret_file / token_file is usable; the authenticated read (`fleet doctor`) then gives the real answer."
+    scope: project
+    date: 2026-12-10
+    task: T-5659
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1183
+    decision: "a separate append-only `anchor-history.jsonl` (one row per change: revision, action, operator words,"
+    scope: project
+    date: 2026-12-10
+    task: T-5665
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1184
+    decision: "links held on the anchor side: a goal lists `arcs:` and `tasks:`; a task serves via its own `arc_id`"
+    scope: project
+    date: 2026-12-10
+    task: T-5665
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1185
+    decision: "`fw ux shots` and the judge still write their PNG to `.context/visual/` and `.context/working/judge-evidence/` (both git-ignored). They then put the image into the store, and the records (capture manifest, run captures, brief) name only the store blob."
+    scope: project
+    date: 2026-12-10
+    task: T-5662
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1186
+    decision: "the seat export gives it `<sha>.png` from `get_for_seat`. The ledger matches the seat's words to the blob by its sha, and records the WebP's hash (as the T-5661 store doc says: \"the stored hash stays the WebP's\")."
+    scope: project
+    date: 2026-12-10
+    task: T-5662
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1187
+    decision: "a task the operator listed on a goal counts in listed order whatever its horizon; a task serving via its"
+    scope: project
+    date: 2026-12-10
+    task: T-5666
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1188
+    decision: "right after the 2-3 line recovery header, before the T-5348 budget note and the handover sections; on a"
+    scope: project
+    date: 2026-12-10
+    task: T-5666
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1189
+    decision: "a committed file `.context/reviews/evidence/gate-baseline` naming one commit (written once by `python3 lib/evidence_gate.py arm`, which refuses to move it). A file is grandfathered when the same path has the same blob in that commit's tree, and the commit must be an ancestor of HEAD. The per-file cap applies to new paths only, so appended ledgers (verdicts.jsonl, 3.6 MB) are not refused as they grow."
+    scope: project
+    date: 2026-12-10
+    task: T-5663
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1190
+    decision: "FW_RESTART_PROMPT=off disables every first-prompt source, the armed directive included (as in the peer patch). The directive is still exported and injected by the SessionStart hook exactly as before T-5660."
+    scope: project
+    date: 2026-12-10
+    task: T-5660
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1191
+    decision: "leave it unregistered (like FW_RESTART_MODE today); follow-up T-5681."
+    scope: project
+    date: 2026-12-10
+    task: T-5660
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1192
+    decision: "`_apply_restart_prompt` runs after the existing FW_RESTART_MODE decision blocks and sets `-n fw-<dir>-rN \"<prompt>\"` itself."
+    scope: project
+    date: 2026-12-10
+    task: T-5660
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1193
+    decision: "the dry-run keeps its encoded blobs and per-image results in a stage directory outside the repo; the real run copies them, but re-checks every blob's sha256 against its name and every image's decoded pixels against the original before writing the mapping."
+    scope: project
+    date: 2026-12-10
+    task: T-5664
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1194
+    decision: "each planned page counts as the segments the task's most recent registered run stored for it (read-only from review-runs.jsonl), and as 1 image where no run captured it."
+    scope: project
+    date: 2026-12-10
+    task: T-5694
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1195
+    decision: "redirect the judge's output to a file, then grep the file."
+    scope: project
+    date: 2026-12-10
+    task: T-5694
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1196
+    decision: "GO (operator, 2026-10-01: \"go recorded\"). Nine rounds in, both model families say no HIGH is left (round 9: codex \"HIGH LEFT: NO\", Claude \"HIGH LEFT: NO\"). The remaining residuals are accepted as listed in CLAUDE.md \"What the caller can still steer\": user-level config, post-start edits, the dispatcher PATH and the served model. All are inside the same-user boundary the operator accepted in T-3581."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1197
+    decision: "the dispatch runtime (run.sh in agents/termlink/termlink.sh) calls `verdict_ledger.py complete` after `exit_code` is written; it binds session, exit state, result-stream hash, the revision registered at dispatch, and every row the worker left. `record` signs nothing. `complete` refuses inside the worker's environment and before exit; a second completion for a dispatch voids both."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1198
+    decision: "the revision is captured by the judge before dispatch, registered with the dispatch, and used by `record`; a green is refused (at record and at every read) when a commit for the task touching anything outside `.context/` and `.tasks/` landed after it."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1199
+    decision: "seats are the registry's internal backends that declare a `--worker-kind` match; the ones `fw termlink worker-kinds` accepts run, each logging one cost record. A seat no internal backend can fill gets a `fw review propose` on the registry's paid backend and waits; the judge never dispatches it. All seats stay required in the signed run, so the ledger keeps the criterion open."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1200
+    decision: "`register_dispatch` writes a fresh secret (0600) to `<wdir>/.completion-secret` and registers only its sha256 (signed). run.sh reads it and deletes the file as its first act, never exports it, and passes it to `complete --secret-stdin` after the worker exits. `complete` refuses without it, with a wrong one, or for a dispatch registered without one. It also refuses a worker kind other than the registered one."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1201
+    decision: "termlink.sh maps each worker kind to a vendor (`_worker_vendor`, printed by `worker-kinds --vendors`), and cmd_dispatch registers kind + vendor (signed) with every review dispatch. `_panel_fault` counts distinct VERIFIED registered vendors and refuses a seat with none (`panel-unverified-vendor`). The judge reports `degraded` when the dispatchable seats span fewer vendors than required."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1202
+    decision: "cmd_dispatch writes `finalise_required` for review dispatches. run.sh writes `finalised` (signed|unsigned) after `complete` succeeds or fails, and `fw termlink wait` treats a review dispatch as done only when that marker exists. Non-review dispatches are unchanged."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1203
+    decision: "run.sh copies a non-empty `result.md` to `<project>/.context/dispatch-results/<name>.md`. `fw termlink result` falls back to that copy when the /tmp wdir is gone. It is not committed automatically."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1204
+    decision: "`worker_kind` + `vendor` fields in policy/review-backends.yaml are the only kind→vendor mapping (validated by `lib/review_cost.py`: a kind needs a vendor; one kind never maps to two vendors). `register_dispatch` derives the vendor from the registered worker kind; `vendor=` is only an assertion and a mismatch is refused; a review kind the mapping does not know is refused. `register-dispatch` has no `--vendor` flag. `_panel_fault` re-derives the vendor at apply time and treats any row whose registered vendor differs as `panel-unverified-vendor`. termlink.sh's `_worker_vendor` / `worker-kinds --vendors` only print the mapping (`verdict_ledger.py kind-vendors`). The file is added to the self-vendored policy list so consumers carry it."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1205
+    decision: "three layers. (1) A signed runtime START: run.sh's first ledger call (`verdict_ledger.py start`) needs the secret, the registered wdir, happens once, and must land before the registration's signed `start_by` (registration + 300 s); the CLI refuses unless its parent process is `<wdir>/run.sh`. `complete` and the apply-time validator (`no-start`) require exactly one valid start. (2) A TTL: registration signs `complete_by` (registration + dispatch timeout + 600 s); `complete` refuses after it and apply refuses a completion (`expired`) whose epoch lies outside the window. (3) The secret does not outlive its purpose: run.sh deletes the file as its first act and also on EXIT (trap), clears it from memory after signing; cmd_dispatch installs an EXIT trap before spawning (cmd_spawn can `die`) and after injecting waits up to `TERMLINK_REVIEW_START_WAIT` (60 s) for run.sh to take it, then deletes a leftover."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1206
+    decision: "run.sh writes `signed:<completion sig>` or `unsigned:<reason>`. `_worker_done` accepts `signed:` only when the sig equals completion.json's, and in both cases only once no `<wdir>/run.sh` process is alive (the worker is run.sh's child, so an early marker from the worker is ignored while it runs). Tested (TestFinalisedVerified: bare marker, wrong sig, live runtime, control)."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1207
+    decision: "`.context/dispatch-results/` is in .gitignore: durable on disk (where `fw termlink result` falls back to it), never committed. The worker's own commits carry its real output under its own identity; the parent never commits worker output."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1208
+    decision: "`history_fault` runs the same git-history walk `load_ledger` makes (each commit keeps the previous committed lines as a prefix; the working file keeps the last committed lines as its prefix) on review-completions.jsonl. Apply refuses (`completion-history`) and audit FAILs (`completions integrity`) when it breaks. Uncommitted rows are allowed — run.sh writes the completion after the worker's last commit and does not commit (same index-race reason as above) — and audit names that state as `WARN completions file untracked` instead of leaving it silent. Start records live in the same file, so they are covered too."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1209
+    decision: "`lib/review_policy.py` is the ONE implementation of IW-7 (impact, required rung, rung labels, spend ceiling). `judge` calls it to choose the rung; the ledger calls it (`required_strength`) for each criterion at `record` and at every read (`_strength_fault`, inside the shared `_fault`). The requirement is the higher of the task now and the task at the reviewed revision, so lowering risk fields around a review does not lower it. (Extended in round 7: also the highest over every committed version of the task file.) Rung 1: any registered independent review dispatch. Rung 3/5: the dispatch must name, in its SIGNED REGISTRATION, a signed run whose rung is at least the required one; the row's `--rung` must equal the run's. A rung-5 run must demand 3 vendors over 3 seats. `--review-run/--review-seat` go from the judge through `fw termlink dispatch` into `register-dispatch`, which checks the run, task and seat and refuses a second dispatch for a seat. Post-launch `bind_dispatch` is removed and its rows are no longer read."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1210
+    decision: "registration issues NO secret. It writes no `.completion-secret` file and registers no hash. `start` issues the secret: it returns the secret once, to run.sh's command substitution, and records only its hash in the signed start record. `complete` checks the secret against that start record. Both `start` and `complete` authenticate their caller in the shared Python implementation (`_runtime_fault`), not only in the CLI. The parent process must be a shell whose argv[1] is the registered `<wdir>/run.sh` (so a `-c` string that merely names it fails), and that file must be byte-identical to the runtime agents/termlink/termlink.sh writes. The round-5 reaper and secret-file traps are removed, because there is no longer a secret file to guard. `_completion_fault` refuses a start record that has no issued-secret hash."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1211
+    decision: "`kind_vendors(root, revision)` reads policy/review-backends.yaml as committed in git, never from the working tree. It uses the project's copy at the dispatch's reviewed revision if one is tracked there; otherwise the vendored copy under the project; otherwise this framework's copy at HEAD. `verified_kind_vendors` keeps only the kinds the dispatcher can launch (`launchable_kinds`, which is DISPATCH_WORKER_KINDS in termlink.sh, the list `fw termlink worker-kinds` prints). Registration derives the vendor from that list, and `_panel_fault` re-derives it at apply. So an uncommitted declaration, a kind committed only after the reviewed revision, and a kind no worker can run (codex and opencode until T-3582; antigravity, which has no worker_kind) all count toward no panel."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1212
+    decision: "the ledger computes the ceiling decision itself, inside `register_run(rung_due=…)`, as of the run's own signed registration time; a caller can no longer pass a decision. `verify_ceiling_decision` refuses a decision whose `as_of` is not its run's `ts`, so a new run cannot reuse an old decision (codex's 2020 probe). Spend comes from the COMMITTED cost ledger `.context/costs/reviews.jsonl`: reviewer-judge rows at a recorded commit (`ledger_rev`, which must be an ancestor of HEAD) and line count, with the ledger append-only against git (`history_fault`). The judge now logs each seat's estimated cost (`RUNG_COST`) as `cost_amount` there. The untracked `.context/working/judge-spend.jsonl` is gone. Ceiling and spend must be finite and ≥ 0. NaN, infinity, negative values or text (in the config, a ledger row or a decision field) mean no step-down, with a controlled refusal and no exception."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1213
+    decision: "a review dispatch accepts only the caller `--env` keys on a deny-by-default allowlist (`REVIEW_ENV_ALLOW`: the four GIT_AUTHOR_*/GIT_COMMITTER_* identity keys), both in `termlink.sh` (refused before anything is written) and in the ledger (`_env_fault` over env.sh at registration and again at `start`). PATH, *_BASE_URL, ANTHROPIC_*, OPENAI_*, CLAUDE_*, LD_*, BASH_ENV and model or binary overrides are refused because they are absent from the list, not because a denylist names them. The dispatcher resolves the worker binary to an absolute path at dispatch (`readlink -f $(command -v claude)`, or the ollama-loop script) and registers it as the signed `worker_bin`. run.sh launches `\"$WORKER_BIN\" -p …` for a review, never `claude` looked up on PATH. The judge signs `brief_sha256` for every seat into the run. Registration of a seat's dispatch requires brief.md (the caller's prompt, verbatim) to match that hash and prompt.md to end with it, and signs `prompt_sha256`. `start` refuses if prompt.md, worker_bin or env.sh changed after registration."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1214
+    decision: "the launchable-kinds list (`DISPATCH_WORKER_KINDS`) and the run.sh template (`_canonical_runtime`) are read from agents/termlink/termlink.sh AS COMMITTED, through the same resolver as the registry (`_committed_blob`): the project's copy at the revision, else the vendored copy, else this framework's copy at its HEAD, pinned to that commit's sha. The working tree is never read. `register_run` pins ONE reviewed `revision` (the judge passes the one it registered with) and the registry blob committed there (`registry`: where + sha256). A run seat's dispatch is refused at registration unless it is at the run's revision. `_panel_fault` derives the kind->vendor table once, at that revision, and refuses a seat dispatched at any other revision and a registry that no longer hashes to the pinned blob. That covers an external framework checkout that moved."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1215
+    decision: "`cmd_cleanup` treats a worker dir with `exit_code` as finished only when `_worker_done` says so: the same check `fw termlink wait` uses (for a review, `finalised` present and matching completion.json's sig, or `unsigned:`, and run.sh no longer alive). A review dir between `exit_code` and `finalised` is KEPT. So is one whose runtime died without finalising. That is a leak an operator removes by hand, not a silent deletion of evidence. Ordinary workers (no `finalise_required`) are unchanged. Proven by tests/unit/t3580_round7_cleanup.bats (runtime paused in the window; the pre-fix script deletes it)."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1216
+    decision: "`required_strength` takes the maximum rung over the task now, at the reviewed revision, and EVERY committed version of the task file reachable from HEAD (any slug, active or completed; `git log` over a glob pathspec, cached per HEAD). A producer who commits a lowered `cost_estimate.blast_radius` / `bvp_scores` / description before dispatch and leaves it lowered still owes the rung the task once had."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1217
+    decision: "the CLAUDE.md delegation paragraph now describes the enforced rungs, the step-down (who decides it, the spend source, the floor, withdrawal, disclosure, and that it is the only close path for high-impact criteria until T-3582), and what the path does NOT prove. The stale \"until slice 3 (T-3580) dispatches reviewers … the path is effectively off\" and \"inception gates are rewired by T-3580\" sentences are replaced. Decisions superseded by later rounds are marked SUPERSEDED at their heading or bullet. They are kept, not deleted, so the history stays readable."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1218
+    decision: "a review worker's prompt is EXACTLY `verdict_ledger.REVIEW_PREAMBLE` + a blank line + the brief (`review_prompt`). The dispatcher builds it through `verdict_ledger.py review-prompt` and never adds the peer-consult stanza for `task_type=review`. Registration and `start` both require byte equality with `review_prompt(brief.md)` (no suffix match), and `start` also re-checks brief.md against the signed `brief_sha256`, now recorded for every review dispatch. The dispatcher marks review workers `FW_REVIEW_WORKER=1`, and the sidecar-inbox UserPromptSubmit hook stays silent under it. `complete` reads every consult topic addressed to the worker from offset 0, without moving a cursor, and signs `consults` (count, sender, conversation, body hash) into the completion."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1219
+    decision: "review dispatches refuse `--mcp-config`, `--strict-mcp-config`, `--allowed-tools`, `--tools` and `--permission-mode` outright. No worker kind needs one today; if one ever does, it will come from committed config. `--model` is refused unless it equals the `model:` that policy/review-backends.yaml, as committed at the reviewed revision, pins for the kind. No pin means the worker default (''). The route cache and DISPATCH_MODEL_* are not consulted for review. The ledger signs `model` into the registration and `start` checks run.sh's argv[5] equals it; `_parent_argv` now keeps empty argv entries so '' is position-checked. `start` also refuses any flag file (tools.txt, …), and run.sh blanks those flags for review regardless. Review workers are launched with `--setting-sources user,project` (documented in `claude --help`; checked before use), so `.claude/settings.local.json` (untracked; env block and hooks) never applies. The wrong \"Workers spawn --bare\" comment is corrected."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1220
+    decision: "a review wdir carries env.json (a flat object of string keys and values), never env.sh. The dispatcher converts its own %q env.sh into env.json and deletes it. The registration signs `env_sha256`. Registration and `start` refuse an env.sh in a review wdir and any key outside the dispatcher's own. run.sh does not source anything for review: it reads NUL-delimited `KEY=VALUE` records from `verdict_ledger.py review-env` (which re-verifies the hash and keys) and runs `export \"$kv\"` per record, so no value is ever evaluated. It needs a final `__FW_ENV_END__` record, and without it the worker is not launched. Negative control: `$(touch MARK)` arrives literally and MARK is never created. Positive control: `; | & ' \" \\` $HOME \\x` survives verbatim (real run.sh tests)."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1221
+    decision: "`verdict_ledger.task_required_strength(root, task, bodies, text, revision)` is THE requirement. `required_strength` (record/apply) delegates to it. `fw reviewer judge` plans with it (HEAD as the revision), and `register_run(rung_due=…)` refuses a due rung below it. It scores the task now, at the revision, every committed version (`git log --full-history --diff-filter=d`, so a side branch merged `-s ours` is not pruned) and, from git, the fabric components the task's commits changed. That last one uses close's resolution (T-224) with the cards read as committed at HEAD, because the frontmatter `components:` is filled only at close, after the last apply. \"Could not read history\" (`git log`/`show`/`ls-tree`/`grep` failing) raises `HistoryUnreadable`, is never cached, refuses the green and fails the judge. \"No history\" is an answer and stays []."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1222
+    decision: "a committed `reviewer-judge …` cost row counts only if its purpose is exactly `reviewer-judge <run> seat <seat> dispatch <did>`, the run and the dispatch are signed, the dispatch is registered for that run's seat and task (and the row's task), the runtime STARTED it (signed start record), each dispatch counts once, and the amount is capped at the run's per-seat rung cost. Anything else counts 0. `_money` catches OverflowError, and an aggregate that is not finite refuses a step-down."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1223
+    decision: "`REVIEW_ENV_ALLOW` is empty in both places. A reviewer needs nothing from its caller's environment: identity, sidecar id, focus scope and revision are all the dispatcher's. The refusal says so and says to drop `--env`."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1224
+    decision: "run.sh launches a review worker with `--setting-sources user --settings <wdir>/settings.json --strict-mcp-config` and no `--mcp-config`. `settings.json` is the committed `policy/review-worker-settings.json` (exactly `{\"crossSessionInbound\": \"refuse\"}`), copied in by registration from the commit at the reviewed revision. Registration refuses any other content and signs `settings_sha256`. `start` and `complete` re-check the hash. `crossSessionInbound` and its values (`accept`/`hold`/`refuse`) come from the installed claude binary's settings schema (`claude --help` lists `--settings`, `--setting-sources` and `--strict-mcp-config`). A `--settings` value outranks the user file in Claude Code's documented precedence, so inbound can be turned off per invocation, and the \"refuse at start when the user settings accept inbound\" fallback is not needed. `start` refuses while `CLAUDE.md`, `CLAUDE.local.md`, `.claude/` or `.mcp.json` have an uncommitted or untracked change, differ from the run's pinned revision, or (for `CLAUDE.local.md`) exist outside git. Any git failure refuses."
+    scope: project
+    date: 2026-12-10
+    task: T-3580
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1225
+    decision: "option 1: keep Value Driver, Free Driver, Arc-Scoped Driver as written; rename Directive Scoring to Driver Scoring. Operator, verbatim: \"1, accept your recommendation\"."
+    scope: project
+    date: 2026-12-11
+    task: T-5714
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1226
+    decision: "retention (T-5724), capture shape (T-5725), format (T-5726), in that order. Operator, verbatim: \"go ahead with the three build slices\"."
+    scope: project
+    date: 2026-12-11
+    task: T-5723
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1227
+    decision: "Keep audit.sh's own `exec 200>` + `flock -n` block and remove"
+    scope: project
+    date: 2026-12-11
+    task: T-3298
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1228
+    decision: "The watchdog subshell traps TERM, kills its own `sleep` child"
+    scope: project
+    date: 2026-12-11
+    task: T-3298
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1229
+    decision: "Map each AEF election target to a `(topic, offset=0)` coordinate — one"
+    scope: project
+    date: 2026-12-11
+    task: T-3335
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1230
+    decision: "`_ensure_seeded()` posts exactly one sentinel message when `channel info`"
+    scope: project
+    date: 2026-12-11
+    task: T-3335
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1231
+    decision: "`fw evidence sweep` (lib/evidence_sweep.py); log at `.context/visual/sweep-log.jsonl` (inside the already git-ignored `.context/visual/`, outside every `T-*` directory the sweep walks, append-only by the module); citations found by a text scan of every ledger line instead of by `verdict_ledger` field readers."
+    scope: project
+    date: 2026-12-11
+    task: T-5724
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1232
+    decision: "the first band (top 1000 px, or the top of the crop band) as a PNG. The evidence is the store segments named in the manifest; the PNG is the local working copy."
+    scope: project
+    date: 2026-12-11
+    task: T-5725
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1233
+    decision: "scroll to each 1000 px band and clip it out of the viewport, at the viewport width. Horizontal overflow is measured, printed (`OVERFLOW`) and recorded as `overflow_x_px` in the manifest, so it is never dropped silently."
+    scope: project
+    date: 2026-12-11
+    task: T-5725
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1234
+    decision: "the nearest configured width (the wider one on a tie) is shot at full height, so every capture has exactly one full-height pass. The manifest records it as `full_height_width`."
+    scope: project
+    date: 2026-12-11
+    task: T-5725
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1235
+    decision: "NOT CHECKED (exit 3), and none of the run's convention files are kept. Silently falling back to the PNG would record one band as the whole shot."
+    scope: project
+    date: 2026-12-11
+    task: T-5725
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1236
+    decision: "`MAX_PAGE_BANDS = review_seat_evidence.MAX_ATTACHED` (20) bands of `ux_shots.VIEWPORT_HEIGHT` (1000 px): at most 20,000 px per page. `MAX_FULL_PAGE_PX` is now derived from it (it was a separate 16,000). No new registry key."
+    scope: project
+    date: 2026-12-11
+    task: T-5728
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1237
+    decision: "the real capturer puts each band in the evidence store and writes the band segments into the page's note (`capture-notes.json`); `_stored_capture` cites them when every named blob is present in the store, else falls back to `put_page` of the working copy as before. The `Capturer` signature `(base_url, pages, outdir)` is unchanged."
+    scope: project
+    date: 2026-12-11
+    task: T-5728
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1238
+    decision: "`ux_shots.VIEWPORT_HEIGHT` (1000), because `shoot_bands` clips each band out of the viewport and its bands are `VIEWPORT_HEIGHT` tall. Pages styled on `100vh` see 1000 px instead of 900."
+    scope: project
+    date: 2026-12-11
+    task: T-5728
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1239
+    decision: "lib/evidence_sweep.py's `scan_refs`/`cited` (unchanged), plus a literal match of the file's repo-relative path, or a directory above it cited as itself, on any `.context/reviews/**/*.jsonl` line."
+    scope: project
+    date: 2026-12-11
+    task: T-5726
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1240
+    decision: "a built-in map PURPOSE_FORMATS (pixel-diff, diff -> png) plus an explicit `fmt=` argument; no extra registry key."
+    scope: project
+    date: 2026-12-11
+    task: T-5726
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1241
+    decision: "skip (\"encoding is not smaller\") rather than convert; JPEG of a flat UI capture can be larger than its PNG (T-5723 measurement)."
+    scope: project
+    date: 2026-12-11
+    task: T-5726
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1242
+    decision: "Option 1, committed estate overlay, not vendored: the framework `policy/review-backends.yaml` keeps only generic entries (claude-code, local-gpu, the openrouter pin, schema) and is the only registry file vendored; this estate's entries move to a committed, non-vendored file."
+    scope: project
+    date: 2026-12-11
+    task: T-3773
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1243
+    decision: "do this next session although the scorer ranks it lv-lc (BVP 20). Operator, verbatim: \"1 yes\" (to: do T-5720, T-5721, T-5722 next session even though the scorer ranks them low)."
+    scope: project
+    date: 2026-12-12
+    task: T-5720
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1244
+    decision: "Tasks without an arc: no rule; an informational check lists open real-work tasks naming no arc and fails nothing (option 2). No catch-all arc."
+    scope: project
+    date: 2026-12-12
+    task: WM-001
+    rationale: "Not specified"
