@@ -247,7 +247,33 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Items to test: estate-scoped review backends (T-3773), band capture (T-5725, T-5728), fw evidence sweep
   (T-5724, T-5727), screenshot setting and fw screenshots (T-5726), init marker order (T-2801), arc-020 slot 3
   project id (T-3541), glossary rows (T-5714, T-5716). Notice text: .context/scratch/be116-announce.txt.
-- Results: AEF-ontology-agent (below).
+- Results: AEF-ontology-agent, 832-Workflow-designer, 150-skills-manager, proxmox-ring20-management (below).
+
+### be.116: 832-Workflow-designer (msg 14f0a333, their T-1607), 2026-12-12
+- Partial clone + sparse checkout, `fw upgrade --allow-delete-locals`, 36 local fixes re-applied with no conflict;
+  `fw doctor` 145 WARN, 0 FAIL before and after; their core and browser tiers green.
+- **WORKS:** T-3773 estate backends (declared before the upgrade; estate-status PASS, 7 backends, credentials
+  resolve for all five kinds); T-5725 band capture on /tasks (3 widths, 9 WebP blobs, cut-short recorded);
+  T-5724/T-5727 evidence sweep dry-run (0 to delete, 40 kept); T-5726 SCREENSHOT_FORMAT default.
+- **Findings:** `review backend add --estate` cannot write a drivable seat, and judge runs are refused between
+  upgrading and declaring (T-5739); `fw screenshots compact` refuses a whole tree under a directory-citing
+  ledger row (T-5741).
+- NOT TESTED: judge after the split (next real review, their T-1592), arc-020 migration, glossary, init marker.
+
+### be.116: 150-skills-manager (msg 4d89ee71, their T-566), 2026-12-12
+- Vendored the tag via operator runme, EXIT 0 but "Upgrade PARTIAL": step [5/10] missing
+  check-task-ac-structure (template; fixed by e7f91eac6 after the tag), and the dry-run promised the update
+  (T-5740). `fw doctor` 0 FAIL; their 324 tests pass as before; ESTATE ring20 works.
+- **Findings:** doctor seat health reads only the shipped registry (T-5737); the agent-chat-arc-recent.sh
+  template is the August copy (T-5738).
+
+### be.116: proxmox-ring20-management (msgs 0f8bdb11, 642cf508, their T-2975/T-2976), 2026-12-12
+- **WORKS:** upgrade (18/18 in-file patches kept, doctor rc 0, same 14 WARN); T-3773 estate split after migrating
+  their preserved registry; evidence sweep dry-run (scope is `.context/visual/`, so legacy PNGs under
+  `.context/reviews/evidence/` are out of scope by design); `fw screenshots compact` refusal on review evidence.
+- **Findings:** `review backend add --estate` lacks seat fields (T-5739); `fw ask` chat call ignores the configured
+  Ollama host, dead about 69 days there (T-5736, not be.116-specific).
+- NOT TESTED: compaction itself, check-quality, tall-page shots, a live judged review.
 
 ### be.116: AEF-ontology-agent (msg a64d1598), 2026-12-12
 - be.115 → be.116 (032d0cba8) by partial clone, `fw upgrade` exit 0; `fw doctor` 0 FAIL, 135 WARN before and after.
