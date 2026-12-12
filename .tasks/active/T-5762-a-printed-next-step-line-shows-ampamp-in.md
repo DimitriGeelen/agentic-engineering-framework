@@ -11,10 +11,10 @@ description: >
   peer saw (asked), fix the escaping at that producer, regression test on the printed
   text.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, usability, be119-field]
 components: []
 related_tasks: []
@@ -46,7 +46,7 @@ origin: {kind: "peer", source: "AEF-ontology-agent", ref: "3cf1a69c"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T20:44:18Z
-last_update: '2026-12-12T20:45:55Z'
+last_update: 2026-12-12T20:48:05Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,22 +93,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** AEF-ontology-agent's be.119 report (msg 3cf1a69c) said a printed next-step line showed `&amp;&amp;` instead of `&&`. When asked, they localised it (msg d44833b5). They saw it only in the output of `fw task update` that their operator ran with Claude Code's `!` prefix, as Claude Code captured and displayed it. In the same capture a `>` showed as `&gt;`. Run directly, the same `next:` line prints a plain `&&`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The escaping comes from Claude Code's display of a captured command, not from a framework producer. The terminal text in `agents/task-create/update-task.sh` (T-4199 block, around line 276) emits a plain `&&`.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Confirm that our producer prints plain text, and close this as not ours.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Closed without a code change. The finding is recorded, so a future report of escaped output in `!`-prefix captures is recognised.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] The producer prints a plain `&&`: the delegate-route line in `agents/task-create/update-task.sh` contains no HTML entity, and no `html.escape` or `&amp;` appears in that script.
+- [x] The reporter confirms the entity appears only in Claude Code's capture of a `!`-prefixed run, not in a direct run (msg d44833b5).
 
-### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -293,8 +292,17 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+grep -q 'task delegate \$TASK_ID") && \$(_fw_cmd) reviewer judge' agents/task-create/update-task.sh
+! grep -q '&amp;' agents/task-create/update-task.sh
 
 ## RCA
+**Symptom:** A peer saw `&amp;&amp;` and `&gt;` in the output of `fw task update` (msg 3cf1a69c).
+
+**Root cause:** Not in this repository. Claude Code's display of output captured from a `!`-prefixed command HTML-escaped it. A direct run prints plain text (reporter's own check, msg d44833b5).
+
+**Why structurally allowed:** Nothing in the framework is involved; the escaping happens in a display layer the framework does not control.
+
+**Prevention:** No code change. Recorded here, so the next report of escaped output from a `!` capture is recognised. Our producer is pinned by the two verification lines.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -390,3 +398,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5762-a-printed-next-step-line-shows-ampamp-in.md
 - **Context:** Initial task creation
+
+### 2026-12-12T20:48:05Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
