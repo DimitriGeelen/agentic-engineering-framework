@@ -1,8 +1,19 @@
 ---
 id: T-5760
-name: "verdict discard's own commit is refused by unrelated legacy evidence; its hint says git add -f needlessly"
+name: "verdict discard's own commit is refused by unrelated legacy evidence; its hint
+  says git add -f needlessly"
 description: >
-  ring20 be.118 field report (msg 18a53e47): the orphan-receipt discard (T-5746) worked (receipt accounted, audit and pre-push 0 FAIL, 71 commits pushed), with two rough edges. (a) The CLI printed 'commit it (git add -f …)' although discarded.jsonl is not gitignored there; -f is only needed where .context is ignored. (b) discard then attempted its own commit, which the evidence-store gate refused because of 7 legacy PNGs committed under .context/reviews/evidence/T-911/ in October (the commit_error in the JSON output); the record was on disk, so a plain git add + commit finished it, but an operator reading only the JSON sees a failure. Fix: discard's commit stages only discarded.jsonl (and verdicts.jsonl when a row is removed), and the evidence gate judges only the paths a commit adds or changes; the hint names -f only when the path is ignored.
+  ring20 be.118 field report (msg 18a53e47): the orphan-receipt discard (T-5746) worked
+  (receipt accounted, audit and pre-push 0 FAIL, 71 commits pushed), with two rough
+  edges. (a) The CLI printed 'commit it (git add -f …)' although discarded.jsonl is
+  not gitignored there; -f is only needed where .context is ignored. (b) discard then
+  attempted its own commit, which the evidence-store gate refused because of 7 legacy
+  PNGs committed under .context/reviews/evidence/T-911/ in October (the commit_error
+  in the JSON output); the record was on disk, so a plain git add + commit finished
+  it, but an operator reading only the JSON sees a failure. Fix: discard's commit
+  stages only discarded.jsonl (and verdicts.jsonl when a row is removed), and the
+  evidence gate judges only the paths a commit adds or changes; the hint names -f
+  only when the path is ignored.
 
 status: captured
 workflow_type: build
@@ -39,8 +50,8 @@ origin: {kind: "peer", source: "proxmox-ring20-management", ref: "18a53e47"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T19:26:38Z
-last_update: 2026-12-12T19:26:38Z
-date_finished: null
+last_update: '2026-12-12T19:30:32Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +62,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-12T19:30:32Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5760: verdict discard's own commit is refused by unrelated legacy evidence; its hint says git add -f needlessly
