@@ -1,0 +1,89 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5744: Judge brief tells seats to cp PNG evidence the commit gate refuses; record accepts the row anyway
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-12T15:47:10Z
+# ============================================================================
+
+task_id: T-5744
+task_name: "Judge brief tells seats to cp PNG evidence the commit gate refuses; record accepts the row anyway"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-12T15:19:31Z
+completed: 2026-12-12T15:45:29Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-12T16:44:08+01:00
+last_commit: 2026-12-12T16:45:26+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  verdict record refuses non-store images under .context/reviews (gate's own rule); store-evidence verb; brief says store, not cp (832 be.116 push block). criteria ticked; fabric card for the regression test
+
+# Key outcomes
+outcomes:
+  - '`fw reviewer verdict record` refuses (VerdictRefused, written to the refusal ledger) an `--evidence` image path under `.context/reviews/` that `lib/evidence_gate.py` would refuse. The message names `store-evidence`. A store blob path and a non-image path (the `.md` report) are still accepted.'
+  - '`fw reviewer verdict store-evidence <file>…` puts each image into the evidence store and prints one repo-relative blob path per stored segment. It exits non-zero on a non-image or a missing file.'
+  - 'The judge brief no longer tells seats to `cp` a screenshot into the evidence directory; it tells them to run `store-evidence` and cite the printed path(s). A test asserts the brief text.'
+  - 'A regression test reproduces 832''s sequence: a record citing a `.png` copy under `.context/reviews/evidence/<T>/` is refused, and a record citing the `store-evidence` output is accepted (`tests/unit/test_t5744_record_evidence_store.py`, 6 passed).'
+  - 'The existing verdict-ledger, judge-brief and evidence-gate test files pass with no skips (134 + 109 + 420 passed; the FakeWorker seat in t3580_judge_cli_test.py updated to the new brief); `bin/fw test invariants` is green; `bin/fw vendor self --check --task T-5744` is clean.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.fabric/components/tests-unit-test_t5744_record_evidence_store.yaml'
+  - '.tasks/active/T-5744-judge-brief-tells-seats-to-cp-png-eviden.md'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/t3580_judge_cli_test.py'
+  - 'tests/unit/test_t5744_record_evidence_store.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-12T16:44:08'
+    action: 'T-5744: verdict record refuses non-store images under .context/reviews (gate''s own rule); store-evidence verb; brief says store, not cp (832 be.116 push block)'
+  - time: '2026-12-12T16:45:26'
+    action: 'T-5744: criteria ticked; fabric card for the regression test'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 25 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, reviewer, evidence, be116-field, blocks-peer]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 25
+  commits: 3
+  files_changed: 11
+  lines_added: 809
+  lines_removed: 21
+  footprint_refreshed_at: '2026-12-12T15:47:25Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5744-judge-brief-tells-seats-to-cp-png-eviden.md
+generated_by: context-agent-hybrid
