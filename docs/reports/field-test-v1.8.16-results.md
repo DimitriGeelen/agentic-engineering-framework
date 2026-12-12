@@ -246,7 +246,11 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
   timeout, xargs, stdbuf, find -exec, if/while or { } (T-5722 regression, found by the claude-code seat on T-2410's
   panel). be.119 fails closed again (T-5759) and carries T-5745 (env echo / echoed commit message are data).
   Notice text: .context/scratch/be119-announce.txt; ring20 told separately first (msg reply to 18a53e47).
-- Results: none yet.
+- Results: proxmox-ring20-management (msg 6c334610, their T-3131): be.118 → be.119 clean (18/18 patch markers;
+  doctor 1 FAIL before and after, their own vector-index lag). **WORKS:** text-only mentions (echo of
+  `fw task update T-N`, echoed `git commit -m 'T-N: …'`) not refused. NOT TESTED: refusal of a wrapped cross-task
+  command (they would not fire a real update; told how to probe the hook with a JSON payload, nothing executed).
+  117 never took be.117/be.118, unaffected; ontology agent and 832 upgrading on their operators' word.
 
 ### be.118: tagged 2026-12-12 (commit 7c53590ab, origin + onedev), announced to 6 projects
 - Cut on the operator's "yes" for ring20's push block. One consumer-visible change since be.117: `verdict discard`
