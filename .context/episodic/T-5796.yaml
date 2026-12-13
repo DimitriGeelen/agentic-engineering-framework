@@ -1,0 +1,103 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5796: Estate MCP policy: which MCP protocol era and SDK major should every engine we build (AEF fw, TermLink, workflow designer, ontology) serve, and on what trigger does each move?
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-13T15:27:45Z
+# ============================================================================
+
+task_id: T-5796
+task_name: "Estate MCP policy: which MCP protocol era and SDK major should every engine we build (AEF fw, TermLink, workflow designer, ontology) serve, and on what trigger does each move?"
+workflow_type: inception
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-13T14:59:56Z
+completed: 2026-12-13T15:27:14Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-13T16:00:58+01:00
+last_commit: 2026-12-13T16:27:18+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  inception — estate MCP policy (protocol era and SDK major per engine); v1 vs v2 evaluation, inventory frame, dialogue. correct the record — the operator asked a question for reflection, not a ruling. inventory — ontology agent runs no MCP server of its own. inventory — TermLink: Rust rmcp 1.3, 2025-06-18, stdio, typed params. file #117 two-step plan (T-5797 stopgap host, T-5798 2.x port) and T-5799 monitoring to resolution (operator-approved, high priority). inventory complete — only AEF's fw server is on Python mcp; 832 and ontology use it, TermLink is Rust rmcp. file T-5800 (edge-less cards WARN counts non-code components), from ring20. recommendation NO-GO — no estate-wide migration (one engine affected, its fix approved in T-5797..T-5799); IW-1..4 disposed. inception decision NO-GO (via Watchtower)
+
+# Key outcomes
+outcomes:
+  - 'Problem statement validated'
+  - 'Assumptions tested'
+  - 'Recommendation written with rationale'
+  - '[REVIEW] Review exploration findings and approve go/no-go decision'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'recommendation NO-GO — no estate-wide migration (one engine affected, its fix approved in T-5797..T-5799); IW-1..4 disposed'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.context/reviews/human-ac-ticks.jsonl'
+  - '.tasks/active/T-5796-estate-mcp-policy-which-mcp-protocol-era.md'
+  - '.tasks/active/T-5797-117-stopgap-cap-mcp102-and-make-the-fw-m.md'
+  - '.tasks/active/T-5798-117-step-2-port-the-fw-mcp-server-to-the.md'
+  - '.tasks/active/T-5799-monitor-117-to-resolution-stopgap-pr-mer.md'
+  - '.tasks/active/T-5800-fabric-cards-have-no-edges-warn-counts-c.md'
+  - '.tasks/completed/T-5796-estate-mcp-policy-which-mcp-protocol-era.md'
+  - 'docs/reports/T-5796-estate-mcp-policy.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-13T16:00:58'
+    action: 'T-5796: inception — estate MCP policy (protocol era and SDK major per engine); v1 vs v2 evaluation, inventory frame, dialogue'
+  - time: '2026-12-13T16:01:19'
+    action: 'T-5796: correct the record — the operator asked a question for reflection, not a ruling'
+  - time: '2026-12-13T16:03:50'
+    action: 'T-5796: inventory — ontology agent runs no MCP server of its own'
+  - time: '2026-12-13T16:05:10'
+    action: 'T-5796: inventory — TermLink: Rust rmcp 1.3, 2025-06-18, stdio, typed params'
+  - time: '2026-12-13T16:06:02'
+    action: 'T-5796: file #117 two-step plan (T-5797 stopgap host, T-5798 2.x port) and T-5799 monitoring to resolution (operator-approved, high priority)'
+  - time: '2026-12-13T16:08:47'
+    action: 'T-5796: inventory complete — only AEF''s fw server is on Python mcp; 832 and ontology use it, TermLink is Rust rmcp'
+  - time: '2026-12-13T16:10:27'
+    action: 'T-5796: file T-5800 (edge-less cards WARN counts non-code components), from ring20'
+  - time: '2026-12-13T16:26:19'
+    action: 'T-5796: recommendation NO-GO — no estate-wide migration (one engine affected, its fix approved in T-5797..T-5799); IW-1..4 disposed'
+  - time: '2026-12-13T16:27:18'
+    action: 'T-5796: inception decision NO-GO (via Watchtower)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 9 commit(s), 27 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 27
+  commits: 10
+  files_changed: 10
+  lines_added: 1873
+  lines_removed: 27
+  footprint_refreshed_at: '2026-12-13T15:28:14Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5796-estate-mcp-policy-which-mcp-protocol-era.md
+generated_by: context-agent-hybrid
