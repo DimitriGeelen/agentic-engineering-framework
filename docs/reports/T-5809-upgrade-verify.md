@@ -51,6 +51,40 @@ Note for the design: `.vendor-divergence.yaml` is 832's own convention, not a fr
 lib/, bin/, agents/); ring20 marks changes in-file instead. The changed-path set is derivable without any
 register, from a diff of the installed copy against the pristine tree; a register only adds the owning task.
 
+## Spike (2026-12-13, operator "yes"; scripts in docs/reports/T-5809-spike/)
+
+Two scratch trees from this repo's vendored copy (= HEAD) plus this repo's `tests/`: pristine, and "installed"
+with two deliberate local changes. The fast tier in each, the same command as 832
+(`FRAMEWORK_ROOT=PROJECT_ROOT=<tree> FW_UNIT_SUITE_DIR=<tree>/tests/unit FW_UNIT_SUITE_TIER=fast`).
+
+**First run: a finding, not a result.** Both changes were covered only by tests written today, and the manifest
+puts unmeasured tests in the slow tier (tests/unit/tiers.yaml rule: "slow: everything else (unmeasured
+included)"). Installed-only = 0: the fast tier simply did not run the covering tests. Consequence for the design:
+a fast-tier-only verify step is blind to local changes that only newer tests cover. Options: also run, in any
+tier, the test files that name a changed path; or measure new tests into a tier sooner.
+
+**Second run** (changes covered by fast-tier tests: zero padding dropped from decision ids in
+agents/context/lib/decision.sh; T-5784's outcome-row rule removed from lib/resolver.py):
+
+| | pristine | installed |
+|---|---|---|
+| wall time (load 22-33, 24 cores) | 161 s | 185 s |
+| failed | 280 | 284 |
+| failed in both | 280 | 280 |
+| installed-only | - | **4** |
+| pristine-only | 0 | - |
+
+- Changed paths from a plain tree diff: exactly the 2 changed files, once compiled `__pycache__` files are
+  ignored (the first comparison listed ~80 .pyc files as changes).
+- All 4 installed-only failures trace to the right file: 3 context_decision.bats cases → decision.sh;
+  test_resolver.py::test_t5784_… → lib/resolver.py. Two parsing details matter: bats reports `file: name`,
+  pytest `tests/unit/file.py::name`; a pytest test names its target by import (`import resolver`), not path.
+- The 280 failing in both are environment tests that expect this repo's task corpus (e.g. AC-body sweeps over
+  `.tasks/`): the noise the pristine control exists to remove.
+
+So A1 (control removes noise) and A3 (failures map back to changes, from a tree diff alone) hold on this
+sample; A2 (time) is ~3 minutes per tree here; the tier-membership blind spot is new.
+
 ## Open questions
 
 IW-1 to IW-5 in the task file.
