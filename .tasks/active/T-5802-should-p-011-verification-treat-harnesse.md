@@ -8,7 +8,7 @@ description: >
   (audio default, input injection, display, clipboard, system daemons) as a separate
   safety class, with a self-audit (check-isolation) the gate runs first?
 
-status: captured
+status: started-work
 workflow_type: inception
 owner: human
 horizon: now
@@ -18,7 +18,7 @@ related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-20
 created: 2026-12-13T15:44:29Z
-last_update: '2026-12-13T15:46:20Z'
+last_update: 2026-12-13T16:21:34Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -61,13 +61,22 @@ bvp_scores_proposed:
 
 ## Problem Statement
 
-<!-- What problem are we exploring? For whom? Why now? -->
+Verification lines run without a person watching: at task close (the P-011 gate runs every line) and again later in the audit's unattended re-runs (CTL-013, verify-queue). A line that drives the operator's live session (switching the default microphone, injecting keystrokes into the real display, replacing the clipboard, driving a production daemon) hijacks the operator while they work, and its results are false because the operator's activity collides with it. It happened in 0506-Voxtype-extention on 2026-08-31 (m6-audio.sh, run twice by the close gate). The proposal (forwarded by 010-termlink, msg a6c3e0f0) asks AEF for an operator-safety class for such lines. For whom: the operator of any consumer project with desktop- or audio-facing tools. Why now: the proposal sat misrouted for 3.5 months; the same project already caused T-5268 (unattended re-runs killing live services).
+
+What exists already (T-5268, lib/unattended_verification.py): the audit's unattended re-runs skip destructive, outward-facing and process-control lines (rm -rf, git push, curl writes, kill/pkill) and any line an author marks `# needs: fixture`. Not covered: (1) the close gate runs every line, marked or not, which is when the incident happened; (2) no pattern recognises session-global state (pactl set-default-*, xdotool/ydotool/uinput, the real DISPLAY, xclip/xsel/wl-copy, pgrep/systemctl --user of the operator's daemons).
 
 ## Assumptions
 
-<!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
+- A1: Session-global commands are rare in verification lines here and in consumers, so a new class costs authors little.
+- A2: A text check can see such commands only when the line names them; inside a called script it is blind (the Tier 0 boundary, T-2742), so the author's declaration and the harness's own self-audit carry the weight.
+- A3: The operator prefers being asked at close ("run this harness now?") to having it skipped silently or run silently.
 
 ## Open Questions
+
+- **IW-1: Should verification lines gain an operator-safety class, declared by the author (e.g. `# needs: operator-idle`), that unattended re-runs skip and the close gate does not run silently?** (proposal question 1)
+- **IW-2: What should the close gate do with such a line: ask the operator, defer to a queue the operator runs when idle, or run it only when a session-idle signal says so?**
+- **IW-3: Should the unattended skip list and doctor/audit learn session-global patterns (audio default, input injection, display, clipboard, the operator's daemons), and flag a line that names them without the declaration or a self-audit?** (proposal question 2)
+- **IW-4: Should the handbook state that harnesses touching session-global state are a different safety class from unit-test runners, with the self-audit (`--check-isolation` first) as the recommended pattern?** (proposal question 3)
 
 <!-- T-2190 (T-2186 Slice 4): every IW-N question must be disposed before
      --status work-completed. Disposition gate (agents/task-create/update-task.sh
@@ -87,7 +96,10 @@ bvp_scores_proposed:
 
 ## Exploration Plan
 
-<!-- How will we validate assumptions? Spikes, prototypes, research? Time-box each. -->
+1. Spike, 30 min, read-only: scan every task's `## Verification` (active and completed) here for session-global patterns, to size A1. Ask 0506-Voxtype-extention (where it happened) for the same count on their side.
+2. Read how the close gate runs lines (agents/task-create/update-task.sh) and the T-5268 predicate, to see where a declaration would plug in with the least new machinery.
+3. Dialogue with the operator on IW-2 (ask, defer or idle-detect) — the only question that is genuinely a preference.
+4. Recommendation with the smallest design that closes the close-gate gap.
 
 ## Technical Constraints
 
@@ -99,7 +111,8 @@ bvp_scores_proposed:
 
 ## Scope Fence
 
-<!-- What's IN scope for this exploration? What's explicitly OUT? -->
+IN: the declaration, the close gate's and unattended runners' behaviour for declared lines, session-global detection patterns, the handbook rule.
+OUT: building it (a build task after GO); isolating any particular harness (the owning project's work, done in 0506 already); inspecting called scripts' contents (the text-gate boundary stays).
 
 ## Acceptance Criteria
 
@@ -125,12 +138,10 @@ bvp_scores_proposed:
 
 <!-- Fill these BEFORE writing the recommendation. The placeholder detector will block review/decide if left empty. -->
 **GO if:**
-- Root cause identified with bounded fix path
-- Fix is scoped, testable, and reversible
+- A small declaration plus a close-gate rule closes the gap the incident went through, and fits the existing T-5268 predicate.
 
 **NO-GO if:**
-- Problem requires fundamental redesign or unbounded scope
-- Fix cost exceeds benefit given current evidence
+- Session-global lines are so rare that the handbook rule alone (IW-4) suffices, or the only workable design needs to inspect called scripts.
 
 ## Verification
 
@@ -176,3 +187,6 @@ Proposal from an opencode agent in 0506-Voxtype-extention (2026-08-31), misroute
 
 <!-- Auto-populated by git mining at task completion.
      Manual entries optional during execution. -->
+
+### 2026-12-13T16:21:34Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
