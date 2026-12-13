@@ -36,7 +36,7 @@ SDK docs whats-new.md, migration.md, protocol-versions.md, run/legacy-clients.md
 | fw (AEF) | this repo | Python | mcp 1.x (decorators); requirements `mcp>=1.0`, unbounded | 2025-era | stdio | no | yes (call_tool decorator) |
 | TermLink | 010-termlink | Rust (per CLAUDE.md) | ? | ? | ? | ? | ? |
 | Workflow engine | 832-Workflow-designer | ? | ? | ? | ? | ? | ? |
-| Ontology engine | AEF-ontology-agent | ? | ? | ? | ? | ? | ? |
+| Ontology engine | AEF-ontology-agent | none: runs no MCP server of its own (msg 81e0c0e4); its .mcp.json uses context7, playwright, termlink and AEF's vendored fw server | n/a | n/a | n/a | n/a | n/a |
 
 ## Dialogue Log
 
