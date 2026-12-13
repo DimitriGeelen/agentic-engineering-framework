@@ -8,18 +8,18 @@ description: >
   (audio default, input injection, display, clipboard, system daemons) as a separate
   safety class, with a self-audit (check-isolation) the gate runs first?
 
-status: started-work
+status: work-completed
 workflow_type: inception
 owner: human
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-20
 created: 2026-12-13T15:44:29Z
-last_update: 2026-12-13T16:21:34Z
-date_finished:
+last_update: 2026-12-13T16:33:14Z
+date_finished: 2026-12-13T16:33:14Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -130,15 +130,15 @@ OUT: building it (a build task after GO); isolating any particular harness (the 
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
-- [ ] Recommendation written with rationale
+- [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -195,7 +195,11 @@ The incident went through the one path nothing guards: the close gate runs every
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: GO
+
+**Rationale**: The incident went through the one path nothing guards: the close gate runs every verification line, and nothing recognises a line that drives the operator's live session. A small design closes it on top of what T-5268 already built, with no new machinery beyond one marker and one check in one loop: (1) a declared marker `# needs: operator-idle` on the line; (2) the close gate asks before running a marked line when a person is at the terminal, and otherwise refuses the close naming the line and the command for the operator (the operator's choice, option a); (3) the unattended skip predicate skips marked lines and lines naming session-global commands; (4) the audit WARNs on an unmarked line that names such a command; (5) a handbook section names the class and recommends 0506's `--check-isolation` self-audit as the first verification line. This repo has no such lines (0 of 5,780 task files), so it costs us nothing and protects consumer projects with desktop-facing tools, where the harm happened twice (this incident, and T-5268's).
+
+**Date**: 2026-12-13T16:33:13Z
 
 ## Updates
 
@@ -204,3 +208,40 @@ The incident went through the one path nothing guards: the close gate runs every
 
 ### 2026-12-13T16:21:34Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-13T16:33:13Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** The incident went through the one path nothing guards: the close gate runs every verification line, and nothing recognises a line that drives the operator's live session. A small design closes it on top of what T-5268 already built, with no new machinery beyond one marker and one check in one loop: (1) a declared marker `# needs: operator-idle` on the line; (2) the close gate asks before running a marked line when a person is at the terminal, and otherwise refuses the close naming the line and the command for the operator (the operator's choice, option a); (3) the unattended skip predicate skips marked lines and lines naming session-global commands; (4) the audit WARNs on an unmarked line that names such a command; (5) a handbook section names the class and recommends 0506's `--check-isolation` self-audit as the first verification line. This repo has no such lines (0 of 5,780 task files), so it costs us nothing and protects consumer projects with desktop-facing tools, where the harm happened twice (this incident, and T-5268's).
+
+### 2026-12-13T16:33:14Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-b70cfa18
+- **Timestamp:** 2026-12-13T16:33:16Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 2
+
+**Verification-level findings:**
+
+  1. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-2
+     - evidence: `IW-2 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+  2. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-4
+     - evidence: `IW-4 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-7d231ca4
+- **Timestamp:** 2026-12-13T16:33:16Z
+- **Overall:** CONFIRMED
+- **Claims:** 1
+
+| Claim | Type | Status |
+|-------|------|--------|
+| `T-5268` | task | ✓ pass |
