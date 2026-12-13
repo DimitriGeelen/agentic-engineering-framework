@@ -241,6 +241,12 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
 
+### be.120: tagged 2026-12-13 (commit 55dae58c7, origin + onedev), announced to 6 projects
+- Carries T-5775 (unit-suite never grades a consumer's stale `.agentic-framework/tests/`; reports into the project;
+  doctor/upgrade name the leftover) and T-5754 (verdict commit refusal says record again, never edit the ledger).
+  Notice text: .context/scratch/be120-announce.txt.
+- Results: none yet.
+
 ### be.119: tagged 2026-12-12 (commit b67165339, origin + onedev), announced to 6 projects
 - Corrective tag: be.117 and be.118 carry a focus-drift gate that does not refuse a real cross-task command under
   timeout, xargs, stdbuf, find -exec, if/while or { } (T-5722 regression, found by the claude-code seat on T-2410's
