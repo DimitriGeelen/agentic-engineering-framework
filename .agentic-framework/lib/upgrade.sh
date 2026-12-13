@@ -2823,6 +2823,15 @@ CRONREGEOF
     local vendored_dir="$target_dir/.agentic-framework"
     local _t5647_wt_old=0        # T-5647: 1 = the running Watchtower still serves pre-upgrade web/
     local _t5609_vendor=absent   # T-5609: absent | ok | failed — gates step 4d
+    # T-5775: tests/ is not in the vendor includes, so a .agentic-framework/tests/ here is a
+    # leftover this upgrade does not refresh; graded against the new code it fails (150, be.119).
+    local _t5775_line=""
+    if [ -f "$FRAMEWORK_ROOT/lib/stale-vendored-tests.sh" ]; then
+        source "$FRAMEWORK_ROOT/lib/stale-vendored-tests.sh"
+        if _t5775_line="$(fw_stale_vendored_tests "$target_dir")"; then
+            echo -e "  ${YELLOW}NOTE${NC}  $_t5775_line"
+        fi
+    fi
     if [ -d "$vendored_dir" ]; then
         # T-2093 F5 fix: capture do_vendor's exit via PIPESTATUS — the pipe
         # through `sed` always exits 0 and used to mask vendor failures
