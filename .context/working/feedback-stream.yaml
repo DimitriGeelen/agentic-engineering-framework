@@ -65111,3 +65111,55 @@ task_id: T-5796
 payload:
   overall: CONFIRMED
   claim_count: 3
+---
+kind: scan_emitted
+timestamp: '2026-12-13T16:32:19Z'
+scan_id: R-cbaca3dd
+task_id: T-5795
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-13T16:32:19Z'
+scan_id: R-cbaca3dd
+task_id: T-5795
+payload:
+  task_file: .tasks/active/T-5795-step-c-of-t-5780-should-the-component-ma.md
+---
+kind: recommendation_claims_verdict
+timestamp: '2026-12-13T16:32:19Z'
+scan_id: RC-30a31d0a
+task_id: T-5795
+payload:
+  overall: UNVERIFIED
+  claim_count: 0
+---
+kind: scan_emitted
+timestamp: '2026-12-13T16:33:16Z'
+scan_id: R-b70cfa18
+task_id: T-5802
+payload:
+  overall: CONCERN
+  finding_count: 2
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-13T16:33:16Z'
+scan_id: R-b70cfa18
+task_id: T-5802
+payload:
+  task_file: .tasks/active/T-5802-should-p-011-verification-treat-harnesse.md
+---
+kind: recommendation_claims_verdict
+timestamp: '2026-12-13T16:33:16Z'
+scan_id: RC-7d231ca4
+task_id: T-5802
+payload:
+  overall: CONFIRMED
+  claim_count: 1

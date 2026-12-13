@@ -1,0 +1,91 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5795: Step c of T-5780: should the component map get 'serves' links from components to features and process steps, and how are the feature groups found and named?
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-13T16:32:48Z
+# ============================================================================
+
+task_id: T-5795
+task_name: "Step c of T-5780: should the component map get 'serves' links from components to features and process steps, and how are the feature groups found and named?"
+workflow_type: inception
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-13T14:49:44Z
+completed: 2026-12-13T16:32:17Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-13T15:50:52+01:00
+last_commit: 2026-12-13T17:32:21+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  inception filed — serves links for the map (T-5780 step c): problem, assumptions, IW-1..4, plan, artefact. external consultation — SE research, PM practice, codex and Claude seats (isolated, independent). spikes — offline replay (history beats map, command groups fail) and 30-pair hand check (6/7 code-link misses are stale cards). recommendation GO on two builds (auto-enrich, ranked history recommender); declared serves links deferred; IW disposed. inception decision GO (via Watchtower)
+
+# Key outcomes
+outcomes:
+  - 'Problem statement validated'
+  - 'Assumptions tested'
+  - 'Recommendation written with rationale'
+  - '[REVIEW] Review exploration findings and approve go/no-go decision'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.context/reviews/human-ac-ticks.jsonl'
+  - '.tasks/active/T-5795-step-c-of-t-5780-should-the-component-ma.md'
+  - '.tasks/completed/T-5795-step-c-of-t-5780-should-the-component-ma.md'
+  - 'docs/reports/T-5795-replay.py'
+  - 'docs/reports/T-5795-serves-links.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-13T15:50:52'
+    action: 'T-5795: inception filed — serves links for the map (T-5780 step c): problem, assumptions, IW-1..4, plan, artefact'
+  - time: '2026-12-13T15:56:11'
+    action: 'T-5795: external consultation — SE research, PM practice, codex and Claude seats (isolated, independent)'
+  - time: '2026-12-13T17:21:24'
+    action: 'T-5795: spikes — offline replay (history beats map, command groups fail) and 30-pair hand check (6/7 code-link misses are stale cards)'
+  - time: '2026-12-13T17:28:46'
+    action: 'T-5795: recommendation GO on two builds (auto-enrich, ranked history recommender); declared serves links deferred; IW disposed'
+  - time: '2026-12-13T17:32:21'
+    action: 'T-5795: inception decision GO (via Watchtower)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 5 commit(s), 102 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 102
+  commits: 6
+  files_changed: 7
+  lines_added: 826
+  lines_removed: 20
+  footprint_refreshed_at: '2026-12-13T16:33:27Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5795-step-c-of-t-5780-should-the-component-ma.md
+generated_by: context-agent-hybrid
