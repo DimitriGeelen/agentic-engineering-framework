@@ -1,8 +1,13 @@
 ---
 id: T-5785
-name: "fw upgrade NOTE lists 39 files under .agentic-framework/ not written by the vendor (mostly .claude/commands/*.md): vendor set or preserve list?"
+name: "fw upgrade NOTE lists 39 files under .agentic-framework/ not written by the
+  vendor (mostly .claude/commands/*.md): vendor set or preserve list?"
 description: >
-  150-skills-manager be.120 report (msg 4e0978e6, their T-645): the upgrade NOTE lists 39 files under .agentic-framework/ that the vendor did not write, mostly .agentic-framework/.claude/commands/*.md. They have not moved them. Decide per class whether they belong in the vendor set (shipped and refreshed), the preserve list (kept, not flagged), or are leftovers the NOTE is right to name, then make the NOTE say which.
+  150-skills-manager be.120 report (msg 4e0978e6, their T-645): the upgrade NOTE lists
+  39 files under .agentic-framework/ that the vendor did not write, mostly .agentic-framework/.claude/commands/*.md.
+  They have not moved them. Decide per class whether they belong in the vendor set
+  (shipped and refreshed), the preserve list (kept, not flagged), or are leftovers
+  the NOTE is right to name, then make the NOTE say which.
 
 status: captured
 workflow_type: build
@@ -38,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T14:37:42Z
-last_update: 2026-12-13T14:37:42Z
-date_finished: null
+last_update: '2026-12-13T14:45:48Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +55,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T14:45:48Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5785: fw upgrade NOTE lists 39 files under .agentic-framework/ not written by the vendor (mostly .claude/commands/*.md): vendor set or preserve list?

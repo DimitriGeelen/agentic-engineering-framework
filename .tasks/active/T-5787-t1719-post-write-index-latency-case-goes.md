@@ -2,7 +2,14 @@
 id: T-5787
 name: "t1719 post-write-index latency case goes red under host load and blocks pushes"
 description: >
-  2026-12-13: two pushes (range tests for a pattern.sh change) were refused by t1719_post_write_index.bats case 10 ('indexing a real document is idempotent and inside the latency budget'). It passes alone (index call 1-2 s) but failed twice at load average 57-63 (qemu VM, llama-server, a long pytest-xdist run), inside the pre-push's 40-file parallel run. Its sibling t1719_index_one_post_write latency case is already baselined for the same class. Make the latency assertion hold its meaning under contention (e.g. measure against the hook's own timeout, or separate the idempotence check from the wall-clock budget) rather than baselining it.
+  2026-12-13: two pushes (range tests for a pattern.sh change) were refused by t1719_post_write_index.bats
+  case 10 ('indexing a real document is idempotent and inside the latency budget').
+  It passes alone (index call 1-2 s) but failed twice at load average 57-63 (qemu
+  VM, llama-server, a long pytest-xdist run), inside the pre-push's 40-file parallel
+  run. Its sibling t1719_index_one_post_write latency case is already baselined for
+  the same class. Make the latency assertion hold its meaning under contention (e.g.
+  measure against the hook's own timeout, or separate the idempotence check from the
+  wall-clock budget) rather than baselining it.
 
 status: captured
 workflow_type: build
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T14:39:15Z
-last_update: 2026-12-13T14:39:15Z
-date_finished: null
+last_update: '2026-12-13T14:45:48Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T14:45:48Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5787: t1719 post-write-index latency case goes red under host load and blocks pushes
