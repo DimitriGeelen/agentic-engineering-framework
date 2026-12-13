@@ -150,12 +150,19 @@ print(db.execute('SELECT COUNT(*) FROM documents WHERE path = ?', ('$target',)).
 "
     }
 
+    # T-5787: the hook's contract is "bounded by its own timeout, never fails the
+    # caller", not "fast on this host". Under load (pre-push runs 40 files in
+    # parallel on a shared host) it may legitimately run up to that timeout, so the
+    # bound asserted is the timeout plus an allowance for process start-up. The
+    # count stays exact: index_one embeds first and deletes+inserts+commits in one
+    # transaction, so a kill at the timeout rolls back and leaves the count as is.
+    local budget=30 allowance=10
     n1=$(_count)
     start=$(date +%s)
-    bash -c "PROJECT_ROOT='$FRAMEWORK_ROOT' . '$HELPER'; fw_post_write_index '$target'"
+    bash -c "FW_POST_WRITE_INDEX_TIMEOUT=$budget PROJECT_ROOT='$FRAMEWORK_ROOT' . '$HELPER'; fw_post_write_index '$target'"
     elapsed=$(( $(date +%s) - start ))
     n2=$(_count)
 
     [ "$n1" -eq "$n2" ]
-    [ "$elapsed" -lt 30 ]
+    [ "$elapsed" -le $(( budget + allowance )) ]
 }

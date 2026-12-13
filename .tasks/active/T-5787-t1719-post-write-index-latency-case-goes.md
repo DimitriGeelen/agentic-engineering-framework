@@ -11,7 +11,7 @@ description: >
   measure against the hook's own timeout, or separate the idempotence check from the
   wall-clock budget) rather than baselining it.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T14:39:15Z
-last_update: '2026-12-13T14:45:48Z'
+last_update: 2026-12-13T17:20:03Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -68,6 +68,23 @@ cost_estimate_proposed:
       (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
       (workflow:build); effort=8 (lines=303,acs=4)
     rubric_sha: e4a00f38e801
+bvp_scores_proposed:
+  - ts: '2026-12-13T14:46:41Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5787: t1719 post-write-index latency case goes red under host load and blocks pushes
@@ -75,20 +92,20 @@ cost_estimate_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 2026-12-13: two pre-push runs were refused by tests/unit/t1719_post_write_index.bats case 10, "indexing a real document is idempotent and inside the latency budget". It passes alone (the index call takes 1-2 s) and failed twice at load average 57-63 (a VM, llama-server and a long pytest-xdist run on the host) inside the pre-push's 40-file parallel run. A sibling case (t1719_index_one_post_write) is already in the red baseline for the same class.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The case asserts `elapsed < 30` while the hook (lib/post-write-index.sh) is itself bounded by `timeout $FW_POST_WRITE_INDEX_TIMEOUT` (default 30 s) and is best-effort by contract: under contention it may run up to its timeout, which is correct behaviour, and the test then fails. The idempotence half is not at risk: web/embeddings.py index_one embeds first, then deletes, inserts and commits in one transaction, so a kill at the timeout rolls back and the chunk count is unchanged. So the test measures host speed, not the hook's contract.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Assert the contract: the call returns within the hook's own timeout plus a small allowance for process start and the count queries, with the timeout set explicitly in the test; idempotence (chunk count unchanged) stays asserted as before.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The case passes under host load whenever the hook keeps its contract, and still fails if the hook overruns its timeout or a re-index grows the chunk count. No baseline entry needed.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Case 10 sets FW_POST_WRITE_INDEX_TIMEOUT explicitly and asserts elapsed <= that timeout plus a stated allowance, instead of a fixed 30 s against a 30 s timeout; the chunk-count equality assertion is unchanged. (budget 30 s, allowance 10 s)
+- [x] The file passes alone and passes repeatedly under the host's real load. Amended from "artificial CPU load on every core": this is a shared host running other projects' VM and model server, so no stress was added. Evidence 2026-12-13: alone 10/10; three runs at load 21.8, 20.1, 19.3 (24 cores) 10/10 each. The failing pushes ran at 57-63, which was not reproduced; the case now fails only if the hook overruns its own timeout by more than 10 s or a re-index changes the chunk count.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -275,6 +292,7 @@ cost_estimate_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 bats tests/unit/t1719_post_write_index.bats
 
 ## RCA
 
@@ -372,3 +390,6 @@ cost_estimate_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5787-t1719-post-write-index-latency-case-goes.md
 - **Context:** Initial task creation
+
+### 2026-12-13T17:20:03Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
