@@ -65067,3 +65067,21 @@ scan_id: R-7cd125d9
 task_id: T-5783
 payload:
   task_file: .tasks/active/T-5783-silent-zero-scanner-warns-on-consumers-f.md
+---
+kind: scan_emitted
+timestamp: '2026-12-13T14:18:01Z'
+scan_id: R-a14e8553
+task_id: T-5784
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-13T14:18:01Z'
+scan_id: R-a14e8553
+task_id: T-5784
+payload:
+  task_file: .tasks/active/T-5784-dispatch-stale-latch-never-clears-a-disp.md
