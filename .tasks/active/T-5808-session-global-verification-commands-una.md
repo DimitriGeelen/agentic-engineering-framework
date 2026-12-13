@@ -95,6 +95,8 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
+
+Scope note 2026-12-13 (misrouted pickup P-072, msg c27c2fed, same class as T-5802): 0506 also proposed `fw verify-queue --dry-run`, listing the commands a queue run would execute so the lint can be reviewed before anything runs (lib/verify_queue.py has no dry-run today); and their local reference lint (spikes/check-verify-scope.sh: DISPLAY=:0, xdotool/wmctrl, systemctl start/restart of their daemon, pactl/paplay outside the harness; grep-over-file lines exempt as inert) is a useful pattern list to compare against.
 **Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
 
 **Problem / hypothesis:** <what we think is wrong and why>

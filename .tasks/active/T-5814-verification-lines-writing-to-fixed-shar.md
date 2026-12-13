@@ -57,6 +57,8 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
+
+Scope note 2026-12-13 (misrouted pickup P-071, msg e1b5201b): include the second verification-line anti-pattern 0506 hit: `pgrep -f PATTERN` in a stored line matches the verifying shell itself (its command line contains the pattern); remedy the `[b]racket` pattern or check unit state. Their other point (`cmd | grep -q` under pipefail, rc=141) is already covered by the reviewer's `l387-sigpipe-risk` detector.
 **Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
 
 **Problem / hypothesis:** <what we think is wrong and why>
