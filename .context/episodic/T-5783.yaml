@@ -1,0 +1,92 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5783: Silent-zero scanner WARNs on consumers for findings in vendored framework files the consumer cannot fix
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-13T14:14:44Z
+# ============================================================================
+
+task_id: T-5783
+task_name: "Silent-zero scanner WARNs on consumers for findings in vendored framework files the consumer cannot fix"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-13T13:47:56Z
+completed: 2026-12-13T14:13:45Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-13T15:13:35+01:00
+last_commit: 2026-12-13T15:13:35+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  silent-zero findings fixed upstream; consumer audit grades only project files
+
+# Key outcomes
+outcomes:
+  - '`python3 lib/silent_zero_scan.py --root .` reports 0 findings in this repo (each finding fixed with an indent-tolerant pattern, a YAML read, or a loud failure, not suppressed).'
+  - 'In a consumer layout (FRAMEWORK_ROOT = PROJECT_ROOT/.agentic-framework), the audit check scans PROJECT_ROOT and so skips the vendored tree; pinned by a bats test with a fixture finding in each place.'
+  - 'The tests touching the changed scripts still pass. (scanner 19, harvest/graduation 18, decision/pattern/init/handover 48, new 3.)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'silent-zero findings fixed upstream; consumer audit grades only project files'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.agentic-framework/agents/context/lib/decision.sh'
+  - '.agentic-framework/agents/context/lib/init.sh'
+  - '.agentic-framework/agents/context/lib/pattern.sh'
+  - '.agentic-framework/agents/handover/handover.sh'
+  - '.agentic-framework/lib/harvest.sh'
+  - '.tasks/active/T-5783-silent-zero-scanner-warns-on-consumers-f.md'
+  - 'agents/audit/audit.sh'
+  - 'agents/context/lib/decision.sh'
+  - 'agents/context/lib/init.sh'
+  - 'agents/context/lib/pattern.sh'
+  - 'agents/handover/handover.sh'
+  - 'lib/harvest.sh'
+  - 'tests/unit/t5783_silent_zero_consumer_scope.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-13T15:13:35'
+    action: 'T-5783: silent-zero findings fixed upstream; consumer audit grades only project files'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 25 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 25
+  commits: 2
+  files_changed: 17
+  lines_added: 410
+  lines_removed: 62
+  footprint_refreshed_at: '2026-12-13T14:15:11Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5783-silent-zero-scanner-warns-on-consumers-f.md
+generated_by: context-agent-hybrid
