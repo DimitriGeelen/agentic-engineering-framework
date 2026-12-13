@@ -3,6 +3,10 @@ id: T-5780
 name: "Component map repair after O-1 fail (precision 0.05, recall 0.32): proposal
   a-d from the ontology agent"
 description: >
+  Operator ruling 2026-12-13, verbatim: "o go ahead" (to: the recommendation — step a, then
+  step b, re-measuring with the ontology agent's measure after each; decide on c once the
+  results are in). Scope: a) router links carry no impact; b) enrich extracts template
+  render/include and named data files; d) re-measure after each. c) waits for the numbers.
   AEF-ontology-agent T-159 (msg 95df196d; report docs/reports/T-159-map-repair.md
   in their repo at f3ee4de), after the T-148 measure on our map (T-5758: 143 tasks,
   recall 0.32 amber, precision 0.05 fail). Findings: (1) precision: starting files
