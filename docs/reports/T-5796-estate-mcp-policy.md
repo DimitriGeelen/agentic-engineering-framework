@@ -35,7 +35,13 @@ SDK docs whats-new.md, migration.md, protocol-versions.md, run/legacy-clients.md
 |---|---|---|---|---|---|---|---|
 | fw (AEF) | this repo | Python | mcp 1.x (decorators); requirements `mcp>=1.0`, unbounded | 2025-era | stdio | no | yes (call_tool decorator) |
 | TermLink | 010-termlink | Rust (termlink-mcp crate) | rmcp (official Rust SDK) ~1.3, Cargo.lock 1.3.0; Python mcp 2.0 does not touch it | not set in code; rmcp 1.3.0 default 2025-06-18 (also knows 2025-03-26, 2024-11-05) | stdio | no | no schema check: 274 handlers take typed `Parameters<T>`, so serde rejects wrong types / missing fields; unknown extra fields accepted unless a struct refuses them (msg 0e69be54) |
-| Workflow engine | 832-Workflow-designer | ? | ? | ? | ? | ? | ? |
+| Workflow engine | 832-Workflow-designer | none: no MCP server in its own code (src/, tools/, scripts/ checked; msg 82b9ab27); its .mcp.json runs AEF's vendored fw server (host mcp 1.26.0), termlink mcp serve, context7, playwright | n/a | n/a | n/a | n/a | n/a |
+
+**Inventory result (complete, 2026-12-13):** AEF's `fw` server is the only engine on the Python mcp SDK. The
+ontology agent and 832 run no MCP server of their own; both use AEF's vendored `fw` server, so T-5798 (the
+2.x port) fixes them too. TermLink is Rust on rmcp 1.3 (2025-06-18), not touched by Python mcp 2.0. So there
+is no estate-wide SDK migration; the shared question is only which protocol revision each engine serves, and
+nothing forces that now.
 | Ontology engine | AEF-ontology-agent | none: runs no MCP server of its own (msg 81e0c0e4); its .mcp.json uses context7, playwright, termlink and AEF's vendored fw server | n/a | n/a | n/a | n/a | n/a |
 
 ## Dialogue Log
