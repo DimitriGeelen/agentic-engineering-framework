@@ -97,20 +97,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** GitHub #58 (050-email-archive field report, 2026-09-23) and 150-skills-manager be.119 (msg a0363580, their T-626): `fw doctor` reports "Doc drift: N fw subcommand(s) missing from CLAUDE.md Quick Reference" in consumers (66 at 050, 112 at 150). An outside contributor re-measured on be.117 in a throwaway `fw init` project (issue #58 comment): nothing on a fresh project; 24 with the full framework CLAUDE.md vendored; 112 after `fw vendor` replaced it with the T-5500 pointer file.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The check (bin/fw doctor, ~5641-5669) greps `$FRAMEWORK_ROOT/CLAUDE.md` against bin/fw's routing case. In a consumer that is the vendored framework's file, since T-5500 a ~20-line pointer, not the project's own CLAUDE.md, so the WARN measures the wrong document and the consumer cannot fix it (fw upgrade overwrites vendored files). It once led 050 to "fix" a false gap and then claim a guard that did not exist.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Run the doc-drift check only in the framework repo; a consumer gets a skip line naming why. Close this repo's own gap (24 routed verbs undocumented) on our side.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Consumers stop seeing a doc-drift WARN they cannot act on; in the framework repo the check reads clean once the 24 verbs are listed.
+
+**Operator ruling 2026-12-13:** "1 YES": the outside contributor (issue #58) sends the doctor change as their next PR, with this task as host. Their code is read as text here and run on the test host, never brought onto this host (T-5592). The 24-verb documentation stays with us.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] In a consumer layout (FRAMEWORK_ROOT = PROJECT_ROOT/.agentic-framework) `fw doctor` prints a skip line for doc drift, not a WARN; in the framework repo the check runs as before. Pinned by a bats test (the contributor's PR, reviewed as text and run on the test host).
+- [ ] This repo's 24 routed verbs missing from CLAUDE.md are documented (Quick Reference or the parsed rarely-used list), so the check reads clean here.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
