@@ -1,8 +1,19 @@
 ---
 id: T-5810
-name: "fw fabric impact should follow imports, includes and extends (a changed module breaks its importers)"
+name: "fw fabric impact should follow imports, includes and extends (a changed module
+  breaks its importers)"
 description: >
-  Known gap recorded at T-5780 step a (agents/fabric/lib/vocabulary.py comment: 'Whether imports/includes/extends/tests should be followed is a separate decision, measured on its own'). Today IMPACT_DEPENDENT_KINDS = calls, renders, triggers, so a change to a Python module does not report the modules that import it, nor a base template the templates that extend/include it. Raised by AEF-ontology-agent (msg 8b1688b9, their T-167): their questions.py imports two functions from trace.py; their affects verb follows our list and misses it. Proposal: add imports, includes, extends to IMPACT_DEPENDENT_KINDS (tests stay out: a test exercising a file is not broken in the same sense; decide explicitly). Measure before/after with the ontology agent's fixed-map method, as for steps a and b; update traverse tests and the vocabulary docstring.
+  Known gap recorded at T-5780 step a (agents/fabric/lib/vocabulary.py comment: 'Whether
+  imports/includes/extends/tests should be followed is a separate decision, measured
+  on its own'). Today IMPACT_DEPENDENT_KINDS = calls, renders, triggers, so a change
+  to a Python module does not report the modules that import it, nor a base template
+  the templates that extend/include it. Raised by AEF-ontology-agent (msg 8b1688b9,
+  their T-167): their questions.py imports two functions from trace.py; their affects
+  verb follows our list and misses it. Proposal: add imports, includes, extends to
+  IMPACT_DEPENDENT_KINDS (tests stay out: a test exercising a file is not broken in
+  the same sense; decide explicitly). Measure before/after with the ontology agent's
+  fixed-map method, as for steps a and b; update traverse tests and the vocabulary
+  docstring.
 
 status: captured
 workflow_type: build
@@ -38,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T18:07:45Z
-last_update: 2026-12-13T18:07:45Z
-date_finished: null
+last_update: '2026-12-13T18:15:31Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +61,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T18:15:31Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5810: fw fabric impact should follow imports, includes and extends (a changed module breaks its importers)
