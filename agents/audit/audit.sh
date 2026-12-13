@@ -4448,6 +4448,20 @@ PY
     [ -n "$_us_cron_cmd" ] && _us_rerun="$_us_cron_cmd"
     local _report="${FW_UNIT_SUITE_REPORT:-$CONTEXT_DIR/audits/${_us_kind}/LATEST.yaml}"
     local _baseline="${FW_UNIT_SUITE_BASELINE:-$CONTEXT_DIR/audits/${_us_kind}/baseline.yaml}"
+    if [ ! -f "$_report" ] && [ -z "$_us_cron_cmd" ]; then
+        # T-5781 (ring20, msg d6660dd1): no registry entry means no nightly job, and
+        # the by-hand default exits 3 on a consumer without FW_UNIT_SUITE_DIR
+        # (T-5775) — name the job to register instead of a command that refuses.
+        local _us_fwdir=""
+        if [ -n "${FRAMEWORK_ROOT:-}" ] && [ -n "${PROJECT_ROOT:-}" ] \
+            && [ "$FRAMEWORK_ROOT" != "$PROJECT_ROOT" ] && [ "${FRAMEWORK_ROOT#"$PROJECT_ROOT"/}" != "$FRAMEWORK_ROOT" ]; then
+            _us_fwdir="${FRAMEWORK_ROOT#"$PROJECT_ROOT"/}/"
+        fi
+        warn "$_us_name NOT CHECKED — no $_us_cron job registered and no report at $_us_rel (T-3302, T-5781)" \
+             "Nothing schedules this project's $_us_noun, so their reds stay invisible" \
+             "Register it: add a job with id: $_us_cron to .context/cron-registry.yaml, command: FW_UNIT_SUITE_DIR=<your tests dir> PROJECT_ROOT=<project root> <project root>/${_us_fwdir}${_us_rerun} — then ${_us_fwdir}bin/fw cron generate and ${_us_fwdir}bin/fw cron install (installing cron is the operator's)"
+        return 0
+    fi
     if [ ! -f "$_report" ]; then
         warn "$_us_name NOT CHECKED — no report at $_us_rel (T-3302)" \
              "The scheduled runner ($_us_cron) has not produced a report; its reds are invisible until it does" \

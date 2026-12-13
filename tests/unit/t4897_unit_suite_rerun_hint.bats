@@ -38,13 +38,40 @@ EOF
     [[ "$output" == *"MITIGATION|Run once by hand: FW_UNIT_SUITE_DIR=/srv/proj/tests PROJECT_ROOT=/srv/proj /srv/proj/.agentic-framework/agents/audit/unit-suite.sh"* ]]
 }
 
-@test "no registry entry: the hint falls back to the default path" {
+# T-5781: with no <kind>-nightly entry there is no job to wait for, and the by-hand
+# default exits 3 on a consumer (T-5775): the remedy names the job to register.
+@test "no registry entry: the warning says no job is registered and names the entry to add" {
     printf 'jobs:\n- id: something-else\n  command: true\n' > "$WORK/ctx/cron-registry.yaml"
     _run_check "$WORK/ctx"
-    [[ "$output" == *"MITIGATION|Run once by hand: agents/audit/unit-suite.sh"* ]]
+    [[ "$output" == *"WARN|Unit suite NOT CHECKED — no unit-suite-nightly job registered"* ]]
+    [[ "$output" == *"MITIGATION|Register it: add a job with id: unit-suite-nightly"*"FW_UNIT_SUITE_DIR=<your tests dir>"*"bin/fw cron generate"*"bin/fw cron install"* ]]
+    [[ "$output" != *"Run once by hand"* ]]
 }
 
-@test "no registry file at all: the default path" {
+@test "no registry file at all: same register remedy" {
     _run_check "$WORK/nonexistent"
-    [[ "$output" == *"MITIGATION|Run once by hand: agents/audit/unit-suite.sh"* ]]
+    [[ "$output" == *"MITIGATION|Register it: add a job with id: unit-suite-nightly"* ]]
+}
+
+@test "consumer layout: the remedy uses the vendored framework path" {
+    run env FRAMEWORK_ROOT=/srv/proj/.agentic-framework PROJECT_ROOT=/srv/proj \
+        FW_UNIT_SUITE_REPORT="$WORK/missing-LATEST.yaml" SECTIONS="structure" \
+        CTX="$WORK/nonexistent" REPO_ROOT="$REPO_ROOT" bash -c '
+        warn() { echo "WARN|$1"; echo "MITIGATION|$3"; }
+        eval "$(sed -n "/^_audit_is_prepush_scope() {/,/^}/p" "$REPO_ROOT/agents/audit/audit.sh")"
+        eval "$(sed -n "/^check_unit_suite_report() {/,/^}/p" "$REPO_ROOT/agents/audit/audit.sh")"
+        CONTEXT_DIR="$CTX"; check_unit_suite_report'
+    [[ "$output" == *"<project root>/.agentic-framework/agents/audit/unit-suite.sh"* ]]
+    [[ "$output" == *".agentic-framework/bin/fw cron install"* ]]
+}
+
+@test "integration kind: register remedy with its own names" {
+    run env FW_UNIT_SUITE_KIND=integration FW_UNIT_SUITE_REPORT="$WORK/missing-LATEST.yaml" \
+        SECTIONS="structure" CTX="$WORK/nonexistent" REPO_ROOT="$REPO_ROOT" bash -c '
+        warn() { echo "WARN|$1"; echo "MITIGATION|$3"; }
+        eval "$(sed -n "/^_audit_is_prepush_scope() {/,/^}/p" "$REPO_ROOT/agents/audit/audit.sh")"
+        eval "$(sed -n "/^check_unit_suite_report() {/,/^}/p" "$REPO_ROOT/agents/audit/audit.sh")"
+        CONTEXT_DIR="$CTX"; check_unit_suite_report'
+    [[ "$output" == *"WARN|Integration suite NOT CHECKED — no integration-suite-nightly job registered"* ]]
+    [[ "$output" == *"agents/audit/integration-suite.sh"* ]]
 }
