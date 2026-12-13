@@ -111,12 +111,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] In a consumer layout (the runner under `<project>/.agentic-framework/`, and `<project>/.framework.yaml` present), `unit-suite.sh` defaults `PROJECT_ROOT` to `<project>`. Without `FW_UNIT_SUITE_DIR` it refuses to grade `.agentic-framework/tests`: it exits 3, prints NOT EVALUATED with a reason that names the stale vendored tree and `FW_UNIT_SUITE_DIR`, and writes no report. With `FW_UNIT_SUITE_DIR` set, it runs that dir as before.
-- [ ] In the framework repo itself, the runner behaves as before (suite dir `tests/unit`, report under `.context/audits/unit-suite`).
-- [ ] `fw doctor` WARNs in a consumer that has `.agentic-framework/tests/`, saying it is not vendored and is not refreshed by upgrade, so it is safe to remove. It says nothing in the framework repo or in a consumer without it. `fw upgrade` prints the same note.
-- [ ] Regression tests in a synthetic consumer cover the refusal, the report path and the doctor line. Existing unit-suite and upgrade tests pass with no skips, including `upgrade_fresh_machine_simulation.bats`. `bin/fw test invariants` is green, and `bin/fw vendor self --check --task T-5775` is clean.
+- [x] In a consumer layout (the runner under `<project>/.agentic-framework/`, and `<project>/.framework.yaml` present), `unit-suite.sh` defaults `PROJECT_ROOT` to `<project>`. Without `FW_UNIT_SUITE_DIR` it refuses to grade `.agentic-framework/tests`: it exits 3, prints NOT EVALUATED with a reason that names the stale vendored tree and `FW_UNIT_SUITE_DIR`, and writes no report. With `FW_UNIT_SUITE_DIR` set, it runs that dir as before.
+- [x] In the framework repo itself, the runner behaves as before (suite dir `tests/unit`, report under `.context/audits/unit-suite`).
+- [x] `fw doctor` WARNs in a consumer that has `.agentic-framework/tests/`, saying it is not vendored and is not refreshed by upgrade, so it is safe to remove. It says nothing in the framework repo or in a consumer without it. `fw upgrade` prints the same note.
+- [x] Regression tests in a synthetic consumer cover the refusal, the report path and the doctor line. Existing unit-suite and upgrade tests pass with no skips, including `upgrade_fresh_machine_simulation.bats`. `bin/fw test invariants` is green, and `bin/fw vendor self --check --task T-5775` is clean. (t5775 6/6; 14 unit-suite files, t2912 7/7, fresh-machine 19/19, all with no skips. The doctor line is tested through the shared `fw_stale_vendored_tests` function, because a full `fw doctor` run in a synthetic consumer takes about 3 minutes.)
 
-### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -301,8 +300,18 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 900 bats tests/unit/t5775_stale_vendored_tests.bats tests/unit/t4896_unit_suite_empty_dir.bats > /tmp/.t5775a.out 2>&1 && ! grep -q "^not ok" /tmp/.t5775a.out
+test "$(grep -c '# skip' /tmp/.t5775a.out)" -eq 0
+bin/fw vendor self --check --task T-5775
 
 ## RCA
+**Symptom:** 150's pushes were blocked (47 commits) by a unit-suite red in `.agentic-framework/tests/unit/test_placeholder.bats`. Its integration suite also failed 4 cases, where a fixture task was blocked by the T-4907 context gate.
+
+**Root cause:** `tests/` is not in `fw vendor`'s include list, so a consumer's `.agentic-framework/tests/` is a leftover of an earlier install. Theirs was last changed 2026-03-27, at v1.3.0, and `fw upgrade` never refreshes it. `agents/audit/unit-suite.sh` defaulted its suite dir to `$FRAMEWORK_ROOT/tests/unit`, so it graded that stale tree against current code. It also defaulted `PROJECT_ROOT` to the vendored copy, so its report landed in `.agentic-framework/.context`.
+
+**Why structurally allowed:** T-4896 guarded only the case where the default suite dir was missing. A present but stale tree passed that guard. Nothing told a consumer that the tree under `.agentic-framework/tests/` is not maintained.
+
+**Prevention:** In a consumer layout the runner never grades `.agentic-framework/tests` by default: it exits 3, NOT EVALUATED, naming the leftover. It reports into the project. `fw doctor` and `fw upgrade` name the leftover through one function (`lib/stale-vendored-tests.sh`). `t5775_stale_vendored_tests.bats` pins all of this.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
