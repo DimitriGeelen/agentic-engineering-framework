@@ -14,10 +14,10 @@ description: >
   uncommitted row that will never commit is the operator's to discard. Regression
   test on the message text.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [reviewer, ledger, wording, be116-field]
 components: []
 related_tasks: []
@@ -49,7 +49,7 @@ origin: {kind: "peer", source: "proxmox-ring20-management", ref: "6369e7b5"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T18:32:48Z
-last_update: '2026-12-12T18:46:34Z'
+last_update: 2026-12-13T01:04:18Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -96,22 +96,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** ring20's root cause for its orphan verdict receipt (T-5746; msg 6369e7b5). The refused evidence commit returned "… (the ledger paths were unstaged; the row stays uncommitted on disk)", from `lib/verdict_ledger.py` around line 393. The seat's result file says verbatim: "I removed my PNG copies and the uncommitted row …, and recorded again". That stranded the receipt, and the resulting audit FAIL blocked ring20's pushes until be.118.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The refusal text describes the state ("the row stays uncommitted on disk"), and an agent reads such a state as a mess to clean up. Nothing tells it what to do instead, or that the ledger must never be edited by hand.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The refusal says plainly: do not edit `verdicts.jsonl` or `recorded.jsonl`; fix the cause and record again; a row that will never commit is the operator's to discard.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A seat reading the refusal re-records instead of editing the ledger. T-5744 already removes the most common trigger, and this closes the wording that invited the hand edit.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] The `_commit_rows` refusal text and `record_and_commit`'s VerdictRefused both state: do not edit `verdicts.jsonl` or `recorded.jsonl` by hand; fix the cause and record again; a row that will never commit is the operator's to discard with `reviewer verdict discard`.
+- [x] A test asserts that the refused commit's error text carries that instruction, and the existing T-3863 discard/commit tests and the verdict-ledger suite still pass.
 
-### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -296,8 +295,17 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 900 python3 -m pytest -q -p no:cacheprovider tests/unit/test_t3863_verdict_commit_gitignored_context.py tests/unit/test_t5746_orphan_receipt.py > /tmp/.t5754.out 2>&1 && grep -q " passed" /tmp/.t5754.out && ! grep -qE "failed|skipped" /tmp/.t5754.out
+bin/fw vendor self --check --task T-5754
 
 ## RCA
+**Symptom:** A ring20 seat removed its own uncommitted verdict row after a refused commit, which orphaned the receipt and blocked every ring20 push (T-5746).
+
+**Root cause:** The refusal text described a state ("the row stays uncommitted on disk") without saying what to do. An agent reads an unexplained leftover as something to clean up, and the only clean-up it knew was editing the ledger.
+
+**Why structurally allowed:** The text was written for an operator reading the error, not for a worker agent acting on it. No test pinned what the refusal tells the reader to do.
+
+**Prevention:** The refusal now says not to edit `verdicts.jsonl` or `recorded.jsonl`, to fix the cause and record again, and that discard belongs to the operator. `test_t3863_…` asserts those words.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -393,3 +401,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5754-verdict-commit-refusal-text-invites-a-se.md
 - **Context:** Initial task creation
+
+### 2026-12-13T01:04:18Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

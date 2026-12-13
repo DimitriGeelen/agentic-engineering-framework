@@ -390,7 +390,12 @@ def _commit_rows_once(root: Path, paths: list[str], identity: str, message: str,
     # carried one on 832 and the append-only ledger then blocked every push.
     subprocess.run(["git", "reset", "-q", "--", *paths], cwd=str(root), env=env,
                    capture_output=True, text=True)
-    return "", err + " (the ledger paths were unstaged; the row stays uncommitted on disk)"
+    # T-5754: the old tail ("the row stays uncommitted on disk") read as a mess to clean up,
+    # and a ring20 seat removed its row by hand, stranding the receipt (T-5746). Say what to do.
+    return "", err + (" (the ledger paths were unstaged; the row stays uncommitted on disk). "
+                      "Do NOT edit verdicts.jsonl or recorded.jsonl by hand: fix the cause and "
+                      "record again. A row that will never commit is the operator's to discard "
+                      "(reviewer verdict discard <id>).")
 
 
 def _brief_text(drec: dict) -> str:

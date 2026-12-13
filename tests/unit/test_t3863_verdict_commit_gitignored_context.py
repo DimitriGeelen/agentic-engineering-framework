@@ -64,6 +64,9 @@ def test_a_failed_commit_is_journalled_and_named_in_the_uncommitted_fault(tmp_pa
     sha, err = vl._commit_rows(root, vl._ledger_paths(root, []), "w", "T-1: reviewer verdict",
                                ids=["V-1"], task="T-1", dispatch_id="d-1")
     assert sha == "" and "refused by test hook" in err
+    # T-5754: the refusal says what to do, never invites a hand edit of the ledger.
+    assert "Do NOT edit verdicts.jsonl or recorded.jsonl by hand" in err
+    assert "record again" in err and "verdict discard" in err
     rows = vl._read(vl.COMMIT_ERRORS, root)
     assert rows and rows[-1]["verdict_ids"] == ["V-1"] and "refused by test hook" in rows[-1]["error"]
     assert "refused by test hook" in vl.commit_error_for(root, "V-1")
