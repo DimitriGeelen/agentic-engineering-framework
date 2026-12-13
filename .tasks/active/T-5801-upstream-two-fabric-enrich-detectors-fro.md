@@ -1,8 +1,19 @@
 ---
 id: T-5801
-name: "Upstream two fabric enrich detectors from ring20: systemd unit Exec*= targets and literal .context state-file references in Python"
+name: "Upstream two fabric enrich detectors from ring20: systemd unit Exec*= targets
+  and literal .context state-file references in Python"
 description: >
-  proxmox-ring20-management (msg ba0571af, their T-2984): they keep a local in-file patch to agents/fabric/lib/enrich.py because it carries detectors upstream lacks: T-1948 systemd unit files (Exec*= targets) and T-1928 literal .context state-file references in .py (T-1790, their probe registry, is ring20-specific and stays local). On be.120 their dry-run names 312 uncarded dependency targets with the patch vs 129 upstream (183 only with theirs: 114 under .context/infra, 27 .context/working, 13 policy incl. systemd units and nft files). Offer: their blocks are marked T-1948/T-1928 in their enrich.py; if upstreamed, the patch can go. Read their blocks as text via TermLink (not brought onto this host as code), write our own detectors with tests, check overlap with T-5780 step b's variable-rooted data-file detector (which may already cover part of T-1928).
+  proxmox-ring20-management (msg ba0571af, their T-2984): they keep a local in-file
+  patch to agents/fabric/lib/enrich.py because it carries detectors upstream lacks:
+  T-1948 systemd unit files (Exec*= targets) and T-1928 literal .context state-file
+  references in .py (T-1790, their probe registry, is ring20-specific and stays local).
+  On be.120 their dry-run names 312 uncarded dependency targets with the patch vs
+  129 upstream (183 only with theirs: 114 under .context/infra, 27 .context/working,
+  13 policy incl. systemd units and nft files). Offer: their blocks are marked T-1948/T-1928
+  in their enrich.py; if upstreamed, the patch can go. Read their blocks as text via
+  TermLink (not brought onto this host as code), write our own detectors with tests,
+  check overlap with T-5780 step b's variable-rooted data-file detector (which may
+  already cover part of T-1928).
 
 status: captured
 workflow_type: build
@@ -38,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T15:43:30Z
-last_update: 2026-12-13T15:43:30Z
-date_finished: null
+last_update: '2026-12-13T15:45:38Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +61,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T15:45:38Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5801: Upstream two fabric enrich detectors from ring20: systemd unit Exec*= targets and literal .context state-file references in Python
