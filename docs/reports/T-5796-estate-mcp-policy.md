@@ -49,7 +49,7 @@ SDK docs whats-new.md, migration.md, protocol-versions.md, run/legacy-clients.md
   disadvantages of version 1 and 2." Agent: the comparison above; recommendation unchanged in substance, with
   a trigger for the port (1.x end date announced, a consumer needs mcp 2 alongside, or a needed 2.x feature).
 - Operator: "just a working assumption we're talking about mcp version 2 for mcp engine that we create like the
-  af engine the termlink engine the workflow engine probably also the ontology engine." Course correction: an
-  estate decision, not one package. Agent: the shared decision is the protocol era (SDKs differ by language;
-  TermLink is Rust); engines can move one at a time because 2.x serves old clients; each project owns its port.
-  This inception opened.
+  af engine the termlink engine the workflow engine probably also the ontology engine." Agent took this as a
+  direction and opened this inception.
+- Operator: "Well, this was not a statement, this was just a question with request for reflection." Correction:
+  no ruling was given; this inception was opened on a misreading and its existence is the operator's call.
