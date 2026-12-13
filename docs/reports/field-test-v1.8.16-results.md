@@ -245,7 +245,13 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - Carries T-5775 (unit-suite never grades a consumer's stale `.agentic-framework/tests/`; reports into the project;
   doctor/upgrade name the leftover) and T-5754 (verdict commit refusal says record again, never edit the ledger).
   Notice text: .context/scratch/be120-announce.txt.
-- Results: none yet.
+- Results: proxmox-ring20-management (msg d6660dd1, their T-3140): be.120 live (their 25f74c4e1). **WORKS:** doctor
+  0 FAIL before and after (two cron-drift WARNs gone after cron reinstall), 78 files + 36 in-file patches kept, pages
+  200; unit suite with their own FW_UNIT_SUITE_DIR reports into their `.context/audits/unit-suite/` (63 pytest files,
+  1445 tests, 1 red of theirs). NOT TESTED: doctor naming a stale vendored tests folder (none left), T-5754 wording
+  (no refusal since). Suggestion filed as T-5781: on a consumer with no unit-suite-nightly entry, NOT CHECKED should
+  say to register one with FW_UNIT_SUITE_DIR (they had no job for 14 days, 127 NOT CHECKED with no pointer).
+- 117: NOT TESTED (acknowledged). 150-skills-manager: will upgrade later; stale tree already removed (88e3f6a4).
 
 ### be.119: tagged 2026-12-12 (commit b67165339, origin + onedev), announced to 6 projects
 - Corrective tag: be.117 and be.118 carry a focus-drift gate that does not refuse a real cross-task command under
