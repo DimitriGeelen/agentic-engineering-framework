@@ -1,8 +1,17 @@
 ---
 id: T-5804
-name: "Fabric under-populated scan ignores standalone: true, so acknowledged edge-less cards keep the WARN forever"
+name: "Fabric under-populated scan ignores standalone: true, so acknowledged edge-less
+  cards keep the WARN forever"
 description: >
-  010-termlink (msg ac3bd952, their T-3958): agents/audit/audit.sh's 'cards have no edges' check skips cards with standalone: true (~3047-3058), but agents/fabric/lib/underpopulated.py scan() flags 'no edges' from describe.card_edge_count(card) with no standalone test (confirmed 2026-12-13: neither file mentions standalone), and check_fabric_underpopulated and fw fabric drift both use that scan. At termlink: 213 under-populated cards remain, every one standalone: true from an operator-ruled acknowledgement (their T-3440), so the WARN cannot clear. Fix: in scan(), do not count 'no edges' for standalone: true (same predicate as audit.sh), and say in the WARN how many were skipped as standalone. Related: T-5800 (edge-less WARN counts non-code components).
+  010-termlink (msg ac3bd952, their T-3958): agents/audit/audit.sh's 'cards have no
+  edges' check skips cards with standalone: true (~3047-3058), but agents/fabric/lib/underpopulated.py
+  scan() flags 'no edges' from describe.card_edge_count(card) with no standalone test
+  (confirmed 2026-12-13: neither file mentions standalone), and check_fabric_underpopulated
+  and fw fabric drift both use that scan. At termlink: 213 under-populated cards remain,
+  every one standalone: true from an operator-ruled acknowledgement (their T-3440),
+  so the WARN cannot clear. Fix: in scan(), do not count 'no edges' for standalone:
+  true (same predicate as audit.sh), and say in the WARN how many were skipped as
+  standalone. Related: T-5800 (edge-less WARN counts non-code components).
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T15:51:59Z
-last_update: 2026-12-13T15:51:59Z
-date_finished: null
+last_update: '2026-12-13T16:00:37Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T16:00:37Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5804: Fabric under-populated scan ignores standalone: true, so acknowledged edge-less cards keep the WARN forever
