@@ -23,10 +23,10 @@ description: >
   after each step with the same measure (now 48 s on be.119). Awaiting the operator's
   choice of steps and order.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [fabric, map-quality, ontology]
 components: []
 related_tasks: []
@@ -58,7 +58,7 @@ origin: {kind: "peer", source: "AEF-ontology-agent", ref: "95df196d"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T01:46:28Z
-last_update: '2026-12-13T02:01:24Z'
+last_update: 2026-12-13T13:12:09Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -105,20 +105,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The ontology agent ran its T-148 measure on our component map (T-5758): for 143 tasks it compared the files the map predicted a change would touch with the files the task actually changed. Recall was 0.32 (amber) and precision 0.05 (fail). Their T-159 report (msg 95df196d) traced most false predictions to router cards: bin/fw alone links to 202 files and makes 66% of linked-but-unchanged pairs. The operator approved step a, then step b, re-measuring after each (2026-12-13, "o go ahead").
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Impact analysis (`fw fabric impact`, `blast-radius`) treats every link the same. A router that dispatches to 200 scripts is not a dependency in the sense that changing the router changes them, so its links flood every prediction. Separately, some real links are not extracted at all (template render/include, named data files), which costs recall.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** a) Router links become a link kind that impact does not follow. b) Enrichment extracts template render/include and named data files. Re-measure after each step.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Precision rises after step a with recall roughly unchanged; recall rises after step b. Both numbers are recorded here and sent to the ontology agent. Step c (serves links) is decided afterwards with the operator.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Step a: links from a router card to the commands it dispatches carry a kind that impact and blast-radius do not traverse; a router changing no longer predicts its dispatch targets as impacted. Pinned by a unit test on a fixture map.
+- [ ] Step a re-measured with the ontology agent's measure (same task window as T-5758); precision and recall before/after recorded in this task.
+- [ ] Step b: fabric enrichment extracts template render/include links and data files named in source (the three cited cases: approvals.py renders _approvals_content.html, review.html includes _review_acs.html, audit.sh reads learnings.yaml); pinned by a unit test.
+- [ ] Step b re-measured; numbers recorded here and sent to the ontology agent.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -402,3 +404,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5780-component-map-repair-after-o-1-fail-prec.md
 - **Context:** Initial task creation
+
+### 2026-12-13T13:12:09Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
