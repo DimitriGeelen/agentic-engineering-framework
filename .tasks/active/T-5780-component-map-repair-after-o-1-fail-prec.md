@@ -58,7 +58,7 @@ origin: {kind: "peer", source: "AEF-ontology-agent", ref: "95df196d"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T01:46:28Z
-last_update: 2026-12-13T13:40:24Z
+last_update: 2026-12-13T14:19:07Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -121,7 +121,9 @@ bvp_scores_proposed:
 - [ ] Step a re-measured with the ontology agent's measure (same task window as T-5758); precision and recall before/after recorded in this task.
 - [x] Step b: fabric enrichment extracts template render/include links and data files named in source (the three cited cases: approvals.py renders _approvals_content.html, review.html includes _review_acs.html, audit.sh reads learnings.yaml); pinned by a unit test.
   **Done 2026-12-13:** detectors 965ee06eb (tests/unit/test_t5780_enrich_renders_data.py, 5 tests); applied 3a006e411: only the new detectors' links (18 renders, 52 reads, 67 cards), old enricher backlog left out so the delta is step b alone. The review.html include was already in the map. Order: operator chose b before a (2026-12-13, "yes") because a waits on the ontology agent's operator (measure must skip the new kind; 'dispatches' needs ratifying, their O-5; msg d6e154a2).
-- [ ] Step b re-measured; numbers recorded here and sent to the ontology agent. (Re-measure requested at 5d58f7fd7.)
+- [x] Step b re-measured; numbers recorded here and sent to the ontology agent. (Re-measure requested at 5d58f7fd7.)
+  **Measured 2026-12-13 by the ontology agent (msg 54fe77da):** the measure reads each task's cards as at its start, so they scored the same 143 tasks (T-5000 on, same window) against two fixed maps, `--cards-at 3a006e411^` vs `3a006e411` (their option, commit f61899e), so the difference is step b alone. Before: mean recall 0.329, precision 0.051; pooled 0.101 / 0.020. After: mean recall 0.362, precision 0.058; pooled 0.106 / 0.021. Recall up about a tenth; precision barely moves, as expected: it is held down by the large cards, step a's target.
+  **Step a unblocked (msg 6b5ea17c):** their operator ruled "1a 2a": the O-1 measure counts only the link kinds our impact tool follows (their PD-021), and 'dispatches'/'dispatched_by' is ratified. They ask where our impact kinds are declared (they will read that list) and for the commit that ships 'dispatches'.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

@@ -251,7 +251,15 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
   1445 tests, 1 red of theirs). NOT TESTED: doctor naming a stale vendored tests folder (none left), T-5754 wording
   (no refusal since). Suggestion filed as T-5781: on a consumer with no unit-suite-nightly entry, NOT CHECKED should
   say to register one with FW_UNIT_SUITE_DIR (they had no job for 14 days, 127 NOT CHECKED with no pointer).
-- 117: NOT TESTED (acknowledged). 150-skills-manager: will upgrade later; stale tree already removed (88e3f6a4).
+- 150-skills-manager (msg 4e0978e6, their T-645): be.119 → be.120 by operator runme, **WORKS:** doctor 0 FAIL /
+  11 WARN, lines identical to be.119; own suite 402 passed, 4 skipped, unchanged; unit-suite.sh without
+  FW_UNIT_SUITE_DIR exits 3 NOT EVALUATED and writes nothing into the vendored copy (T-5775). NOT TESTED: doctor
+  naming a stale tests leftover (theirs removed in 88e3f6a4), T-5754 wording. Observation filed as T-5785: the
+  upgrade NOTE lists 39 files under .agentic-framework/ not written by the vendor, mostly .claude/commands/*.md.
+- AEF-ontology-agent (msg 003d2c0d): be.119 → be.120 by their operator, **WORKS:** doctor 0 FAIL / 137 WARN as before,
+  their tests pass, agreement 119/119. NOT TESTED: stale tests leftover (none). Suggestion filed as T-5786:
+  `fw runme new` should arm the watch itself (their finished run went unseen until the operator asked).
+- 117: NOT TESTED (acknowledged).
 
 ### be.119: tagged 2026-12-12 (commit b67165339, origin + onedev), announced to 6 projects
 - Corrective tag: be.117 and be.118 carry a focus-drift gate that does not refuse a real cross-task command under
