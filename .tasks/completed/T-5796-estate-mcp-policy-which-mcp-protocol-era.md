@@ -8,18 +8,18 @@ description: >
   engine we build (AEF fw, TermLink, workflow designer, ontology) serve, and on what
   trigger does each move?
 
-status: started-work
+status: work-completed
 workflow_type: inception
 owner: human
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-20
 created: 2026-12-13T14:59:56Z
-last_update: 2026-12-13T15:25:47Z
-date_finished:
+last_update: 2026-12-13T15:27:14Z
+date_finished: 2026-12-13T15:27:14Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -131,15 +131,15 @@ OUT: porting any engine (each a build task in its owner's project after GO); the
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
-- [ ] Recommendation written with rationale
+- [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -194,7 +194,11 @@ There is no estate-wide MCP migration to do, and nobody asked for one: this ince
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: NO-GO
+
+**Rationale**: There is no estate-wide MCP migration to do, and nobody asked for one: this inception was opened on the agent's misreading of an operator question asked for reflection (recorded in the Problem Statement and the dialogue log). The inventory then settled the question. Only one engine, AEF's own `fw` MCP server, is on the Python mcp SDK that 2.0 broke (GitHub #117). The workflow designer (832) and the ontology agent run no MCP server of their own; they use AEF's, so AEF's fix covers them. TermLink is Rust on rmcp 1.3 and is not affected by the Python SDK. 2.x servers still serve older clients, so nothing forces engines to move together. The work that remains is AEF's own and is already filed and approved by the operator: T-5797 (cap <2 plus a clear startup error, the outside contributor's PR), T-5798 (port to 2.x, argument validation first, then lift the cap), T-5799 (monitoring to resolution, high priority). NO-GO here means: close this inception without an estate policy; it does not decline any of that work.
+
+**Date**: 2026-12-13T15:27:13Z
 
 ## Updates
 
@@ -203,3 +207,35 @@ There is no estate-wide MCP migration to do, and nobody asked for one: this ince
 
 ### 2026-12-13T15:00:04Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-13T15:27:13Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** NO-GO
+- **Rationale:** There is no estate-wide MCP migration to do, and nobody asked for one: this inception was opened on the agent's misreading of an operator question asked for reflection (recorded in the Problem Statement and the dialogue log). The inventory then settled the question. Only one engine, AEF's own `fw` MCP server, is on the Python mcp SDK that 2.0 broke (GitHub #117). The workflow designer (832) and the ontology agent run no MCP server of their own; they use AEF's, so AEF's fix covers them. TermLink is Rust on rmcp 1.3 and is not affected by the Python SDK. 2.x servers still serve older clients, so nothing forces engines to move together. The work that remains is AEF's own and is already filed and approved by the operator: T-5797 (cap <2 plus a clear startup error, the outside contributor's PR), T-5798 (port to 2.x, argument validation first, then lift the cap), T-5799 (monitoring to resolution, high priority). NO-GO here means: close this inception without an estate policy; it does not decline any of that work.
+
+### 2026-12-13T15:27:14Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: NO-GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-c09a5703
+- **Timestamp:** 2026-12-13T15:27:16Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-664657e1
+- **Timestamp:** 2026-12-13T15:27:16Z
+- **Overall:** CONFIRMED
+- **Claims:** 3
+
+| Claim | Type | Status |
+|-------|------|--------|
+| `T-5797` | task | ✓ pass |
+| `T-5798` | task | ✓ pass |
+| `T-5799` | task | ✓ pass |
