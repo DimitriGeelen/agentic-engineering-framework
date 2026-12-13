@@ -34,7 +34,7 @@ SDK docs whats-new.md, migration.md, protocol-versions.md, run/legacy-clients.md
 | Engine | Project | Language | SDK + version | Protocol served | Transport | Server-initiated requests | Relies on SDK arg check |
 |---|---|---|---|---|---|---|---|
 | fw (AEF) | this repo | Python | mcp 1.x (decorators); requirements `mcp>=1.0`, unbounded | 2025-era | stdio | no | yes (call_tool decorator) |
-| TermLink | 010-termlink | Rust (per CLAUDE.md) | ? | ? | ? | ? | ? |
+| TermLink | 010-termlink | Rust (termlink-mcp crate) | rmcp (official Rust SDK) ~1.3, Cargo.lock 1.3.0; Python mcp 2.0 does not touch it | not set in code; rmcp 1.3.0 default 2025-06-18 (also knows 2025-03-26, 2024-11-05) | stdio | no | no schema check: 274 handlers take typed `Parameters<T>`, so serde rejects wrong types / missing fields; unknown extra fields accepted unless a struct refuses them (msg 0e69be54) |
 | Workflow engine | 832-Workflow-designer | ? | ? | ? | ? | ? | ? |
 | Ontology engine | AEF-ontology-agent | none: runs no MCP server of its own (msg 81e0c0e4); its .mcp.json uses context7, playwright, termlink and AEF's vendored fw server | n/a | n/a | n/a | n/a | n/a |
 
