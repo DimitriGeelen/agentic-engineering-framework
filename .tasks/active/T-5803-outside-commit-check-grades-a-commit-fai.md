@@ -316,6 +316,14 @@ bin/fw vendor self --check --task T-5803
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
 
+**Symptom:** Two pushes of bleeding-edge on 2026-12-13 were refused with "FAIL outside commit 0cc9951d8 … pushed directly, not through a PR (GitHub could not be asked …)". The same commit had been graded operator-merged by earlier pushes that day and by a direct audit minutes later.
+
+**Root cause:** Three gaps together. (1) `_hints` recognised a PR number only as a trailing "(#N)" (GitHub's squash-title form), so "T-5301 (#68): …", a PR named mid-subject, gave no hint; with GitHub not answering, the commit fell into T-5155's no-PR branch. (2) One failed `gh api` call was final: under host load (~50) or a transient GitHub error, the lookup failed once and decided the verdict. (3) That branch's text claimed a fact the check had not established ("pushed directly").
+
+**Why structurally allowed:** The tests faked gh as always-answering or always-failing, never failing once; and every outside-commit fixture used the trailing squash form or a merge title, so a mid-subject PR reference was never exercised. The fail-closed rule (correct, T-5155/T-5580) made each gap visible only as a blocked push, which looked like a GitHub outage and was retried rather than examined.
+
+**Prevention:** Tests now pin the mid-subject hint, a gh that fails once then answers (retry), the wording of the no-PR-and-no-answer FAIL, and that the trailing squash number and the merge title win over other numbers in the subject. The fail-closed behaviour at push time is unchanged and still pinned.
+
 ## Evolution
 
 <!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how
