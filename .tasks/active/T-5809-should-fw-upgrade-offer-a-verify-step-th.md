@@ -32,6 +32,12 @@ voi_score: 0.5                    # float 0..1. Value of Information — expecte
 
 <!-- What problem are we exploring? For whom? Why now? -->
 
+(Not yet explored; filed 2026-12-13 from 832's proposal, msg 4fe78788.) Proposer's own measurements, 832, 2026-12-13 (msg 273ba85e), as input for exploration:
+1. **Where the tests come from:** the same partial clone `fw upgrade` already makes, with `/tests/` added to a sparse checkout at the tag: about 20 MB, a few seconds, same upstream; nothing vendored, scratch dir removed afterwards. The pristine control is the tag's own vendor tree, which upgrade writes anyway.
+2. **Cost:** about 5 minutes per fast-tier run on their host (12 parallel jobs, 4,908 bats + 3,990 pytest), so about 10 minutes for both trees; the same 23 files hit the 120 s per-file cap in both. Running the trees in parallel halves wall time at the cost of load.
+3. **Opt-in, report-only at first:** the first run is a baseline to sort (theirs: 42 installed-only failures, 1 deliberate); blocking would teach people to skip it. Later perhaps refuse only on NEW installed-only failures against the consumer's recorded baseline, like our ratchets.
+4. **Name the result per local change:** mapping each failing test to the vendored file it drives is what made theirs actionable (7 changes, 7 tasks).
+
 ## Assumptions
 
 <!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
