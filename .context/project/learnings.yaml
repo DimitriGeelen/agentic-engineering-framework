@@ -5395,3 +5395,9 @@ X'` returning empty group."
   task: T-5730
   date: 2026-12-11
   context: Added via context agent
+- id: L-740
+  learning: "Before diagnosing from absent log lines, read the raw time window of the log; keyword absence is evidence only if the keyword's spelling is proven (a hyphenated 'Post-processing' was invisible to a 'post_process' grep and inverted a diagnosis for an hour). Check the service's unit state before debugging the code behind it."
+  source: P-001
+  task: T-4940
+  date: 2026-12-13
+  context: Added via context agent
