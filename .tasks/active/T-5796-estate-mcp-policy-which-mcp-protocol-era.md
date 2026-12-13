@@ -18,7 +18,7 @@ related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-20
 created: 2026-12-13T14:59:56Z
-last_update: '2026-12-13T15:15:33Z'
+last_update: 2026-12-13T15:25:47Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -73,9 +73,21 @@ GitHub #117: AEF's `fw` MCP server (agents/mcp/framework_mcp_server.py, Python, 
 ## Open Questions
 
 - **IW-1: Per engine: language, MCP SDK and version, protocol revision served, transport, and whether it uses server-initiated requests or relies on the SDK's argument checking?** (inventory, asked of each project)
+  confidence: 3
+  disposition: answered
+  rationale: all three projects answered over TermLink 2026-12-13 (msgs 81e0c0e4, 0e69be54, 82b9ab27); table in docs/reports/T-5796-estate-mcp-policy.md. Only AEF's fw server is on the Python mcp SDK; 832 and the ontology agent run no server of their own and use AEF's; TermLink is Rust rmcp 1.3.
 - **IW-2: Estate policy: one target era by a date, or each engine moves on its own trigger (1.x end-of-support announced, a consumer needs SDK 2 in the same environment, a needed 2.x feature)?**
+  confidence: 3
+  disposition: dissolved
+  rationale: no estate policy is needed: one engine is affected, and the operator approved its plan directly (T-5797 stopgap, T-5798 port "soon, not on a trigger", T-5799 monitoring). TermLink's protocol revision is its own project's concern.
 - **IW-3: Argument checking: 2.x no longer validates tool arguments; do we standardise one validation approach across engines whose tools run commands?**
+  confidence: 2
+  disposition: dissolved
+  rationale: only AEF's server loses the SDK check; it is built first in T-5798, modelled on TermLink's typed parameters (msg 0e69be54). No cross-engine standard needed.
 - **IW-4: Pinning: what range does each engine declare, and how does `fw doctor` / the consumer upgrade surface an incompatible installed SDK (the #117 failure was silent until startup)?**
+  confidence: 2
+  disposition: answered
+  rationale: AEF declares `mcp>=1.0` unbounded today; T-5797 caps it `<2` and makes the startup error name the installed version and the supported range; T-5799 checkpoint 3 verifies a clean fresh install. Other engines declare nothing for the Python SDK.
 
 <!-- T-2190 (T-2186 Slice 4): every IW-N question must be disposed before
      --status work-completed. Disposition gate (agents/task-create/update-task.sh
@@ -139,12 +151,10 @@ OUT: porting any engine (each a build task in its owner's project after GO); the
 
 <!-- Fill these BEFORE writing the recommendation. The placeholder detector will block review/decide if left empty. -->
 **GO if:**
-- Root cause identified with bounded fix path
-- Fix is scoped, testable, and reversible
+- Two or more engines we build are on the Python mcp SDK, or share a protocol-era constraint that forces them to move together, so an estate policy saves real coordination work.
 
 **NO-GO if:**
-- Problem requires fundamental redesign or unbounded scope
-- Fix cost exceeds benefit given current evidence
+- At most one engine is affected and its fix is already planned on its own, or nothing forces engines to move together (a 2.x server still serves older clients).
 
 ## Verification
 
@@ -159,17 +169,17 @@ OUT: porting any engine (each a build task in its owner's project after GO); the
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** NO-GO
 
 **Rationale:**
 
-GitHub #117: the AEF fw MCP server crashes on Python mcp 2.x (pip default since 2026-07-28). Operator 2026-12-13: treat MCP v2 as an estate question across the AEF, TermLink, workflow and ontology engines. Needs an inventory per engine (language, SDK, version, protocol revision, transport, server-initiated requests) before a policy; the #117 cap (<2) is a stopgap either way.
+There is no estate-wide MCP migration to do, and nobody asked for one: this inception was opened on the agent's misreading of an operator question asked for reflection (recorded in the Problem Statement and the dialogue log). The inventory then settled the question. Only one engine, AEF's own `fw` MCP server, is on the Python mcp SDK that 2.0 broke (GitHub #117). The workflow designer (832) and the ontology agent run no MCP server of their own; they use AEF's, so AEF's fix covers them. TermLink is Rust on rmcp 1.3 and is not affected by the Python SDK. 2.x servers still serve older clients, so nothing forces engines to move together. The work that remains is AEF's own and is already filed and approved by the operator: T-5797 (cap <2 plus a clear startup error, the outside contributor's PR), T-5798 (port to 2.x, argument validation first, then lift the cap), T-5799 (monitoring to resolution, high priority). NO-GO here means: close this inception without an estate policy; it does not decline any of that work.
 
 **Evidence:**
 
-<!-- Add evidence bullets as exploration progresses (file paths,
-     commit hashes, test results). The filing-time recommendation
-     can be revised before fw inception decide. -->
+- Inventory, all three projects answered over TermLink 2026-12-13: ontology agent msg 81e0c0e4 (no server), TermLink msg 0e69be54 (Rust rmcp ~1.3, protocol 2025-06-18, stdio, typed params), 832 msg 82b9ab27 (no server); table in docs/reports/T-5796-estate-mcp-policy.md (commit 81c14d1f5).
+- mcp 1.x vs 2.x evaluation from the SDK's own docs (migration, what's new, protocol versions): same report.
+- Operator approval of the two-step plan and the monitoring step, 2026-12-13: T-5797, T-5798, T-5799 (commit 3e07c0358); replies posted on GitHub #58 and #117 (issuecomment-7674705278, issuecomment-7674705555).
 
 ## Decisions
 
