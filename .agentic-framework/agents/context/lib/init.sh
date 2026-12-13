@@ -193,9 +193,9 @@ WPEOF
     if [ -n "$cron_latest" ]; then
         local cron_ts cron_pass cron_warn cron_fail cron_sections
         cron_ts=$(grep "^timestamp:" "$cron_latest" 2>/dev/null | cut -d' ' -f2) || true
-        cron_pass=$(grep "^  pass:" "$cron_latest" 2>/dev/null | awk '{print $2}') || true
-        cron_warn=$(grep "^  warn:" "$cron_latest" 2>/dev/null | awk '{print $2}') || true
-        cron_fail=$(grep "^  fail:" "$cron_latest" 2>/dev/null | awk '{print $2}') || true
+        cron_pass=$(grep -m1 -E "^[[:space:]]+pass:" "$cron_latest" 2>/dev/null | awk '{print $2}') || true
+        cron_warn=$(grep -m1 -E "^[[:space:]]+warn:" "$cron_latest" 2>/dev/null | awk '{print $2}') || true
+        cron_fail=$(grep -m1 -E "^[[:space:]]+fail:" "$cron_latest" 2>/dev/null | awk '{print $2}') || true
         cron_sections=$(grep "^sections:" "$cron_latest" 2>/dev/null | sed 's/sections: "//' | sed 's/"$//') || true
         echo ""
         echo -e "${YELLOW}Latest cron audit:${NC} ${cron_ts:-unknown}"

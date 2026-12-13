@@ -275,7 +275,7 @@ CRONEOF
                 local_latest=$(find "$CONTEXT_DIR/audits/cron/" -maxdepth 1 -name '*.yaml' -type f -print0 2>/dev/null | xargs -r -0 ls -t 2>/dev/null | head -1)
                 if [ -n "$local_latest" ]; then
                     echo "Latest cron audit: $(basename "$local_latest")"
-                    grep -E "^  (pass|warn|fail):" "$local_latest" 2>/dev/null | sed 's/^/  /'
+                    grep -E "^[[:space:]]*(pass|warn|fail):" "$local_latest" 2>/dev/null | sed 's/^/  /'
                 else
                     echo "No cron audit reports yet."
                 fi
@@ -5201,13 +5201,18 @@ check_inbox_files_ignored
 check_silent_zero_store_greps() {
     [ -f "$FRAMEWORK_ROOT/lib/silent_zero_scan.py" ] || return 0
     local _out _n
-    _out=$(python3 "$FRAMEWORK_ROOT/lib/silent_zero_scan.py" --root "$FRAMEWORK_ROOT" 2>&1) || {
+    # T-5783 (ring20, msg a36eca2e): scan the PROJECT's own lib/ agents/ bin/. In a
+    # consumer FRAMEWORK_ROOT is the vendored .agentic-framework/, which the
+    # consumer cannot fix (a patch is lost on upgrade) and which the scanner skips
+    # under PROJECT_ROOT; the framework repo grades its own files (same dir there).
+    local _sz_root="${PROJECT_ROOT:-$FRAMEWORK_ROOT}"
+    _out=$(python3 "$FRAMEWORK_ROOT/lib/silent_zero_scan.py" --root "$_sz_root" 2>&1) || {
         warn "Silent-zero store greps: scanner did not run" "$(echo "$_out" | head -1)" \
-             "Run: python3 lib/silent_zero_scan.py --root \"$FRAMEWORK_ROOT\""
+             "Run: python3 $FRAMEWORK_ROOT/lib/silent_zero_scan.py --root \"$_sz_root\""
         return 0
     }
     if [ -z "$_out" ]; then
-        pass "Silent-zero store greps: none (no fixed-indent or zero-fallback store greps in lib/ agents/ bin/)"
+        pass "Silent-zero store greps: none (no fixed-indent or zero-fallback store greps in this project's lib/ agents/ bin/)"
         return 0
     fi
     _n=$(echo "$_out" | grep -c .)
@@ -6558,7 +6563,12 @@ fi
 # 51 normal --switch-focus events drowned out 3 genuine safety bypasses.
 GATE_BYPASS_LOG="$PROJECT_ROOT/.context/working/.gate-bypass-log.yaml"
 if [ -f "$GATE_BYPASS_LOG" ]; then
-    gb_total=$(grep -c "^- timestamp:" "$GATE_BYPASS_LOG" 2>/dev/null || echo 0)
+    # T-5783: grep exit 2 = unreadable log, reported, not read as zero bypasses
+    gb_total=$(grep -cE "^[[:space:]]*- timestamp:" "$GATE_BYPASS_LOG" 2>/dev/null); _t5783_rc=$?
+    if [ "$_t5783_rc" -gt 1 ]; then
+        warn "Gate bypass log unreadable: $GATE_BYPASS_LOG" "grep exit $_t5783_rc" "Check the file's permissions and YAML"
+        gb_total=0
+    fi
     cutoff=$(date -u -d "7 days ago" +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || \
              date -u -v-7d +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || echo "1970-01-01T00:00:00Z")
     # T-1862: per-class counts. Awk walks entries, classifies by flag.
@@ -7097,7 +7107,12 @@ if [ -f "$CONTEXT_DIR/project/risks.yaml" ]; then
 fi
 
 if [ -f "$GAPS_FILE" ]; then
-    watching_count=$(grep -c 'status: watching' "$GAPS_FILE" 2>/dev/null) || watching_count=0
+    # T-5783: an unreadable register is reported, not read as no watching gaps
+    watching_count=$(grep -c 'status: watching' "$GAPS_FILE" 2>/dev/null); _t5783_rc=$?
+    if [ "$_t5783_rc" -gt 1 ]; then
+        warn "Concerns register unreadable: $GAPS_FILE" "grep exit $_t5783_rc" "Check the file's permissions"
+        watching_count=0
+    fi
     triggered_gaps=0
 
     if [ "$watching_count" -gt 0 ]; then
@@ -7285,7 +7300,12 @@ if [ -f "$LEARNINGS_FILE" ]; then
     # >=20 branch — the ONLY programmatic caller of `fw promote suggest` —
     # never fired in the counter's entire life. Same file-shape-blindness
     # family as T-2676 (harvest) and T-2672 (resolve.sh).
-    learning_count=$(grep -cE '^[[:space:]]*(- )?id: P?L-' "$LEARNINGS_FILE" 2>/dev/null) || learning_count=0
+    # T-5783: an unreadable store is reported, not read as zero learnings
+    learning_count=$(grep -cE '^[[:space:]]*(- )?id: P?L-' "$LEARNINGS_FILE" 2>/dev/null); _t5783_rc=$?
+    if [ "$_t5783_rc" -gt 1 ]; then
+        warn "Learnings store unreadable: $LEARNINGS_FILE" "grep exit $_t5783_rc" "Check the file's permissions"
+        learning_count=0
+    fi
 
     if [ "$learning_count" -ge 20 ]; then
         # Check for promotion candidates using fw promote
@@ -9630,10 +9650,16 @@ echo "=== OE-WEEKLY: WEEKLY CONTROL CHECKS ==="
 # CTL-016 OE: Hypothesis Debugging — healing patterns resolved with mitigation
 PATTERNS_FILE="$CONTEXT_DIR/project/patterns.yaml"
 if [ -f "$PATTERNS_FILE" ]; then
-    total_patterns=$(grep -c "^  - type:" "$PATTERNS_FILE" 2>/dev/null || true)
-    total_patterns=$(echo "$total_patterns" | tr -d '[:space:]')
-    with_mitigation=$(grep -c "mitigation:" "$PATTERNS_FILE" 2>/dev/null || true)
-    with_mitigation=$(echo "$with_mitigation" | tr -d '[:space:]')
+    # T-5783: failure patterns carry `id:` (no `type:`), so the old "^  - type:"
+    # grep counted 0 here for its whole life. Parse the YAML and count the
+    # failure_patterns entries and those with a mitigation.
+    _t5783_pc=$(python3 -c 'import sys,yaml
+d=yaml.safe_load(open(sys.argv[1])) or {}
+fp=[i for i in (d.get("failure_patterns") or []) if isinstance(i,dict)] if isinstance(d,dict) else []
+print(len(fp), sum(1 for i in fp if i.get("mitigation")))' "$PATTERNS_FILE" 2>/dev/null) \
+        || { warn "Patterns store unreadable: $PATTERNS_FILE" "YAML parse failed" "Fix the YAML"; _t5783_pc="0 0"; }
+    total_patterns=${_t5783_pc% *}
+    with_mitigation=${_t5783_pc#* }
     if [ "$total_patterns" -gt 0 ]; then
         ratio=$(( with_mitigation * 100 / total_patterns ))
         if [ "$ratio" -ge 80 ]; then

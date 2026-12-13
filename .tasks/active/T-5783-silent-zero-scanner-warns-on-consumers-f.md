@@ -1,13 +1,21 @@
 ---
 id: T-5783
-name: "Silent-zero scanner WARNs on consumers for findings in vendored framework files the consumer cannot fix"
+name: "Silent-zero scanner WARNs on consumers for findings in vendored framework files
+  the consumer cannot fix"
 description: >
-  proxmox-ring20-management (msg a36eca2e, their T-2993): lib/silent_zero_scan.py (T-2680) WARNs on every ring20 audit with 16 findings, all in vendored AEF files: lib/harvest.sh 335/344/428/437; agents/audit/audit.sh 278/6534/7073/7261/9606; agents/context/lib/decision.sh 80, init.sh 196-198, pattern.sh 84; agents/handover/handover.sh 810/1067 (be.120 line numbers). A consumer cannot fix them without local patches lost on upgrade. Two parts: (1) fix the 16 upstream (indent-tolerant patterns or a YAML read; counts fail loudly); (2) in a consumer, grade only project-owned files and leave framework files to the framework repo's own audit.
+  proxmox-ring20-management (msg a36eca2e, their T-2993): lib/silent_zero_scan.py
+  (T-2680) WARNs on every ring20 audit with 16 findings, all in vendored AEF files:
+  lib/harvest.sh 335/344/428/437; agents/audit/audit.sh 278/6534/7073/7261/9606; agents/context/lib/decision.sh
+  80, init.sh 196-198, pattern.sh 84; agents/handover/handover.sh 810/1067 (be.120
+  line numbers). A consumer cannot fix them without local patches lost on upgrade.
+  Two parts: (1) fix the 16 upstream (indent-tolerant patterns or a YAML read; counts
+  fail loudly); (2) in a consumer, grade only project-owned files and leave framework
+  files to the framework repo's own audit.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T13:47:56Z
-last_update: 2026-12-13T13:47:56Z
-date_finished: null
+last_update: '2026-12-13T13:57:20Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-13T13:57:20Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5783: Silent-zero scanner WARNs on consumers for findings in vendored framework files the consumer cannot fix
@@ -57,20 +82,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** proxmox-ring20-management (msg a36eca2e, their T-2993): the silent-zero check (lib/silent_zero_scan.py, T-2680) WARNs on every ring20 audit with 16 findings, all in vendored framework files (lib/harvest.sh, agents/audit/audit.sh, agents/context/lib/decision.sh, init.sh, pattern.sh, agents/handover/handover.sh), none in ring20's own code.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The audit runs the scanner with `--root "$FRAMEWORK_ROOT"`. In a consumer that is the vendored `.agentic-framework/`, so it grades framework files the consumer cannot change (a local patch is lost on upgrade), and the WARN is permanent. The findings themselves are real: greps pinned to an exact YAML indent, or counts that turn an unreadable store into 0.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** (1) Fix the findings in the framework files, so the scanner reports none in lib/, agents/, bin/. (2) In a consumer, scan the project's own files and leave the framework's files to the framework repo's audit.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Consumers see the check only for their own code. The framework repo's check reads clean, and the fixed greps keep working if the YAML indent changes.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `python3 lib/silent_zero_scan.py --root .` reports 0 findings in this repo (each finding fixed with an indent-tolerant pattern, a YAML read, or a loud failure, not suppressed).
+  Three were live bugs, not just fragile: harvest read decisions by `description:` (the store uses `decision:`) and practices at 4 spaces (the store uses 2), so `fw harvest` found none of either; CTL-016 counted `- type:` items that patterns.yaml never had, so it always said "no failure patterns" (now 11/11 with mitigations). The ID allocators in decision.sh / pattern.sh return the same next IDs as before.
+- [x] In a consumer layout (FRAMEWORK_ROOT = PROJECT_ROOT/.agentic-framework), the audit check scans PROJECT_ROOT and so skips the vendored tree; pinned by a bats test with a fixture finding in each place.
+- [x] The tests touching the changed scripts still pass. (scanner 19, harvest/graduation 18, decision/pattern/init/handover 48, new 3.)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +284,9 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+test -z "$(python3 lib/silent_zero_scan.py --root .)"
+timeout 600 bats tests/unit/t5783_silent_zero_consumer_scope.bats tests/unit/harvest_indent_agnostic.bats tests/unit/lib_harvest.bats
+bin/fw vendor self --check --task T-5783
 
 ## RCA
 
@@ -354,3 +384,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5783-silent-zero-scanner-warns-on-consumers-f.md
 - **Context:** Initial task creation
+
+### 2026-12-13T13:57:18Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

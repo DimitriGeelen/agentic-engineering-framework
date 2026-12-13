@@ -10,6 +10,34 @@
 #   3+ projects = practice (promoted to framework)
 
 declare -F _emit_user_command >/dev/null 2>&1 || source "$(dirname "${BASH_SOURCE[0]}")/fw-command.sh" 2>/dev/null || true  # printed-command builder (T-5304)
+# T-5783 (ring20, msg a36eca2e): store fields are read by parsing the YAML, not by
+# greps pinned to one indent. The old greps ("^  description:" for decisions,
+# "^    name:" for practices) matched nothing in a store written at another indent
+# (this repo's practices are at 2 spaces; decisions carry `decision:`), so harvest
+# reported "No ... found" with exit 0. A store that does not parse fails loudly.
+# Usage: _harvest_values FILE FIELD [FIELD...] — one line per list item, the first
+# FIELD the item has, from every top-level list (or a top-level list itself).
+_harvest_values() {
+    python3 - "$@" <<'PYEOF'
+import sys, yaml
+path, fields = sys.argv[1], sys.argv[2:]
+try:
+    data = yaml.safe_load(open(path)) or {}
+except Exception as exc:
+    sys.stderr.write(f"harvest: cannot read {path}: {exc}\n")
+    sys.exit(1)
+lists = [data] if isinstance(data, list) else [v for v in data.values() if isinstance(v, list)] if isinstance(data, dict) else []
+for items in lists:
+    for item in items:
+        if isinstance(item, dict):
+            for f in fields:
+                v = item.get(f)
+                if v:
+                    print(" ".join(str(v).split()))
+                    break
+PYEOF
+}
+
 do_harvest() {
     local project_dir=""
     local dry_run=false
@@ -332,7 +360,10 @@ harvest_decisions() {
     fi
 
     local project_decisions
-    project_decisions=$(grep "^  description:" "$project_file" 2>/dev/null | sed 's/.*description:[[:space:]]*//' | tr -d '"' || true)
+    project_decisions=$(_harvest_values "$project_file" decision description) || {
+        echo -e "  ${YELLOW}WARN${NC}  Could not read $project_file — decisions not harvested"
+        return
+    }
 
     if [ -z "$project_decisions" ]; then
         echo -e "  ${CYAN}SKIP${NC}  No decisions found in project"
@@ -341,7 +372,10 @@ harvest_decisions() {
 
     local framework_decisions=""
     if [ -f "$framework_file" ]; then
-        framework_decisions=$(grep "^  description:" "$framework_file" 2>/dev/null | sed 's/.*description:[[:space:]]*//' | tr -d '"' || true)
+        framework_decisions=$(_harvest_values "$framework_file" decision description) || {
+            echo -e "  ${YELLOW}WARN${NC}  Could not read $framework_file — every project decision will read as new"
+            framework_decisions=""
+        }
     fi
 
     while IFS= read -r decision; do
@@ -425,7 +459,10 @@ harvest_practices() {
     fi
 
     local project_practices
-    project_practices=$(grep "^    name:" "$project_file" 2>/dev/null | sed 's/.*name:[[:space:]]*//' | tr -d '"' || true)
+    project_practices=$(_harvest_values "$project_file" name) || {
+        echo -e "  ${YELLOW}WARN${NC}  Could not read $project_file — practices not harvested"
+        return
+    }
 
     if [ -z "$project_practices" ]; then
         echo -e "  ${CYAN}SKIP${NC}  No practices found in project"
@@ -434,7 +471,10 @@ harvest_practices() {
 
     local framework_practices=""
     if [ -f "$framework_file" ]; then
-        framework_practices=$(grep "^    name:" "$framework_file" 2>/dev/null | sed 's/.*name:[[:space:]]*//' | tr -d '"' || true)
+        framework_practices=$(_harvest_values "$framework_file" name) || {
+            echo -e "  ${YELLOW}WARN${NC}  Could not read $framework_file — not appending practices to an unreadable store"
+            return
+        }
     fi
 
     while IFS= read -r practice; do

@@ -807,7 +807,12 @@ GAPS_FILE="$CONTEXT_DIR/project/concerns.yaml"
 [ -f "$GAPS_FILE" ] || GAPS_FILE="$CONTEXT_DIR/project/gaps.yaml"
 WATCHING_GAPS=0
 if [ -f "$GAPS_FILE" ]; then
-    WATCHING_GAPS=$(grep -c 'status: watching' "$GAPS_FILE" 2>/dev/null) || WATCHING_GAPS=0
+    # T-5783: an unreadable register is said, not read as zero watching
+    WATCHING_GAPS=$(grep -c 'status: watching' "$GAPS_FILE" 2>/dev/null); _t5783_rc=$?
+    if [ "$_t5783_rc" -gt 1 ]; then
+        echo -e "${YELLOW}Concerns register unreadable: $GAPS_FILE${NC}" >&2
+        WATCHING_GAPS=0
+    fi
     if [ "$WATCHING_GAPS" -gt 0 ]; then
         echo -e "${CYAN}Concerns register: $WATCHING_GAPS watching${NC}"
     fi
@@ -1064,7 +1069,8 @@ fi
 # date at all. Same absent-or-empty silence contract.
 UNDATED_FILE="$PROJECT_ROOT/.context/working/.revisits-undated.txt"
 if [ -s "$UNDATED_FILE" ]; then
-    _undated_n=$(grep -c . "$UNDATED_FILE" 2>/dev/null || echo 0)
+    # T-5783: the file is non-empty (checked above), so count its lines directly
+    _undated_n=$(wc -l < "$UNDATED_FILE" | tr -d '[:space:]')
     echo "## Deferred With No Revisit Date"
     echo ""
     echo "$_undated_n task(s) recorded a DEFER decision but carry no \`revisit_at\`, so"

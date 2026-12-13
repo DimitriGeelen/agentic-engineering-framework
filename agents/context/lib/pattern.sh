@@ -81,7 +81,7 @@ do_add_pattern() {
     # Get next ID for this type
     local next_id=1
     if [ -f "$patterns_file" ]; then
-        local max_id=$(grep "^  - id: ${prefix}-" "$patterns_file" | sed "s/.*${prefix}-0*//" | sort -n | tail -1)
+        local max_id=$(grep -E "^[[:space:]]*-[[:space:]]+id:[[:space:]]*${prefix}-" "$patterns_file" | sed "s/.*${prefix}-0*//" | sort -n | tail -1)
         [ -n "$max_id" ] && next_id=$((max_id + 1))
     fi
     local id=$(printf "%s-%03d" "$prefix" $next_id)

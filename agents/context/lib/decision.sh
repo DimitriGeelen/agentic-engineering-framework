@@ -77,7 +77,7 @@ do_add_decision() {
     fi
     local next_id=1
     if [ -f "$decisions_file" ]; then
-        local max_id=$(grep "^  - id: ${id_prefix}-" "$decisions_file" | sed "s/.*${id_prefix}-0*//" | sort -n | tail -1)
+        local max_id=$(grep -E "^[[:space:]]*-[[:space:]]+id:[[:space:]]*${id_prefix}-" "$decisions_file" | sed "s/.*${id_prefix}-0*//" | sort -n | tail -1)
         [ -n "$max_id" ] && next_id=$((max_id + 1))
     fi
     local id=$(printf "${id_prefix}-%03d" $next_id)
