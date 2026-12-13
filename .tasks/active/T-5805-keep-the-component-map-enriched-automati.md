@@ -1,8 +1,17 @@
 ---
 id: T-5805
-name: "Keep the component map enriched automatically: re-run fabric enrich after source changes, with the vocabulary lint"
+name: "Keep the component map enriched automatically: re-run fabric enrich after source
+  changes, with the vocabulary lint"
 description: >
-  From T-5795 GO (operator 2026-12-13). Hand check of 30 missed pairs: 6 of the 7 with a real code link are added by a plain 'fw fabric enrich' today; the cards are stale because nothing re-runs enrich after code changes. Build: an automatic enrich (post-commit on changed source files, or a scheduled job) that writes only detected edges, runs 'fw fabric vocab-check', and commits under a dedicated workflow task; plus a doctor/audit check that names how many edges enrich would add (backlog = staleness). Measure before/after with the ontology agent's fixed-map method (as T-5780 steps a and b). Watch: the enrich rewrap of long purpose lines (cosmetic diff noise).
+  From T-5795 GO (operator 2026-12-13). Hand check of 30 missed pairs: 6 of the 7
+  with a real code link are added by a plain 'fw fabric enrich' today; the cards are
+  stale because nothing re-runs enrich after code changes. Build: an automatic enrich
+  (post-commit on changed source files, or a scheduled job) that writes only detected
+  edges, runs 'fw fabric vocab-check', and commits under a dedicated workflow task;
+  plus a doctor/audit check that names how many edges enrich would add (backlog =
+  staleness). Measure before/after with the ontology agent's fixed-map method (as
+  T-5780 steps a and b). Watch: the enrich rewrap of long purpose lines (cosmetic
+  diff noise).
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T16:33:22Z
-last_update: 2026-12-13T16:33:22Z
-date_finished: null
+last_update: '2026-12-13T16:45:39Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T16:45:39Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5805: Keep the component map enriched automatically: re-run fabric enrich after source changes, with the vocabulary lint

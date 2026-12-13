@@ -2,7 +2,15 @@
 id: T-5806
 name: "Ranked change-history recommender beside fw fabric impact"
 description: >
-  From T-5795 GO (operator 2026-12-13). Offline replay (docs/reports/T-5795-replay.py): cleaned co-change history (tasks over 20 files skipped, pairs weighted 1/(n-1), support >= 3 distinct tasks, ranked by confidence) beats the map: recall 0.25 vs 0.16, top-5 precision 0.21 vs 0.11, 15 vs 27 files predicted; its top 10 matches the map's recall with 5 files. Build: a computed (not stored) recommender, e.g. 'fw fabric related <path>' or a section in 'fw fabric impact', listing the top-N co-changed files with support and confidence, clearly labelled as history evidence, not impact. Filters fixed before looking at test data. Measure before/after with the ontology agent's method. Declared 'serves' links stay deferred (T-5795 IW-1..3).
+  From T-5795 GO (operator 2026-12-13). Offline replay (docs/reports/T-5795-replay.py):
+  cleaned co-change history (tasks over 20 files skipped, pairs weighted 1/(n-1),
+  support >= 3 distinct tasks, ranked by confidence) beats the map: recall 0.25 vs
+  0.16, top-5 precision 0.21 vs 0.11, 15 vs 27 files predicted; its top 10 matches
+  the map's recall with 5 files. Build: a computed (not stored) recommender, e.g.
+  'fw fabric related <path>' or a section in 'fw fabric impact', listing the top-N
+  co-changed files with support and confidence, clearly labelled as history evidence,
+  not impact. Filters fixed before looking at test data. Measure before/after with
+  the ontology agent's method. Declared 'serves' links stay deferred (T-5795 IW-1..3).
 
 status: captured
 workflow_type: build
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T16:33:23Z
-last_update: 2026-12-13T16:33:23Z
-date_finished: null
+last_update: '2026-12-13T16:45:39Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T16:45:39Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5806: Ranked change-history recommender beside fw fabric impact

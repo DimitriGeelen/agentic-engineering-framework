@@ -1,8 +1,18 @@
 ---
 id: T-5807
-name: "Verification marker '# needs: operator-idle': close gate asks before running it, agent closes refuse with the run command, unattended runners skip it"
+name: "Verification marker '# needs: operator-idle': close gate asks before running
+  it, agent closes refuse with the run command, unattended runners skip it"
 description: >
-  From T-5802 GO (operator 2026-12-13, option a). A trailing comment '# needs: operator-idle' on a ## Verification line (bash ignores it, like '# needs: fixture', T-5268). agents/task-create/update-task.sh run_verification_commands, per-line loop (~1892) before eval: with a person at the terminal, ask 'run this operator-facing harness now? [y/N]' (N = close refused, line named); non-interactive or agent close (CLAUDECODE / no TTY): do not run it, refuse the close naming the line and the one-line command for the operator. Never a silent skip or silent pass. lib/unattended_verification.py: skip the marked line (CTL-013, verify-queue), logged to history. Tests for all three paths (interactive y/N, agent close, unattended skip). Origin: 0506-Voxtype-extention incident 2026-08-31 (m6-audio.sh hijacked the operator's desktop, run twice by the close gate).
+  From T-5802 GO (operator 2026-12-13, option a). A trailing comment '# needs: operator-idle'
+  on a ## Verification line (bash ignores it, like '# needs: fixture', T-5268). agents/task-create/update-task.sh
+  run_verification_commands, per-line loop (~1892) before eval: with a person at the
+  terminal, ask 'run this operator-facing harness now? [y/N]' (N = close refused,
+  line named); non-interactive or agent close (CLAUDECODE / no TTY): do not run it,
+  refuse the close naming the line and the one-line command for the operator. Never
+  a silent skip or silent pass. lib/unattended_verification.py: skip the marked line
+  (CTL-013, verify-queue), logged to history. Tests for all three paths (interactive
+  y/N, agent close, unattended skip). Origin: 0506-Voxtype-extention incident 2026-08-31
+  (m6-audio.sh hijacked the operator's desktop, run twice by the close gate).
 
 status: captured
 workflow_type: build
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T16:33:53Z
-last_update: 2026-12-13T16:33:53Z
-date_finished: null
+last_update: '2026-12-13T16:45:39Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T16:45:39Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5807: Verification marker '# needs: operator-idle': close gate asks before running it, agent closes refuse with the run command, unattended runners skip it

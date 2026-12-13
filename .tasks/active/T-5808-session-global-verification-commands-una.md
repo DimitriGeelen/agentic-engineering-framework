@@ -1,8 +1,18 @@
 ---
 id: T-5808
-name: "Session-global verification commands: unattended skip patterns, audit WARN on unmarked lines, handbook section crediting --check-isolation"
+name: "Session-global verification commands: unattended skip patterns, audit WARN
+  on unmarked lines, handbook section crediting --check-isolation"
 description: >
-  From T-5802 GO (operator 2026-12-13). (1) lib/unattended_verification.py UNSAFE_PATTERNS: add session-global commands (pactl/pacmd/wpctl set-default, xdotool, ydotool, uinput, xclip/xsel/wl-copy/wl-paste, DISPLAY=, systemctl --user, notify-send, amixer) so unattended runners skip them. (2) fw audit: WARN on a ## Verification line that names one of them without '# needs: operator-idle' (text only; a called script stays unseen, Tier 0 boundary T-2742). (3) Handbook section beside P-011 (CLAUDE.md/FRAMEWORK.md): harnesses touching session-global state are a separate safety class; mark them; recommended pattern: the harness's own --check-isolation self-audit as the first verification line (credit 0506-Voxtype-extention). 0 such lines in this repo (scan 2026-12-13). Depends on the marker task.
+  From T-5802 GO (operator 2026-12-13). (1) lib/unattended_verification.py UNSAFE_PATTERNS:
+  add session-global commands (pactl/pacmd/wpctl set-default, xdotool, ydotool, uinput,
+  xclip/xsel/wl-copy/wl-paste, DISPLAY=, systemctl --user, notify-send, amixer) so
+  unattended runners skip them. (2) fw audit: WARN on a ## Verification line that
+  names one of them without '# needs: operator-idle' (text only; a called script stays
+  unseen, Tier 0 boundary T-2742). (3) Handbook section beside P-011 (CLAUDE.md/FRAMEWORK.md):
+  harnesses touching session-global state are a separate safety class; mark them;
+  recommended pattern: the harness's own --check-isolation self-audit as the first
+  verification line (credit 0506-Voxtype-extention). 0 such lines in this repo (scan
+  2026-12-13). Depends on the marker task.
 
 status: captured
 workflow_type: build
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T16:33:54Z
-last_update: 2026-12-13T16:33:54Z
-date_finished: null
+last_update: '2026-12-13T16:45:39Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T16:45:39Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5808: Session-global verification commands: unattended skip patterns, audit WARN on unmarked lines, handbook section crediting --check-isolation
