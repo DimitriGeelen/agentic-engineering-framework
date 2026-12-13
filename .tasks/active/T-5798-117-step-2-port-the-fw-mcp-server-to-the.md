@@ -1,8 +1,15 @@
 ---
 id: T-5798
-name: "#117 step 2: port the fw MCP server to the mcp 2.x SDK, argument validation first, then remove the <2 cap"
+name: "#117 step 2: port the fw MCP server to the mcp 2.x SDK, argument validation
+  first, then remove the <2 cap"
 description: >
-  Operator approved 2026-12-13 (two-step plan; 'soon, not on a trigger'). mcp 2.x: low-level Server takes on_list_tools/on_call_tool constructor handlers (ctx, params) returning ListToolsResult/CallToolResult; the call_tool decorator's jsonschema check on tool arguments is gone. Our tools run fw commands from their arguments (args list, task_id), so write and test our own validation FIRST (model: TermLink's typed parameters), then rewrite the two handlers, then lift the cap from web/requirements.txt. Evaluation: docs/reports/T-5796-estate-mcp-policy.md.
+  Operator approved 2026-12-13 (two-step plan; 'soon, not on a trigger'). mcp 2.x:
+  low-level Server takes on_list_tools/on_call_tool constructor handlers (ctx, params)
+  returning ListToolsResult/CallToolResult; the call_tool decorator's jsonschema check
+  on tool arguments is gone. Our tools run fw commands from their arguments (args
+  list, task_id), so write and test our own validation FIRST (model: TermLink's typed
+  parameters), then rewrite the two handlers, then lift the cap from web/requirements.txt.
+  Evaluation: docs/reports/T-5796-estate-mcp-policy.md.
 
 status: captured
 workflow_type: build
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T15:05:54Z
-last_update: 2026-12-13T15:05:54Z
-date_finished: null
+last_update: '2026-12-13T15:15:33Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T15:15:33Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5798: #117 step 2: port the fw MCP server to the mcp 2.x SDK, argument validation first, then remove the <2 cap

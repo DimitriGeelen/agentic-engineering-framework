@@ -1,8 +1,15 @@
 ---
 id: T-5800
-name: "Fabric 'cards have no edges' WARN counts cards whose type can have no code dependencies"
+name: "Fabric 'cards have no edges' WARN counts cards whose type can have no code
+  dependencies"
 description: >
-  proxmox-ring20-management (msg 14dc3179, their T-2984/T-1839): on be.120, 244 of 802 ring20 cards have no edges and fw fabric enrich --dry-run adds only 9; the rest are infrastructure/app cards with no detectable code dependencies. The audit/doctor WARN 'Fabric: N/M cards have no edges' counts them anyway, so it can never clear for an estate whose map includes non-code components. Decide which node types are expected to be edge-less (config, data, document, infra-style cards) or let a card declare it, and count only the rest. Same file area as T-5780.
+  proxmox-ring20-management (msg 14dc3179, their T-2984/T-1839): on be.120, 244 of
+  802 ring20 cards have no edges and fw fabric enrich --dry-run adds only 9; the rest
+  are infrastructure/app cards with no detectable code dependencies. The audit/doctor
+  WARN 'Fabric: N/M cards have no edges' counts them anyway, so it can never clear
+  for an estate whose map includes non-code components. Decide which node types are
+  expected to be edge-less (config, data, document, infra-style cards) or let a card
+  declare it, and count only the rest. Same file area as T-5780.
 
 status: captured
 workflow_type: build
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T15:10:25Z
-last_update: 2026-12-13T15:10:25Z
-date_finished: null
+last_update: '2026-12-13T15:15:33Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T15:15:33Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5800: Fabric 'cards have no edges' WARN counts cards whose type can have no code dependencies
