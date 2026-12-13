@@ -1,0 +1,82 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5782: Integration suite NOT CHECKED can never clear on a consumer with no integration corpus: report INFO, not WARN
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-13T13:57:06Z
+# ============================================================================
+
+task_id: T-5782
+task_name: "Integration suite NOT CHECKED can never clear on a consumer with no integration corpus: report INFO, not WARN"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-13T13:47:55Z
+completed: 2026-12-13T13:56:38Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-13T14:56:36+01:00
+last_commit: 2026-12-13T14:56:36+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  integration suite with no declared corpus reports INFO, not a WARN that never clears
+
+# Key outcomes
+outcomes:
+  - 'No registry entry, no report and no tests/integration test files: one INFO line "no integration corpus declared", no WARN; pinned by a bats test.'
+  - 'Any one of registry entry, report, or tests/integration test file present: the existing grader runs (WARN/PASS/FAIL as before); pinned by the same test file.'
+  - 'The framework repo''s own audit still grades its integration suite (it has the job and the corpus).'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.tasks/active/T-5782-integration-suite-not-checked-can-never-.md'
+  - 'agents/audit/audit.sh'
+  - 'tests/unit/t4634_integration_suite_gate.bats'
+  - 'tests/unit/t5782_integration_no_corpus_info.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-13T14:56:36'
+    action: 'T-5782: integration suite with no declared corpus reports INFO, not a WARN that never clears'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 8 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 8
+  commits: 2
+  files_changed: 8
+  lines_added: 252
+  lines_removed: 18
+  footprint_refreshed_at: '2026-12-13T13:57:17Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5782-integration-suite-not-checked-can-never-.md
+generated_by: context-agent-hybrid
