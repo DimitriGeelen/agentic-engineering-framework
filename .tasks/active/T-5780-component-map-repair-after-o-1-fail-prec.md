@@ -58,7 +58,7 @@ origin: {kind: "peer", source: "AEF-ontology-agent", ref: "95df196d"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T01:46:28Z
-last_update: 2026-12-13T13:12:09Z
+last_update: 2026-12-13T13:40:24Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -119,8 +119,9 @@ bvp_scores_proposed:
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [ ] Step a: links from a router card to the commands it dispatches carry a kind that impact and blast-radius do not traverse; a router changing no longer predicts its dispatch targets as impacted. Pinned by a unit test on a fixture map.
 - [ ] Step a re-measured with the ontology agent's measure (same task window as T-5758); precision and recall before/after recorded in this task.
-- [ ] Step b: fabric enrichment extracts template render/include links and data files named in source (the three cited cases: approvals.py renders _approvals_content.html, review.html includes _review_acs.html, audit.sh reads learnings.yaml); pinned by a unit test.
-- [ ] Step b re-measured; numbers recorded here and sent to the ontology agent.
+- [x] Step b: fabric enrichment extracts template render/include links and data files named in source (the three cited cases: approvals.py renders _approvals_content.html, review.html includes _review_acs.html, audit.sh reads learnings.yaml); pinned by a unit test.
+  **Done 2026-12-13:** detectors 965ee06eb (tests/unit/test_t5780_enrich_renders_data.py, 5 tests); applied 3a006e411: only the new detectors' links (18 renders, 52 reads, 67 cards), old enricher backlog left out so the delta is step b alone. The review.html include was already in the map. Order: operator chose b before a (2026-12-13, "yes") because a waits on the ontology agent's operator (measure must skip the new kind; 'dispatches' needs ratifying, their O-5; msg d6e154a2).
+- [ ] Step b re-measured; numbers recorded here and sent to the ontology agent. (Re-measure requested at 5d58f7fd7.)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
