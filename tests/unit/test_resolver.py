@@ -574,6 +574,38 @@ def test_inflight_beyond_age_bound_expires(isolated_root):
     assert stale["T-9202"]["age_min"] > 60
 
 
+def test_t5784_outcome_row_ends_a_dispatch_without_terminal_event(isolated_root):
+    """ring20 (msg ccf30335): a dead worker's dispatch latched 'stale' forever
+    although its outcome was recorded. An outcome row ends it."""
+    root, r = isolated_root
+    _write_open_dispatch(root, "T-9301", age_min=500)
+    with (root / ".context" / "dispatch-outcomes.jsonl").open("a") as f:
+        f.write(json.dumps({"dispatch_id": "dd-T-9301-500", "task_id": "T-9301",
+                            "outcome": {"verification_passed": True}}) + "\n")
+    assert "T-9301" not in r._stale_inflight_ids(max_age_min=60)
+    assert "T-9301" not in r._inflight_task_ids(max_age_min=60)
+
+
+def test_t5784_completed_task_ends_a_dispatch_without_terminal_event(isolated_root):
+    root, r = isolated_root
+    _write_open_dispatch(root, "T-9302", age_min=500)
+    done = root / ".tasks" / "completed"
+    done.mkdir(parents=True)
+    (done / "T-9302-something.md").write_text("---\nid: T-9302\n---\n")
+    assert "T-9302" not in r._stale_inflight_ids(max_age_min=60)
+
+
+def test_t5784_unrelated_outcome_or_other_completed_task_keeps_the_latch(isolated_root):
+    root, r = isolated_root
+    _write_open_dispatch(root, "T-9303", age_min=500)
+    with (root / ".context" / "dispatch-outcomes.jsonl").open("a") as f:
+        f.write(json.dumps({"dispatch_id": "some-other-dispatch", "task_id": "T-9303"}) + "\n")
+    done = root / ".tasks" / "completed"
+    done.mkdir(parents=True)
+    (done / "T-93030-other.md").write_text("---\nid: T-93030\n---\n")
+    assert "T-9303" in r._stale_inflight_ids(max_age_min=60)
+
+
 def test_inflight_default_age_bound_is_documented_and_positive(isolated_root):
     """Default resolves from FW_RESOLVER_INFLIGHT_MAX_AGE_MIN, falling back
     to the documented module constant when unset/invalid."""

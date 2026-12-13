@@ -1684,7 +1684,7 @@ def _inflight_dispatch_status(max_age_min: Optional[int] = None) -> Dict[str, Di
         return {}
     if max_age_min is None:
         max_age_min = _inflight_max_age_min()
-    latest: Dict[str, tuple] = {}  # task_id -> (ts, terminal_event)
+    latest: Dict[str, tuple] = {}  # task_id -> (ts, terminal_event, dispatch_id)
     with DISPATCHES_LOG.open() as f:
         for line in f:
             line = line.strip()
@@ -1699,13 +1699,24 @@ def _inflight_dispatch_status(max_age_min: Optional[int] = None) -> Dict[str, Di
                 continue
             ts = str(row.get("ts", ""))
             if tid not in latest or ts >= latest[tid][0]:
-                latest[tid] = (ts, row.get("terminal_event"))
+                latest[tid] = (ts, row.get("terminal_event"), row.get("dispatch_id"))
+
+    # T-5784 (ring20, msg ccf30335): a worker that died without writing a
+    # terminal_event latched its task "stale" forever, even after its outcome
+    # was recorded or its task closed. Both are recorded facts that the work is
+    # over, so either one ends the dispatch like a terminal_event does.
+    finished_ids = _dispatch_ids_with_outcome()
+    completed_dir = PROJECT_ROOT / ".tasks" / "completed"
 
     now = datetime.now(timezone.utc)
     status: Dict[str, Dict[str, Any]] = {}
-    for tid, (ts, te) in latest.items():
+    for tid, (ts, te, did) in latest.items():
         if te:
             continue  # has a terminal_event — not in-flight at all
+        if did and did in finished_ids:
+            continue  # an outcome row exists for this dispatch
+        if any(completed_dir.glob(f"{tid}-*.md")):
+            continue  # its task is completed
         try:
             parsed = datetime.fromisoformat(ts.replace("Z", "+00:00"))
             if parsed.tzinfo is None:
@@ -1719,6 +1730,25 @@ def _inflight_dispatch_status(max_age_min: Optional[int] = None) -> Dict[str, Di
             "stale": age_min > max_age_min,
         }
     return status
+
+
+def _dispatch_ids_with_outcome() -> set:
+    """dispatch_ids that have a row in dispatch-outcomes.jsonl (T-5784)."""
+    ids: set = set()
+    if not DISPATCH_OUTCOMES_LOG.exists():
+        return ids
+    with DISPATCH_OUTCOMES_LOG.open() as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                did = json.loads(line).get("dispatch_id")
+            except (json.JSONDecodeError, AttributeError):
+                continue
+            if did:
+                ids.add(did)
+    return ids
 
 
 def _inflight_task_ids(max_age_min: Optional[int] = None) -> set:

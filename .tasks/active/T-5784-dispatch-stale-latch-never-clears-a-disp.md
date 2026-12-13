@@ -12,10 +12,10 @@ description: >
   when an outcome row exists for its dispatch_id or its task is work-completed; possibly
   also an operator verb that appends terminal_event 'abandoned'.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T13:47:57Z
-last_update: '2026-12-13T14:01:19Z'
+last_update: 2026-12-13T14:15:14Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,20 +93,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** proxmox-ring20-management (msg ccf30335, their T-3128): `fw doctor` WARNs "1 dispatch(es) latched stale — no terminal_event, worker presumed dead: T-2261 age=97792m" on every run. T-2261 was completed in 2026-10, and its dispatch 54a002ee already has a row in dispatch-outcomes.jsonl.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `_inflight_dispatch_status` (lib/resolver.py) treats a dispatch as open unless its own row in dispatches.jsonl carries `terminal_event`. A worker that died without writing one stays "latched stale" forever, even after an outcome row is recorded for that dispatch or its task is completed. No sanctioned verb ends it, and the ledger is not hand-edited, so the WARN grows older and never clears.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A dispatch counts as finished when an outcome row exists for its dispatch_id, or when its task is in .tasks/completed/. Both are recorded facts that the work is over.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** ring20's T-2261 latch clears on the next doctor run. A dispatch with no terminal event, no outcome and an open task is still reported as before.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] A latest dispatch with no terminal_event but an outcome row for its dispatch_id is not in-flight and not stale; pinned by a unit test.
+- [x] A latest dispatch whose task file is in .tasks/completed/ is not in-flight and not stale; same test file.
+- [x] A latest dispatch with none of the three (terminal event, outcome row, completed task) is still reported in-flight or stale by age, as before; existing resolver tests pass.
+  Measured on this repo: stale latches 1,194 before, 126 after; all 126 left belong to tasks still in .tasks/active/ (one test row has no task). resolver + spawn tests 69/69.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,6 +295,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q tests/unit/test_resolver.py -k "t5784 or inflight"
+bin/fw vendor self --check --task T-5784
 
 ## RCA
 
@@ -390,3 +394,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5784-dispatch-stale-latch-never-clears-a-disp.md
 - **Context:** Initial task creation
+
+### 2026-12-13T14:15:14Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
