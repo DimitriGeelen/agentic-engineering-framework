@@ -65013,3 +65013,21 @@ scan_id: R-c3bb84e9
 task_id: T-5775
 payload:
   task_file: .tasks/active/T-5775-consumers-keep-a-stale-agentic-framework.md
+---
+kind: scan_emitted
+timestamp: '2026-12-13T13:39:29Z'
+scan_id: R-3fee68f1
+task_id: T-5781
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-13T13:39:29Z'
+scan_id: R-3fee68f1
+task_id: T-5781
+payload:
+  task_file: .tasks/active/T-5781-unit-suite-not-checked-on-a-consumer-the.md

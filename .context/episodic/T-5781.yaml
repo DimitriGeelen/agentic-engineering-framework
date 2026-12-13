@@ -1,0 +1,81 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5781: Unit suite NOT CHECKED on a consumer: the remedy should say register unit-suite-nightly with FW_UNIT_SUITE_DIR, not run unit-suite.sh
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-13T13:40:04Z
+# ============================================================================
+
+task_id: T-5781
+task_name: "Unit suite NOT CHECKED on a consumer: the remedy should say register unit-suite-nightly with FW_UNIT_SUITE_DIR, not run unit-suite.sh"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-13T13:20:05Z
+completed: 2026-12-13T13:39:10Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-13T14:36:23+01:00
+last_commit: 2026-12-13T14:36:23+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  unit suite NOT CHECKED with no nightly job names the job to register
+
+# Key outcomes
+outcomes:
+  - 'With no report and no `unit-suite-nightly` registry entry, the NOT CHECKED warning says the job is not registered and names the entry to add (id, FW_UNIT_SUITE_DIR, then `fw cron generate` / `fw cron install`); pinned by a bats test.'
+  - 'With a registry entry and no report, the warning is unchanged (re-run with the entry''s own command); pinned by the same test file.'
+  - 'The integration-suite kind gets the same wording with its own names.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.tasks/active/T-5781-unit-suite-not-checked-on-a-consumer-the.md'
+  - 'agents/audit/audit.sh'
+  - 'tests/unit/t4897_unit_suite_rerun_hint.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-13T14:36:23'
+    action: 'T-5781: unit suite NOT CHECKED with no nightly job names the job to register'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 19 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 19
+  commits: 2
+  files_changed: 7
+  lines_added: 210
+  lines_removed: 15
+  footprint_refreshed_at: '2026-12-13T13:40:21Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5781-unit-suite-not-checked-on-a-consumer-the.md
+generated_by: context-agent-hybrid
