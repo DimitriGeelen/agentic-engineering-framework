@@ -1215,6 +1215,78 @@ def detect_literal_file_reads(content, source_location, project_root):
     return edges
 
 
+# ---------------------------------------------------------------------------
+# Template renders and variable-rooted data files (T-5780 step b)
+# ---------------------------------------------------------------------------
+#
+# The ontology agent's T-148 measure (T-5758) found stated links the map lacked:
+# web/blueprints/approvals.py renders "_approvals_content.html" (a quoted name
+# resolved by Flask against its template folder, which no detector resolved),
+# and agents/audit/audit.sh reads "$CONTEXT_DIR/project/learnings.yaml" (a data
+# file behind a variable, which only the script-suffix patterns looked at).
+# Both resolvers below match against CARDED locations only and require exactly
+# one match, so an ambiguous name produces no edge rather than a wrong one:
+# precision was the failing number.
+
+# Only a name handed to a call as its first argument (`render_template("x.html"`,
+# `render_page(\n  "x.html"`) or as a `template...=` keyword: a template name sitting
+# in a list or a message (a render-surface table, a URL list) is not a render.
+_TEMPLATE_NAME_RE = re.compile(
+    r'''(?:\w\(\s*|\btemplate\w*\s*=\s*)["']([\w@+.-]+(?:/[\w@+.-]+)*\.(?:html|j2|jinja2?))["']''')
+_VAR_DATA_PATH_RE = re.compile(
+    r'\$\{?\w+\}?/((?:[\w@+.-]+/)+[\w@+.-]+\.(?:ya?ml|jsonl?|md|txt|toml|csv|cfg|ini|conf))\b')
+
+
+def _template_roots(loc_to_id):
+    """Every `.../templates/` prefix that holds a carded file."""
+    roots = set()
+    for loc in loc_to_id:
+        parts = loc.split('/')
+        if 'templates' in parts[:-1]:
+            i = len(parts) - 2 - parts[:-1][::-1].index('templates')
+            roots.add('/'.join(parts[:i + 1]))
+    return roots
+
+
+def detect_python_template_renders(content, source_location, loc_to_id):
+    """A quoted template name in Python that resolves to one carded template."""
+    # A test naming a template checks it; it does not render it (its file
+    # reads are the literal-read detector's job).
+    if source_location.startswith('tests/') or os.path.basename(source_location).startswith('test_'):
+        return []
+    roots = _template_roots(loc_to_id)
+    if not roots:
+        return []
+    edges, seen = [], set()
+    for m in _TEMPLATE_NAME_RE.finditer(_COMMENT_LINE_RE.sub('', content)):
+        name = m.group(1)
+        hits = {os.path.normpath(f"{r}/{name}") for r in roots} & set(loc_to_id)
+        if len(hits) == 1:
+            target = hits.pop()
+            if target != source_location and target not in seen:
+                seen.add(target)
+                edges.append((target, "renders"))
+    return edges
+
+
+def detect_variable_data_paths(content, source_location, loc_to_id):
+    """`"$ANY_VAR/dir/file.yaml"` in shell → reads the one carded file ending so.
+
+    The variable is not interpreted (no name list, as in the T-3123 section):
+    the literal tail must have a directory part and match the end of exactly
+    one carded location.
+    """
+    edges, seen = [], set()
+    locs = list(loc_to_id)
+    for m in _VAR_DATA_PATH_RE.finditer(_mask_comment_lines(content)):
+        tail = os.path.normpath(m.group(1))
+        hits = [l for l in locs if l == tail or l.endswith('/' + tail)]
+        if len(hits) == 1 and hits[0] != source_location and hits[0] not in seen:
+            seen.add(hits[0])
+            edges.append((hits[0], "reads"))
+    return edges
+
+
 _SYS_PATH_RE = re.compile(r'sys\.path\.(?:insert|append)\(([^\n]*)\)')
 
 
@@ -1414,14 +1486,20 @@ def compute_forward_edges(cards, loc_to_id, framework_root, unresolved=None):
         # existing edge into two under different relations. Literal reads are
         # kept only when the target has a card: they are a reference scan, and
         # an uncarded hit is not coverage loss to report.
-        if is_python or is_ts_js:
+        if is_python or is_ts_js or is_bash:
             claimed = {os.path.normpath(t) for t, _ in raw_edges}
             extra = []
+            if is_bash:
+                # T-5780 b: data files named behind a variable
+                extra.extend(detect_variable_data_paths(content, location, loc_to_id))
             if is_python:
                 extra.extend(detect_sys_path_imports(content, location, framework_root))
-            extra.extend((t, e) for t, e in
-                         detect_literal_file_reads(content, location, framework_root)
-                         if t in loc_to_id)
+                # T-5780 b: template names Flask resolves against its folder
+                extra.extend(detect_python_template_renders(content, location, loc_to_id))
+            if is_python or is_ts_js:
+                extra.extend((t, e) for t, e in
+                             detect_literal_file_reads(content, location, framework_root)
+                             if t in loc_to_id)
             for target, etype in extra:
                 if target not in claimed:
                     claimed.add(target)
