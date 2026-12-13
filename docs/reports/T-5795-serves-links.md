@@ -168,3 +168,7 @@ that no feature model should predict.
   "together with product management practices and lessons". Done above. Course correction from it: the agent's
   lean to (b) does not survive the seats' point that our own cited pairs cross CLI commands; the plan moves to
   history-first replay, with declared links only where it shows gaps.
+- Operator: "1 yes" (run the hand check and the replay). Done; results above.
+- Agent proposed: two builds (keep the map enriched automatically; a ranked history recommender beside the map),
+  each measured before/after, declared "serves" links parked. Operator: "proceed as suggestion".
+  Recommendation written: GO on the two builds; IW-1..3 deferred, IW-4 answered.

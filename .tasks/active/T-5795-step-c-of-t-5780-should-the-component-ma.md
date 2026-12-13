@@ -16,7 +16,7 @@ related_tasks: []
 waiting_on: agent
 revisit_at: 2026-12-20
 created: 2026-12-13T14:49:44Z
-last_update: '2026-12-13T15:00:39Z'
+last_update: 2026-12-13T16:27:57Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -70,9 +70,21 @@ The component map predicts poorly what a task will change (T-5758, O-1: recall 0
 ## Open Questions
 
 - **IW-1: What is a "feature" or "process step" here: an existing concept (corpus map steps, arcs, CLI commands, T-5763 consumer node types) or a new one?**
+  confidence: 2
+  disposition: deferred
+  rationale: CLI-command groups ruled out by data (replay recall 0.026, docs/reports/T-5795-serves-links.md); arcs ruled out by both consultation seats (work history, not product); process steps cannot be tested until steps are mapped to files. Not needed for the two builds recommended; revisit only if declared links are reconsidered after them.
 - **IW-2: Who confirms and names each proposed group, and what does that cost per group?**
+  confidence: 2
+  disposition: deferred
+  rationale: no declared groups are recommended now. If they come back: reviewer agent against a drift report, operator names the top-level list once (both seats; the operator's no-rubber-stamping direction).
 - **IW-3: Which link kind, in which direction, and is it followed by impact (vocabulary.py IMPACT_KINDS)? Needs the ontology agent's ratification, as `dispatches` did.**
+  confidence: 2
+  disposition: deferred
+  rationale: no new link kind is needed for the two builds (enrich uses existing kinds; history prediction is computed, not stored as links). Revisit with IW-1.
 - **IW-4: How are bulk-edit tasks kept out of the co-change evidence, so a sweep across 40 files does not make them one "feature"?**
+  confidence: 3
+  disposition: answered
+  rationale: tasks over 20 carded files skipped, each pair weighted 1/(n-1), support of at least 3 distinct tasks, ranked by confidence (docs/reports/T-5795-replay.py); the hand check found 7 of 30 misses are sweeps (T-5373, T-5067) that history must down-weight and no feature model should predict.
 
 <!-- T-2190 (T-2186 Slice 4): every IW-N question must be disposed before
      --status work-completed. Disposition gate (agents/task-create/update-task.sh
@@ -134,12 +146,10 @@ OUT: building the links (a separate build task after GO); changing which existin
 
 <!-- Fill these BEFORE writing the recommendation. The placeholder detector will block review/decide if left empty. -->
 **GO if:**
-- Root cause identified with bounded fix path
-- Fix is scoped, testable, and reversible
+- A bounded change measurably improves prediction (recall up at equal or better top-5 precision) on the replay, with no recurring curation cost.
 
 **NO-GO if:**
-- Problem requires fundamental redesign or unbounded scope
-- Fix cost exceeds benefit given current evidence
+- Every candidate needs declared, hand-maintained groupings to beat the map, or none beats it on the replay.
 
 ## Verification
 
@@ -154,17 +164,19 @@ OUT: building the links (a separate build task after GO); changing which existin
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO
 
 **Rationale:**
 
-Ontology agent's estimate (msg 983f7280): co-change siblings as a stand-in for serves links lift recall 0.329 -> 0.537 at K>=3 with precision 0.051 -> 0.058. Needs operator dialogue on the link kind, the vocabulary of features/process steps (T-5763), and who confirms each group.
+GO on the two cheaper steps the evidence points to, not on declared "serves" links, which stay deferred. (1) Keep the component map enriched automatically: 6 of the 7 sampled misses that have a real code link are added by a plain enrich run today; the cards are stale because nothing re-runs enrich after code changes. (2) A ranked, cleaned change-history recommender beside the map's impact: in the offline replay it beats the map on recall (0.25 vs 0.16) and top-5 precision (0.21 vs 0.11) while predicting fewer files, and needs no upkeep. Declared "serves" links are not justified yet: grouping by `fw` command fails outright (recall 0.026), process-step groups need a step-to-file mapping first, and history plus package directories already catch part of the shared-feature misses. Each build is measured before and after with the ontology agent's fixed-map method, as for steps a and b; declared links are reconsidered only for what still misses after both. Operator 2026-12-13: "proceed as suggestion" (to: turn the findings into these two build tasks, declared links parked).
 
 **Evidence:**
 
-<!-- Add evidence bullets as exploration progresses (file paths,
-     commit hashes, test results). The filing-time recommendation
-     can be revised before fw inception decide. -->
+- Offline replay (docs/reports/T-5795-replay.py, commit 9589b80a5): 223 test tasks, 792 starts; map impact 0.157 / 0.112 / 26.9 files; history k≥3 0.250 / 0.212 / 15.0; history top 10 0.198 / 0.212 / 5.0; fw-command groups 0.026 / 0.076.
+- Hand check, 30 seeded missed pairs: 13 same feature, 7 real code link (6 added by a plain enrich today), 7 sweeps, 3 register bookkeeping.
+- External consultation (research, product-management practice, codex and Claude seats, isolated): history first, declared links only where history leaves gaps; stop if precision stays near 0.05.
+- Ontology agent's estimate (msg 983f7280): co-change stand-in lifts recall 0.33 → 0.54 at K≥3 on their measure.
+- All in docs/reports/T-5795-serves-links.md.
 
 ## Decisions
 
