@@ -1,0 +1,86 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5802: Should P-011 verification treat harnesses that touch session-global state (audio default, input injection, display, clipboard, system daemons) as a separate safety class, with a self-audit (check-isolation) the gate runs first?
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-13T16:33:45Z
+# ============================================================================
+
+task_id: T-5802
+task_name: "Should P-011 verification treat harnesses that touch session-global state (audio default, input injection, display, clipboard, system daemons) as a separate safety class, with a self-audit (check-isolation) the gate runs first?"
+workflow_type: inception
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-13T15:44:29Z
+completed: 2026-12-13T16:33:14Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-13T17:22:30+01:00
+last_commit: 2026-12-13T17:33:17+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  inception scoped — problem, what T-5268 covers, gaps, IW-1..4, plan, artefact. recommendation GO — operator-idle marker, close gate asks (operator chose a), unattended skip + audit WARN for session-global commands, handbook section; IW-1..4 disposed. inception decision GO (via Watchtower)
+
+# Key outcomes
+outcomes:
+  - 'Problem statement validated'
+  - 'Assumptions tested'
+  - 'Recommendation written with rationale'
+  - '[REVIEW] Review exploration findings and approve go/no-go decision'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.context/reviews/human-ac-ticks.jsonl'
+  - '.tasks/active/T-5802-should-p-011-verification-treat-harnesse.md'
+  - '.tasks/completed/T-5802-should-p-011-verification-treat-harnesse.md'
+  - 'docs/reports/T-5802-operator-safety-verification.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-13T17:22:30'
+    action: 'T-5802: inception scoped — problem, what T-5268 covers, gaps, IW-1..4, plan, artefact'
+  - time: '2026-12-13T17:27:44'
+    action: 'T-5802: recommendation GO — operator-idle marker, close gate asks (operator chose a), unattended skip + audit WARN for session-global commands, handbook section; IW-1..4 disposed'
+  - time: '2026-12-13T17:33:17'
+    action: 'T-5802: inception decision GO (via Watchtower)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 48 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 48
+  commits: 4
+  files_changed: 5
+  lines_added: 225
+  lines_removed: 24
+  footprint_refreshed_at: '2026-12-13T16:34:20Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5802-should-p-011-verification-treat-harnesse.md
+generated_by: context-agent-hybrid
