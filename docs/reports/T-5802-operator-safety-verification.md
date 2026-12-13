@@ -38,3 +38,8 @@ IW-1 to IW-4 in the task file.
 
 - 2026-12-13, operator asked for an elaboration of T-5802, then: "2 do now". Template filled; spikes wait for
   the operator's look at the template (inception rule).
+- 2026-12-13, agent: scan of every `## Verification` here: 0 lines naming session-global commands in 5,780
+  task files; 0506-Voxtype-extention asked for their count. Close-gate integration point: the per-line loop in
+  agents/task-create/update-task.sh run_verification_commands (~1892), before `eval "$cmd"`.
+- Operator, asked which close-gate behaviour (a ask / b queue / c idle-detect), agent suggesting (a):
+  "proceed as suggestion". Recommendation written: GO, design in the task's Recommendation.

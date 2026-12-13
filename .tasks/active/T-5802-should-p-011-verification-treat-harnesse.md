@@ -74,9 +74,21 @@ What exists already (T-5268, lib/unattended_verification.py): the audit's unatte
 ## Open Questions
 
 - **IW-1: Should verification lines gain an operator-safety class, declared by the author (e.g. `# needs: operator-idle`), that unattended re-runs skip and the close gate does not run silently?** (proposal question 1)
+  confidence: 3
+  disposition: answered
+  rationale: yes; a trailing comment like `# needs: fixture` (T-5268), so bash ignores it and only the two consumers read it: lib/unattended_verification.py (skip) and the close-gate loop in agents/task-create/update-task.sh (~1892, one place every line passes before `eval`).
 - **IW-2: What should the close gate do with such a line: ask the operator, defer to a queue the operator runs when idle, or run it only when a session-idle signal says so?**
+  confidence: 3
+  disposition: answered
+  rationale: operator 2026-12-13, "proceed as suggestion" to (a) ask: an interactive close asks "run this operator-facing harness now? [y/N]"; a non-interactive or agent close (CLAUDECODE, no TTY) does not run it and refuses the close naming the line and the one-line command for the operator to run it; never a silent skip or a silent pass.
 - **IW-3: Should the unattended skip list and doctor/audit learn session-global patterns (audio default, input injection, display, clipboard, the operator's daemons), and flag a line that names them without the declaration or a self-audit?** (proposal question 2)
+  confidence: 2
+  disposition: answered
+  rationale: yes, narrowly: add the patterns to the unattended skip predicate, and have the audit WARN on a verification line that names one without the declaration. Text only (Tier 0 boundary, T-2742): a called script stays unseen, which is what the declaration and the harness's own self-audit cover. 0 such lines in 5,780 task files here (scan 2026-12-13), so the WARN costs this repo nothing; 0506's count asked.
 - **IW-4: Should the handbook state that harnesses touching session-global state are a different safety class from unit-test runners, with the self-audit (`--check-isolation` first) as the recommended pattern?** (proposal question 3)
+  confidence: 3
+  disposition: answered
+  rationale: yes: a short section beside P-011 in CLAUDE.md/FRAMEWORK.md naming the class, the marker, the close-gate behaviour, and 0506's --check-isolation self-audit as the recommended pattern, credited.
 
 <!-- T-2190 (T-2186 Slice 4): every IW-N question must be disposed before
      --status work-completed. Disposition gate (agents/task-create/update-task.sh
@@ -156,17 +168,19 @@ OUT: building it (a build task after GO); isolating any particular harness (the 
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO
 
 **Rationale:**
 
-Proposal from an opencode agent in 0506-Voxtype-extention (2026-08-31), misrouted to 010-termlink (their P-054), forwarded 2026-12-13 (msg a6c3e0f0). A verification command (m6-audio.sh) hijacked the operator's live desktop: switched the default microphone, drove the production daemon, injected keystrokes, replaced the clipboard; the gate ran it twice. Their fix: an isolated harness plus --check-isolation self-audit run as the first verification line. Asks AEF: (1) an operator-safety dimension in verification-line classification; (2) doctor/audit flag blocks invoking such scripts without an audit; (3) a handbook rule that these harnesses are a different safety class from unit-test runners.
+The incident went through the one path nothing guards: the close gate runs every verification line, and nothing recognises a line that drives the operator's live session. A small design closes it on top of what T-5268 already built, with no new machinery beyond one marker and one check in one loop: (1) a declared marker `# needs: operator-idle` on the line; (2) the close gate asks before running a marked line when a person is at the terminal, and otherwise refuses the close naming the line and the command for the operator (the operator's choice, option a); (3) the unattended skip predicate skips marked lines and lines naming session-global commands; (4) the audit WARNs on an unmarked line that names such a command; (5) a handbook section names the class and recommends 0506's `--check-isolation` self-audit as the first verification line. This repo has no such lines (0 of 5,780 task files), so it costs us nothing and protects consumer projects with desktop-facing tools, where the harm happened twice (this incident, and T-5268's).
 
 **Evidence:**
 
-<!-- Add evidence bullets as exploration progresses (file paths,
-     commit hashes, test results). The filing-time recommendation
-     can be revised before fw inception decide. -->
+- Incident and fix: proposal text, msgs a6c3e0f0 / e69a6a28, summarised in docs/reports/T-5802-operator-safety-verification.md.
+- Existing cover: lib/unattended_verification.py (T-5268) skips destructive/outward/process-control lines and `# needs: fixture` for the unattended runners only.
+- Integration point: agents/task-create/update-task.sh run_verification_commands, per-line loop (~1892) before `eval "$cmd"`.
+- Scan 2026-12-13: 0 verification lines naming session-global commands in 5,780 task files here; 0506's count requested.
+- Operator answer to IW-2, 2026-12-13: "proceed as suggestion" to option (a), ask.
 
 ## Decisions
 
