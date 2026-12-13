@@ -1,8 +1,16 @@
 ---
 id: T-5784
-name: "Dispatch stale latch never clears: a dispatch with an outcome row or a completed task still WARNs as presumed dead"
+name: "Dispatch stale latch never clears: a dispatch with an outcome row or a completed
+  task still WARNs as presumed dead"
 description: >
-  proxmox-ring20-management (msg ccf30335, their T-3128): fw doctor WARNs '1 dispatch(es) latched stale — no terminal_event, worker presumed dead: T-2261 age=97792m' on every run. T-2261 was completed 2026-10 and dispatch 54a002ee already has a row in dispatch-outcomes.jsonl. lib/resolver.py _inflight_dispatch_status (~1667) reads only terminal_event on dispatches.jsonl rows, so neither the outcome row nor the task's completion ends the latch, and no verb records a terminal event for a dead worker. Proposed: treat a dispatch as terminal when an outcome row exists for its dispatch_id or its task is work-completed; possibly also an operator verb that appends terminal_event 'abandoned'.
+  proxmox-ring20-management (msg ccf30335, their T-3128): fw doctor WARNs '1 dispatch(es)
+  latched stale — no terminal_event, worker presumed dead: T-2261 age=97792m' on every
+  run. T-2261 was completed 2026-10 and dispatch 54a002ee already has a row in dispatch-outcomes.jsonl.
+  lib/resolver.py _inflight_dispatch_status (~1667) reads only terminal_event on dispatches.jsonl
+  rows, so neither the outcome row nor the task's completion ends the latch, and no
+  verb records a terminal event for a dead worker. Proposed: treat a dispatch as terminal
+  when an outcome row exists for its dispatch_id or its task is work-completed; possibly
+  also an operator verb that appends terminal_event 'abandoned'.
 
 status: captured
 workflow_type: build
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T13:47:57Z
-last_update: 2026-12-13T13:47:57Z
-date_finished: null
+last_update: '2026-12-13T14:00:44Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T14:00:44Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5784: Dispatch stale latch never clears: a dispatch with an outcome row or a completed task still WARNs as presumed dead
