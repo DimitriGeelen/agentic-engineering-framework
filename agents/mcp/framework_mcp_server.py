@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib.metadata
 import os
 import shlex
 import subprocess
@@ -34,6 +35,26 @@ from manifest import (  # noqa: E402
     tool_set_path,
 )
 
+# #117: the server uses the 1.x API; keep in step with web/requirements.txt.
+MCP_REQUIREMENT = "mcp>=1.0,<2"
+
+
+def _mcp_unusable(detail: object) -> str:
+    """Startup error: what is wrong with `mcp` in this Python, and how to fix it."""
+    if "mcp" in sys.modules:  # it imports, so it is installed, but not with the API we need
+        try:
+            version = importlib.metadata.version("mcp")
+        except importlib.metadata.PackageNotFoundError:
+            version = "(unknown version)"
+        problem = (f"the installed Python package 'mcp' {version} lacks the API this server "
+                   f"uses ({detail}); supported: {MCP_REQUIREMENT}")
+    else:
+        problem = f"the Python package 'mcp' is missing ({detail})"
+    return (f"framework-mcp: {problem}. Install it into the Python that runs this server "
+            f"({sys.executable}): {sys.executable} -m pip install --upgrade '{MCP_REQUIREMENT}' "
+            "(it is listed in web/requirements.txt)\n")
+
+
 try:
     from mcp.server.lowlevel import Server  # noqa: E402
     from mcp.server.stdio import stdio_server  # noqa: E402
@@ -41,10 +62,7 @@ try:
 except ImportError as _e:  # T-5090 (GitHub #110): say what to install, not a bare traceback
     if __name__ != "__main__":
         raise
-    sys.stderr.write(
-        f"framework-mcp: the Python package 'mcp' is missing ({_e}). Install it into the "
-        f"Python that runs this server ({sys.executable}): {sys.executable} -m pip install 'mcp>=1.0' "
-        "(it is listed in web/requirements.txt)\n")
+    sys.stderr.write(_mcp_unusable(_e))
     sys.exit(3)
 
 SERVER_NAME = "framework-mcp"
@@ -235,6 +253,11 @@ def main(argv: list[str]) -> int:
             "  Emits agents/mcp/framework-mcp-manifest.json on startup.\n"
         )
         return 0
+    # #117: mcp 2.x still imports, but its Server no longer has these decorators.
+    missing = [name for name in ("list_tools", "call_tool") if not hasattr(Server, name)]
+    if missing:
+        sys.stderr.write(_mcp_unusable(f"Server has no {', '.join(missing)}"))
+        return 3
     try:
         asyncio.run(_serve())
         return 0

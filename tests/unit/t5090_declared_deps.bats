@@ -19,7 +19,7 @@ teardown() { [ -n "${TEST_TEMP_DIR:-}" ] && rm -rf "$TEST_TEMP_DIR"; return 0; }
 
 @test "T-5090: web/requirements.txt declares cryptography and mcp, each with its reason" {
     grep -qE '^cryptography>=[0-9.]+ +# .*secrets_store' "$(ROOT)/web/requirements.txt"
-    grep -qE '^mcp>=[0-9.]+ +# .*framework_mcp_server' "$(ROOT)/web/requirements.txt"
+    grep -qE '^mcp>=[0-9.]+(,<[0-9.]+)? +# .*framework_mcp_server' "$(ROOT)/web/requirements.txt"
 }
 
 @test "T-5090: every top-level import in the two files is declared" {
@@ -31,7 +31,7 @@ teardown() { [ -n "${TEST_TEMP_DIR:-}" ] && rm -rf "$TEST_TEMP_DIR"; return 0; }
     run env PYTHONPATH="$TEST_TEMP_DIR/hide" python3 "$(ROOT)/agents/mcp/framework_mcp_server.py" </dev/null
     [ "$status" -eq 3 ]
     [[ "$output" == *"the Python package 'mcp' is missing"* ]]
-    [[ "$output" == *"-m pip install 'mcp>=1.0'"* ]]
+    [[ "$output" == *"-m pip install --upgrade 'mcp>=1.0,<2'"* ]]
     [[ "$output" != *"Traceback"* ]]
 }
 
