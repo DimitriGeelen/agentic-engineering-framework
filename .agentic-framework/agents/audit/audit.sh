@@ -4944,6 +4944,19 @@ check_integration_suite_report() {
         info "Integration suite not graded at pre-push — graded by the */30 and daily audits (T-4634)"
         return 0
     fi
+    # T-5782 (ring20, msg ccfe7661): a project that declares no integration corpus
+    # — no integration-suite-nightly registry entry, no report, no test files under
+    # its own tests/integration — has nothing to run, so a WARN could never clear.
+    # Once any of the three exists the grader below runs as before.
+    local _is_report="${FW_INTEGRATION_SUITE_REPORT:-$CONTEXT_DIR/audits/integration-suite/LATEST.yaml}"
+    if [ ! -f "$_is_report" ] \
+        && ! grep -qE '^[[:space:]]*-?[[:space:]]*id:[[:space:]]*["'"'"']?integration-suite-nightly["'"'"']?[[:space:]]*$' \
+            "$CONTEXT_DIR/cron-registry.yaml" 2>/dev/null \
+        && [ -z "$(find "${PROJECT_ROOT:-.}/tests/integration" -maxdepth 2 -type f \
+            \( -name '*.bats' -o -name 'test_*.py' -o -name '*_test.py' \) -print -quit 2>/dev/null)" ]; then
+        info "Integration suite: no integration corpus declared (no integration-suite-nightly job, no tests/integration) — nothing to grade (T-5782)"
+        return 0
+    fi
     FW_UNIT_SUITE_KIND=integration FW_UNIT_SUITE_REPORT="${FW_INTEGRATION_SUITE_REPORT:-}" \
         FW_UNIT_SUITE_BASELINE="" check_unit_suite_report
 }

@@ -1,13 +1,23 @@
 ---
 id: T-5782
-name: "Integration suite NOT CHECKED can never clear on a consumer with no integration corpus: report INFO, not WARN"
+name: "Integration suite NOT CHECKED can never clear on a consumer with no integration
+  corpus: report INFO, not WARN"
 description: >
-  proxmox-ring20-management (msg ccfe7661, their T-2992): check_integration_suite_report (agents/audit/audit.sh) delegates to check_unit_suite_report, which WARNs 'Integration suite NOT CHECKED' whenever its LATEST.yaml is missing. A consumer with no tests/integration and no vendored .agentic-framework/tests has nothing to run, and the runner's default corpus exits 3 by design since be.120 (T-5775), so it fires on every audit forever (14 days at ring20). Compare the invariant suite and dead-negation lint, which skip as a framework-repo property in a consumer. Proposed: with no integration-suite-nightly registry entry and no integration corpus at the default path, report INFO 'no integration corpus declared'; keep the WARN once a project declares one. Interacts with T-5781 (register remedy for the no-entry case).
+  proxmox-ring20-management (msg ccfe7661, their T-2992): check_integration_suite_report
+  (agents/audit/audit.sh) delegates to check_unit_suite_report, which WARNs 'Integration
+  suite NOT CHECKED' whenever its LATEST.yaml is missing. A consumer with no tests/integration
+  and no vendored .agentic-framework/tests has nothing to run, and the runner's default
+  corpus exits 3 by design since be.120 (T-5775), so it fires on every audit forever
+  (14 days at ring20). Compare the invariant suite and dead-negation lint, which skip
+  as a framework-repo property in a consumer. Proposed: with no integration-suite-nightly
+  registry entry and no integration corpus at the default path, report INFO 'no integration
+  corpus declared'; keep the WARN once a project declares one. Interacts with T-5781
+  (register remedy for the no-entry case).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T13:47:55Z
-last_update: 2026-12-13T13:47:55Z
-date_finished: null
+last_update: '2026-12-13T13:54:40Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-13T13:54:40Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5782: Integration suite NOT CHECKED can never clear on a consumer with no integration corpus: report INFO, not WARN
@@ -57,20 +84,21 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** proxmox-ring20-management (msg ccfe7661, their T-2992): "Integration suite NOT CHECKED — no report" fired on every */30 and daily audit for 14 days. ring20 has no tests/integration, and the framework's tests are not vendored to consumers.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `check_integration_suite_report` (agents/audit/audit.sh) hands off to `check_unit_suite_report`, which WARNs whenever LATEST.yaml is missing. A project with no integration corpus has nothing to run: the runner's default corpus is the framework's tests/integration, which a consumer does not have, and it refuses there since be.120 (T-5775). So the WARN can never clear. Since T-5781 the no-entry remedy says to register a job, which is also useless here.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** When a project declares no integration corpus (no integration-suite-nightly registry entry, no report, no test files under its own tests/integration), report INFO saying so, as the framework-repo-only checks do in a consumer. Keep the WARN once any of the three exists.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** ring20-style consumers stop seeing a permanent integration-suite WARN. The framework repo, which has tests/integration and the job, is graded as before.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] No registry entry, no report and no tests/integration test files: one INFO line "no integration corpus declared", no WARN; pinned by a bats test.
+- [x] Any one of registry entry, report, or tests/integration test file present: the existing grader runs (WARN/PASS/FAIL as before); pinned by the same test file.
+- [x] The framework repo's own audit still grades its integration suite (it has the job and the corpus).
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +285,8 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 bats tests/unit/t5782_integration_no_corpus_info.bats tests/unit/t4634_integration_suite_gate.bats
+bin/fw vendor self --check --task T-5782
 
 ## RCA
 
@@ -354,3 +384,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5782-integration-suite-not-checked-can-never-.md
 - **Context:** Initial task creation
+
+### 2026-12-13T13:54:37Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

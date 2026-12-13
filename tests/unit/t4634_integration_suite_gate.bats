@@ -31,6 +31,9 @@ _run_integration_check() {
             eval "$(sed -n "/^$f() {/,/^}/p" "$REPO_ROOT/agents/audit/audit.sh")"
         done
         CONTEXT_DIR="/nonexistent-t4634"
+        # T-5782: a project with no integration corpus gets INFO; these cases are
+        # about a project that has one, so point at this repo (it has tests/integration).
+        PROJECT_ROOT="$REPO_ROOT"
         SECTIONS="$T4634_SCOPE"
         check_integration_suite_report
     '
