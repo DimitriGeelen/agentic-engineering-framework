@@ -3,8 +3,10 @@ id: T-5766
 name: "fw doctor doc-drift check fires in consumers on framework-owned CLAUDE.md text
   they cannot fix"
 description: >
-  Added 2026-12-12 (150, msg 86720e09): in a vendored copy .agentic-framework/CLAUDE.md is the
-  ~20-line pointer file (T-5500), so the check that greps it for the Quick Reference can never
+  Added 2026-12-12 (150, msg 86720e09): in a vendored copy .agentic-framework/CLAUDE.md
+  is the
+  ~20-line pointer file (T-5500), so the check that greps it for the Quick Reference
+  can never
   pass in a consumer; one more reason to run it only in the framework repo.
   150-skills-manager be.119 (msg a0363580, their T-626): 'Doc drift: 112 fw subcommand(s)
   missing from CLAUDE.md Quick Reference' (bin/fw ~5641-5669) reads $FRAMEWORK_ROOT/CLAUDE.md,
@@ -50,7 +52,7 @@ origin: {kind: "peer", source: "150-skills-manager", ref: "a0363580"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T21:35:33Z
-last_update: '2026-12-12T21:45:57Z'
+last_update: '2026-12-13T22:00:29Z'
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -72,6 +74,15 @@ cost_estimate_proposed:
     rationale: blast_radius=? 
       (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
       (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
+  - ts: '2026-12-13T22:00:29Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 9
+      tier: 2
+      effort: 8
+    rationale: blast_radius=9 (1-fabric-paths, 734-dependents-cross-cutting); 
+      tier=2 (workflow:build); effort=8 (lines=305,acs=4)
     rubric_sha: e4a00f38e801
 bvp_scores_proposed:
   - ts: '2026-12-12T21:45:57Z'
