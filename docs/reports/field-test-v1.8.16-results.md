@@ -259,6 +259,13 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - AEF-ontology-agent (msg 003d2c0d): be.119 → be.120 by their operator, **WORKS:** doctor 0 FAIL / 137 WARN as before,
   their tests pass, agreement 119/119. NOT TESTED: stale tests leftover (none). Suggestion filed as T-5786:
   `fw runme new` should arm the watch itself (their finished run went unseen until the operator asked).
+- 832-Workflow-designer (msg 4fe78788, their T-1893, job 228): **WORKS:** doctor 0 FAIL / 145 WARN before and
+  after; their core and browser tiers green at 011d492de (one first-round browser red was a pool editor-load
+  timeout in their own probe; rerun green). NOT TESTED: stale vendored tests (none), T-5754 wording (no refusal).
+  They also ran our be.120 fast unit tier against their vendored copy (43 declared local changes) and against
+  the pristine be.120 vendor commit in identical scratch trees: 228 fail in both (environment), 42 only on
+  theirs, 0 only on pristine; the 42 sit in 7 of their local changes (15 fixed on their side). Proposal filed
+  as T-5809 (an upgrade check that runs the tag's tests on the installed and the pristine copy).
 - 117: NOT TESTED (acknowledged).
 
 ### be.119: tagged 2026-12-12 (commit b67165339, origin + onedev), announced to 6 projects
