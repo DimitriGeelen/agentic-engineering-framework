@@ -1,8 +1,22 @@
 ---
 id: T-5811
-name: "Sidecar ledgers (receipts, refusals, direct-ack, outbox …): code says 'stay tracked', practice leaves them untracked forever; decide and make it consistent"
+name: "Sidecar ledgers (receipts, refusals, direct-ack, outbox …): code says 'stay
+  tracked', practice leaves them untracked forever; decide and make it consistent"
 description: >
-  010-termlink (msg fed641d6, their T-3961): the .context/sidecar/.gitignore the receiver writes (T-3725, _RUNTIME_IGNORES in lib/sidecar/lifecycle.py) lists runtime state but not the ledgers (receipts.jsonl, receipts-sent.jsonl, awaiting-ack.jsonl, direct-ack.jsonl, refusals.jsonl, adapter2-replies.jsonl, orphan-acks.json, outbox/: 311 files there), so in consumers they show as untracked forever and inflate the audit 'Uncommitted changes present' WARN; they ignored them in their own .gitignore. Checked here 2026-12-13: the same inconsistency. lib/sidecar/lifecycle.py (T-4231) says 'the *.jsonl ledgers … are audit records and stay tracked', yet in this repo receipts.jsonl, receipts-sent.jsonl, direct-ack.jsonl, refusals.jsonl are untracked (??), awaiting-ack.jsonl and adapter2-replies.jsonl are ignored by the root .gitignore, orphan-acks.json is tracked, outbox/ is ignored. Decide: commit them (audit trail; but they record peer traffic and may carry receiver addresses, and this repo has a public mirror) or ignore them everywhere via _RUNTIME_IGNORES (per-host runtime). Then make the receiver-written .gitignore, the root .gitignore and the T-4231 comment agree, for consumers too.
+  010-termlink (msg fed641d6, their T-3961): the .context/sidecar/.gitignore the receiver
+  writes (T-3725, _RUNTIME_IGNORES in lib/sidecar/lifecycle.py) lists runtime state
+  but not the ledgers (receipts.jsonl, receipts-sent.jsonl, awaiting-ack.jsonl, direct-ack.jsonl,
+  refusals.jsonl, adapter2-replies.jsonl, orphan-acks.json, outbox/: 311 files there),
+  so in consumers they show as untracked forever and inflate the audit 'Uncommitted
+  changes present' WARN; they ignored them in their own .gitignore. Checked here 2026-12-13:
+  the same inconsistency. lib/sidecar/lifecycle.py (T-4231) says 'the *.jsonl ledgers
+  … are audit records and stay tracked', yet in this repo receipts.jsonl, receipts-sent.jsonl,
+  direct-ack.jsonl, refusals.jsonl are untracked (??), awaiting-ack.jsonl and adapter2-replies.jsonl
+  are ignored by the root .gitignore, orphan-acks.json is tracked, outbox/ is ignored.
+  Decide: commit them (audit trail; but they record peer traffic and may carry receiver
+  addresses, and this repo has a public mirror) or ignore them everywhere via _RUNTIME_IGNORES
+  (per-host runtime). Then make the receiver-written .gitignore, the root .gitignore
+  and the T-4231 comment agree, for consumers too.
 
 status: captured
 workflow_type: build
@@ -38,8 +52,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T18:21:12Z
-last_update: 2026-12-13T18:21:12Z
-date_finished: null
+last_update: '2026-12-13T18:30:30Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +64,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T18:30:30Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5811: Sidecar ledgers (receipts, refusals, direct-ack, outbox …): code says 'stay tracked', practice leaves them untracked forever; decide and make it consistent
