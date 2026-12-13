@@ -1,8 +1,18 @@
 ---
 id: T-5776
-name: "Arc-scoped drivers are scored but never weighted: fw bvp ranks arc tasks under the default driver set only"
+name: "Arc-scoped drivers are scored but never weighted: fw bvp ranks arc tasks under
+  the default driver set only"
 description: >
-  ring20 be.119 (msg f36b5e52, their T-3137): an operator-approved arc-scoped driver (fw arc approve-driver audit-remediation 'Gate impact' --weight 6 --scoring-file …) is scored by fw bvp estimate into bvp_scores_proposed, but fw bvp / fw bvp T-X value the task under 'Driver set: default' only: rank_rows() -> TaskWeights(driver_weights(policy)) never adds the task's arc scoped_drivers, and compute_bvp() sums only drivers present in the weights. So an approved scoped driver changes no ranking or quadrant; their operator approved it to re-rank the arc's tasks. Decide (it reads as unintended: CLAUDE.md arc-scoped drivers exist to distinguish an arc's tasks): weight a task in an arc with its arc's scoped drivers (cap 3, weight <= 6, M2); if instead intended, approve-driver help must say so. Regression test.
+  ring20 be.119 (msg f36b5e52, their T-3137): an operator-approved arc-scoped driver
+  (fw arc approve-driver audit-remediation 'Gate impact' --weight 6 --scoring-file
+  …) is scored by fw bvp estimate into bvp_scores_proposed, but fw bvp / fw bvp T-X
+  value the task under 'Driver set: default' only: rank_rows() -> TaskWeights(driver_weights(policy))
+  never adds the task's arc scoped_drivers, and compute_bvp() sums only drivers present
+  in the weights. So an approved scoped driver changes no ranking or quadrant; their
+  operator approved it to re-rank the arc's tasks. Decide (it reads as unintended:
+  CLAUDE.md arc-scoped drivers exist to distinguish an arc's tasks): weight a task
+  in an arc with its arc's scoped drivers (cap 3, weight <= 6, M2); if instead intended,
+  approve-driver help must say so. Regression test.
 
 status: captured
 workflow_type: build
@@ -39,8 +49,8 @@ origin: {kind: "peer", source: "proxmox-ring20-management", ref: "f36b5e52"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T01:45:30Z
-last_update: 2026-12-13T01:45:30Z
-date_finished: null
+last_update: '2026-12-13T02:00:41Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +61,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T02:00:41Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5776: Arc-scoped drivers are scored but never weighted: fw bvp ranks arc tasks under the default driver set only

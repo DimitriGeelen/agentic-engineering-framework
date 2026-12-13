@@ -1,8 +1,14 @@
 ---
 id: T-5778
-name: "fw config has no unset: removing a stale or misspelled .framework.yaml key needs a hand edit"
+name: "fw config has no unset: removing a stale or misspelled .framework.yaml key
+  needs a hand edit"
 description: >
-  832-Workflow-designer (msg 72bdf282): doctor warned '.framework.yaml key inception_commit_limit is ignored (the setting is INCEPTION_COMMIT_LIMIT)', a lowercase duplicate written at init; removing it took a hand edit and operator leave because their remediation allows state changes through fw verbs only. Ask: fw config unset KEY (removes the key from .framework.yaml, logged), and the doctor warning names it as the remedy. Test.
+  832-Workflow-designer (msg 72bdf282): doctor warned '.framework.yaml key inception_commit_limit
+  is ignored (the setting is INCEPTION_COMMIT_LIMIT)', a lowercase duplicate written
+  at init; removing it took a hand edit and operator leave because their remediation
+  allows state changes through fw verbs only. Ask: fw config unset KEY (removes the
+  key from .framework.yaml, logged), and the doctor warning names it as the remedy.
+  Test.
 
 status: captured
 workflow_type: build
@@ -39,8 +45,8 @@ origin: {kind: "peer", source: "832-Workflow-designer", ref: "72bdf282"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T01:45:32Z
-last_update: 2026-12-13T01:45:32Z
-date_finished: null
+last_update: '2026-12-13T02:00:41Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T02:00:41Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5778: fw config has no unset: removing a stale or misspelled .framework.yaml key needs a hand edit

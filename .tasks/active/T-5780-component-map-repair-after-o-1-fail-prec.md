@@ -1,8 +1,23 @@
 ---
 id: T-5780
-name: "Component map repair after O-1 fail (precision 0.05, recall 0.32): proposal a-d from the ontology agent"
+name: "Component map repair after O-1 fail (precision 0.05, recall 0.32): proposal
+  a-d from the ontology agent"
 description: >
-  AEF-ontology-agent T-159 (msg 95df196d; report docs/reports/T-159-map-repair.md in their repo at f3ee4de), after the T-148 measure on our map (T-5758: 143 tasks, recall 0.32 amber, precision 0.05 fail). Findings: (1) precision: starting files whose card links to 51+ files make 83% of linked-but-unchanged pairs; bin/fw alone 66% (202 links, the router). (2) recall: 84% of missed pairs are script+script serving one feature with no call between them (audit.sh with handover.sh, init.sh, upgrade.sh; init.sh with upgrade.sh). (3) stated links missing: web/blueprints/approvals.py:1241 renders _approvals_content.html; web/templates/review.html:647 includes _review_acs.html; agents/audit/audit.sh:6809 reads .context/project/learnings.yaml. Proposal: a) router links get a kind that carries no impact (impact follows only imports, reads, renders, generates); b) fabric enrich extracts template render/include and data files named in variables; c) a 'serves' link from components to concepts and process steps (needs operator agreement on the link kind; relates to T-5763 vocabulary); d) re-measure after each step with the same measure (now 48 s on be.119). Awaiting the operator's choice of steps and order.
+  AEF-ontology-agent T-159 (msg 95df196d; report docs/reports/T-159-map-repair.md
+  in their repo at f3ee4de), after the T-148 measure on our map (T-5758: 143 tasks,
+  recall 0.32 amber, precision 0.05 fail). Findings: (1) precision: starting files
+  whose card links to 51+ files make 83% of linked-but-unchanged pairs; bin/fw alone
+  66% (202 links, the router). (2) recall: 84% of missed pairs are script+script serving
+  one feature with no call between them (audit.sh with handover.sh, init.sh, upgrade.sh;
+  init.sh with upgrade.sh). (3) stated links missing: web/blueprints/approvals.py:1241
+  renders _approvals_content.html; web/templates/review.html:647 includes _review_acs.html;
+  agents/audit/audit.sh:6809 reads .context/project/learnings.yaml. Proposal: a) router
+  links get a kind that carries no impact (impact follows only imports, reads, renders,
+  generates); b) fabric enrich extracts template render/include and data files named
+  in variables; c) a 'serves' link from components to concepts and process steps (needs
+  operator agreement on the link kind; relates to T-5763 vocabulary); d) re-measure
+  after each step with the same measure (now 48 s on be.119). Awaiting the operator's
+  choice of steps and order.
 
 status: captured
 workflow_type: build
@@ -39,8 +54,8 @@ origin: {kind: "peer", source: "AEF-ontology-agent", ref: "95df196d"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T01:46:28Z
-last_update: 2026-12-13T01:46:28Z
-date_finished: null
+last_update: '2026-12-13T02:00:41Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +66,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T02:00:41Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5780: Component map repair after O-1 fail (precision 0.05, recall 0.32): proposal a-d from the ontology agent

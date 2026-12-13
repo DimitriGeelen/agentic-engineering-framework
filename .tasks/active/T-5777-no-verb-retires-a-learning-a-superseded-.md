@@ -1,8 +1,14 @@
 ---
 id: T-5777
-name: "No verb retires a learning; a superseded learning stays a promotion candidate forever"
+name: "No verb retires a learning; a superseded learning stays a promotion candidate
+  forever"
 description: >
-  150-skills-manager (msg 32863b64, their T-607): fw promote excludes only already-promoted ids, so a superseded learning stays a candidate; their operator retired L-012/L-013 by removing entries from learnings.yaml (hand edit). Ask: fw promote retire L-XXX --reason (or a retired_by field promote honours), keeping retirement inside verbs and on record. Also evidence for T-5774: id collisions inflate promote application counts (PL-033/PL-035 'from T-632', a ring20 id now a local task).
+  150-skills-manager (msg 32863b64, their T-607): fw promote excludes only already-promoted
+  ids, so a superseded learning stays a candidate; their operator retired L-012/L-013
+  by removing entries from learnings.yaml (hand edit). Ask: fw promote retire L-XXX
+  --reason (or a retired_by field promote honours), keeping retirement inside verbs
+  and on record. Also evidence for T-5774: id collisions inflate promote application
+  counts (PL-033/PL-035 'from T-632', a ring20 id now a local task).
 
 status: captured
 workflow_type: build
@@ -39,8 +45,8 @@ origin: {kind: "peer", source: "150-skills-manager", ref: "32863b64"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T01:45:31Z
-last_update: 2026-12-13T01:45:31Z
-date_finished: null
+last_update: '2026-12-13T02:00:41Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T02:00:41Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5777: No verb retires a learning; a superseded learning stays a promotion candidate forever
