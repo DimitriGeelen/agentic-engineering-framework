@@ -105,6 +105,60 @@ files is too broad to drive review strength. Mean precision and median size do n
 - GitLab product categories: https://handbook.gitlab.com/handbook/product/categories/index.html ; Mattermost product ownership areas: https://handbook.mattermost.com/operations/research-and-development/product/product-management-team-handbook/product-ownership-areas ; ServiceNow capability maps: https://www.servicenow.com/docs/r/washingtondc/impact/capabilities-map.html ; Product Focus taxonomy: https://productfocus.com/?p=4822
 - User story mapping: https://www.nngroup.com/articles/user-story-mapping/ ; https://www.infoq.com/news/2009/02/backlog-lacks-backbone ; https://mockflow.com/glossary/user-story-mapping
 
+## Spike results (2026-12-13, operator "1 yes": hand check and offline replay, read-only)
+
+Script: docs/reports/T-5795-replay.py (reads git history and .fabric/components only). Our own measure, not
+the ontology agent's O-1: universe = carded files; train = tasks before T-5000; test = tasks T-5000 and later
+with 2-30 carded files changed (the separate T-100xxx id series excluded); per (task, start file): recall over
+the task's other changed files, precision of the top 5, mean files predicted. Map = cards at HEAD (look-ahead:
+the cards post-date the test tasks, which favours the map). History = co-change from train tasks only, tasks
+over 20 files skipped, pairs weighted 1/(n-1), support at least 3 distinct tasks, ranked by confidence.
+CLI groups = files named in one arm of bin/fw's `case "$cmd" in` plus their direct calls/imports.
+
+### Replay (tests excluded: 223 test tasks, 792 starts; train 3,082 tasks)
+
+| Predictor | Recall | Precision top 5 | Files predicted |
+|---|---|---|---|
+| map, all kinds | 0.169 | 0.111 | 36.5 |
+| map, impact kinds | 0.157 | 0.112 | 26.9 |
+| history k≥3, all qualified | **0.250** | **0.212** | 15.0 |
+| history k≥3, top 10 | 0.198 | 0.212 | 5.0 |
+| history k≥3, top 5 | 0.167 | 0.212 | 2.8 |
+| groups by `fw` command | 0.026 | 0.076 | 2.2 |
+| map (impact) + history top 5 | 0.234 | 0.193 | 28.6 |
+
+With test files included (291 tasks, 1,091 starts) the ranking is the same (map 0.126 / 0.139; history 0.162 / 0.205; CLI 0.015 / 0.072).
+
+- Cleaned history beats the map on both numbers with fewer files predicted. History top 10 matches the map's
+  recall with 5 files instead of 27, at twice the precision.
+- Groups by `fw` command are nearly useless (recall 0.026): option (b) for IW-1 is ruled out by data, as both
+  consultation seats predicted.
+- Nothing reaches the proposed bar (precision top 5 > 0.15 at recall ≥ 0.5): history clears precision, not recall.
+- Process-step groups could not be replayed: the 10 corpus maps name `fw` commands and steps, not files. A
+  step-to-file mapping would have to be built first; that cost is itself a finding for IW-1 (a).
+
+### Hand check: 30 missed pairs (co-changed in a test task, no map link either way; seeded random sample, tests excluded)
+
+| Class | Count | Examples | What would catch it |
+|---|---|---|---|
+| Real code link the map lacks | 7 | watchtower.sh → pid-alive.sh; verdict_ledger.py → vote_checker.py; ux_shots.py → large_file_limit.py | **6 of 7 are added by a plain enrich run today: the cards are stale, not the detectors** |
+| Same feature, no code link | 13 | 4 × lib/sidecar/* delivery modules; be_tag_gate.py ↔ release.sh; gh_command_risk.py ↔ seat_github_credential.py; review_export.py ↔ verdict_ledger.py; audit.sh ↔ the module it checks (3×) | a "serves" link, history, or (for 4 of 13) the shared package directory |
+| Cross-cutting sweep (one fix applied in unrelated places) | 7 | T-5373 (consumer `lib` shadowing, 6 pairs); T-5067 (temp-file names, 27 sites) | nothing should predict these; history must down-weight them |
+| Register bookkeeping | 3 | concerns.yaml / learnings.yaml with the file a gap or learning names | incidental; not a dependency |
+
+So A1 holds in part: 13 of 30 (43%) are shared-feature pairs; 7 are a stale map; 10 are sweeps or bookkeeping
+that no feature model should predict.
+
+### What the spikes say
+
+1. **Cheapest gain first: keep the map enriched.** A quarter of the sampled misses are links the enricher already
+   finds but nobody re-ran it. A scheduled or post-commit enrich (with the vocabulary lint) is a small build.
+2. **History is the stronger predictor than any declared grouping we can build today**, and needs no upkeep.
+   A ranked, cleaned history recommender beside the map is the next candidate, not declared links.
+3. **Declared "serves" links are not justified yet:** command groups fail outright; process-step groups need a
+   step-to-file mapping first; the shared-feature misses (43%) are partly caught by history and by package
+   directories. Revisit declared links only for what history and enrich still miss after (1) and (2).
+
 ## Dialogue Log
 
 - 2026-12-13, agent → operator: presented the scope; asked IW-1 (what is a feature: a process steps, b CLI
