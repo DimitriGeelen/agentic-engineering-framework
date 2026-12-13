@@ -64977,3 +64977,21 @@ scan_id: R-f632bacb
 task_id: T-5762
 payload:
   task_file: .tasks/active/T-5762-a-printed-next-step-line-shows-ampamp-in.md
+---
+kind: scan_emitted
+timestamp: '2026-12-13T01:06:23Z'
+scan_id: R-79011d04
+task_id: T-5754
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-13T01:06:23Z'
+scan_id: R-79011d04
+task_id: T-5754
+payload:
+  task_file: .tasks/active/T-5754-verdict-commit-refusal-text-invites-a-se.md

@@ -1,0 +1,81 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5754: Verdict commit-refusal text invites a seat to edit verdicts.jsonl; say re-record, never edit the ledger
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-13T01:06:39Z
+# ============================================================================
+
+task_id: T-5754
+task_name: "Verdict commit-refusal text invites a seat to edit verdicts.jsonl; say re-record, never edit the ledger"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-12T18:32:48Z
+completed: 2026-12-13T01:06:12Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-13T02:06:01+01:00
+last_commit: 2026-12-13T02:06:01+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  verdict commit refusal says do not edit the ledger by hand; fix the cause and record again; discard is the operator's
+
+# Key outcomes
+outcomes:
+  - 'The `_commit_rows` refusal text and `record_and_commit`''s VerdictRefused both state: do not edit `verdicts.jsonl` or `recorded.jsonl` by hand; fix the cause and record again; a row that will never commit is the operator''s to discard with `reviewer verdict discard`.'
+  - 'A test asserts that the refused commit''s error text carries that instruction, and the existing T-3863 discard/commit tests and the verdict-ledger suite still pass.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'verdict commit refusal says do not edit the ledger by hand; fix the cause and record again; discard is the operator''s'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.tasks/active/T-5754-verdict-commit-refusal-text-invites-a-se.md'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t3863_verdict_commit_gitignored_context.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-13T02:06:01'
+    action: 'T-5754: verdict commit refusal says do not edit the ledger by hand; fix the cause and record again; discard is the operator''s'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 393 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [reviewer, ledger, wording, be116-field]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 393
+  commits: 2
+  files_changed: 7
+  lines_added: 154
+  lines_removed: 17
+  footprint_refreshed_at: '2026-12-13T01:06:58Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5754-verdict-commit-refusal-text-invites-a-se.md
+generated_by: context-agent-hybrid
