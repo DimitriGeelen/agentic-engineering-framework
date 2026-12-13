@@ -1,8 +1,15 @@
 ---
 id: T-5793
-name: "watchtower-ensure starts Watchtower holding the ensure lock (fd 9), so every later ensure skips and a hung Watchtower is never restarted"
+name: "watchtower-ensure starts Watchtower holding the ensure lock (fd 9), so every
+  later ensure skips and a hung Watchtower is never restarted"
 description: >
-  010-termlink (msg dcfec271, their T-4047), lib/watchtower-ensure.sh at be.101: the keep-alive starts Watchtower inside the ( flock -n 9 ... ) 9>"$lock" subshell without closing fd 9, so the server inherits the lock (fuser on .context/working/.watchtower-ensure.lock shows python3 -m web.app, up 3 days). Every ensure since their 12-10 restart logged 'skip: another ensure holds the lock' (4461 lines) and never ran watchtower.sh status, so a hung-but-alive Watchtower is never restarted. Fix: close fd 9 for the start (9>&-) or start outside the lock; check this repo's own ensure for the same.
+  010-termlink (msg dcfec271, their T-4047), lib/watchtower-ensure.sh at be.101: the
+  keep-alive starts Watchtower inside the ( flock -n 9 ... ) 9>"$lock" subshell without
+  closing fd 9, so the server inherits the lock (fuser on .context/working/.watchtower-ensure.lock
+  shows python3 -m web.app, up 3 days). Every ensure since their 12-10 restart logged
+  'skip: another ensure holds the lock' (4461 lines) and never ran watchtower.sh status,
+  so a hung-but-alive Watchtower is never restarted. Fix: close fd 9 for the start
+  (9>&-) or start outside the lock; check this repo's own ensure for the same.
 
 status: captured
 workflow_type: build
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T14:47:12Z
-last_update: 2026-12-13T14:47:12Z
-date_finished: null
+last_update: '2026-12-13T15:00:39Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T15:00:39Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5793: watchtower-ensure starts Watchtower holding the ensure lock (fd 9), so every later ensure skips and a hung Watchtower is never restarted
