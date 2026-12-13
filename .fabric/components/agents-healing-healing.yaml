@@ -18,9 +18,11 @@ depends_on:
   type: calls
 - target: lib/errors.sh
   type: calls
+- target: F-002
+  type: reads
 last_verified: 2026-02-20
 created_by: unknown
-last_enriched: '2026-04-09'
+last_enriched: '2026-12-13'
 depended_by:
 - target: agents/task-create/update-task.sh
   type: called_by

@@ -8,8 +8,10 @@ purpose: Corpus-mode reviewer audit results (Pass A drift signal, Pass B re-veri
 depends_on:
 - target: web/templates/base.html
   type: extends
-depended_by: []
+depended_by:
+- target: web/blueprints/reviewer.py
+  type: rendered_by
 last_verified: 2026-04-26
 created_by: unknown
-last_enriched: '2026-04-26'
+last_enriched: '2026-12-13'
 purpose_source: header-comment

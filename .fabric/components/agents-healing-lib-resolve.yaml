@@ -5,13 +5,15 @@ subsystem: healing
 location: agents/healing/lib/resolve.sh
 tags: []
 purpose: Healing Agent - resolve command
-depends_on: []
+depends_on:
+- target: F-001
+  type: reads
 last_verified: 2026-02-20
 created_by: unknown
 depended_by:
 - target: agents/healing/healing.sh
   type: called_by
-last_enriched: '2026-02-21'
+last_enriched: '2026-12-13'
 docs:
 - path: docs/articles/deep-dives/05-healing-loop.md
   title: 'Deep Dive: The Healing Loop'

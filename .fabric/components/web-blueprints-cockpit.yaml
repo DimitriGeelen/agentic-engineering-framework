@@ -20,9 +20,13 @@ depends_on:
   type: imports
 - target: web/blueprints/tasks.py
   type: imports
+- target: web/templates/cockpit.html
+  type: renders
+- target: web/templates/_cockpit_activity.html
+  type: renders
 last_verified: 2026-02-20
 created_by: unknown
-last_enriched: '2026-08-23'
+last_enriched: '2026-12-13'
 depended_by:
 - target: tests/playwright/test_api_scan.py
   type: called_by

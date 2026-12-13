@@ -21,4 +21,10 @@ depended_by:
   type: read_by
 - target: agents/audit/audit.sh
   type: read_by
-last_enriched: '2026-09-03'
+- target: agents/context/lib/decision.sh
+  type: read_by
+- target: agents/context/lib/episodic.sh
+  type: read_by
+- target: lib/init.sh
+  type: read_by
+last_enriched: '2026-12-13'

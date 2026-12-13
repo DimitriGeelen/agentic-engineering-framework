@@ -95,9 +95,11 @@ depends_on:
   note: Rendered via _wrapper.html include for 403, 404, 500 error handlers
 - target: web/templates/_partials/badge.html
   type: imports
+- target: web/templates/_wrapper.html
+  type: renders
 last_verified: 2026-02-20
 created_by: T-227
-last_enriched: '2026-09-03'
+last_enriched: '2026-12-13'
 depended_by:
 - target: agents/ux-review/ux-review.py
   type: called_by

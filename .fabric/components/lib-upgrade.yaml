@@ -24,9 +24,15 @@ depends_on:
   type: writes
 - target: policy/value-drivers.yaml
   type: writes
+- target: policy/designer-pin.yaml
+  type: reads
+- target: C-009
+  type: reads
+- target: policy/value-drivers.yaml
+  type: reads
 last_verified: 2026-02-20
 created_by: unknown
-last_enriched: '2026-09-03'
+last_enriched: '2026-12-13'
 depended_by:
 - target: bin/fw
   type: called_by

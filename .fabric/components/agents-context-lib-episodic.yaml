@@ -12,6 +12,8 @@ depends_on:
   type: calls
 - target: lib/compat.sh
   type: calls
+- target: .context/project/decisions.yaml
+  type: reads
 last_verified: 2026-02-20
 created_by: unknown
 depended_by:
@@ -41,7 +43,7 @@ depended_by:
   type: tested_by
 - target: tests/unit/t1719_post_write_index.bats
   type: tested_by
-last_enriched: '2026-09-03'
+last_enriched: '2026-12-13'
 docs:
 - path: docs/articles/deep-dives/04-three-layer-memory.md
   title: 'Deep Dive: Three-Layer Memory'

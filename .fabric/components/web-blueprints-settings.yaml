@@ -34,6 +34,10 @@ depends_on:
   type: imports
 - target: web/llm/openrouter_provider.py
   type: imports
+- target: web/templates/_star.html
+  type: renders
+- target: web/templates/_pins.html
+  type: renders
 depended_by:
 - target: tests/playwright/test_settings_models.py
   type: called_by
@@ -61,4 +65,4 @@ depended_by:
   type: tested_by
 last_verified: 2026-03-09
 created_by: unknown
-last_enriched: '2026-09-22'
+last_enriched: '2026-12-13'

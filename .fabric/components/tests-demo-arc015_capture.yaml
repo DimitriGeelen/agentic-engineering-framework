@@ -8,8 +8,10 @@ purpose: arc-015 (onboarding-shape-detection) — capture the headline mechanic 
 depends_on:
 - target: bin/fw
   type: calls
+- target: C-009
+  type: reads
 depended_by: []
 last_verified: 2026-08-10
 created_by: unknown
-last_enriched: '2026-08-23'
+last_enriched: '2026-12-13'
 purpose_source: header-comment

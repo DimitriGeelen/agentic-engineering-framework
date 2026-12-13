@@ -156,8 +156,30 @@ depended_by:
   type: read_by
 - target: bin/hook-enable.sh
   type: written_by
+- target: agents/audit/audit.sh
+  type: read_by
+- target: agents/audit/plugin-audit.sh
+  type: read_by
+- target: agents/context/post-compact-resume.sh
+  type: read_by
+- target: agents/onboarding-test/test-onboarding.sh
+  type: read_by
+- target: C-004
+  type: read_by
+- target: bin/fw
+  type: read_by
+- target: bin/hook-enable.sh
+  type: read_by
+- target: lib/sidecar-audit.sh
+  type: read_by
+- target: lib/upgrade.sh
+  type: read_by
+- target: lib/validate-init.sh
+  type: read_by
+- target: tests/demo/arc015_capture.sh
+  type: read_by
 coupling: soft
 coupling_note: Hook format is Claude Code-specific. Hooks snapshot at session start — runtime edits require restart.
 last_verified: 2026-02-20
 created_by: T-191
-last_enriched: '2026-09-22'
+last_enriched: '2026-12-13'

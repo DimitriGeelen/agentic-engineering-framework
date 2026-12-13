@@ -37,6 +37,10 @@ depends_on:
   type: imports
 - target: lib/inception-readiness.sh
   type: calls
+- target: web/templates/_breadcrumb.html
+  type: renders
+- target: web/templates/_wrapper.html
+  type: renders
 last_verified: 2026-02-20
 created_by: T-227
 depended_by:
@@ -292,4 +296,4 @@ depended_by:
   type: tested_by
 - target: tests/unit/test_render_surface_gate.bats
   type: tested_by
-last_enriched: '2026-09-22'
+last_enriched: '2026-12-13'

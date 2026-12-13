@@ -16,9 +16,11 @@ depends_on:
   type: calls
 - target: bin/fw
   type: calls
+- target: C-009
+  type: reads
 last_verified: 2026-02-20
 created_by: unknown
-last_enriched: '2026-09-22'
+last_enriched: '2026-12-13'
 depended_by:
 - target: C-009
   type: called_by

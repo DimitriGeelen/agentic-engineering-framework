@@ -18,4 +18,6 @@ depended_by:
   type: read_by
 - target: lib/assumption.sh
   type: read_by
-last_enriched: '2026-05-06'
+- target: lib/init.sh
+  type: read_by
+last_enriched: '2026-12-13'

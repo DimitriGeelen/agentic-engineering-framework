@@ -10,6 +10,8 @@ depends_on:
   type: calls
 - target: web/shared.py
   type: imports
+- target: web/templates/escalation_drift.html
+  type: renders
 depended_by:
 - target: web/blueprints/__init__.py
   type: called_by
@@ -19,5 +21,5 @@ depended_by:
   type: registered_by
 last_verified: 2026-04-28
 created_by: unknown
-last_enriched: '2026-08-23'
+last_enriched: '2026-12-13'
 purpose_source: docstring

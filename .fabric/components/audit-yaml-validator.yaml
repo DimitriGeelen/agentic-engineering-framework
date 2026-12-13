@@ -94,6 +94,22 @@ depends_on:
   type: calls
 - target: lib/fabric_doctor_facts.py
   type: calls
+- target: policy/value-drivers.yaml
+  type: reads
+- target: tools/conformance-registry.yaml
+  type: reads
+- target: .context/project/practices.yaml
+  type: reads
+- target: .context/project/concerns.yaml
+  type: reads
+- target: C-009
+  type: reads
+- target: .context/project/metrics-history.yaml
+  type: reads
+- target: F-002
+  type: reads
+- target: policy/sandbox-profile.yaml
+  type: reads
 depended_by:
 - target: agents/git/lib/hooks.sh
   type: called_by
@@ -222,4 +238,4 @@ depended_by:
   note: Runs every 30 minutes via cron + on pre-push
 last_verified: 2026-02-20
 created_by: T-207
-last_enriched: '2026-09-22'
+last_enriched: '2026-12-13'

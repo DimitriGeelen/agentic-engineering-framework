@@ -4,10 +4,13 @@ type: config
 subsystem: framework-core
 location: agents/mcp/framework-mcp.mcp-fragment.json
 tags: []
-purpose: ".mcp.json fragment registering the framework MCP server for consumer projects (arc-010 Slice 2)."
+purpose: .mcp.json fragment registering the framework MCP server for consumer projects (arc-010 Slice 2).
 depends_on: []
-depended_by: []
+depended_by:
+- target: bin/fw
+  type: read_by
 last_verified: 2026-06-08
 created_by: unknown
 standalone: true
 standalone_reason: documentation/data artifact — no code-dependency edges (T-2511)
+last_enriched: '2026-12-13'

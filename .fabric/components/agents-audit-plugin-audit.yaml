@@ -9,9 +9,11 @@ purpose: Scans enabled Claude Code plugins for task-system awareness. Classifies
 depends_on:
 - target: lib/paths.sh
   type: calls
+- target: C-009
+  type: reads
 last_verified: 2026-02-20
 created_by: unknown
 depended_by:
 - target: bin/fw
   type: called_by
-last_enriched: '2026-03-28'
+last_enriched: '2026-12-13'

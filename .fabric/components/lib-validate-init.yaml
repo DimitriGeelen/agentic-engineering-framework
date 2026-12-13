@@ -15,6 +15,8 @@ depends_on:
   note: 'Parses #@init: tags to determine what to validate'
 - target: lib/git-identity.sh
   type: calls
+- target: C-009
+  type: reads
 last_verified: 2026-03-08
 created_by: unknown
 depended_by:
@@ -30,4 +32,4 @@ depended_by:
   type: tested_by
 - target: tests/unit/validate_init_hook_path_expansion.bats
   type: tested_by
-last_enriched: '2026-08-23'
+last_enriched: '2026-12-13'

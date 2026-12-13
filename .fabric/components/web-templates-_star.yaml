@@ -10,7 +10,9 @@ depends_on: []
 depended_by:
 - target: web/templates/_breadcrumb.html
   type: included_by
+- target: web/blueprints/settings.py
+  type: rendered_by
 last_verified: 2026-05-23
 created_by: unknown
-last_enriched: '2026-05-27'
+last_enriched: '2026-12-13'
 purpose_source: header-comment

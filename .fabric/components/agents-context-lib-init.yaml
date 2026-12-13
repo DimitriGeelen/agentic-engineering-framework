@@ -5,7 +5,9 @@ subsystem: context-fabric
 location: agents/context/lib/init.sh
 tags: []
 purpose: Context Agent - init command
-depends_on: []
+depends_on:
+- target: .context/project/concerns.yaml
+  type: reads
 last_verified: 2026-02-20
 created_by: unknown
 depended_by:
@@ -21,7 +23,7 @@ depended_by:
   type: tested_by
 - target: tests/unit/context_init.bats
   type: tested_by
-last_enriched: '2026-05-06'
+last_enriched: '2026-12-13'
 docs:
 - path: docs/articles/deep-dives/04-three-layer-memory.md
   title: 'Deep Dive: Three-Layer Memory'

@@ -28,9 +28,11 @@ depends_on:
   type: imports
 - target: web/blueprints/bvp.py
   type: imports
+- target: web/templates/_task_panel.html
+  type: renders
 last_verified: 2026-02-20
 created_by: unknown
-last_enriched: '2026-09-22'
+last_enriched: '2026-12-13'
 depended_by:
 - target: agents/fabric/lib/enrich.py
   type: called_by

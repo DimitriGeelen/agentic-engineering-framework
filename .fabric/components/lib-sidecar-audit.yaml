@@ -5,7 +5,9 @@ subsystem: framework-core
 location: lib/sidecar-audit.sh
 tags: []
 purpose: lib/sidecar-audit.sh — arc-011 sidecar slice 8 (T-3420).
-depends_on: []
+depends_on:
+- target: C-009
+  type: reads
 depended_by:
 - target: C-004
   type: called_by
@@ -16,4 +18,4 @@ depended_by:
 last_verified: 2026-09-22
 created_by: unknown
 purpose_source: header-comment
-last_enriched: '2026-09-22'
+last_enriched: '2026-12-13'

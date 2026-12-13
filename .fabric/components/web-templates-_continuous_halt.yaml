@@ -9,7 +9,9 @@ depends_on: []
 depended_by:
 - target: web/templates/approvals.html
   type: included_by
+- target: web/blueprints/approvals.py
+  type: rendered_by
 last_verified: 2026-08-27
 created_by: unknown
-last_enriched: '2026-09-03'
+last_enriched: '2026-12-13'
 purpose_source: header-comment

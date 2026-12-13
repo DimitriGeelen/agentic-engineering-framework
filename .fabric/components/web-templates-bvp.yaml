@@ -8,8 +8,10 @@ purpose: BVP quadrant scatter plot of tasks/arcs by value score vs composite cos
 depends_on:
 - target: web/templates/base.html
   type: extends
-depended_by: []
+depended_by:
+- target: web/blueprints/bvp.py
+  type: rendered_by
 last_verified: 2026-05-19
 created_by: unknown
-last_enriched: '2026-05-20'
+last_enriched: '2026-12-13'
 purpose_source: header-comment

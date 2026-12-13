@@ -18,6 +18,8 @@ depends_on:
   type: calls
 - target: policy/value-drivers.yaml
   type: reads
+- target: web/templates/bvp.html
+  type: renders
 depended_by:
 - target: tests/unit/test_driver_rubrics.py
   type: called_by
@@ -53,5 +55,5 @@ depended_by:
   type: registered_by
 last_verified: 2026-05-19
 created_by: unknown
-last_enriched: '2026-09-22'
+last_enriched: '2026-12-13'
 purpose_source: docstring

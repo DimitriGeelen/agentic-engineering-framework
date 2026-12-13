@@ -104,6 +104,16 @@ depends_on:
   type: reads
 - target: policy/value-drivers.yaml
   type: reads
+- target: tools/conformance-registry.yaml
+  type: reads
+- target: F-001
+  type: reads
+- target: C-009
+  type: reads
+- target: F-002
+  type: reads
+- target: policy/sandbox-profile.yaml
+  type: reads
 depended_by:
 - target: tests/unit/audit.bats
   type: called_by
@@ -113,5 +123,5 @@ depended_by:
   type: tested_by
 last_verified: 2026-09-04
 created_by: unknown
-last_enriched: '2026-09-22'
+last_enriched: '2026-12-13'
 purpose_source: header-comment

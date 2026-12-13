@@ -4,11 +4,13 @@ type: fragment
 subsystem: watchtower
 location: web/templates/_review_acs.html
 tags: []
-purpose: "htmx partial: acceptance criteria list — renders agent/human AC sections with checkboxes for review page."
+purpose: 'htmx partial: acceptance criteria list — renders agent/human AC sections with checkboxes for review page.'
 depends_on: []
 depended_by:
 - target: web/templates/review.html
   type: included_by
+- target: web/blueprints/review.py
+  type: rendered_by
 last_verified: 2026-03-28
 created_by: unknown
-last_enriched: '2026-03-28'
+last_enriched: '2026-12-13'

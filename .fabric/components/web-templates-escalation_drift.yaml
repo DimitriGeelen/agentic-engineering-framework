@@ -8,8 +8,10 @@ purpose: G-019 Layer C escalation-drift scanner results (H1/H2/H3 findings), ren
 depends_on:
 - target: web/templates/base.html
   type: extends
-depended_by: []
+depended_by:
+- target: web/blueprints/escalation.py
+  type: rendered_by
 last_verified: 2026-04-28
 created_by: unknown
-last_enriched: '2026-04-29'
+last_enriched: '2026-12-13'
 purpose_source: header-comment

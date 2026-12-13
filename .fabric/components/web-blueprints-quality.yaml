@@ -22,9 +22,11 @@ depends_on:
   type: imports
 - target: web/test_app.py
   type: calls
+- target: web/templates/_quality_audit_fragment.html
+  type: renders
 last_verified: 2026-02-20
 created_by: unknown
-last_enriched: '2026-09-03'
+last_enriched: '2026-12-13'
 depended_by:
 - target: tests/playwright/test_api_quality.py
   type: called_by

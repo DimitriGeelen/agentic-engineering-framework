@@ -5,7 +5,9 @@ subsystem: context-fabric
 location: agents/context/lib/decision.sh
 tags: []
 purpose: Context Agent - add-decision command
-depends_on: []
+depends_on:
+- target: .context/project/decisions.yaml
+  type: reads
 last_verified: 2026-02-20
 created_by: unknown
 depended_by:
@@ -23,7 +25,7 @@ depended_by:
   type: tested_by
 - target: tests/unit/t1719_post_write_index.bats
   type: tested_by
-last_enriched: '2026-08-23'
+last_enriched: '2026-12-13'
 docs:
 - path: docs/articles/deep-dives/04-three-layer-memory.md
   title: 'Deep Dive: Three-Layer Memory'

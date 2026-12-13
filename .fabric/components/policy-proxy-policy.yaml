@@ -18,6 +18,8 @@ depended_by:
   type: read_by
 - target: lib/govd_relay.py
   type: read_by
+- target: bin/fw
+  type: read_by
 last_verified: 2026-09-08
 created_by: T-3350
-last_enriched: '2026-09-22'
+last_enriched: '2026-12-13'

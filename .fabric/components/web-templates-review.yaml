@@ -4,11 +4,13 @@ type: template
 subsystem: watchtower
 location: web/templates/review.html
 tags: []
-purpose: "Full page template: task review — recommendation, evidence, AC list, approval/reject actions."
+purpose: 'Full page template: task review — recommendation, evidence, AC list, approval/reject actions.'
 depends_on:
 - target: web/templates/_review_acs.html
   type: includes
-depended_by: []
+depended_by:
+- target: web/blueprints/review.py
+  type: rendered_by
 last_verified: 2026-03-28
 created_by: unknown
-last_enriched: '2026-03-28'
+last_enriched: '2026-12-13'

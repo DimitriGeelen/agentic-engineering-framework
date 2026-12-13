@@ -25,6 +25,18 @@ depended_by:
 - target: learnings-route
   type: read_by
   note: Web UI reads patterns for /learnings page
+- target: agents/audit/audit.sh
+  type: read_by
+- target: agents/context/lib/pattern.sh
+  type: read_by
+- target: agents/healing/healing.sh
+  type: read_by
+- target: C-004
+  type: read_by
+- target: bin/fw
+  type: read_by
+- target: lib/init.sh
+  type: read_by
 last_verified: 2026-02-21
 created_by: T-191
-last_enriched: '2026-09-03'
+last_enriched: '2026-12-13'

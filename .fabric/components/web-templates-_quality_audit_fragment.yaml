@@ -11,4 +11,6 @@ created_by: unknown
 depended_by:
 - target: web/templates/quality.html
   type: included_by
-last_enriched: '2026-02-21'
+- target: web/blueprints/quality.py
+  type: rendered_by
+last_enriched: '2026-12-13'

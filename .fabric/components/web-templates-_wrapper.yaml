@@ -20,5 +20,9 @@ depends_on:
   type: wraps
 last_verified: 2026-02-20
 created_by: unknown
-last_enriched: '2026-05-27'
-depended_by: []
+last_enriched: '2026-12-13'
+depended_by:
+- target: web/app.py
+  type: rendered_by
+- target: web/shared.py
+  type: rendered_by

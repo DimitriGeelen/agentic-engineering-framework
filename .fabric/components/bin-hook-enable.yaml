@@ -12,6 +12,8 @@ purpose: Register framework hooks in .claude/settings.json idempotently — adds
 depends_on:
 - target: .claude/settings.json
   type: writes
+- target: C-009
+  type: reads
 depended_by:
 - target: bin/fw
   type: called_by
@@ -27,4 +29,4 @@ depended_by:
   type: tested_by
 last_verified: 2026-04-24
 created_by: T-1189
-last_enriched: '2026-08-23'
+last_enriched: '2026-12-13'

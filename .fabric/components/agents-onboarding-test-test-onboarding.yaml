@@ -26,9 +26,11 @@ depends_on:
   type: calls
 - target: agents/handover/handover.sh
   type: calls
+- target: C-009
+  type: reads
 last_verified: 2026-03-04
 created_by: T-317
-last_enriched: '2026-07-07'
+last_enriched: '2026-12-13'
 depended_by:
 - target: bin/fw
   type: called_by

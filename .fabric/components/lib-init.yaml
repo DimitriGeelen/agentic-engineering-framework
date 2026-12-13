@@ -27,9 +27,23 @@ depends_on:
   type: writes
 - target: policy/value-drivers.yaml
   type: writes
+- target: .context/project/practices.yaml
+  type: reads
+- target: .context/project/decisions.yaml
+  type: reads
+- target: F-002
+  type: reads
+- target: F-001
+  type: reads
+- target: policy/value-drivers.yaml
+  type: reads
+- target: .context/project/assumptions.yaml
+  type: reads
+- target: .context/project/concerns.yaml
+  type: reads
 last_verified: 2026-02-20
 created_by: unknown
-last_enriched: '2026-09-03'
+last_enriched: '2026-12-13'
 depended_by:
 - target: bin/fw
   type: called_by

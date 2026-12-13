@@ -5,7 +5,9 @@ subsystem: framework-core
 location: lib/bvp-scorability.sh
 tags: []
 purpose: lib/bvp-scorability.sh — T-3428 (OBS-463 leg 3), arc-006.
-depends_on: []
+depends_on:
+- target: policy/value-drivers.yaml
+  type: reads
 depended_by:
 - target: C-004
   type: called_by
@@ -18,4 +20,4 @@ depended_by:
 last_verified: 2026-09-22
 created_by: unknown
 purpose_source: header-comment
-last_enriched: '2026-09-22'
+last_enriched: '2026-12-13'

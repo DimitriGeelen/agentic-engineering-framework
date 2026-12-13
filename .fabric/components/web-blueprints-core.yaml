@@ -50,9 +50,11 @@ depends_on:
   type: imports
 - target: web/blueprints/cockpit.py
   type: imports
+- target: web/templates/_project_docs_list.html
+  type: renders
 last_verified: 2026-02-20
 created_by: unknown
-last_enriched: '2026-09-03'
+last_enriched: '2026-12-13'
 depended_by:
 - target: tests/playwright/test_landing_arc_cards.py
   type: called_by

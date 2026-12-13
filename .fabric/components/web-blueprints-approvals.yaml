@@ -46,6 +46,10 @@ depends_on:
   type: calls
 - target: web/app.py
   type: calls
+- target: web/templates/_approvals_content.html
+  type: renders
+- target: web/templates/_continuous_halt.html
+  type: renders
 depended_by:
 - target: tests/playwright/test_api_approvals.py
   type: called_by
@@ -87,4 +91,4 @@ depended_by:
   type: tested_by
 last_verified: 2026-03-27
 created_by: unknown
-last_enriched: '2026-09-03'
+last_enriched: '2026-12-13'
