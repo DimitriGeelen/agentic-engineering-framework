@@ -37,6 +37,10 @@ EOF
 #!/bin/bash
 echo "$*" >> "$TEST_TEMP_DIR/gh.calls"
 [ -n "$STUB_GH_FAIL" ] && { echo "gh: not authenticated" >&2; exit 4; }
+# T-5803: fail only the first call (a transient error the retry absorbs)
+if [ -n "$STUB_GH_FAIL_ONCE" ] && [ ! -f "$TEST_TEMP_DIR/gh.failed-once" ]; then
+    : > "$TEST_TEMP_DIR/gh.failed-once"; echo "gh: timeout" >&2; exit 1
+fi
 path=""; for a in "$@"; do case "$a" in repos/*) path="$a"; break ;; esac; done
 case "$path" in
     # T-5155: "which merged PRs contain this commit" answers its own list (default: none)
@@ -55,7 +59,8 @@ EOF
     chmod +x "$TEST_TEMP_DIR/gh"
     export FW_GH_BIN="$TEST_TEMP_DIR/gh"
     export STUB_MERGED_BY=DimitriGeelen
-    unset STUB_GH_FAIL
+    export FW_GH_RETRY_PAUSE=0   # T-5803: no sleep between the retry in tests
+    unset STUB_GH_FAIL STUB_GH_FAIL_ONCE
 }
 
 teardown() {
@@ -187,7 +192,29 @@ _commit() {  # name email subject [file]
     _commit "Eve Outside" eve@outside.invalid "T-0003: direct push"
     run python3 "$CHECK" audit
     [ "$status" -eq 2 ]
-    [[ "$output" == *"pushed directly, not through a PR (GitHub could not be asked"* ]]
+    # T-5803: still FAIL (T-5155), but worded as what is known, with a retry remedy
+    [[ "$output" == *"could not confirm it came through a PR"* ]]
+    [[ "$output" == *"GitHub could not be asked"* ]]
+    [[ "$output" == *"retry the push"* ]]
+    [[ "$output" != *"pushed directly"* ]]
+}
+
+@test "T-5803: a PR named mid-subject is a hint: GitHub unreachable gives WARN unverified, not FAIL" {
+    export STUB_GH_FAIL=1
+    _commit "Eve Outside" eve@outside.invalid "T-5301 (#68): doctor: remedy text"
+    run python3 "$CHECK" audit
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"WARN outside commit"* ]]
+    [[ "$output" == *"PR #68 unverified"* ]]
+}
+
+@test "T-5803: one transient gh failure is retried and the commit verifies" {
+    export STUB_GH_FAIL_ONCE=1 STUB_COMMIT_PRS=115
+    _commit "Eve Outside" eve@outside.invalid "T-5006 (#114): docs fix"
+    run python3 "$CHECK" audit
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"1 operator-merged"* ]]
+    [ -f "$TEST_TEMP_DIR/gh.failed-once" ]
 }
 
 # ── T-5580: PR membership is verified, and pushed commits are judged by provenance ─────────

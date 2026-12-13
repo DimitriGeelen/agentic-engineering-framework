@@ -13,7 +13,7 @@ description: >
   a false accusation), and the remedy should say to retry rather than 'revert it or
   record the merge'.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T15:48:51Z
-last_update: '2026-12-13T16:01:13Z'
+last_update: 2026-12-13T16:47:10Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,20 +94,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 2026-12-13: two pre-push runs refused bleeding-edge with "FAIL outside commit 0cc9951d8 (Mehdi El Kettani, 'T-5301 (#68): doctor: …'): pushed directly, not through a PR (GitHub could not be asked: gh api failed …)". Minutes later the same audit, run directly, reported 0 FAIL / 2 operator-merged, and `gh api …/commits/0cc9951d8/pulls` returned a PR. The third push passed.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Correction to how this task was filed: failing closed is deliberate (T-5155: an outside commit that names no PR, when GitHub cannot be asked, keeps its old FAIL verdict, so making GitHub unreachable cannot let a commit through). Downgrading that to "unverified" would weaken it, so this task does not. The actual defects in lib/outside_commits.py: (1) `_SQUASH` recognises a PR number only at the END of the subject (`\(#(\d+)\)\s*$`), so "T-5301 (#68): …" yields no hint, and the commit falls into the no-PR branch; (2) the FAIL text says "pushed directly, not through a PR", a claim the check did not establish when GitHub never answered; (3) one failed `gh api` call is final, with no retry, under host load (~50) or a transient GitHub error.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Keep the fail-closed rule. Recognise a `(#N)` PR reference anywhere in the subject as a hint (still verified against GitHub; a hint never passes a commit on its own). Retry the GitHub lookup once after a short pause before declaring it unanswered. When GitHub could not be asked, say exactly that ("could not confirm it came through a PR: GitHub did not answer …; retry the push") instead of "pushed directly".
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A transient API failure on a commit whose subject names its PR is graded unverified (WARN, as for end-of-subject hints today); an unattributed commit with GitHub unreachable still FAILs, with honest wording and a retry remedy; one retry absorbs most transient failures.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `_hints` finds `(#N)` anywhere in the subject, not only at the end; a commit whose subject names a PR and whose GitHub lookup fails is WARN (unverified) in the audit, never FAIL; pinned by a unit test.
+  As built: every `(#N)` is a candidate, the trailing one first (GitHub's squash title appends the PR number: "T-0004 (#3): fix thing (#7)" is #7), and a "Merge pull request #N" that brought the commit in is tried before the subject's own numbers; each candidate is still verified against GitHub. At push time an unverified result still blocks (T-5580, unchanged, pinned by the existing test).
+- [x] An outside commit that names no PR, with GitHub unanswered, still FAILs (T-5155 property kept); its reason says GitHub could not confirm it, not "pushed directly", and the remedy says to retry; pinned by a unit test.
+- [x] The GitHub lookup is retried once on failure before the result counts as unanswered; pinned by a unit test with a fake gh that fails once then answers. (pause `FW_GH_RETRY_PAUSE`, default 3 s)
+- [x] Existing outside-commit tests pass. (t5049 35/35, t5595 17/17, t5253 29/29; live audit here: 0 FAIL, 2 operator-merged)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -294,6 +297,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 900 bats tests/unit/t5049_outside_commits.bats
+bin/fw vendor self --check --task T-5803
 
 ## RCA
 
@@ -391,3 +396,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5803-outside-commit-check-grades-a-commit-fai.md
 - **Context:** Initial task creation
+
+### 2026-12-13T16:47:10Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
