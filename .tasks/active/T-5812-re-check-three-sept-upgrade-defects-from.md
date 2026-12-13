@@ -1,8 +1,21 @@
 ---
 id: T-5812
-name: "Re-check three Sept upgrade defects from P-060 against current code: fresh-consumer bootstrap via fw upgrade, VERSION vs version_sha, hook template missing shipped hooks"
+name: "Re-check three Sept upgrade defects from P-060 against current code: fresh-consumer
+  bootstrap via fw upgrade, VERSION vs version_sha, hook template missing shipped
+  hooks"
 description: >
-  Misrouted pickup P-060 (opencode agent, 2026-09-05; forwarded by 010-termlink 2026-12-13, msg 21027e19), relaying 003-NTB-ATC-Plugin's T-373 at vendored 1.6.768: (1) fw upgrade could not bootstrap a fresh consumer (no .agentic-framework/ create path, reported PARTIAL with exit 0); (2) the vendored VERSION label did not correspond to version_sha (1.6.768 vs commit actually 1.6.72), so a --force-downgrade gate compares against a number matching no commit; candidate: a doctor/audit check VERSION == VERSION-at-sha; (3) the hook template did not know two shipped hooks (check-worktree-governance-write, stop-driver.sh). Three months and many upgrade changes later (fw init as the bootstrap path, T-3821 VERSION written only by fw release, hook parity checks), each may be fixed: reproduce each on current code (upgrade_fresh_machine_simulation-style scratch consumer), fix what still reproduces, close what does not with evidence. Their second learning (agent-chat-arc does not replicate between hubs) is TermLink's to home.
+  Misrouted pickup P-060 (opencode agent, 2026-09-05; forwarded by 010-termlink 2026-12-13,
+  msg 21027e19), relaying 003-NTB-ATC-Plugin's T-373 at vendored 1.6.768: (1) fw upgrade
+  could not bootstrap a fresh consumer (no .agentic-framework/ create path, reported
+  PARTIAL with exit 0); (2) the vendored VERSION label did not correspond to version_sha
+  (1.6.768 vs commit actually 1.6.72), so a --force-downgrade gate compares against
+  a number matching no commit; candidate: a doctor/audit check VERSION == VERSION-at-sha;
+  (3) the hook template did not know two shipped hooks (check-worktree-governance-write,
+  stop-driver.sh). Three months and many upgrade changes later (fw init as the bootstrap
+  path, T-3821 VERSION written only by fw release, hook parity checks), each may be
+  fixed: reproduce each on current code (upgrade_fresh_machine_simulation-style scratch
+  consumer), fix what still reproduces, close what does not with evidence. Their second
+  learning (agent-chat-arc does not replicate between hubs) is TermLink's to home.
 
 status: captured
 workflow_type: build
@@ -38,8 +51,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T18:43:27Z
-last_update: 2026-12-13T18:43:27Z
-date_finished: null
+last_update: '2026-12-13T18:45:39Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +63,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T18:45:39Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5812: Re-check three Sept upgrade defects from P-060 against current code: fresh-consumer bootstrap via fw upgrade, VERSION vs version_sha, hook template missing shipped hooks
