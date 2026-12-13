@@ -17,12 +17,12 @@ description: >
   (and on consent removes) a stale non-vendored tests/ under .agentic-framework/;
   doctor names it. Supersedes the localisation in T-5772 and part (a) of T-5773.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug, consumer, upgrade, tests, blocks-peer]
-components: []
+components: [agents/audit/unit-suite.sh, bin/fw, lib/stale-vendored-tests.sh, lib/upgrade.sh, tests/unit/t5775_stale_vendored_tests.bats]
 related_tasks: [T-5772, T-5773]
 origin: {kind: "peer", source: "150-skills-manager", ref: "cbba9c21"}
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
@@ -52,8 +52,8 @@ origin: {kind: "peer", source: "150-skills-manager", ref: "cbba9c21"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T22:05:24Z
-last_update: 2026-12-13T00:55:49Z
-date_finished:
+last_update: 2026-12-13T01:16:34Z
+date_finished: 2026-12-13T01:16:34Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -410,3 +410,16 @@ bin/fw vendor self --check --task T-5775
 
 ### 2026-12-13T00:55:49Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-13T01:16:34Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-c3bb84e9
+- **Timestamp:** 2026-12-13T01:16:46Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
