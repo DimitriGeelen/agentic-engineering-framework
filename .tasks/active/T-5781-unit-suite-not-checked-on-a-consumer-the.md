@@ -1,8 +1,13 @@
 ---
 id: T-5781
-name: "Unit suite NOT CHECKED on a consumer: the remedy should say register unit-suite-nightly with FW_UNIT_SUITE_DIR, not run unit-suite.sh"
+name: "Unit suite NOT CHECKED on a consumer: the remedy should say register unit-suite-nightly
+  with FW_UNIT_SUITE_DIR, not run unit-suite.sh"
 description: >
-  ring20 (be.120 report, msg d6660dd1): a consumer gets no unit-suite-nightly registry entry and its tests are not vendored, so audit said 'Unit suite NOT CHECKED' 127 times in 14 days with a mitigation (run agents/audit/unit-suite.sh) that now exits 3 by design (T-5775). When no registry entry exists, the mitigation should name the registry entry with FW_UNIT_SUITE_DIR=<tests dir>.
+  ring20 (be.120 report, msg d6660dd1): a consumer gets no unit-suite-nightly registry
+  entry and its tests are not vendored, so audit said 'Unit suite NOT CHECKED' 127
+  times in 14 days with a mitigation (run agents/audit/unit-suite.sh) that now exits
+  3 by design (T-5775). When no registry entry exists, the mitigation should name
+  the registry entry with FW_UNIT_SUITE_DIR=<tests dir>.
 
 status: captured
 workflow_type: build
@@ -38,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T13:20:05Z
-last_update: 2026-12-13T13:20:05Z
-date_finished: null
+last_update: '2026-12-13T13:30:53Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +55,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T13:30:53Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5781: Unit suite NOT CHECKED on a consumer: the remedy should say register unit-suite-nightly with FW_UNIT_SUITE_DIR, not run unit-suite.sh
@@ -57,20 +73,21 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** proxmox-ring20-management's be.120 report (msg d6660dd1, their T-3140/T-2991): until 2026-12-13 ring20 had no unit-suite job at all. Their audit printed "Unit suite NOT CHECKED" 127 times in 14 days, and its remedy said to run `agents/audit/unit-suite.sh` by hand. On a consumer that script now exits 3 without FW_UNIT_SUITE_DIR (T-5775). When they did set up a job, the first run found 119 reds.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `check_unit_suite_report` in agents/audit/audit.sh gives one remedy whether or not the project has a `unit-suite-nightly` registry entry. With no entry, the cron it says to wait for does not exist, and the by-hand command refuses on a consumer, so the warning points nowhere.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** When the project has no `<kind>-nightly` entry in `.context/cron-registry.yaml`, the warning says so and names the fix: add the entry with `FW_UNIT_SUITE_DIR=<your tests dir>`, then regenerate and install cron.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A consumer without the job reads a remedy that leads to a working nightly run. A project with the entry sees the same text as before.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] With no report and no `unit-suite-nightly` registry entry, the NOT CHECKED warning says the job is not registered and names the entry to add (id, FW_UNIT_SUITE_DIR, then `fw cron generate` / `fw cron install`); pinned by a bats test.
+- [ ] With a registry entry and no report, the warning is unchanged (re-run with the entry's own command); pinned by the same test file.
+- [ ] The integration-suite kind gets the same wording with its own names.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
