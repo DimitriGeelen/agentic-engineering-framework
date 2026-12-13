@@ -1,8 +1,21 @@
 ---
 id: T-5813
-name: "opencode gets no fw MCP tools: wire-fragment emits only .mcp.json, which opencode never reads; doctor reports OK"
+name: "opencode gets no fw MCP tools: wire-fragment emits only .mcp.json, which opencode
+  never reads; doctor reports OK"
 description: >
-  Misrouted pickup P-064 (opencode agent in 0506-Voxtype-extention, 2026-09-08; forwarded by 010-termlink 2026-12-13, msg c15430a2). opencode (verified 1.18.29) reads only config.json / opencode.json(c) (user) and .opencode/opencode.json(c) (project), never .mcp.json, so an opencode session in a wired project gets zero fw MCP tools while fw doctor and fw mcp check pass. Their working fix: project .opencode/opencode.json with mcp.fw = {type: local, command: [python3, .agentic-framework/agents/mcp/framework_mcp_server.py], enabled: true}. Checked 2026-12-13: still open here (fw mcp wire-fragment, bin/fw ~9496, prints only the .mcp.json fragment; T-3772 OpenCode parity is completed but did not cover this; lib/protected_paths.py already classes .opencode/ and opencode.json as harness paths). Follow-ups they suggest: wire-fragment --format opencode (or detect the runtime); doctor/mcp check verifying availability for the runtime in use, not .mcp.json presence; docs. Ties in with T-5797/T-5798 (the fw MCP server itself).
+  Misrouted pickup P-064 (opencode agent in 0506-Voxtype-extention, 2026-09-08; forwarded
+  by 010-termlink 2026-12-13, msg c15430a2). opencode (verified 1.18.29) reads only
+  config.json / opencode.json(c) (user) and .opencode/opencode.json(c) (project),
+  never .mcp.json, so an opencode session in a wired project gets zero fw MCP tools
+  while fw doctor and fw mcp check pass. Their working fix: project .opencode/opencode.json
+  with mcp.fw = {type: local, command: [python3, .agentic-framework/agents/mcp/framework_mcp_server.py],
+  enabled: true}. Checked 2026-12-13: still open here (fw mcp wire-fragment, bin/fw
+  ~9496, prints only the .mcp.json fragment; T-3772 OpenCode parity is completed but
+  did not cover this; lib/protected_paths.py already classes .opencode/ and opencode.json
+  as harness paths). Follow-ups they suggest: wire-fragment --format opencode (or
+  detect the runtime); doctor/mcp check verifying availability for the runtime in
+  use, not .mcp.json presence; docs. Ties in with T-5797/T-5798 (the fw MCP server
+  itself).
 
 status: captured
 workflow_type: build
@@ -38,8 +51,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T18:45:07Z
-last_update: 2026-12-13T18:45:07Z
-date_finished: null
+last_update: '2026-12-13T19:00:30Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +63,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-13T19:00:30Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5813: opencode gets no fw MCP tools: wire-fragment emits only .mcp.json, which opencode never reads; doctor reports OK
