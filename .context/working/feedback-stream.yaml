@@ -65163,3 +65163,21 @@ task_id: T-5802
 payload:
   overall: CONFIRMED
   claim_count: 1
+---
+kind: scan_emitted
+timestamp: '2026-12-13T16:54:00Z'
+scan_id: R-f3fb7731
+task_id: T-5803
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-13T16:54:00Z'
+scan_id: R-f3fb7731
+task_id: T-5803
+payload:
+  task_file: .tasks/active/T-5803-outside-commit-check-grades-a-commit-fai.md

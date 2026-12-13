@@ -1,0 +1,84 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5803: Outside-commit check grades a commit FAIL 'pushed directly' when the GitHub API call fails; should be unverified
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-13T16:54:20Z
+# ============================================================================
+
+task_id: T-5803
+task_name: "Outside-commit check grades a commit FAIL 'pushed directly' when the GitHub API call fails; should be unverified"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-13T15:48:51Z
+completed: 2026-12-13T16:53:39Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-13T17:52:02+01:00
+last_commit: 2026-12-13T17:53:37+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  outside-commit check — PR named anywhere in the subject is a hint, one retry on gh failure, honest wording when GitHub cannot be asked. RCA
+
+# Key outcomes
+outcomes:
+  - '`_hints` finds `(#N)` anywhere in the subject, not only at the end; a commit whose subject names a PR and whose GitHub lookup fails is WARN (unverified) in the audit, never FAIL; pinned by a unit test.'
+  - 'An outside commit that names no PR, with GitHub unanswered, still FAILs (T-5155 property kept); its reason says GitHub could not confirm it, not "pushed directly", and the remedy says to retry; pinned by a unit test.'
+  - 'The GitHub lookup is retried once on failure before the result counts as unanswered; pinned by a unit test with a fake gh that fails once then answers. (pause `FW_GH_RETRY_PAUSE`, default 3 s)'
+  - 'Existing outside-commit tests pass. (t5049 35/35, t5595 17/17, t5253 29/29; live audit here: 0 FAIL, 2 operator-merged)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/outside_commits.py'
+  - '.tasks/active/T-5803-outside-commit-check-grades-a-commit-fai.md'
+  - 'lib/outside_commits.py'
+  - 'tests/unit/t5049_outside_commits.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-13T17:52:02'
+    action: 'T-5803: outside-commit check — PR named anywhere in the subject is a hint, one retry on gh failure, honest wording when GitHub cannot be asked'
+  - time: '2026-12-13T17:53:37'
+    action: 'T-5803: RCA'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 64 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 64
+  commits: 3
+  files_changed: 7
+  lines_added: 265
+  lines_removed: 37
+  footprint_refreshed_at: '2026-12-13T16:54:35Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5803-outside-commit-check-grades-a-commit-fai.md
+generated_by: context-agent-hybrid

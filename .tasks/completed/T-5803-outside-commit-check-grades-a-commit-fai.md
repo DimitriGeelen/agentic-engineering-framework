@@ -13,12 +13,12 @@ description: >
   a false accusation), and the remedy should say to retry rather than 'revert it or
   record the merge'.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [lib/outside_commits.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -47,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T15:48:51Z
-last_update: 2026-12-13T16:47:10Z
-date_finished:
+last_update: 2026-12-13T16:53:39Z
+date_finished: 2026-12-13T16:53:39Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -407,3 +407,16 @@ bin/fw vendor self --check --task T-5803
 
 ### 2026-12-13T16:47:10Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-13T16:53:39Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-f3fb7731
+- **Timestamp:** 2026-12-13T16:54:00Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
