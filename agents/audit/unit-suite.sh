@@ -56,7 +56,26 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FRAMEWORK_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-PROJECT_ROOT="${PROJECT_ROOT:-$FRAMEWORK_ROOT}"
+# T-5775: in a consumer the runner lives in <project>/.agentic-framework/. Its project is the
+# parent (reports go where fw audit reads them, not into the vendored copy), and its
+# tests/ — not vendored, never refreshed by fw upgrade — is a stale leftover, never graded
+# by default (150, be.119: a March tree failed against current code and blocked every push).
+_t5775_consumer=""
+if [ "$(basename "$FRAMEWORK_ROOT")" = ".agentic-framework" ] && [ -f "$(dirname "$FRAMEWORK_ROOT")/.framework.yaml" ]; then
+    _t5775_consumer="$(dirname "$FRAMEWORK_ROOT")"
+fi
+PROJECT_ROOT="${PROJECT_ROOT:-${_t5775_consumer:-$FRAMEWORK_ROOT}}"
+if [ -n "$_t5775_consumer" ] && [ -z "${FW_UNIT_SUITE_DIR:-}" ]; then
+    if [ -d "$FRAMEWORK_ROOT/tests" ]; then
+        _t5775_age="$(git -C "$_t5775_consumer" log -1 --format=%cs -- .agentic-framework/tests 2>/dev/null)"
+        echo "unit-suite: NOT EVALUATED — $FRAMEWORK_ROOT/tests is a stale leftover: tests/ is not vendored and fw upgrade never refreshes it${_t5775_age:+ (last changed $_t5775_age)}, so grading it against the current framework code is meaningless. Nothing ran; no report written." >&2
+        echo "  Run your project's own tests with FW_UNIT_SUITE_DIR=<your tests dir>; the stale tree is safe to remove (operator's call)." >&2
+    else
+        echo "unit-suite: NOT EVALUATED — in a consumer project the framework's own tests are not shipped. Set FW_UNIT_SUITE_DIR to your own tests, as your cron registry line does." >&2
+    fi
+    exit 3
+fi
+unset _t5775_age
 
 SUITE_DIR="${FW_UNIT_SUITE_DIR:-$FRAMEWORK_ROOT/tests/unit}"
 REPORT_DIR="${FW_UNIT_SUITE_REPORT_DIR:-$PROJECT_ROOT/.context/audits/unit-suite}"

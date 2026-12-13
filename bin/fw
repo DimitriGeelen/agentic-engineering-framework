@@ -5638,6 +5638,18 @@ if len(rows) > 5:
     fi
     fi
 
+    # T-5775: a consumer's .agentic-framework/tests/ is not vendored and never refreshed by
+    # fw upgrade, so any such tree is a stale leftover; graded against current code it fails
+    # (150, be.119: a March tree blocked every push). Name it; removal is the operator's call.
+    local _t5775_line=""
+    if [ -f "$FRAMEWORK_ROOT/lib/stale-vendored-tests.sh" ]; then
+        source "$FRAMEWORK_ROOT/lib/stale-vendored-tests.sh"
+        if _t5775_line="$(fw_stale_vendored_tests "${PROJECT_ROOT:-}")"; then
+            echo -e "  ${YELLOW}WARN${NC}  Stale vendored tests: $_t5775_line"
+            warnings=$((warnings + 1))
+        fi
+    fi
+
     # Doc-drift check: fw subcommands vs CLAUDE.md Quick Reference (T-1147/T-1104/T-1421)
     if [ -f "$FRAMEWORK_ROOT/CLAUDE.md" ]; then
         local _qr_cmds _fw_cmds _missing _miss_count _prose_list

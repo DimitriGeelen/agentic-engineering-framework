@@ -1,0 +1,21 @@
+id: lib/stale-vendored-tests.sh
+name: stale-vendored-tests
+type: script
+subsystem: framework-core
+location: lib/stale-vendored-tests.sh
+tags: []
+
+purpose: "T-5775: the ONE decision for \"this consumer carries a stale .agentic-framework/tests/\"."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-13
+created_by: unknown

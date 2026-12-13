@@ -17,7 +17,7 @@ description: >
   (and on consent removes) a stale non-vendored tests/ under .agentic-framework/;
   doctor names it. Supersedes the localisation in T-5772 and part (a) of T-5773.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -52,7 +52,7 @@ origin: {kind: "peer", source: "150-skills-manager", ref: "cbba9c21"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-12T22:05:24Z
-last_update: '2026-12-12T22:15:53Z'
+last_update: 2026-12-13T00:55:49Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -99,20 +99,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager on be.119 (msgs 30699a81, 86720e09, cbba9c21, a4d007b5). Their vendored unit suite (1 of 76 red: `test_placeholder.bats`) and integration suite (4 of 113 red: the `check_active_task.bats` fixture blocked by the T-4907 context gate) ran from `.agentic-framework/tests/`. That is a 32-file tree tracked in their git and last changed on 2026-03-27, at framework v1.3.0. Because the unit suite now writes a report there, its red FAILs the pre-push ratchet, so every push from 150 is blocked (47 commits). Run without `PROJECT_ROOT`, the runner also wrote its report into `.agentic-framework/.context/audits/`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `tests/` is not in `fw vendor`'s include list, so a consumer's `.agentic-framework/tests/` is a leftover that `fw upgrade` never refreshes, while the code it tests is refreshed. `agents/audit/unit-suite.sh` defaults its suite dir to `$FRAMEWORK_ROOT/tests/unit`. That dir is the stale tree in a consumer, and the runner grades months-old tests against current code. The runner also defaults `PROJECT_ROOT` to `FRAMEWORK_ROOT`, which in a consumer is the vendored copy, not the project.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** In a consumer, the suite never grades a stale vendored test tree by default, and it reports into the project. A leftover tree is named by `fw doctor` and `fw upgrade`, so the operator can remove it.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** 150's class of push block cannot come from a stale vendored tests dir. Removing the dir stays the operator's decision.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] In a consumer layout (the runner under `<project>/.agentic-framework/`, and `<project>/.framework.yaml` present), `unit-suite.sh` defaults `PROJECT_ROOT` to `<project>`. Without `FW_UNIT_SUITE_DIR` it refuses to grade `.agentic-framework/tests`: it exits 3, prints NOT EVALUATED with a reason that names the stale vendored tree and `FW_UNIT_SUITE_DIR`, and writes no report. With `FW_UNIT_SUITE_DIR` set, it runs that dir as before.
+- [ ] In the framework repo itself, the runner behaves as before (suite dir `tests/unit`, report under `.context/audits/unit-suite`).
+- [ ] `fw doctor` WARNs in a consumer that has `.agentic-framework/tests/`, saying it is not vendored and is not refreshed by upgrade, so it is safe to remove. It says nothing in the framework repo or in a consumer without it. `fw upgrade` prints the same note.
+- [ ] Regression tests in a synthetic consumer cover the refusal, the report path and the doctor line. Existing unit-suite and upgrade tests pass with no skips, including `upgrade_fresh_machine_simulation.bats`. `bin/fw test invariants` is green, and `bin/fw vendor self --check --task T-5775` is clean.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -396,3 +398,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5775-consumers-keep-a-stale-agentic-framework.md
 - **Context:** Initial task creation
+
+### 2026-12-13T00:55:49Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

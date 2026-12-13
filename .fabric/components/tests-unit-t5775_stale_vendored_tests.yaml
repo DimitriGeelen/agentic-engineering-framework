@@ -1,0 +1,21 @@
+id: tests/unit/t5775_stale_vendored_tests.bats
+name: t5775_stale_vendored_tests
+type: script
+subsystem: tests
+location: tests/unit/t5775_stale_vendored_tests.bats
+tags: []
+
+purpose: "T-5775: a consumer's .agentic-framework/tests/ is not vendored and never refreshed by fw upgrade."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-13
+created_by: unknown
