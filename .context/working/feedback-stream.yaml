@@ -65181,3 +65181,21 @@ scan_id: R-f3fb7731
 task_id: T-5803
 payload:
   task_file: .tasks/active/T-5803-outside-commit-check-grades-a-commit-fai.md
+---
+kind: scan_emitted
+timestamp: '2026-12-13T17:22:40Z'
+scan_id: R-c3d40c54
+task_id: T-5787
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-13T17:22:40Z'
+scan_id: R-c3d40c54
+task_id: T-5787
+payload:
+  task_file: .tasks/active/T-5787-t1719-post-write-index-latency-case-goes.md

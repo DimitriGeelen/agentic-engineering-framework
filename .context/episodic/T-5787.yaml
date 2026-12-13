@@ -1,0 +1,78 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5787: t1719 post-write-index latency case goes red under host load and blocks pushes
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-13T17:23:18Z
+# ============================================================================
+
+task_id: T-5787
+task_name: "t1719 post-write-index latency case goes red under host load and blocks pushes"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-13T14:39:15Z
+completed: 2026-12-13T17:22:26Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-13T18:22:22+01:00
+last_commit: 2026-12-13T18:22:22+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  t1719 latency case asserts the hook's contract (bounded by its own timeout), not host speed
+
+# Key outcomes
+outcomes:
+  - 'Case 10 sets FW_POST_WRITE_INDEX_TIMEOUT explicitly and asserts elapsed <= that timeout plus a stated allowance, instead of a fixed 30 s against a 30 s timeout; the chunk-count equality assertion is unchanged. (budget 30 s, allowance 10 s)'
+  - 'The file passes alone and passes repeatedly under the host''s real load. Amended from "artificial CPU load on every core": this is a shared host running other projects'' VM and model server, so no stress was added. Evidence 2026-12-13: alone 10/10; three runs at load 21.8, 20.1, 19.3 (24 cores) 10/10 each. The failing pushes ran at 57-63, which was not reproduced; the case now fails only if the hook overruns its own timeout by more than 10 s or a re-index changes the chunk count.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5787-t1719-post-write-index-latency-case-goes.md'
+  - 'tests/unit/t1719_post_write_index.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-13T18:22:22'
+    action: 'T-5787: t1719 latency case asserts the hook''s contract (bounded by its own timeout), not host speed'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 163 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 163
+  commits: 2
+  files_changed: 5
+  lines_added: 152
+  lines_removed: 15
+  footprint_refreshed_at: '2026-12-13T17:23:40Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5787-t1719-post-write-index-latency-case-goes.md
+generated_by: context-agent-hybrid
