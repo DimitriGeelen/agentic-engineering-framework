@@ -26,7 +26,8 @@ import edge_shape  # noqa: E402
 import enrich  # noqa: E402
 
 KINDS = ("calls", "imports", "reads", "writes", "tests", "renders", "includes",
-         "extends", "registers", "triggers", "wraps", "implements", "references")
+         "extends", "registers", "triggers", "wraps", "implements", "references",
+         "dispatches")  # T-5780: ratified in the shared ontology 2026-12-13
 
 
 # ── 1. import detectors write `imports` ──────────────────────────────────────

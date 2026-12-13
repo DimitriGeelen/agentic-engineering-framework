@@ -16,7 +16,7 @@ depended_by:
 - target: agents/designer/designer.sh
   type: called_by
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: tests/unit/test_importer_fidelity.py
   type: called_by
 - target: tools/corpus_conformance.py

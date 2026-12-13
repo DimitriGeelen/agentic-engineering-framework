@@ -24,9 +24,16 @@ do_impact() {
     echo -e "${BOLD}Impact chain for: $rel_path${NC}"
     echo ""
 
+    # T-5780: the kinds impact follows come from vocabulary.py (one declaration,
+    # also read by the ontology agent's O-1 measure).
+    local _vocab_dir
+    _vocab_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
     # Use Python for graph traversal
     python3 -c "
 import yaml, glob, os, sys
+sys.path.insert(0, '$_vocab_dir')
+from vocabulary import IMPACT_DEPENDENT_KINDS
 
 COMPONENTS_DIR = '$COMPONENTS_DIR'
 PROJECT_ROOT = '$PROJECT_ROOT'
@@ -122,7 +129,7 @@ def traverse(component_data, depth, prefix=''):
                         total[0] += 1
                         traverse(reader_data, depth + 1, prefix + '    ')
 
-    # Also check: who depends_on this component via reads/calls/triggers/renders?
+    # Also check: who depends_on this component via an IMPACT_DEPENDENT_KINDS edge?
     my_id = component_data.get('id', '')
     my_name = component_data.get('name', '')
     for cid, data in cards.items():
@@ -130,7 +137,7 @@ def traverse(component_data, depth, prefix=''):
             continue
         for dep in data.get('depends_on', []):
             target = dep.get('target', '')
-            if target in (my_id, my_name, loc) and dep.get('type') in ('renders', 'calls', 'triggers'):
+            if target in (my_id, my_name, loc) and dep.get('type') in IMPACT_DEPENDENT_KINDS:
                 dep_loc = data.get('location', cid)
                 dep_name = data.get('name', cid)
                 dtype = dep.get('type', 'imports')

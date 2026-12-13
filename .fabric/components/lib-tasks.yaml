@@ -10,7 +10,7 @@ depended_by:
 - target: agents/git/lib/hooks.sh
   type: called_by
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: lib/paths.sh
   type: called_by
 - target: tests/unit/context_episodic.bats

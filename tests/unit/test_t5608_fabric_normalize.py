@@ -46,7 +46,8 @@ def edges(d, side="depends_on"):
 def test_one_declared_list_shared_with_enrich():
     import enrich
     assert enrich.REVERSE_EDGE_TYPE is vocabulary.REVERSE_EDGE_TYPE
-    assert len(vocabulary.EDGE_KINDS) == 13 and len(vocabulary.NODE_TYPES) == 11
+    # 13 from T-5563, plus `dispatches` (T-5780, ratified in the shared ontology 2026-12-13)
+    assert len(vocabulary.EDGE_KINDS) == 14 and len(vocabulary.NODE_TYPES) == 11
     for old, (new, _flip) in vocabulary.FORWARD_ALIASES.items():
         assert new in vocabulary.EDGE_KINDS, old
     for old, new in vocabulary.INVERSE_ALIASES.items():

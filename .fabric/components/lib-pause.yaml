@@ -10,7 +10,7 @@ depended_by:
 - target: agents/fabric/lib/enrich.py
   type: called_by
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 last_verified: 2026-05-13
 created_by: unknown
 last_enriched: '2026-09-03'

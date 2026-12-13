@@ -19,7 +19,7 @@ depends_on:
   type: calls
 depended_by:
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: lib/ollama_loop.py
   type: called_by
 - target: tests/unit/t3038_session_scoped_focus.bats

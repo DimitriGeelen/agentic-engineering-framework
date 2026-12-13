@@ -4,11 +4,12 @@ type: script
 subsystem: governance
 location: agents/bpmn/bpmn.sh
 tags: []
-purpose: "fw bpmn agent: BPMN process diagram to AEF task compiler (Child-2 forward bridge); thin wrapper routing compile/promote to tools/bpmn_to_tasks.py and tools/bpmn_promote.py."
+purpose: 'fw bpmn agent: BPMN process diagram to AEF task compiler (Child-2 forward bridge); thin wrapper routing compile/promote
+  to tools/bpmn_to_tasks.py and tools/bpmn_promote.py.'
 depends_on: []
 depended_by:
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 last_verified: 2026-07-12
 created_by: unknown
 last_enriched: '2026-07-21'

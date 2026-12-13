@@ -10,7 +10,7 @@ depended_by:
 - target: agents/context/check-rail-mcp-label.sh
   type: called_by
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: tests/unit/rail_identity_guard.bats
   type: called_by
 - target: tests/unit/rail_identity_guard.bats

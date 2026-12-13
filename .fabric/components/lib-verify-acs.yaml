@@ -17,7 +17,7 @@ depends_on:
   type: reads
 depended_by:
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: lib/verify-acs.sh
   type: called_by
 - target: tests/unit/verify_acs.bats

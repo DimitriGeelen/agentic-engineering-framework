@@ -57,7 +57,7 @@ depended_by:
 - target: agents/onboarding-test/test-onboarding.sh
   type: called_by
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: tests/integration/audit_blocks_review_and_decide.bats
   type: tested_by
 - target: tests/unit/audit_scan.bats

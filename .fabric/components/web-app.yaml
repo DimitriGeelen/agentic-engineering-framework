@@ -104,7 +104,7 @@ depended_by:
 - target: agents/ux-review/ux-review.py
   type: called_by
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: bin/watchtower.sh
   type: called_by
 - target: lib/review_link_validator.py

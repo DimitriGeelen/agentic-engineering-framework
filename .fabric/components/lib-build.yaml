@@ -8,7 +8,7 @@ purpose: 'fw build subcommand: placeholder for future build orchestration. Curre
 depends_on: []
 depended_by:
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: tests/unit/lib_build.bats
   type: called_by
 - target: tests/unit/lib_build.bats

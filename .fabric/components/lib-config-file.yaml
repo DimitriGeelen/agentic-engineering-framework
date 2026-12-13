@@ -13,7 +13,7 @@ depends_on:
   type: calls
 depended_by:
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: lib/config-file.sh
   type: called_by
 - target: tests/integration/fw_config.bats

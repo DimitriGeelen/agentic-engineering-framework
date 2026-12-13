@@ -15,7 +15,7 @@ depends_on:
   type: reads
 depended_by:
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: web/blueprints/prompts.py
   type: called_by
 last_verified: 2026-04-24

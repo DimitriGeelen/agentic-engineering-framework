@@ -93,3 +93,37 @@ def test_ambiguous_or_dirless_tail_gives_no_edge(tmp_path):
         '# D="$W/project/learnings.yaml"  (a comment, not a read)\n'})
     edges = out.get("agents/audit/audit.sh", set())
     assert edges == {("lib/b/settings.yaml", "reads")}
+
+
+# ── step a: `dispatches` (router -> handler) ─────────────────────────────────
+
+import vocabulary  # noqa: E402
+
+
+def test_dispatches_is_declared_and_carries_no_impact():
+    assert vocabulary.REVERSE_EDGE_TYPE["dispatches"] == "dispatched_by"
+    assert "dispatches" in vocabulary.NO_IMPACT_KINDS
+    assert "dispatches" not in vocabulary.IMPACT_KINDS
+    assert vocabulary.IMPACT_KINDS <= vocabulary.EDGE_KINDS
+    assert set(vocabulary.IMPACT_DEPENDENT_KINDS) == {"calls", "renders", "triggers"}
+
+
+def test_authored_dispatch_edge_supersedes_a_detected_call(tmp_path):
+    """A router card that dispatches to a handler must not get a `calls` edge
+    to the same handler back from the shell detector on the next enrich."""
+    files = {"bin/router": "#!/bin/bash\ncase \"$1\" in\n  x) exec \"$(dirname \"$0\")/../agents/h.sh\" ;;\nesac\n",
+             "agents/h.sh": "#!/bin/bash\necho h\n"}
+    cards, loc_to_id = {}, {}
+    for i, (loc, text) in enumerate(sorted(files.items())):
+        p = tmp_path / loc
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+        p.chmod(0o755)
+        cards[f"c{i}.yaml"] = {"id": loc, "location": loc}
+        loc_to_id[loc] = loc
+    base = enrich.compute_forward_edges(cards, loc_to_id, str(tmp_path))
+    assert any(e == {"target": "agents/h.sh", "type": "calls"} for es in base.values() for e in es), base
+    router = next(c for c in cards.values() if c["location"] == "bin/router")
+    router["depends_on"] = [{"target": "agents/h.sh", "type": "dispatches"}]
+    after = enrich.compute_forward_edges(cards, loc_to_id, str(tmp_path))
+    assert not any(e["target"] == "agents/h.sh" for es in after.values() for e in es), after

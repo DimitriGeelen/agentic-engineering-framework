@@ -18,7 +18,7 @@ depended_by:
 - target: agents/audit/audit.sh
   type: called_by
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: tests/unit/audit_corpus_lint_findings.bats
   type: called_by
 - target: tests/unit/audit_corpus_lint_findings.bats

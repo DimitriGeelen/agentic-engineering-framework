@@ -33,4 +33,4 @@ created_by: T-317
 last_enriched: '2026-12-13'
 depended_by:
 - target: bin/fw
-  type: called_by
+  type: dispatched_by

@@ -16,29 +16,29 @@ depends_on:
 - target: agents/audit/plugin-audit.sh
   type: calls
 - target: C-001
-  type: calls
+  type: dispatches
 - target: agents/fabric/fabric.sh
-  type: calls
+  type: dispatches
 - target: agents/git/git.sh
-  type: calls
+  type: dispatches
 - target: agents/handover/handover.sh
   type: calls
 - target: agents/healing/healing.sh
-  type: calls
+  type: dispatches
 - target: agents/resume/resume.sh
-  type: calls
+  type: dispatches
 - target: agents/mcp/mcp-reaper.sh
-  type: calls
+  type: dispatches
 - target: agents/observe/observe.sh
-  type: calls
+  type: dispatches
 - target: lib/inception.sh
-  type: calls
+  type: dispatches
 - target: lib/promote.sh
-  type: calls
+  type: dispatches
 - target: lib/assumption.sh
-  type: calls
+  type: dispatches
 - target: lib/bus.sh
-  type: calls
+  type: dispatches
 - target: lib/init.sh
   type: calls
 - target: lib/upgrade.sh
@@ -46,19 +46,19 @@ depends_on:
 - target: lib/setup.sh
   type: calls
 - target: lib/harvest.sh
-  type: calls
+  type: dispatches
 - target: web/app.py
-  type: calls
+  type: dispatches
 - target: agents/audit/self-audit.sh
-  type: calls
+  type: dispatches
 - target: agents/onboarding-test/test-onboarding.sh
-  type: calls
+  type: dispatches
 - target: agents/docgen/generate-article.sh
-  type: calls
+  type: dispatches
 - target: agents/docgen/generate-component.sh
-  type: calls
+  type: dispatches
 - target: agents/termlink/termlink.sh
-  type: calls
+  type: dispatches
 - target: lib/compat.sh
   type: calls
 - target: lib/review.sh
@@ -66,23 +66,23 @@ depends_on:
 - target: lib/ask.sh
   type: calls
 - target: lib/tasks.sh
-  type: calls
+  type: dispatches
 - target: lib/dispatch.sh
   type: calls
 - target: lib/upstream.sh
   type: calls
 - target: lib/preflight.sh
-  type: calls
+  type: dispatches
 - target: lib/validate-init.sh
-  type: calls
+  type: dispatches
 - target: lib/update.sh
-  type: calls
+  type: dispatches
 - target: bin/watchtower.sh
   type: calls
 - target: lib/build.sh
-  type: calls
+  type: dispatches
 - target: lib/pickup.sh
-  type: calls
+  type: dispatches
 - target: lib/colors.sh
   type: calls
 - target: lib/costs.sh
@@ -100,67 +100,67 @@ depends_on:
 - target: lib/worker_kinds_parity.py
   type: calls
 - target: agents/mcp/manifest.py
-  type: calls
+  type: dispatches
 - target: lib/resolver.sh
-  type: calls
+  type: dispatches
 - target: lib/outcome.sh
-  type: calls
+  type: dispatches
 - target: lib/pause.sh
-  type: calls
+  type: dispatches
 - target: lib/pending.sh
-  type: calls
+  type: dispatches
 - target: lib/consumer-recover.sh
-  type: calls
+  type: dispatches
 - target: lib/prompt.sh
-  type: calls
+  type: dispatches
 - target: lib/hook-telemetry.sh
   type: calls
 - target: lib/verify-acs.sh
-  type: calls
+  type: dispatches
 - target: lib/release.sh
   type: calls
 - target: lib/mirror.sh
   type: calls
 - target: lib/config-file.sh
-  type: calls
+  type: dispatches
 - target: lib/version.sh
-  type: calls
+  type: dispatches
 - target: lib/worktree.sh
   type: calls
 - target: lib/branch-hygiene.sh
   type: calls
 - target: lib/arc.sh
-  type: calls
+  type: dispatches
 - target: lib/bvp.sh
-  type: calls
+  type: dispatches
 - target: bin/hook-enable.sh
-  type: calls
+  type: dispatches
 - target: agents/metrics/api-usage.sh
-  type: calls
+  type: dispatches
 - target: lib/notify.sh
   type: calls
 - target: lib/govd_policy.py
   type: calls
 - target: lib/write_set.py
-  type: calls
+  type: dispatches
 - target: lib/integrate.py
-  type: calls
+  type: dispatches
 - target: agents/orchestrator/orchestrator-graph.py
-  type: calls
+  type: dispatches
 - target: agents/designer/designer.sh
   type: calls
 - target: agents/bpmn/bpmn.sh
-  type: calls
+  type: dispatches
 - target: tools/corpus_lint.py
-  type: calls
+  type: dispatches
 - target: tools/corpus_explain.py
   type: calls
 - target: tools/corpus_spec.py
-  type: calls
+  type: dispatches
 - target: lib/version-relation.sh
   type: calls
 - target: lib/rail-identity.sh
-  type: calls
+  type: dispatches
 - target: lib/hook-parity.sh
   type: calls
 - target: lib/doctor-upstream.sh
@@ -184,9 +184,9 @@ depends_on:
 - target: lib/resolver.py
   type: calls
 - target: lib/message_router.py
-  type: calls
+  type: dispatches
 - target: lib/verify_queue.py
-  type: calls
+  type: dispatches
 - target: lib/vendor-visibility.sh
   type: calls
 - target: lib/continuous-mode.sh
@@ -200,9 +200,9 @@ depends_on:
 - target: tools/bats-silent-skip-lint.py
   type: calls
 - target: agents/context/consolidate.py
-  type: calls
+  type: dispatches
 - target: agents/context/lib/memory-recall.py
-  type: calls
+  type: dispatches
 - target: web/smoke_test.py
   type: calls
 - target: lib/cron-orphans.sh
@@ -214,7 +214,7 @@ depends_on:
 - target: lib/govd_sandbox.py
   type: calls
 - target: lib/aef_provision_log.py
-  type: calls
+  type: dispatches
 - target: agents/context/check-active-completed-dup.sh
   type: triggers
 - target: agents/context/revisit-due-scan.sh

@@ -16,7 +16,7 @@ depended_by:
 - target: agents/termlink/bvp-estimator/estimator.py
   type: called_by
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: lib/resolver.py
   type: called_by
 - target: tests/unit/test_t3427_unscored_driver.py

@@ -51,7 +51,7 @@ depended_by:
 - target: agents/task-create/update-task.sh
   type: called_by
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: lib/init.sh
   type: called_by
 - target: lib/setup.sh

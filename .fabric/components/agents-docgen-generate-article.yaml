@@ -14,7 +14,7 @@ depends_on:
   type: calls
 depended_by:
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: tests/unit/docgen_article.bats
   type: called_by
 - target: tests/unit/docgen_article.bats

@@ -15,7 +15,7 @@ created_by: unknown
 last_enriched: '2026-08-23'
 depended_by:
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: tests/unit/note_capture_guard.bats
   type: called_by
 - target: tests/unit/note_exit_status.bats

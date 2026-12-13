@@ -4,7 +4,8 @@ type: script
 subsystem: framework-core
 location: agents/orchestrator/orchestrator-graph.py
 tags: []
-purpose: "Orchestrator-graph (arc-011 M1, T-2339): builds a write-set-overlap and dependency graph over active tasks and emits (task_id, parallel|serial) dispatch decisions; consumes lib.write_set.compare and yield-point.sh."
+purpose: 'Orchestrator-graph (arc-011 M1, T-2339): builds a write-set-overlap and dependency graph over active tasks and emits
+  (task_id, parallel|serial) dispatch decisions; consumes lib.write_set.compare and yield-point.sh.'
 depends_on:
 - target: lib/write_set.py
   type: calls
@@ -12,7 +13,7 @@ depends_on:
   type: calls
 depended_by:
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 last_verified: 2026-06-11
 created_by: unknown
 last_enriched: '2026-07-07'

@@ -14,7 +14,7 @@ depended_by:
 - target: agents/audit/audit.sh
   type: called_by
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: tests/unit/t2991_verification_preflight.bats
   type: called_by
 - target: tests/unit/t2991_verification_preflight.bats

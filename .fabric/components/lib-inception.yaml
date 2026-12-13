@@ -32,7 +32,7 @@ last_verified: 2026-02-20
 created_by: unknown
 depended_by:
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: tests/integration/t2922_greenfield_first_inception.bats
   type: called_by
 - target: tests/unit/inception_decide_ac_tick.bats

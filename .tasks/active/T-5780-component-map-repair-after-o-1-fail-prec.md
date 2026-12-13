@@ -117,7 +117,8 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Step a: links from a router card to the commands it dispatches carry a kind that impact and blast-radius do not traverse; a router changing no longer predicts its dispatch targets as impacted. Pinned by a unit test on a fixture map.
+- [x] Step a: links from a router card to the commands it dispatches carry a kind that impact and blast-radius do not traverse; a router changing no longer predicts its dispatch targets as impacted. Pinned by a unit test on a fixture map.
+  **Done 2026-12-13:** new kind `dispatches`/`dispatched_by` in agents/fabric/lib/vocabulary.py (ratified by the ontology agent's operator, "2a", msg 6b5ea17c). The kinds impact follows are now declared there (`IMPACT_DEPENDENT_KINDS` = calls, renders, triggers; `IMPACT_DATAFLOW_KINDS` = writes→reads; `NO_IMPACT_KINDS` = the rest) and traverse.sh reads them, so the O-1 measure can read the same list. bin/fw: 50 of its 110 `calls` retyped `dispatches` (handlers it names only inside `case "$cmd" in`), 54 stay `calls` (also used in its own setup/helpers), 6 are not named in bin/fw at all (old drift, untouched); 50 inverse entries retyped. enrich does not re-add a detected `calls` where a `dispatches` exists. Tests: test_t5780_enrich_renders_data.py (vocabulary + enrich), t5780_impact_skips_dispatch.bats (impact, with a calls control). Finding for a later step: impact does not follow imports, includes, extends or tests today; bin/fw's 153 incoming `calls` (119 from tests naming `bin/fw`) are untouched by this step.
 - [ ] Step a re-measured with the ontology agent's measure (same task window as T-5758); precision and recall before/after recorded in this task.
 - [x] Step b: fabric enrichment extracts template render/include links and data files named in source (the three cited cases: approvals.py renders _approvals_content.html, review.html includes _review_acs.html, audit.sh reads learnings.yaml); pinned by a unit test.
   **Done 2026-12-13:** detectors 965ee06eb (tests/unit/test_t5780_enrich_renders_data.py, 5 tests); applied 3a006e411: only the new detectors' links (18 renders, 52 reads, 67 cards), old enricher backlog left out so the delta is step b alone. The review.html include was already in the map. Order: operator chose b before a (2026-12-13, "yes") because a waits on the ontology agent's operator (measure must skip the new kind; 'dispatches' needs ratifying, their O-5; msg d6e154a2).
@@ -310,6 +311,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q tests/unit/test_t5780_enrich_renders_data.py tests/unit/test_t5607_fabric_vocabulary.py tests/unit/test_t5608_fabric_normalize.py
+timeout 300 bats tests/unit/t5780_impact_skips_dispatch.bats
+bin/fw fabric vocab-check
+bin/fw vendor self --check --task T-5780
 
 ## RCA
 

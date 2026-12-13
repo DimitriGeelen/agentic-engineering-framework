@@ -12,7 +12,7 @@ last_verified: 2026-02-20
 created_by: unknown
 depended_by:
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: tests/unit/lib_promote.bats
   type: called_by
 - target: tests/unit/lib_promote.bats

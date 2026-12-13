@@ -29,9 +29,30 @@ REVERSE_EDGE_TYPE = {
     "wraps": "wrapped_by",
     "implements": "implemented_by",
     "references": "referenced_by",
+    # T-5780 step a: a router handing a command to its handler. Ratified in the
+    # shared ontology 2026-12-13 (AEF-ontology-agent operator ruling "2a", msg
+    # 6b5ea17c). Not followed by impact: a change to the router does not change
+    # its handlers, and a change to a handler does not change the router.
+    "dispatches": "dispatched_by",
 }
 EDGE_KINDS = frozenset(REVERSE_EDGE_TYPE)
 INVERSE_KINDS = frozenset(REVERSE_EDGE_TYPE.values())
+
+# T-5780: the kinds `fw fabric impact` follows, declared once so the impact
+# tool and anything that scores against it (the ontology agent's O-1 measure
+# reads this list, their PD-021) cannot drift apart.
+#   IMPACT_DEPENDENT_KINDS — when B changes, every A with "A <kind> B" is
+#     impacted (and its own dependents, transitively).
+#   IMPACT_DATAFLOW_KINDS — (write kind, read kind): when A changes, what A
+#     writes is impacted, then every card that reads it.
+# Every other kind carries no impact today, by this declaration: imports,
+# includes, extends, tests, registers, wraps, implements, references and
+# dispatches. Whether imports/includes/extends/tests should be followed is a
+# separate decision, measured on its own.
+IMPACT_DEPENDENT_KINDS = ("calls", "renders", "triggers")
+IMPACT_DATAFLOW_KINDS = ("writes", "reads")
+IMPACT_KINDS = frozenset(IMPACT_DEPENDENT_KINDS + IMPACT_DATAFLOW_KINDS)
+NO_IMPACT_KINDS = EDGE_KINDS - IMPACT_KINDS
 
 # The 11 node types (card `type:`).
 NODE_TYPES = frozenset({

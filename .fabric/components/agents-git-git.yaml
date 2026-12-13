@@ -29,7 +29,7 @@ depended_by:
 - target: agents/handover/handover.sh
   type: called_by
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: lib/init.sh
   type: called_by
 - target: lib/setup.sh

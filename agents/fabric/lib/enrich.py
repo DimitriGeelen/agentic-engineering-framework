@@ -1527,9 +1527,15 @@ def compute_forward_edges(cards, loc_to_id, framework_root, unresolved=None):
                 if isinstance(e, dict):
                     existing_keys.add((e.get("target", ""), e.get("type", "")))
 
+        # T-5780: a `dispatches` edge (a router handing a command to its
+        # handler) is authored, never detected; the detectors see the same
+        # hand-off as a call. It supersedes a detected `calls` to that target.
+        dispatched = {t for t, k in existing_keys if k == "dispatches"}
         to_add = []
         for edge in new_edges:
             key = (edge["target"], edge["type"])
+            if edge["type"] == "calls" and edge["target"] in dispatched:
+                continue
             if key not in existing_keys:
                 to_add.append(edge)
 

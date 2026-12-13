@@ -16,7 +16,7 @@ depends_on:
   type: reads
 depended_by:
 - target: bin/fw
-  type: called_by
+  type: dispatched_by
 - target: tests/unit/hook_enable_absolute_path.bats
   type: called_by
 - target: tests/unit/self_vendor_parity.bats
