@@ -3,10 +3,13 @@ id: T-5780
 name: "Component map repair after O-1 fail (precision 0.05, recall 0.32): proposal
   a-d from the ontology agent"
 description: >
-  Operator ruling 2026-12-13, verbatim: "o go ahead" (to: the recommendation — step a, then
-  step b, re-measuring with the ontology agent's measure after each; decide on c once the
+  Operator ruling 2026-12-13, verbatim: "o go ahead" (to: the recommendation — step
+  a, then
+  step b, re-measuring with the ontology agent's measure after each; decide on c once
+  the
   results are in). Scope: a) router links carry no impact; b) enrich extracts template
-  render/include and named data files; d) re-measure after each. c) waits for the numbers.
+  render/include and named data files; d) re-measure after each. c) waits for the
+  numbers.
   AEF-ontology-agent T-159 (msg 95df196d; report docs/reports/T-159-map-repair.md
   in their repo at f3ee4de), after the T-148 measure on our map (T-5758: 143 tasks,
   recall 0.32 amber, precision 0.05 fail). Findings: (1) precision: starting files
@@ -58,7 +61,7 @@ origin: {kind: "peer", source: "AEF-ontology-agent", ref: "95df196d"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T01:46:28Z
-last_update: 2026-12-13T14:19:07Z
+last_update: '2026-12-14T02:15:35Z'
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -80,6 +83,15 @@ cost_estimate_proposed:
     rationale: blast_radius=? 
       (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
       (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
+  - ts: '2026-12-14T02:15:35Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 9
+      tier: 2
+      effort: 8
+    rationale: blast_radius=9 (7-fabric-paths, 743-dependents-cross-cutting); 
+      tier=2 (workflow:build); effort=8 (lines=320,acs=6)
     rubric_sha: e4a00f38e801
 bvp_scores_proposed:
   - ts: '2026-12-13T02:01:24Z'
