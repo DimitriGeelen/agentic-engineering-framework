@@ -9,6 +9,12 @@
 Healing Agent - resolve command
 Mark issue resolved and log pattern for future learning
 
+## Dependencies (1)
+
+| Component | Relationship | Description |
+|-----------|--------------|-------------|
+| [learnings-data](/docs/generated/learnings-data) | reads | Persistent store of all project learnings. Read by web UI and audit. Written by add-learning command. |
+
 ## Used By (1)
 
 | Component | Relationship | Description |

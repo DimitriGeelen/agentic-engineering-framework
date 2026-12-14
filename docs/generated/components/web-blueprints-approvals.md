@@ -10,7 +10,7 @@ T-1808: paused-dispatch surface — needs lib/ on the path so the helper imports
 T-2645 (832 G-004 sibling): lib/ is FRAMEWORK-owned — PROJECT_ROOT resolution broke
 split-root consumers (masked here by the try/except fallback, feature silently dead).
 
-## Dependencies (20)
+## Dependencies (22)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -34,6 +34,8 @@ split-root consumers (masked here by the try/except fallback, feature silently d
 | [stop-driver](/docs/generated/agents-context-stop-driver) | calls | Stop hook — the continuous-run turn driver (T-3164, arc-012 S1). |
 | [decided_unclosed](/docs/generated/lib-decided_unclosed) | calls | T-3175: inceptions that are DECIDED but still open — the queue nobody showed. |
 | [app](/docs/generated/web-app) | calls | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
+| [_approvals_content](/docs/generated/web-templates-_approvals_content) | renders | htmx partial: approvals content fragment — task list with AC checkboxes, loaded by htmx swap into approvals page. |
+| [_continuous_halt](/docs/generated/web-templates-_continuous_halt) | renders | T-3200 — continuous-run brake. |
 
 ## Used By (19)
 

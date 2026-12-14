@@ -19,7 +19,7 @@ and retire it once the focus passes. Cap of 5 free (9 total); add-one-drop-one
 when full. The cap is a forcing function for focus, not a budget to ration.
 Distinction that earns a free driver its slot:
 
-## Used By (10)
+## Used By (15)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -33,6 +33,11 @@ Distinction that earns a free driver its slot:
 | [bvp](/docs/generated/web-blueprints-bvp) | read_by | BVP scatter blueprint — T-1928 (arc-006, value-prioritisation, T-NEW-12a). |
 | [init](/docs/generated/lib-init) | written_by | fw init - Bootstrap a new project with the Agentic Engineering Framework |
 | [upgrade](/docs/generated/lib-upgrade) | written_by | fw upgrade - Sync framework improvements to a consumer project |
+| [audit-yaml-validator](/docs/generated/audit-yaml-validator) | read_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
+| [fw](/docs/generated/bin-fw) | read_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
+| [bvp-scorability](/docs/generated/lib-bvp-scorability) | read_by | lib/bvp-scorability.sh — T-3428 (OBS-463 leg 3), arc-006. |
+| [init](/docs/generated/lib-init) | read_by | fw init - Bootstrap a new project with the Agentic Engineering Framework |
+| [upgrade](/docs/generated/lib-upgrade) | read_by | fw upgrade - Sync framework improvements to a consumer project |
 
 ---
 *Auto-generated from Component Fabric. Card: `policy-value-drivers.yaml`*

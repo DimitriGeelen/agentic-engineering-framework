@@ -10,7 +10,7 @@
 The 6 named presets from the arc headline mechanic. Each is a curated combo
 over the S0 foundation axes (T-1991). Axis values MUST match foundations.css.
 
-## Dependencies (14)
+## Dependencies (16)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -28,6 +28,8 @@ over the S0 foundation axes (T-1991). Axis values MUST match foundations.css.
 | [ollama_provider](/docs/generated/web-llm-ollama_provider) | imports | Ollama LLM provider — wraps the ollama Python library behind the LLMProvider interface (T-377) |
 | [manager](/docs/generated/web-llm-manager) | imports | LLM provider manager — registration, active-provider selection, hot-switching and failover between Ollama and OpenRouter (T-377) |
 | [openrouter_provider](/docs/generated/web-llm-openrouter_provider) | imports | OpenRouter LLM provider — OpenAI-compatible API client behind the LLMProvider interface (T-377) |
+| [_star](/docs/generated/web-templates-_star) | renders | Pin/unpin toggle for the current page (T-2010, arc-007 S2c). Rendered in the breadcrumb bar (_breadcrumb.html) only when the page is a pinnable nav destination (wt_pinnable set; None on home/detail/off-nav pages → no toggle). |
+| [_pins](/docs/generated/web-templates-_pins) | renders | Pinned-pages strip in the top nav (T-2010, arc-007 S2c). |
 
 ## Used By (12)
 

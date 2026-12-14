@@ -9,7 +9,7 @@
 T-3952: fw from the FRAMEWORK root, never cwd-relative "bin/fw" — these calls run with
 cwd=PROJECT_ROOT, and a consumer project has no bin/fw at its root (.agentic-framework/bin/fw).
 
-## Dependencies (6)
+## Dependencies (7)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -19,6 +19,7 @@ cwd=PROJECT_ROOT, and a consumer project has no bin/fw at its root (.agentic-fra
 | [shared](/docs/generated/web-shared) | imports | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
 | [value-drivers](/docs/generated/policy-value-drivers) | calls | BVP value-driver registry (T-1918, arc-006): constitutional directives D1-D4 plus free drivers with weights, rubrics, and retire_when conditions. Drives BVP scoring, ranking, the estimator worker, and the audit retire_when advisory rail. |
 | [value-drivers](/docs/generated/policy-value-drivers) | reads | BVP value-driver registry (T-1918, arc-006): constitutional directives D1-D4 plus free drivers with weights, rubrics, and retire_when conditions. Drives BVP scoring, ranking, the estimator worker, and the audit retire_when advisory rail. |
+| [bvp](/docs/generated/web-templates-bvp) | renders | BVP quadrant scatter plot of tasks/arcs by value score vs composite cost, served by web/blueprints/bvp.py. |
 
 ## Used By (16)
 

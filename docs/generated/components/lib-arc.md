@@ -38,7 +38,7 @@ Enforced structurally. `fw arc create` requires `--headline-mechanic "<who> <doe
 |-----------|--------------|-------------|
 | [enrich](/docs/generated/agents-fabric-lib-enrich) | called_by | Fabric enrichment engine — auto-detect dependency edges from source analysis. |
 | [estimator](/docs/generated/agents-termlink-bvp-estimator-estimator) | called_by | BVP estimator worker implementation (T-1922, v1-heuristic, deterministic): applies a rubric-based classifier to task bodies and writes bvp_scores_proposed under M3 v2-delta semantics. |
-| [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
+| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [write_set](/docs/generated/lib-write_set) | called_by | Disjoint write-set policy validator (T-2337, arc-011 M1 §3). |
 | [test_arcs_detail_arc_id_membership](/docs/generated/tests-playwright-test_arcs_detail_arc_id_membership) | called_by | T-1876 (T-NEW-12): /arcs/<slug> reads arc_id frontmatter for constituents. |
 | [arc_abandon](/docs/generated/tests-unit-arc_abandon) | called_by | T-1854 (T-NEW-6): fw arc abandon CLI verb. |

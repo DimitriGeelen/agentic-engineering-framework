@@ -12,11 +12,12 @@
 |-----------|--------------|-------------|
 | [_star](/docs/generated/web-templates-_star) | includes | Pin/unpin toggle for the current page (T-2010, arc-007 S2c). Rendered in the breadcrumb bar (_breadcrumb.html) only when the page is a pinnable nav destination (wt_pinnable set; None on home/detail/off-nav pages → no toggle). |
 
-## Used By (1)
+## Used By (2)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [_wrapper](/docs/generated/web-templates-_wrapper) | included_by | Base layout wrapper: nav, header, footer, htmx/CSS includes |
+| [shared](/docs/generated/web-shared) | rendered_by | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
 
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-_breadcrumb.yaml`*

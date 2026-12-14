@@ -12,7 +12,7 @@ Active tasks with no recent update — use shared cache
 
 **Nothing gets done without a task.** This is enforced structurally by the framework, not by agent discipline.
 
-## Dependencies (22)
+## Dependencies (23)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -38,6 +38,7 @@ Active tasks with no recent update — use shared cache
 | [approvals](/docs/generated/web-blueprints-approvals) | imports | Watchtower approvals blueprint: human review queue — lists tasks with unchecked Human ACs, supports checkbox toggling. |
 | [costs](/docs/generated/web-blueprints-costs) | imports | Watchtower /costs page — token usage dashboard with session table and project summary (T-802) |
 | [cockpit](/docs/generated/web-blueprints-cockpit) | imports | Flask blueprint: Cockpit |
+| [_project_docs_list](/docs/generated/web-templates-_project_docs_list) | renders | Project-docs list items, rendered by web/blueprints/core.py for docs beyond the dashboard's preview limit. |
 
 ## Used By (18)
 

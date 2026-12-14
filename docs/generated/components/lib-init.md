@@ -10,7 +10,7 @@ fw init - Bootstrap a new project with the Agentic Engineering Framework
 Creates the directory structure, config files, and git hooks needed
 for a project to use the framework.
 
-## Dependencies (10)
+## Dependencies (17)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -24,6 +24,13 @@ for a project to use the framework.
 | [directives](/docs/generated/context-project-directives) | reads | Constitutional directives defining framework priorities: antifragility, reliability, usability, portability. |
 | [designer-pin](/docs/generated/policy-designer-pin) | writes | Pinned Workflow Designer build record (T-2521): the AEF-832 integration contract naming the vendored release (tag, sha, artifact) of the 832-Workflow-designer single-file build. Bumped via pull-at-tag protocol, never edited in place. |
 | [value-drivers](/docs/generated/policy-value-drivers) | writes | BVP value-driver registry (T-1918, arc-006): constitutional directives D1-D4 plus free drivers with weights, rubrics, and retire_when conditions. Drives BVP scoring, ranking, the estimator worker, and the audit retire_when advisory rail. |
+| [practices](/docs/generated/context-project-practices) | reads | Graduated practices promoted from learnings. Codified ways of working that have proven effective across multiple tasks. |
+| [decisions](/docs/generated/context-project-decisions) | reads | Decision log recording architectural and process decisions with rationale and rejected alternatives. |
+| [patterns-data](/docs/generated/patterns-data) | reads | Stores failure, success, and workflow patterns discovered during project work. |
+| [learnings-data](/docs/generated/learnings-data) | reads | Persistent store of all project learnings. Read by web UI and audit. Written by add-learning command. |
+| [value-drivers](/docs/generated/policy-value-drivers) | reads | BVP value-driver registry (T-1918, arc-006): constitutional directives D1-D4 plus free drivers with weights, rubrics, and retire_when conditions. Drives BVP scoring, ranking, the estimator worker, and the audit retire_when advisory rail. |
+| [assumptions](/docs/generated/context-project-assumptions) | reads | Project assumption register. Tracks assumptions made during inception and build tasks, with validation status and evidence. |
+| [concerns](/docs/generated/context-project-concerns) | reads | Unified concerns register (gaps + risks) tracking spec-reality gaps, identified risks, severity, mitigation plans, and resolution status. Consolidated from gaps.yaml, issues.yaml, and risks.yaml by T-397. |
 
 ## Used By (24)
 

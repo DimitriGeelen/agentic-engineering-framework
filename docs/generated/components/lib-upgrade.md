@@ -11,7 +11,7 @@ Runs in a consumer project directory, reads .framework.yaml to find the
 framework, then updates governance sections, templates, hooks, and seeds.
 Project-specific content is preserved.
 
-## Dependencies (9)
+## Dependencies (12)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -24,6 +24,9 @@ Project-specific content is preserved.
 | [designer-pin](/docs/generated/policy-designer-pin) | writes | Pinned Workflow Designer build record (T-2521): the AEF-832 integration contract naming the vendored release (tag, sha, artifact) of the 832-Workflow-designer single-file build. Bumped via pull-at-tag protocol, never edited in place. |
 | [escalation-patterns](/docs/generated/policy-escalation-patterns) | writes | Layer-1 escalation patterns for the reviewer agent (T-1443 v1.1): mechanical triggers that force a human-signoff recommendation for high-risk/destructive/external-impact tasks regardless of anti-pattern findings. |
 | [value-drivers](/docs/generated/policy-value-drivers) | writes | BVP value-driver registry (T-1918, arc-006): constitutional directives D1-D4 plus free drivers with weights, rubrics, and retire_when conditions. Drives BVP scoring, ranking, the estimator worker, and the audit retire_when advisory rail. |
+| [designer-pin](/docs/generated/policy-designer-pin) | reads | Pinned Workflow Designer build record (T-2521): the AEF-832 integration contract naming the vendored release (tag, sha, artifact) of the 832-Workflow-designer single-file build. Bumped via pull-at-tag protocol, never edited in place. |
+| [hook-config](/docs/generated/hook-config) | reads | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
+| [value-drivers](/docs/generated/policy-value-drivers) | reads | BVP value-driver registry (T-1918, arc-006): constitutional directives D1-D4 plus free drivers with weights, rubrics, and retire_when conditions. Drives BVP scoring, ranking, the estimator worker, and the audit retire_when advisory rail. |
 
 ## Used By (27)
 

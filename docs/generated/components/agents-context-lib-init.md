@@ -9,6 +9,12 @@
 Context Agent - init command
 Initializes working memory for a new session
 
+## Dependencies (1)
+
+| Component | Relationship | Description |
+|-----------|--------------|-------------|
+| [concerns](/docs/generated/context-project-concerns) | reads | Unified concerns register (gaps + risks) tracking spec-reality gaps, identified risks, severity, mitigation plans, and resolution status. Consolidated from gaps.yaml, issues.yaml, and risks.yaml by T-397. |
+
 ## Used By (6)
 
 | Component | Relationship | Description |

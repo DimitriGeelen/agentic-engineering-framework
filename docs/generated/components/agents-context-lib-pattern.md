@@ -15,11 +15,12 @@ Add a pattern to project memory
 - **Sequential TDD:** Fresh agent per implementation task with review between.
 - **TermLink parallel workers:** Spawn TermLink sessions for isolated heavy work. `termlink interact --json` for sync commands, `termlink pty inject/output` for interactive control. Cleanup with `termlink signal SIGTERM` + `termlink clean`. Preferred over Task agents when context isolation matters.
 
-## Dependencies (1)
+## Dependencies (2)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [post-write-index](/docs/generated/lib-post-write-index) | calls | Post-write vector-index hook — T-1719 A1. |
+| [patterns-data](/docs/generated/patterns-data) | reads | Stores failure, success, and workflow patterns discovered during project work. |
 
 ## Used By (7)
 

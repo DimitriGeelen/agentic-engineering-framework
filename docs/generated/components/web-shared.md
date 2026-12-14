@@ -10,7 +10,7 @@
 
 Path resolution
 
-## Dependencies (13)
+## Dependencies (15)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -27,6 +27,8 @@ Path resolution
 | [static_scan](/docs/generated/lib-reviewer-static_scan) | calls | Static-scan reviewer (T-1443 v1.0 → v1.5). |
 | [settings](/docs/generated/web-blueprints-settings) | imports | Watchtower settings blueprint: framework configuration display — shows hooks, cron config, notification state. |
 | [inception-readiness](/docs/generated/lib-inception-readiness) | calls | lib/inception-readiness.sh — SHARED decision-readiness predicates for inception tasks. |
+| [_breadcrumb](/docs/generated/web-templates-_breadcrumb) | renders | Breadcrumb trail (T-2009, arc-007 S2b). Rendered inside #content (full loads via _wrapper.html, htmx loads via render_page prepend) so it stays fresh on every navigation. |
+| [_wrapper](/docs/generated/web-templates-_wrapper) | renders | Base layout wrapper: nav, header, footer, htmx/CSS includes |
 
 ## Used By (126)
 

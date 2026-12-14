@@ -16,7 +16,7 @@ Usage:
 ./agents/task-create/update-task.sh T-XXX --owner claude-code
 ./agents/task-create/update-task.sh T-XXX --status blocked --reason "Waiting on API key"
 
-## Dependencies (23)
+## Dependencies (24)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -43,6 +43,7 @@ Usage:
 | [human_review_state](/docs/generated/lib-human_review_state) | calls | Classifies a task file's '### Human' AC blocks for the P-013 render gate (prints has_review/only_other/empty/no_section/error); single source of truth extracted from update-task.sh (T-3288) |
 | [errors](/docs/generated/lib-errors) | calls | Consistent error/warning/info output functions with TTY-aware coloring. Provides die(), error(), warn(), info(), success(), block() with standardized exit codes (0=ok, 1=error, 2=blocking). Auto-sourced by lib/paths.sh. |
 | [anti-patterns](/docs/generated/policy-anti-patterns) | reads | Anti-pattern catalogue for the reviewer agent (T-1443): per-pattern detection_confidence and lie_severity axes (L-261) consumed by the static-scan reviewer and the Layer-3 audit re-scan. |
+| [learnings-data](/docs/generated/learnings-data) | reads | Persistent store of all project learnings. Read by web UI and audit. Written by add-learning command. |
 
 ## Used By (49)
 

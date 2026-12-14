@@ -22,7 +22,7 @@ When starting work (**BEFORE reading code, editing files, or invoking skills**):
 
 *(truncated — see CLAUDE.md for full section)*
 
-## Dependencies (11)
+## Dependencies (12)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -37,6 +37,7 @@ When starting work (**BEFORE reading code, editing files, or invoking skills**):
 | [shared](/docs/generated/web-shared) | imports | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
 | [subprocess_utils](/docs/generated/web-subprocess_utils) | imports | Consistent subprocess execution for git and fw commands. Provides run_git_command() and run_fw_command() with standardized timeouts, encoding, and error handling. |
 | [bvp](/docs/generated/web-blueprints-bvp) | imports | BVP scatter blueprint — T-1928 (arc-006, value-prioritisation, T-NEW-12a). |
+| [_task_panel](/docs/generated/web-templates-_task_panel) | renders | arc-007 S4a/S4b (T-2015, T-2017): task fragment for the slide-in side panel. Loaded via htmx GET /tasks/<id>/panel into #wt-task-panel-body. |
 
 ## Used By (37)
 

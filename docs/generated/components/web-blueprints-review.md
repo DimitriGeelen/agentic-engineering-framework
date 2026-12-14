@@ -23,7 +23,7 @@ When agent ACs are complete and human ACs remain:
 
 *(truncated — see CLAUDE.md for full section)*
 
-## Dependencies (11)
+## Dependencies (13)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -38,6 +38,8 @@ When agent ACs are complete and human ACs remain:
 | [inception](/docs/generated/web-blueprints-inception) | imports | Blueprint 'inception' — routes: /inception |
 | [_review_error](/docs/generated/web-templates-_review_error) | renders | htmx partial: review error message — displayed when task review action fails (task not found, validation error). |
 | [_review_error](/docs/generated/web-templates-_review_error) | imports | htmx partial: review error message — displayed when task review action fails (task not found, validation error). |
+| [review](/docs/generated/web-templates-review) | renders | Full page template: task review — recommendation, evidence, AC list, approval/reject actions. |
+| [_review_acs](/docs/generated/web-templates-_review_acs) | renders | htmx partial: acceptance criteria list — renders agent/human AC sections with checkboxes for review page. |
 
 ## Used By (5)
 

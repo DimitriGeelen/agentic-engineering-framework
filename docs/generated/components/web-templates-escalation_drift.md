@@ -12,6 +12,12 @@
 |-----------|--------------|-------------|
 | [base](/docs/generated/web-templates-base) | extends | Template: {{ page_title \| default("Watchtower") }} — Agentic Engineering Framework |
 
+## Used By (1)
+
+| Component | Relationship | Description |
+|-----------|--------------|-------------|
+| [escalation](/docs/generated/web-blueprints-escalation) | rendered_by | Escalation drift blueprint — G-019 Layer C surface (T-1595). |
+
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-escalation_drift.yaml`*
 *Last verified: 2026-04-28*

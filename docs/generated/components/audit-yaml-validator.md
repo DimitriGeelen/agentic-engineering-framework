@@ -19,7 +19,7 @@ audit.sh --cron                       # Shorthand for --output .context/audits/c
 audit.sh schedule install|remove|status  # Manage cron schedule
 Sections: structure, compliance, quality, traceability, enforcement,
 
-## Dependencies (38)
+## Dependencies (46)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -61,6 +61,14 @@ Sections: structure, compliance, quality, traceability, enforcement,
 | [bats-dead-negation-lint](/docs/generated/tools-bats-dead-negation-lint) | calls | T-3138: find bats assertions that cannot fail. |
 | [underpopulated](/docs/generated/agents-fabric-lib-underpopulated) | calls | Scan component cards for the under-populated class — a card that says nothing. |
 | [fabric_doctor_facts](/docs/generated/lib-fabric_doctor_facts) | calls | Flatten `underpopulated.py --json` into one tab-separated line for `fw doctor`. |
+| [value-drivers](/docs/generated/policy-value-drivers) | reads | BVP value-driver registry (T-1918, arc-006): constitutional directives D1-D4 plus free drivers with weights, rubrics, and retire_when conditions. Drives BVP scoring, ranking, the estimator worker, and the audit retire_when advisory rail. |
+| [conformance-registry](/docs/generated/tools-conformance-registry) | reads | Conformance registry — which corpus maps have a conformance rail, and what each conforms against (T-2652 GO, slice 1 / T-2654). |
+| [practices](/docs/generated/context-project-practices) | reads | Graduated practices promoted from learnings. Codified ways of working that have proven effective across multiple tasks. |
+| [concerns](/docs/generated/context-project-concerns) | reads | Unified concerns register (gaps + risks) tracking spec-reality gaps, identified risks, severity, mitigation plans, and resolution status. Consolidated from gaps.yaml, issues.yaml, and risks.yaml by T-397. |
+| [hook-config](/docs/generated/hook-config) | reads | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
+| [metrics-history](/docs/generated/context-project-metrics-history) | reads | Historical metrics snapshots tracking task completion rates, commit velocity, and project health over time. |
+| [patterns-data](/docs/generated/patterns-data) | reads | Stores failure, success, and workflow patterns discovered during project work. |
+| [sandbox-profile](/docs/generated/policy-sandbox-profile) | reads | sandbox-profile.yaml — the OS cage's SOURCE (arc-013 / T-2433, design §7a). |
 
 ## Used By (62)
 

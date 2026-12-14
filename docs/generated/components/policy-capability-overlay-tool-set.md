@@ -19,7 +19,7 @@ agent_authority             — state-changing verbs an agent may invoke under
 framework governance (task_id required, gates
 enforce focus/active-task/budget). Expose with
 
-## Used By (6)
+## Used By (7)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -29,6 +29,7 @@ enforce focus/active-task/budget). Expose with
 | [govd_policy](/docs/generated/lib-govd_policy) | read_by | govd_policy — proxy-policy emit / install / drift (arc-013 / T-2432, design §4c). |
 | [upgrade](/docs/generated/lib-upgrade) | written_by | fw upgrade - Sync framework improvements to a consumer project |
 | `agents/mcp/framework-mcp-manifest.json` | triggered_by | — |
+| [doctor-drift](/docs/generated/lib-doctor-drift) | read_by | lib/doctor-drift.sh — T-3778 |
 
 ---
 *Auto-generated from Component Fabric. Card: `policy-capability-overlay-tool-set.yaml`*

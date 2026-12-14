@@ -19,11 +19,12 @@ When fixing a bug discovered through real-world usage (user testing, production 
 
 *(truncated — see CLAUDE.md for full section)*
 
-## Dependencies (1)
+## Dependencies (2)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [corpus-id](/docs/generated/lib-corpus-id) | calls | lib/corpus-id.sh — serialisation-independent max-id lookup for the YAML memory corpus |
+| [learnings-data](/docs/generated/learnings-data) | reads | Persistent store of all project learnings. Read by web UI and audit. Written by add-learning command. |
 
 ## Used By (8)
 

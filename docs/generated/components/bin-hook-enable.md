@@ -15,17 +15,18 @@ under the specified event/matcher in .claude/settings.json. Idempotent — if th
 (event, matcher, command) tuple already exists, exits 0 with "already registered".
 Written 2026-04-22 under T-1189 to repair T-977 false-complete (G-015 Hit #2).
 
-## Dependencies (1)
+## Dependencies (2)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [hook-config](/docs/generated/hook-config) | writes | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
+| [hook-config](/docs/generated/hook-config) | reads | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
 
 ## Used By (6)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
+| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [hook_enable_absolute_path](/docs/generated/tests-unit-hook_enable_absolute_path) | called_by | T-1504: fw hook-enable must emit absolute hook commands. |
 | [self_vendor_parity](/docs/generated/tests-unit-self_vendor_parity) | called_by | T-2711: the self-vendor PRODUCER and the audit GATE must cover the same files. |
 | [hook_enable_absolute_path](/docs/generated/tests-unit-hook_enable_absolute_path) | tested_by | T-1504: fw hook-enable must emit absolute hook commands. |

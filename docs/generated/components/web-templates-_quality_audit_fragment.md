@@ -6,11 +6,12 @@
 
 ## What It Does
 
-## Used By (1)
+## Used By (2)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [quality](/docs/generated/web-templates-quality) | included_by | Watchtower UI page: Quality |
+| [quality](/docs/generated/web-blueprints-quality) | rendered_by | Flask blueprint: Quality |
 
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-_quality_audit_fragment.yaml`*

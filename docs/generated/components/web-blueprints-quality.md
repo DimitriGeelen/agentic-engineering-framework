@@ -8,7 +8,7 @@
 
 _load_latest_audit moved to web.shared.load_latest_audit (T-431/A7)
 
-## Dependencies (8)
+## Dependencies (9)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -20,6 +20,7 @@ _load_latest_audit moved to web.shared.load_latest_audit (T-431/A7)
 | [subprocess_utils](/docs/generated/web-subprocess_utils) | imports | Consistent subprocess execution for git and fw commands. Provides run_git_command() and run_fw_command() with standardized timeouts, encoding, and error handling. |
 | [context_loader](/docs/generated/web-context_loader) | imports | Centralized YAML loading for context project files (learnings, patterns, decisions, practices, concerns, directives). Replaces duplicated try/except blocks across blueprints. Uses shared.load_yaml() for error collection. |
 | [test_app](/docs/generated/web-test_app) | calls | Test suite for the Watchtower web UI. |
+| [_quality_audit_fragment](/docs/generated/web-templates-_quality_audit_fragment) | renders | HTMX fragment: quality audit results panel, loaded dynamically |
 
 ## Used By (7)
 

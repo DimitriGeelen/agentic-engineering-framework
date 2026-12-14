@@ -19,7 +19,7 @@ handshake) → update this pin from the announce → `fw designer sync --from-ta
 (canonical intake step, T-2616) fetches artifact + MANIFEST AT the tag from
 `source_origin:` below → independent sha256 must match BOTH the MANIFEST at
 
-## Used By (9)
+## Used By (12)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -32,6 +32,9 @@ handshake) → update this pin from the announce → `fw designer sync --from-ta
 | [designer](/docs/generated/web-blueprints-designer) | read_by | Designer blueprint — serves the pinned Workflow Designer build (T-2521). |
 | [init](/docs/generated/lib-init) | written_by | fw init - Bootstrap a new project with the Agentic Engineering Framework |
 | [upgrade](/docs/generated/lib-upgrade) | written_by | fw upgrade - Sync framework improvements to a consumer project |
+| [fw](/docs/generated/bin-fw) | read_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
+| [doctor-drift](/docs/generated/lib-doctor-drift) | read_by | lib/doctor-drift.sh — T-3778 |
+| [upgrade](/docs/generated/lib-upgrade) | read_by | fw upgrade - Sync framework improvements to a consumer project |
 
 ---
 *Auto-generated from Component Fabric. Card: `policy-designer-pin.yaml`*

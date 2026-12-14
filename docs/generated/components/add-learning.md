@@ -11,12 +11,13 @@
 Context Agent - add-learning command
 Add a learning to project memory
 
-## Dependencies (2)
+## Dependencies (3)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [learnings-data](/docs/generated/learnings-data) | writes | Persistent store of all project learnings. Read by web UI and audit. Written by add-learning command. |
 | [corpus-id](/docs/generated/lib-corpus-id) | calls | lib/corpus-id.sh — serialisation-independent max-id lookup for the YAML memory corpus |
+| [learnings-data](/docs/generated/learnings-data) | reads | Persistent store of all project learnings. Read by web UI and audit. Written by add-learning command. |
 
 ## Used By (10)
 

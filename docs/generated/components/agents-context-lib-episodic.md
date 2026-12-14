@@ -11,13 +11,14 @@ Generate rich episodic summary for a completed task
 Hybrid approach (D-023): Git owns timeline/metrics/artifacts,
 task file owns AC + decisions, episodic merges both automatically.
 
-## Dependencies (3)
+## Dependencies (4)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [post-write-index](/docs/generated/lib-post-write-index) | calls | Post-write vector-index hook — T-1719 A1. |
 | [yaml](/docs/generated/lib-yaml) | calls | YAML manipulation helpers: Python-based read/write for YAML frontmatter in task files. Used by update-task.sh. |
 | [compat](/docs/generated/lib-compat) | calls | Compatibility shims: bash 3.2 (macOS) POSIX-safe replacements for declare -A and other bashisms. |
+| [decisions](/docs/generated/context-project-decisions) | reads | Decision log recording architectural and process decisions with rationale and rejected alternatives. |
 
 ## Used By (13)
 

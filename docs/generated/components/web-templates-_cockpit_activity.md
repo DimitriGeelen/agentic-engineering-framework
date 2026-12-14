@@ -6,6 +6,12 @@
 
 ## What It Does
 
+## Used By (1)
+
+| Component | Relationship | Description |
+|-----------|--------------|-------------|
+| [cockpit](/docs/generated/web-blueprints-cockpit) | rendered_by | Flask blueprint: Cockpit |
+
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-_cockpit_activity.yaml`*
 *Last verified: 2026-05-24*

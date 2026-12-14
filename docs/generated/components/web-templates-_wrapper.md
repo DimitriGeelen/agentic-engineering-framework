@@ -17,6 +17,13 @@
 | [feedback_analytics](/docs/generated/web-templates-feedback_analytics) | wraps | Jinja2 template for feedback analytics page. Displays handover quality feedback trends and session statistics. |
 | [settings](/docs/generated/web-templates-settings) | wraps | Full page template: settings — hook configuration, notification state, framework paths. |
 
+## Used By (2)
+
+| Component | Relationship | Description |
+|-----------|--------------|-------------|
+| [app](/docs/generated/web-app) | rendered_by | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
+| [shared](/docs/generated/web-shared) | rendered_by | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
+
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-_wrapper.yaml`*
 *Last verified: 2026-02-20*

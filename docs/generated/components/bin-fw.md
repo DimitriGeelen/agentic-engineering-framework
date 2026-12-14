@@ -22,7 +22,7 @@ When run from inside the framework repo itself, it auto-detects.
 
 *(truncated — see CLAUDE.md for full section)*
 
-## Dependencies (111)
+## Dependencies (121)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -30,40 +30,40 @@ When run from inside the framework repo itself, it auto-detects.
 | [update-task](/docs/generated/agents-task-create-update-task) | calls | Task Update Agent - Status transitions with auto-triggers |
 | [audit-yaml-validator](/docs/generated/audit-yaml-validator) | calls | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
 | [plugin-audit](/docs/generated/agents-audit-plugin-audit) | calls | Scans enabled Claude Code plugins for task-system awareness. Classifies each skill/agent/command as TASK-AWARE, TASK-SILENT, or TASK-OVERRIDING based on framework governance integration. |
-| [context-dispatcher](/docs/generated/context-dispatcher) | calls | Central dispatcher for all context agent commands (init, focus, add-learning, add-pattern, add-decision, status, generate-episodic) |
-| [fabric](/docs/generated/agents-fabric-fabric) | calls | Fabric Agent - Component topology system for codebase self-awareness |
-| [git](/docs/generated/agents-git-git) | calls | Git Agent - Structural Enforcement for Git Operations |
+| [context-dispatcher](/docs/generated/context-dispatcher) | dispatches | Central dispatcher for all context agent commands (init, focus, add-learning, add-pattern, add-decision, status, generate-episodic) |
+| [fabric](/docs/generated/agents-fabric-fabric) | dispatches | Fabric Agent - Component topology system for codebase self-awareness |
+| [git](/docs/generated/agents-git-git) | dispatches | Git Agent - Structural Enforcement for Git Operations |
 | [handover](/docs/generated/agents-handover-handover) | calls | Handover Agent - Mechanical Operations |
-| [healing](/docs/generated/agents-healing-healing) | calls | Healing Agent - Antifragile error recovery and pattern learning |
-| [resume](/docs/generated/agents-resume-resume) | calls | Resume Agent - Post-compaction recovery and state synchronization |
-| [mcp-reaper](/docs/generated/agents-mcp-mcp-reaper) | calls | Detects and kills orphaned MCP server processes (playwright-mcp, context7-mcp) left behind when Claude Code sessions crash. Identifies orphans via PPID=1, MCP command pattern, age threshold, and dead PGID leader. |
-| [observe](/docs/generated/agents-observe-observe) | calls | Observe Agent - Lightweight observation capture |
-| [inception](/docs/generated/lib-inception) | calls | fw inception - Inception phase workflow |
-| [promote](/docs/generated/lib-promote) | calls | Graduation Pipeline — fw promote |
-| [assumption](/docs/generated/lib-assumption) | calls | fw assumption - Assumption tracking |
-| [bus](/docs/generated/lib-bus) | calls | fw bus - Task-scoped result ledger for sub-agent communication |
+| [healing](/docs/generated/agents-healing-healing) | dispatches | Healing Agent - Antifragile error recovery and pattern learning |
+| [resume](/docs/generated/agents-resume-resume) | dispatches | Resume Agent - Post-compaction recovery and state synchronization |
+| [mcp-reaper](/docs/generated/agents-mcp-mcp-reaper) | dispatches | Detects and kills orphaned MCP server processes (playwright-mcp, context7-mcp) left behind when Claude Code sessions crash. Identifies orphans via PPID=1, MCP command pattern, age threshold, and dead PGID leader. |
+| [observe](/docs/generated/agents-observe-observe) | dispatches | Observe Agent - Lightweight observation capture |
+| [inception](/docs/generated/lib-inception) | dispatches | fw inception - Inception phase workflow |
+| [promote](/docs/generated/lib-promote) | dispatches | Graduation Pipeline — fw promote |
+| [assumption](/docs/generated/lib-assumption) | dispatches | fw assumption - Assumption tracking |
+| [bus](/docs/generated/lib-bus) | dispatches | fw bus - Task-scoped result ledger for sub-agent communication |
 | [init](/docs/generated/lib-init) | calls | fw init - Bootstrap a new project with the Agentic Engineering Framework |
 | [upgrade](/docs/generated/lib-upgrade) | calls | fw upgrade - Sync framework improvements to a consumer project |
 | [setup](/docs/generated/lib-setup) | calls | fw setup - Guided onboarding wizard for new projects |
-| [harvest](/docs/generated/lib-harvest) | calls | fw harvest - Collect learnings from projects back into the framework |
-| [app](/docs/generated/web-app) | calls | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
-| [self-audit](/docs/generated/agents-audit-self-audit) | calls | Standalone framework integrity check (Layers 1-4) that does not depend on fw CLI. Verifies foundation files, directory structure, Claude Code hooks, and git hooks. |
-| [test-onboarding](/docs/generated/agents-onboarding-test-test-onboarding) | calls | End-to-end onboarding flow test with 8 checkpoints: scaffold, hooks, first task, task gate, first commit, audit, self-audit, handover. Validates that fw init produces a working project. |
-| [generate-article](/docs/generated/agents-docgen-generate-article) | calls | Generates AI-assisted subsystem articles from component fabric cards |
-| [generate-component](/docs/generated/agents-docgen-generate-component) | calls | Generates component reference documentation from fabric cards |
-| [termlink](/docs/generated/agents-termlink-termlink) | calls | TermLink integration wrapper: spawn, exec, dispatch, cleanup, status. Adds task-tagging and budget checks around the termlink binary. |
+| [harvest](/docs/generated/lib-harvest) | dispatches | fw harvest - Collect learnings from projects back into the framework |
+| [app](/docs/generated/web-app) | dispatches | Flask application entrypoint — creates app, registers all blueprints, serves Watchtower web UI on configurable port |
+| [self-audit](/docs/generated/agents-audit-self-audit) | dispatches | Standalone framework integrity check (Layers 1-4) that does not depend on fw CLI. Verifies foundation files, directory structure, Claude Code hooks, and git hooks. |
+| [test-onboarding](/docs/generated/agents-onboarding-test-test-onboarding) | dispatches | End-to-end onboarding flow test with 8 checkpoints: scaffold, hooks, first task, task gate, first commit, audit, self-audit, handover. Validates that fw init produces a working project. |
+| [generate-article](/docs/generated/agents-docgen-generate-article) | dispatches | Generates AI-assisted subsystem articles from component fabric cards |
+| [generate-component](/docs/generated/agents-docgen-generate-component) | dispatches | Generates component reference documentation from fabric cards |
+| [termlink](/docs/generated/agents-termlink-termlink) | dispatches | TermLink integration wrapper: spawn, exec, dispatch, cleanup, status. Adds task-tagging and budget checks around the termlink binary. |
 | [compat](/docs/generated/lib-compat) | calls | Compatibility shims: bash 3.2 (macOS) POSIX-safe replacements for declare -A and other bashisms. |
 | [review](/docs/generated/lib-review) | calls | fw task review helper: emit Watchtower URL, QR code, and research artifact links for human review presentation. |
 | [ask](/docs/generated/lib-ask) | calls | fw ask subcommand. Provides interactive question/answer prompts for framework configuration and user input collection. |
-| [tasks](/docs/generated/lib-tasks) | calls | fw task subcommand dispatcher: routes task create/update/list/verify/review to agents/task-create/ scripts. |
+| [tasks](/docs/generated/lib-tasks) | dispatches | fw task subcommand dispatcher: routes task create/update/list/verify/review to agents/task-create/ scripts. |
 | [dispatch](/docs/generated/lib-dispatch) | calls | fw dispatch subcommand: cross-machine SSH-based result dispatch. Serializes bus envelopes and pipes via SSH to remote fw bus receive. |
 | [upstream](/docs/generated/lib-upstream) | calls | Safe issue creation from field installations to framework upstream repo. Resolves upstream repo from .framework.yaml or git remotes. Supports dry-run, confirmation, fw doctor attachment, patch attachment, and sent-file tracking. |
-| [preflight](/docs/generated/lib-preflight) | calls | fw preflight subcommand. Validates system prerequisites (bash version, git version, python3, PyYAML) before framework operations. |
-| [validate-init](/docs/generated/lib-validate-init) | calls | Post-init validation — reads #@init: tags from init.sh and validates each creation unit exists and is correct. Called automatically at end of fw init and available as fw validate-init. |
-| [update](/docs/generated/lib-update) | calls | fw update subcommand: CLI wrapper for framework self-update. Pulls latest, runs upgrade, reports changes. |
+| [preflight](/docs/generated/lib-preflight) | dispatches | fw preflight subcommand. Validates system prerequisites (bash version, git version, python3, PyYAML) before framework operations. |
+| [validate-init](/docs/generated/lib-validate-init) | dispatches | Post-init validation — reads #@init: tags from init.sh and validates each creation unit exists and is correct. Called automatically at end of fw init and available as fw validate-init. |
+| [update](/docs/generated/lib-update) | dispatches | fw update subcommand: CLI wrapper for framework self-update. Pulls latest, runs upgrade, reports changes. |
 | [watchtower](/docs/generated/bin-watchtower) | calls | Launcher script for Watchtower web dashboard. Starts Flask app on configured port with optional debug mode. |
-| [build](/docs/generated/lib-build) | calls | fw build subcommand: placeholder for future build orchestration. Currently unused. |
-| [pickup](/docs/generated/lib-pickup) | calls | Cross-project pickup pipeline that validates, deduplicates, and processes incoming YAML envelopes into inception tasks |
+| [build](/docs/generated/lib-build) | dispatches | fw build subcommand: placeholder for future build orchestration. Currently unused. |
+| [pickup](/docs/generated/lib-pickup) | dispatches | Cross-project pickup pipeline that validates, deduplicates, and processes incoming YAML envelopes into inception tasks |
 | [colors](/docs/generated/lib-colors) | calls | Terminal color definitions: BOLD, RED, GREEN, YELLOW, CYAN, NC (no color). Sourced by all framework scripts for consistent output. |
 | [costs](/docs/generated/lib-costs) | calls | Token usage tracking from JSONL transcripts — parses Claude Code session data for cost reporting (T-801) |
 | [config](/docs/generated/lib-config) | calls | Resolves framework configuration values using 3-tier precedence — explicit argument, FW_* environment variable, then hardcoded default |
@@ -72,37 +72,37 @@ When run from inside the framework repo itself, it auto-detects.
 | [large-file-scan](/docs/generated/agents-git-lib-large-file-scan) | calls | agents/git/lib/large-file-scan.sh — Large-file gate for the pre-commit hook (T-1845). |
 | [cron_dry_run](/docs/generated/lib-cron_dry_run) | calls | T-1944 — Cron registry → generated dry-run helper. |
 | [worker_kinds_parity](/docs/generated/lib-worker_kinds_parity) | calls | T-1946 — Worker-kinds parity check helper. |
-| [manifest](/docs/generated/agents-mcp-manifest) | calls | Manifest emission for the framework MCP server (T-2265): derives framework-mcp-manifest.json from policy/capability-overlay/tool-set.yaml, emitting the {name, gated} contract consumed by orchestrator-mcp-scan. |
-| [resolver-shim](/docs/generated/lib-resolver-sh) | calls | Thin shell shim that routes `fw resolver` invocations to lib/resolver.py. Per D-073: shim does PROJECT_ROOT export + argv passthrough only — no script-level logic. |
-| [outcome-shim](/docs/generated/lib-outcome-sh) | calls | Thin shell shim that routes `fw outcome` invocations to lib/outcome.py. Per D-073: shim does PROJECT_ROOT export + argv passthrough only — no script-level logic. |
-| [pause](/docs/generated/lib-pause) | calls | Thin shim — routes `fw pause` to lib/pause_cli.py. Origin: T-1809 (dispatch-safety slice 5). |
-| [pending](/docs/generated/lib-pending) | calls | fw pending - Pending-updates registry (T-1268 B1) Append-only ledger of cross-project / cross-machine actions an agent could not complete in-session. Resolved entries are flagged, not deleted. |
-| [consumer-recover](/docs/generated/lib-consumer-recover) | calls | fw consumer-recover - one-command recovery for legacy vendored consumers |
-| [prompt](/docs/generated/lib-prompt) | calls | fw prompt — reusable agent-prompt register. Subcommands: create, list, show, copy (with {{var}} substitutions). Prompt files are markdown with YAML frontmatter stored under prompts/. Single source of truth for cross-machine / cross-agent reusable prompts (fleet upgrade+test+fix, audit dispatch, onboarding, etc.). |
+| [manifest](/docs/generated/agents-mcp-manifest) | dispatches | Manifest emission for the framework MCP server (T-2265): derives framework-mcp-manifest.json from policy/capability-overlay/tool-set.yaml, emitting the {name, gated} contract consumed by orchestrator-mcp-scan. |
+| [resolver-shim](/docs/generated/lib-resolver-sh) | dispatches | Thin shell shim that routes `fw resolver` invocations to lib/resolver.py. Per D-073: shim does PROJECT_ROOT export + argv passthrough only — no script-level logic. |
+| [outcome-shim](/docs/generated/lib-outcome-sh) | dispatches | Thin shell shim that routes `fw outcome` invocations to lib/outcome.py. Per D-073: shim does PROJECT_ROOT export + argv passthrough only — no script-level logic. |
+| [pause](/docs/generated/lib-pause) | dispatches | Thin shim — routes `fw pause` to lib/pause_cli.py. Origin: T-1809 (dispatch-safety slice 5). |
+| [pending](/docs/generated/lib-pending) | dispatches | fw pending - Pending-updates registry (T-1268 B1) Append-only ledger of cross-project / cross-machine actions an agent could not complete in-session. Resolved entries are flagged, not deleted. |
+| [consumer-recover](/docs/generated/lib-consumer-recover) | dispatches | fw consumer-recover - one-command recovery for legacy vendored consumers |
+| [prompt](/docs/generated/lib-prompt) | dispatches | fw prompt — reusable agent-prompt register. Subcommands: create, list, show, copy (with {{var}} substitutions). Prompt files are markdown with YAML frontmatter stored under prompts/. Single source of truth for cross-machine / cross-agent reusable prompts (fleet upgrade+test+fix, audit dispatch, onboarding, etc.). |
 | [hook-telemetry](/docs/generated/lib-hook-telemetry) | calls | lib/hook-telemetry.sh — per-hook fire / failure counters (T-1628, B-2 of T-1626). |
-| [verify-acs](/docs/generated/lib-verify-acs) | calls | Scans work-completed tasks with unchecked Human ACs and runs automated evidence collection where programmatic verification is possible |
+| [verify-acs](/docs/generated/lib-verify-acs) | dispatches | Scans work-completed tasks with unchecked Human ACs and runs automated evidence collection where programmatic verification is possible |
 | [release](/docs/generated/lib-release) | calls | Release tagging + GitHub Release automation (T-1256). Cuts a new annotated tag based on latest v* (patch-bumping by default), pushes to all remotes, and creates a GitHub Release via gh CLI. Idempotent — no-op when HEAD == latest tag. Entrypoint for `fw release` subcommand and weekly cron job release-weekly. |
 | [mirror](/docs/generated/lib-mirror) | calls | lib/mirror.sh — Mirror cascade auto-recovery (T-1594, T-1591 Prevention #3). |
-| [config-file](/docs/generated/lib-config-file) | calls | Reads and writes persistent project-level settings in .framework.yaml with round-trip YAML editing that preserves comments |
-| [version](/docs/generated/lib-version) | calls | fw version subcommand: show framework version, git tag, commit count, paths. Supports --check for update detection. |
+| [config-file](/docs/generated/lib-config-file) | dispatches | Reads and writes persistent project-level settings in .framework.yaml with round-trip YAML editing that preserves comments |
+| [version](/docs/generated/lib-version) | dispatches | fw version subcommand: show framework version, git tag, commit count, paths. Supports --check for update detection. |
 | [worktree](/docs/generated/lib-worktree) | calls | lib/worktree.sh — fw worktree topology observability. |
 | [branch-hygiene](/docs/generated/lib-branch-hygiene) | calls | lib/branch-hygiene.sh — T-100143 (C2 of T-100139 branch/worktree lifecycle GO) |
-| [arc](/docs/generated/lib-arc) | calls | lib/arc.sh — Arc system (T-1653 Phase 1 / T-1661 / T-1848) |
-| [bvp](/docs/generated/lib-bvp) | calls | lib/bvp.sh — Business Value Points (BVP) read-only CLI |
-| [hook-enable](/docs/generated/bin-hook-enable) | calls | Register framework hooks in .claude/settings.json idempotently — adds { type "command", command ".agentic-framework/bin/fw hook <name>" } entries under specified event/matcher pair. Built under T-1189 to repair T-977 false-complete (G-015). |
-| [api-usage](/docs/generated/agents-metrics-api-usage) | calls | fw metrics api-usage: tallies per-method TermLink RPC counts from rpc-audit.jsonl and reports the legacy-primitive share used as the T-1166 retirement entry gate (T-1304/T-1308). |
+| [arc](/docs/generated/lib-arc) | dispatches | lib/arc.sh — Arc system (T-1653 Phase 1 / T-1661 / T-1848) |
+| [bvp](/docs/generated/lib-bvp) | dispatches | lib/bvp.sh — Business Value Points (BVP) read-only CLI |
+| [hook-enable](/docs/generated/bin-hook-enable) | dispatches | Register framework hooks in .claude/settings.json idempotently — adds { type "command", command ".agentic-framework/bin/fw hook <name>" } entries under specified event/matcher pair. Built under T-1189 to repair T-977 false-complete (G-015). |
+| [api-usage](/docs/generated/agents-metrics-api-usage) | dispatches | fw metrics api-usage: tallies per-method TermLink RPC counts from rpc-audit.jsonl and reports the legacy-primitive share used as the T-1166 retirement entry gate (T-1304/T-1308). |
 | [notify](/docs/generated/lib-notify) | calls | Push notification wrapper — fw_notify() function sends alerts via skills-manager alert dispatcher. Fire-and-forget, opt-in via .context/notify-config.yaml. Used by check-tier0.sh, update-task.sh, audit.sh. |
 | [govd_policy](/docs/generated/lib-govd_policy) | calls | govd_policy — proxy-policy emit / install / drift (arc-013 / T-2432, design §4c). |
-| [write_set](/docs/generated/lib-write_set) | calls | Disjoint write-set policy validator (T-2337, arc-011 M1 §3). |
-| [integrate](/docs/generated/lib-integrate) | calls | fw integrate — Layer 2 serialized-integration preflight (T-2399, T-2397 slice 1). |
-| [orchestrator-graph](/docs/generated/agents-orchestrator-orchestrator-graph) | calls | Orchestrator-graph (arc-011 M1, T-2339): builds a write-set-overlap and dependency graph over active tasks and emits (task_id, parallel\|serial) dispatch decisions; consumes lib.write_set.compare and yield-point.sh. |
+| [write_set](/docs/generated/lib-write_set) | dispatches | Disjoint write-set policy validator (T-2337, arc-011 M1 §3). |
+| [integrate](/docs/generated/lib-integrate) | dispatches | fw integrate — Layer 2 serialized-integration preflight (T-2399, T-2397 slice 1). |
+| [orchestrator-graph](/docs/generated/agents-orchestrator-orchestrator-graph) | dispatches | Orchestrator-graph (arc-011 M1, T-2339): builds a write-set-overlap and dependency graph over active tasks and emits (task_id, parallel\|serial) dispatch decisions; consumes lib.write_set.compare and yield-point.sh. |
 | [designer](/docs/generated/agents-designer-designer) | calls | fw designer: vendors and serves a pinned Workflow Designer release build via the Watchtower /designer blueprint (832-Workflow-designer is source of truth; T-2521). |
-| [bpmn](/docs/generated/agents-bpmn-bpmn) | calls | fw bpmn agent: BPMN process diagram to AEF task compiler (Child-2 forward bridge); thin wrapper routing compile/promote to tools/bpmn_to_tasks.py and tools/bpmn_promote.py. |
-| [corpus_lint](/docs/generated/tools-corpus_lint) | calls | corpus_lint — per-map + cross-map lint for the designer corpus (T-2604). |
+| [bpmn](/docs/generated/agents-bpmn-bpmn) | dispatches | fw bpmn agent: BPMN process diagram to AEF task compiler (Child-2 forward bridge); thin wrapper routing compile/promote to tools/bpmn_to_tasks.py and tools/bpmn_promote.py. |
+| [corpus_lint](/docs/generated/tools-corpus_lint) | dispatches | corpus_lint — per-map + cross-map lint for the designer corpus (T-2604). |
 | [corpus_explain](/docs/generated/tools-corpus_explain) | calls | T-2622: agent retrieval seam — corpus maps readable without a browser. |
-| [corpus_spec](/docs/generated/tools-corpus_spec) | calls | corpus_spec — declarative spec ⇄ designer-corpus BPMN (T-2603, arc T-2602 GO). |
+| [corpus_spec](/docs/generated/tools-corpus_spec) | dispatches | corpus_spec — declarative spec ⇄ designer-corpus BPMN (T-2603, arc T-2602 GO). |
 | [version-relation](/docs/generated/lib-version-relation) | calls | T-2713 — one truthful answer to "is this consumer ahead or behind?". |
-| [rail-identity](/docs/generated/lib-rail-identity) | calls | rail-identity.sh — project-scoped signing identity for outbound rail posts (T-2904) |
+| [rail-identity](/docs/generated/lib-rail-identity) | dispatches | rail-identity.sh — project-scoped signing identity for outbound rail posts (T-2904) |
 | [hook-parity](/docs/generated/lib-hook-parity) | calls | lib/hook-parity.sh — the enforcement-baseline comparison predicate (T-3112, R7 leg 3) |
 | [doctor-upstream](/docs/generated/lib-doctor-upstream) | calls | lib/doctor-upstream.sh — T-2843 |
 | [root-pollution](/docs/generated/lib-root-pollution) | calls | T-2990 — root-level pollution detector. |
@@ -114,22 +114,22 @@ When run from inside the framework repo itself, it auto-detects.
 | [cron-registry](/docs/generated/lib-cron-registry) | calls | lib/cron-registry.sh — T-2844 |
 | [embeddings](/docs/generated/web-embeddings) | calls | sqlite-vec semantic search — embeds framework knowledge files (874 docs) using all-MiniLM-L6-v2, provides semantic + hybrid (RRF) search |
 | [resolver](/docs/generated/lib-resolver) | calls | Resolver — workflow lookup, prompt assembly, variant selection, telemetry. |
-| [message_router](/docs/generated/lib-message_router) | calls | T-3046 — static ``msg_type`` router for recovered hub messages (slice 1 of T-3044). |
-| [verify_queue](/docs/generated/lib-verify_queue) | calls | T-2765: re-run stored ## Verification for the human review queue. |
+| [message_router](/docs/generated/lib-message_router) | dispatches | T-3046 — static ``msg_type`` router for recovered hub messages (slice 1 of T-3044). |
+| [verify_queue](/docs/generated/lib-verify_queue) | dispatches | T-2765: re-run stored ## Verification for the human review queue. |
 | [vendor-visibility](/docs/generated/lib-vendor-visibility) | calls | T-3144: after vendoring, assert the target's git can SEE what we just wrote. |
 | [continuous-mode](/docs/generated/lib-continuous-mode) | calls | Continuous-run counters (T-3169, arc-012 S3). |
 | [push-state](/docs/generated/lib-push-state) | calls | lib/push-state.sh — T-3063 (leg 2 of T-3062) |
 | [hook_portability](/docs/generated/lib-hook_portability) | calls | Single source of truth for "is this hook command host-portable?" (T-2709). |
 | [audit_timing](/docs/generated/lib-audit_timing) | calls | T-3127: classify the persisted full-audit timing record against a warn fraction. |
 | [bats-silent-skip-lint](/docs/generated/tools-bats-silent-skip-lint) | calls | Reports bats skips that the P-011 verification idiom cannot see. Static mode flags two guard shapes with no legitimate reading (unconditional, and guards fixed for a deployment rather than probing an optional dependency); --tap mode reports the skips a real run actually fired. Wired into fw test lint. |
-| [consolidate](/docs/generated/agents-context-consolidate) | calls | Memory consolidation engine for the Agentic Engineering Framework. |
-| [memory-recall](/docs/generated/agents-context-lib-memory-recall) | calls | Memory recall — query project knowledge for relevant prior learnings, patterns, and decisions. |
+| [consolidate](/docs/generated/agents-context-consolidate) | dispatches | Memory consolidation engine for the Agentic Engineering Framework. |
+| [memory-recall](/docs/generated/agents-context-lib-memory-recall) | dispatches | Memory recall — query project knowledge for relevant prior learnings, patterns, and decisions. |
 | [smoke_test](/docs/generated/web-smoke_test) | calls | Watchtower smoke test — runtime route discovery + content validation. |
 | [cron-orphans](/docs/generated/lib-cron-orphans) | calls | lib/cron-orphans.sh — detect deployed cron entries whose declared PROJECT_ROOT is gone (T-3281). |
 | [exec-bit-drift](/docs/generated/lib-exec-bit-drift) | calls | lib/exec-bit-drift.sh — T-3317 (OBS-336): exec-bit drift detector. |
 | [fabric_doctor_facts](/docs/generated/lib-fabric_doctor_facts) | calls | Flatten `underpopulated.py --json` into one tab-separated line for `fw doctor`. |
 | [govd_sandbox](/docs/generated/lib-govd_sandbox) | calls | govd_sandbox — OS sandbox profile emit / install / drift (arc-013 / T-2433, design §7a). |
-| [aef_provision_log](/docs/generated/lib-aef_provision_log) | calls | T-3313 (arc-020 S7): durable JSONL audit trail for auto-provision events. |
+| [aef_provision_log](/docs/generated/lib-aef_provision_log) | dispatches | T-3313 (arc-020 S7): durable JSONL audit trail for auto-provision events. |
 | [check-active-completed-dup-sh](/docs/generated/agents-context-check-active-completed-dup-sh) | triggers | Thin wrapper (T-2517) the fw hook dispatcher loads for the active/completed duplicate write-time guard. Execs check-active-completed-dup.py; the shell layer exists only because bin/fw's hook loader globs .sh files. |
 | [revisit-due-scan](/docs/generated/agents-context-revisit-due-scan) | calls | revisit-due-scan.sh — Daily scan for ripe revisit_at deferrals (T-1452 / G-053) |
 | [session-end](/docs/generated/agents-context-session-end) | calls | SessionEnd hook — S1 reason logger + S2 handover trigger. Always exits 0. S1: appends {ts, session_id, reason} JSON line to .context/working/.session-end-log. S2: if no handover exists for current session_id, runs `fw handover` in the background (fast return, some end-reasons like API 500 give little grace). Fallback: session-silent-scanner via cron every 15 min catches sessions where this hook never fired. |
@@ -137,6 +137,16 @@ When run from inside the framework repo itself, it auto-detects.
 | [integrate-go-live](/docs/generated/bin-integrate-go-live) | calls | integrate-go-live.sh — safe zone-3 host go-live (T-2483; OBS-086). |
 | [outside_commits](/docs/generated/lib-outside_commits) | calls | Outside-commit alarm (T-5049, requirement R-58). |
 | [escalation-scan-v0](/docs/generated/tools-escalation-scan-v0) | calls | T-1549 — Layer B v0 spike: scan completed tasks for symptom-fix candidates. |
+| [designer-pin](/docs/generated/policy-designer-pin) | reads | Pinned Workflow Designer build record (T-2521): the AEF-832 integration contract naming the vendored release (tag, sha, artifact) of the 832-Workflow-designer single-file build. Bumped via pull-at-tag protocol, never edited in place. |
+| [hook-config](/docs/generated/hook-config) | reads | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
+| [value-drivers](/docs/generated/policy-value-drivers) | reads | BVP value-driver registry (T-1918, arc-006): constitutional directives D1-D4 plus free drivers with weights, rubrics, and retire_when conditions. Drives BVP scoring, ranking, the estimator worker, and the audit retire_when advisory rail. |
+| [proxy-policy](/docs/generated/policy-proxy-policy) | reads | Sovereign-authored proxy mediation policy (arc-013/T-2431): the relay reads it to allow or deny each tool_use the model emits; invariants are hard denies. RO to the agent uid in a deployed cage (Lock-1 Part 1). |
+| [sandbox-profile](/docs/generated/policy-sandbox-profile) | reads | sandbox-profile.yaml — the OS cage's SOURCE (arc-013 / T-2433, design §7a). |
+| [framework-mcp.mcp-fragment](/docs/generated/agents-mcp-framework-mcp.mcp-fragment) | reads | .mcp.json fragment registering the framework MCP server for consumer projects (arc-010 Slice 2). |
+| [concerns](/docs/generated/context-project-concerns) | reads | Unified concerns register (gaps + risks) tracking spec-reality gaps, identified risks, severity, mitigation plans, and resolution status. Consolidated from gaps.yaml, issues.yaml, and risks.yaml by T-397. |
+| [learnings-data](/docs/generated/learnings-data) | reads | Persistent store of all project learnings. Read by web UI and audit. Written by add-learning command. |
+| [patterns-data](/docs/generated/patterns-data) | reads | Stores failure, success, and workflow patterns discovered during project work. |
+| [practices](/docs/generated/context-project-practices) | reads | Graduated practices promoted from learnings. Codified ways of working that have proven effective across multiple tasks. |
 
 ## Used By (390)
 

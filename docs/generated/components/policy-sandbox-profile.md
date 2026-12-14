@@ -17,6 +17,14 @@ under the agent). `fw sandbox status` reports two drift classes: source edited b
 not re-emitted (stale), and emitted but not installed (drift).
 This is the FLOOR only. The active per-operation mediation tier (microVM +
 
+## Used By (3)
+
+| Component | Relationship | Description |
+|-----------|--------------|-------------|
+| [audit-yaml-validator](/docs/generated/audit-yaml-validator) | read_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
+| [audit-yaml-validator](/docs/generated/audit-yaml-validator) | read_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
+| [fw](/docs/generated/bin-fw) | read_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
+
 ---
 *Auto-generated from Component Fabric. Card: `policy-sandbox-profile.yaml`*
 *Last verified: 2026-09-20*

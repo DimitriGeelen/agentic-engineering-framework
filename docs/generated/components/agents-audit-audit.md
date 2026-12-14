@@ -17,7 +17,7 @@ audit.sh --cron                       # Shorthand for --output .context/audits/c
 audit.sh schedule install|remove|status  # Manage cron schedule
 Sections: structure, compliance, quality, traceability, enforcement,
 
-## Dependencies (49)
+## Dependencies (54)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -70,6 +70,11 @@ Sections: structure, compliance, quality, traceability, enforcement,
 | [outside_commits](/docs/generated/lib-outside_commits) | calls | Outside-commit alarm (T-5049, requirement R-58). |
 | [capability-overlay-tool-set](/docs/generated/policy-capability-overlay-tool-set) | reads | Framework MCP tool catalogue (arc-010): source of truth for the capability overlay from which agents/mcp/manifest.py emits framework-mcp-manifest.json. Content drift vs the emitted manifest is gated by fw doctor and the T-2290 verification rule. |
 | [value-drivers](/docs/generated/policy-value-drivers) | reads | BVP value-driver registry (T-1918, arc-006): constitutional directives D1-D4 plus free drivers with weights, rubrics, and retire_when conditions. Drives BVP scoring, ranking, the estimator worker, and the audit retire_when advisory rail. |
+| [conformance-registry](/docs/generated/tools-conformance-registry) | reads | Conformance registry — which corpus maps have a conformance rail, and what each conforms against (T-2652 GO, slice 1 / T-2654). |
+| [learnings-data](/docs/generated/learnings-data) | reads | Persistent store of all project learnings. Read by web UI and audit. Written by add-learning command. |
+| [hook-config](/docs/generated/hook-config) | reads | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
+| [patterns-data](/docs/generated/patterns-data) | reads | Stores failure, success, and workflow patterns discovered during project work. |
+| [sandbox-profile](/docs/generated/policy-sandbox-profile) | reads | sandbox-profile.yaml — the OS cage's SOURCE (arc-013 / T-2433, design §7a). |
 
 ## Used By (3)
 

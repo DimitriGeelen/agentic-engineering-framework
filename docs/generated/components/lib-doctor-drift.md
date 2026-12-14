@@ -17,6 +17,13 @@ t2243_doctor_self_vendor_templates.bats (4 tests) kept crossing the 900 s
 per-file cap. Callable functions let each file keep ONE full-doctor wiring
 test and exercise every state directly.
 
+## Dependencies (2)
+
+| Component | Relationship | Description |
+|-----------|--------------|-------------|
+| [designer-pin](/docs/generated/policy-designer-pin) | reads | Pinned Workflow Designer build record (T-2521): the AEF-832 integration contract naming the vendored release (tag, sha, artifact) of the 832-Workflow-designer single-file build. Bumped via pull-at-tag protocol, never edited in place. |
+| [capability-overlay-tool-set](/docs/generated/policy-capability-overlay-tool-set) | reads | Framework MCP tool catalogue (arc-010): source of truth for the capability overlay from which agents/mcp/manifest.py emits framework-mcp-manifest.json. Content drift vs the emitted manifest is gated by fw doctor and the T-2290 verification rule. |
+
 ---
 *Auto-generated from Component Fabric. Card: `lib-doctor-drift.yaml`*
 *Last verified: 2026-10-21*

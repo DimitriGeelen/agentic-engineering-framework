@@ -8,7 +8,7 @@
 
 web/blueprints/cockpit.py
 
-## Dependencies (7)
+## Dependencies (9)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -19,6 +19,8 @@ web/blueprints/cockpit.py
 | [shared](/docs/generated/web-shared) | imports | Shared helpers for all web blueprints — path resolution, navigation groups, ambient status strip, render_page (htmx/full page rendering) |
 | [subprocess_utils](/docs/generated/web-subprocess_utils) | imports | Consistent subprocess execution for git and fw commands. Provides run_git_command() and run_fw_command() with standardized timeouts, encoding, and error handling. |
 | [tasks](/docs/generated/web-blueprints-tasks) | imports | Flask blueprint: Tasks |
+| [cockpit](/docs/generated/web-templates-cockpit) | renders | Page template: Watchtower |
+| [_cockpit_activity](/docs/generated/web-templates-_cockpit_activity) | renders | arc-007 S6d (T-2020): recent-activity fragment — polled by the cockpit card. Read-only; reuses the existing wt-queue-item tokens so it restyles with T-1990. |
 
 ## Used By (11)
 

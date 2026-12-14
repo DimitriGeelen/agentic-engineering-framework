@@ -40,7 +40,7 @@ conversation (Task-tool agents, TermLink workers); this governs how the
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
+| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [ollama_loop](/docs/generated/lib-ollama_loop) | called_by | OllamaLoopWorker — subprocess wrapper for `claude -p` with redirected env vars. |
 | [t3038_session_scoped_focus](/docs/generated/tests-unit-t3038_session_scoped_focus) | called_by | T-3038 (OBS-291) — focus is per-session, not per-project, for dispatched workers. |
 | [termlink](/docs/generated/tests-unit-termlink) | called_by | Unit tests for agents/termlink/termlink.sh (8 tests) |

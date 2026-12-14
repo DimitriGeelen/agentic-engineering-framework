@@ -28,7 +28,7 @@ Usage:
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
+| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [note_capture_guard](/docs/generated/tests-unit-note_capture_guard) | called_by | T-2867 — `fw note` must refuse arguments it cannot use, never discard them. |
 | [note_exit_status](/docs/generated/tests-unit-note_exit_status) | called_by | T-2868 — `fw note` must exit 0 when it has written the note. |
 | [observe](/docs/generated/tests-unit-observe) | called_by | Unit tests for agents/observe/observe.sh (7 tests) |

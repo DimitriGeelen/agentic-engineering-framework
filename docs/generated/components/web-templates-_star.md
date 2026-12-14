@@ -6,11 +6,12 @@
 
 ## What It Does
 
-## Used By (1)
+## Used By (2)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [_breadcrumb](/docs/generated/web-templates-_breadcrumb) | included_by | Breadcrumb trail (T-2009, arc-007 S2b). Rendered inside #content (full loads via _wrapper.html, htmx loads via render_page prepend) so it stays fresh on every navigation. |
+| [settings](/docs/generated/web-blueprints-settings) | rendered_by | Watchtower settings blueprint: framework configuration display — shows hooks, cron config, notification state. |
 
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-_star.yaml`*

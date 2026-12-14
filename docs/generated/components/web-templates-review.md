@@ -25,6 +25,12 @@ When agent ACs are complete and human ACs remain:
 |-----------|--------------|-------------|
 | [_review_acs](/docs/generated/web-templates-_review_acs) | includes | htmx partial: acceptance criteria list — renders agent/human AC sections with checkboxes for review page. |
 
+## Used By (1)
+
+| Component | Relationship | Description |
+|-----------|--------------|-------------|
+| [review](/docs/generated/web-blueprints-review) | rendered_by | Watchtower review blueprint: task review page — shows ACs, research artifacts, recommendation, approval actions. |
+
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-review.yaml`*
 *Last verified: 2026-03-28*

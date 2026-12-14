@@ -16,7 +16,7 @@ Triggers:
 default (T-3166); FW_RESTART_MODE=continue relaunches with --resume instead
 Part of: T-111 (compact-resume), T-179/T-188 (auto-restart)
 
-## Dependencies (5)
+## Dependencies (6)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -25,6 +25,7 @@ Part of: T-111 (compact-resume), T-179/T-188 (auto-restart)
 | [doctor-hook-exercise](/docs/generated/lib-doctor-hook-exercise) | calls | T-1629 (B-3a of T-1626) & T-070 — `fw doctor` active hook probe. |
 | [inject-next-directive](/docs/generated/agents-context-inject-next-directive) | calls | T-2364/T-2365 (T-2158 S2+S3) — next-directive injector for post-compact resume. |
 | [fw](/docs/generated/bin-fw) | calls | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
+| [hook-config](/docs/generated/hook-config) | reads | Claude Code hook wiring. Defines which scripts run on PreToolUse and PostToolUse events, with matcher patterns. |
 
 ## Used By (9)
 

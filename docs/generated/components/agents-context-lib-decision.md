@@ -9,6 +9,12 @@
 Context Agent - add-decision command
 Add a decision to project memory
 
+## Dependencies (1)
+
+| Component | Relationship | Description |
+|-----------|--------------|-------------|
+| [decisions](/docs/generated/context-project-decisions) | reads | Decision log recording architectural and process decisions with rationale and rejected alternatives. |
+
 ## Used By (7)
 
 | Component | Relationship | Description |

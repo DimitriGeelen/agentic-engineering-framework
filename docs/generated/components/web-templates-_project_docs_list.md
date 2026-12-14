@@ -6,6 +6,12 @@
 
 ## What It Does
 
+## Used By (1)
+
+| Component | Relationship | Description |
+|-----------|--------------|-------------|
+| [core](/docs/generated/web-blueprints-core) | rendered_by | Flask blueprint: Core |
+
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-_project_docs_list.yaml`*
 *Last verified: 2026-08-04*

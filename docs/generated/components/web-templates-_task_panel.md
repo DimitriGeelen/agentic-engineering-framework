@@ -6,6 +6,12 @@
 
 ## What It Does
 
+## Used By (1)
+
+| Component | Relationship | Description |
+|-----------|--------------|-------------|
+| [tasks](/docs/generated/web-blueprints-tasks) | rendered_by | Flask blueprint: Tasks |
+
 ---
 *Auto-generated from Component Fabric. Card: `web-templates-_task_panel.yaml`*
 *Last verified: 2026-05-24*

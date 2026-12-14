@@ -21,7 +21,7 @@ When building a web application:
 3. **Report access options** — localhost, LAN IP (for other devices), internet (if applicable)
 4. Never leave a built web app unstarted without informing the user
 
-## Dependencies (42)
+## Dependencies (43)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
@@ -67,13 +67,14 @@ When building a web application:
 | [badge](/docs/generated/web-templates-_partials-badge) | renders | htmx partial: status badge component — renders colored badge for task status (captured, started-work, etc.). |
 | [_error](/docs/generated/web-templates-_error) | renders | Error page template — displays HTTP error codes and messages — _Rendered via _wrapper.html include for 403, 404, 500 error handlers_ |
 | [badge](/docs/generated/web-templates-_partials-badge) | imports | htmx partial: status badge component — renders colored badge for task status (captured, started-work, etc.). |
+| [_wrapper](/docs/generated/web-templates-_wrapper) | renders | Base layout wrapper: nav, header, footer, htmx/CSS includes |
 
 ## Used By (102)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [ux-review](/docs/generated/agents-ux-review-ux-review) | called_by | UX-review capture engine (T-2002): drives Watchtower render surfaces in a headless browser across every appearance preset and produces visual review artifacts for human review. |
-| [fw](/docs/generated/bin-fw) | called_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
+| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [watchtower](/docs/generated/bin-watchtower) | called_by | Launcher script for Watchtower web dashboard. Starts Flask app on configured port with optional debug mode. |
 | [review_link_validator](/docs/generated/lib-review_link_validator) | called_by | Validate Watchtower review/inception handoff links at the moment of handoff. |
 | [test_approvals_content_tokens](/docs/generated/tests-unit-test_approvals_content_tokens) | called_by | T-2026 (arc-007 S3c2): _approvals_content.html inline styles use semantic tokens. |

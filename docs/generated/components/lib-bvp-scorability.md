@@ -17,6 +17,12 @@ carries a declarative `scoring:` block that validates (T-3428). Anything
 else is a driver that is only a NAME: T-3427 keeps it out of the ranking
 denominator, so it does not distort the ranking any more — but it also
 
+## Dependencies (1)
+
+| Component | Relationship | Description |
+|-----------|--------------|-------------|
+| [value-drivers](/docs/generated/policy-value-drivers) | reads | BVP value-driver registry (T-1918, arc-006): constitutional directives D1-D4 plus free drivers with weights, rubrics, and retire_when conditions. Drives BVP scoring, ranking, the estimator worker, and the audit retire_when advisory rail. |
+
 ## Used By (4)
 
 | Component | Relationship | Description |
