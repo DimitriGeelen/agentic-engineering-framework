@@ -1,8 +1,16 @@
 ---
 id: T-5818
-name: "Reviewer seat 'rate limit' verdict from a bare '429' substring matches UUIDs in the worker stream"
+name: "Reviewer seat 'rate limit' verdict from a bare '429' substring matches UUIDs
+  in the worker stream"
 description: >
-  aef-project (consumer, vendored be.120, msg 631ce242, their T-011/G-001; dispatches judge-t-010-r3-5cfb94a4c322, -d20fbe327de6, -fcb1acd3dd42): lib/reviewer/judge_cli.py _unavailable_reason (~2406) says 'rate limit' when '429' appears anywhere in the worker's stream/stderr; UUIDs (…-4292-…, …-4297-…) matched in 3 of 3 runs with no rate limit. Confirmed in code 2026-12-16: "rate limit" if ("rate limit" in text or "429" in text). Fix: classify from structured result/error events (HTTP status field, error type), or at least require a word-bounded 429 in an error context; regression test with a UUID containing 429.
+  aef-project (consumer, vendored be.120, msg 631ce242, their T-011/G-001; dispatches
+  judge-t-010-r3-5cfb94a4c322, -d20fbe327de6, -fcb1acd3dd42): lib/reviewer/judge_cli.py
+  _unavailable_reason (~2406) says 'rate limit' when '429' appears anywhere in the
+  worker's stream/stderr; UUIDs (…-4292-…, …-4297-…) matched in 3 of 3 runs with no
+  rate limit. Confirmed in code 2026-12-16: "rate limit" if ("rate limit" in text
+  or "429" in text). Fix: classify from structured result/error events (HTTP status
+  field, error type), or at least require a word-bounded 429 in an error context;
+  regression test with a UUID containing 429.
 
 status: captured
 workflow_type: build
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-16T12:56:15Z
-last_update: 2026-12-16T12:56:15Z
-date_finished: null
+last_update: '2026-12-16T13:00:29Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-16T13:00:29Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5818: Reviewer seat 'rate limit' verdict from a bare '429' substring matches UUIDs in the worker stream

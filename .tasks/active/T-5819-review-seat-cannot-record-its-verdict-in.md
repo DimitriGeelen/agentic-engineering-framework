@@ -1,8 +1,20 @@
 ---
 id: T-5819
-name: "Review seat cannot record its verdict in a consumer: pinned review-worker-settings.json is deny-only, so the seat's own protocol steps are auto-denied headless"
+name: "Review seat cannot record its verdict in a consumer: pinned review-worker-settings.json
+  is deny-only, so the seat's own protocol steps are auto-denied headless"
 description: >
-  aef-project (msg 631ce242, their T-011/G-001): run.sh launches the seat with --setting-sources user plus the pinned policy/review-worker-settings.json (deny-only: pkill/killall/kill patterns). The seat's protocol (printenv FW_SIDECAR_AGENT_ID; fw reviewer verdict digest / record; Write under .context/reviews/evidence/**) is auto-denied in headless mode, and commands containing "$FW_SIDECAR_AGENT_ID" are refused outright; seats finished full amber reviews 3 times with 0 ledger rows. Works here likely only because this host's user settings allow those steps (verify). Their proposed fix: allow exactly those steps in review-worker-settings.json (an absolute Edit/Write rule for the evidence dir written at dispatch), put the literal dispatch id in the prompt instead of an env lookup, and a preflight that fails the dispatch when the seat cannot record. Security-sensitive: the settings file is signed into the review run (T-3580); widen only to the exact protocol commands.
+  aef-project (msg 631ce242, their T-011/G-001): run.sh launches the seat with --setting-sources
+  user plus the pinned policy/review-worker-settings.json (deny-only: pkill/killall/kill
+  patterns). The seat's protocol (printenv FW_SIDECAR_AGENT_ID; fw reviewer verdict
+  digest / record; Write under .context/reviews/evidence/**) is auto-denied in headless
+  mode, and commands containing "$FW_SIDECAR_AGENT_ID" are refused outright; seats
+  finished full amber reviews 3 times with 0 ledger rows. Works here likely only because
+  this host's user settings allow those steps (verify). Their proposed fix: allow
+  exactly those steps in review-worker-settings.json (an absolute Edit/Write rule
+  for the evidence dir written at dispatch), put the literal dispatch id in the prompt
+  instead of an env lookup, and a preflight that fails the dispatch when the seat
+  cannot record. Security-sensitive: the settings file is signed into the review run
+  (T-3580); widen only to the exact protocol commands.
 
 status: captured
 workflow_type: build
@@ -38,8 +50,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-16T12:56:15Z
-last_update: 2026-12-16T12:56:15Z
-date_finished: null
+last_update: '2026-12-16T13:00:29Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +62,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-16T13:00:29Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5819: Review seat cannot record its verdict in a consumer: pinned review-worker-settings.json is deny-only, so the seat's own protocol steps are auto-denied headless
