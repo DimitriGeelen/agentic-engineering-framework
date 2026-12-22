@@ -5651,7 +5651,11 @@ if len(rows) > 5:
     fi
 
     # Doc-drift check: fw subcommands vs CLAUDE.md Quick Reference (T-1147/T-1104/T-1421)
-    if [ -f "$FRAMEWORK_ROOT/CLAUDE.md" ]; then
+    # #58: framework repo only. In a consumer this file is the vendored copy, not the
+    # project's own CLAUDE.md, and the project cannot fix it (fw upgrade overwrites it).
+    if [ "$FRAMEWORK_ROOT" != "$PROJECT_ROOT" ]; then
+        echo -e "  ${CYAN}SKIP${NC}  Doc drift (consumer project — Quick Reference coverage is checked in the framework repo)"
+    elif [ -f "$FRAMEWORK_ROOT/CLAUDE.md" ]; then
         local _qr_cmds _fw_cmds _missing _miss_count _prose_list
         # T-1421: extract the verb from any `fw VERB...` backtick context. Old
         # regex only matched `` `fw x` `` / `` `fw x y` `` with closing backtick,
