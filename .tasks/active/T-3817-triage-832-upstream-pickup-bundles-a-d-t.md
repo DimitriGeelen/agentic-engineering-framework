@@ -123,6 +123,8 @@ bvp_scores_proposed:
 
 <!-- One sentence for small tasks. Link to design docs for substantial ones. -->
 
+Evidence 2026-12-22 for bundle E patch 0010 (the GO hypothesis gate, still a proposal), from 832 (msg daf15410, their T-1893/T-1895): running AEF's be.120 fast tier on their copy, the gate and its review-handoff companion (their T-1123 addendum) make 14 AEF tests fail there and pass on pristine: inception_decide_atomicity (2), inception_decide_emit_review_post_move (2), inception_decide_propagate_exit (3), inception_decide_recommendation_gate (1), review_batch (2), review_link_blocking_gate (3), review_pipefail (1). In each, the fixture recommends or decides GO with no `## Hypothesis`. With the gate returning 0 in a scratch copy, all 37 tests in those 7 files pass. So if AEF adopts 0010, those fixtures need a three-part hypothesis or `inception_kind: research`; nothing else conflicts. 832 keeps the gate (operator-directed, their T-866) and records these as expected failures until AEF rules.
+
 ## Acceptance Criteria
 
 ### Agent
