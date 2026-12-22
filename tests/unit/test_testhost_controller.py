@@ -135,6 +135,29 @@ def test_timeout_stops_and_empties_pool(env):
     assert "booting" in (env["state"] / row["run_id"] / "serial.log").read_text()
 
 
+def test_t5825_guest_service_failure_ends_run_at_once(env):
+    """T-5825: the 2026-12-22 VM runs: shellcheck OOM-killed, the test service failed, and the
+    host waited out its 1800 s wall clock. A failed guest service now ends the run at once."""
+    sha = change(env, "good", "true")
+    guest(env, "oomer", 'echo "[  155.79] Out of memory: Killed process 11731 (shellcheck)"\n'
+                        'echo "[FAILED] Failed to start aef-testho… - AEF isolated test run (T-5009)."\n'
+                        'sleep 60\n')
+    row = testhost.run(commit=sha, base="main", timeout=120)
+    assert row["state"] == "infra-error", row
+    assert row["seconds"] < 30, row
+    assert "guest test service failed" in row["reason"]
+    assert "Out of memory: Killed process 11731 (shellcheck)" in row["reason"]
+    assert pool_empty(env)
+
+
+def test_t5825_oom_line_alone_does_not_end_the_run(env):
+    """An OOM kill the service survives is only context: the run still ends on its own terms."""
+    sha = change(env, "good", "true")
+    guest(env, "oomonly", 'echo "Out of memory: Killed process 1 (something)"; sleep 60\n')
+    row = testhost.run(commit=sha, base="main", timeout=3)
+    assert row["state"] == "timeout", row
+
+
 @pytest.mark.parametrize("name,script,reason", [
     ("noresult", 'echo "no result"\n', "no result.json"),
     ("oversized", 'head -c 70000 /dev/zero | tr "\\0" a > "$2/result.json"\n', "larger than"),

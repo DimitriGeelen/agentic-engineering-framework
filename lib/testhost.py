@@ -338,6 +338,12 @@ class Collector:
         self.frame = None            # (sha256, bytes, base64 text)
         self.frame_error = "no result block on the serial line"
         self._cur = None             # [sha, nbytes, [lines], size]
+        # T-5825: the guest's test service failing (systemd's console line) ends the run at
+        # once as infra-error instead of waiting out the wall clock. The stream is hostile, so
+        # a forged line can only turn a run into infra-error, never into a pass. The last OOM
+        # kill seen is kept for the reason (the 2026-12-22 runs: shellcheck at 4.5 GB).
+        self.guest_failed = None     # the systemd failure line, once seen
+        self.last_oom = None
         self.thread = threading.Thread(target=self._run, daemon=True)
 
     def _frame_line(self, fh, line: str) -> bool:
@@ -394,6 +400,19 @@ class Collector:
             self.written += len(data)
         fh.flush()
 
+    def _watch(self, line: str) -> None:
+        """T-5825: note the guest test service failing, and the last OOM kill."""
+        if "Out of memory: Killed process" in line:
+            self.last_oom = line.strip()[:200]
+        if self.guest_failed is None and "Failed to start aef-testho" in line:
+            self.guest_failed = line.strip()[:200]
+
+    def guest_failure_reason(self):
+        if self.guest_failed is None:
+            return None
+        why = f"; last OOM kill: {self.last_oom}" if self.last_oom else ""
+        return f"guest test service failed ({self.guest_failed}){why}; VM stopped"
+
     def _run(self):
         buf = b""
         fd = self.stream.fileno()
@@ -413,10 +432,12 @@ class Collector:
                     else:
                         line, buf = buf[:LINE_MAX], buf[LINE_MAX:]
                     clean = sanitize_line(line.rstrip(b"\r"))
+                    self._watch(clean)
                     if not self._frame_line(fh, clean):
                         self._emit(fh, clean + "\n")
             if buf:
                 clean = sanitize_line(buf.rstrip(b"\r"))
+                self._watch(clean)
                 if not self._frame_line(fh, clean):
                     self._emit(fh, clean + "\n")
             if self._cur is not None:
@@ -565,6 +586,11 @@ def run(pr=None, commit=None, base="origin/bleeding-edge", timeout=None, backend
         while backend.state(vm_id) == "running":
             if time.monotonic() > deadline:
                 state, reason = "timeout", f"wall clock {timeout}s exceeded; VM stopped"
+                backend.stop(vm_id)
+                break
+            failed = collector.guest_failure_reason()
+            if failed:  # T-5825: do not wait out the wall clock for a dead guest
+                state, reason = "infra-error", failed
                 backend.stop(vm_id)
                 break
             time.sleep(0.2)

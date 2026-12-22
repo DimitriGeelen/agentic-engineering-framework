@@ -17,7 +17,7 @@ description: >
   hosts' cannot complete. The earlier passing runs of 3ecff676c/9815d20bf were backend=stub,
   not the VM.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -51,7 +51,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-22T13:19:33Z
-last_update: '2026-12-22T13:31:34Z'
+last_update: 2026-12-22T13:41:47Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -98,20 +98,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 2026-12-22, step-6 review of PRs #118/#119 (T-5821): `fw testhost run --backend proxmox --commit 3ecff676c --base 3ecff676c^` ended state=timeout after 1821 s. The serial log shows the grader phase rc=0, the lint phase starting, then at 171 s the kernel OOM killer stopping `shellcheck` (anon-rss 4.2 GB) and `[FAILED] Failed to start aef-testhost.service`; nothing more until the 1800 s wall clock. The two earlier "passed" runs of the same commits were backend=stub, not the VM.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** (1) Some lint test runs shellcheck over input that makes it use ~4 GB (likely one very large script such as bin/fw or agents/audit/audit.sh, or many files at once), more than the VM has. (2) The host only ends a run on the guest's completion marker or the wall clock, so a guest whose test service failed reads as a 30-minute hang.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The lint phase fits in the VM, and a failed guest service ends the run at once with a clear infrastructure-error state.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `fw testhost run --backend proxmox` on PRs #118/#119 finishes with a real pass/fail in minutes; a guest failure is reported as infra-error, not timeout.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] The shellcheck call and input that use ~4 GB are identified (measured locally with peak RSS), and the lint phase is changed so it fits the VM (smaller input per call, a memory cap, or a larger VM), with the reason recorded.
+  Identified 2026-12-22: tests/lint/no-backticks-in-quoted-strings.bats → tools/shellcheck-sc2006-cached.py, which hands every uncached script to one shellcheck run (cache warm on this host, empty in a fresh VM). Measured here: `shellcheck -f gcc -i SC2006` peaks at **6.5 GB on bin/fw alone** (30 s) and 5.4 GB on agents/audit/audit.sh (25 s); the VM killed it at ~4.5 GB. Splitting the batch cannot fix it (one file exceeds the VM). The VM's memory is not set in our code: clones inherit template VM 9500's, and the token holds VM.Config.CDROM/Disk/Options but not Memory, so the fix is an operator change: raise template 9500's memory (≥ 10 GB: 6.5 GB peak + bats + OS), or grant the token VM.Config.Memory so a clone can be sized per run. Waiting on the operator.
+- [x] The host ends a run with state=infra-error as soon as the guest's test service fails (e.g. on the `[FAILED] … aef-testhost.service` line or a guest exit marker), naming the reason, instead of waiting for the wall clock; pinned by a test on the stub backend. (lib/testhost.py Collector._watch / guest_failure_reason + the wait loop; tests test_t5825_* in tests/unit/test_testhost_controller.py; testhost tests 44/44)
+- [ ] `fw testhost run --backend proxmox` on 3ecff676c and 9815d20bf finishes with state passed or failed (not timeout/infra-error).
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -395,3 +397,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5825-isolated-test-host-shellcheck-oom-kills-.md
 - **Context:** Initial task creation
+
+### 2026-12-22T13:41:47Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
