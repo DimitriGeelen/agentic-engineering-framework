@@ -13,7 +13,7 @@ description: >
   again on mcp 2.x. Re-check at every session start until all six hold; report the
   state to the operator each time it changes.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T15:05:55Z
-last_update: '2026-12-13T15:16:13Z'
+last_update: 2026-12-22T11:23:02Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,20 +94,25 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** GitHub #117 (reporter MikeEchoVoid): the `fw` MCP server crashes at startup on the Python mcp 2.x SDK that `pip install -r web/requirements.txt` installs by default. Operator 2026-12-13 approved a two-step plan (T-5797 stopgap as the contributor's PR, T-5798 port to 2.x) and asked for "a very clear step in: we need to monitor the resolution; that should be high priority".
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** A fix that merges is not a fix that reaches consumers or satisfies the reporter; without a tracked chain of checkpoints, #117 could sit "merged" but unreleased, unconfirmed or still broken on 2.x.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Track #117 through six checkpoints, each with evidence, and report each change of state to the operator.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** #117 closed with the reporter's confirmation, the cap lifted after the 2.x port, and a fresh install working on both mcp lines.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] 1. The stopgap PR is reviewed as text and green: its own tests pass on bleeding-edge after merge.
+  2026-12-22: PR #118 (3ecff676c, merged by the operator on GitHub as 210edb6d4) merged into local bleeding-edge; tests/unit/issue117_mcp_2x_startup.bats, issue58_doctor_doc_drift_consumer.bats and the changed t5090_declared_deps.bats: 11/11 green here; vendored copy in sync.
+- [ ] 2. It is merged to bleeding-edge and carried in a be-tag, named here.
+- [ ] 3. A fresh install (`pip install -r web/requirements.txt` in a clean environment) starts the server and lists its 22 tools.
+- [ ] 4. At least one field project confirms it works.
+- [ ] 5. The reporter confirms on #117 and the issue closes (fw issues flow).
+- [ ] 6. T-5798 lands, the cap is removed, and checkpoint 3 passes again on mcp 2.x.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -391,3 +396,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5799-monitor-117-to-resolution-stopgap-pr-mer.md
 - **Context:** Initial task creation
+
+### 2026-12-22T11:23:02Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
