@@ -104,7 +104,7 @@ Every bug report, feature request and pull request follows this workflow. The ma
 4. **Fill in the pull request template:** the approach and the class of defect it closes, a test that fails before the change and passes after it, the commands you ran with their output, `fw audit` and the tests you touched, a `fw doctor` summary, and what you did not test.
 5. **Checks run on GitHub** ("PR checks": the structural invariants plus the tests your change adds or changes). For a first-time contributor the maintainer approves the run with one click.
 6. **Review:** the framework's agents read the change, run the deeper tests on isolated hosts and post a one-screen recommendation. A change from outside is reviewed one risk level higher than the same change made internally.
-7. **The maintainer merges** into `bleeding-edge`; nobody else can. A refusal is one line on the pull request.
+7. **A maintainer merges** into `bleeding-edge`, and only after step 6 has posted its recommendation; only a maintainer can merge. The maintainers are Dimitri Geelen (@DimitriGeelen) and Mehdi El Kettani (@MikeEchoVoid). A maintainer may merge their own pull request, but never before step 6. A refusal is one line on the pull request. `master` is never merged into: it only moves at a release, when the changes on `bleeding-edge` have been field-tested.
 8. **After the merge** the change ships in the next `be-tag` and is field-tested before it reaches pre-release and stable.
 
 ### Commit Messages

@@ -107,7 +107,7 @@ _commit() {  # name email subject [file]
     _commit "Eve Outside" eve@outside.invalid "T-0004 (#3): fix thing (#7)"
     run python3 "$CHECK" audit
     [ "$status" -eq 2 ]
-    [[ "$output" == *"PR #7 merged by someone, not the operator"* ]]
+    [[ "$output" == *"PR #7 merged by someone, not an approved merger"* ]]
 }
 
 @test "gh failing: exit 1 unverified, never OK" {
@@ -184,7 +184,7 @@ _commit() {  # name email subject [file]
     _commit "Eve Outside" eve@outside.invalid "T-5006 (#114): docs fix"
     run python3 "$CHECK" audit
     [ "$status" -eq 2 ]
-    [[ "$output" == *"PR #115 merged by someone, not the operator"* ]]
+    [[ "$output" == *"PR #115 merged by someone, not an approved merger"* ]]
 }
 
 @test "T-5155: GitHub cannot be asked: still FAIL, with the reason" {
@@ -434,4 +434,37 @@ _tag_fixture() {  # commit published via an annotated tag on a local bare "origi
     [ "$status" -eq 2 ]
     [[ "$output" == *"already on GitHub"* ]]
     [[ "$output" == *"tags not trusted from origin (could not be read)"* ]]
+}
+
+# ── T-5821: a second approved merger (operator ruling D-1249: MikeEchoVoid is a maintainer) ──
+
+_approve() {  # append an approved_mergers list to the test policy
+    printf 'approved_mergers:\n' >> "$TEST_TEMP_DIR/policy.yaml"
+    for m in "$@"; do printf '  - %s\n' "$m" >> "$TEST_TEMP_DIR/policy.yaml"; done
+}
+
+@test "T-5821: a PR merged by a listed second maintainer is accepted" {
+    _approve MikeEchoVoid
+    export STUB_MERGED_BY=MikeEchoVoid STUB_COMMIT_PRS=118
+    _commit "Mehdi Outside" mehdi@outside.invalid "T-5797 (#117): cap mcp"
+    run python3 "$CHECK" audit
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"1 operator-merged"* ]]
+}
+
+@test "T-5821: a PR merged by an unlisted login still FAILs, naming the approved mergers" {
+    _approve MikeEchoVoid
+    export STUB_MERGED_BY=someone-else STUB_COMMIT_PRS=118
+    _commit "Mehdi Outside" mehdi@outside.invalid "T-5797 (#117): cap mcp"
+    run python3 "$CHECK" audit
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"merged by someone-else, not an approved merger (DimitriGeelen, MikeEchoVoid)"* ]]
+}
+
+@test "T-5821: without an approved_mergers list only the operator counts, as before" {
+    export STUB_MERGED_BY=MikeEchoVoid STUB_COMMIT_PRS=118
+    _commit "Mehdi Outside" mehdi@outside.invalid "T-5797 (#117): cap mcp"
+    run python3 "$CHECK" audit
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"not an approved merger (DimitriGeelen)"* ]]
 }

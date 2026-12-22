@@ -8718,3 +8718,38 @@ decisions:
     date: 2026-12-12
     task: WM-001
     rationale: "Not specified"
+
+  - id: D-1245
+    decision: "do this next session although the scorer ranks it lv-lc (BVP 6). Operator, verbatim: \"1 yes\" (to: do T-5720, T-5721, T-5722 next session even though the scorer ranks them low)."
+    scope: project
+    date: 2026-12-12
+    task: T-5721
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1246
+    decision: "do this next session although the scorer ranks it low. Operator, verbatim: \"1 yes\" (to: do T-5720, T-5721, T-5722 next session even though the scorer ranks them low)."
+    scope: project
+    date: 2026-12-12
+    task: T-5722
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1247
+    decision: "(b) Fail-fast with copy-pasteable corrected command, before any state mutation."
+    scope: project
+    date: 2026-12-12
+    task: T-1542
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1248
+    decision: "Probe `~/.local/bin/fw` only when it's a real symlink (legacy global install), not a shim. Fall back to generic `/path/to/agentic-engineering-framework` placeholder."
+    scope: project
+    date: 2026-12-12
+    task: T-1542
+    rationale: "Auto-captured from task file on completion"
+
+  - id: D-1249
+    decision: "MikeEchoVoid (Mehdi) is a maintainer who may merge PRs into bleeding-edge, only after CONTRIBUTING step 6 (agents' review and test-host run); master still moves only by release"
+    scope: project
+    date: 2026-12-22
+    task: T-5821
+    rationale: "Operator ruling 2026-12-22: 'i want Mehdi to merge to bleeding edge, mEhdi can become a maintainer' (option 2 of three offered)"

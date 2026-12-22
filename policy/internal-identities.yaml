@@ -16,6 +16,15 @@ baseline_commit: b240a7043c04231b2643517068036b133571eb88
 
 operator_github_login: DimitriGeelen
 
+# Maintainers whose PR merges also accept an outside commit (T-5821). The operator always
+# counts. Operator ruling D-1249, 2026-12-22: "i want Mehdi to merge to bleeding edge, mEhdi
+# can become a maintainer" — a maintainer merges only after CONTRIBUTING step 6 (agents'
+# review and test-host run). Listing a merger here does NOT make their own commits internal:
+# they stay outside commits, accepted because each sits in a PR an approved merger merged.
+approved_mergers:
+  - DimitriGeelen
+  - MikeEchoVoid
+
 internal_authors:
   # The operator's git identities.
   - dimitirgeelen@hotmail.com

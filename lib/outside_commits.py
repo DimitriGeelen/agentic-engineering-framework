@@ -204,7 +204,18 @@ def commit_on_github(repo: str, sha: str) -> tuple[bool | None, str]:
     return None, f"gh api failed: {text.strip()[:120]}"
 
 
-def verify_operator_pr(repo: str, sha: str, hints: list[int], login: str, cache: dict) -> dict:
+def approved_mergers(pol: dict) -> set[str]:
+    """T-5821: logins whose PR merges accept an outside commit. The operator always; plus
+    the policy's `approved_mergers` list when present (operator ruling D-1249, 2026-12-22:
+    MikeEchoVoid is a maintainer). An absent list means the operator alone, as before."""
+    names = {pol["operator_github_login"]}
+    extra = pol.get("approved_mergers")
+    if isinstance(extra, list):
+        names |= {str(n).strip() for n in extra if str(n).strip()}
+    return names
+
+
+def verify_operator_pr(repo: str, sha: str, hints: list[int], login, cache: dict) -> dict:
     """T-5580: is ``sha`` part of a PR the operator merged, AS GITHUB RECORDS IT?
 
     Candidate PR numbers come from the subject / merge title (hints only) and from GitHub's
@@ -230,8 +241,10 @@ def verify_operator_pr(repo: str, sha: str, hints: list[int], login: str, cache:
         if not who:
             failed = failed or (n, f"PR #{n} is not recorded as merged")
             continue
-        if who != login:
-            failed = failed or (n, f"PR #{n} merged by {who}, not the operator")
+        logins = {login} if isinstance(login, str) else set(login)
+        if who not in logins:
+            failed = failed or (n, f"PR #{n} merged by {who}, not an approved merger "
+                                   f"({', '.join(sorted(logins))})")
             continue
         if (containing and n in containing) or msha == sha:
             return {"status": "ok", "pr": n, "reason": ""}
@@ -310,7 +323,7 @@ def check(branch: str = "bleeding-edge") -> dict:
 
     via_merge = _via_merge(commits)
     repo, cache, alarms = github_repo(), {}, []
-    login = pol["operator_github_login"]
+    login = approved_mergers(pol)  # T-5821: the operator plus any listed maintainer
     for c in outside:
         # T-5803: the merge that brought the commit in is stronger evidence than a PR
         # number its own subject mentions, so it is tried first; both stay candidates.
@@ -505,7 +518,7 @@ def check_pushed(push_range: str) -> dict:
     if not pol_path.is_file():
         return {"result": "not-configured", "summary": f"not configured (no {pol_path.name})", "alarms": []}
     pol = load_policy(pol_path)
-    repo, login = github_repo(), pol["operator_github_login"]
+    repo, login = github_repo(), approved_mergers(pol)  # T-5821
     notes: list[str] = []
     commits = pushed_commits(push_range, repo, notes)
     note = f" ({'; '.join(notes)})" if notes else ""
