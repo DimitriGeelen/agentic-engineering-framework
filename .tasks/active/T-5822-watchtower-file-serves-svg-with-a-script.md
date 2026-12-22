@@ -2,7 +2,17 @@
 id: T-5822
 name: "Watchtower /file/ serves SVG with a script-blocking Content-Security-Policy"
 description: >
-  AEF-ontology-agent (msg d12040ef, their T-175): their operator chose a read-only vocabulary picture, policy/ontology/generated/vocabulary.svg (Graphviz from their LinkML model, self-checked). Watchtower's /file/<path> serves only text kinds (web/shared.py VIEWABLE_EXTENSIONS: md, yaml, yml, py, sh, bats, json, toml), so the SVG 404s and the operator can only see it on GitHub. Proposal (option a): add svg to the viewable kinds and serve it as image/svg+xml with 'Content-Security-Policy: sandbox; default-src \'none\'; style-src \'unsafe-inline\'; img-src data:' plus 'X-Content-Type-Options: nosniff', so a script inside any project's SVG cannot run (the rule holds for every project, not just theirs). Alternatives considered: (b) only inside <img> on a page; (c) PNG only; (d) not at all. Render-surface change: needs the P-013 human review AC and a restart (fw watchtower current).
+  AEF-ontology-agent (msg d12040ef, their T-175): their operator chose a read-only
+  vocabulary picture, policy/ontology/generated/vocabulary.svg (Graphviz from their
+  LinkML model, self-checked). Watchtower's /file/<path> serves only text kinds (web/shared.py
+  VIEWABLE_EXTENSIONS: md, yaml, yml, py, sh, bats, json, toml), so the SVG 404s and
+  the operator can only see it on GitHub. Proposal (option a): add svg to the viewable
+  kinds and serve it as image/svg+xml with 'Content-Security-Policy: sandbox; default-src
+  \'none\'; style-src \'unsafe-inline\'; img-src data:' plus 'X-Content-Type-Options:
+  nosniff', so a script inside any project's SVG cannot run (the rule holds for every
+  project, not just theirs). Alternatives considered: (b) only inside <img> on a page;
+  (c) PNG only; (d) not at all. Render-surface change: needs the P-013 human review
+  AC and a restart (fw watchtower current).
 
 status: captured
 workflow_type: build
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-22T12:39:38Z
-last_update: 2026-12-22T12:39:38Z
-date_finished: null
+last_update: '2026-12-22T12:45:28Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-22T12:45:28Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=305,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5822: Watchtower /file/ serves SVG with a script-blocking Content-Security-Policy
