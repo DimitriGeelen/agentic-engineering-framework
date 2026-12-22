@@ -1,10 +1,22 @@
 ---
 id: T-5828
-name: "Re-pin Workflow Designer 0.55.0-be.2 -> 0.55.0-be.4 via pull-at-tag, adopting the W-XML-IO-UNWRAPPED refusal-mapping entry (T-5699)"
+name: "Re-pin Workflow Designer 0.55.0-be.2 -> 0.55.0-be.4 via pull-at-tag, adopting
+  the W-XML-IO-UNWRAPPED refusal-mapping entry (T-5699)"
 description: >
-  Operator ruling 2026-12-22, verbatim: 're-pin to be.4'. 832 announced be.4 (msg c1a6056c, 2026-12-13): tag designer-v0.55.0-be.4 at 0346fb182, artifact dist/aef-workflow-designer-0.55.0-be.4.html, sha256 2fa6d91eafda18ca295ce93bb3ba88d5ef3a1657ba91dff5228d8b58950bac10, 1559144 bytes, MANIFEST channel be; one change since be.3 (T-1592: a textAnnotation with no DI shape drawn beside its step); no stored-map or Check change; refusal mapping unchanged since dfa9c592. Follow T-5601 (de12750bd) exactly: update policy/designer-pin.yaml (version, sha256, bytes, source_artifact, source_tag), fw designer sync --from-tag (pull-at-tag, sha256 vs pin and MANIFEST), validator and kit per MANIFEST, mapping names the new validator version; plus T-5699: add the W-XML-IO-UNWRAPPED entry (832 msg 28e1f25a) to contracts/v2/validator-refusal-mapping.{yaml,md} and verify 832's pinned mapping sha 5bd2ecb0a3ea2653ab692136de8d903dd63f1e18224a6a3d84eafd95275c9e86; fw vendor self; fw watchtower restart; fw designer status clean.
+  Operator ruling 2026-12-22, verbatim: 're-pin to be.4'. 832 announced be.4 (msg
+  c1a6056c, 2026-12-13): tag designer-v0.55.0-be.4 at 0346fb182, artifact dist/aef-workflow-designer-0.55.0-be.4.html,
+  sha256 2fa6d91eafda18ca295ce93bb3ba88d5ef3a1657ba91dff5228d8b58950bac10, 1559144
+  bytes, MANIFEST channel be; one change since be.3 (T-1592: a textAnnotation with
+  no DI shape drawn beside its step); no stored-map or Check change; refusal mapping
+  unchanged since dfa9c592. Follow T-5601 (de12750bd) exactly: update policy/designer-pin.yaml
+  (version, sha256, bytes, source_artifact, source_tag), fw designer sync --from-tag
+  (pull-at-tag, sha256 vs pin and MANIFEST), validator and kit per MANIFEST, mapping
+  names the new validator version; plus T-5699: add the W-XML-IO-UNWRAPPED entry (832
+  msg 28e1f25a) to contracts/v2/validator-refusal-mapping.{yaml,md} and verify 832's
+  pinned mapping sha 5bd2ecb0a3ea2653ab692136de8d903dd63f1e18224a6a3d84eafd95275c9e86;
+  fw vendor self; fw watchtower restart; fw designer status clean.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +50,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-22T14:08:23Z
-last_update: 2026-12-22T14:08:23Z
-date_finished: null
+last_update: '2026-12-22T14:09:48Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +62,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-22T14:09:48Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5828: Re-pin Workflow Designer 0.55.0-be.2 -> 0.55.0-be.4 via pull-at-tag, adopting the W-XML-IO-UNWRAPPED refusal-mapping entry (T-5699)
@@ -71,7 +100,8 @@ date_finished: null
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [ ] policy/designer-pin.yaml pins 0.55.0-be.4: sha256 2fa6d91eafda18ca295ce93bb3ba88d5ef3a1657ba91dff5228d8b58950bac10, 1559144 bytes, source_tag designer-v0.55.0-be.4, source_artifact dist/aef-workflow-designer-0.55.0-be.4.html.
 - [ ] `fw designer sync --from-tag` installs it after the sha256 matches the pin and the tag's MANIFEST; the validator and kit follow the MANIFEST as in T-5601.
-- [ ] contracts/v2/validator-refusal-mapping.{yaml,md} carry the W-XML-IO-UNWRAPPED entry (832 msg 28e1f25a) and the mapping's sha256 equals 832's pin 5bd2ecb0a3ea2653ab692136de8d903dd63f1e18224a6a3d84eafd95275c9e86 (T-5699).
+- [ ] contracts/v2/validator-refusal-mapping.{yaml,md} carry the W-XML-IO-UNWRAPPED entry (832 msg 28e1f25a) directly after W-XML-IO-MISSING, the yaml names validator 0.55.0-be.4 (sha ef0409c4…), and the yaml's sha256 is 57ed39356bda9e818f30e843ea864311b5cf274503a1d4f21583ac5a1bfc9a6d (T-5699).
+  Amended 2026-12-22, operator ruling "yes, option 1": 832's pin 5bd2ecb0… was computed on our 0.54.0 mapping header; the worker proved our 0.54.0 file plus this entry after W-XML-IO-MISSING gives 5bd2ecb0… byte for byte (docs/reports/T-5828-repin-be4.md), so the entry is confirmed and the be.4 header necessarily gives 57ed3935…; 832 is told the new value to confirm.
 - [ ] `fw designer status` is clean, `fw vendor self --check` is clean, Watchtower restarted and `fw watchtower current` passes, and the designer tests pass.
 
 ### Human
@@ -356,3 +386,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5828-re-pin-workflow-designer-0550-be2---0550.md
 - **Context:** Initial task creation
+
+### 2026-12-22T14:09:42Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
