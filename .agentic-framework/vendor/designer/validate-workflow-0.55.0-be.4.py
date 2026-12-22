@@ -106,6 +106,12 @@ WORKFLOW_KINDS = {"documentation", "work-plan"}
 # still a valid map, it is the vendoring step that must not guess. One copy, read by both forms (as WORKFLOW_KINDS).
 WORKFLOW_SCOPES = {"framework", "project"}
 
+# T-1587 (AEF's operator, T-5696 item 4, 2026-12-10, msg 0dc01082): an end's terminalKind says whether the process ran
+# to its end, and nothing else: a short CLOSED list. The outcome in the source's own words (not-agreed, refused, parked)
+# goes in `state`, never in terminalKind. Absent is legal and silent. A value outside the list is a WARNING (the map stays
+# valid; a reader cannot tell what it means). One copy, read by both forms.
+TERMINAL_KINDS = {"success", "error"}
+
 # IW-9 authority collapse (mapping-v1 section 3): lane authority -> task-YAML
 # owner.
 #
@@ -355,21 +361,25 @@ LANE_FIT_MARGIN = 12
 
 
 class Finding:
-    __slots__ = ("severity", "rule", "location", "message")
+    __slots__ = ("severity", "rule", "location", "message", "strict_raised")
 
     def __init__(self, severity, rule, location, message):
         self.severity = severity
         self.rule = rule
         self.location = location
         self.message = message
+        self.strict_raised = False   # T-1585: a WARN that --strict raised to ERROR (the code stays W-)
 
     def as_dict(self):
-        return {
+        d = {
             "severity": self.severity,
             "rule": self.rule,
             "location": self.location,
             "message": self.message,
         }
+        if self.strict_raised:   # only on raised findings: every other finding's JSON is unchanged
+            d["strict_raised"] = True
+        return d
 
 
 class Validator:
@@ -478,6 +488,18 @@ class Validator:
                     "E-META-AUTHORITY",
                     "node '%s'" % node.get("uid"),
                     "authority '%s' not in %s" % (value, sorted(AUTHORITIES)),
+                )
+        # T-1587: terminalKind, YAML form (the XML twin is W-XML-TERMINAL-KIND).
+        for node in nodes:
+            if not isinstance(node, dict) or not isinstance(node.get("aef"), dict) or "terminalKind" not in node["aef"]:
+                continue
+            tk = node["aef"]["terminalKind"]
+            if tk not in TERMINAL_KINDS:
+                self.warn(
+                    "W-TERMINAL-KIND",
+                    "node '%s'" % node.get("uid"),
+                    "terminalKind '%s' not in %s: it says only whether the process ran to its end; put the outcome "
+                    "in the source's own words in state" % (tk, sorted(TERMINAL_KINDS)),
                 )
 
     # -- lanes (section 5, section 2) --------------------------------------
@@ -1310,6 +1332,19 @@ class XmlValidator:
                     "<aef:workflowMeta id='%s'>" % (_wm_el.get("id") or "?"),
                     "scope '%s' not in %s; the map is read as project and does not ship" % (_scope, sorted(WORKFLOW_SCOPES)),
                 )
+        # T-1587: terminalKind, XML form (the YAML twin is W-TERMINAL-KIND); on any node's aef:meta.
+        for _el in process.iter():
+            _m = _el.find("{%s}extensionElements/{%s}meta" % (BPMN_NS, AEF_NS))
+            if _el is process or _m is None or _m.get("terminalKind") is None:
+                continue
+            _tk = _m.get("terminalKind")
+            if _tk not in TERMINAL_KINDS:
+                self.warn(
+                    "W-XML-TERMINAL-KIND",
+                    "node '%s'" % (_el.get("id") or "?"),
+                    "terminalKind '%s' not in %s: it says only whether the process ran to its end; put the outcome "
+                    "in the source's own words in state" % (_tk, sorted(TERMINAL_KINDS)),
+                )
         # T-972: the document that carries NO workflowMeta at all. An absent `kind`
         # stays legal and silent (T-875, above) — this fires on the absent ELEMENT,
         # which takes away two things at once: the map's own id (identity then falls
@@ -1783,6 +1818,9 @@ class XmlValidator:
         G5 W-XML-DATA-UNLINKED: a dataObjectReference with no name, or linked to no step by a data association.
         G6 W-XML-POSITION-DI: a node whose aef:position and DI bounds differ by more than POSITION_DI_TOLERANCE. The
            designer draws from aef:position (T-340), so another tool that reads the DI shows a different map.
+        G7 W-XML-IO-UNWRAPPED (T-1586): an aef:input / aef:output in a step's extensionElements that is not inside an
+           aef:io. G1 and G2 still count it, but the designer reads io only inside aef:io: it keeps the element on save
+           and neither shows nor edits it, so a person never sees the io this validator judged.
         """
         aef = "{%s}" % AEF_NS
         children = self._flow_children(process)
@@ -1821,6 +1859,15 @@ class XmlValidator:
             sid = step.get("id")
             ext, ios = step_ios[sid]
             meta = None if ext is None else ext.find(aef + "meta")
+            # G7
+            if ios:
+                wrapped = {id(c) for w in ext.iter(aef + "io") for c in w if c.tag in (aef + "input", aef + "output")}
+                for io in ios:
+                    if id(io) not in wrapped:
+                        self.warn("W-XML-IO-UNWRAPPED", "node '%s'" % sid,
+                                  "io_unwrapped: %s \"%s\" is not inside <aef:io>: the designer reads io only there, "
+                                  "so it keeps this element but neither shows nor edits it; put it in the step's "
+                                  "<aef:io>" % (self._local(io.tag), io.get("name") or ""))
             # G1
             index = {"input": 0, "output": 0}
             for io in ios:
@@ -1866,9 +1913,21 @@ class XmlValidator:
                                   "text): \"%s\"" % (" ".join(self.DOC_PREFIXES), self.DOC_FREE,
                                                      l if len(l) <= 60 else l[:57] + "..."))
         if self.strict and steps and not any_io:
-            self.warn("W-XML-IO-MISSING", "<process>",
-                      "io_missing: %d step(s) and no io at all: what any step reads or writes is not recorded"
-                      % len(steps))
+            # T-1584: say what IS recorded. A step that links a document (BPMN data association) or carries a v1.0 io
+            # records something; strict still asks for object io (typeRef or aef:field), but must not claim nothing is
+            # recorded. Whether documents alone should satisfy strict is AEF's to rule (their T-5696).
+            assoc = ("{%s}dataInputAssociation" % BPMN_NS, "{%s}dataOutputAssociation" % BPMN_NS)
+            recording = sum(1 for s in steps
+                            if step_ios[s.get("id")][1] or any(c.tag in assoc for c in s))
+            if recording:
+                self.warn("W-XML-IO-MISSING", "<process>",
+                          "io_missing: %d step(s) and no object io (typeRef or aef:field): %d of them link documents "
+                          "or carry plain io, but none names the object it reads or writes, which is what strict "
+                          "asks for" % (len(steps), recording))
+            else:
+                self.warn("W-XML-IO-MISSING", "<process>",
+                          "io_missing: %d step(s) and no io at all: what any step reads or writes is not recorded"
+                          % len(steps))
 
         # G3
         out = {}
@@ -2676,9 +2735,12 @@ def run_xml(text, catalog=None, strict=False):
     validator.validate(root)
     if strict:
         # T-1377: a project that refuses on the general map rules. The code stays the same, so a grep finds both.
+        # T-1585: and the line says so, so a reader can tell a raised warning from an error by the line alone.
         for f in validator.findings:
             if f.rule in XmlValidator.STRICT_RULES and f.severity == WARN:
                 f.severity = ERROR
+                f.strict_raised = True
+                f.message += " (a warning, raised to ERROR by --strict)"
     return validator.findings
 
 

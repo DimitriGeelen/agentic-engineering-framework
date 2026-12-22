@@ -9,9 +9,9 @@ sources:
     path: docs/research/executable-workflow/contracts/v2/refusal.schema.json
     sha256: c4148a34b54ed8bf3e3cb7c75b79aba5cb6c0923b9ca28406cb9329d7c9cb857
   validator:
-    path: vendor/designer/validate-workflow-0.55.0-be.2.py
-    version: 0.55.0-be.2
-    sha256: 68dad58456356f0b40bd2a17b47d0dc6aa2740f73e22d52e5a896a5de0939535
+    path: vendor/designer/validate-workflow-0.55.0-be.4.py
+    version: 0.55.0-be.4
+    sha256: ef0409c4a78130209ec5e3744ccdd0b686021512cd6afd0a2d247149579ea77b
 reason_codes:
   unratified_procedure:
     refuses: instance creation from a procedure no human has ratified
@@ -467,6 +467,11 @@ validator_codes:
     inferred: false
   W-XML-IO-MISSING:
     rule: steps carry no io at all, so nothing they read or write is recorded
+    prevents: []
+    design_only: true
+    inferred: false
+  W-XML-IO-UNWRAPPED:
+    rule: an aef:input or aef:output sits outside aef:io, where the designer neither shows nor edits it
     prevents: []
     design_only: true
     inferred: false
