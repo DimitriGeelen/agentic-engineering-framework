@@ -50,7 +50,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-22T14:08:23Z
-last_update: '2026-12-22T14:09:48Z'
+last_update: 2026-12-22T14:19:30Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -98,11 +98,15 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] policy/designer-pin.yaml pins 0.55.0-be.4: sha256 2fa6d91eafda18ca295ce93bb3ba88d5ef3a1657ba91dff5228d8b58950bac10, 1559144 bytes, source_tag designer-v0.55.0-be.4, source_artifact dist/aef-workflow-designer-0.55.0-be.4.html.
-- [ ] `fw designer sync --from-tag` installs it after the sha256 matches the pin and the tag's MANIFEST; the validator and kit follow the MANIFEST as in T-5601.
-- [ ] contracts/v2/validator-refusal-mapping.{yaml,md} carry the W-XML-IO-UNWRAPPED entry (832 msg 28e1f25a) directly after W-XML-IO-MISSING, the yaml names validator 0.55.0-be.4 (sha ef0409c4…), and the yaml's sha256 is 57ed39356bda9e818f30e843ea864311b5cf274503a1d4f21583ac5a1bfc9a6d (T-5699).
+- [x] policy/designer-pin.yaml pins 0.55.0-be.4: sha256 2fa6d91eafda18ca295ce93bb3ba88d5ef3a1657ba91dff5228d8b58950bac10, 1559144 bytes, source_tag designer-v0.55.0-be.4, source_artifact dist/aef-workflow-designer-0.55.0-be.4.html.
+  Evidence: committed in beac1cdd4; the installed file measures 1559144 B, sha256 2fa6d91e….
+- [x] `fw designer sync --from-tag` installs it after the sha256 matches the pin and the tag's MANIFEST; the validator and kit follow the MANIFEST as in T-5601.
+  Evidence: sync exit 0, MANIFEST, pin and validator anchors all matched; kit c730bd32…, validator ef0409c4…, 144654 B.
+- [x] contracts/v2/validator-refusal-mapping.{yaml,md} carry the W-XML-IO-UNWRAPPED entry (832 msg 28e1f25a) directly after W-XML-IO-MISSING, the yaml names validator 0.55.0-be.4 (sha ef0409c4…), and the yaml's sha256 is 57ed39356bda9e818f30e843ea864311b5cf274503a1d4f21583ac5a1bfc9a6d (T-5699).
   Amended 2026-12-22, operator ruling "yes, option 1": 832's pin 5bd2ecb0… was computed on our 0.54.0 mapping header; the worker proved our 0.54.0 file plus this entry after W-XML-IO-MISSING gives 5bd2ecb0… byte for byte (docs/reports/T-5828-repin-be4.md), so the entry is confirmed and the be.4 header necessarily gives 57ed3935…; 832 is told the new value to confirm.
+  Evidence: sha256sum of the yaml is 57ed3935…; the md twin has the entry and counts 41 `W-` codes.
 - [ ] `fw designer status` is clean, `fw vendor self --check` is clean, Watchtower restarted and `fw watchtower current` passes, and the designer tests pass.
+  Open: everything holds except tests/unit/test_t5189_validator_refusal_mapping.py (6 of 7 pass): the be.4 validator emits W-TERMINAL-KIND and W-XML-TERMINAL-KIND, which the mapping lacks; adding them changes the ruled sha 57ed3935… (docs/reports/T-5828-repin-be4.md, Completed).
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -289,6 +293,21 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+
+bin/fw designer status
+bin/fw vendor self --check --task T-5828
+bin/fw watchtower current
+echo "57ed39356bda9e818f30e843ea864311b5cf274503a1d4f21583ac5a1bfc9a6d  docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.yaml" | sha256sum -c -
+python3 -m pytest -q tests/unit/test_t5189_validator_refusal_mapping.py tests/unit/test_t5184_designer_mapping.py tests/unit/test_t2768_designer_placeholder.py
+
+## Visual Verification
+
+832's released artifact, sha256-verified at the tag; AEF does not edit it. `fw ux shots T-5828 designer=http://192.168.10.107:3000/designer` wrote `.context/visual/T-5828/designer@1024.png`, `designer@1440.png` and `designer@1920.png`, each read with the Read tool.
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| designer | toolbar and panels | ok | ok | ok | badge v0.55.0-be.4; the investigate map opens |
+| designer | step ids on the investigate map | ok | overlap | overlap | the id agt_3_search-2 touches the step below; stored positions, 832's T-1556 fixes this only through Clean layout; the ids in view at 1024 are clear |
 
 ## RCA
 
