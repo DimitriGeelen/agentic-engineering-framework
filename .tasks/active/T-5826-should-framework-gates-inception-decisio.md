@@ -32,6 +32,13 @@ voi_score: 0.5                    # float 0..1. Value of Information — expecte
 
 <!-- What problem are we exploring? For whom? Why now? -->
 
+(Not yet explored.) Operator input 2026-12-22, verbatim: "consideration, this should be able to evolve and change as our frameworks evolves and also work for vendored project where other capabilities get added, makes sense?" — agent's reading, confirmed back to the operator as design constraints:
+1. Registrations live in the project's own extension file, never in the vendored copy (fw upgrade must not overwrite them).
+2. The framework owns a versioned list of named moments; new moments can be added; a registration naming an unknown moment is reported, not silently ignored.
+3. Consumer-added capabilities (e.g. the ontology agent's rules module) register the same way; the framework needs no knowledge of the module.
+4. The extension file carries a schema version, so the format can change with a migration path.
+5. fw doctor lists and validates every registration (command exists, moment known, schema supported).
+
 ## Assumptions
 
 <!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
