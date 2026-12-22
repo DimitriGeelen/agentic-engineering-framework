@@ -1,0 +1,80 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5797: #117 stopgap: cap mcp>=1.0,<2 and make the fw MCP server's startup error name the installed version (outside contributor PR host)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-22T13:17:39Z
+# ============================================================================
+
+task_id: T-5797
+task_name: "#117 stopgap: cap mcp>=1.0,<2 and make the fw MCP server's startup error name the installed version (outside contributor PR host)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-13T15:05:53Z
+completed: 2026-12-22T13:16:41Z
+duration_days: 9
+updates_count: 3
+first_commit: 2026-12-22T14:15:48+01:00
+last_commit: 2026-12-22T14:16:38+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  pin the mcp cap — requirements must equal the server's MCP_REQUIREMENT and exclude 2.x (with an uncapped control). RCA
+
+# Key outcomes
+outcomes:
+  - 'PR #118''s change is on bleeding-edge (3ecff676c): web/requirements.txt `mcp>=1.0,<2`; the server''s startup error names the installed version and `MCP_REQUIREMENT`.'
+  - 'A test asserts the mcp line in web/requirements.txt equals the server''s `MCP_REQUIREMENT` and excludes 2.x; it fails on a fixture copy with `mcp>=1.0` and passes on the real file. (tests/unit/issue117_mcp_2x_startup.bats cases 3 and 4; file 4/4)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5797-117-stopgap-cap-mcp102-and-make-the-fw-m.md'
+  - 'tests/unit/issue117_mcp_2x_startup.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-22T14:15:48'
+    action: 'T-5797: pin the mcp cap — requirements must equal the server''s MCP_REQUIREMENT and exclude 2.x (with an uncapped control)'
+  - time: '2026-12-22T14:16:38'
+    action: 'T-5797: RCA'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 12850 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [github-117, mcp, contributor-pr]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 12850
+  commits: 3
+  files_changed: 5
+  lines_added: 250
+  lines_removed: 12
+  footprint_refreshed_at: '2026-12-22T13:18:12Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5797-117-stopgap-cap-mcp102-and-make-the-fw-m.md
+generated_by: context-agent-hybrid

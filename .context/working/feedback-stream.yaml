@@ -65199,3 +65199,84 @@ scan_id: R-c3d40c54
 task_id: T-5787
 payload:
   task_file: .tasks/active/T-5787-t1719-post-write-index-latency-case-goes.md
+---
+kind: scan_emitted
+timestamp: '2026-12-15T06:18:40Z'
+scan_id: R-aabcbbe5
+task_id: T-2205
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-15T06:18:40Z'
+scan_id: R-aabcbbe5
+task_id: T-2205
+payload:
+  task_file: .tasks/active/T-2205-t-2204-slice-b--pretooluse-writeedit-hoo.md
+---
+kind: scan_emitted
+timestamp: '2026-12-16T06:18:51Z'
+scan_id: R-e7a9959b
+task_id: T-2369
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-16T06:18:51Z'
+scan_id: R-e7a9959b
+task_id: T-2369
+payload:
+  task_file: .tasks/active/T-2369-arc-012-continuous-mode-live-fire-runboo.md
+---
+kind: scan_emitted
+timestamp: '2026-12-20T06:19:30Z'
+scan_id: R-9fbbb2ae
+task_id: T-3046
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-20T06:19:30Z'
+scan_id: R-9fbbb2ae
+task_id: T-3046
+payload:
+  task_file: .tasks/active/T-3046-message-triage-slice-1--static-msgtype-r.md
+---
+kind: override_expired
+timestamp: '2026-12-20T06:19:30Z'
+scan_id: R-9fbbb2ae
+task_id: T-3046
+payload:
+  id: OV-d067b2d0
+  pattern_id: human-ac-mechanical-signal
+  expired_at: '2026-11-14T19:59:19Z'
+---
+kind: scan_emitted
+timestamp: '2026-12-22T13:17:01Z'
+scan_id: R-c126549a
+task_id: T-5797
+payload:
+  overall: CONCERN
+  finding_count: 2
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-22T13:17:01Z'
+scan_id: R-c126549a
+task_id: T-5797
+payload:
+  task_file: .tasks/active/T-5797-117-stopgap-cap-mcp102-and-make-the-fw-m.md

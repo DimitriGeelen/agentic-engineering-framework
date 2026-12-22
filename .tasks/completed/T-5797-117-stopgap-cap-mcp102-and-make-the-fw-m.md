@@ -11,10 +11,10 @@ description: >
   which installs the broken 2.x). PR code is read as text here and run on the test
   host, never brought onto this host (T-5592). Step 2 is the 2.x port.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [github-117, mcp, contributor-pr]
 components: []
 related_tasks: []
@@ -45,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T15:05:53Z
-last_update: '2026-12-22T13:14:45Z'
-date_finished:
+last_update: 2026-12-22T13:16:41Z
+date_finished: 2026-12-22T13:16:41Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -418,3 +418,23 @@ timeout 300 bats tests/unit/issue117_mcp_2x_startup.bats tests/unit/t5090_declar
 
 ### 2026-12-22T13:14:41Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-22T13:16:41Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-c126549a
+- **Timestamp:** 2026-12-22T13:17:01Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 2
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — PR #118's change is on bleeding-edge (3ecff676c): web/requirements.txt `mcp>=1.0,<2`; the server's startup error names the installed version and `MCP_REQUIREMENT`.
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=web/requirements.txt in: PR #118's change is on bleeding-edge (3ecff676c): web/requirements.txt `mcp>=1.0,<2`; the server's startup error names the installed version and `MCP_`
+- **AC#2 (Agent)** — A test asserts the mcp line in web/requirements.txt equals the server's `MCP_REQUIREMENT` and excludes 2.x; it fails on a fixture copy with `mcp>=1.0` and passes on the real file. (tests/unit/issue117
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=web/requirements.txt in: A test asserts the mcp line in web/requirements.txt equals the server's `MCP_REQUIREMENT` and excludes 2.x; it fails on a fixture copy with `mcp>=1.0``
