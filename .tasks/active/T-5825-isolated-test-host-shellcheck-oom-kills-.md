@@ -1,8 +1,21 @@
 ---
 id: T-5825
-name: "Isolated test host: shellcheck OOM-kills the test run in the VM, and the host waits the full 30 min instead of reporting the guest failure"
+name: "Isolated test host: shellcheck OOM-kills the test run in the VM, and the host
+  waits the full 30 min instead of reporting the guest failure"
 description: >
-  2026-12-22, step-6 review of PR #118 (T-5821): fw testhost run --backend proxmox --commit 3ecff676c --base 3ecff676c^ ended state=timeout after 1821 s ('wall clock 1800s exceeded; VM stopped'), boot 11.8 s. Serial log (.context/testhost/20261222T124053Z-commit-3ecff676c-c4fa/serial.log): grader phase rc=0, lint phase started, then at 171 s 'Out of memory: Killed process … (shellcheck) … anon-rss:4211772kB' and '[FAILED] Failed to start aef-testhost.service'; nothing more for ~27 min. Two defects: (1) the VM's memory is too small for the lint phase, or shellcheck hits a pathological file (4.2 GB RSS) — find which file, cap shellcheck's memory/parallelism, or give the VM more; (2) the host does not detect the guest's service failure and waits for the wall clock, so a crash reads as a 30-minute timeout — detect the [FAILED] unit (or a guest exit marker) and end with state=infra-error at once. Until fixed, step 6's 'deeper tests on isolated hosts' cannot complete. The earlier passing runs of 3ecff676c/9815d20bf were backend=stub, not the VM.
+  2026-12-22, step-6 review of PR #118 (T-5821): fw testhost run --backend proxmox
+  --commit 3ecff676c --base 3ecff676c^ ended state=timeout after 1821 s ('wall clock
+  1800s exceeded; VM stopped'), boot 11.8 s. Serial log (.context/testhost/20261222T124053Z-commit-3ecff676c-c4fa/serial.log):
+  grader phase rc=0, lint phase started, then at 171 s 'Out of memory: Killed process
+  … (shellcheck) … anon-rss:4211772kB' and '[FAILED] Failed to start aef-testhost.service';
+  nothing more for ~27 min. Two defects: (1) the VM's memory is too small for the
+  lint phase, or shellcheck hits a pathological file (4.2 GB RSS) — find which file,
+  cap shellcheck's memory/parallelism, or give the VM more; (2) the host does not
+  detect the guest's service failure and waits for the wall clock, so a crash reads
+  as a 30-minute timeout — detect the [FAILED] unit (or a guest exit marker) and end
+  with state=infra-error at once. Until fixed, step 6's 'deeper tests on isolated
+  hosts' cannot complete. The earlier passing runs of 3ecff676c/9815d20bf were backend=stub,
+  not the VM.
 
 status: captured
 workflow_type: build
@@ -38,8 +51,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-22T13:19:33Z
-last_update: 2026-12-22T13:19:33Z
-date_finished: null
+last_update: '2026-12-22T13:30:47Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +63,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-22T13:30:47Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5825: Isolated test host: shellcheck OOM-kills the test run in the VM, and the host waits the full 30 min instead of reporting the guest failure
