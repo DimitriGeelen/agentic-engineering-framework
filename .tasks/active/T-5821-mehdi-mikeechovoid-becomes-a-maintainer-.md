@@ -52,7 +52,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-22T12:26:34Z
-last_update: '2026-12-22T12:30:29Z'
+last_update: 2026-12-22T12:37:04Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -115,6 +115,7 @@ cost_estimate_proposed:
 - [x] CONTRIBUTING.md names both maintainers and says a maintainer merges only after step 6 (review and test-host run); step 7's "nobody else can" reads "only a maintainer can".
 - [x] The live audit passes for #118/#119 and the held bleeding-edge commits push. (2026-12-22: audit 6 outside commits, 0 FAIL, 0 unverified; push of bleeding-edge exit 0 after 879a59aa1)
 - [ ] #118 and #119 get the step-6 review after the fact (agents' review of the diff; test-host run requested), recorded here.
+  2026-12-22 progress: independent review done (fw review isolated-run, codex + claude-code, diff only): #119 OK; #118 OK with one finding (cap unprotected by a test), fixed in T-5797 (b34962d4d). GitHub PR checks passed on both. Posted by the operator's runme: #118 issuecomment-7953101495, #119 issuecomment-7953102222. OPEN: the isolated test-host run. Two backend=stub runs passed but are not the VM; the Proxmox run of #118 ended state=timeout (shellcheck OOM in the VM, host waited out 1800 s) → T-5825; repeat both runs when T-5825 is fixed, then tick this.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
