@@ -48,3 +48,31 @@ _assert_names_version_and_range() {
     _start_server
     _assert_names_version_and_range 1.0.0
 }
+
+# T-5797 (step-6 review of PR #118, both seats): nothing failed if the cap itself was
+# dropped. The mcp line in a requirements file must equal the server's own
+# MCP_REQUIREMENT, and that requirement must exclude mcp 2.x.
+_cap_holds() {   # _cap_holds <requirements file>: exit 0 when the cap is in place
+    python3 - "$SERVER_PY" "$1" <<'PY'
+import ast, re, sys
+tree = ast.parse(open(sys.argv[1]).read())
+req = next(n.value.value for n in ast.walk(tree)
+           if isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "MCP_REQUIREMENT" for t in n.targets))
+lines = [l.split("#", 1)[0].strip() for l in open(sys.argv[2]) if re.match(r"\s*mcp\b", l)]
+ok = len(lines) == 1 and lines[0].replace(" ", "") == req.replace(" ", "") and re.search(r",<\s*2(\b|\.0\b)", req)
+print(f"requirements: {lines}  server MCP_REQUIREMENT: {req!r}")
+sys.exit(0 if ok else 1)
+PY
+}
+
+@test "T-5797: web/requirements.txt declares exactly the server's MCP_REQUIREMENT, which excludes mcp 2.x" {
+    run _cap_holds "$REPO_ROOT/web/requirements.txt"
+    [ "$status" -eq 0 ]
+}
+
+@test "T-5797 control: an uncapped mcp>=1.0 requirements file fails the cap check" {
+    sed 's/^mcp>=1\.0,<2/mcp>=1.0/' "$REPO_ROOT/web/requirements.txt" > "$STUB/requirements.txt"
+    grep -q '^mcp>=1.0 ' "$STUB/requirements.txt"
+    run _cap_holds "$STUB/requirements.txt"
+    [ "$status" -ne 0 ]
+}

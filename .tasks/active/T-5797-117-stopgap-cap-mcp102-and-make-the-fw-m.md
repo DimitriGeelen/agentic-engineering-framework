@@ -11,7 +11,7 @@ description: >
   which installs the broken 2.x). PR code is read as text here and run on the test
   host, never brought onto this host (T-5592). Step 2 is the 2.x port.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T15:05:53Z
-last_update: '2026-12-13T15:16:13Z'
+last_update: '2026-12-22T13:14:45Z'
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -85,6 +85,23 @@ bvp_scores_proposed:
       (body:portability-abstraction); F-RECALL=0 (no-signal); F-AUTONOMY=0 
       (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+  - ts: '2026-12-22T13:14:45Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 1
+      D3: 0
+      D4: 3
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=1 (body:log-or-error-line); D3=0 
+      (no-signal); D4=3 (body:portability-abstraction); F-RECALL=0 (no-signal); 
+      F-AUTONOMY=0 (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 
+      (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5797: #117 stopgap: cap mcp>=1.0,<2 and make the fw MCP server's startup error name the installed version (outside contributor PR host)
@@ -92,20 +109,20 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** GitHub #117 (reporter and PR author MikeEchoVoid): the `fw` MCP server crashes at startup on the Python mcp 2.x SDK, which `pip install -r web/requirements.txt` installs because the requirement was unbounded (`mcp>=1.0`). Operator approved the stopgap 2026-12-13 as the contributor's PR; PR #118 (3ecff676c) merged into bleeding-edge 2026-12-13 by its author (now a maintainer, D-1249). The after-the-fact step-6 review (T-5821; codex and Claude seats, isolated) found one main gap, raised by both seats independently: no test protects the cap itself.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** tests/unit/t5090_declared_deps.bats accepts any upper bound (`(,<[0-9.]+)?`), and the new issue117 tests only cover the error message; reverting web/requirements.txt to `mcp>=1.0` would keep every test green while reopening #117.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A test that fails if web/requirements.txt stops excluding mcp 2.x, or drifts from the server's own `MCP_REQUIREMENT`.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The cap cannot be dropped or changed without a red test; the stopgap stays until T-5798 ports the server and lifts it deliberately.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] PR #118's change is on bleeding-edge (3ecff676c): web/requirements.txt `mcp>=1.0,<2`; the server's startup error names the installed version and `MCP_REQUIREMENT`.
+- [x] A test asserts the mcp line in web/requirements.txt equals the server's `MCP_REQUIREMENT` and excludes 2.x; it fails on a fixture copy with `mcp>=1.0` and passes on the real file. (tests/unit/issue117_mcp_2x_startup.bats cases 3 and 4; file 4/4)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +309,7 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/issue117_mcp_2x_startup.bats tests/unit/t5090_declared_deps.bats
 
 ## RCA
 
@@ -389,3 +407,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5797-117-stopgap-cap-mcp102-and-make-the-fw-m.md
 - **Context:** Initial task creation
+
+### 2026-12-22T13:14:41Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
