@@ -327,6 +327,14 @@ timeout 300 bats tests/unit/issue117_mcp_2x_startup.bats tests/unit/t5090_declar
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
 
+**Symptom:** On a fresh install (`pip install -r web/requirements.txt`) the `fw` MCP server stopped at startup with `AttributeError: 'Server' object has no attribute 'list_tools'` and served 0 tools (GitHub #117).
+
+**Root cause:** web/requirements.txt declared `mcp>=1.0` with no upper bound (added for #110), so pip selected mcp 2.x once it was released (2026-07-28). 2.x rebuilt the low-level Server: the `@server.list_tools()` / `@server.call_tool()` decorators the server uses no longer exist. The startup guard (T-5090) caught only ImportError and advised `pip install 'mcp>=1.0'`, which installs the same 2.x.
+
+**Why structurally allowed:** An unbounded dependency on a library with a major version still to come; this host had mcp 1.26 installed, so nothing here ever ran the server against 2.x, and no test asserted the declared range. The first fix (PR #118) still left the cap itself unpinned: the declared-deps test accepted any upper bound.
+
+**Prevention:** issue117_mcp_2x_startup.bats now requires the requirements line to equal the server's own `MCP_REQUIREMENT` and to exclude 2.x (with an uncapped control), and the startup guard names the installed version and the supported range. The lasting fix is T-5798 (port to 2.x with our own argument validation, then lift the cap deliberately); T-5799 tracks #117 to resolution.
+
 ## Evolution
 
 <!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how
