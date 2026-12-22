@@ -65280,3 +65280,21 @@ scan_id: R-c126549a
 task_id: T-5797
 payload:
   task_file: .tasks/active/T-5797-117-stopgap-cap-mcp102-and-make-the-fw-m.md
+---
+kind: scan_emitted
+timestamp: '2026-12-22T14:52:29Z'
+scan_id: R-b6a32ced
+task_id: T-5828
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-22T14:52:29Z'
+scan_id: R-b6a32ced
+task_id: T-5828
+payload:
+  task_file: .tasks/active/T-5828-re-pin-workflow-designer-0550-be2---0550.md

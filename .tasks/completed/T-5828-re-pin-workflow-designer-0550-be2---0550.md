@@ -16,12 +16,12 @@ description: >
   pinned mapping sha 5bd2ecb0a3ea2653ab692136de8d903dd63f1e18224a6a3d84eafd95275c9e86;
   fw vendor self; fw watchtower restart; fw designer status clean.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [designer, re-pin]
-components: []
+components: [policy/designer-pin.yaml, policy/designer-published-shas.tsv]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -50,8 +50,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-22T14:08:23Z
-last_update: 2026-12-22T14:47:14Z
-date_finished:
+last_update: 2026-12-22T14:52:13Z
+date_finished: 2026-12-22T14:52:13Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -419,3 +419,21 @@ python3 -m pytest -q tests/unit/test_t5189_validator_refusal_mapping.py tests/un
 
 ### 2026-12-22T14:09:42Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-22T14:52:13Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-b6a32ced
+- **Timestamp:** 2026-12-22T14:52:29Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — policy/designer-pin.yaml pins 0.55.0-be.4: sha256 2fa6d91eafda18ca295ce93bb3ba88d5ef3a1657ba91dff5228d8b58950bac10, 1559144 bytes, source_tag designer-v0.55.0-be.4, source_artifact dist/aef-workflow-d
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=policy/designer-pin.yaml in: policy/designer-pin.yaml pins 0.55.0-be.4: sha256 2fa6d91eafda18ca295ce93bb3ba88d5ef3a1657ba91dff5228d8b58950bac10, 1559144 bytes, source_tag designer`
