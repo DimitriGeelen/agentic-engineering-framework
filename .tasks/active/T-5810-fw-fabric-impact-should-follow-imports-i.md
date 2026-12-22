@@ -97,6 +97,8 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
+
+Evidence 2026-12-22 (AEF-ontology-agent, msg 707fcc4f; their docs/reports/T-159-map-repair.md, commit d130fb1; one small project, co-change as a stand-in for impact): they added 25 `tests` links on their map. Test and tested file changed together in 7 of 84 tasks (0.08) once tasks that created either file are left out; 27 of 121 (0.22) with creations kept. So most co-change is a test being written with its file; afterwards a file change seldom changes its test. Their O-1 fixed-map before/after on 7 tasks: recall unchanged 0.722, precision 0.182 → 0.156. Supports keeping `tests` out of the impact kinds.
 **Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
 
 **Problem / hypothesis:** <what we think is wrong and why>
