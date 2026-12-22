@@ -14,10 +14,10 @@ description: >
   strict's W-XML-IO-MISSING message names documents (T-1584), strict-raised warnings
   say so (T-1585), inline favicon (T-1588).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: later
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-10T20:59:49Z
-last_update: '2026-12-10T21:01:18Z'
+last_update: 2026-12-22T14:53:33Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -95,20 +95,20 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 832 msg 28e1f25a (2026-12-10): the designer validator gained warning W-XML-IO-UNWRAPPED; 832 added one entry to AEF's refusal mapping (T-5189) and asked us to adopt it in the re-pin that vendors the next cut after 0.55.0-be.2.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Our mapping must list every code the pinned validator emits exactly once (tests/unit/test_t5189_validator_refusal_mapping.py), so a validator update without its mapping entry leaves a code unmapped.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Adopt the entry in the same re-pin as the new validator, with the mapping checksum confirmed against 832's.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The be.4 mapping carries W-XML-IO-UNWRAPPED (and the two terminal-kind codes the be.4 validator also emits), and test_t5189 passes.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] The W-XML-IO-UNWRAPPED entry is in docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.yaml, adopted in the be.4 re-pin T-5828 (commits beac1cdd4, 42c2cbb5c), together with W-TERMINAL-KIND and W-XML-TERMINAL-KIND (832 msg 8a7f780d).
+- [x] The mapping's sha256 is 5502085dbea6b5f487e6c5e9de8b1f1024445060bf78bd51ca4acdef487f1cdc, the value 832 confirmed for be.4 (msg 4f942297); test_t5189 passes 7/7. (832's original 5bd2ecb0… was their one-entry intermediate; see T-5828 criterion 3.)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -295,6 +295,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q tests/unit/test_t5189_validator_refusal_mapping.py
+test "$(sha256sum docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.yaml | cut -d' ' -f1)" = 5502085dbea6b5f487e6c5e9de8b1f1024445060bf78bd51ca4acdef487f1cdc
 
 ## RCA
 
@@ -392,3 +394,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5699-at-the-next-designer-re-pin-adopt-the-w-.md
 - **Context:** Initial task creation
+
+### 2026-12-22T14:53:33Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: later → now (auto-sync)
