@@ -39,6 +39,13 @@ voi_score: 0.5                    # float 0..1. Value of Information — expecte
 4. The extension file carries a schema version, so the format can change with a migration path.
 5. fw doctor lists and validates every registration (command exists, moment known, schema supported).
 
+Operator, 2026-12-22, verbatim: "that creates a structure to capture, record and maintain, but same time the key failing is unawareness of the existence so starting question was; how can we inform and enforce". So the inception's real question is awareness, not storage. Proposed answer (agent, to explore):
+- **Inform at filing/start** (fw work-on, task create, inception start): match the task's paths/components/keywords/arc against the area register and print owner and partners unprompted (same hook point that prints related prior knowledge today).
+- **Inform at the moment of choice:** a new dependency or tool, a new file in another party's area, an inception moving to a recommendation; name owner/partners and what the estate already provides (the "compared outside tools first" failure).
+- **Enforce at the points of no return** (inception decide, first source commit): touching another party's area without consultation evidence (a sidecar message id or a recorded ruling) is refused, naming whom to ask; bypass logged.
+- **Audit backstop:** daily list of tasks that touched another party's area without evidence, WARN to the operator.
+The principle: the agent never has to know the register exists; the framework derives "who owns this" from what the task touches, says it at filing, and blocks the decision without proof of consultation, like the task gate itself.
+
 ## Assumptions
 
 <!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
