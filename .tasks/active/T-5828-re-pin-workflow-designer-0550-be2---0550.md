@@ -112,12 +112,12 @@ cost_estimate_proposed:
   Evidence: committed in beac1cdd4; the installed file measures 1559144 B, sha256 2fa6d91e….
 - [x] `fw designer sync --from-tag` installs it after the sha256 matches the pin and the tag's MANIFEST; the validator and kit follow the MANIFEST as in T-5601.
   Evidence: sync exit 0, MANIFEST, pin and validator anchors all matched; kit c730bd32…, validator ef0409c4…, 144654 B.
-- [ ] contracts/v2/validator-refusal-mapping.{yaml,md} carry all three entries the be.4 validator needs (W-XML-IO-UNWRAPPED after W-XML-IO-MISSING; W-TERMINAL-KIND and W-XML-TERMINAL-KIND after the terminal entries, as in 832's file), the yaml names validator 0.55.0-be.4 (sha ef0409c4…), and the yaml's sha256 is 5502085dbea6b5f487e6c5e9de8b1f1024445060bf78bd51ca4acdef487f1cdc, 832's confirmed be.4 value (T-5699).
+- [x] contracts/v2/validator-refusal-mapping.{yaml,md} carry all three entries the be.4 validator needs (W-XML-IO-UNWRAPPED after W-XML-IO-MISSING; W-TERMINAL-KIND and W-XML-TERMINAL-KIND after the terminal entries, as in 832's file), the yaml names validator 0.55.0-be.4 (sha ef0409c4…), and the yaml's sha256 is 5502085dbea6b5f487e6c5e9de8b1f1024445060bf78bd51ca4acdef487f1cdc, 832's confirmed be.4 value (T-5699).
   Re-opened 2026-12-22 (832 msg 8a7f780d): 5bd2ecb0 was 832's one-entry intermediate (their T-1586); their pin since be.3 is dfa9c592… with two more entries (W-TERMINAL-KIND, W-XML-TERMINAL-KIND; their T-1587, on our T-5696 item 4), which the be.4 validator emits — the unmapped codes test_t5189 caught. 832 reproduced our 57ed3935 and computed 5502085d for their full file with our be.4 header. Same principle as the operator's "yes, option 1" (be.4 header on 832's content), now complete and confirmed by 832.
   Amended 2026-12-22, operator ruling "yes, option 1": 832's pin 5bd2ecb0… was computed on our 0.54.0 mapping header; the worker proved our 0.54.0 file plus this entry after W-XML-IO-MISSING gives 5bd2ecb0… byte for byte (docs/reports/T-5828-repin-be4.md), so the entry is confirmed and the be.4 header necessarily gives 57ed3935…; 832 is told the new value to confirm.
-  Evidence: sha256sum of the yaml is 57ed3935…; the md twin has the entry and counts 41 `W-` codes.
+  Evidence: 832's file at the tag is dfa9c592…; with our three header lines the yaml is 5502085d…; the md twin has all three entries (45 `W-` codes; the two terminal entries follow W-XML-WORKFLOW-SCOPE, as in 832's file); test_t5189 is all green.
 - [ ] `fw designer status` is clean, `fw vendor self --check` is clean, Watchtower restarted and `fw watchtower current` passes, and the designer tests pass.
-  Open: everything holds except tests/unit/test_t5189_validator_refusal_mapping.py (6 of 7 pass): the be.4 validator emits W-TERMINAL-KIND and W-XML-TERMINAL-KIND, which the mapping lacks; adding them changes the ruled sha 57ed3935… (docs/reports/T-5828-repin-be4.md, Completed).
+  Third run 2026-12-22: the open test_t5189 failure is resolved; all three commands exit 0, 42 pytest and 94 bats tests pass, none skipped (docs/reports/T-5828-repin-be4.md, Third run). Left unticked for the parent.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -308,7 +308,7 @@ cost_estimate_proposed:
 bin/fw designer status
 bin/fw vendor self --check --task T-5828
 bin/fw watchtower current
-echo "57ed39356bda9e818f30e843ea864311b5cf274503a1d4f21583ac5a1bfc9a6d  docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.yaml" | sha256sum -c -
+echo "5502085dbea6b5f487e6c5e9de8b1f1024445060bf78bd51ca4acdef487f1cdc  docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.yaml" | sha256sum -c -
 python3 -m pytest -q tests/unit/test_t5189_validator_refusal_mapping.py tests/unit/test_t5184_designer_mapping.py tests/unit/test_t2768_designer_placeholder.py
 
 ## Visual Verification

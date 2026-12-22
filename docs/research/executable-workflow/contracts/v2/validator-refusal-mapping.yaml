@@ -222,6 +222,18 @@ validator_codes:
     design_only: true
     inferred: false
     note: 'T-1528, the XML twin of W-WORKFLOW-SCOPE: aef:workflowMeta/@scope outside the set, read as project.'
+  W-TERMINAL-KIND:
+    rule: an end's terminalKind is not in {success, error} (YAML)
+    prevents: []
+    design_only: true
+    inferred: false
+    note: 'T-1587, AEF T-5696 item 4: terminalKind says only whether the process ran to its end; the outcome goes in state.'
+  W-XML-TERMINAL-KIND:
+    rule: an end's terminalKind is not in {success, error} (XML)
+    prevents: []
+    design_only: true
+    inferred: false
+    note: 'T-1587, the XML twin of W-TERMINAL-KIND: aef:meta/@terminalKind outside the set.'
   E-LANES-EMPTY:
     rule: no lane declared (YAML)
     prevents: []

@@ -1,7 +1,25 @@
 # T-5828: designer re-pin 0.55.0-be.2 -> 0.55.0-be.4
 
-**Status:** be.4 is pinned, installed and served. One item is open: the refusal mapping lacks two codes the be.4
-validator emits, so one mapping test fails and criterion 4 is not ticked.
+**Status:** be.4 is pinned, installed and served, and the refusal mapping equals 832's be.4 mapping apart from the
+validator header. All designer tests pass. Not pushed; task not closed. The third run supersedes the open item below.
+
+## Third run (2026-12-22): 832's full mapping adopted
+
+| Item | sha256 |
+|---|---|
+| 832's file at `designer-v0.55.0-be.4` (commit `0346fb182`) | `dfa9c5927117906961d3c565adc8d502704527eddc4be7cc6584f386db5459e2` |
+| Same file with our three validator header lines (now ours) | `5502085dbea6b5f487e6c5e9de8b1f1024445060bf78bd51ca4acdef487f1cdc` |
+
+- Both values match what 832 confirmed (msg 8a7f780d). Compared with our previous file, the only change is the two
+  added entries, `W-TERMINAL-KIND` and `W-XML-TERMINAL-KIND`. In 832's file they follow `W-XML-WORKFLOW-SCOPE`.
+- **How the file was read:** `fw designer sync --from-tag` fetches the tag's whole tree into a temporary directory, but
+  has no option to print another file from it. The sync's own function (`do_sync_from_tag`, dry run) was run unchanged,
+  with its validator helper replaced in that one shell by a copy of this file. The origin, tag and fetch code were the
+  sync's own; no remote was added and the shipped script was not edited.
+- The md twin has the two rows in the same place and the gap note is gone. Its count is corrected to 45 `W-` codes: the
+  earlier 41 was wrong (the table held 43).
+- Tests: `test_t5189` and the two designer pytest files pass (42 tests); all 15 designer bats files pass (94, none
+  skipped). `fw designer status`, `fw vendor self --check` and `fw watchtower current` exit 0.
 
 ## Completed (2026-12-22, second run)
 
@@ -24,7 +42,7 @@ closed.
   Two bats files were red before the commit and passed when rerun after it: they check the committed pin and the
   published-shas list.
 
-### Open: two validator codes have no mapping entry
+### Open at the time, resolved in the third run: two validator codes have no mapping entry
 
 `tests/unit/test_t5189_validator_refusal_mapping.py`: 6 pass, 1 fails (`test_every_validator_code_exactly_once`).
 
