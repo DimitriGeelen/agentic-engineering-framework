@@ -57,6 +57,8 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
+
+Scope note 2026-12-22 (ontology agent, msg a44411be): PNG is not a viewable kind either, so my suggested stopgap (a PNG beside the SVG) would also 404. Include png (and the other raster kinds Watchtower already renders elsewhere, if any) in the same change: raster images carry no script, so they need only the right Content-Type and nosniff.
 **Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
 
 **Problem / hypothesis:** <what we think is wrong and why>
