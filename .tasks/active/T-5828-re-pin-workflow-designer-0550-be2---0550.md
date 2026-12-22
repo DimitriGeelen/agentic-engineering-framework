@@ -50,7 +50,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-22T14:08:23Z
-last_update: '2026-12-22T14:30:39Z'
+last_update: 2026-12-22T14:47:14Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -116,8 +116,8 @@ cost_estimate_proposed:
   Re-opened 2026-12-22 (832 msg 8a7f780d): 5bd2ecb0 was 832's one-entry intermediate (their T-1586); their pin since be.3 is dfa9c592… with two more entries (W-TERMINAL-KIND, W-XML-TERMINAL-KIND; their T-1587, on our T-5696 item 4), which the be.4 validator emits — the unmapped codes test_t5189 caught. 832 reproduced our 57ed3935 and computed 5502085d for their full file with our be.4 header. Same principle as the operator's "yes, option 1" (be.4 header on 832's content), now complete and confirmed by 832.
   Amended 2026-12-22, operator ruling "yes, option 1": 832's pin 5bd2ecb0… was computed on our 0.54.0 mapping header; the worker proved our 0.54.0 file plus this entry after W-XML-IO-MISSING gives 5bd2ecb0… byte for byte (docs/reports/T-5828-repin-be4.md), so the entry is confirmed and the be.4 header necessarily gives 57ed3935…; 832 is told the new value to confirm.
   Evidence: 832's file at the tag is dfa9c592…; with our three header lines the yaml is 5502085d…; the md twin has all three entries (45 `W-` codes; the two terminal entries follow W-XML-WORKFLOW-SCOPE, as in 832's file); test_t5189 is all green.
-- [ ] `fw designer status` is clean, `fw vendor self --check` is clean, Watchtower restarted and `fw watchtower current` passes, and the designer tests pass.
-  Third run 2026-12-22: the open test_t5189 failure is resolved; all three commands exit 0, 42 pytest and 94 bats tests pass, none skipped (docs/reports/T-5828-repin-be4.md, Third run). Left unticked for the parent.
+- [x] `fw designer status` is clean, `fw vendor self --check` is clean, Watchtower restarted and `fw watchtower current` passes, and the designer tests pass.
+  Third run 2026-12-22: the open test_t5189 failure is resolved; all three commands exit 0, 42 pytest and 94 bats tests pass, none skipped (docs/reports/T-5828-repin-be4.md, Third run). Parent re-checked: mapping sha 5502085d…, designer status PRESENT / names validator 0.55.0-be.4, test_t5189 7/7.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
