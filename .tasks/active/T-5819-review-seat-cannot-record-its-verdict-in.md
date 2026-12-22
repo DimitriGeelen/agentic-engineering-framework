@@ -97,6 +97,8 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
+
+Possible second consumer, 2026-12-22 (greenfield, relayed by the operator; matched by description only, causes not compared): greenfield's T-388 "reviewer seats cannot execute anything" looks like this defect, and its T-447 "the reviewer seat uses an old login" may relate to T-5820 (worker binary resolution). If the causes match, the seat-permission defect is not aef-project-specific; ask greenfield for T-388's evidence before building.
 **Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
 
 **Problem / hypothesis:** <what we think is wrong and why>
