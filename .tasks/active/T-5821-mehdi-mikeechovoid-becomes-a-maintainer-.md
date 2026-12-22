@@ -113,7 +113,7 @@ cost_estimate_proposed:
 - [x] policy/internal-identities.yaml gains `approved_mergers: [DimitriGeelen, MikeEchoVoid]`; lib/outside_commits.py accepts a PR merged by any listed login (falling back to operator_github_login alone when the list is absent); MikeEchoVoid is NOT added to internal_authors.
 - [x] Tests: a PR merged by a listed second merger passes; a PR merged by an unlisted login still FAILs; an absent list behaves exactly as before; existing outside-commit tests pass. (t5049 38/38: 3 new T-5821 cases)
 - [x] CONTRIBUTING.md names both maintainers and says a maintainer merges only after step 6 (review and test-host run); step 7's "nobody else can" reads "only a maintainer can".
-- [ ] The live audit passes for #118/#119 and the held bleeding-edge commits push.
+- [x] The live audit passes for #118/#119 and the held bleeding-edge commits push. (2026-12-22: audit 6 outside commits, 0 FAIL, 0 unverified; push of bleeding-edge exit 0 after 879a59aa1)
 - [ ] #118 and #119 get the step-6 review after the fact (agents' review of the diff; test-host run requested), recorded here.
 
 ### Human
