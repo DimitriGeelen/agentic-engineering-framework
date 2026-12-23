@@ -14,7 +14,7 @@ description: >
   what fw doctor / upgrade / docs tell a consumer to pip install. Related: T-5797/T-5799
   (#117).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-22T12:40:56Z
-last_update: '2026-12-22T12:46:00Z'
+last_update: '2026-12-23T18:37:09Z'
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -88,6 +88,22 @@ bvp_scores_proposed:
       (body:portability-abstraction); F-RECALL=0 (no-signal); F-AUTONOMY=0 
       (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+  - ts: '2026-12-23T18:37:09Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 2
+      D2: 0
+      D3: 0
+      D4: 3
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=2 (body:learning-ref); D2=0 (no-signal); D3=0 (no-signal); 
+      D4=3 (body:portability-abstraction); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5823: Vendored .agentic-framework/web/requirements.txt is a stale leftover outside the vendor set (lacks mcp, cryptography, anthropic)
@@ -95,20 +111,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The step-6 review of PR #118 (2026-12-22) noticed `.agentic-framework/web/requirements.txt` in this repo lacks the `mcp>=1.0,<2`, `cryptography` and `anthropic` lines that `web/requirements.txt` has, while `fw vendor self --check` says "in sync".
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Investigated 2026-12-23. Consumers are NOT affected: `do_vendor` rsyncs each include (`web`, `lib`, `agents`, `policy`, …) whole, minus its exclude list, and a throwaway `fw vendor --target` run produced a `web/requirements.txt` identical to the source. The defect is in this repo's own self-vendored copy: each `_self_vendor_*` class in `lib/upgrade.sh` enumerates by a file-extension list (web: sh/py/html/css/js/svg/j2/jinja2; agents: sh/py/md; libs and policy have their own), so tracked files with other extensions never sync, and `agents/audit/audit.sh:check_self_vendor_drift` enumerates from the VENDORED side with a similar name filter, so a file missing from the copy is never counted. Measured over tracked files: missing or different in the copy — `web/requirements.txt`; `agents/git/lib/{framework-hook-lines,stock-hook-digests,stock-hook-lines}.txt`; `agents/testhost/template/{aef-testhost.service,packages.txt}`; `lib/seeds/decisions.yaml`; `policy/{internal-identities,lan-address-allowlist}.yaml`, `policy/review-worker-settings.json`, `policy/sandbox-profile.d/aef-agent-egress.nft`, several `policy/prompts/*.md`. (`lib/ts/*` is excluded by `do_vendor` on purpose.) A green check that cannot see its subject (same family as T-4392, T-2793).
 
-**Goal:** <what we are trying to achieve>
+**Goal:** `fw vendor self` copies, for each include it covers, the same file set `do_vendor` ships to consumers; `fw vendor self --check` and the audit drift check report drift for any tracked file that is missing or different in the copy.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** After `fw vendor self`, every tracked file under `lib/ agents/ web/ policy/` that `do_vendor` would ship is byte-identical in `.agentic-framework/`; deleting or altering one (e.g. `web/requirements.txt`) in the copy turns `--check` red.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `_self_vendor_web`, `_self_vendor_agents`, `_self_vendor_libs` and `_self_vendor_policy` (lib/upgrade.sh) enumerate the source tree whole, minus `do_vendor`'s excludes (`__pycache__`, `*.pyc`, `.DS_Store`, `lib/ts/{src,tsconfig.json,package.json,package-lock.json,node_modules}`, `node_modules`) and minus gitignored files — not by extension list.
+- [ ] `check_self_vendor_drift` (agents/audit/audit.sh) counts a source file missing from the copy, using the same enumeration (parity, L-399).
+- [ ] A bats test builds a fixture framework root and shows: a `.txt` under web/ and a `.yaml` under policy/ are synced by `fw vendor self`; a missing or altered one makes `--check` exit 1; a gitignored file and a `__pycache__` file are not synced; the control (clean tree) exits 0.
+- [ ] `bin/fw vendor self` run, the resulting copy committed, and the tracked-file comparison above shows zero missing/different outside the do_vendor excludes.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -392,3 +410,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5823-vendored-agentic-frameworkwebrequirement.md
 - **Context:** Initial task creation
+
+### 2026-12-23T18:37:07Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
