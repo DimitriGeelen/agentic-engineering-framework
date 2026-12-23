@@ -1,8 +1,19 @@
 ---
 id: T-5833
-name: "Bug: _sv_is_withheld (T-3165 guard) fails open — printf | grep -q under pipefail lets a concurrent task's uncommitted file into the self-vendored copy"
+name: "Bug: _sv_is_withheld (T-3165 guard) fails open — printf | grep -q under pipefail
+  lets a concurrent task's uncommitted file into the self-vendored copy"
 description: >
-  Found 2026-12-23 by the T-5823 worker. lib/upgrade.sh:_sv_is_withheld (line ~219, also ~222) tests membership with 'printf "%s\n" "$_SV_DIRTY_SET" | grep -qxF -- "$rel" || return 1'. Under pipefail, when grep -q matches and exits early, printf takes SIGPIPE, the pipeline exits 141 and '|| return 1' reports NOT withheld — so the guard fails open exactly when the file IS dirty. Worker measured: with ~3,000 dirty files it missed a dirty file 200/200 times; a here-string version missed 0/200. Effect seen: T-5823's 'fw vendor self' copied another worker's uncommitted lib/reviewer/judge_cli.py into .agentic-framework/. Same class as L-387/T-4921. Fix: here-string (grep -qxF -- "$rel" <<<"$_SV_DIRTY_SET") or a bash associative set; regression test with a large dirty set; sweep lib/upgrade.sh and bin/fw for other 'printf|echo ... | grep -q' membership tests in gates.
+  Found 2026-12-23 by the T-5823 worker. lib/upgrade.sh:_sv_is_withheld (line ~219,
+  also ~222) tests membership with 'printf "%s\n" "$_SV_DIRTY_SET" | grep -qxF --
+  "$rel" || return 1'. Under pipefail, when grep -q matches and exits early, printf
+  takes SIGPIPE, the pipeline exits 141 and '|| return 1' reports NOT withheld — so
+  the guard fails open exactly when the file IS dirty. Worker measured: with ~3,000
+  dirty files it missed a dirty file 200/200 times; a here-string version missed 0/200.
+  Effect seen: T-5823's 'fw vendor self' copied another worker's uncommitted lib/reviewer/judge_cli.py
+  into .agentic-framework/. Same class as L-387/T-4921. Fix: here-string (grep -qxF
+  -- "$rel" <<<"$_SV_DIRTY_SET") or a bash associative set; regression test with a
+  large dirty set; sweep lib/upgrade.sh and bin/fw for other 'printf|echo ... | grep
+  -q' membership tests in gates.
 
 status: captured
 workflow_type: build
@@ -38,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T19:33:01Z
-last_update: 2026-12-23T19:33:01Z
-date_finished: null
+last_update: '2026-12-23T19:45:37Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +61,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-23T19:45:37Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5833: Bug: _sv_is_withheld (T-3165 guard) fails open — printf | grep -q under pipefail lets a concurrent task's uncommitted file into the self-vendored copy

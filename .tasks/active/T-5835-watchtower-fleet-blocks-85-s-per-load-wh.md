@@ -1,8 +1,19 @@
 ---
 id: T-5835
-name: "Watchtower /fleet blocks 8.5 s per load while any hub is away: serve the last fleet status and refresh it in the background"
+name: "Watchtower /fleet blocks 8.5 s per load while any hub is away: serve the last
+  fleet status and refresh it in the background"
 description: >
-  proxmox-ring20-management (msg da534a12, their T-3125 / T-2979 finding F-30af8cfd, 2026-12-23): web/blueprints/fleet.py:_get_fleet_status runs 'termlink fleet status --json --verbose --timeout 5' synchronously on every /fleet load and every /api fleet refresh (confirmed, no cache). With one hub away but answering ping (pool-m1, comes and goes by design) the call takes 8.5 s (4.4 s at --timeout 2), so the page costs >=1.7x the per-hub timeout and the audit smoke check reports /fleet timed out. Fix on our side: stale-while-revalidate — keep the last result in memory, refresh it in a background thread (TTL ~5 min, at most one refresh in flight), show its age on the page and API. The other half (termlink probing hubs concurrently so an away hub costs one timeout) is TermLink's to fix — home it there (010-termlink) per Gap Homing. Render-touching: needs a [REVIEW] Human AC and Visual Verification.
+  proxmox-ring20-management (msg da534a12, their T-3125 / T-2979 finding F-30af8cfd,
+  2026-12-23): web/blueprints/fleet.py:_get_fleet_status runs 'termlink fleet status
+  --json --verbose --timeout 5' synchronously on every /fleet load and every /api
+  fleet refresh (confirmed, no cache). With one hub away but answering ping (pool-m1,
+  comes and goes by design) the call takes 8.5 s (4.4 s at --timeout 2), so the page
+  costs >=1.7x the per-hub timeout and the audit smoke check reports /fleet timed
+  out. Fix on our side: stale-while-revalidate — keep the last result in memory, refresh
+  it in a background thread (TTL ~5 min, at most one refresh in flight), show its
+  age on the page and API. The other half (termlink probing hubs concurrently so an
+  away hub costs one timeout) is TermLink's to fix — home it there (010-termlink)
+  per Gap Homing. Render-touching: needs a [REVIEW] Human AC and Visual Verification.
 
 status: captured
 workflow_type: build
@@ -38,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T19:36:29Z
-last_update: 2026-12-23T19:36:29Z
-date_finished: null
+last_update: '2026-12-23T19:45:37Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +61,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-23T19:45:37Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=304,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5835: Watchtower /fleet blocks 8.5 s per load while any hub is away: serve the last fleet status and refresh it in the background
