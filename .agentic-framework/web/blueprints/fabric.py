@@ -44,6 +44,12 @@ def _load_components():
             with open(path) as f:
                 data = yaml.load(f, Loader=_CARD_LOADER)
             if data:
+                # T-5840: `depends_on:` with no value loads as None, and every reader (these
+                # views, and templates' `| default([])`, which does not replace None) then
+                # raises. Normalise once here; `fw fabric validate` reports the card.
+                for _edge_key in ("depends_on", "depended_by"):
+                    if _edge_key in data and data[_edge_key] is None:
+                        data[_edge_key] = []
                 data["_card_file"] = os.path.basename(path)
                 components.append(data)
         except Exception:
@@ -112,7 +118,7 @@ def fabric_overview():
             })
 
     edge_count = sum(
-        len(c.get("depends_on", []))
+        len((c.get("depends_on") or []))
         for c in components
     )
 
@@ -173,7 +179,7 @@ def component_detail(name):
     for c in components:
         if c.get("name") == cname:
             continue
-        for dep in c.get("depends_on", []):
+        for dep in (c.get("depends_on") or []):
             if not isinstance(dep, dict):
                 continue
             target = dep.get("target", "")
@@ -277,8 +283,8 @@ def fabric_graph():
             "subsystem": sub,
             "location": c.get("location", ""),
             "purpose": c.get("purpose", ""),
-            "depends_on": c.get("depends_on", []),
-            "depended_by": c.get("depended_by", []),
+            "depends_on": (c.get("depends_on") or []),
+            "depended_by": (c.get("depended_by") or []),
             "tags": c.get("tags", []),
         })
 
@@ -315,7 +321,7 @@ def fabric_graph():
     edge_set = set()
     for c in all_components:
         src_sub = c.get("subsystem", "unknown")
-        for dep in c.get("depends_on", []):
+        for dep in (c.get("depends_on") or []):
             target_id = dep.get("target", "") if isinstance(dep, dict) else dep
             tgt_sub = comp_to_sub.get(target_id)
             if tgt_sub and src_sub != tgt_sub:
@@ -365,7 +371,7 @@ def fabric_graph():
                     subsystem_reports.setdefault(sub_id, []).append(rpt)
 
     # Stats
-    total_dep_edges = sum(len(c.get("depends_on", [])) for c in all_components)
+    total_dep_edges = sum(len((c.get("depends_on") or [])) for c in all_components)
     report_count = 0
     if os.path.isdir(reports_dir):
         report_count = len([f for f in os.listdir(reports_dir) if f.endswith(".md")])

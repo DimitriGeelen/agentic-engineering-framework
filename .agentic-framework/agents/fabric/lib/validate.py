@@ -61,6 +61,11 @@ def load(components_dir):
 def edge_findings(path, data):
     out = []
     for key in EDGE_KEYS:
+        # T-5840 (010-termlink T-4049): `depends_on:` with no value parses as None. Reading
+        # it as [] hid the card until a page that iterated it raised TypeError (HTTP 500).
+        if key in data and data[key] is None:
+            out.append((path, f"{key}: empty (null) — write [] or remove the key"))
+            continue
         edges = data.get(key) or []
         if not isinstance(edges, list):
             out.append((path, f"{key}: not a list"))
