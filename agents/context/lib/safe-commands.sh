@@ -1630,7 +1630,9 @@ _fw_single_command_is_safe() {
             ;;
 
         # Category 2: File reading
-        cat|head|tail|ls|wc|file|stat|realpath|readlink|basename|dirname|test|\[)
+        # T-5836: tac is cat in reverse — operands are files it reads; its only options
+        # (-b, -r, -s SEP) change how lines are split, none writes or runs a program.
+        cat|tac|head|tail|ls|wc|file|stat|realpath|readlink|basename|dirname|test|\[)
             return 0
             ;;
 
