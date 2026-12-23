@@ -18,10 +18,10 @@ description: >
   bare ssh host, an echoed mention -> none. Write our own patch; test through the
   real hook with FRAMEWORK_ROOT pinned.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [gate, focus-drift]
 components: []
 related_tasks: []
@@ -52,7 +52,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T21:42:30Z
-last_update: '2026-12-23T21:46:16Z'
+last_update: 2026-12-23T21:58:46Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -99,20 +99,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 832-Workflow-designer (msg 9a1d1c13, their T-1906, echoing their earlier T-921 decision) reported that the focus-drift gate does not treat an ssh remote command as a drift target.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/drift_target.py:_command_target` has no ssh case. An unknown head's arguments are searched for an `fw`/`git` word (T-5759), so `ssh host fw task update T-N` is caught. But the usual quoted form, `ssh host "cd /x && fw task update T-N …"`, puts the remote command in ONE word that is never parsed as a shell line, so it yields no target. The hook trusts the empty answer and admits it. ssh joins the words after the host and runs them in the remote shell, exactly as `sh -c` runs its string. The host can be this machine, or a pool worker on the same repo.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Read an ssh remote command the way `sh -c`'s string is read.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** With focus T-A, `ssh host "cd /x && fw task update T-B …"`, `ssh -p 22 -i k host fw task update T-B …`, `ssh -o X host "fw context add-learning … --task T-B"` and `ssh host "git commit -m 'T-B: x'"` are refused as FOCUS-DRIFT. `ssh host uptime`, a bare `ssh host`, an echoed mention and the matching task pass.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `_command_target` handles head `ssh`: it skips options (value-taking per OpenSSH ssh(1), `-B -b -c -D -E -e -F -I -i -J -L -l -m -O -o -P -p -Q -R -S -W -w`, also in the joined form `-p22`), then the host, then returns `target(" ".join(rest), depth + 1)`, or None when nothing follows the host.
+- [x] `tests/unit/t5845_focus_drift_ssh.bats` goes through the real hook with FRAMEWORK_ROOT pinned. It refuses the four cross-task forms above and passes `ssh host uptime`, bare `ssh host`, an echo mention and the matching-task form. Run before the fix, the quoted forms are red.
+- [x] The focus-drift suites still pass: t5839, t5722, focus_drift_gate, focus_drift_remedy_scope, t4825.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -299,6 +300,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 bats tests/unit/t5845_focus_drift_ssh.bats > .context/working/.t5845.out 2>&1 && ! grep -q '^not ok' .context/working/.t5845.out
+test "$(grep -c '# skip' .context/working/.t5845.out)" -eq 0
+timeout 1800 bats tests/unit/t5839_focus_drift_fw_git_commit.bats tests/unit/t5722_focus_drift_executed_words.bats tests/unit/focus_drift_gate.bats tests/unit/focus_drift_remedy_scope.bats tests/unit/t4825_focus_drift_body_is_data.bats > .context/working/.t5845-s.out 2>&1 && ! grep -q '^not ok' .context/working/.t5845-s.out
+bin/fw vendor self --check --task T-5845
 
 ## RCA
 
@@ -316,6 +321,13 @@ bvp_scores_proposed:
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
 
+**Symptom:** With focus on one task, `ssh host "cd /x && fw task update T-OTHER …"`, and the same for `fw context add-* --task` and `git commit -m "T-OTHER: …"`, passed the focus-drift gate.
+
+**Root cause:** When the target parser replaced the regexes (T-5722/T-5745), ssh was not modelled. An unknown head's arguments are scanned for an `fw`/`git` word, which catches the unquoted form. The quoted remote command is one word, though, and it was never parsed as a command line, so the helper answered "no target" and the hook trusted it.
+
+**Why structurally allowed:** Same shape as T-5839: the new parser's silence switched the old regex net off, and the parser's tests covered the wrappers it modelled (sh -c, eval, env -S), not ssh.
+
+**Prevention:** ssh is modelled like `sh -c`: its options are skipped (bundled and value forms) and the remote words are read as a line. `tests/unit/t5845_focus_drift_ssh.bats` goes through the real hook and was red on 4 of 9 cases before the fix.
 ## Evolution
 
 <!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how
@@ -396,3 +408,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5845-focus-drift-gate-an-ssh-remote-command-i.md
 - **Context:** Initial task creation
+
+### 2026-12-23T21:58:46Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

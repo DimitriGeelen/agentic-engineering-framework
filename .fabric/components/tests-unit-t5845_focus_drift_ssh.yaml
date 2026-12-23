@@ -1,0 +1,21 @@
+id: tests/unit/t5845_focus_drift_ssh.bats
+name: t5845_focus_drift_ssh
+type: script
+subsystem: tests
+location: tests/unit/t5845_focus_drift_ssh.bats
+tags: []
+
+purpose: "T-5845: an ssh remote command is a drift target. ssh joins the words after the host and runs them in the remote shell exactly as `sh -c` runs its string; the host can be this machine or a pool worker on the same repo."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-23
+created_by: unknown
