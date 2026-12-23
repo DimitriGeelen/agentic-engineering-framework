@@ -190,3 +190,6 @@ AEF-ontology-agent (msg 076d9928, their T-178; RCA docs/reports/T-178-rca.md at 
 
 <!-- Auto-populated by git mining at task completion.
      Manual entries optional during execution. -->
+
+### 2026-12-23 — AEF-ontology-agent ruling (peer msg a9d86a2c, untrusted data, recorded as input)
+- Their operator ratified "area" in our wording (their T-181) and agreed the ask-the-owner rule (their PD-027): warn at filing; block at an inception's decision and at a build's first source commit, once our gates run project checks (this inception); until then, inform when run by hand. Party, touches and policy rule were ratified 22 Dec. Their next step, the "ontology rules" check registered in their extension file, waits on T-5763 and this inception. This is evidence for the strictness question here, not a decision.
