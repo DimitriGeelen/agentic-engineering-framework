@@ -101,8 +101,16 @@ _step_4b() {
     code=$(sed -n '/_self_vendor_libs()/,/^}/p' lib/upgrade.sh | sed 's/#.*//')
     [ -n "$code" ]
 
-    # Derived: a find or a glob supplies the loop.
-    echo "$code" | grep -qE 'find [^|]*/lib|for _sv_src in [^;]*\*'
+    # Derived: a find, a glob, or the shared enumerator (T-5823) supplies the loop.
+    echo "$code" | grep -qE 'find [^|]*/lib|for _sv_src in [^;]*\*|<\(_sv_source_files "\$FRAMEWORK_ROOT" lib\)'
+
+    # The enumerator is part of the derivation, so it is held to the same rule:
+    # otherwise a hardcoded list could move there and this test would not see it.
+    local enumerator
+    enumerator=$(sed -n '/^_sv_source_files()/,/^}/p' lib/self-vendor-files.sh | sed 's/#.*//')
+    echo "$enumerator" | grep -qE 'find "\$inc"'
+    code="$code
+$enumerator"
 
     # Not enumerated: two or more literal .sh paths on one line is a list.
     local enumerated
