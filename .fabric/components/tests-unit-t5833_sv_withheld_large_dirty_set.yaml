@@ -1,0 +1,21 @@
+id: tests/unit/t5833_sv_withheld_large_dirty_set.bats
+name: t5833_sv_withheld_large_dirty_set
+type: script
+subsystem: tests
+location: tests/unit/t5833_sv_withheld_large_dirty_set.bats
+tags: []
+
+purpose: "T-5833: the T-3165 withheld-file guard failed OPEN on a large dirty set."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-23
+created_by: unknown

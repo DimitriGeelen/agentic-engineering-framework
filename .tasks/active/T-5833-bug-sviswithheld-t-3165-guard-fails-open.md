@@ -15,7 +15,7 @@ description: >
   large dirty set; sweep lib/upgrade.sh and bin/fw for other 'printf|echo ... | grep
   -q' membership tests in gates.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -49,7 +49,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T19:33:01Z
-last_update: '2026-12-23T19:46:19Z'
+last_update: 2026-12-23T21:12:51Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -96,20 +96,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5823 worker (2026-12-23) found that `fw vendor self` copied another worker's uncommitted `lib/reviewer/judge_cli.py` into `.agentic-framework/`. With about 3,000 dirty files, the withheld-file guard missed a dirty file 200 times out of 200, and a here-string version missed none.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/upgrade.sh:_sv_is_withheld` tests membership with `printf '%s\n' "$_SV_DIRTY_SET" | grep -qxF -- "$rel" || return 1`. Under pipefail, `grep -q` exits on the first match while printf is still writing, printf takes SIGPIPE, the pipeline exits 141, and `|| return 1` reports "not withheld". So the guard fails open exactly when the file IS dirty. This is the L-387/T-4921 class. A sweep of `lib/upgrade.sh` and `bin/fw` found the same shape on other multi-line values whose miss also fails open or silently. The worst is `bin/fw` ~12054, where `fw vendor self --check` greps its own output for "would sync": a miss reports drift as "in sync", and that check runs at pre-push. Single-line values (one write) are not at risk.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** No membership or detection test in these two files pipes a multi-line value into `grep -q`.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A dirty file is withheld however large the dirty set is, and `--check` reports drift however long the sync output is.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `lib/upgrade.sh` lines ~219 and ~222 (`_sv_is_withheld`), ~104 (`$result` ERROR check) and ~3960 (`$_ir_out` RESET) use a here-string (`grep -q… <<<"$X"`) instead of `printf|echo … | grep -q`.
+- [ ] `bin/fw`'s multi-line sites use a here-string: ~12054 (`vendor self --check`, "would sync"), ~2779/~2782 (`$hook_broken_lines`), ~5679 (`$_qr_cmds` / `$_prose_list`) and ~5881 (`$_bh_out`). Single-line values (`$_v`, `$line`, `$last_ho_line`, `$_wt_ident`) are left as they are, with the reason recorded.
+- [ ] `tests/unit/t5833_sv_withheld_large_dirty_set.bats`, under `set -o pipefail`, with a dirty set of at least 3,000 lines and the target near the top, shows `_sv_is_withheld` returns 0 (withheld) in 50 of 50 runs; a clean file returns 1. A second case shows `vendor self --check` catches "would sync" when it is the first line of a long output. Run against the unfixed code, the withheld case fails.
+- [ ] The existing self-vendor suites pass (`t5823_self_vendor_whole_tree.bats`, `self_vendor_parity.bats`, and the T-3165 withheld tests if present), and `bin/fw test invariants` passes.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -393,3 +395,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5833-bug-sviswithheld-t-3165-guard-fails-open.md
 - **Context:** Initial task creation
+
+### 2026-12-23T21:12:51Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
