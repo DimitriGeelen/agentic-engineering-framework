@@ -38,6 +38,51 @@ from pathlib import Path
 
 BATCH = 25
 JOBS = 8
+# T-5825: one shellcheck process peaks at ~6.5 GB on bin/fw alone (5.4 GB on agents/audit/audit.sh).
+# With a cold cache (a fresh test-host VM) those two ran in parallel and a 12 GB guest OOM-killed
+# both (2026-12-23 run 20261223T190548Z: 6.5 GB + 5.5 GB resident). So the pool is sized to the
+# memory actually available, one job per PER_JOB_BYTES, capped at JOBS. FW_SC2006_JOBS overrides.
+PER_JOB_BYTES = 7 * 1024 ** 3
+
+
+def _jobs(meminfo: str = "/proc/meminfo") -> int:
+    env = os.environ.get("FW_SC2006_JOBS", "").strip()
+    if env.isdigit() and int(env) > 0:
+        return int(env)
+    try:
+        with open(meminfo) as fh:
+            for line in fh:
+                if line.startswith("MemAvailable:"):
+                    avail = int(line.split()[1]) * 1024
+                    return max(1, min(JOBS, avail // PER_JOB_BYTES))
+    except (OSError, ValueError, IndexError):
+        pass
+    return JOBS          # no /proc/meminfo (not Linux): the old behaviour
+
+
+# T-5825: memory also adds up inside one process. bin/fw + agents/audit/audit.sh in ONE shellcheck
+# call peak at 9.4 GB (measured 2026-12-23; bin/fw alone 6.5 GB), so a batch closes at BATCH files
+# OR BATCH_BYTES of input, and a file larger than BATCH_BYTES is checked on its own.
+BATCH_BYTES = 150 * 1024
+
+
+def _batches(paths: list[str]) -> list[list[str]]:
+    out: list[list[str]] = []
+    cur: list[str] = []
+    size = 0
+    for p in paths:
+        try:
+            n = os.path.getsize(p)
+        except OSError:
+            n = 0
+        if cur and (len(cur) >= BATCH or size + n > BATCH_BYTES):
+            out.append(cur)
+            cur, size = [], 0
+        cur.append(p)
+        size += n
+    if cur:
+        out.append(cur)
+    return out
 
 
 def _cache_dir() -> Path | None:
@@ -96,8 +141,8 @@ def main(argv: list[str]) -> int:
         else:
             misses.append(f)
 
-    batches = [misses[i:i + BATCH] for i in range(0, len(misses), BATCH)]
-    with ThreadPoolExecutor(max_workers=JOBS) as pool:
+    batches = _batches(misses)
+    with ThreadPoolExecutor(max_workers=_jobs()) as pool:
         for rc, per in pool.map(_run_batch, batches):
             for f, lines in per.items():
                 out.extend(l for l in lines if "SC2006" in l)

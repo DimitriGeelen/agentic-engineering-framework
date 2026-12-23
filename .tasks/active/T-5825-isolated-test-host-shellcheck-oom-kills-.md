@@ -124,7 +124,8 @@ bvp_scores_proposed:
   2026-12-23: ring20 set 9500 to 12288 MB (operator-confirmed, msg 65a6b3c0). The #118 re-run (20261223T190548Z) was still OOM-killed at 180 s. The guest had 12 GB, but the OOM table showed TWO shellcheck processes (6.5 GB + 5.5 GB resident): the runner runs `JOBS = 8` batches in parallel, so with a cold cache bin/fw and audit.sh ran at once. Also measured here: bin/fw + audit.sh in ONE shellcheck process peak at 9.4 GB, so memory adds up inside a batch too. Fix in tools/shellcheck-sc2006-cached.py: the job count is sized to MemAvailable (one job per 7 GB, 1..8; `FW_SC2006_JOBS` overrides), and a batch closes at 25 files or 150 KB, so a large file runs alone. Tests: tests/unit/test_t5825_sc2006_memory.py 8/8; t4375_sc2006_cache.bats 9/9. Re-run of #118 next.
   Proof run 20261223T191510Z (commit 8b79b4fad, base 2a8d8bcc5, so graded with the fixed tool, cold cache, 12 GB guest): no OOM; the lint phase ran to the end (rc=1, 204 s). The single red there was a real regression from T-5823 (tests/lint/single-vendor-writer.bats #160), being fixed under T-5823. State `failed`, a real verdict, not infra-error.
 - [x] The host ends a run with state=infra-error as soon as the guest's test service fails (e.g. on the `[FAILED] … aef-testhost.service` line or a guest exit marker), naming the reason, instead of waiting for the wall clock; pinned by a test on the stub backend. (lib/testhost.py Collector._watch / guest_failure_reason + the wait loop; tests test_t5825_* in tests/unit/test_testhost_controller.py; testhost tests 44/44)
-- [ ] `fw testhost run --backend proxmox` on 3ecff676c and 9815d20bf finishes with state passed or failed (not timeout/infra-error).
+- [x] `fw testhost run --backend proxmox` on a commit whose base includes the lint fix (2a8d8bcc5) finishes with state passed or failed (not timeout/infra-error).
+  Restated 2026-12-23 on the operator's ruling, verbatim: "1 restate T-5825 and close it". It was: "… on 3ecff676c and 9815d20bf finishes with state passed or failed". Why: the guest grades with the BASE revision's tools/ (T-5582, SI-2), and the bases of those two PR commits predate the fix, so they OOM by construction. Evidence: run 20261223T191510Z (commit 8b79b4fad, base 2a8d8bcc5) ended `failed`, a real verdict; no OOM.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -311,6 +312,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5825_sc2006_memory.py -q -p no:cacheprovider > .context/working/.t5825-mem.out 2>&1 && grep -q passed .context/working/.t5825-mem.out
+timeout 900 python3 -m pytest tests/unit/test_testhost_controller.py -q -p no:cacheprovider -k t5825 > .context/working/.t5825-ctl.out 2>&1 && grep -q passed .context/working/.t5825-ctl.out
+timeout 600 bats tests/unit/t4375_sc2006_cache.bats > .context/working/.t5825-bats.out 2>&1 && ! grep -q '^not ok' .context/working/.t5825-bats.out
+test "$(grep -c '# skip' .context/working/.t5825-bats.out)" -eq 0
+bin/fw vendor self --check --task T-5825
 
 ## RCA
 
@@ -327,6 +333,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** Proxmox test-host runs of PRs #118/#119 timed out after 30 min (22 Dec). After the VM went to 12 GB they ended as infra-error (23 Dec): the guest's test service failed when shellcheck was OOM-killed.
+
+**Root cause:** Two things. (1) `tools/shellcheck-sc2006-cached.py` ran 8 shellcheck batches in parallel, with batches up to 25 files. Each process's memory adds up over its inputs (bin/fw alone 6.5 GB, bin/fw + audit.sh together 9.4 GB), so a cold cache, which every fresh VM has, needs well over 12 GB. On the dev host a warm cache hid it, because almost nothing was re-checked. (2) The host waited the full wall clock instead of seeing the guest's service fail.
+
+**Why structurally allowed:** The tool was only ever run on hosts with plenty of RAM and a warm cache. Nothing measured its cold-cache peak, and nothing tested the controller's handling of a guest that failed early.
+
+**Prevention:** The job count is now sized to the memory available and large files run alone (unit tests pin both). The controller ends a run at the first guest failure line (test_t5825_*). T-5829 keeps the node to one 12 GB clone. Note for later bases: graders come from the PR's base (T-5582), so only PRs based on 2a8d8bcc5 or later get the fixed tool.
 
 ## Evolution
 
