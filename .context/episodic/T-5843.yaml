@@ -1,0 +1,82 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5843: Fix T-5841 regression: /resume template Step 1 must only name commands the no-task gate admits (t4562 red)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-23T20:51:30Z
+# ============================================================================
+
+task_id: T-5843
+task_name: "Fix T-5841 regression: /resume template Step 1 must only name commands the no-task gate admits (t4562 red)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-23T20:47:15Z
+completed: 2026-12-23T20:50:04Z
+duration_days: 0
+updates_count: 2
+first_commit: 2026-12-23T21:49:53+01:00
+last_commit: 2026-12-23T21:49:53+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  /resume Step 1 names only gate-admitted commands — sidecar alerts leads step 7; project alerts script and runme pending move to Step 3 after focus (t4562 green); file T-5842 (runme pending allowlist gap)
+
+# Key outcomes
+outcomes:
+  - 'Step 7 of `lib/templates/resume-md.md` uses `.agentic-framework/bin/fw sidecar alerts --limit 10` (admitted). The project alerts script and `runme pending` are moved to Step 3, after focus is set, with the reason given.'
+  - '`tests/unit/t4562_resume_template_safe.bats`, `t4244_consumer_template_fw_path.bats` and `t5836_safe_tac.bats` pass.'
+  - '`.claude/commands/resume.md` and the operator''s `~/.claude/commands/resume.md` are byte-identical to the template again.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/templates/resume-md.md'
+  - '.claude/commands/resume.md'
+  - '.tasks/active/T-5842-no-task-read-allowlist-gap-fw-runme-pend.md'
+  - '.tasks/active/T-5843-fix-t-5841-regression-resume-template-st.md'
+  - 'lib/templates/resume-md.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-23T21:49:53'
+    action: 'T-5843: /resume Step 1 names only gate-admitted commands — sidecar alerts leads step 7; project alerts script and runme pending move to Step 3 after focus (t4562 green); file T-5842 (runme pending allowlist gap)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 2 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 2
+  commits: 2
+  files_changed: 8
+  lines_added: 871
+  lines_removed: 25
+  footprint_refreshed_at: '2026-12-23T20:51:44Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5843-fix-t-5841-regression-resume-template-st.md
+generated_by: context-agent-hybrid

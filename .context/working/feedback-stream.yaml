@@ -65460,3 +65460,21 @@ scan_id: R-dc6aff4f
 task_id: T-5841
 payload:
   task_file: .tasks/active/T-5841-merge-the-resume-skill-copies-shipped-te.md
+---
+kind: scan_emitted
+timestamp: '2026-12-23T20:51:15Z'
+scan_id: R-7989d788
+task_id: T-5843
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-23T20:51:15Z'
+scan_id: R-7989d788
+task_id: T-5843
+payload:
+  task_file: .tasks/active/T-5843-fix-t-5841-regression-resume-template-st.md
