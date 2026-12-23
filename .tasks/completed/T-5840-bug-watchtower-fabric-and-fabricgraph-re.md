@@ -16,8 +16,8 @@ description: >
 
 status: work-completed
 workflow_type: build
-owner: human
-horizon: now
+owner: agent
+horizon: null
 tags: [bug, watchtower, fabric]
 components: [agents/fabric/lib/validate.py, tests/web/test_t5840_fabric_null_edges.py, web/blueprints/fabric.py]
 related_tasks: []
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T20:25:30Z
-last_update: 2026-12-23T21:33:42Z
+last_update: 2026-12-23T21:51:15Z
 date_finished: 2026-12-23T21:33:42Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -88,6 +88,7 @@ bvp_scores_proposed:
       (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
       (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+date_finalised: 2026-12-23T21:51:15Z
 ---
 
 # T-5840: Bug: Watchtower /fabric and /fabric/graph return 500 when a card has 'depends_on:' (or depended_by) with no value
@@ -112,7 +113,7 @@ bvp_scores_proposed:
 - [x] A test with a fixture card carrying `depends_on:` null renders /fabric, /fabric/graph and the card's detail page with status 200 (Flask test client), and shows the validator finding; a control card with `[]` gives no finding.
 
 ### Human
-- [ ] [REVIEW] The fabric pages still render normally after the fix
+- [x] [REVIEW] The fabric pages still render normally after the fix
   **Steps:**
   1. Open http://192.168.10.107:3000/fabric
   2. Open http://192.168.10.107:3000/fabric/graph

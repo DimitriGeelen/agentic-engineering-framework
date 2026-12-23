@@ -65514,3 +65514,21 @@ scan_id: R-e3a45acb
 task_id: T-5833
 payload:
   task_file: .tasks/active/T-5833-bug-sviswithheld-t-3165-guard-fails-open.md
+---
+kind: scan_emitted
+timestamp: '2026-12-23T21:34:04Z'
+scan_id: R-108548c9
+task_id: T-5840
+payload:
+  overall: CONCERN
+  finding_count: 2
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-23T21:34:04Z'
+scan_id: R-108548c9
+task_id: T-5840
+payload:
+  task_file: .tasks/active/T-5840-bug-watchtower-fabric-and-fabricgraph-re.md
