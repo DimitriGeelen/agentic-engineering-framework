@@ -65442,3 +65442,21 @@ scan_id: R-a4475f45
 task_id: T-5836
 payload:
   task_file: .tasks/active/T-5836-no-task-read-allowlist-admit--tac-as-a-r.md
+---
+kind: scan_emitted
+timestamp: '2026-12-23T20:40:42Z'
+scan_id: R-dc6aff4f
+task_id: T-5841
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-23T20:40:42Z'
+scan_id: R-dc6aff4f
+task_id: T-5841
+payload:
+  task_file: .tasks/active/T-5841-merge-the-resume-skill-copies-shipped-te.md
