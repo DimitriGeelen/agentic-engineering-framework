@@ -1,0 +1,21 @@
+id: lib/self-vendor-files.sh
+name: self-vendor-files
+type: script
+subsystem: framework-core
+location: lib/self-vendor-files.sh
+tags: []
+
+purpose: "self-vendor-files.sh — which source files `fw vendor self` keeps in .agentic-framework/."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-23
+created_by: unknown
