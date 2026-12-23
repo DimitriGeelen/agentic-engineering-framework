@@ -18,12 +18,12 @@ description: >
   through an approved merger's PR); (3) #118 and #119 get the step-6 review after
   the fact (agents' recommendation + test host).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [contributors, outside-commits]
-components: []
+components: [lib/outside_commits.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -52,8 +52,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-22T12:26:34Z
-last_update: '2026-12-23T12:30:56Z'
-date_finished:
+last_update: 2026-12-23T19:18:04Z
+date_finished: 2026-12-23T19:18:04Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -423,3 +423,21 @@ bin/fw vendor self --check --task T-5821
 
 ### 2026-12-22T12:26:34Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-23T19:18:04Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-0e526d8f
+- **Timestamp:** 2026-12-23T19:19:04Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — policy/internal-identities.yaml gains `approved_mergers: [DimitriGeelen, MikeEchoVoid]`; lib/outside_commits.py accepts a PR merged by any listed login (falling back to operator_github_login alone whe
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=policy/internal-identities.yaml in: policy/internal-identities.yaml gains `approved_mergers: [DimitriGeelen, MikeEchoVoid]`; lib/outside_commits.py accepts a PR merged by any listed logi`

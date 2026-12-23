@@ -1,0 +1,100 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5821: Mehdi (MikeEchoVoid) becomes a maintainer who may merge into bleeding-edge after the review step: CONTRIBUTING.md, outside-commit approved mergers, after-the-fact review of #118/#119
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-23T19:19:37Z
+# ============================================================================
+
+task_id: T-5821
+task_name: "Mehdi (MikeEchoVoid) becomes a maintainer who may merge into bleeding-edge after the review step: CONTRIBUTING.md, outside-commit approved mergers, after-the-fact review of #118/#119"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-22T12:26:34Z
+completed: 2026-12-23T19:18:04Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-22T13:29:43+01:00
+last_commit: 2026-12-23T20:17:42+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  Mehdi (MikeEchoVoid) is a maintainer who may merge into bleeding-edge after step 6 (D-1249). held commits pushed; outside-commit audit 0 FAIL. step-6 review posted on #118 and #119 (operator runme); isolated test-host run waits on T-5825. record the 23 Dec #118 VM re-run (OOM; the base-graded tools predate the T-5825 fix) and the decision it needs. tick the step-6 criterion on the evidence on file (operator: "1 accept and tick T-5821")
+
+# Key outcomes
+outcomes:
+  - 'policy/internal-identities.yaml gains `approved_mergers: [DimitriGeelen, MikeEchoVoid]`; lib/outside_commits.py accepts a PR merged by any listed login (falling back to operator_github_login alone when the list is absent); MikeEchoVoid is NOT added to internal_authors.'
+  - 'Tests: a PR merged by a listed second merger passes; a PR merged by an unlisted login still FAILs; an absent list behaves exactly as before; existing outside-commit tests pass. (t5049 38/38: 3 new T-5821 cases)'
+  - 'CONTRIBUTING.md names both maintainers and says a maintainer merges only after step 6 (review and test-host run); step 7''s "nobody else can" reads "only a maintainer can".'
+  - 'The live audit passes for #118/#119 and the held bleeding-edge commits push. (2026-12-22: audit 6 outside commits, 0 FAIL, 0 unverified; push of bleeding-edge exit 0 after 879a59aa1)'
+  - '#118 and #119 get the step-6 review after the fact (agents'' review of the diff; test-host run requested), recorded here.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'record the 23 Dec #118 VM re-run (OOM; the base-graded tools predate the T-5825 fix) and the decision it needs'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # 1 decision(s) below are recorded in the register (.context/project/decisions.yaml) for this task but absent from the task file's Decisions section (T-4193).
+  - decision: 'D-1249'
+    chose: 'MikeEchoVoid (Mehdi) is a maintainer who may merge PRs into bleeding-edge, only after CONTRIBUTING step 6 (agents'' review and test-host run); master still moves only by release'
+    rationale: 'Operator ruling 2026-12-22: ''i want Mehdi to merge to bleeding edge, mEhdi can become a maintainer'' (option 2 of three offered)'
+    id: 'D-1249'
+    source: register
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/outside_commits.py'
+  - '.context/project/decisions.yaml'
+  - '.tasks/active/T-5821-mehdi-mikeechovoid-becomes-a-maintainer-.md'
+  - 'CONTRIBUTING.md'
+  - 'lib/outside_commits.py'
+  - 'policy/internal-identities.yaml'
+  - 'tests/unit/t5049_outside_commits.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-22T13:29:43'
+    action: 'T-5821: Mehdi (MikeEchoVoid) is a maintainer who may merge into bleeding-edge after step 6 (D-1249)'
+  - time: '2026-12-22T13:33:58'
+    action: 'T-5821: held commits pushed; outside-commit audit 0 FAIL'
+  - time: '2026-12-22T14:40:44'
+    action: 'T-5821: step-6 review posted on #118 and #119 (operator runme); isolated test-host run waits on T-5825'
+  - time: '2026-12-23T20:14:56'
+    action: 'T-5821: record the 23 Dec #118 VM re-run (OOM; the base-graded tools predate the T-5825 fix) and the decision it needs'
+  - time: '2026-12-23T20:17:42'
+    action: 'T-5821: tick the step-6 criterion on the evidence on file (operator: "1 accept and tick T-5821")'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 5 commit(s), 1851 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [contributors, outside-commits]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1851
+  commits: 6
+  files_changed: 10
+  lines_added: 659
+  lines_removed: 21
+  footprint_refreshed_at: '2026-12-23T19:20:23Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5821-mehdi-mikeechovoid-becomes-a-maintainer-.md
+generated_by: context-agent-hybrid
