@@ -78,7 +78,18 @@ PY
     [[ "$output" == PASS*"none declared"* ]]
 }
 
-@test "the upgrade self-vendor policy list names the shipped registry, not the overlay" {
-    grep -q '_svp_name in .*review-backends.yaml' "$FRAMEWORK_ROOT/lib/upgrade.sh"
-    ! grep -n 'estate/review-backends' "$FRAMEWORK_ROOT/lib/upgrade.sh"
+@test "the self-vendor file set holds the shipped registry, not the overlay" {
+    # T-5823: the policy helper syncs policy/ whole through the shared enumerator,
+    # so the guard is on what that enumerator yields, not on a name list.
+    sed -n '/^_self_vendor_policy()/,/^}/p' "$FRAMEWORK_ROOT/lib/upgrade.sh" | sed 's/#.*//' \
+        | grep -qF '<(_sv_source_files "$FRAMEWORK_ROOT" policy)'
+    source "$FRAMEWORK_ROOT/lib/self-vendor-files.sh"
+    local inc files=""
+    for inc in lib agents web policy; do
+        files="$files
+$(_sv_source_files "$FRAMEWORK_ROOT" "$inc")"
+    done
+    echo "$files" | grep -qxF "$FRAMEWORK_ROOT/policy/review-backends.yaml"
+    if echo "$files" | grep -F 'estate/review-backends'; then false; fi
+    if grep -n 'estate/review-backends' "$FRAMEWORK_ROOT/lib/upgrade.sh"; then false; fi
 }

@@ -113,14 +113,19 @@ make_synthetic_fw_with_libs_py_diff() {
 # Source-parity pin — the structural guard against re-divergence
 # ─────────────────────────────────────────────────────────────────────────
 
-@test "t2455 t3: _self_vendor_libs find filter includes *.py (parity with audit scan set)" {
-    # Extract the find line in _self_vendor_libs that traverses lib/ and assert
-    # it filters on *.py. This is the exact line that the bug omitted.
-    run grep -E 'find "\$FRAMEWORK_ROOT/lib".*-name "\*\.py"' "$FRAMEWORK_ROOT/lib/upgrade.sh"
+@test "t2455 t3: helper and audit share the lib/ enumeration, and it includes *.py (parity)" {
+    # T-5823: parity is one shared function, not two filters that must agree.
+    # Each side is read from its own body with comments stripped.
+    local helper audit
+    helper=$(sed -n '/^_self_vendor_libs()/,/^}/p' "$FRAMEWORK_ROOT/lib/upgrade.sh" | sed 's/#.*//')
+    echo "$helper" | grep -qF '<(_sv_source_files "$FRAMEWORK_ROOT" lib)'
+    audit=$(sed -n '/^check_self_vendor_drift()/,/^}/p' "$FRAMEWORK_ROOT/agents/audit/audit.sh" | sed 's/#.*//')
+    echo "$audit" | grep -qE 'for _svcls in [^;]*\blib\b'
+    echo "$audit" | grep -qF '_sv_source_files "$FRAMEWORK_ROOT" "$_svcls"'
+    # And the shared set really holds the .py files the original bug left out.
+    run _sv_source_files "$FRAMEWORK_ROOT" lib
     [ "$status" -eq 0 ]
-    # And the audit's drift scanner must also include *.py (the parity target).
-    run grep -E '\.agentic-framework/lib".*-name "\*\.py"' "$FRAMEWORK_ROOT/agents/audit/audit.sh"
-    [ "$status" -eq 0 ]
+    echo "$output" | grep -qxF "$FRAMEWORK_ROOT/lib/reviewer/static_scan.py"
 }
 
 # ─────────────────────────────────────────────────────────────────────────
