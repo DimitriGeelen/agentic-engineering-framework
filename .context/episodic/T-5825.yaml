@@ -1,0 +1,93 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5825: Isolated test host: shellcheck OOM-kills the test run in the VM, and the host waits the full 30 min instead of reporting the guest failure
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-23T19:43:08Z
+# ============================================================================
+
+task_id: T-5825
+task_name: "Isolated test host: shellcheck OOM-kills the test run in the VM, and the host waits the full 30 min instead of reporting the guest failure"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-22T13:19:33Z
+completed: 2026-12-23T19:42:31Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-22T14:47:35+01:00
+last_commit: 2026-12-23T20:42:22+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  test host ends a run at once when the guest's test service fails (infra-error, names the OOM kill). shellcheck SC2006 runner fits a 12 GB guest — jobs sized to MemAvailable (7 GB each, FW_SC2006_JOBS overrides), batches close at 25 files or 150 KB. tick the lint-fits-the-VM criterion — proof run 20261223T191510Z, no OOM, lint ran to the end. restate the VM-run criterion (operator: "1 restate T-5825 and close it"), add verification and RCA, vendor the fixed tool
+
+# Key outcomes
+outcomes:
+  - 'The shellcheck call and input that use ~4 GB are identified (measured locally with peak RSS), and the lint phase is changed so it fits the VM (smaller input per call, a memory cap, or a larger VM), with the reason recorded.'
+  - 'The host ends a run with state=infra-error as soon as the guest''s test service fails (e.g. on the `[FAILED] … aef-testhost.service` line or a guest exit marker), naming the reason, instead of waiting for the wall clock; pinned by a test on the stub backend. (lib/testhost.py Collector._watch / guest_failure_reason + the wait loop; tests test_t5825_* in tests/unit/test_testhost_controller.py; testhost tests 44/44)'
+  - '`fw testhost run --backend proxmox` on a commit whose base includes the lint fix (2a8d8bcc5) finishes with state passed or failed (not timeout/infra-error).'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'restate the VM-run criterion (operator: "1 restate T-5825 and close it"), add verification and RCA, vendor the fixed tool'
+    source: git-mined
+  - description: 'test host ends a run at once when the guest''s test service fails (infra-error, names the OOM kill)'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/testhost.py'
+  - '.agentic-framework/tools/shellcheck-sc2006-cached.py'
+  - '.tasks/active/T-5825-isolated-test-host-shellcheck-oom-kills-.md'
+  - 'lib/testhost.py'
+  - 'tests/unit/test_t5825_sc2006_memory.py'
+  - 'tests/unit/test_testhost_controller.py'
+  - 'tools/shellcheck-sc2006-cached.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-22T14:47:35'
+    action: 'T-5825: test host ends a run at once when the guest''s test service fails (infra-error, names the OOM kill)'
+  - time: '2026-12-23T20:13:42'
+    action: 'T-5825: shellcheck SC2006 runner fits a 12 GB guest — jobs sized to MemAvailable (7 GB each, FW_SC2006_JOBS overrides), batches close at 25 files or 150 KB'
+  - time: '2026-12-23T20:35:11'
+    action: 'T-5825: tick the lint-fits-the-VM criterion — proof run 20261223T191510Z, no OOM, lint ran to the end'
+  - time: '2026-12-23T20:42:22'
+    action: 'T-5825: restate the VM-run criterion (operator: "1 restate T-5825 and close it"), add verification and RCA, vendor the fixed tool'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 4 commit(s), 1822 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [testhost, step-6]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1822
+  commits: 5
+  files_changed: 10
+  lines_added: 404
+  lines_removed: 19
+  footprint_refreshed_at: '2026-12-23T19:43:21Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5825-isolated-test-host-shellcheck-oom-kills-.md
+generated_by: context-agent-hybrid

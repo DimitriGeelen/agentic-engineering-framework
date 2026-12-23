@@ -65334,3 +65334,21 @@ scan_id: R-0e526d8f
 task_id: T-5821
 payload:
   task_file: .tasks/active/T-5821-mehdi-mikeechovoid-becomes-a-maintainer-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-23T19:42:50Z'
+scan_id: R-98a1c5a7
+task_id: T-5825
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-23T19:42:50Z'
+scan_id: R-98a1c5a7
+task_id: T-5825
+payload:
+  task_file: .tasks/active/T-5825-isolated-test-host-shellcheck-oom-kills-.md
