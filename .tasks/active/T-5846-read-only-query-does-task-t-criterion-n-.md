@@ -14,6 +14,11 @@ description: >
   printing per criterion: valid-green / amber / red / none / invalid (with reason),
   using the same validator the close gate uses; field names stable and documented.
   Horizon later until the peer's inception decides it needs it.
+  UPDATE 2026-12-23 (msg 54f2409a): the peer confirms they need it. Their check: for each
+  item 'fw operator pending' lists and each open Human criterion that 'fw task delegate
+  --dry-run --json' classes REVIEWER-JUDGES, ask 'verdict status' whether a valid green
+  exists. Raised to horizon next. Scope also: document and pin (with a test) the JSON shape
+  of 'fw task delegate --dry-run --json', which has no stability promise today.
 
 status: captured
 workflow_type: build
