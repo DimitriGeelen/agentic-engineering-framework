@@ -1,8 +1,15 @@
 ---
 id: T-5848
-name: "Flaky under bats --jobs: onboarding_gate_arc_tag_fp.bats writes its mutant to a shared repo path (agents/context/.t2881-mutant.py)"
+name: "Flaky under bats --jobs: onboarding_gate_arc_tag_fp.bats writes its mutant
+  to a shared repo path (agents/context/.t2881-mutant.py)"
 description: >
-  Seen 2026-12-24 (T-5847 wide run, bats --jobs 3): test #165 'T-2881: TEETH — restoring the \b regex re-opens the false positive' failed with FileNotFoundError on /opt/.../agents/context/.t2881-mutant.py; alone the file passes 12/12 with and without PROJECT_ROOT. The test writes a mutated copy of a checker to a fixed path inside the repo, so two of its tests in parallel (or two runs) delete each other's mutant. Fix: write the mutant under BATS_TEST_TMPDIR (or a per-test unique name) and point the import at it; check the other T-2881 tests share nothing else on disk.
+  Seen 2026-12-24 (T-5847 wide run, bats --jobs 3): test #165 'T-2881: TEETH — restoring
+  the \b regex re-opens the false positive' failed with FileNotFoundError on /opt/.../agents/context/.t2881-mutant.py;
+  alone the file passes 12/12 with and without PROJECT_ROOT. The test writes a mutated
+  copy of a checker to a fixed path inside the repo, so two of its tests in parallel
+  (or two runs) delete each other's mutant. Fix: write the mutant under BATS_TEST_TMPDIR
+  (or a per-test unique name) and point the import at it; check the other T-2881 tests
+  share nothing else on disk.
 
 status: captured
 workflow_type: build
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T23:31:45Z
-last_update: 2026-12-23T23:31:45Z
-date_finished: null
+last_update: '2026-12-23T23:45:48Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-23T23:45:48Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5848: Flaky under bats --jobs: onboarding_gate_arc_tag_fp.bats writes its mutant to a shared repo path (agents/context/.t2881-mutant.py)
