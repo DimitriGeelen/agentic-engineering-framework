@@ -1,0 +1,82 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5839: Bug: focus-drift gate fails open for 'fw git commit -m \"T-OTHER: …\"' — drift_target._commit_target only reads commands whose first word is git
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-23T21:03:39Z
+# ============================================================================
+
+task_id: T-5839
+task_name: "Bug: focus-drift gate fails open for 'fw git commit -m \"T-OTHER: …\"' — drift_target._commit_target only reads commands whose first word is git"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-23T20:25:29Z
+completed: 2026-12-23T21:02:19Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-23T22:02:15+01:00
+last_commit: 2026-12-23T22:02:15+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  focus-drift gate refuses a cross-task commit in every fw launcher spelling — _commit_target unwraps fw before reading pattern 3 (832 report)
+
+# Key outcomes
+outcomes:
+  - '`_commit_target` unwraps an fw launcher (`_is_fw(words[0])` and `words[1] == "git"`) before reading pattern 3, so the git-commit parse is shared, not copied.'
+  - '`tests/unit/t5839_focus_drift_fw_git_commit.bats`, run through the real hook with FRAMEWORK_ROOT pinned to the tree under test, refuses fw, bin/fw and .agentic-framework/bin/fw spellings (also with a git global option and a cd prefix). Controls: the plain git commit is refused; the matching task, FW_SWITCH_FOCUS=1, an echo mention and `fw git status` pass. Run before the fix, it is red on the fw cases.'
+  - 'The existing focus-drift suites pass: `t5722_focus_drift_executed_words.bats`, `focus_drift_gate.bats`, `focus_drift_remedy_scope.bats`, `t4825_focus_drift_body_is_data.bats`.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/drift_target.py'
+  - '.fabric/components/tests-unit-t5839_focus_drift_fw_git_commit.yaml'
+  - '.tasks/active/T-5839-bug-focus-drift-gate-fails-open-for-fw-g.md'
+  - 'lib/drift_target.py'
+  - 'tests/unit/t5839_focus_drift_fw_git_commit.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-23T22:02:15'
+    action: 'T-5839: focus-drift gate refuses a cross-task commit in every fw launcher spelling — _commit_target unwraps fw before reading pattern 3 (832 report)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 36 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, gate, fail-open, focus-drift]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 36
+  commits: 2
+  files_changed: 8
+  lines_added: 266
+  lines_removed: 13
+  footprint_refreshed_at: '2026-12-23T21:03:59Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5839-bug-focus-drift-gate-fails-open-for-fw-g.md
+generated_by: context-agent-hybrid
