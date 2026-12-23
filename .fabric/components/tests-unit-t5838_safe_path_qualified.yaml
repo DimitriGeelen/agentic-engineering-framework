@@ -1,0 +1,21 @@
+id: tests/unit/t5838_safe_path_qualified.bats
+name: t5838_safe_path_qualified
+type: script
+subsystem: tests
+location: tests/unit/t5838_safe_path_qualified.bats
+tags: []
+
+purpose: "T-5838 — the no-task allowlist judged a command by the BASENAME of its first word, so `./cat f` matched the `cat` arm while running whatever file sits at ./cat."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-23
+created_by: unknown

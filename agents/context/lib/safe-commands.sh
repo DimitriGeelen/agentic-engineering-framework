@@ -1441,6 +1441,9 @@ _fw_single_command_is_safe() {
             timeout|nohup|nice|stdbuf|command|env|flock) ;;
             *) break ;;
         esac
+        # T-5838: a path-qualified wrapper (/tmp/x/timeout) runs THAT file; do not unwrap it.
+        # The base judgement below refuses the untrusted path word.
+        _fw_path_word_trusted "$(printf '%s' "$cmd" | awk '{print $1}')" || break
         # `command -v X` / `command -V X` do not RUN X, they print where it lives —
         # read-only, and Category 3 already answers for them. Stripping would hand the
         # judge `X` itself, so `command -v git` would be decided as if it were `git`
@@ -1534,6 +1537,8 @@ _fw_single_command_is_safe() {
     # compound commands; it is not, and that assumption was the whole defect.
     local base
     base=$(echo "$cmd" | awk '{print $1}' | sed 's|.*/||')
+    # T-5838: a path-qualified first word must be what its basename claims.
+    _fw_path_word_trusted "$(echo "$cmd" | awk '{print $1}')" || return 1
 
     case "$base" in
         # Category 1: Git read-only
@@ -2617,6 +2622,48 @@ _fw_is_own_launcher() {
     _b="$(realpath -m -- "${PROJECT_ROOT:-/nonexistent}/.agentic-framework/bin/fw" 2>/dev/null)"
     _c="$(_fw_project_shim_real)" || _c=""
     [ -n "$_l" ] && { [ "$_l" = "$_a" ] || [ "$_l" = "$_b" ] || { [ -n "$_c" ] && [ "$_l" = "$_c" ]; }; }
+}
+
+# T-5838: is a PATH-QUALIFIED command word trusted to be what its basename claims? Every arm
+# below the base extraction judges `basename`, so `./cat` matched `cat` while running whatever
+# file sits at ./cat (same for fw, checkpoint.sh and the wrappers). A word with no `/` is
+# looked up on PATH and is not this helper's business (returns 0). Otherwise:
+#   fw            -> must be this project's own launcher (_fw_is_own_launcher)
+#   checkpoint.sh -> must be the framework's own agents/context/checkpoint.sh
+#   anything else -> must sit in a system binary directory (literal path, symlinks not
+#                    followed, so /bin/cat counts as /bin)
+# A relative word resolves against the payload cwd, else PROJECT_ROOT.
+_fw_path_word_trusted() {
+    local w="$1" base p r a b d
+    case "$w" in */*) ;; *) return 0 ;; esac
+    base="${w##*/}"
+    case "$w" in
+        /*) p="$w" ;;
+        *)  case "${_FW_PAYLOAD_CWD:-}" in
+                /*) p="${_FW_PAYLOAD_CWD}/$w" ;;
+                *)  p="${PROJECT_ROOT:-$PWD}/$w" ;;
+            esac ;;
+    esac
+    # Nothing at that path: the shell can only answer "command not found", so nothing
+    # planted can run. Only an EXISTING file is a substitution risk.
+    [ -e "$p" ] || [ -L "$p" ] || return 0
+    case "$base" in
+        fw)
+            _fw_is_own_launcher "$p"
+            return ;;
+        checkpoint.sh)
+            r="$(realpath -m -- "$p" 2>/dev/null)" || return 1
+            a="$(realpath -m -- "${FRAMEWORK_ROOT:-/nonexistent}/agents/context/checkpoint.sh" 2>/dev/null)"
+            b="$(realpath -m -- "${PROJECT_ROOT:-/nonexistent}/.agentic-framework/agents/context/checkpoint.sh" 2>/dev/null)"
+            [ -n "$r" ] && { [ "$r" = "$a" ] || [ "$r" = "$b" ]; }
+            return ;;
+    esac
+    d="$(realpath -ms -- "$p" 2>/dev/null)" || return 1
+    d="${d%/*}"
+    case "$d" in
+        /usr/bin|/bin|/usr/local/bin|/usr/sbin|/sbin) return 0 ;;
+    esac
+    return 1
 }
 
 # T-4108 round 2: can this (already safe-judged) segment change the shell's

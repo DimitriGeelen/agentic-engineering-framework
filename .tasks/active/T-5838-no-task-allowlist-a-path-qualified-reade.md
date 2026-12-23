@@ -14,10 +14,10 @@ description: >
   /usr/local/bin) or refuse path-qualified bases outright except the framework's own
   launchers; test with a fixture ./cat script.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, gate, safe-commands]
 components: []
 related_tasks: []
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T20:05:44Z
-last_update: '2026-12-23T20:16:05Z'
+last_update: 2026-12-23T22:51:06Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -95,20 +95,28 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The claude-code seat reviewing T-5836 (2026-12-23) found that `./cat notes.txt` and `/tmp/x/cat notes.txt` are admitted by the no-task gate.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `_fw_single_command_is_safe` judges a command by `basename` of its first word (`awk '{print $1}' | sed 's|.*/||'`, `agents/context/lib/safe-commands.sh` ~1536), so `./cat` matches the `cat` arm although it runs whatever file is at that path. Checked on 2026-12-23, the same holds in three more places:
+- the `fw` arm (`/tmp/x/fw doctor` passes; only the commit checkpoint verifies the launcher, via `_fw_is_own_launcher`);
+- the `checkpoint.sh` arm (any `…/checkpoint.sh status` passes);
+- the wrapper stripper (~1439): `/tmp/x/timeout 5 cat f` unwraps to `cat f`, so a planted `timeout` runs.
 
-**Goal:** <what we are trying to achieve>
+Placing such a file needs a write, which the Write gate controls, but a cloned or vendored tree can already contain one.
 
-**Expected outcome:** <what will be different when this is done>
+**Goal:** A path-qualified first word, and a path-qualified wrapper, is trusted only when it resolves to what its name claims.
+
+**Decision (2026-12-23, found while building):** a path with nothing at it is trusted. The shell can only answer "command not found", so nothing planted can run, and many fixtures run `bin/fw …` in scratch projects with no `bin/fw`. Only an EXISTING file that is not what its name claims is refused. Measured: all 63 allowlist-related test files pass, 812/812. Five tests (t4626) did not start in the parallel run because bats' own temp directories collided; they pass 5/5 alone.
+
+**Expected outcome:** `./cat f`, `/tmp/x/cat f`, `/tmp/x/fw doctor`, `/tmp/x/checkpoint.sh status` and `/tmp/x/timeout 5 cat f` are refused with no task. `/usr/bin/cat f`, `/bin/cat f`, `bin/fw doctor`, `.agentic-framework/bin/fw doctor`, our own `agents/context/checkpoint.sh status` (and the vendored copy), and bare `cat f` are admitted as before.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] One helper decides whether a path-qualified word is trusted. `fw` must be `_fw_is_own_launcher`; `checkpoint.sh` must be the framework's own (FRAMEWORK_ROOT or PROJECT_ROOT/.agentic-framework, `agents/context/checkpoint.sh`); every other base must resolve (`realpath -m`) into /usr/bin, /bin, /usr/local/bin, /usr/sbin or /sbin. A relative word resolves against the payload cwd, else PROJECT_ROOT. Both the base judgement and the wrapper stripper call it; an untrusted path word is refused.
+- [x] `tests/unit/t5838_safe_path_qualified.bats` goes through the real hook with focus null and pins the refused and admitted lists above. Run before the fix, the refused forms are admitted (red). (5 of 11 were red before the fix; 13/13 after. The refused cases use real planted executables, a missing path is pinned as no risk, and a case shows the hook never runs a planted file.)
+- [x] Existing allowlist and gate suites pass: t3096, t5836, t5837, test_safe_commands_git_commit, t4562 (the /resume Step-1 commands are path-qualified fw launchers and checkpoint.sh), and `bin/fw test invariants`.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -295,6 +303,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n agents/context/lib/safe-commands.sh
+timeout 600 bats tests/unit/t5838_safe_path_qualified.bats > .context/working/.t5838.out 2>&1 && ! grep -q '^not ok' .context/working/.t5838.out
+test "$(grep -c '# skip' .context/working/.t5838.out)" -eq 0
+timeout 2400 bats tests/unit/t3096_safe_commands_wrappers.bats tests/unit/t5836_safe_tac.bats tests/unit/t5837_safe_flock.bats tests/unit/test_safe_commands_git_commit.bats tests/unit/t4562_resume_template_safe.bats > .context/working/.t5838-s.out 2>&1 && ! grep -q '^not ok' .context/working/.t5838-s.out
+bin/fw vendor self --check --task T-5838
 
 ## RCA
 
@@ -312,6 +325,13 @@ bvp_scores_proposed:
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
 
+**Symptom:** With no task in focus, `./cat f`, `/abs/planted/cat f`, `/abs/planted/fw doctor`, `…/checkpoint.sh status` and `/abs/planted/timeout 5 cat f` were admitted. Each runs whatever file sits at that path.
+
+**Root cause:** The allowlist names commands, but it extracted the name with `basename`, throwing away the path that decides WHICH program runs. Only one place, the T-4108 commit checkpoint, ever checked a path (`_fw_is_own_launcher`). The base judgement and the wrapper stripper never did.
+
+**Why structurally allowed:** The allowlist was built and tested on the bare-name forms agents usually type. A path-qualified reader looked like the same command, and no test planted a file to see what would actually run.
+
+**Prevention:** One helper (`_fw_path_word_trusted`) is called by the base judgement and the wrapper stripper. The test plants real executables, pins the refusals and controls (5 of 11 red before), and checks that the hook never runs a planted file. All 63 allowlist-related test files pass (812).
 ## Evolution
 
 <!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how
@@ -392,3 +412,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5838-no-task-allowlist-a-path-qualified-reade.md
 - **Context:** Initial task creation
+
+### 2026-12-23T22:51:06Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
