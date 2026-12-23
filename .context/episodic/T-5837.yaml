@@ -1,0 +1,85 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5837: No-task allowlist: 'flock LOCKFILE <reader>' is admitted, but flock creates LOCKFILE (a write)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-23T22:22:15Z
+# ============================================================================
+
+task_id: T-5837
+task_name: "No-task allowlist: 'flock LOCKFILE <reader>' is admitted, but flock creates LOCKFILE (a write)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-23T20:02:41Z
+completed: 2026-12-23T22:20:05Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-23T23:19:38+01:00
+last_commit: 2026-12-23T23:19:57+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  no-task allowlist unwraps flock only for a file-descriptor operand — a lock-file path is created by flock, so it is a write. vendor the fix
+
+# Key outcomes
+outcomes:
+  - 'In the wrapper stripper, flock''s positional operand is accepted only when it is all digits (a file descriptor); for any other operand the loop stops, so the command keeps its `flock` base and is refused.'
+  - '`tests/unit/t5837_safe_flock.bats` runs through the real hook with focus null. Refused: the four path forms above. Admitted (controls): `cat f`, `timeout 5 cat f`, `nice -n 5 cat f`. Run before the fix, the path forms are admitted (red). (Result: 3 of the 4 path forms were red before; the `-c` form was already refused, because `-c` is no allowlisted base. 7/7 after.)'
+  - 'The existing allowlist suites pass: `t3096_safe_commands_wrappers.bats`, `t5836_safe_tac.bats` (its cat/tac parity loop includes the flock form, which must now be refused for both), `test_safe_commands_git_commit.bats`.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'vendor the fix'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/lib/safe-commands.sh'
+  - '.fabric/components/tests-unit-t5837_safe_flock.yaml'
+  - '.tasks/active/T-5837-no-task-allowlist-flock-lockfile-reader-.md'
+  - 'agents/context/lib/safe-commands.sh'
+  - 'tests/unit/t5837_safe_flock.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-23T23:19:38'
+    action: 'T-5837: no-task allowlist unwraps flock only for a file-descriptor operand — a lock-file path is created by flock, so it is a write'
+  - time: '2026-12-23T23:19:57'
+    action: 'T-5837: vendor the fix'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 137 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, gate, safe-commands]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 137
+  commits: 3
+  files_changed: 8
+  lines_added: 241
+  lines_removed: 16
+  footprint_refreshed_at: '2026-12-23T22:22:41Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5837-no-task-allowlist-flock-lockfile-reader-.md
+generated_by: context-agent-hybrid
