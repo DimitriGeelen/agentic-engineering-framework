@@ -1,0 +1,21 @@
+id: tests/unit/t5823_self_vendor_whole_tree.bats
+name: t5823_self_vendor_whole_tree
+type: script
+subsystem: tests
+location: tests/unit/t5823_self_vendor_whole_tree.bats
+tags: []
+
+purpose: "T-5823: `fw vendor self` syncs each subtree whole (what do_vendor ships), not an extension list. web/requirements.txt sat stale in .agentic-framework/ behind a green --check and a green audit because no list named *.txt."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-23
+created_by: unknown

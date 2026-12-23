@@ -1,0 +1,21 @@
+id: tests/unit/t5836_safe_tac.bats
+name: t5836_safe_tac
+type: script
+subsystem: tests
+location: tests/unit/t5836_safe_tac.bats
+tags: []
+
+purpose: "T-5836 — the no-task read allowlist: `tac` is admitted like `cat`; three reads 832 listed (msg 1db5bc39) stay refused on purpose, and /resume's step 5 uses a line the gate admits."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-23
+created_by: unknown
