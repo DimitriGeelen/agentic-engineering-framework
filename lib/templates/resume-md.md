@@ -16,12 +16,11 @@ Run these in parallel, from the project root (`.agentic-framework/bin/fw` exists
    - Do NOT `cat .context/working/.budget-status`. That cache can be stale, or come from another session or another concurrent worker, and still read back as a plausible `{"level":"ok","tokens":0}` (G-087, T-222, T-3127).
    - Do NOT use the `budget` verb. Only newer framework builds have it; in an older vendored copy it exits 1 behind a false "HOOK CRASHED" banner (T-3165, T-3316). `status` exists in every build.
    - Do NOT infer budget from system-reminder JSON or old tool output. Those can be stale snapshots re-injected by SessionStart:compact.
-7. What needs attention, BY NAME (T-3327): `[ -x scripts/session-start-alerts.sh ] && bash scripts/session-start-alerts.sh --limit 10`.
-   - **What it lists:** every FIRING, ERRORING or STALE canary, and every peer message on this project's inbox not yet shown to this agent.
-   - **How mail counts as unseen:** by the script's own marker, NOT `channel unread`. The sidecar's auto-ack moves the shared watermark; that is how about 10 AEF messages and a 055 consult sat unseen for a day (2026-10-03).
-   - **If the script does not exist in this project:** run the framework's mail check, `<fw> sidecar alerts --limit 10` (AEF T-3856). It lists unseen peer mail on both routes. Exit 3 means it printed `NOT CHECKED: <reason>`; an "invalid choice" error means the vendored framework predates the verb.
-   - **NEVER skip silently.** If neither the script nor the verb can run, the Needs Attention section says `NOT CHECKED: <reason>` (for example "no session-start-alerts script and framework older than T-3856").
-   - **Also run `<fw> runme pending`** (AEF T-3878; skip silently only if the verb does not exist). Any WATCH LOST, RUN IN FLIGHT or RUN ENDED WITHOUT RECORD line goes into Needs Attention FIRST: an operator's run nobody is watching outranks mail.
+7. What needs attention, BY NAME (T-3327, T-3856): `.agentic-framework/bin/fw sidecar alerts --limit 10`.
+   - **What it lists:** every peer message on this project's inbox not yet shown to this agent, on both routes. Exit 3 means it printed `NOT CHECKED: <reason>`; an "invalid choice" error means the vendored framework predates the verb.
+   - **How mail counts as unseen:** by the check's own marker, NOT `channel unread`. The sidecar's auto-ack moves the shared watermark; that is how about 10 AEF messages and a 055 consult sat unseen for a day (2026-10-03).
+   - **NEVER skip silently.** If the check cannot run, the Needs Attention section says `NOT CHECKED: <reason>` (for example "framework older than T-3856").
+   - Every command in this Step runs before any focus is set, so each one must pass the read-only gate with no task (pinned by tests/unit/t4562_resume_template_safe.bats). Two more checks therefore wait for Step 3.
 
 ## Step 2: Summarize
 
@@ -55,7 +54,11 @@ Present this format (fill from gathered data):
 
 ## Step 3: Offer Next Steps
 
-If Needs Attention listed peer mail: acknowledge each sender on arrival (a short "received, answer to follow" on their inbox) before other work. Then run `bash scripts/session-start-alerts.sh --mark-seen` (or `<fw> sidecar alerts --mark-seen` when step 7 used the verb), so the same mail is not shown again. Offer a firing canary as a next step, by name.
+If Needs Attention listed peer mail: acknowledge each sender on arrival (a short "received, answer to follow" on their inbox) before other work. Then run `<fw> sidecar alerts --mark-seen`, so the same mail is not shown again.
+
+Once a focus is set (a task, or WM-003 for session work), run the two checks the read-only gate refuses with no focus:
+- **Canaries:** if the project ships `scripts/session-start-alerts.sh`, run it with `--limit 10`. It also lists FIRING, ERRORING or STALE canaries; offer a firing one as a next step, by name. A script is never admitted with no task in focus.
+- **Operator runs:** `<fw> runme pending` (AEF T-3878; skip silently if the verb does not exist; refused with no focus today, T-5842). Report any WATCH LOST, RUN IN FLIGHT or RUN ENDED WITHOUT RECORD line FIRST: an operator's run nobody is watching outranks mail.
 
 List the logical next actions as plain text (numbered). Derive from:
 - The handover's "Suggested First Action"
