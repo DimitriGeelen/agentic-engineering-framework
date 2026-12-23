@@ -394,7 +394,7 @@ bin/fw vendor self --check --task T-5840
 **Evidence:**
 - tests/web/test_t5840_fabric_null_edges.py 6/6, 2 red before the fix; related web tests 20/20
 - `bin/fw fabric validate`: 0 findings on our 1,945 cards (none of ours is null)
-- live: /fabric 200, /fabric/graph 200; `bin/fw watchtower current` OK
+- live: http://192.168.10.107:3000/fabric answers 200, http://192.168.10.107:3000/fabric/graph answers 200; `bin/fw watchtower current` OK
 
 ## Decisions
 
