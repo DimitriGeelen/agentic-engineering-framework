@@ -111,8 +111,8 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] The reported file is confirmed not to be ours: no add or delete of `web/test_safe_commands.py` in history, not in the `v1.8.16-be.120` tag; 832 confirmed it is their T-404 file, kept by `fw vendor` in their vendored dir (msg 21ad66d6).
+- [x] None of our code or tests name the removed gate helpers (`_sc_is_commit_only_command`, `_sc_drift_target`, `_sc_strip_quoted`), so no test of ours passes vacuously by calling them.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -299,8 +299,19 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+test -z "$(git log --format=%h --diff-filter=AD -- web/test_safe_commands.py .agentic-framework/web/test_safe_commands.py)"
+git ls-tree -r --name-only v1.8.16-be.120 > .context/working/t5830-tree.txt && ! grep -q 'test_safe_commands\.py$' .context/working/t5830-tree.txt
+! grep -rlq "_sc_is_commit_only_command\|_sc_drift_target\|_sc_strip_quoted" tests web lib agents bin
 
 ## RCA
+
+**Symptom:** 832 reported 45 failures and vacuous passes in `web/test_safe_commands.py`, which it called our file.
+
+**Root cause:** The file is not ours. It is 832's own T-404 test file. Their divergence check read their "pristine vendor commit" as our tree, but `fw vendor` keeps a consumer's local files in the vendored dir (by design, T-3850), so that commit held 832's file as well as ours. Our repository has no defect.
+
+**Why structurally allowed:** A vendored dir mixes framework files with kept local files. The only record of which is which is `.fw-vendor-stamp.json`, and 832's comparison did not consult it. 832 has since changed its check to treat an edited kept file as local.
+
+**Prevention:** On 832's side, as above. On ours, the general risk (tests calling renamed helpers and passing on nothing) was checked by grep and is absent. No change is needed here.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
