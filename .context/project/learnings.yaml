@@ -5401,3 +5401,9 @@ X'` returning empty group."
   task: T-4940
   date: 2026-12-13
   context: Added via context agent
+- id: L-741
+  learning: "When changing a template, find its tests by the template's own file name AND every path it is written to (lib/templates/resume-md.md is also .claude/commands/resume.md); grepping one path missed t4562, which pins that every /resume Step-1 command passes the no-task gate."
+  source: P-001
+  task: T-5843
+  date: 2026-12-23
+  context: Added via context agent
