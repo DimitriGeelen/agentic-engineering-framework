@@ -2376,6 +2376,20 @@ def _parse_printed(output: str, criteria: list[dict]) -> dict[int, str]:
             for c in criteria}
 
 
+# T-5818: what counts as a rate limit in a worker's lower-cased output. A bare "429" does not:
+# UUIDs and hashes in the stream contain it. Nor do the telemetry keys a healthy stream carries
+# (claude's rate_limit_event / rate_limit_info with status "allowed", codex's rate_limits).
+_RATE_LIMIT = re.compile(
+    r'rate limit|too many requests'
+    r'|rate_limit(?!_event|_info|s\b)'
+    r'|rate_limit_info\\*"\s*:\s*\{\s*\\*"status\\*"\s*:\s*\\*"rejected'
+    # a JSON status/code field (also escaped, as a nested provider body is) equal to 429
+    r'|"(?:http_?)?(?:status|status_?code|code)\\*"\s*:\s*\\*"?429(?![\w.-])'
+    # a standalone 429 next to an HTTP/status/error/code word: "HTTP/1.1 429", "status code: 429"
+    r'|(?<![a-z])(?:http(?:/\d(?:\.\d)?)?|status|status_?code|error|code)\W{0,4}(?<![\w-])429(?![\w-]|\.\d)'
+    r'|(?<![\w.:-])429\s+(?:client\s+|http\s+)?(?:error|status)\b')
+
+
 def _unavailable_reason(dispatch_id: str) -> str:
     """Why a dispatched seat left no ledger row, read from its worker dir (T-3852): the exit
     status and, when the worker's own stream or stderr names one, a usage or rate limit. Short by
@@ -2403,7 +2417,7 @@ def _unavailable_reason(dispatch_id: str) -> str:
     # no verdict; say that, not a bare "exit 0".
     limit = (refused if refused else
              "usage limit" if "usage limit" in text else
-             "rate limit" if ("rate limit" in text or "429" in text) else
+             "rate limit" if _RATE_LIMIT.search(text) else
              "tool permission auto-denied (headless)" if "auto-denied" in text else "")
     # T-4844: the runtime names a seat that exited 0 and left no verdict (completion seat_state,
     # close_state); say `no-verdict`, keeping any known cause beside it.

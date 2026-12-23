@@ -1284,6 +1284,34 @@ Example:
 USAGE
 }
 
+# T-5820: on WSL, PATH usually carries the Windows npm install under /mnt/<drive>/. That claude
+# sees the repo as \\wsl.localhost\... and git refuses it ("dubious ownership"), so a seat that
+# runs it never gives a verdict. Assigned here, never read from the environment: a test
+# overrides it after sourcing, a dispatch caller cannot.
+_WIN_MOUNT_RE='^/mnt/[a-z]/'
+
+# True when the path itself, or the file it resolves to, is on a Windows mount.
+_on_windows_mount() {
+    [[ "$1" =~ $_WIN_MOUNT_RE ]] || [[ "$(readlink -f "$1" 2>/dev/null || true)" =~ $_WIN_MOUNT_RE ]]
+}
+
+# Print the claude a review worker runs: the first one on PATH that is not on a Windows mount,
+# then ~/.local/bin/claude. Prints nothing when there is no claude at all (the caller's own
+# "cannot resolve" refusal covers that); dies when every candidate is a Windows one.
+_resolve_claude_bin() {
+    local cand rejected=""
+    while IFS= read -r cand; do
+        [ -n "$cand" ] && [ -x "$cand" ] || continue
+        if _on_windows_mount "$cand"; then
+            [ -n "$rejected" ] || rejected="$cand"
+            continue
+        fi
+        printf '%s\n' "$cand"
+        return 0
+    done < <(type -ap claude 2>/dev/null || true; [ -z "${HOME:-}" ] || printf '%s\n' "$HOME/.local/bin/claude")
+    [ -z "$rejected" ] || die "review dispatch: the only claude found is the Windows install $rejected, which cannot work in this repo (git 'dubious ownership'). Install the Linux claude inside WSL (it goes to ~/.local/bin/claude), or put the Linux one on PATH, then dispatch again."
+}
+
 cmd_dispatch() {
     local task="" name="" prompt="" prompt_file="" project_dir="" timeout="$TERMLINK_WORKER_TIMEOUT" model="" task_type="" tools="" worker_kind="" permission_mode="" mcp_config="" strict_mcp="" allowed_tools="" review_revision="" review_run="" review_seat=""
     # T-1700: workflow `env:` plumb-through. Repeatable --env KEY=VAL pairs are
@@ -1509,7 +1537,7 @@ cmd_dispatch() {
                 || die "review dispatch: no valid committed policy/review-backends.yaml to pin the $worker_kind binary"
             [ -n "$worker_bin" ] || die "review dispatch: policy/review-backends.yaml (committed at ${review_revision:0:9}) pins no binary for worker kind $worker_kind"
         else
-            worker_bin=$(command -v claude 2>/dev/null || true)
+            worker_bin=$(_resolve_claude_bin) || exit 1   # T-5820: never a Windows-mount claude
         fi
         [ -n "$worker_bin" ] && worker_bin=$(readlink -f "$worker_bin" 2>/dev/null || true)
         case "$worker_bin" in
