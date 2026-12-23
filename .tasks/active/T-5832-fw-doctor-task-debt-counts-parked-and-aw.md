@@ -1,8 +1,17 @@
 ---
 id: T-5832
-name: "fw doctor Task debt counts parked and awaiting-human tasks: split by status/horizon, WARN only on untouched started-work"
+name: "fw doctor Task debt counts parked and awaiting-human tasks: split by status/horizon,
+  WARN only on untouched started-work"
 description: >
-  010-termlink (msg 734e20bf, their T-4074, 2026-12-23): lib/task_debt.py (used by fw doctor 'Task debt', bin/fw ~4920) counts every active task whose last_update is older than 7 days, regardless of status or horizon (confirmed: the module reads only last_update). In 010, 507 of 514 active tasks counted, 212 of them captured+horizon later (parked on purpose) and 48 work-completed partial-completes awaiting a Human tick (already reported elsewhere). The number tracks file touches, not progress: a cost sweep rewriting last_update dropped it 341 -> 123 with no work done. Proposal: report the count split by status/horizon (started-work untouched 7d+, parked, awaiting human, other) and WARN only on started-work (horizon now) untouched past the threshold.
+  010-termlink (msg 734e20bf, their T-4074, 2026-12-23): lib/task_debt.py (used by
+  fw doctor 'Task debt', bin/fw ~4920) counts every active task whose last_update
+  is older than 7 days, regardless of status or horizon (confirmed: the module reads
+  only last_update). In 010, 507 of 514 active tasks counted, 212 of them captured+horizon
+  later (parked on purpose) and 48 work-completed partial-completes awaiting a Human
+  tick (already reported elsewhere). The number tracks file touches, not progress:
+  a cost sweep rewriting last_update dropped it 341 -> 123 with no work done. Proposal:
+  report the count split by status/horizon (started-work untouched 7d+, parked, awaiting
+  human, other) and WARN only on started-work (horizon now) untouched past the threshold.
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T19:15:47Z
-last_update: 2026-12-23T19:15:47Z
-date_finished: null
+last_update: '2026-12-23T19:30:43Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-23T19:30:43Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5832: fw doctor Task debt counts parked and awaiting-human tasks: split by status/horizon, WARN only on untouched started-work
