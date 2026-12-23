@@ -1,0 +1,88 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5842: No-task read allowlist gap: 'fw runme pending' (read-only) is refused with no focus, so /resume cannot run it at session start
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-23T23:57:21Z
+# ============================================================================
+
+task_id: T-5842
+task_name: "No-task read allowlist gap: 'fw runme pending' (read-only) is refused with no focus, so /resume cannot run it at session start"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-23T20:47:10Z
+completed: 2026-12-23T23:56:13Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-24T00:55:54+01:00
+last_commit: 2026-12-24T00:56:06+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  fw runme pending and runme path pass the no-task gate; /resume runs the operator-runs check in Step 1 again. vendor the fix
+
+# Key outcomes
+outcomes:
+  - 'The `fw` arm in `agents/context/lib/safe-commands.sh` admits `runme pending` and `runme path`, with a comment naming the cleanup write and the T-3856 precedent. `runme new|watch|job|queue` stay refused.'
+  - '`tests/unit/t5842_runme_read_allowlist.bats`, through the real hook with focus null, admits `bin/fw runme pending`, `.agentic-framework/bin/fw runme pending` and `bin/fw runme path x`, and refuses `bin/fw runme new …`, `bin/fw runme watch x` and `bin/fw runme job …`. Run before the fix, the admit cases are red.'
+  - '`lib/templates/resume-md.md` Step 1 runs `.agentic-framework/bin/fw runme pending` again, with the WATCH LOST / RUN IN FLIGHT / RUN ENDED WITHOUT RECORD rule; Step 3 keeps only the project alerts script. `.claude/commands/resume.md` and the operator copy stay byte-identical. t4562 (every Step-1 command admitted) and t4244 pass.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'vendor the fix'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/lib/safe-commands.sh'
+  - '.agentic-framework/lib/templates/resume-md.md'
+  - '.claude/commands/resume.md'
+  - '.fabric/components/tests-unit-t5842_runme_read_allowlist.yaml'
+  - '.tasks/active/T-5842-no-task-read-allowlist-gap-fw-runme-pend.md'
+  - 'agents/context/lib/safe-commands.sh'
+  - 'lib/templates/resume-md.md'
+  - 'tests/unit/t5842_runme_read_allowlist.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T00:55:54'
+    action: 'T-5842: fw runme pending and runme path pass the no-task gate; /resume runs the operator-runs check in Step 1 again'
+  - time: '2026-12-24T00:56:06'
+    action: 'T-5842: vendor the fix'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 189 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [gate, safe-commands, runme]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 189
+  commits: 3
+  files_changed: 11
+  lines_added: 251
+  lines_removed: 23
+  footprint_refreshed_at: '2026-12-23T23:57:33Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5842-no-task-read-allowlist-gap-fw-runme-pend.md
+generated_by: context-agent-hybrid
