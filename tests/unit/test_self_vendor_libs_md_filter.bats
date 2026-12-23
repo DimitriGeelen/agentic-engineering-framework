@@ -38,10 +38,11 @@ teardown() {
 #   lib/foo.sh                            same                            (skip)
 #   lib/templates/changed.md              differs from vendored           (sync)
 #   lib/templates/skills/new.md           missing in vendored             (sync)
-#   lib/extra/ignored.txt                 filter excludes                  (never sync)
+#   lib/extra/list.txt                    missing in vendored             (sync, T-5823)
+#   lib/extra/__pycache__/junk.pyc        do_vendor exclude               (never sync)
 make_synthetic_fw_with_libs_md_diff() {
     local syn_fw="$TEST_TEMP_DIR/syn-fw-libs-md"
-    mkdir -p "$syn_fw/lib/templates" "$syn_fw/lib/templates/skills" "$syn_fw/lib/extra"
+    mkdir -p "$syn_fw/lib/templates" "$syn_fw/lib/templates/skills" "$syn_fw/lib/extra/__pycache__"
     mkdir -p "$syn_fw/.agentic-framework/lib/templates"
     # same — should be skipped
     echo "echo same" > "$syn_fw/lib/foo.sh"
@@ -51,8 +52,10 @@ make_synthetic_fw_with_libs_md_diff() {
     echo "# old content" > "$syn_fw/.agentic-framework/lib/templates/changed.md"
     # new .md in deeper subdir — should sync (recursive auto-mkdir)
     echo "# new file" > "$syn_fw/lib/templates/skills/new.md"
-    # excluded — filter is *.sh + *.md (T-2307); .txt is out of scope
-    echo "plain text" > "$syn_fw/lib/extra/ignored.txt"
+    # any other extension syncs too (T-5823: whole subtree, no extension list)
+    echo "plain text" > "$syn_fw/lib/extra/list.txt"
+    # excluded — do_vendor never ships bytecode
+    echo "bytecode" > "$syn_fw/lib/extra/__pycache__/junk.pyc"
     echo "$syn_fw"
 }
 
@@ -69,11 +72,11 @@ make_synthetic_fw_with_libs_md_diff() {
     FRAMEWORK_ROOT="$saved"
 
     [ "$status" -eq 0 ]
-    # 2 files would sync: templates/changed.md (diff) + templates/skills/new.md (missing)
-    # foo.sh same → skipped; extra/ignored.txt out of scope
-    [[ "$output" == *"would sync 2 file(s) to .agentic-framework/lib/"* ]]
+    # 3 files would sync: templates/changed.md (diff) + templates/skills/new.md + extra/list.txt (missing)
+    # foo.sh same → skipped; junk.pyc excluded
+    [[ "$output" == *"would sync 3 file(s) to .agentic-framework/lib/"* ]]
     # Dry-run must NOT print real-run verb
-    [[ "$output" != *"Self-vendor:"*" synced 2 file(s) to .agentic-framework/lib/"* ]]
+    [[ "$output" != *"Self-vendor:"*" synced 3 file(s) to .agentic-framework/lib/"* ]]
     # Dry-run: vendored copy NOT mutated
     diff -q "$syn_fw/.agentic-framework/lib/templates/changed.md" "$syn_fw/lib/templates/changed.md" >/dev/null 2>&1 && exit 1
     [ ! -f "$syn_fw/.agentic-framework/lib/templates/skills/new.md" ]
@@ -92,14 +95,15 @@ make_synthetic_fw_with_libs_md_diff() {
     FRAMEWORK_ROOT="$saved"
 
     [ "$status" -eq 0 ]
-    [[ "$output" == *"synced 2 file(s) to .agentic-framework/lib/"* ]]
+    [[ "$output" == *"synced 3 file(s) to .agentic-framework/lib/"* ]]
     # changed.md now matches the source
     diff -q "$syn_fw/lib/templates/changed.md" "$syn_fw/.agentic-framework/lib/templates/changed.md"
     # new.md was created in a missing subdir (recursive auto-mkdir)
     [ -f "$syn_fw/.agentic-framework/lib/templates/skills/new.md" ]
     diff -q "$syn_fw/lib/templates/skills/new.md" "$syn_fw/.agentic-framework/lib/templates/skills/new.md"
-    # ignored.txt NOT mirrored (filter excludes)
-    [ ! -f "$syn_fw/.agentic-framework/lib/extra/ignored.txt" ]
+    # list.txt mirrored (T-5823); the excluded bytecode is not
+    diff -q "$syn_fw/lib/extra/list.txt" "$syn_fw/.agentic-framework/lib/extra/list.txt"
+    [ ! -e "$syn_fw/.agentic-framework/lib/extra/__pycache__" ]
 }
 
 # ─────────────────────────────────────────────────────────────────────────

@@ -3,8 +3,8 @@
 #
 # Surfaces under test:
 #   - lib/upgrade.sh:_self_vendor_agents() — sibling to _self_vendor_libs/templates/policy/shim,
-#     same structural shape, RECURSIVE over subdirs filtered to *.sh + *.py
-#     (matches audit.sh:1534's exact drift-scan filter).
+#     same structural shape, RECURSIVE over subdirs. Syncs the whole subtree minus
+#     do_vendor's excludes (T-5823; it was an extension list before).
 #   - lib/upgrade.sh:do_upgrade — invokes ALL FIVE helpers (libs + templates + policy
 #     + shim + agents) under the same --no-self-vendor flag.
 #   - bin/fw vendor self — invokes ALL FIVE helpers; --help mentions all classes.
@@ -33,19 +33,15 @@ teardown() {
     [ -d "${TEST_TEMP_DIR:-}" ] && rm -rf "$TEST_TEMP_DIR"
 }
 
-# Build a synthetic framework tree with subdirs holding *.sh, *.py, and *.md:
+# Build a synthetic framework tree:
 #   agents/foo/same.sh   == .agentic-framework/agents/foo/same.sh   (skip)
 #   agents/foo/changed.sh != .agentic-framework/agents/foo/changed.sh (sync)
 #   agents/bar/new.py     missing in vendored                         (sync)
-#   agents/extra/ignored.txt (filter excludes — never synced; .txt is out of scope)
-#
-# T-2304 (OBS-068): filter extended to include *.md. The original `ignored.md`
-# fixture was flipped to `ignored.txt` to keep the negative-case (filter-excludes)
-# distinct from the new positive-case (.md siblings sync). Sibling test in
-# tests/unit/test_self_vendor_agents_md_filter.bats pins the .md-IS-in-scope leg.
+#   agents/extra/list.txt missing in vendored                         (sync, T-5823)
+#   agents/extra/__pycache__/junk.pyc                                 (excluded, never synced)
 make_synthetic_fw_with_agents_diff() {
     local syn_fw="$TEST_TEMP_DIR/syn-fw-agents"
-    mkdir -p "$syn_fw/agents/foo" "$syn_fw/agents/bar" "$syn_fw/agents/extra"
+    mkdir -p "$syn_fw/agents/foo" "$syn_fw/agents/bar" "$syn_fw/agents/extra/__pycache__"
     mkdir -p "$syn_fw/.agentic-framework/agents/foo" "$syn_fw/.agentic-framework/agents/bar"
     # same — should be skipped
     echo "echo same" > "$syn_fw/agents/foo/same.sh"
@@ -55,8 +51,10 @@ make_synthetic_fw_with_agents_diff() {
     echo "echo old" > "$syn_fw/.agentic-framework/agents/foo/changed.sh"
     # new — missing in vendored, should be synced (recursive subdir creation)
     echo "print('new')" > "$syn_fw/agents/bar/new.py"
-    # excluded — filter is *.sh + *.py + *.md (T-2304); .txt is genuinely out of scope
-    echo "plain text" > "$syn_fw/agents/extra/ignored.txt"
+    # any other extension syncs too (T-5823: whole subtree, no extension list)
+    echo "plain text" > "$syn_fw/agents/extra/list.txt"
+    # excluded — do_vendor never ships bytecode
+    echo "bytecode" > "$syn_fw/agents/extra/__pycache__/junk.pyc"
     echo "$syn_fw"
 }
 
@@ -104,7 +102,7 @@ YAML
 # Helper sync behaviour
 # ─────────────────────────────────────────────────────────────────────────
 
-@test "t2266 t3: helper syncs diffed + new files recursively, skips matches + non-{sh,py}" {
+@test "t2266 t3: helper syncs diffed + new files recursively whatever the extension, skips matches + excludes" {
     local syn_fw
     syn_fw=$(make_synthetic_fw_with_agents_diff)
     local saved="$FRAMEWORK_ROOT"
@@ -113,15 +111,16 @@ YAML
     FRAMEWORK_ROOT="$saved"
 
     [ "$status" -eq 0 ]
-    # synced 2 files (foo/changed.sh + bar/new.py); foo/same.sh skipped, extra/ignored.txt filtered (T-2304: .txt out of scope; .md IS in scope now)
-    [[ "$output" == *"synced 2 agents/ file(s)"* ]]
+    # synced 3 files (foo/changed.sh + bar/new.py + extra/list.txt); foo/same.sh skipped, junk.pyc excluded
+    [[ "$output" == *"synced 3 agents/ file(s)"* ]]
     # changed.sh now matches the source
     diff -q "$syn_fw/agents/foo/changed.sh" "$syn_fw/.agentic-framework/agents/foo/changed.sh"
     # new.py was created in the vendored copy (subdir auto-mkdir)
     [ -f "$syn_fw/.agentic-framework/agents/bar/new.py" ]
     diff -q "$syn_fw/agents/bar/new.py" "$syn_fw/.agentic-framework/agents/bar/new.py"
-    # ignored.txt NOT mirrored (filter excludes — .txt is out of scope post-T-2304)
-    [ ! -f "$syn_fw/.agentic-framework/agents/extra/ignored.txt" ]
+    # list.txt mirrored (T-5823); the excluded bytecode is not
+    diff -q "$syn_fw/agents/extra/list.txt" "$syn_fw/.agentic-framework/agents/extra/list.txt"
+    [ ! -e "$syn_fw/.agentic-framework/agents/extra/__pycache__" ]
 }
 
 @test "t2266 t4: helper dry-run reports 'would sync N agents/ file(s)' without copying" {
@@ -133,13 +132,14 @@ YAML
     FRAMEWORK_ROOT="$saved"
 
     [ "$status" -eq 0 ]
-    [[ "$output" == *"would sync 2 agents/ file(s)"* ]]
+    [[ "$output" == *"would sync 3 agents/ file(s)"* ]]
     # Dry-run must NOT print the real-run verb (catches regression of the split)
-    [[ "$output" != *"Self-vendor:"*" synced 2 agents/"* ]]
+    [[ "$output" != *"Self-vendor:"*" synced 3 agents/"* ]]
     # Dry-run: the vendored copy is NOT mutated
     if diff -q "$syn_fw/agents/foo/changed.sh" "$syn_fw/.agentic-framework/agents/foo/changed.sh" >/dev/null 2>&1; then false; fi
     # Dry-run: NOT created in vendored copy either
     [ ! -f "$syn_fw/.agentic-framework/agents/bar/new.py" ]
+    [ ! -e "$syn_fw/.agentic-framework/agents/extra" ]
 }
 
 # ─────────────────────────────────────────────────────────────────────────

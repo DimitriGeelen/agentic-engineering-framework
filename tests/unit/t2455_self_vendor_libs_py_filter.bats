@@ -18,7 +18,8 @@
 # AC mapping (per .tasks/active/T-2455-*.md):
 #   real-run syncs a drifted .py in a subdir + creates a missing .py     — t1
 #   dry-run surfaces .py drift without mutating                          — t2
-#   source-parity: helper filter includes *.py, matching the audit       — t3
+#   source-parity: helper and audit share one enumeration, *.py included — t3
+#   (T-5823 replaced the extension lists with lib/self-vendor-files.sh)
 #   clean state — no spurious "would sync" with a .py present            — t4
 
 load ../test_helper
@@ -40,10 +41,11 @@ teardown() {
 #   lib/foo.sh                              same                          (skip)
 #   lib/reviewer/scan.py                    differs from vendored         (sync)
 #   lib/govd_new.py                         missing in vendored           (sync)
-#   lib/extra/ignored.txt                   filter excludes               (never sync)
+#   lib/extra/list.txt                      missing in vendored           (sync, T-5823)
+#   lib/extra/__pycache__/junk.pyc          do_vendor exclude             (never sync)
 make_synthetic_fw_with_libs_py_diff() {
     local syn_fw="$TEST_TEMP_DIR/syn-fw-libs-py"
-    mkdir -p "$syn_fw/lib/reviewer" "$syn_fw/lib/extra"
+    mkdir -p "$syn_fw/lib/reviewer" "$syn_fw/lib/extra/__pycache__"
     mkdir -p "$syn_fw/.agentic-framework/lib/reviewer"
     # same .sh — should be skipped
     echo "echo same" > "$syn_fw/lib/foo.sh"
@@ -53,8 +55,10 @@ make_synthetic_fw_with_libs_py_diff() {
     echo "print('old')" > "$syn_fw/.agentic-framework/lib/reviewer/scan.py"
     # new .py missing in vendored at lib/ root — should sync
     echo "print('fabric')" > "$syn_fw/lib/govd_new.py"
-    # excluded — filter is *.sh + *.py + *.md; .txt is out of scope
-    echo "plain text" > "$syn_fw/lib/extra/ignored.txt"
+    # any other extension syncs too (T-5823: whole subtree, no extension list)
+    echo "plain text" > "$syn_fw/lib/extra/list.txt"
+    # excluded — do_vendor never ships bytecode
+    echo "bytecode" > "$syn_fw/lib/extra/__pycache__/junk.pyc"
     echo "$syn_fw"
 }
 
@@ -71,16 +75,17 @@ make_synthetic_fw_with_libs_py_diff() {
     FRAMEWORK_ROOT="$saved"
 
     [ "$status" -eq 0 ]
-    # 2 files sync: reviewer/scan.py (diff) + govd_new.py (missing)
-    # foo.sh same → skipped; extra/ignored.txt out of scope
-    [[ "$output" == *"synced 2 file(s) to .agentic-framework/lib/"* ]]
+    # 3 files sync: reviewer/scan.py (diff) + govd_new.py + extra/list.txt (missing)
+    # foo.sh same → skipped; junk.pyc excluded
+    [[ "$output" == *"synced 3 file(s) to .agentic-framework/lib/"* ]]
     # drifted .py now matches source
     diff -q "$syn_fw/lib/reviewer/scan.py" "$syn_fw/.agentic-framework/lib/reviewer/scan.py"
     # missing .py was created
     [ -f "$syn_fw/.agentic-framework/lib/govd_new.py" ]
     diff -q "$syn_fw/lib/govd_new.py" "$syn_fw/.agentic-framework/lib/govd_new.py"
-    # ignored.txt NOT mirrored (filter excludes)
-    [ ! -f "$syn_fw/.agentic-framework/lib/extra/ignored.txt" ]
+    # list.txt mirrored (T-5823); the excluded bytecode is not
+    diff -q "$syn_fw/lib/extra/list.txt" "$syn_fw/.agentic-framework/lib/extra/list.txt"
+    [ ! -e "$syn_fw/.agentic-framework/lib/extra/__pycache__" ]
 }
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -96,9 +101,9 @@ make_synthetic_fw_with_libs_py_diff() {
     FRAMEWORK_ROOT="$saved"
 
     [ "$status" -eq 0 ]
-    [[ "$output" == *"would sync 2 file(s) to .agentic-framework/lib/"* ]]
+    [[ "$output" == *"would sync 3 file(s) to .agentic-framework/lib/"* ]]
     # Dry-run must NOT print real-run verb
-    [[ "$output" != *"Self-vendor:"*" synced 2 file(s) to .agentic-framework/lib/"* ]]
+    [[ "$output" != *"Self-vendor:"*" synced 3 file(s) to .agentic-framework/lib/"* ]]
     # vendored copy NOT mutated
     diff -q "$syn_fw/.agentic-framework/lib/reviewer/scan.py" "$syn_fw/lib/reviewer/scan.py" >/dev/null 2>&1 && exit 1
     [ ! -f "$syn_fw/.agentic-framework/lib/govd_new.py" ]
