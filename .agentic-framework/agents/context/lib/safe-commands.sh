@@ -1969,6 +1969,15 @@ _fw_single_command_is_safe() {
                         status) case " $cmd " in *" --probe "*) ;; *) return 0 ;; esac ;;
                     esac
                     ;;
+                runme)
+                    # T-5842: `pending` is /resume's session-start check for operator runs
+                    # nobody is watching; it runs before focus. It reads .context/runme/ and the
+                    # process table; its one write removes a finished run's stale watch.json
+                    # (gitignored framework state, the T-3856 `sidecar alerts --mark-seen`
+                    # precedent). `path NAME` prints a path. `new`, `watch`, `job` and `queue`
+                    # write scripts, start watchers or run steps, and stay gated.
+                    case "$fw_sub3" in pending|path) return 0 ;; esac
+                    ;;
                 cron)
                     case "$fw_sub3" in status|list) return 0 ;; esac
                     ;;
