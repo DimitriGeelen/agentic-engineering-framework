@@ -93,20 +93,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** aef-project (a consumer on vendored be.120; message 631ce242, their T-011 and G-001) had three review seats (judge-t-010-r3-5cfb94a4c322, -d20fbe327de6 and -fcb1acd3dd42) reported as "rate limit" when no rate limit had happened.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `_unavailable_reason` in `lib/reviewer/judge_cli.py` (line 2406) returns "rate limit" whenever the substring `429` appears anywhere in the worker's result.jsonl, stderr.log or result.md. UUIDs and hashes contain `429` often (…-4292-…, …-4297-… in all three runs), so a seat that failed for another reason is misreported. The operator is then told to wait and retry instead of looking at the real cause.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Say "rate limit" only when the worker's output really reports one: the phrase "rate limit"/"rate_limit"/"too many requests", or a 429 that is a status code (word-bounded and next to an HTTP/status/error word, or a JSON `status`/`status_code`/`code` field equal to 429).
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A seat whose logs hold a UUID with 429 in it and no rate-limit signal gets its real reason (exit status / no-verdict). A seat that really hit HTTP 429 still reads "rate limit".
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `_unavailable_reason` no longer matches a bare `429` substring. Rate limit is reported for: "rate limit", "rate_limit", "too many requests", a JSON `"status"`/`"status_code"`/`"code"` of 429 (number or string), or a word-bounded 429 within a few characters of "http", "status", "error" or "code".
+- [ ] Unit tests (in the existing judge_cli test module, or a new `tests/unit/test_t5818_rate_limit_classification.py`) cover: a UUID `…-4292-…` alone → not rate limit; `"status": 429` → rate limit; `HTTP 429 Too Many Requests` → rate limit; `rate_limit_error` → rate limit; the existing usage-limit and provider-refusal precedence unchanged.
+- [ ] The existing reviewer/judge test suites still pass.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

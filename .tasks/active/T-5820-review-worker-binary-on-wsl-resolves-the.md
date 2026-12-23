@@ -91,20 +91,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** aef-project (a consumer on WSL; message 631ce242) found that review dispatches launched the Windows `claude`. That binary sees the repo as `\\wsl.localhost\…` and fails on git "dubious ownership", so the seat produced no verdict.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `agents/termlink/termlink.sh` (line 1512) sets `worker_bin=$(command -v claude)` for the claude kind of review dispatch. On WSL, PATH usually includes the Windows npm install under `/mnt/c/…`. When the Linux install is not earlier on PATH (a non-login shell, for example), that Windows binary wins, and its absolute path is then signed into the run.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Never pick a binary on a Windows mount (`/mnt/<letter>/…`) for the claude worker. Prefer the first non-Windows `claude` on PATH, then `~/.local/bin/claude`. If none exists, refuse with a message that names the Windows path it rejected and how to install or expose the Linux one.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** On WSL with both installs, the review worker runs the Linux claude. With only the Windows one, the dispatch stops with a clear message instead of a seat that silently fails.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] The claude-kind resolution in `agents/termlink/termlink.sh` walks every `claude` on PATH (e.g. `type -ap claude`), skips any whose path, or whose `readlink -f` target, is under `/mnt/[a-z]/`, and falls back to `$HOME/.local/bin/claude`. When only Windows-mount candidates exist, it `die`s with a message naming the rejected path and the fix (install the Linux claude, or put it first on PATH).
+- [ ] A bats test (`tests/unit/t5820_wsl_worker_bin.bats`) with a fake PATH covers: a Windows-mount stub first and a Linux stub second → the Linux one is chosen; only a Windows-mount stub → refusal naming it; a Linux stub only → unchanged behaviour. The `/mnt/<letter>` check is a function you can test without a real `/mnt/c` (for example, the prefix it matches can be injected through a test-only variable).
+- [ ] The existing termlink dispatch bats tests still pass.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
