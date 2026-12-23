@@ -1487,7 +1487,11 @@ _fw_single_command_is_safe() {
                 _wrest="${_wnext#"${_wnext%%[![:space:]]*}"}"
                 ;;
             flock)
-                # the lock path — any single non-option token
+                # T-5837: the lock operand. flock opens a PATH with O_CREAT, so a path operand
+                # makes the command a write (it creates the lock file) — stop unwrapping and let
+                # the `flock` base be refused. Only a file-descriptor number creates nothing.
+                _wtok=$(printf '%s' "$_wrest" | awk '{print $1}')
+                [[ "$_wtok" =~ ^[0-9]+$ ]] || break
                 _wnext="${_wrest#*[[:space:]]}"
                 [ "$_wnext" = "$_wrest" ] && break
                 _wrest="${_wnext#"${_wnext%%[![:space:]]*}"}"

@@ -1,0 +1,21 @@
+id: tests/unit/t5837_safe_flock.bats
+name: t5837_safe_flock
+type: script
+subsystem: tests
+location: tests/unit/t5837_safe_flock.bats
+tags: []
+
+purpose: "T-5837 — the no-task allowlist must not admit `flock LOCKFILE <reader>`: flock opens LOCKFILE with O_CREAT, so the command creates a file. Found by the codex seat reviewing T-5836."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-23
+created_by: unknown

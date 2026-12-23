@@ -13,10 +13,10 @@ description: >
   (flock -n 9) or an existing path is not knowable from text, so likely refuse the
   file form; pin with a test.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, gate, safe-commands]
 components: []
 related_tasks: []
@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T20:02:41Z
-last_update: '2026-12-23T20:16:05Z'
+last_update: 2026-12-23T22:16:11Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,20 +94,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The codex seat reviewing T-5836 (2026-12-23) found that `flock /tmp/new.lock cat notes.txt` passes the no-task gate. Confirmed through the real hook with focus null, for `cat` and `tac` alike.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `is_bash_safe_command` treats `flock` as a transparent wrapper (`agents/context/lib/safe-commands.sh` ~1441-1495). It skips flock's options, drops the lock-path operand unexamined, and judges the wrapped reader. But flock opens that path with O_CREAT, so the command creates a file: a write, admitted as a read. No existing test pins any flock form (only a comment in t3096). This predates T-5836.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** flock is unwrapped only when its operand cannot create anything, which means a numeric file descriptor (`flock 9 …`). A path operand leaves the command as `flock …`, which no read-only rule admits.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** With no task in focus, `flock /tmp/x cat f`, `flock -n /tmp/x cat f`, `flock -w 5 /tmp/x cat f` and `flock /tmp/x -c 'cat f'` are refused. Plain `cat f` is still admitted, and other wrappers (`timeout 5 cat f`, `nice cat f`) are unchanged.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] In the wrapper stripper, flock's positional operand is accepted only when it is all digits (a file descriptor); for any other operand the loop stops, so the command keeps its `flock` base and is refused.
+- [x] `tests/unit/t5837_safe_flock.bats` runs through the real hook with focus null. Refused: the four path forms above. Admitted (controls): `cat f`, `timeout 5 cat f`, `nice -n 5 cat f`. Run before the fix, the path forms are admitted (red). (Result: 3 of the 4 path forms were red before; the `-c` form was already refused, because `-c` is no allowlisted base. 7/7 after.)
+- [x] The existing allowlist suites pass: `t3096_safe_commands_wrappers.bats`, `t5836_safe_tac.bats` (its cat/tac parity loop includes the flock form, which must now be refused for both), `test_safe_commands_git_commit.bats`.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -294,6 +295,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n agents/context/lib/safe-commands.sh
+timeout 600 bats tests/unit/t5837_safe_flock.bats > .context/working/.t5837.out 2>&1 && ! grep -q '^not ok' .context/working/.t5837.out
+test "$(grep -c '# skip' .context/working/.t5837.out)" -eq 0
+timeout 1800 bats tests/unit/t3096_safe_commands_wrappers.bats tests/unit/t5836_safe_tac.bats tests/unit/test_safe_commands_git_commit.bats > .context/working/.t5837-s.out 2>&1 && ! grep -q '^not ok' .context/working/.t5837-s.out
+bin/fw vendor self --check --task T-5837
 
 ## RCA
 
@@ -311,6 +317,13 @@ bvp_scores_proposed:
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
 
+**Symptom:** With no task in focus, `flock /tmp/new.lock cat f` was admitted as a read, although running it creates `/tmp/new.lock`.
+
+**Root cause:** T-3096 added flock to the transparent wrappers and dropped its positional operand as "the lock path — any single non-option token". It modelled what flock RUNS, not what it OPENS: flock opens a path with O_CREAT, so the wrapper itself writes.
+
+**Why structurally allowed:** The wrapper list was judged by "does it pass through the command?" and not by "does the wrapper have side effects of its own?". No test exercised a flock form; t3096 names flock only in a comment.
+
+**Prevention:** flock is unwrapped only for a file-descriptor operand. `tests/unit/t5837_safe_flock.bats` pins the path forms as refused (3 were red before) and the other wrappers as unchanged. The question "does this wrapper write on its own?" is recorded here for the next wrapper added.
 ## Evolution
 
 <!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how
@@ -391,3 +404,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5837-no-task-allowlist-flock-lockfile-reader-.md
 - **Context:** Initial task creation
+
+### 2026-12-23T22:16:11Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
