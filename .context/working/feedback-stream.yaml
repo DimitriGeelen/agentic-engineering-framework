@@ -65406,3 +65406,21 @@ scan_id: R-61d6e499
 task_id: T-5829
 payload:
   task_file: .tasks/active/T-5829-test-host-runs-at-most-one-proxmox-clone.md
+---
+kind: scan_emitted
+timestamp: '2026-12-23T20:14:27Z'
+scan_id: R-10cd8220
+task_id: T-5823
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-23T20:14:27Z'
+scan_id: R-10cd8220
+task_id: T-5823
+payload:
+  task_file: .tasks/active/T-5823-vendored-agentic-frameworkwebrequirement.md

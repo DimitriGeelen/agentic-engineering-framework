@@ -1,0 +1,152 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5823: Vendored .agentic-framework/web/requirements.txt is a stale leftover outside the vendor set (lacks mcp, cryptography, anthropic)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-23T20:14:43Z
+# ============================================================================
+
+task_id: T-5823
+task_name: "Vendored .agentic-framework/web/requirements.txt is a stale leftover outside the vendor set (lacks mcp, cryptography, anthropic)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-22T12:40:56Z
+completed: 2026-12-23T20:14:04Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-23T19:37:17+01:00
+last_commit: 2026-12-23T21:07:26+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  scope — consumers unaffected; self-vendor classes and audit drift check enumerate by extension and miss tracked files. self-vendor helpers and audit drift check enumerate each subtree whole (shared lib/self-vendor-files.sh). sync the vendored copy — 24 files the extension lists had left missing or stale. tick Agent criteria, add verification commands. single-vendor-writer accepts the shared enumerator as derived, and holds it to the no-list rule. self-vendor tests expect any extension to sync, and pin a do_vendor exclude as the negative case. code-shape tests point at the shared enumerator (audit parity, no estate overlay in the vendored set). pre-push drift class judges whole subtrees (gitignored copies skipped); vendor self --help says so; hook marker 1.25. regenerate framework-hook-lines.txt; t5420 reads the hook marker instead of pinning 1.24. sync the vendored copy for T-5818, T-5820, T-5823, T-5829, T-5836 (all from committed source); add the vendored logo.png that *.png in .gitignore had hidden. fabric cards for the new test files (T-5818, T-5820, T-5823, T-5825, T-5836)
+
+# Key outcomes
+outcomes:
+  - '`_self_vendor_web`, `_self_vendor_agents`, `_self_vendor_libs` and `_self_vendor_policy` (lib/upgrade.sh) enumerate the source tree whole, minus `do_vendor`''s excludes (`__pycache__`, `*.pyc`, `.DS_Store`, `lib/ts/{src,tsconfig.json,package.json,package-lock.json,node_modules}`, `node_modules`) and minus gitignored files — not by extension list.'
+  - '`check_self_vendor_drift` (agents/audit/audit.sh) counts a source file missing from the copy, using the same enumeration (parity, L-399).'
+  - 'A bats test builds a fixture framework root and shows: a `.txt` under web/ and a `.yaml` under policy/ are synced by `fw vendor self`; a missing or altered one makes `--check` exit 1; a gitignored file and a `__pycache__` file are not synced; the control (clean tree) exits 0.'
+  - '`bin/fw vendor self` run, the resulting copy committed, and the tracked-file comparison above shows zero missing/different outside the do_vendor excludes.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.agentic-framework/agents/context/lib/safe-commands.sh'
+  - '.agentic-framework/agents/git/lib/framework-hook-lines.txt'
+  - '.agentic-framework/agents/git/lib/hooks.sh'
+  - '.agentic-framework/agents/git/lib/stock-hook-digests.txt'
+  - '.agentic-framework/agents/git/lib/stock-hook-lines.txt'
+  - '.agentic-framework/agents/termlink/termlink.sh'
+  - '.agentic-framework/agents/testhost/template/aef-testhost.service'
+  - '.agentic-framework/agents/testhost/template/packages.txt'
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/seeds/decisions.yaml'
+  - '.agentic-framework/lib/self-vendor-files.sh'
+  - '.agentic-framework/lib/testhost.py'
+  - '.agentic-framework/lib/testhost_proxmox.py'
+  - '.agentic-framework/lib/upgrade.sh'
+  - '.agentic-framework/policy/internal-identities.yaml'
+  - '.agentic-framework/policy/lan-address-allowlist.yaml'
+  - '.agentic-framework/policy/prompts/bvp-driver-session.md'
+  - '.agentic-framework/policy/prompts/bvp-references/task-scoring-drivers.md'
+  - '.agentic-framework/policy/prompts/bvp-task-scoring.md'
+  - '.agentic-framework/policy/prompts/landing-mode.md'
+  - '.agentic-framework/policy/review-worker-settings.json'
+  - '.agentic-framework/policy/sandbox-profile.d/aef-agent-egress.nft'
+  - '.agentic-framework/policy/sandbox-profile.d/aef-agent.service'
+  - '.agentic-framework/policy/sandbox-profile.d/sandbox-profile.resolved.yaml'
+  - '.agentic-framework/policy/sandbox-profile.yaml'
+  - '.agentic-framework/policy/standards/aef-bpmn-mapping-v1.1-io.md'
+  - '.agentic-framework/policy/subscriptions.yaml'
+  - '.agentic-framework/tools/corpus_lenses.yaml'
+  - '.agentic-framework/tools/gen-framework-hook-lines.sh'
+  - '.agentic-framework/web/requirements.txt'
+  - '.agentic-framework/web/static/logo.png'
+  - '.fabric/components/lib-self-vendor-files.yaml'
+  - '.fabric/components/tests-unit-t5820_wsl_worker_bin.yaml'
+  - '.fabric/components/tests-unit-t5823_self_vendor_whole_tree.yaml'
+  - '.fabric/components/tests-unit-t5836_safe_tac.yaml'
+  - '.fabric/components/tests-unit-test_t5818_rate_limit_classification.yaml'
+  - '.fabric/components/tests-unit-test_t5825_sc2006_memory.yaml'
+  - '.tasks/active/T-5823-vendored-agentic-frameworkwebrequirement.md'
+  - 'agents/audit/audit.sh'
+  - 'agents/git/lib/framework-hook-lines.txt'
+  - 'agents/git/lib/hooks.sh'
+  - 'bin/fw'
+  - 'lib/self-vendor-files.sh'
+  - 'lib/upgrade.sh'
+  - 'tests/lint/single-vendor-writer.bats'
+  - 'tests/unit/t2266_self_vendor_agents.bats'
+  - 'tests/unit/t2455_self_vendor_libs_py_filter.bats'
+  - 'tests/unit/t3125_prepush_self_vendor_judges_pushed_ref.bats'
+  - 'tests/unit/t3773_estate_vendor.bats'
+  - 'tests/unit/t5420_wm_commit_subject.bats'
+  - 'tests/unit/t5823_self_vendor_whole_tree.bats'
+  - 'tests/unit/test_self_vendor_libs_md_filter.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-23T19:37:17'
+    action: 'T-5823: scope — consumers unaffected; self-vendor classes and audit drift check enumerate by extension and miss tracked files'
+  - time: '2026-12-23T19:55:25'
+    action: 'T-5823: self-vendor helpers and audit drift check enumerate each subtree whole (shared lib/self-vendor-files.sh)'
+  - time: '2026-12-23T19:56:11'
+    action: 'T-5823: sync the vendored copy — 24 files the extension lists had left missing or stale'
+  - time: '2026-12-23T20:01:23'
+    action: 'T-5823: tick Agent criteria, add verification commands'
+  - time: '2026-12-23T20:34:23'
+    action: 'T-5823: single-vendor-writer accepts the shared enumerator as derived, and holds it to the no-list rule'
+  - time: '2026-12-23T20:34:55'
+    action: 'T-5823: self-vendor tests expect any extension to sync, and pin a do_vendor exclude as the negative case'
+  - time: '2026-12-23T20:35:22'
+    action: 'T-5823: code-shape tests point at the shared enumerator (audit parity, no estate overlay in the vendored set)'
+  - time: '2026-12-23T20:38:10'
+    action: 'T-5823: pre-push drift class judges whole subtrees (gitignored copies skipped); vendor self --help says so; hook marker 1.25'
+  - time: '2026-12-23T20:38:47'
+    action: 'T-5823: regenerate framework-hook-lines.txt; t5420 reads the hook marker instead of pinning 1.24'
+  - time: '2026-12-23T21:07:02'
+    action: 'T-5823: sync the vendored copy for T-5818, T-5820, T-5823, T-5829, T-5836 (all from committed source); add the vendored logo.png that *.png in .gitignore had hidden'
+  - time: '2026-12-23T21:07:26'
+    action: 'T-5823: fabric cards for the new test files (T-5818, T-5820, T-5823, T-5825, T-5836)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 11 commit(s), 1893 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [vendor, consumer, github-117]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1893
+  commits: 12
+  files_changed: 57
+  lines_added: 4422
+  lines_removed: 291
+  footprint_refreshed_at: '2026-12-23T20:14:54Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5823-vendored-agentic-frameworkwebrequirement.md
+generated_by: context-agent-hybrid
