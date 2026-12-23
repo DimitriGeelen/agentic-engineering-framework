@@ -1,0 +1,93 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5829: Test host runs at most one Proxmox clone at a time: refuse a run while another clone of template 9500 exists
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-23T20:13:43Z
+# ============================================================================
+
+task_id: T-5829
+task_name: "Test host runs at most one Proxmox clone at a time: refuse a run while another clone of template 9500 exists"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-23T18:46:56Z
+completed: 2026-12-23T20:11:29Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-23T20:07:09+01:00
+last_commit: 2026-12-23T20:20:44+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  scope — context and Agent criteria for the one-clone rule (pool-range refusal + host lock). test host runs one clone at a time (run lock, occupied-block refusal)
+
+# Key outcomes
+outcomes:
+  - '`ProxmoxBackend.clone()` refuses (raises `self.error`) when any pool member''s VMID lies in the configured range, whatever its status. The message names the VMID and status and says to wait for that run or remove it with `fw testhost clean`/`list` (whichever verb exists). It does this before any clone call.'
+  - '`run()` in lib/testhost.py holds an exclusive non-blocking lock (`fcntl.flock`) on a file under `.context/working/` for the whole run, cleanup included. A second run on the same host refuses at once, before `backend.clone()`, naming the holder''s pid and start time from the lock file. The lock is released on every exit path (normal, exception, timeout).'
+  - 'Unit tests (in tests/unit/test_testhost_controller.py or test_t5098_testhost_design_a.py, using the existing fake API/backend) cover: an occupied range → refusal with no clone POST; an empty range → clone as before; the lock held → second run refused with clone never called; the lock released after a run that raised. The existing testhost suites stay green.'
+  - 'The design doc or module docstring states the one-clone rule and its reason (node memory; ring20 2026-12-23).'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-23 — always clone into the first VMID of the range'
+    chose: 'ask Proxmox for the first VMID only; "already exists" is a refusal.'
+    rationale: 'the lock covers one checkout. When two controllers in different checkouts or hosts both see an empty pool, Proxmox lets only one have the VMID.'
+    alternatives_rejected: ['moving on to the next VMID as before; that is how a lost race makes a second clone. Consequence: a VM outside the pool that holds the first VMID blocks runs until it is removed.']
+  - decision: '2026-12-23 — where a stub run with a private state dir locks'
+    chose: 'a stub run with `FW_TESTHOST_DIR` set (the tests) locks in that directory; every other run locks `.context/working/testhost-run.lock`.'
+    rationale: 'the end-to-end unit test runs the stub with this checkout as PROJECT_ROOT for about 3 minutes; on the shared lock it would refuse real runs, and a real run would turn the suite red.'
+    alternatives_rejected: ['no lock for the stub at all; then the controller tests would not exercise the lock path.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5829-test-host-runs-at-most-one-proxmox-clone.md'
+  - 'docs/reports/T-5009-isolated-test-host-design.md'
+  - 'lib/testhost.py'
+  - 'lib/testhost_proxmox.py'
+  - 'tests/unit/test_t5098_testhost_design_a.py'
+  - 'tests/unit/test_testhost_controller.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-23T20:07:09'
+    action: 'T-5829: scope — context and Agent criteria for the one-clone rule (pool-range refusal + host lock)'
+  - time: '2026-12-23T20:20:44'
+    action: 'T-5829: test host runs one clone at a time (run lock, occupied-block refusal)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 84 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 84
+  commits: 3
+  files_changed: 9
+  lines_added: 401
+  lines_removed: 44
+  footprint_refreshed_at: '2026-12-23T20:13:56Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5829-test-host-runs-at-most-one-proxmox-clone.md
+generated_by: context-agent-hybrid
