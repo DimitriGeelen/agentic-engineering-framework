@@ -1,0 +1,90 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5836: No-task read allowlist: admit '| tac' as a read-only filter, point /resume step 5 at 'fw watchtower status', pin the three refusals
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-23T20:16:42Z
+# ============================================================================
+
+task_id: T-5836
+task_name: "No-task read allowlist: admit '| tac' as a read-only filter, point /resume step 5 at 'fw watchtower status', pin the three refusals"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-23T19:48:41Z
+completed: 2026-12-23T20:15:35Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-23T20:51:18+01:00
+last_commit: 2026-12-23T21:05:58+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  admit tac as a reader (like cat) on the no-task allowlist; pin python3 -c, curl $VAR and curl -o/--output-dir as refused. review round 1 — codex findings probed through the real hook; tac matches cat everywhere, temp-file use accepted like sort; flock lockfile write filed as T-5837 (pre-existing); test 19/19. review round 2 — claude-code SAFE, its cases added (22/22); path-qualified reader filed as T-5838 (pre-existing); review criterion ticked
+
+# Key outcomes
+outcomes:
+  - '`tac` is in Category 2 of `is_bash_safe_command` (agents/context/lib/safe-commands.sh), next to `cat`.'
+  - '`tests/unit/t5836_safe_tac.bats` covers: `tac file` and `git log --oneline -5 | tac` admitted; `tac file > out`, `tac file | tee out` and `tac $(cmd)` refused (the existing outer rules); `python3 -c "print(1)"`, `curl -sf "$WURL/"`, `curl -sf -o /tmp/x <url>` and `curl --output-dir /tmp -O <url>` refused; controls `git log --oneline -5 | sort` and a literal-URL `curl -sf` admitted.'
+  - 'The shipped `.claude/commands/resume.md` step 5 uses a line the gate admits. The test shows that line is admitted and the old line is refused. (Found 2026-12-23: the tracked skill had already been changed to `fw watchtower reachable`. Only the operator''s user-level `~/.claude/commands/resume.md`, outside this repo, still carries the old `WURL=$(cat …)` line.)'
+  - 'An internal two-vendor review (codex + one other internal backend) of the diff, briefed to get a non-read through the new entry, finds no bypass, or every finding is fixed. Each use is logged with `bin/fw review cost log`. (codex UNSAFE: both findings are in Decisions, round 1; neither is tac-specific. claude-code SAFE, round 2. opencode returned nothing and mistral-vibe was refused by its provider. All four uses are logged. Two pre-existing findings are filed as T-5837 and T-5838.)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-23 — review round 1 (codex UNSAFE, opencode empty output)'
+    alternatives_rejected: ['keeping tac out because of the temp file. That would also condemn `sort`, and it buys nothing: no agent-chosen destination exists. - **Second vendor:** opencode exited 0 with an empty result, so another internal seat is run on the final diff.']
+  - decision: '2026-12-23 — review round 2 (claude-code SAFE; mistral-vibe refused by provider)'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.context/costs/reviews.jsonl'
+  - '.tasks/active/T-5836-no-task-read-allowlist-admit--tac-as-a-r.md'
+  - '.tasks/active/T-5837-no-task-allowlist-flock-lockfile-reader-.md'
+  - '.tasks/active/T-5838-no-task-allowlist-a-path-qualified-reade.md'
+  - 'agents/context/lib/safe-commands.sh'
+  - 'tests/unit/t5836_safe_tac.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-23T20:51:18'
+    action: 'T-5836: admit tac as a reader (like cat) on the no-task allowlist; pin python3 -c, curl $VAR and curl -o/--output-dir as refused'
+  - time: '2026-12-23T21:03:02'
+    action: 'T-5836: review round 1 — codex findings probed through the real hook; tac matches cat everywhere, temp-file use accepted like sort; flock lockfile write filed as T-5837 (pre-existing); test 19/19'
+  - time: '2026-12-23T21:05:58'
+    action: 'T-5836: review round 2 — claude-code SAFE, its cases added (22/22); path-qualified reader filed as T-5838 (pre-existing); review criterion ticked'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 26 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [gate, safe-commands]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 26
+  commits: 4
+  files_changed: 9
+  lines_added: 1446
+  lines_removed: 8
+  footprint_refreshed_at: '2026-12-23T20:16:53Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5836-no-task-read-allowlist-admit--tac-as-a-r.md
+generated_by: context-agent-hybrid

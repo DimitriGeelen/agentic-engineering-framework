@@ -65424,3 +65424,21 @@ scan_id: R-10cd8220
 task_id: T-5823
 payload:
   task_file: .tasks/active/T-5823-vendored-agentic-frameworkwebrequirement.md
+---
+kind: scan_emitted
+timestamp: '2026-12-23T20:16:26Z'
+scan_id: R-a4475f45
+task_id: T-5836
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-23T20:16:26Z'
+scan_id: R-a4475f45
+task_id: T-5836
+payload:
+  task_file: .tasks/active/T-5836-no-task-read-allowlist-admit--tac-as-a-r.md
