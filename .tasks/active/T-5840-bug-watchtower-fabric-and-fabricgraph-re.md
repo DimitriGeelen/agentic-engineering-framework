@@ -14,7 +14,7 @@ description: >
   test with a fixture card carrying 'depends_on:' null. Render-touching only in the
   blueprint (no template change).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T20:25:30Z
-last_update: '2026-12-23T20:31:27Z'
+last_update: 2026-12-23T21:27:35Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -95,22 +95,30 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 010-termlink (msg a533d3f8, their T-4049, vendored 1.8.15+3786) reports that Watchtower /fabric and /fabric/graph have returned HTTP 500 since at least 2026-12-12 (doctor smoke 2/55). Four of their cards had `depends_on:` with no value: BPMN step cards from our T-2839 adoption, emptied when a referenced script was retired. They fixed the data and both pages answer 200 again.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `web/blueprints/fabric.py` reads edges as `c.get("depends_on", [])` (lines 115, 176, 280-281, 318, 368). The default applies only when the key is missing; a key present with a null value yields None, and `for dep in None` / `len(None)` raises TypeError, so the whole page 500s on one bad card. The validator (`agents/fabric/lib/validate.py:edge_findings`) reads `data.get(key) or []`, so it never reports a null list either. The card stays silently malformed until a page crashes.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** One malformed card cannot take a fabric page down, and the fabric checks name a null edge list so it gets fixed.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** With a card carrying `depends_on:` (null) or `depended_by:` (null), /fabric, /fabric/graph and that card's detail page answer 200, the card shows no edges, and `fw fabric validate` reports "<key>: empty (null) — write [] or remove the key".
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] Every edge read in `web/blueprints/fabric.py` uses `c.get(key) or []` for depends_on and depended_by (no `.get(key, [])` left for those keys). Also, `_load_components` normalises a null edge list to `[]` at load, because the `/fabric` template's `| default([])` does not replace None: the test caught it.
+- [x] `agents/fabric/lib/validate.py:edge_findings` reports a key present with a null value as a finding (`<key>: empty (null) — write [] or remove the key`); a missing key and `[]` are not findings.
+- [x] A test with a fixture card carrying `depends_on:` null renders /fabric, /fabric/graph and the card's detail page with status 200 (Flask test client), and shows the validator finding; a control card with `[]` gives no finding.
 
 ### Human
+- [ ] [REVIEW] The fabric pages still render normally after the fix
+  **Steps:**
+  1. Open http://192.168.10.107:3000/fabric
+  2. Open http://192.168.10.107:3000/fabric/graph
+  3. Click any component in the table to open its detail page
+  **Expected:** All three pages load with no error banner; the table, the graph and the component's Depends On / Depended By lists look as they did before.
+  **If not:** Note which page and what is wrong (screenshot), and tell the agent; the change is three-line-level in web/blueprints/fabric.py and is easy to revert.
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
@@ -295,8 +303,22 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 900 python3 -m pytest tests/web/test_t5840_fabric_null_edges.py -q -p no:cacheprovider > .context/working/.t5840.out 2>&1 && grep -q passed .context/working/.t5840.out && ! grep -q failed .context/working/.t5840.out
+bin/fw fabric validate > .context/working/.t5840-val.out 2>&1 && grep -q "##FABRIC_VALIDATE_FINDINGS=0##" .context/working/.t5840-val.out
+bin/fw watchtower current
+bin/fw vendor self --check --task T-5840
 
 ## RCA
+
+**Symptom:** At 010-termlink, Watchtower /fabric and /fabric/graph answered HTTP 500 for at least 11 days (doctor smoke 2/55). Four cards had `depends_on:` with no value.
+
+**Root cause:** A YAML key with no value loads as None. Every edge read used `c.get(key, [])`, whose default applies only to a missing key, and the `/fabric` template's `| default([])` has the same gap, so one bad card raised TypeError and took the whole page down. The validator read `data.get(key) or []`, so the malformed card was never reported.
+
+**Why structurally allowed:** Nothing produced a null edge list here (our 1,945 cards have none), so no test ever had one. The card shape came from our T-2839 BPMN adoption in a consumer, where a referenced script was retired and the list emptied by hand. The validator treated "null" and "empty" as the same thing.
+
+**Prevention:** Cards are normalised once at load (`_load_components`), so every view and template gets a list. The view reads also use `or []`. The validator now names a null edge list. `tests/web/test_t5840_fabric_null_edges.py` renders /fabric, /fabric/graph and the card page with a null-edge fixture: 2 of its 6 cases fail on the unfixed blueprint, and all pass now.
+
+## Evolution
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -365,6 +387,15 @@ bvp_scores_proposed:
      commit, that is a calibration failure — recommend GO or NO-GO.
 -->
 
+**Recommendation:** GO
+
+**Rationale:** The crash is fixed at the one place every fabric page loads cards, and a fixture test proves the pages render a card with a null edge list (2 of 6 cases fail on the unfixed code). The live Watchtower was restarted on the fix and both pages answer 200. The visual change for a normal card should be nil: the edits only turn None into an empty list. The one Human check is a quick look that the three pages render as before.
+
+**Evidence:**
+- tests/web/test_t5840_fabric_null_edges.py 6/6, 2 red before the fix; related web tests 20/20
+- `bin/fw fabric validate`: 0 findings on our 1,945 cards (none of ours is null)
+- live: /fabric 200, /fabric/graph 200; `bin/fw watchtower current` OK
+
 ## Decisions
 
 <!-- Record decisions ONLY when choosing between alternatives.
@@ -392,3 +423,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5840-bug-watchtower-fabric-and-fabricgraph-re.md
 - **Context:** Initial task creation
+
+### 2026-12-23T21:27:35Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
