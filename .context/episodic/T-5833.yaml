@@ -1,0 +1,89 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5833: Bug: _sv_is_withheld (T-3165 guard) fails open — printf | grep -q under pipefail lets a concurrent task's uncommitted file into the self-vendored copy
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-23T21:19:13Z
+# ============================================================================
+
+task_id: T-5833
+task_name: "Bug: _sv_is_withheld (T-3165 guard) fails open — printf | grep -q under pipefail lets a concurrent task's uncommitted file into the self-vendored copy"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-23T19:33:01Z
+completed: 2026-12-23T21:18:17Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-23T22:15:31+01:00
+last_commit: 2026-12-23T22:18:12+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  withheld-file guard and 7 other multi-line detection tests use here-strings — printf|echo … | grep -q missed matches under pipefail (guard failed open 49/50 at 4,000 dirty files). vendor the fix; criteria, verification, RCA and learning
+
+# Key outcomes
+outcomes:
+  - '`lib/upgrade.sh` lines ~219 and ~222 (`_sv_is_withheld`), ~104 (`$result` ERROR check) and ~3960 (`$_ir_out` RESET) use a here-string (`grep -q… <<<"$X"`) instead of `printf|echo … | grep -q`.'
+  - '`bin/fw`''s multi-line sites use a here-string: ~12054 (`vendor self --check`, "would sync"), ~2779/~2782 (`$hook_broken_lines`), ~5679 (`$_qr_cmds` / `$_prose_list`) and ~5881 (`$_bh_out`). Single-line values (`$_v`, `$line`, `$last_ho_line`, `$_wt_ident`) are left as they are, because one value goes out in one write, so `grep -q` cannot exit before printf is done.'
+  - '`tests/unit/t5833_sv_withheld_large_dirty_set.bats`, under `set -o pipefail`, with a dirty set of at least 3,000 lines and the target near the top, shows `_sv_is_withheld` returns 0 (withheld) in 50 of 50 runs; a clean file returns 1. The other converted sites, `vendor self --check`''s "would sync" included, are pinned by a static check that fails if any of them goes back to `printf|echo … | grep -q`. Against the unfixed code, the withheld case failed (49 of 50 missed) and so did the static pin.'
+  - 'The existing self-vendor suites pass (`t5823_self_vendor_whole_tree.bats`, `self_vendor_parity.bats`, and the T-3165 withheld tests if present), and `bin/fw test invariants` passes.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'vendor the fix; criteria, verification, RCA and learning'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/upgrade.sh'
+  - '.context/project/learnings.yaml'
+  - '.fabric/components/tests-unit-t5833_sv_withheld_large_dirty_set.yaml'
+  - '.tasks/active/T-5833-bug-sviswithheld-t-3165-guard-fails-open.md'
+  - 'bin/fw'
+  - 'lib/upgrade.sh'
+  - 'tests/unit/t5833_sv_withheld_large_dirty_set.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-23T22:15:31'
+    action: 'T-5833: withheld-file guard and 7 other multi-line detection tests use here-strings — printf|echo … | grep -q missed matches under pipefail (guard failed open 49/50 at 4,000 dirty files)'
+  - time: '2026-12-23T22:18:12'
+    action: 'T-5833: vendor the fix; criteria, verification, RCA and learning'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 105 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, vendor, fail-open]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 105
+  commits: 3
+  files_changed: 11
+  lines_added: 264
+  lines_removed: 35
+  footprint_refreshed_at: '2026-12-23T21:19:25Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5833-bug-sviswithheld-t-3165-guard-fails-open.md
+generated_by: context-agent-hybrid
