@@ -5413,3 +5413,9 @@ X'` returning empty group."
   task: T-5833
   date: 2026-12-23
   context: Added via context agent
+- id: L-743
+  learning: "Before pushing a gate change, run its tests in the pre-push environment (PROJECT_ROOT unset; env -u PROJECT_ROOT bats …) and select tests by every way they reach the code (grep for the hook path check-active-task.sh and the lib path, not only a function name): T-5838 passed a 63-file run in a shell with PROJECT_ROOT set and still broke t3425 at pre-push."
+  source: P-001
+  task: T-5847
+  date: 2026-12-23
+  context: Added via context agent

@@ -2634,14 +2634,21 @@ _fw_is_own_launcher() {
 #                    followed, so /bin/cat counts as /bin)
 # A relative word resolves against the payload cwd, else PROJECT_ROOT.
 _fw_path_word_trusted() {
-    local w="$1" base p r a b d
+    local w="$1" base p r a b d proj
     case "$w" in */*) ;; *) return 0 ;; esac
     base="${w##*/}"
+    # T-5847: the project the word belongs to — PROJECT_ROOT, else the directory a relative
+    # word resolves against. A library caller (a unit test sourcing this file) may not set
+    # PROJECT_ROOT; comparing its own launcher against /nonexistent refused it.
+    case "${_FW_PAYLOAD_CWD:-}" in
+        /*) proj="${PROJECT_ROOT:-$_FW_PAYLOAD_CWD}" ;;
+        *)  proj="${PROJECT_ROOT:-$PWD}" ;;
+    esac
     case "$w" in
         /*) p="$w" ;;
         *)  case "${_FW_PAYLOAD_CWD:-}" in
                 /*) p="${_FW_PAYLOAD_CWD}/$w" ;;
-                *)  p="${PROJECT_ROOT:-$PWD}/$w" ;;
+                *)  p="$proj/$w" ;;
             esac ;;
     esac
     # Nothing at that path: the shell can only answer "command not found", so nothing
@@ -2649,12 +2656,12 @@ _fw_path_word_trusted() {
     [ -e "$p" ] || [ -L "$p" ] || return 0
     case "$base" in
         fw)
-            _fw_is_own_launcher "$p"
+            PROJECT_ROOT="$proj" _fw_is_own_launcher "$p"
             return ;;
         checkpoint.sh)
             r="$(realpath -m -- "$p" 2>/dev/null)" || return 1
             a="$(realpath -m -- "${FRAMEWORK_ROOT:-/nonexistent}/agents/context/checkpoint.sh" 2>/dev/null)"
-            b="$(realpath -m -- "${PROJECT_ROOT:-/nonexistent}/.agentic-framework/agents/context/checkpoint.sh" 2>/dev/null)"
+            b="$(realpath -m -- "$proj/.agentic-framework/agents/context/checkpoint.sh" 2>/dev/null)"
             [ -n "$r" ] && { [ "$r" = "$a" ] || [ "$r" = "$b" ]; }
             return ;;
     esac
