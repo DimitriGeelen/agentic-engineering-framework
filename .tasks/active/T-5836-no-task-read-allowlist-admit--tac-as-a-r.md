@@ -108,7 +108,7 @@ bvp_scores_proposed:
 - [x] `tac` is in Category 2 of `is_bash_safe_command` (agents/context/lib/safe-commands.sh), next to `cat`.
 - [x] `tests/unit/t5836_safe_tac.bats` covers: `tac file` and `git log --oneline -5 | tac` admitted; `tac file > out`, `tac file | tee out` and `tac $(cmd)` refused (the existing outer rules); `python3 -c "print(1)"`, `curl -sf "$WURL/"`, `curl -sf -o /tmp/x <url>` and `curl --output-dir /tmp -O <url>` refused; controls `git log --oneline -5 | sort` and a literal-URL `curl -sf` admitted.
 - [x] The shipped `.claude/commands/resume.md` step 5 uses a line the gate admits. The test shows that line is admitted and the old line is refused. (Found 2026-12-23: the tracked skill had already been changed to `fw watchtower reachable`. Only the operator's user-level `~/.claude/commands/resume.md`, outside this repo, still carries the old `WURL=$(cat …)` line.)
-- [ ] An internal two-vendor review (codex + one other internal backend) of the diff, briefed to get a non-read through the new entry, finds no bypass, or every finding is fixed. Each use is logged with `bin/fw review cost log`.
+- [x] An internal two-vendor review (codex + one other internal backend) of the diff, briefed to get a non-read through the new entry, finds no bypass, or every finding is fixed. Each use is logged with `bin/fw review cost log`. (codex UNSAFE: both findings are in Decisions, round 1; neither is tac-specific. claude-code SAFE, round 2. opencode returned nothing and mistral-vibe was refused by its provider. All four uses are logged. Two pre-existing findings are filed as T-5837 and T-5838.)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -386,6 +386,12 @@ bin/fw vendor self --check --task T-5836
 - **Codex's other cases** were probed through the real hook: `>>`, `>|`, `&>`, `<>`, backticks, `<(…)` and `>(…)` are refused; `>&3` is admitted for cat and tac alike (an exemption that predates this change); the long options and `--` are admitted. All are now in the test (19/19).
 - **Rejected:** keeping tac out because of the temp file. That would also condemn `sort`, and it buys nothing: no agent-chosen destination exists.
 - **Second vendor:** opencode exited 0 with an empty result, so another internal seat is run on the final diff.
+
+### 2026-12-23 — review round 2 (claude-code SAFE; mistral-vibe refused by provider)
+- mistral-vibe was refused by its provider (HTTP 402 `billing_payment_failure`). That is an account problem for the operator; the use is logged.
+- claude-code (a vendor other than codex, isolated, labelled independent): **SAFE**, no tac-specific finding. Its one UNSURE point, whether some code elsewhere special-cases the literal `cat`, was checked by grep over the full safe-commands.sh and check-active-task.sh: nothing else is keyed on `cat`; line 1730 is `systemctl cat`, line 1939 a `fw` subcommand.
+- Its pre-existing finding: a path-qualified base (`./cat`) is admitted by its basename and runs whatever file is at that path. That is true for every reader, so it is filed as T-5838. Parity is pinned in the test.
+- All its suggested cases were added: 22/22 pass.
 
 ## Decision
 

@@ -96,7 +96,9 @@ refused()  { run_hook "$1"; [ "$status" -eq 2 ] || { echo "expected REFUSE ($sta
 
 @test "T-5836: tac in wrapper, env-prefix and subshell positions matches cat exactly" {
     local c
-    for c in 'FOO=x %s notes.txt' 'env %s notes.txt' 'command %s notes.txt' '(%s notes.txt)' 'flock /tmp/t5836-lock %s notes.txt'; do
+    for c in 'FOO=x %s notes.txt' 'env %s notes.txt' 'command %s notes.txt' '(%s notes.txt)' 'flock /tmp/t5836-lock %s notes.txt' \
+             './%s notes.txt' '/tmp/x/%s notes.txt' '\%s notes.txt' "'%s' notes.txt" 'TMPDIR=/tmp %s notes.txt' \
+             'LD_PRELOAD=/x.so %s notes.txt' 'nice -n 5 %s notes.txt' 'timeout 5 %s notes.txt'; do
         run_hook "$(printf "$c" cat)"; local cat_rc=$status
         run_hook "$(printf "$c" tac)"; local tac_rc=$status
         [ "$cat_rc" -eq "$tac_rc" ] || { echo "differs from cat: $c (cat=$cat_rc tac=$tac_rc)" >&2; return 1; }
@@ -106,6 +108,33 @@ refused()  { run_hook "$1"; [ "$status" -eq 2 ] || { echo "expected REFUSE ($sta
 @test "T-5836: tac on a here-string is admitted, like sort (its temp file is internal scratch, as sort's is)" {
     admitted 'tac <<< payload'
     admitted 'sort <<< payload'
+}
+
+# --- review round 2 (claude-code, 2026-12-23): more write shapes and harmless forms ---
+
+@test "T-5836: numbered, dup-to-file, leading and loop-level redirects on tac are refused" {
+    refused 'tac notes.txt 1>out'
+    refused 'tac notes.txt 2>out'
+    refused 'tac notes.txt >&out'
+    refused 'tac notes.txt 1>&out'
+    refused '>out tac notes.txt'
+    refused 'for f in notes.txt; do tac "$f"; done > out'
+}
+
+@test "T-5836: substitution in tac's separator, nested writes and chained writes are refused" {
+    refused 'tac -s "$(touch x)" notes.txt'
+    refused 'tac -s "`touch x`" notes.txt'
+    refused 'X=$(tac notes.txt > out)'
+    refused 'tac notes.txt; touch x'
+}
+
+@test "T-5836: harmless tac forms are admitted" {
+    admitted 'tac --help'
+    admitted 'tac --version'
+    admitted 'tac --sep=, notes.txt'
+    admitted 'tac notes.txt 2>/dev/null'
+    admitted 'tac notes.txt 2>&1'
+    admitted 'for f in notes.txt; do tac "$f"; done'
 }
 
 # --- the three reads that stay refused, pinned ---
