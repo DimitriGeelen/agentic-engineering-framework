@@ -16,6 +16,11 @@ if ! declare -f fw_version_relation >/dev/null 2>&1; then
     # shellcheck source=version-relation.sh
     source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/version-relation.sh"
 fi
+# T-5823: the file set the _self_vendor_* helpers sync, shared with the audit. Not
+# optional: without it the helpers would enumerate nothing and report "in sync".
+# shellcheck source=self-vendor-files.sh
+declare -f _sv_source_files >/dev/null 2>&1 || \
+    source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/self-vendor-files.sh"
 # T-5615: be-tag recorder (display only; no comparison reads version_tag).
 declare -f fw_record_version_tag >/dev/null 2>&1 || \
     source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/version-tag.sh" 2>/dev/null || true
@@ -282,20 +287,10 @@ _self_vendor_libs() {
     fi
     local _sv_updated=0
     local _sv_src _sv_rel _sv_dst _sv_dst_dir
-    # T-2307 (T-2304 follow-on): recursive + `*.sh + *.py + *.md` filter — parity
-    # with `_self_vendor_agents` (T-2266+T-2304) and the audit's libs-class drift
-    # scanner. Replaces the prior non-recursive `lib/*.sh` glob which silently
-    # skipped 33 tracked `.md` siblings under lib/templates/ and
-    # lib/templates/skills/. T-2455 (OBS-085): added `*.py` — the audit
-    # (agents/audit/audit.sh check_self_vendor_drift) scans `*.sh + *.py + fw + *.md`,
-    # but this helper had only `*.sh + *.md`, so every `lib/**/*.py` (40 files incl.
-    # lib/reviewer/static_scan.py, the govd_*.py fabric, lib/integrate.py) was
-    # silently un-vendorable. When source `.py` drifted, the audit FAILed and
-    # `fw vendor self` could NOT clear it → all pushes blocked. The filter now
-    # matches the audit set exactly so coverage parity is mechanical. Recursive:
-    # lib/ has subdirectories (templates/, templates/skills/, reviewer/, ts/, etc.);
-    # helper mirrors the tree under .agentic-framework/lib/, creating missing
-    # subdirs at real-run only.
+    # T-5823: the whole subtree, from the enumeration the audit also uses
+    # (lib/self-vendor-files.sh). Extension lists here were widened one miss at a
+    # time (T-2307 *.md, T-2455 *.py) and still skipped lib/seeds/*.yaml.
+    # Subdirectories are mirrored; missing ones are created at real-run only.
     while IFS= read -r _sv_src; do
         [ -f "$_sv_src" ] || continue
         # T-3165: real runs withhold a concurrent task's uncommitted files.
@@ -313,7 +308,7 @@ _self_vendor_libs() {
             fi
             _sv_updated=$((_sv_updated + 1))
         fi
-    done < <(find "$FRAMEWORK_ROOT/lib" \( -path '*/node_modules/*' -o -path '*/__pycache__/*' -o -path '*/.git/*' \) -prune -o -type f \( -name "*.sh" -o -name "*.py" -o -name "*.md" \) -print 2>/dev/null)
+    done < <(_sv_source_files "$FRAMEWORK_ROOT" lib)
     if [ "$_sv_updated" -gt 0 ]; then
         # T-2239: dry-run reports what WOULD happen; real-run reports what DID.
         # Same prefix, distinct verb — preserves the count semantic for both modes
@@ -408,10 +403,9 @@ _self_vendor_templates() {
 # match, so policy-file drift in the framework repo blocks push the same way
 # lib/ drift does.
 #
-# Explicit sync set (NOT a wildcard over `policy/`): the framework's `policy/`
-# dir also contains arc-specific subdirs (capability-overlay/, prompts/) that
-# are NOT framework→consumer governance templates. Only the two BVP files are
-# in scope; future BVP-arc additions should be added here explicitly.
+# File set: the whole of policy/ via _sv_source_files (T-5823). It was a hand-kept
+# name list, extended after each miss (T-2287, T-2329, T-3064, T-3428, T-3580,
+# T-4411, T-5394, T-5475), while do_vendor always shipped policy/ whole.
 #
 # Inputs:
 #   $1 — dry_run ("true" / "false"). When "true", computes what WOULD sync
@@ -431,39 +425,10 @@ _self_vendor_policy() {
     fi
     local _svp_updated=0
     local _svp_name _svp_src _svp_dst _svp_dst_dir
-    # T-2287: capability-overlay/tool-set.yaml lives in a subdirectory — the
-    # destination needs `mkdir -p` since `.agentic-framework/policy/capability-overlay/`
-    # is absent in fresh vendored copies. The two original flat-list entries
-    # (value-drivers.yaml, bvp-scoring-rubric.md) don't need mkdir; the guard
-    # is harmless for them.
-    # T-2329 (termlink): anti-patterns.yaml + escalation-patterns.yaml are the two
-    # catalogues static_scan.py loads — omitting them left the reviewer's inputs
-    # out of the vendored mirror (reviewer silently disabled in consumers).
-    # T-3064 (found while scoping A2, not original scope): designer-pin.yaml was
-    # ALREADY git-tracked at .agentic-framework/policy/ — committed by a wholesale
-    # resync under T-2992 — but was never in this list. The two copies were
-    # byte-identical purely by accident of that one resync, so the next pin bump
-    # would have moved policy/designer-pin.yaml and left the vendored copy behind.
-    # A consumer would then verify the CORRECT artifact against a STALE sha256 and
-    # refuse it. Failing closed is the safe direction, but the symptom is "the
-    # designer refuses to install" with no visible cause. Load-bearing from A2
-    # onward, because A2 is what makes the vendored pin the thing consumers verify
-    # against. Parity pinned by tests/unit/t3064_self_vendor_designer.bats.
-    # T-3428: driver-scoring-example.yaml is the worked declarative `scoring:`
-    # spec that the vendored value-drivers.yaml header AND the vendored
-    # lib/bvp.sh refusal messages both name by path. Omitting it would point
-    # every consumer at a file that is not there — the same docs↔reality gap
-    # T-3064 found for designer-pin.yaml, one list entry earlier.
-    # T-3580 round 5: review-backends.yaml is the ONE worker-kind→vendor mapping the vendored
-    # lib/verdict_ledger.py derives every review dispatch's vendor from (it falls back to
-    # FRAMEWORK_ROOT/policy/, which in a consumer is .agentic-framework/policy/).
-    # T-4411: issue-areas.yaml is the area mapping the vendored lib/issues.py reads beside it.
-    # T-5394: mcp-egress.yaml is the classification the vendored lib/mcp_egress.py reads; without
-    # it the check-mcp-egress hook fails closed and refuses EVERY MCP tool.
-    # T-5475: designer-published-shas.tsv travels with designer-pin.yaml — the root-designer
-    # prune reads both from the pin source root (the vendored tree in a consumer).
-    for _svp_name in value-drivers.yaml bvp-scoring-rubric.md capability-overlay/tool-set.yaml anti-patterns.yaml escalation-patterns.yaml designer-pin.yaml designer-published-shas.tsv driver-scoring-example.yaml review-backends.yaml issue-areas.yaml mcp-egress.yaml; do
-        _svp_src="$FRAMEWORK_ROOT/policy/$_svp_name"
+    # Subdirectory entries (T-2287: capability-overlay/tool-set.yaml) need the
+    # mkdir -p below, since a fresh copy lacks the directory.
+    while IFS= read -r _svp_src; do
+        _svp_name="${_svp_src#$FRAMEWORK_ROOT/policy/}"
         _svp_dst="$_self_vendor/policy/$_svp_name"
         [ -f "$_svp_src" ] || continue
         _sv_scope_skip "$_svp_src" "$_svp_dst" && continue   # T-4419
@@ -478,7 +443,7 @@ _self_vendor_policy() {
             fi
             _svp_updated=$((_svp_updated + 1))
         fi
-    done
+    done < <(_sv_source_files "$FRAMEWORK_ROOT" policy)
     if [ "$_svp_updated" -gt 0 ]; then
         if [ "$dry_run" = true ]; then
             echo -e "  ${GREEN}Self-vendor:${NC} would sync $_svp_updated file(s) to .agentic-framework/policy/"
@@ -601,11 +566,9 @@ _self_vendor_shim() {
 # mirrors the directory tree under .agentic-framework/agents/, creating missing
 # subdirs at real-run only.
 #
-# Filter: `*.sh + *.py + *.md` — matches audit.sh:check_self_vendor_drift's
-# exact set so coverage parity is mechanical. T-2304 (OBS-068) added `.md`
-# because AGENT.md files (intelligence siblings of agents/*/AGENT.sh) drift
-# silently between source agents/ and vendored .agentic-framework/agents/.
-# Origin: T-2301 hit this on the resume agent.
+# File set: the whole subtree via _sv_source_files (T-5823), the same enumeration
+# audit.sh:check_self_vendor_drift uses. It was an extension list (T-2266, T-2304),
+# which left agents/git/lib/*.txt and agents/testhost/template/ out of the copy.
 #
 # Inputs:
 #   $1 — dry_run ("true" / "false"). When "true", computes what WOULD sync
@@ -640,7 +603,7 @@ _self_vendor_agents() {
             fi
             _sva_updated=$((_sva_updated + 1))
         fi
-    done < <(find "$FRAMEWORK_ROOT/agents" \( -path '*/node_modules/*' -o -path '*/__pycache__/*' -o -path '*/.git/*' \) -prune -o -type f \( -name "*.sh" -o -name "*.py" -o -name "*.md" \) -print 2>/dev/null)
+    done < <(_sv_source_files "$FRAMEWORK_ROOT" agents)
     if [ "$_sva_updated" -gt 0 ]; then
         if [ "$dry_run" = true ]; then
             echo -e "  ${GREEN}Self-vendor:${NC} would sync $_sva_updated agents/ file(s) to .agentic-framework/agents/"
@@ -668,10 +631,9 @@ _self_vendor_agents() {
 # directory tree under .agentic-framework/web/, creating missing subdirs at
 # real-run only.
 #
-# Filter: `*.sh + *.py` — matches audit.sh:1534's exact set so coverage parity
-# is mechanical. Templates (web/templates/*.html) and static assets
-# (web/static/*) are NOT scanned by audit, so this helper deliberately leaves
-# them untouched (out-of-scope per T-2267 fence).
+# File set: the whole subtree via _sv_source_files (T-5823), the same enumeration
+# audit.sh:check_self_vendor_drift uses. It was an extension list (T-2267, T-2412),
+# which left web/requirements.txt stale in the copy.
 #
 # Inputs:
 #   $1 — dry_run ("true" / "false"). When "true", computes what WOULD sync
@@ -706,7 +668,7 @@ _self_vendor_web() {
             fi
             _svw_updated=$((_svw_updated + 1))
         fi
-    done < <(find "$FRAMEWORK_ROOT/web" \( -path '*/node_modules/*' -o -path '*/__pycache__/*' -o -path '*/.git/*' \) -prune -o -type f \( -name "*.sh" -o -name "*.py" -o -name "*.html" -o -name "*.css" -o -name "*.js" -o -name "*.svg" -o -name "*.j2" -o -name "*.jinja2" \) -print 2>/dev/null)
+    done < <(_sv_source_files "$FRAMEWORK_ROOT" web)
     if [ "$_svw_updated" -gt 0 ]; then
         if [ "$dry_run" = true ]; then
             echo -e "  ${GREEN}Self-vendor:${NC} would sync $_svw_updated web/ file(s) to .agentic-framework/web/"

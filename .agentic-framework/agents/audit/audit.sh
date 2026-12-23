@@ -4029,9 +4029,18 @@ check_self_vendor_drift() {
     local _sv_git_ok=0
     _t3126_git_ok "$FRAMEWORK_ROOT" && _sv_git_ok=1
 
-    # libs class: .agentic-framework/{bin,lib,agents,web}/* vs source
+    # T-5823: the file set `fw vendor self` syncs (shared with lib/upgrade.sh).
+    declare -F _sv_source_files >/dev/null 2>&1 || \
+        source "$FRAMEWORK_ROOT/lib/self-vendor-files.sh" 2>/dev/null || true
+    declare -F _sv_source_files >/dev/null 2>&1 || \
+        warn "Self-vendor drift: files MISSING from the copy NOT CHECKED (lib/self-vendor-files.sh not loadable, T-5823)" \
+             "Only files already present in .agentic-framework/ were compared" \
+             "Restore lib/self-vendor-files.sh, then re-run"
+
+    # libs class: .agentic-framework/{bin,lib,agents,web,policy,tools}/* vs source.
+    # A file the copy lacks is drift too (T-5823); cmp fails on it.
     while IFS= read -r _vf; do
-        [ -f "$_vf" ] || continue
+        [ -n "$_vf" ] || continue
         local _rel="${_vf#$FRAMEWORK_ROOT/.agentic-framework/}"
         local _src="$FRAMEWORK_ROOT/$_rel"
         if [ -f "$_src" ] && ! cmp -s "$_vf" "$_src" 2>/dev/null; then
@@ -4063,7 +4072,16 @@ check_self_vendor_drift() {
     # are extensionless and matched none of *.sh/*.py/fw/claude-fw/*.md, so both
     # sat outside this gate AND outside _self_vendor_shim's sync set. Parity with
     # lib/upgrade.sh:_self_vendor_shim, which now enumerates bin/ the same way.
-    done < <(
+    # T-5823: the scans below start from the COPY, so they cannot see a file it lacks,
+    # and the lib/agents/web one has a name filter. The source-side enumeration covers
+    # both; `sort -u` counts a file found by both once. A class with no directory in
+    # the copy is skipped, as the _self_vendor_* helpers do.
+    done < <({
+        for _svcls in bin lib agents web policy tools; do
+            [ -d "$FRAMEWORK_ROOT/.agentic-framework/$_svcls" ] || continue
+            _sv_source_files "$FRAMEWORK_ROOT" "$_svcls" 2>/dev/null \
+                | awk -v r="$FRAMEWORK_ROOT/" '{ print r ".agentic-framework/" substr($0, length(r) + 1) }'
+        done
         find "$FRAMEWORK_ROOT/.agentic-framework/bin" -type f ! -name "*.pyc" 2>/dev/null
         find "$FRAMEWORK_ROOT/.agentic-framework/lib" "$FRAMEWORK_ROOT/.agentic-framework/agents" "$FRAMEWORK_ROOT/.agentic-framework/web" -type f \( -name "*.sh" -o -name "*.py" -o -name "fw" -o -name "claude-fw" -o -name "*.md" \) 2>/dev/null
         # T-4392: tools/ scanned whole (minus *.pyc), parity with _self_vendor_tools.
@@ -4074,7 +4092,7 @@ check_self_vendor_drift() {
         for _svrd in .secret-scan-patterns .secret-scan-allowlist status-transitions.yaml metrics.sh; do
             printf '%s\n' "$FRAMEWORK_ROOT/.agentic-framework/$_svrd"
         done
-    )
+    } | sort -u)
 
     # templates class: .agentic-framework/.tasks/templates/*.md vs source
     if [ -d "$FRAMEWORK_ROOT/.agentic-framework/.tasks/templates" ]; then
