@@ -1,8 +1,20 @@
 ---
 id: T-5830
-name: "web/test_safe_commands.py has rotted: 45 fail at be.120 and ~12 must-NOT cases pass vacuously by calling removed helpers"
+name: "web/test_safe_commands.py has rotted: 45 fail at be.120 and ~12 must-NOT cases
+  pass vacuously by calling removed helpers"
 description: >
-  832-Workflow-designer (msg 1db5bc39, 2026-12-23): web/test_safe_commands.py is not in the fast tier and rotted: pristine be.120 gives 45 failed / 87 passed. test_mentions_and_compounds_do_not_get_the_exemption calls _sc_is_commit_only_command, which no longer exists, so ~12 must-NOT-be-admitted cases pass on nothing. Causes they found: harness never exports _FW_PAYLOAD_CWD (T-4662/T-4687); removed helpers _sc_is_commit_only_command/_sc_drift_target/_sc_strip_quoted (now _fw_is_git_commit_clause/_fw_extract_drift_target/_fw_strip_quoted); fetcher writes pinned on has_bash_write_pattern; blank commands now admitted; 5 reads refused with no task. 832 verified gate behaviour identical to pristine (no gate defect). Their retarget (their T-1902) gives 122 passed, 5 xfailed and fails if a removed helper is called again; offered as a diff. Verify their numbers here first, then retarget (their diff read as text), add the file to a tier that runs, decide separately whether the 5 reads should be admitted.
+  832-Workflow-designer (msg 1db5bc39, 2026-12-23): web/test_safe_commands.py is not
+  in the fast tier and rotted: pristine be.120 gives 45 failed / 87 passed. test_mentions_and_compounds_do_not_get_the_exemption
+  calls _sc_is_commit_only_command, which no longer exists, so ~12 must-NOT-be-admitted
+  cases pass on nothing. Causes they found: harness never exports _FW_PAYLOAD_CWD
+  (T-4662/T-4687); removed helpers _sc_is_commit_only_command/_sc_drift_target/_sc_strip_quoted
+  (now _fw_is_git_commit_clause/_fw_extract_drift_target/_fw_strip_quoted); fetcher
+  writes pinned on has_bash_write_pattern; blank commands now admitted; 5 reads refused
+  with no task. 832 verified gate behaviour identical to pristine (no gate defect).
+  Their retarget (their T-1902) gives 122 passed, 5 xfailed and fails if a removed
+  helper is called again; offered as a diff. Verify their numbers here first, then
+  retarget (their diff read as text), add the file to a tier that runs, decide separately
+  whether the 5 reads should be admitted.
 
 status: captured
 workflow_type: build
@@ -38,8 +50,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T18:46:57Z
-last_update: 2026-12-23T18:46:57Z
-date_finished: null
+last_update: '2026-12-23T19:00:49Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +62,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-23T19:00:49Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=305,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5830: web/test_safe_commands.py has rotted: 45 fail at be.120 and ~12 must-NOT cases pass vacuously by calling removed helpers
