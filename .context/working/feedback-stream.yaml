@@ -65370,3 +65370,21 @@ scan_id: R-f9f8660a
 task_id: T-5820
 payload:
   task_file: .tasks/active/T-5820-review-worker-binary-on-wsl-resolves-the.md
+---
+kind: scan_emitted
+timestamp: '2026-12-23T20:10:52Z'
+scan_id: R-3a396413
+task_id: T-5818
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-23T20:10:52Z'
+scan_id: R-3a396413
+task_id: T-5818
+payload:
+  task_file: .tasks/active/T-5818-reviewer-seat-rate-limit-verdict-from-a-.md

@@ -1,0 +1,86 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5818: Reviewer seat 'rate limit' verdict from a bare '429' substring matches UUIDs in the worker stream
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-23T20:11:09Z
+# ============================================================================
+
+task_id: T-5818
+task_name: "Reviewer seat 'rate limit' verdict from a bare '429' substring matches UUIDs in the worker stream"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-16T12:56:15Z
+completed: 2026-12-23T20:10:09Z
+duration_days: 7
+updates_count: 3
+first_commit: 2026-12-23T20:32:19+01:00
+last_commit: 2026-12-23T20:34:40+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  a seat is 'rate limit' only on a real signal — phrase, rejected rate_limit_info, a JSON status/code 429, or a 429 beside an HTTP/status/error word; a UUID containing 429 no longer counts. tick — existing seat-reason and judge/reviewer suites pass
+
+# Key outcomes
+outcomes:
+  - '`_unavailable_reason` no longer matches a bare `429` substring. Rate limit is reported for: "rate limit", "rate_limit", "too many requests", a JSON `"status"`/`"status_code"`/`"code"` of 429 (number or string), or a word-bounded 429 within a few characters of "http", "status", "error" or "code".'
+  - 'Unit tests (in the existing judge_cli test module, or a new `tests/unit/test_t5818_rate_limit_classification.py`) cover: a UUID `…-4292-…` alone → not rate limit; `"status": 429` → rate limit; `HTTP 429 Too Many Requests` → rate limit; `rate_limit_error` → rate limit; the existing usage-limit and provider-refusal precedence unchanged.'
+  - 'The existing reviewer/judge test suites still pass. (2026-12-23: the five seat-reason files, 42/42 passed; every tests/unit/test_*judge*.py and test_*reviewer*.py, run with -x, passed.)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'a seat is ''rate limit'' only on a real signal — phrase, rejected rate_limit_info, a JSON status/code 429, or a 429 beside an HTTP/status/error word; a UUID containing 429 no longer counts'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-23 — `rate_limit` telemetry keys are not a rate limit'
+    chose: '`rate_limit` counts, except in `rate_limit_event`, `rate_limit_info` and `rate_limits`; a `rate_limit_info` whose status is `rejected` does count.'
+    rationale: 'every healthy claude stream carries `rate_limit_event` with status `allowed`, so matching the word literally (as the first criterion reads) would report every failed claude seat as "rate limit". On this host''s stored judge seats the old rule flagged 74 and the new rule flags 0.'
+    alternatives_rejected: ['the literal substring, for that reason.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5818-reviewer-seat-rate-limit-verdict-from-a-.md'
+  - 'lib/reviewer/judge_cli.py'
+  - 'tests/unit/test_t5818_rate_limit_classification.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-23T20:32:19'
+    action: 'T-5818: a seat is ''rate limit'' only on a real signal — phrase, rejected rate_limit_info, a JSON status/code 429, or a 429 beside an HTTP/status/error word; a UUID containing 429 no longer counts'
+  - time: '2026-12-23T20:34:40'
+    action: 'T-5818: tick — existing seat-reason and judge/reviewer suites pass'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 10513 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [reviewer, consumer]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 10513
+  commits: 3
+  files_changed: 6
+  lines_added: 246
+  lines_removed: 11
+  footprint_refreshed_at: '2026-12-23T20:11:21Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5818-reviewer-seat-rate-limit-verdict-from-a-.md
+generated_by: context-agent-hybrid
