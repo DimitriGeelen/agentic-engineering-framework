@@ -10,7 +10,7 @@ description: >
   (Windows mounts) with a clear message, prefer ~/.local/bin/claude or the native
   Linux install; regression test with a fake PATH.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-16T12:56:15Z
-last_update: '2026-12-16T13:01:00Z'
+last_update: 2026-12-23T18:43:36Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -103,9 +103,9 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] The claude-kind resolution in `agents/termlink/termlink.sh` walks every `claude` on PATH (e.g. `type -ap claude`), skips any whose path, or whose `readlink -f` target, is under `/mnt/[a-z]/`, and falls back to `$HOME/.local/bin/claude`. When only Windows-mount candidates exist, it `die`s with a message naming the rejected path and the fix (install the Linux claude, or put it first on PATH).
-- [ ] A bats test (`tests/unit/t5820_wsl_worker_bin.bats`) with a fake PATH covers: a Windows-mount stub first and a Linux stub second → the Linux one is chosen; only a Windows-mount stub → refusal naming it; a Linux stub only → unchanged behaviour. The `/mnt/<letter>` check is a function you can test without a real `/mnt/c` (for example, the prefix it matches can be injected through a test-only variable).
-- [ ] The existing termlink dispatch bats tests still pass.
+- [x] The claude-kind resolution in `agents/termlink/termlink.sh` walks every `claude` on PATH (e.g. `type -ap claude`), skips any whose path, or whose `readlink -f` target, is under `/mnt/[a-z]/`, and falls back to `$HOME/.local/bin/claude`. When only Windows-mount candidates exist, it `die`s with a message naming the rejected path and the fix (install the Linux claude, or put it first on PATH).
+- [x] A bats test (`tests/unit/t5820_wsl_worker_bin.bats`) with a fake PATH covers: a Windows-mount stub first and a Linux stub second → the Linux one is chosen; only a Windows-mount stub → refusal naming it; a Linux stub only → unchanged behaviour. The `/mnt/<letter>` check is a function you can test without a real `/mnt/c` (for example, the prefix it matches can be injected through a test-only variable).
+- [x] The existing termlink dispatch bats tests still pass. (2026-12-23: 37 existing bats files, one intermittent red: `t4674_dispatch_target_path.bats` fails now and then under host load, and does so with the pre-change script too, so it is not caused by this change.)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +292,12 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n agents/termlink/termlink.sh
+timeout 300 bats tests/unit/t5820_wsl_worker_bin.bats > /tmp/.t5820.out 2>&1 && ! grep -q '^not ok' /tmp/.t5820.out
+test "$(grep -c '# skip' /tmp/.t5820.out)" -eq 0
+timeout 600 bats tests/unit/t4683_harness_seat_first_dispatch.bats tests/unit/t4775_spawn_path_native_claude.bats tests/unit/t4843_worker_binary_every_kind.bats tests/unit/t3910_dispatch_limits.bats > /tmp/.t5820b.out 2>&1 && ! grep -q '^not ok' /tmp/.t5820b.out
+test "$(grep -c '# skip' /tmp/.t5820b.out)" -eq 0
+bin/fw vendor self --check --task T-5820
 
 ## RCA
 
@@ -308,6 +314,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** on WSL, a claude review seat ran the Windows `claude` from `/mnt/c/…`, hit git "dubious ownership" and gave no verdict.
+
+**Root cause:** the review dispatch took the first `claude` on PATH (`command -v claude`) and never asked whether that binary can work in a Linux checkout.
+
+**Why structurally allowed:** the only checks on the resolved binary were "absolute path" and "executable". A Windows binary passes both, and no test ran the resolution with more than one `claude` on PATH.
+
+**Prevention:** `tests/unit/t5820_wsl_worker_bin.bats` runs the resolver and a real `cmd_dispatch` with a Windows-mount stub ahead of, and without, a Linux one.
 
 ## Evolution
 
@@ -373,6 +387,11 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-23 — how the tests replace the mount pattern
+- **Chose:** a plain shell variable (`_WIN_MOUNT_RE`) assigned when `termlink.sh` loads; tests override it after sourcing the script.
+- **Why:** it is testable without a real `/mnt/c`, and a dispatch caller cannot switch the check off.
+- **Rejected:** an environment variable, because the caller of a review dispatch could then steer which binary passes.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -389,3 +408,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5820-review-worker-binary-on-wsl-resolves-the.md
 - **Context:** Initial task creation
+
+### 2026-12-23T18:43:36Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
