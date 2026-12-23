@@ -14,12 +14,12 @@ description: >
   /usr/local/bin) or refuse path-qualified bases outright except the framework's own
   launchers; test with a fixture ./cat script.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug, gate, safe-commands]
-components: []
+components: [agents/context/lib/safe-commands.sh, tests/unit/t5838_safe_path_qualified.bats]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -48,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T20:05:44Z
-last_update: 2026-12-23T22:51:06Z
-date_finished:
+last_update: 2026-12-23T23:08:29Z
+date_finished: 2026-12-23T23:08:29Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -416,3 +416,16 @@ bin/fw vendor self --check --task T-5838
 ### 2026-12-23T22:51:06Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-23T23:08:29Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-54778116
+- **Timestamp:** 2026-12-23T23:09:39Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
