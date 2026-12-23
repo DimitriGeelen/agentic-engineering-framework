@@ -1,8 +1,17 @@
 ---
 id: T-5836
-name: "No-task read allowlist: admit '| tac' as a read-only filter, point /resume step 5 at 'fw watchtower status', pin the three refusals"
+name: "No-task read allowlist: admit '| tac' as a read-only filter, point /resume
+  step 5 at 'fw watchtower status', pin the three refusals"
 description: >
-  From 832's report (msg 1db5bc39) of 5 reads the task gate refuses with no active task, probed 2026-12-23 against agents/context/lib/safe-commands.sh:is_bash_safe_command. Operator ruling 2026-12-23 ('yes, file it and go ahead'): (1) admit tac as a read-only pipe filter like sort/head (it has no write or exec option); (2) keep refusing python3 -c, curl to a URL held in a variable, and curl --output-dir/-o, each pinned by a test; (3) the /resume skill's step 5 (WURL=$(cat …); curl -sf "$WURL/" …) is refused before focus is set — rewrite it to 'bin/fw watchtower status', which is admitted. Then an internal two-vendor review (codex + one other) of the diff, briefed to try to get a non-read through the new entry; log the cost.
+  From 832's report (msg 1db5bc39) of 5 reads the task gate refuses with no active
+  task, probed 2026-12-23 against agents/context/lib/safe-commands.sh:is_bash_safe_command.
+  Operator ruling 2026-12-23 ('yes, file it and go ahead'): (1) admit tac as a read-only
+  pipe filter like sort/head (it has no write or exec option); (2) keep refusing python3
+  -c, curl to a URL held in a variable, and curl --output-dir/-o, each pinned by a
+  test; (3) the /resume skill's step 5 (WURL=$(cat …); curl -sf "$WURL/" …) is refused
+  before focus is set — rewrite it to 'bin/fw watchtower status', which is admitted.
+  Then an internal two-vendor review (codex + one other) of the diff, briefed to try
+  to get a non-read through the new entry; log the cost.
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T19:48:41Z
-last_update: 2026-12-23T19:48:41Z
-date_finished: null
+last_update: '2026-12-23T20:00:47Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,16 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-23T20:00:47Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 9
+      tier: 2
+      effort: 8
+    rationale: blast_radius=9 (3-fabric-paths, 732-dependents-cross-cutting); 
+      tier=2 (workflow:build); effort=8 (lines=309,acs=6)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5836: No-task read allowlist: admit '| tac' as a read-only filter, point /resume step 5 at 'fw watchtower status', pin the three refusals
