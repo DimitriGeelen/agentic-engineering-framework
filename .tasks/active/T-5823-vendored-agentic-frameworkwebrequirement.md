@@ -132,10 +132,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `_self_vendor_web`, `_self_vendor_agents`, `_self_vendor_libs` and `_self_vendor_policy` (lib/upgrade.sh) enumerate the source tree whole, minus `do_vendor`'s excludes (`__pycache__`, `*.pyc`, `.DS_Store`, `lib/ts/{src,tsconfig.json,package.json,package-lock.json,node_modules}`, `node_modules`) and minus gitignored files — not by extension list.
-- [ ] `check_self_vendor_drift` (agents/audit/audit.sh) counts a source file missing from the copy, using the same enumeration (parity, L-399).
-- [ ] A bats test builds a fixture framework root and shows: a `.txt` under web/ and a `.yaml` under policy/ are synced by `fw vendor self`; a missing or altered one makes `--check` exit 1; a gitignored file and a `__pycache__` file are not synced; the control (clean tree) exits 0.
-- [ ] `bin/fw vendor self` run, the resulting copy committed, and the tracked-file comparison above shows zero missing/different outside the do_vendor excludes.
+- [x] `_self_vendor_web`, `_self_vendor_agents`, `_self_vendor_libs` and `_self_vendor_policy` (lib/upgrade.sh) enumerate the source tree whole, minus `do_vendor`'s excludes (`__pycache__`, `*.pyc`, `.DS_Store`, `lib/ts/{src,tsconfig.json,package.json,package-lock.json,node_modules}`, `node_modules`) and minus gitignored files — not by extension list.
+- [x] `check_self_vendor_drift` (agents/audit/audit.sh) counts a source file missing from the copy, using the same enumeration (parity, L-399).
+- [x] A bats test builds a fixture framework root and shows: a `.txt` under web/ and a `.yaml` under policy/ are synced by `fw vendor self`; a missing or altered one makes `--check` exit 1; a gitignored file and a `__pycache__` file are not synced; the control (clean tree) exits 0.
+- [x] `bin/fw vendor self` run, the resulting copy committed, and the tracked-file comparison above shows zero missing/different outside the do_vendor excludes.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -322,6 +322,13 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+
+timeout 600 bats tests/unit/t5823_self_vendor_whole_tree.bats > /tmp/.t5823-bats.out 2>&1 && ! grep -q '^not ok' /tmp/.t5823-bats.out
+test "$(grep -c '# skip' /tmp/.t5823-bats.out)" -eq 0
+test "$(grep -c '^ok ' /tmp/.t5823-bats.out)" -eq 7
+bin/fw vendor self --check --task T-5823
+cmp web/requirements.txt .agentic-framework/web/requirements.txt
+cmp policy/sandbox-profile.d/aef-agent-egress.nft .agentic-framework/policy/sandbox-profile.d/aef-agent-egress.nft
 
 ## RCA
 
