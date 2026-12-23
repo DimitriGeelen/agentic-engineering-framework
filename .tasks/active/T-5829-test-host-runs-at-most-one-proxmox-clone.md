@@ -91,20 +91,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** ring20 manager (msgs deab900d and 65a6b3c0, 2026-12-23). On 23 Dec, template VM 9500 went from 8192 to 12288 MB (operator-confirmed) so shellcheck stops being OOM-killed (T-5825). Node proxmox has 15 GB in total, so two clones at once would exhaust it. ring20 asked for this task's id, and we agreed to run one test at a time, by hand, until it lands.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Nothing enforces one clone at a time. `ProxmoxBackend.clone()` (lib/testhost_proxmox.py) clones into the first free VMID of `TESTHOST_PVE_VMID_RANGE` (9501-9509), so two `fw testhost run` processes started together, or a run started while a stuck clone from an earlier run is still alive, make a second 12 GB VM.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** At most one test-host clone exists at any time. A second run refuses before it clones anything, with a message that says why and what to do.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Starting a run while another is in progress on this host, or while any VM in the range exists in the pool, exits at once as an infra refusal naming the blocker: the lock holder, or the VMID and its status. No clone is made. A run with a clean pool and no other run behaves exactly as before.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `ProxmoxBackend.clone()` refuses (raises `self.error`) when any pool member's VMID lies in the configured range, whatever its status. The message names the VMID and status and says to wait for that run or remove it with `fw testhost clean`/`list` (whichever verb exists). It does this before any clone call.
+- [ ] `run()` in lib/testhost.py holds an exclusive non-blocking lock (`fcntl.flock`) on a file under `.context/working/` for the whole run, cleanup included. A second run on the same host refuses at once, before `backend.clone()`, naming the holder's pid and start time from the lock file. The lock is released on every exit path (normal, exception, timeout).
+- [ ] Unit tests (in tests/unit/test_testhost_controller.py or test_t5098_testhost_design_a.py, using the existing fake API/backend) cover: an occupied range → refusal with no clone POST; an empty range → clone as before; the lock held → second run refused with clone never called; the lock released after a run that raised. The existing testhost suites stay green.
+- [ ] The design doc or module docstring states the one-clone rule and its reason (node memory; ring20 2026-12-23).
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
