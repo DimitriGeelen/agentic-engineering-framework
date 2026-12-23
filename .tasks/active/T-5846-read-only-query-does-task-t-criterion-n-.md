@@ -22,6 +22,10 @@ description: >
   exists. Raised to horizon next. Scope also: document and pin (with a test) the JSON
   shape
   of 'fw task delegate --dry-run --json', which has no stability promise today.
+  UPDATE 2026-12-23 (msg 6b4765c4), two more from the peer's reviewer: (a) 'verdict status'
+  reports escalate as its own outcome (a reviewer's escalate is how a decision legitimately
+  reaches the operator), beside valid-green / amber / red / none / invalid; (b) pin the JSON
+  shape of 'fw operator pending --json' too (it exists, unpinned), since their check reads it.
 
 status: captured
 workflow_type: build
