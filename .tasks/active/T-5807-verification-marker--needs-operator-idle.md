@@ -97,20 +97,23 @@ bvp_scores_proposed:
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
 
 Evidence 2026-12-23 (0506-Voxtype-extention, msg a68daf48; read-only count over their 259 active + completed task files, comments excluded): 794 Verification lines; 14 name session-global state directly (pactl/wpctl/xdotool/xclip/DISPLAY=/systemctl --user/notify-send/amixer…); 67 call a harness that does it internally (spikes/m2-focus.sh, m11-image-paste.sh, e2e-suite.sh, m6-audio.sh, t078-popup-repro.sh …), so a text check on the line alone would see only 14 of 81 — the marker carries most of the weight. Second live incident, their T-240 (2026-11-19): verify-queue re-ran T-008/T-010 lines calling m2-focus.sh, whose cleanup `pkill -f voxtype-review` as root killed the operator's LED and :8430 API hourly (fixed on their side with display-scoped kills and a :0 refusal). They confirm the direction (marked lines skipped unattended; the close gate asks) fits their case. This repo: 0 such lines in 5,780 task files.
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Background / trigger:** 0506-Voxtype-extention asked for a way to mark Verification lines that touch the operator's live desktop session (audio, focus, clipboard, user services). Two incidents there: P25 (verify-queue re-ran a spike whose trap killed live services, which led to T-5268) and T-240 (the same class, hourly, again via a harness script). The evidence is above. The operator approved building it (2026-12-23, "1 … then 3").
 
-**Goal:** <what we are trying to achieve>
+**Problem / hypothesis:** `# needs: fixture` (T-5268) stops the unattended rails (CTL-013, verify-queue) from re-running a line, but the P-011 close gate still runs every line straight away. So a close made while the operator is working (often by an agent) pulls focus, plays audio, overwrites the clipboard or restarts their user services mid-use. A text check cannot see inside the harness scripts (67 of 81 lines in 0506), so only the author can declare it.
 
-**Expected outcome:** <what will be different when this is done>
+**Goal:** A second author marker, `# needs: operator-idle`. Unattended rails skip the line (as with fixture). The close gate never runs a marked line without the operator's yes: when there is a terminal it asks once; under agent control or with no terminal it refuses before running anything and prints the exact command for the operator to run at a quiet moment.
+
+**Expected outcome:** In 0506, an agent close of a task with a marked line stops with "needs the operator idle", runs nothing, and names `cd <root> && .agentic-framework/bin/fw task update T-XXX --status work-completed`. The operator runs that when idle, answers y, and the lines run as before. verify-queue and CTL-013 record those lines as `skipped` with reason operator-idle.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `lib/unattended_verification.py` recognises a trailing `# needs: operator-idle` comment (case-insensitive; with the same shape rules as the fixture marker; either marker may sit in the same trailing comment, e.g. `# needs: fixture, operator-idle`). `check` exits 3 with the reason "declared '# needs: operator-idle' (runs at close only, with the operator's yes)". Unit tests cover the marker, a combined marker, and a control line with no marker.
+- [ ] `run_verification_commands` (agents/task-create/update-task.sh) scans the extracted block before running anything. When any line carries the marker: (a) under `CLAUDECODE=1`, or when there is no usable `/dev/tty`, it refuses (exit 1) before running ANY line, lists the marked lines, and prints the operator's command, built with `_emit_user_command` / `_fw_cmd`; (b) on a terminal, it asks once (y/N on /dev/tty) and runs the whole block on y and refuses on anything else; (c) `--operator-idle-confirmed` (for the operator, e.g. from Watchtower or a script) skips the question, is refused under `CLAUDECODE=1` unless `--i-am-human`, and is logged Tier-2 via `log_gate_bypass`. A block with no marked line behaves exactly as before. The count-reconcile check (T-3219) still holds.
+- [ ] A bats test (tests/unit/t5807_operator_idle_marker.bats) drives update-task.sh on fixture tasks and covers: agent refusal with nothing run (a marked line that would touch a sentinel file leaves it absent); the printed command names the task; `--operator-idle-confirmed` refused under `CLAUDECODE=1` and accepted with `--i-am-human` (sentinel created); a no-marker control closes as before. The terminal prompt path is covered by a test with a pseudo-tty (`script -qc`) if one is available, otherwise by a function-level test, and the task says which.
+- [ ] The marker is documented beside `# needs: fixture`: the Verification comment in `.tasks/templates/default.md` (and every other template that carries that line), CLAUDE.md §Verification Gate rules, and FRAMEWORK.md if it documents the fixture marker. `bin/fw vendor self --check --task T-5807` is clean.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
