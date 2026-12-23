@@ -222,6 +222,11 @@ straight into that file by the runme; it is never printed, logged or sent over t
   cloud-init, no snippets. Monthly rebuild is the same runme.
 - **No HA** for test VMs (the node's HA LRM has been dead since 2025-09). Firewall irrelevant without a NIC. RAM: an
   8 GB run leaves about 4 GB for the node's other guests; one run at a time is right.
+- **One clone at a time, enforced (T-5829, ring20 2026-12-23):** the template went from 8 to 12 GB and the node has
+  15 GB in total, so two clones would exhaust it. `fw testhost run` holds a lock in the checkout
+  (`.context/working/testhost-run.lock`) for the whole run, cleanup included, and the backend refuses to clone while
+  any VM in `TESTHOST_PVE_VMID_RANGE` exists, whatever its status. Clones always ask for the first ID of the range,
+  so two controllers that race past the pool check cannot both get one. The refusal names the holder or the VM.
 - **Token:** created on the node by a runme from ring20-manager (which reaches the node as root over ssh), stored in
   Infisical following the estate pattern, printed only as a fingerprint; this host's 0600 file is written from the
   Infisical copy, never printed. Which of the two this host reads is the operator's choice.

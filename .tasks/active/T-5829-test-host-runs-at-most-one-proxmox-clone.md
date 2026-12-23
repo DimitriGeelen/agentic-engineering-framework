@@ -10,7 +10,7 @@ description: >
   (one run per host) and a check that no clone in the range is running before cloning;
   refuse with a clear message naming the running clone. Related: T-5825.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T18:46:56Z
-last_update: '2026-12-23T19:01:44Z'
+last_update: 2026-12-23T19:07:13Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -103,10 +103,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `ProxmoxBackend.clone()` refuses (raises `self.error`) when any pool member's VMID lies in the configured range, whatever its status. The message names the VMID and status and says to wait for that run or remove it with `fw testhost clean`/`list` (whichever verb exists). It does this before any clone call.
-- [ ] `run()` in lib/testhost.py holds an exclusive non-blocking lock (`fcntl.flock`) on a file under `.context/working/` for the whole run, cleanup included. A second run on the same host refuses at once, before `backend.clone()`, naming the holder's pid and start time from the lock file. The lock is released on every exit path (normal, exception, timeout).
-- [ ] Unit tests (in tests/unit/test_testhost_controller.py or test_t5098_testhost_design_a.py, using the existing fake API/backend) cover: an occupied range → refusal with no clone POST; an empty range → clone as before; the lock held → second run refused with clone never called; the lock released after a run that raised. The existing testhost suites stay green.
-- [ ] The design doc or module docstring states the one-clone rule and its reason (node memory; ring20 2026-12-23).
+- [x] `ProxmoxBackend.clone()` refuses (raises `self.error`) when any pool member's VMID lies in the configured range, whatever its status. The message names the VMID and status and says to wait for that run or remove it with `fw testhost clean`/`list` (whichever verb exists). It does this before any clone call.
+- [x] `run()` in lib/testhost.py holds an exclusive non-blocking lock (`fcntl.flock`) on a file under `.context/working/` for the whole run, cleanup included. A second run on the same host refuses at once, before `backend.clone()`, naming the holder's pid and start time from the lock file. The lock is released on every exit path (normal, exception, timeout).
+- [x] Unit tests (in tests/unit/test_testhost_controller.py or test_t5098_testhost_design_a.py, using the existing fake API/backend) cover: an occupied range → refusal with no clone POST; an empty range → clone as before; the lock held → second run refused with clone never called; the lock released after a run that raised. The existing testhost suites stay green.
+- [x] The design doc or module docstring states the one-clone rule and its reason (node memory; ring20 2026-12-23).
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -294,6 +294,14 @@ bvp_scores_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+# The one-clone rule: occupied block, lost race, lock held, lock released
+python3 -m pytest tests/unit/test_testhost_controller.py tests/unit/test_t5098_testhost_design_a.py -q -k t5829 > /tmp/.t5829-rule 2>&1 && grep -q passed /tmp/.t5829-rule
+# The existing suites stay green (the controller suite includes one stub run of about 3 minutes)
+python3 -m pytest tests/unit/test_testhost_controller.py -q > /tmp/.t5829-ctl 2>&1 && grep -q passed /tmp/.t5829-ctl
+python3 -m pytest tests/unit/test_t5098_testhost_design_a.py tests/unit/test_t5099_testhost_token_and_template.py -q > /tmp/.t5829-pve 2>&1 && grep -q passed /tmp/.t5829-pve
+grep -q "One clone at a time, enforced (T-5829" docs/reports/T-5009-isolated-test-host-design.md
+bin/fw vendor self --check --task T-5829
+
 ## RCA
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
@@ -374,6 +382,16 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-23 — always clone into the first VMID of the range
+- **Chose:** ask Proxmox for the first VMID only; "already exists" is a refusal.
+- **Why:** the lock covers one checkout. When two controllers in different checkouts or hosts both see an empty pool, Proxmox lets only one have the VMID.
+- **Rejected:** moving on to the next VMID as before; that is how a lost race makes a second clone. Consequence: a VM outside the pool that holds the first VMID blocks runs until it is removed.
+
+### 2026-12-23 — where a stub run with a private state dir locks
+- **Chose:** a stub run with `FW_TESTHOST_DIR` set (the tests) locks in that directory; every other run locks `.context/working/testhost-run.lock`.
+- **Why:** the end-to-end unit test runs the stub with this checkout as PROJECT_ROOT for about 3 minutes; on the shared lock it would refuse real runs, and a real run would turn the suite red.
+- **Rejected:** no lock for the stub at all; then the controller tests would not exercise the lock path.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -390,3 +408,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5829-test-host-runs-at-most-one-proxmox-clone.md
 - **Context:** Initial task creation
+
+### 2026-12-23T19:07:13Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

@@ -258,6 +258,82 @@ def test_cli_list_and_watch(env):
     assert "state passed" in w.stdout
 
 
+class NoVm:
+    """A backend that only records clone(); its clone fails, so no run gets further."""
+    name = "proxmox"
+
+    def __init__(self):
+        self.clones = 0
+
+    def clone(self):
+        self.clones += 1
+        raise RuntimeError("clone boom")
+
+    def list_pool(self):
+        return []
+
+
+def test_t5829_second_run_is_refused_while_the_lock_is_held(env):
+    sha = change(env, "good", "true")
+    guest(env, "sleeper", "sleep 60\n")
+    seen = {}
+
+    def second(backend, vm_id):                 # called while the first run is in progress
+        b = NoVm()
+        b.name = "stub"
+        seen["row"], seen["clones"] = testhost.run(commit=sha, base="main", backend=b), b.clones
+        seen["held"] = json.loads(testhost.lock_path(backend).read_text())
+        backend.stop(vm_id)
+
+    first = testhost.run(commit=sha, base="main", backend_name="stub", timeout=60,
+                         on_started=second)
+    row, held = seen["row"], seen["held"]
+    assert seen["clones"] == 0
+    assert row["state"] == "infra-error"
+    assert held["run_id"] == first["run_id"] and held["pid"] == os.getpid()
+    assert f"pid {os.getpid()}, started {held['started']}" in row["reason"]
+    assert pool_empty(env)
+
+
+def test_t5829_lock_in_the_checkout_blocks_another_process(env):
+    """The real path (.context/working), held by a different process."""
+    sha, b = change(env, "good", "true"), NoVm()     # before the lock file: it commits with add -A
+    lock = testhost.lock_path(b)
+    assert lock == env["repo"] / ".context" / "working" / "testhost-run.lock"
+    lock.parent.mkdir(parents=True)
+    holder = subprocess.Popen(
+        [sys.executable, "-c", "import fcntl,sys,time\nf=open(sys.argv[1],'w')\n"
+         "fcntl.flock(f,fcntl.LOCK_EX)\n"
+         "f.write('{\"pid\": 4242, \"started\": \"2026-12-23T10:00:00Z\", \"run_id\": \"r1\"}')\n"
+         "f.flush()\nprint('held',flush=True)\ntime.sleep(60)", str(lock)],
+        stdout=subprocess.PIPE, text=True)
+    try:
+        assert holder.stdout.readline() == "held\n"
+        row = testhost.run(commit=sha, base="main", backend=b)
+        assert b.clones == 0
+        assert "pid 4242, started 2026-12-23T10:00:00Z, run r1" in row["reason"]
+    finally:
+        holder.kill()
+        holder.wait()
+    testhost.run(commit=sha, base="main", backend=b)      # a dead holder does not block
+    assert b.clones == 1
+
+
+def test_t5829_lock_is_released_after_a_run_that_raised(env):
+    sha, b = change(env, "good", "true"), NoVm()
+    for n in (1, 2):
+        row = testhost.run(commit=sha, base="main", backend=b)
+        assert b.clones == n and "clone boom" in row["reason"]
+
+    class Fatal(NoVm):
+        def list_pool(self):
+            raise SystemExit(1)                 # escapes run() itself
+    with pytest.raises(SystemExit):
+        testhost.run(commit=sha, base="main", backend=Fatal())
+    testhost.run(commit=sha, base="main", backend=b)
+    assert b.clones == 3
+
+
 def test_commit_head_of_this_repo_end_to_end(tmp_path, monkeypatch):
     """`fw testhost run --commit HEAD --base HEAD~1` on this repo: pr-checks.sh through the stub."""
     if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "HEAD~1"],

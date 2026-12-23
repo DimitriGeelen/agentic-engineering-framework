@@ -196,7 +196,8 @@ class FakeApi:
                 raise testhost.TesthostError(f"HTTP 500 VM {m.group(1)} does not exist")
             return dict(vm["cfg"]) if m.group(2) == "config" else {"status": vm["status"]}
         if path.startswith("/pools/"):
-            return {"members": [{"type": "qemu", "vmid": v} for v in self.vms]}
+            return {"members": [{"type": "qemu", "vmid": v, "status": vm["status"]}
+                                for v, vm in self.vms.items()]}
         if path.endswith("/content"):
             return [{"volid": v} for v in self.isos]
         raise AssertionError(path)
@@ -354,12 +355,64 @@ def test_full_run_design_a_with_the_real_guest_script(env, tmp_path):
 def test_clones_stay_inside_the_vmid_block(tmp_path):
     api = FakeApi()
     b, _ = backend(tmp_path, api)
-    ids = [b.clone() for _ in range(6)]
-    assert ids == ["200", "201", "202", "203", "204", "205"]
-    with pytest.raises(testhost.TesthostError, match="no free VMID"):
-        b.clone()
+    for _ in range(2):                          # T-5829: one at a time, so the id is reused
+        assert b.clone() == "200"
+        b.destroy("200")
     with pytest.raises(testhost.TesthostError, match="outside 200-205"):
         b.destroy("106")
+
+
+def clone_posts(api):
+    return [c for c in api.calls if c[0] == "POST" and c[1].endswith("/clone")]
+
+
+@pytest.mark.parametrize("vmid,status", [(200, "running"), (205, "stopped")])
+def test_t5829_an_occupied_block_refuses_before_any_clone(tmp_path, vmid, status):
+    api = FakeApi()
+    api.vms[vmid] = {"cfg": {}, "status": status}
+    b, _ = backend(tmp_path, api)
+    with pytest.raises(testhost.TesthostError, match=rf"VM {vmid} \({status}\).*testhost list"):
+        b.clone()
+    assert clone_posts(api) == [] and list(api.vms) == [vmid]
+
+
+def test_t5829_a_pool_member_outside_the_block_does_not_refuse(tmp_path):
+    api = FakeApi()
+    api.vms[300] = {"cfg": {}, "status": "running"}
+    b, _ = backend(tmp_path, api)
+    assert b.clone() == "200" and len(clone_posts(api)) == 1
+
+
+def test_t5829_losing_a_clone_race_refuses_instead_of_taking_the_next_id(tmp_path):
+    api = FakeApi()
+    real = api.post
+
+    def post(path, **p):
+        if path.endswith("/clone"):
+            api._rec("POST", path, p)
+            raise testhost.TesthostError("HTTP 500 VM 200 already exists on node 'pve'")
+        return real(path, **p)
+    api.post = post
+    b, _ = backend(tmp_path, api)
+    with pytest.raises(testhost.TesthostError, match="VM 200 .* one test-host clone at a time"):
+        b.clone()
+    assert len(clone_posts(api)) == 1
+
+
+def test_t5829_a_run_on_an_occupied_pool_is_refused_and_leaves_the_vm_alone(env, tmp_path):
+    api = FakeApi()
+    api.vms[201] = {"cfg": {}, "status": "running"}
+    b, _ = backend(tmp_path, api)
+    sha = change(env, "good", "true")
+    row = testhost.run(commit=sha, base="main", backend=b, timeout=60)
+    assert row["state"] == "infra-error" and "VM 201 (running)" in row["reason"]
+    assert row["reason"].endswith("remove it on the node.")           # not cut at the cap
+    assert "pool not empty" not in row["reason"]                       # not this run's VM
+    assert api.vms[201]["status"] == "running"
+    assert not [c for c in api.calls if c[0] != "GET"]
+    api.vms.clear()                                                    # the lock was released
+    with open(testhost.lock_path(b)) as fh:
+        testhost.fcntl.flock(fh, testhost.fcntl.LOCK_EX | testhost.fcntl.LOCK_NB)
 
 
 def test_the_vmid_block_is_validated(tmp_path):

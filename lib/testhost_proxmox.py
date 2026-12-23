@@ -8,6 +8,10 @@ start, the serial console read through the API (termproxy + vncwebsocket), stop,
 and delete the ISO. The result comes back as the framed block on the serial line
 (result_channel = "serial"); there is no output disk and nothing the guest wrote is mounted.
 
+One clone at a time (T-5829): the node has 15 GB of memory and a clone takes 12 GB (ring20,
+2026-12-23), so two clones would exhaust it. clone() refuses while any VM in the configured VMID
+block exists, whatever its status; lib/testhost.py run() also holds a lock for the whole run.
+
 Configuration (env FW_<KEY> > .framework.yaml), every key required, nothing guessed:
   TESTHOST_PVE_URL          https://<node>:8006
   TESTHOST_PVE_NODE         node name as Proxmox knows it
@@ -30,6 +34,8 @@ import threading
 import time
 from pathlib import Path
 from urllib.parse import quote, urlparse
+
+from fw_command import user_command
 
 KEYS = ("TESTHOST_PVE_URL", "TESTHOST_PVE_NODE", "TESTHOST_PVE_POOL", "TESTHOST_PVE_TEMPLATE",
         "TESTHOST_PVE_ISO_STORAGE", "TESTHOST_PVE_CA", "TESTHOST_PVE_VMID_RANGE")
@@ -123,7 +129,7 @@ class ProxmoxBackend:
             self._token = token
         else:
             self._token = "fake!fake=00000000"
-        self.api, self.cfg = api, cfg
+        self.api, self.cfg, self.project_root = api, cfg, root
         self.node, self.pool = cfg["TESTHOST_PVE_NODE"], cfg["TESTHOST_PVE_POOL"]
         self.template, self.iso_storage = int(cfg["TESTHOST_PVE_TEMPLATE"]), cfg["TESTHOST_PVE_ISO_STORAGE"]
         self.vmid_range = range(lo, hi + 1)
@@ -158,28 +164,36 @@ class ProxmoxBackend:
             time.sleep(1)
         raise self.error(f"proxmox task did not finish within {TASK_TIMEOUT}s")
 
+    def _busy(self, what):
+        """T-5829: the refusal while another clone exists. There is no `clean` verb, so a stuck
+        VM is removed on the node. refused_before_clone: run() must not blame this run for it."""
+        e = self.error(f"{what} exists; one test-host clone at a time (node memory). Wait for its "
+                       "run to end (finished runs: "
+                       f"{user_command('testhost list', self.project_root)}). "
+                       "If no run uses it, remove it on the node.")
+        e.refused_before_clone = True
+        return e
+
     # ── backend interface ────────────────────────────────────────────────────
 
     def clone(self) -> str:
-        """Clone into the first free VMID of the configured block (never /cluster/nextid)."""
+        """Clone into the first VMID of the configured block (never /cluster/nextid), and only
+        when the block is empty (T-5829). Every controller asks for the same VMID, so when two
+        race past the pool check Proxmox lets one through and the other is refused here."""
         pool = self.api.get(f"/pools/{self.pool}") or {}
-        taken = {m.get("vmid") for m in pool.get("members", [])}
-        vmid = None
-        for cand in self.vmid_range:
-            if cand in taken:
-                continue
-            try:
-                self._wait(self.api.post(f"{self._q(self.template)}/clone", newid=cand,
-                                         name=f"aef-pr-{cand}", pool=self.pool, full=0))
-            except Exception as e:  # noqa: BLE001
-                if "already exists" in str(e):
-                    continue
-                raise
-            vmid = cand
-            break
-        if vmid is None:
-            raise self.error(f"no free VMID in {self.vmid_range.start}-{self.vmid_range.stop - 1}; "
-                             "fw testhost list / clean the pool")
+        busy = sorted((int(m["vmid"]), str(m.get("status") or "status unknown"))
+                      for m in pool.get("members", [])
+                      if m.get("vmid") is not None and int(m["vmid"]) in self.vmid_range)
+        if busy:
+            raise self._busy(", ".join(f"VM {v} ({s})" for v, s in busy))
+        vmid = self.vmid_range.start
+        try:
+            self._wait(self.api.post(f"{self._q(self.template)}/clone", newid=vmid,
+                                     name=f"aef-pr-{vmid}", pool=self.pool, full=0))
+        except Exception as e:  # noqa: BLE001
+            if "already exists" in str(e):
+                raise self._busy(f"VM {vmid} (status unknown, not listed in the pool)")
+            raise
         cfg = self.api.get(f"{self._q(vmid)}/config") or {}
         nets = sorted(k for k in cfg if re.fullmatch(r"net\d+", k))
         if nets or "serial0" not in cfg:
