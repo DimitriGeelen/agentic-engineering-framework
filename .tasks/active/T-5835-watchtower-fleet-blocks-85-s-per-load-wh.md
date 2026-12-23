@@ -58,6 +58,7 @@ date_finished: null
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
 **Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+TermLink half: 010-termlink T-4090 (msg ce3b9ea5). Root cause there: cmd_fleet_status probes hubs one after another, and only the connect is bounded by the timeout, not the discover call after it. The plan there is concurrent probes with connect and discover bounded per hub.
 
 **Problem / hypothesis:** <what we think is wrong and why>
 
