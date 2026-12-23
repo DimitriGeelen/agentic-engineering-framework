@@ -1,8 +1,22 @@
 ---
 id: T-5845
-name: "Focus-drift gate: an ssh remote command is a drift target (ssh host \"fw task update T-N …\") — unwrap ssh like sh -c"
+name: "Focus-drift gate: an ssh remote command is a drift target (ssh host \"fw task
+  update T-N …\") — unwrap ssh like sh -c"
 description: >
-  832-Workflow-designer (msg 9a1d1c13, their T-1906 / T-921): lib/drift_target.py:_command_target has no ssh case (confirmed: no 'ssh' in the file), so 'ssh host "cd /x && fw task update T-N ..."' gives no target and, since the hook trusts the helper's empty answer, passes the focus-drift gate; the old regexes used to catch it. Their reasoning: ssh joins the words after the host and runs them in a remote shell exactly as sh -c runs its string, and the host can be this machine or a pool worker sharing the repo. Their change (offered): when head == 'ssh', skip options (value-taking ones per OpenSSH ssh(1): B b c D E e F I i J L l m O o P p Q R S W w skip their value too), then the host, then return target(' '.join(rest), depth+1), or None when nothing follows the host. Expected: ssh host 'cd /x && fw task update T-910' -> T-910; ssh -p 22 -i k host fw task update -> id; ssh -o X host 'fw context add-learning --task T-911' -> T-911; ssh host "git commit -m 'T-912: x'" -> T-912; ssh host uptime, bare ssh host, an echoed mention -> none. Write our own patch; test through the real hook with FRAMEWORK_ROOT pinned.
+  832-Workflow-designer (msg 9a1d1c13, their T-1906 / T-921): lib/drift_target.py:_command_target
+  has no ssh case (confirmed: no 'ssh' in the file), so 'ssh host "cd /x && fw task
+  update T-N ..."' gives no target and, since the hook trusts the helper's empty answer,
+  passes the focus-drift gate; the old regexes used to catch it. Their reasoning:
+  ssh joins the words after the host and runs them in a remote shell exactly as sh
+  -c runs its string, and the host can be this machine or a pool worker sharing the
+  repo. Their change (offered): when head == 'ssh', skip options (value-taking ones
+  per OpenSSH ssh(1): B b c D E e F I i J L l m O o P p Q R S W w skip their value
+  too), then the host, then return target(' '.join(rest), depth+1), or None when nothing
+  follows the host. Expected: ssh host 'cd /x && fw task update T-910' -> T-910; ssh
+  -p 22 -i k host fw task update -> id; ssh -o X host 'fw context add-learning --task
+  T-911' -> T-911; ssh host "git commit -m 'T-912: x'" -> T-912; ssh host uptime,
+  bare ssh host, an echoed mention -> none. Write our own patch; test through the
+  real hook with FRAMEWORK_ROOT pinned.
 
 status: captured
 workflow_type: build
@@ -38,8 +52,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T21:42:30Z
-last_update: 2026-12-23T21:42:30Z
-date_finished: null
+last_update: '2026-12-23T21:45:36Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +64,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-23T21:45:36Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5845: Focus-drift gate: an ssh remote command is a drift target (ssh host "fw task update T-N …") — unwrap ssh like sh -c
