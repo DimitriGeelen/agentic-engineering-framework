@@ -193,3 +193,53 @@ _run_push_hook() {
     [[ "$output" == *"WARN"* ]]
     [[ "$output" != *"Push blocked"* ]]
 }
+
+# ── T-5823: the class is the subtree, not an extension list ──────────────────
+
+@test "t3125 (f) committed drift in an extension the old lists skipped → BLOCKED" {
+    mkdir -p web policy/sub tools
+    echo "pkg>=1" > web/requirements.txt
+    echo "a: 1" > policy/sub/new.yaml
+    echo "x: 1" > tools/lens.yaml
+    git add web policy tools
+    git commit -q -m "T-5823: sources never vendored"
+    FW_STUB_DRIFT=1 _run_push_hook
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"self-vendor drift detected"* ]] || { echo "$output"; return 1; }
+    local p
+    for p in web/requirements.txt policy/sub/new.yaml tools/lens.yaml; do
+        [[ "$output" == *"$p"* ]] || { echo "missing $p: $output"; return 1; }
+    done
+}
+
+@test "t3125 (g) do_vendor excludes and a gitignored copy are not drift → ALLOWED" {
+    # web/static/logo.png is tracked, its copy matches *.png in .gitignore: a sync
+    # writes it but never commits it, so counting it would hold every push.
+    mkdir -p web/static lib/ts/src
+    echo png > web/static/logo.png
+    echo ts > lib/ts/src/a.ts
+    echo "{}" > lib/ts/package.json
+    echo "*.png" > .gitignore
+    git add .gitignore lib/ts
+    git add -f web/static/logo.png
+    git commit -q -m "T-5823: excluded sources and an ignored copy"
+    git check-ignore -q .agentic-framework/web/static/logo.png   # control: really ignored
+    FW_STUB_DRIFT=1 _run_push_hook
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"working-tree-only"* ]] || { echo "$output"; return 1; }
+}
+
+@test "t3125 (h) a tracked copy that matches .gitignore still counts → BLOCKED" {
+    mkdir -p web/static .agentic-framework/web/static
+    echo v1 > web/static/logo.png
+    cp web/static/logo.png .agentic-framework/web/static/logo.png
+    echo "*.png" > .gitignore
+    git add .gitignore
+    git add -f web/static/logo.png .agentic-framework/web/static/logo.png
+    git commit -q -m "T-5823: tracked copy"
+    echo v2 > web/static/logo.png
+    git commit -q -am "T-5823: source moved, copy not"
+    FW_STUB_DRIFT=1 _run_push_hook
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"web/static/logo.png"* ]] || { echo "$output"; return 1; }
+}
