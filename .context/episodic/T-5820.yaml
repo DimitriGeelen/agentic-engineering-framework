@@ -1,0 +1,83 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5820: Review worker binary on WSL resolves the Windows claude (/mnt/c/...) via command -v
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-23T20:09:43Z
+# ============================================================================
+
+task_id: T-5820
+task_name: "Review worker binary on WSL resolves the Windows claude (/mnt/c/...) via command -v"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-16T12:56:15Z
+completed: 2026-12-23T20:07:36Z
+duration_days: 7
+updates_count: 3
+first_commit: 2026-12-23T19:55:16+01:00
+last_commit: 2026-12-23T19:55:16+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  review dispatch never picks a claude on a Windows mount (WSL) — first Linux claude on PATH, then ~/.local/bin, else a refusal naming the Windows path
+
+# Key outcomes
+outcomes:
+  - 'The claude-kind resolution in `agents/termlink/termlink.sh` walks every `claude` on PATH (e.g. `type -ap claude`), skips any whose path, or whose `readlink -f` target, is under `/mnt/[a-z]/`, and falls back to `$HOME/.local/bin/claude`. When only Windows-mount candidates exist, it `die`s with a message naming the rejected path and the fix (install the Linux claude, or put it first on PATH).'
+  - 'A bats test (`tests/unit/t5820_wsl_worker_bin.bats`) with a fake PATH covers: a Windows-mount stub first and a Linux stub second → the Linux one is chosen; only a Windows-mount stub → refusal naming it; a Linux stub only → unchanged behaviour. The `/mnt/<letter>` check is a function you can test without a real `/mnt/c` (for example, the prefix it matches can be injected through a test-only variable).'
+  - 'The existing termlink dispatch bats tests still pass. (2026-12-23: 37 existing bats files, one intermittent red: `t4674_dispatch_target_path.bats` fails now and then under host load, and does so with the pre-change script too, so it is not caused by this change.)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-23 — how the tests replace the mount pattern'
+    chose: 'a plain shell variable (`_WIN_MOUNT_RE`) assigned when `termlink.sh` loads; tests override it after sourcing the script.'
+    rationale: 'it is testable without a real `/mnt/c`, and a dispatch caller cannot switch the check off.'
+    alternatives_rejected: ['an environment variable, because the caller of a review dispatch could then steer which binary passes.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5820-review-worker-binary-on-wsl-resolves-the.md'
+  - 'agents/termlink/termlink.sh'
+  - 'tests/unit/t5820_wsl_worker_bin.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-23T19:55:16'
+    action: 'T-5820: review dispatch never picks a claude on a Windows mount (WSL) — first Linux claude on PATH, then ~/.local/bin, else a refusal naming the Windows path'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 10511 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [reviewer, consumer]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 10511
+  commits: 3
+  files_changed: 7
+  lines_added: 303
+  lines_removed: 23
+  footprint_refreshed_at: '2026-12-23T20:10:00Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5820-review-worker-binary-on-wsl-resolves-the.md
+generated_by: context-agent-hybrid
