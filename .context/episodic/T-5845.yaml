@@ -1,0 +1,87 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5845: Focus-drift gate: an ssh remote command is a drift target (ssh host \"fw task update T-N …\") — unwrap ssh like sh -c
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-23T22:03:32Z
+# ============================================================================
+
+task_id: T-5845
+task_name: "Focus-drift gate: an ssh remote command is a drift target (ssh host \"fw task update T-N …\") — unwrap ssh like sh -c"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-23T21:42:30Z
+completed: 2026-12-23T22:02:03Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-23T22:42:42+01:00
+last_commit: 2026-12-23T23:01:57+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file — focus-drift gate should treat an ssh remote command as a drift target (832 T-1906). focus-drift gate reads an ssh remote command like sh -c (options and host skipped) — the quoted form for another task was admitted (832 T-1906). vendor the fix
+
+# Key outcomes
+outcomes:
+  - '`_command_target` handles head `ssh`: it skips options (value-taking per OpenSSH ssh(1), `-B -b -c -D -E -e -F -I -i -J -L -l -m -O -o -P -p -Q -R -S -W -w`, also in the joined form `-p22`), then the host, then returns `target(" ".join(rest), depth + 1)`, or None when nothing follows the host.'
+  - '`tests/unit/t5845_focus_drift_ssh.bats` goes through the real hook with FRAMEWORK_ROOT pinned. It refuses the four cross-task forms above and passes `ssh host uptime`, bare `ssh host`, an echo mention and the matching-task form. Run before the fix, the quoted forms are red.'
+  - 'The focus-drift suites still pass: t5839, t5722, focus_drift_gate, focus_drift_remedy_scope, t4825.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'vendor the fix'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/drift_target.py'
+  - '.fabric/components/tests-unit-t5845_focus_drift_ssh.yaml'
+  - '.tasks/active/T-5845-focus-drift-gate-an-ssh-remote-command-i.md'
+  - 'lib/drift_target.py'
+  - 'tests/unit/t5845_focus_drift_ssh.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-23T22:42:42'
+    action: 'T-5845: file — focus-drift gate should treat an ssh remote command as a drift target (832 T-1906)'
+  - time: '2026-12-23T23:01:46'
+    action: 'T-5845: focus-drift gate reads an ssh remote command like sh -c (options and host skipped) — the quoted form for another task was admitted (832 T-1906)'
+  - time: '2026-12-23T23:01:57'
+    action: 'T-5845: vendor the fix'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 19 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [gate, focus-drift]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 19
+  commits: 4
+  files_changed: 8
+  lines_added: 670
+  lines_removed: 14
+  footprint_refreshed_at: '2026-12-23T22:03:45Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5845-focus-drift-gate-an-ssh-remote-command-i.md
+generated_by: context-agent-hybrid
