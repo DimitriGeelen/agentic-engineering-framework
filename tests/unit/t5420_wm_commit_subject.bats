@@ -30,7 +30,9 @@ _hook() {   # run the installed commit-msg hook on a message, from inside the re
 
 @test "t5420: installed commit-msg carries the WM rule and the bumped marker" {
     grep -q 'T-5420' "$P/.git/hooks/commit-msg"
-    grep -q '^# VERSION=1.24' "$P/.git/hooks/commit-msg"
+    local want; want=$(sed -n 's/^COMMIT_MSG_HOOK_VERSION="\(.*\)"$/\1/p' "$FRAMEWORK_ROOT/agents/git/lib/hooks.sh")
+    [ -n "$want" ]
+    grep -qxF "# VERSION=$want" "$P/.git/hooks/commit-msg"
 }
 
 @test "t5420: WM-003 subject with only .context/ staged is accepted" {

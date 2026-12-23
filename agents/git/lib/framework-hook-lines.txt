@@ -15,16 +15,22 @@ ${_stdin_buf}
 && [ -f "$PROJECT_ROOT/.agentic-framework/agents/git/lib/secret-scan.sh" ] \
 && [ -n "$(git diff --cached --name-only -- '.context/episodic/T-*.yaml' 2>/dev/null)" ]; then
 && [ -n "$(git diff --cached --name-only -- '.tasks/templates/*.md' 2>/dev/null)" ]; then
+&& [ -n "$(git diff --cached --name-only --diff-filter=AM -- .context/reviews/ 2>/dev/null)" ]; then
+&& [ -z "$(git diff-tree --no-commit-id --name-only -r HEAD | grep -v '^\.context/')" ]; then
 && command -v python3 >/dev/null 2>&1 \
+&& echo "$COMMIT_MSG" | head -1 | grep -qE '^WM-00[0-9]: '; then
+&& git -C "$PROJECT_ROOT" check-ignore -q ".agentic-framework/$_path" 2>/dev/null; then
 && git cat-file -e "$_remote_sha" 2>/dev/null \
 && git merge-base --is-ancestor "$_r_sha" "$_l_sha" 2>/dev/null; then
 && git merge-base --is-ancestor "$_remote_sha" "$_local_sha" 2>/dev/null; then
 ' "$PROJECT_ROOT" 2>&1) || _ts_rc=$?
 ' "$_t3126_out"
 *)  _fw_gcd="$PROJECT_ROOT/$_fw_gcd" ;;
+*.pyc|*/.DS_Store|*/__pycache__/*|*/node_modules/*) return 1 ;;
 - ${_y##*/}: ${_err}"
 --project-root "$PROJECT_ROOT" --commit "$_fp_sha" 2>/dev/null || true
 . "$FRAMEWORK_ROOT/lib/prepush-lock-wait.sh"
+.agentic-framework/*|.context/*|.fabric/*|.tasks/*|.claude/*|.git/*|docs/*|*.md|*.yaml|*.yml|*.json) continue ;;
 .context/*|.fabric/*|.tasks/*|.claude/*|.git/*|docs/*|*.md|*.yaml|*.yml|*.json) continue ;;
 .tasks/templates/*.md)                      return 0 ;;
 /*) ;;
@@ -62,6 +68,7 @@ EDIT_COUNTER="$PROJECT_ROOT/.context/working/.edit-counter"
 ELAPSED=$(( (NOW - HANDOVER_TIME) / 60 ))
 END { flush(); if (n > 10) print "  ... and " n - 10 " more (see the audit output above)" }
 EOF
+EVIDENCE_GATE="$FRAMEWORK_ROOT/lib/evidence_gate.py"
 FABRIC_DIR="$PROJECT_ROOT/.fabric/components"
 FOOTPRINT_LIB="$FRAMEWORK_ROOT/lib/episodic_footprint.py"
 FOREIGN_DELETE_GUARD="$FRAMEWORK_ROOT/agents/git/lib/foreign-delete-guard.py"
@@ -70,6 +77,10 @@ FOUND=1
 FRAMEWORK_ROOT="$PROJECT_ROOT"
 FRAMEWORK_ROOT="$PROJECT_ROOT/.agentic-framework"
 FW_PATH=$(grep "^framework_path:" "$PROJECT_ROOT/.framework.yaml" 2>/dev/null | sed 's/framework_path:[[:space:]]*//')
+FW_PUSH_RANGE=""
+FW_PUSH_RANGE="$FW_PUSH_RANGE $_pr_first^..$_pr_lsha"
+FW_PUSH_RANGE="$FW_PUSH_RANGE $_pr_rsha..$_pr_lsha"
+FW_PUSH_RANGE="${FW_PUSH_RANGE# }"
 GRANT_GUARD="$FRAMEWORK_ROOT/agents/git/lib/grant-file-guard.sh"
 HANDOVER_TIME=$(stat -c %Y "$LATEST" 2>/dev/null || stat -f %m "$LATEST" 2>/dev/null || echo 0)
 HAS_DECISION=false
@@ -115,6 +126,7 @@ UNREG_COUNT=0
 [ "$_changed_n" -gt "$_FAB_DETAIL_MAX" ] && continue
 [ "$_local_sha" = "$_zero" ] && continue
 [ "$_local_ver" = "$_remote_ver" ] && continue
+[ "$_pr_lsha" = "$_zero" ] && continue
 [ "$_r_sha" = "$_zero" ] && continue
 [ "$_t3125_lsha" = "$_zero" ] && continue
 [ "$_t3297_blind" -ge 2 ] && break
@@ -129,6 +141,7 @@ UNREG_COUNT=0
 [ -n "$_floc" ] && [ -z "${_FAB_LOC[$_floc]+x}" ] && _FAB_LOC["$_floc"]="$_fcard"
 [ -n "$_fw_gcd" ] && AUTHORITY_ROOT=$(cd "$(dirname "$_fw_gcd")" 2>/dev/null && pwd)
 [ -n "$_fw_path" ] && [ -d "$_fw_path" ] && FRAMEWORK_ROOT="$_fw_path"
+[ -n "$_pr_lsha" ] || continue
 [ -n "$_t3125_pinned_designer" ] && [ "$1" = "$_t3125_pinned_designer" ] && return 0
 [ -n "$_t3125_ref" ] || _t3125_ref="HEAD"
 [ -n "$_t3126_out" ] && rm -f "$_t3126_out"
@@ -158,6 +171,8 @@ _dn_tmp=$(mktemp -d "${TMPDIR:-/tmp}/fw-dn-lint.XXXXXX") || exit 1
 _dt_hits=$(PROJECT_ROOT="$PROJECT_ROOT" "$DUP_TASK_SCANNER" scan-staged 2>&1)
 _dt_hits=$(PROJECT_ROOT="$PROJECT_ROOT" bash "$DUP_TASK_SCANNER" scan-staged 2>&1)
 _dt_rc=$?
+_eg_out=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$EVIDENCE_GATE" scan-staged --root "$PROJECT_ROOT" 2>&1) || _eg_rc=$?
+_eg_rc=0
 _err=$(python3 -c "
 _fcard="${_fl%%:location: *}"
 _first=$(printf '%s\n%s\n' "$_local_ver" "$_remote_ver" | sort -V | head -1)
@@ -188,6 +203,7 @@ _new_lines=$(git diff --cached -- "${_yaml_file}" | grep -c "^+- " || true)
 _old_lines=$(git show HEAD:"${_yaml_file}" 2>/dev/null | grep -c "^- " || echo 0)
 _old_lines=$(git show HEAD:"${_yaml_file}" 2>/dev/null | grep -c "^- " || true)
 _path="${_line#*$'\t'}"
+_pr_first=$(git rev-list --reverse "$_pr_lsha" --not --remotes 2>/dev/null | head -n 1)
 _rc=$?
 _remaining=$((_old_lines - _del_lines + _new_lines))
 _remote_ver=$(git show "$_local_sha~1:VERSION" 2>/dev/null | tr -d '[:space:]')
@@ -265,6 +281,9 @@ _version=""
 _version="${_version#v}"
 _version=$(git describe --tags --match 'v[0-9]*' --exclude '*-be.*' 2>/dev/null) || true
 _version=$(git describe --tags --match 'v[0-9]*' 2>/dev/null) || true
+_wm_ok=""
+_wm_ok=1
+_wm_outside=$(git diff --cached --name-only | grep -v '^\.context/' || true)
 _yaml_failures=""
 _yaml_failures="${_yaml_failures}
 _zero="0000000000000000000000000000000000000000"
@@ -276,6 +295,7 @@ bash "$CORPUS_GUARD" scan-staged || exit 1
 bash "$GRANT_GUARD" || exit 1
 bin/*)                                      return 0 ;;
 bin/*.pyc)                                  return 1 ;;
+bin/*|lib/*|agents/*|web/*|policy/*|tools/*) return 0 ;;
 break
 card="${_FAB_LOC[$file]:-}"
 case "$1" in
@@ -284,6 +304,7 @@ case "$_local_ref" in
 case "$_local_ref" in refs/heads/*) ;; *) continue ;; esac
 case "$_local_sha" in 0000000000000000000000000000000000000000) continue ;; esac
 case "$_path" in .agentic-framework/*) continue ;; esac
+case "$_pr_lref" in refs/tags/*) continue ;; esac
 case "$_t3125_lref" in refs/heads/*) ;; *) continue ;; esac
 case "$_t3297_wait" in ''|*[!0-9]*) _t3297_wait=360; _t3297_wait_source="fallback default (T-3421)" ;; esac
 case "$_t3297_wait" in ''|*[!0-9]*) _t3297_wait=90 ;; esac
@@ -427,6 +448,7 @@ echo "  lock $(_t4542_holder_desc)" >&2
 echo "  predates T-3126, or its output could not be captured). Blocking:"
 echo "  protection (e.g. OneDev) is the stronger control — an operator decision." >&2
 echo "  pushed, not just in your working tree."
+echo "  python3 -c 'import sys; sys.path.insert(0, \"lib\"); import evidence_store as s; print(s.put(sys.argv[1]))' <image>" >&2
 echo "  python3 lib/upgrade_template_sync.py --gen-known && git add lib/upgrade_template_shipped.py" >&2
 echo "  reason: 'audit lock contention (exit 75) — no verdict produced; contention-only Tier-2 skip after ${_t3297_waited:-0}s wait'"
 echo "  session. Details: the [FAIL] blocks above, each with a 'Scope:' line."
@@ -441,6 +463,7 @@ echo "" >&2
 echo "$CURRENT_COUNT" > "$COMMIT_COUNTER_FILE"
 echo "$_dn_out" | grep 'dead negation' >&2
 echo "$_dt_hits" >&2
+echo "$_eg_out" | sed 's/^/  /' >&2
 echo "$_fp_predicted" | grep -qx "$_fp_task" && _fp_leave=""
 echo "$_hits" >&2
 echo "$_lf_hits" >&2
@@ -450,6 +473,7 @@ echo "$_stamped" > "$PROJECT_ROOT/VERSION"
 echo "$_sv_out" | grep "would sync" | head -3 >&2
 echo "$_sv_out" | grep "would sync" | head -3 | sed 's/^ */    /' >&2
 echo "$_ts_out" | sed 's/^/  /' >&2
+echo "$_wm_outside" | sed 's/^/  /' | head -20
 echo "$total"
 echo "(full Evidence and Mitigation for each are in the audit output)."
 echo "(set -e ignores negated pipelines). Write it as '! cmd || false'." >&2
@@ -471,6 +495,7 @@ echo "Bypass (Tier 0):" >&2
 echo "Bypass (logged Tier-2):" >&2
 echo "Bypass: git commit --no-verify   (Tier 0, logged)"                >&2
 echo "Bypass: git commit --no-verify   (Tier 0, logged)" >&2
+echo "Bypass: git commit --no-verify   (Tier 0, logged; fw audit still FAILs the tree)" >&2
 echo "Bypass: git commit --no-verify"
 echo "Bypass: git commit --no-verify" >&2
 echo "Bypass: git push --no-verify (Tier 0 protected)" >&2
@@ -478,6 +503,7 @@ echo "Bypass: git push --no-verify (Tier 0 protected, logged)" >&2
 echo "Bypass: git push --no-verify"
 echo "Bypasses are logged."
 echo "CIRCUIT BREAKER: $CONSECUTIVE consecutive commits without user check-in"
+echo "Commit those under a task instead: git commit -m \"T-XXX: ...\""
 echo "Commits touching .tasks/ from this worktree are unguarded." >&2
 echo "Consider addressing the issues above."
 echo "Create the artifact BEFORE conducting research:"
@@ -487,6 +513,7 @@ echo "ERROR: Commit blocked — dead negation in a staged bats test:" >&2
 echo "ERROR: Commit blocked — duplicate task IDs in staged tree:" >&2
 echo "ERROR: Commit blocked — large-file gate flagged staged content:" >&2
 echo "ERROR: Commit blocked — lib/upgrade_template_shipped.py is not current" >&2
+echo "ERROR: Commit blocked — review evidence outside the store format or above the cap:" >&2
 echo "ERROR: Commit blocked — secret-scan detected matches:" >&2
 echo "ERROR: No task reference found in commit message"
 echo "ERROR: Push blocked - audit COULD NOT RUN (another audit holds the lock)"
@@ -497,6 +524,7 @@ echo "ERROR: Push blocked — YAML parse failure in tracked project file(s):" >&
 echo "ERROR: Push blocked — forced update or ref deletion without a Tier 0 approval (T-3594):" >&2
 echo "ERROR: Push blocked — lightweight tag(s) detected:" >&2
 echo "ERROR: Push blocked — self-vendor drift detected (T-2240):" >&2
+echo "ERROR: a WM-00N commit may only change files under .context/"
 echo "Emergency bypass (human only): fw tier0 approve && git commit --no-verify"
 echo "Emergency bypass (human only): fw tier0 approve && git push --no-verify"
 echo "Emergency bypass (human only):"
@@ -543,6 +571,9 @@ echo "Origin: T-1845 — sibling prevention to T-1844 (T-1834 force-push surface
 echo "Origin: T-1863 — T-1859 active+completed orphan caught 3 days late." >&2
 echo "Origin: T-4379 / T-4398." >&2
 echo "Origin: T-4449 (T-4035, T-4213, T-4441)." >&2
+echo "Origin: T-5663 / T-5657 (1.5 GB of PNG evidence in the tree)." >&2
+echo "Outside .context/:"
+echo "Per-file cap: EVIDENCE_FILE_CAP_MB (fw config set EVIDENCE_FILE_CAP_MB N)." >&2
 echo "Please log this bypass:"
 echo "Push allowed, but audit enforcement is disabled"
 echo "Record a decision:"
@@ -552,6 +583,7 @@ echo "Resolve: keep the canonical version (usually .tasks/completed/),"  >&2
 echo "Show them what you've done and ask if they want to continue."
 echo "Stale in the COMMITTED tree being pushed (T-3125), first 5:" >&2
 echo "Stop and check in with the user before continuing."
+echo "Store images through the evidence store (one lossless WebP per content):" >&2
 echo "Strict mode: set FW_SECRET_SCAN_STRICT=1 to make this block commits." >&2
 echo "The gate waited ${_t3297_waited:-0}s of its ${_t3297_wait:-0}s window (${_t3297_wait_source:-FW_PREPUSH_LOCK_WAIT})"
 echo "The gate waited ${_t3297_waited:-0}s of its ${_t3297_wait:-0}s window (FW_PREPUSH_LOCK_WAIT)"
@@ -595,6 +627,7 @@ echo "nothing to pass you on."
 echo "policy/capability-overlay/tool-set.yaml. Consumers reading the" >&2
 echo "pusher can still outlast it (T-3421)."
 echo "secret-scan: scanner not found at $SCANNER (skipping)" >&2
+echo "then unstage the original (git restore --staged <path>) and record the store path." >&2
 echo "trigger, so the lock may stay held for many minutes (T-3297)."
 echo "trigger, so the lock may stay held for many minutes (T-3297); the window"
 echo "vendor from origin would inherit the divergence silently." >&2
@@ -619,6 +652,7 @@ except yaml.YAMLError as e:
 exec(sys.stdin.read(), ns)
 exit 0
 exit 1
+export FW_PUSH_RANGE
 export PROJECT_ROOT
 fi
 files=$(git show --name-only --format= "$sha" 2>/dev/null || echo "")
@@ -637,6 +671,7 @@ from upgrade_template_sync import generate_known
 function flush() {
 git show ":$_dn_f" > "$_dn_tmp/$_dn_f" 2>/dev/null && _dn_n=$((_dn_n + 1))
 grep -E '^AUDIT-SCOPE-WORKTREE: ' "$_t3126_out" 2>/dev/null \
+if ! echo "$COMMIT_MSG" | grep -qE "T-[0-9]+" \
 if ! echo "$COMMIT_MSG" | grep -qE "T-[0-9]+"; then
 if ! kill -0 "$_t4542_hpid" 2>/dev/null; then
 if ! python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" "$_y" 2>/dev/null; then
@@ -667,12 +702,14 @@ if [ "$UNREG_COUNT" -gt 20 ]; then
 if [ "$_dn_n" -gt 0 ]; then
 if [ "$_dn_rc" -eq 1 ]; then
 if [ "$_dt_rc" -ne 0 ]; then
+if [ "$_eg_rc" -ne 0 ]; then
 if [ "$_first" = "$_local_ver" ] && [ "$_local_ver" != "$_remote_ver" ]; then
 if [ "$_first" = "$_local_ver" ]; then
 if [ "$_l_sha" = "$_zero" ]; then
 if [ "$_lf_rc" -ne 0 ]; then
 if [ "$_mcp_exit" != "0" ]; then
 if [ "$_old_lines" -gt 10 ] && [ "$_del_lines" -gt 0 ]; then
+if [ "$_pr_rsha" != "$_zero" ] && git cat-file -e "$_pr_rsha^{commit}" 2>/dev/null; then
 if [ "$_rc" -eq 0 ] && [ -n "$_hits" ]; then
 if [ "$_rc" -ne 0 ]; then
 if [ "$_remaining" -lt $((_old_lines / 2)) ]; then
@@ -700,6 +737,7 @@ if [ -f "$COUNTER_FILE" ]; then
 if [ -f "$DN_LINT" ] && command -v python3 >/dev/null 2>&1; then
 if [ -f "$DUP_TASK_SCANNER" ]; then
 if [ -f "$EDIT_COUNTER" ]; then
+if [ -f "$EVIDENCE_GATE" ] && command -v python3 >/dev/null 2>&1 \
 if [ -f "$FOOTPRINT_LIB" ] && command -v python3 >/dev/null 2>&1 \
 if [ -f "$FOOTPRINT_LIB" ] && command -v python3 >/dev/null 2>&1; then
 if [ -f "$FOREIGN_DELETE_GUARD" ] && command -v python3 >/dev/null 2>&1; then
@@ -728,6 +766,7 @@ if [ -n "$_afp" ] && [ -f "$_afp/agents/git/lib/worktree-corpus-guard.sh" ]; the
 if [ -n "$_block_lines" ]; then
 if [ -n "$_dn_files" ]; then
 if [ -n "$_lw_tags" ]; then
+if [ -n "$_pr_first" ] && git cat-file -e "$_pr_first^" 2>/dev/null; then
 if [ -n "$_staged_files" ] && ! echo "$_staged_files" | grep -qvE '^\.context/reviews/|^\.context/costs/reviews\.jsonl$'; then
 if [ -n "$_sv_committed" ]; then
 if [ -n "$_t3126_out" ] && [ -f "$_t3126_out" ] && grep -q '\[FAIL\]' "$_t3126_out" 2>/dev/null; then
@@ -753,11 +792,15 @@ if [ -z "$AUDIT_SCRIPT" ]; then
 if [ -z "$CORPUS_GUARD" ] && [ -f "$AUTHORITY_ROOT/.framework.yaml" ]; then
 if [ -z "$_t3297_wait" ]; then
 if [ -z "$_t3594_py" ]; then
+if [ -z "$_wm_ok" ] && ! echo "$COMMIT_MSG" | grep -qE "T-[0-9]+"; then
+if [ -z "$_wm_outside" ]; then
 if [ -z "${_FAB_LOC[$file]:-}" ]; then
+if [ -z "${_t3125_blob[.agentic-framework/$_path]:-}" ] \
 if [[ "$_version" == *-*-* ]]; then
 if [[ "$_version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-([0-9]+)-(g[0-9a-f]+)$ ]]; then
 if _t3297_lock_free; then
 if command -v flock >/dev/null 2>&1; then
+if echo "$COMMIT_MSG" | head -1 | grep -qE '^WM-00[0-9]: ' \
 if echo "$_sv_out" | grep -q "would sync"; then
 if echo "$files" | grep -vE "^\.tasks/(active|completed)/${task_ref}-" | grep -q '[^[:space:]]'; then
 if echo "$files" | grep -vE "^\.tasks/(active|completed)/${task_ref}-|^\.context/reviews/|^\.context/costs/reviews\.jsonl$" | grep -q '[^[:space:]]'; then
@@ -771,6 +814,7 @@ import sys
 import yaml, sys
 latest_tag=$(git describe --tags --abbrev=0 2>/dev/null || true)
 lib/*.sh|lib/*.py|lib/*.md)                 return 0 ;;
+lib/ts/src/*|lib/ts/tsconfig.json|lib/ts/package.json|lib/ts/package-lock.json) return 1 ;;
 local _ref="$1" _line _meta _path _sha
 local sha files
 local task_ref="$1"
@@ -833,6 +877,7 @@ while IFS= read -r file; do
 while IFS= read -r sha; do
 while IFS=' ' read -r _l_ref _l_sha _r_ref _r_sha; do
 while IFS=' ' read -r _local_ref _local_sha _remote_ref _remote_sha; do
+while IFS=' ' read -r _pr_lref _pr_lsha _pr_rref _pr_rsha; do
 while IFS=' ' read -r _t3125_lref _t3125_lsha _t3125_rref _t3125_rsha; do
 while [ "$audit_exit" -eq 75 ] && [ "$(date +%s)" -lt "$_t3297_deadline" ]; do
 yaml.safe_load(open(sys.argv[1]))
