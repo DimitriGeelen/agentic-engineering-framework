@@ -1,8 +1,19 @@
 ---
 id: T-5844
-name: "fw runme pending is silent about a handed-over run nobody ever watched: report 'handed over, never watched' (finished or not)"
+name: "fw runme pending is silent about a handed-over run nobody ever watched: report
+  'handed over, never watched' (finished or not)"
 description: >
-  AEF-ontology-agent (msg 66645a45, their T-187, learning PL-009): on 13 Dec a be.120 runme finished unseen because no watch was started. Confirmed in lib/runme.sh:runme_pending (~310-345): a run with an EXIT mark is skipped (rm -f watch.json; continue) unless it was STOPPED and watched; WATCH LOST fires only when watch.json exists. So a run handed over and never watched — finished or not yet started — is reported by nothing. Options: (1) record 'reported' when a watch delivers the EXIT and make pending report FINISHED UNSEEN for an EXIT with no such record, and HANDED OVER, NEVER WATCHED for a runme with no watch.json and no START; (2) have fw runme new arm the watch itself (harder: the watch must run in the agent's session to re-invoke it). Prefer (1), maybe both. When shipped, tell the ontology agent (they withdraw their watch-every-runme rule).
+  AEF-ontology-agent (msg 66645a45, their T-187, learning PL-009): on 13 Dec a be.120
+  runme finished unseen because no watch was started. Confirmed in lib/runme.sh:runme_pending
+  (~310-345): a run with an EXIT mark is skipped (rm -f watch.json; continue) unless
+  it was STOPPED and watched; WATCH LOST fires only when watch.json exists. So a run
+  handed over and never watched — finished or not yet started — is reported by nothing.
+  Options: (1) record 'reported' when a watch delivers the EXIT and make pending report
+  FINISHED UNSEEN for an EXIT with no such record, and HANDED OVER, NEVER WATCHED
+  for a runme with no watch.json and no START; (2) have fw runme new arm the watch
+  itself (harder: the watch must run in the agent's session to re-invoke it). Prefer
+  (1), maybe both. When shipped, tell the ontology agent (they withdraw their watch-every-runme
+  rule).
 
 status: captured
 workflow_type: build
@@ -38,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T21:24:21Z
-last_update: 2026-12-23T21:24:21Z
-date_finished: null
+last_update: '2026-12-23T21:30:33Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +61,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-23T21:30:33Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5844: fw runme pending is silent about a handed-over run nobody ever watched: report 'handed over, never watched' (finished or not)
