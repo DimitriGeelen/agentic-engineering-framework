@@ -14,10 +14,13 @@ description: >
   printing per criterion: valid-green / amber / red / none / invalid (with reason),
   using the same validator the close gate uses; field names stable and documented.
   Horizon later until the peer's inception decides it needs it.
-  UPDATE 2026-12-23 (msg 54f2409a): the peer confirms they need it. Their check: for each
+  UPDATE 2026-12-23 (msg 54f2409a): the peer confirms they need it. Their check: for
+  each
   item 'fw operator pending' lists and each open Human criterion that 'fw task delegate
-  --dry-run --json' classes REVIEWER-JUDGES, ask 'verdict status' whether a valid green
-  exists. Raised to horizon next. Scope also: document and pin (with a test) the JSON shape
+  --dry-run --json' classes REVIEWER-JUDGES, ask 'verdict status' whether a valid
+  green
+  exists. Raised to horizon next. Scope also: document and pin (with a test) the JSON
+  shape
   of 'fw task delegate --dry-run --json', which has no stability promise today.
 
 status: captured
@@ -54,7 +57,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T22:29:07Z
-last_update: '2026-12-23T22:30:44Z'
+last_update: '2026-12-23T22:31:33Z'
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -76,6 +79,23 @@ cost_estimate_proposed:
     rationale: blast_radius=? 
       (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
       (workflow:build); effort=8 (lines=306,acs=4)
+    rubric_sha: e4a00f38e801
+bvp_scores_proposed:
+  - ts: '2026-12-23T22:31:33Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
 ---
 
