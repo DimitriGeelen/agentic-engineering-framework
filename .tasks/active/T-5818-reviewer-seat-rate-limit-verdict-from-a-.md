@@ -12,7 +12,7 @@ description: >
   field, error type), or at least require a word-bounded 429 in an error context;
   regression test with a UUID containing 429.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-16T12:56:15Z
-last_update: '2026-12-16T13:01:00Z'
+last_update: '2026-12-23T18:43:09Z'
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -86,6 +86,22 @@ bvp_scores_proposed:
       (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
       (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+  - ts: '2026-12-23T18:43:09Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 2
+      D2: 2
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=2 (body:concern-ref); D2=2 (body:telemetry-or-audit-entry); 
+      D3=0 (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5818: Reviewer seat 'rate limit' verdict from a bare '429' substring matches UUIDs in the worker stream
@@ -105,9 +121,9 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `_unavailable_reason` no longer matches a bare `429` substring. Rate limit is reported for: "rate limit", "rate_limit", "too many requests", a JSON `"status"`/`"status_code"`/`"code"` of 429 (number or string), or a word-bounded 429 within a few characters of "http", "status", "error" or "code".
-- [ ] Unit tests (in the existing judge_cli test module, or a new `tests/unit/test_t5818_rate_limit_classification.py`) cover: a UUID `…-4292-…` alone → not rate limit; `"status": 429` → rate limit; `HTTP 429 Too Many Requests` → rate limit; `rate_limit_error` → rate limit; the existing usage-limit and provider-refusal precedence unchanged.
-- [ ] The existing reviewer/judge test suites still pass.
+- [x] `_unavailable_reason` no longer matches a bare `429` substring. Rate limit is reported for: "rate limit", "rate_limit", "too many requests", a JSON `"status"`/`"status_code"`/`"code"` of 429 (number or string), or a word-bounded 429 within a few characters of "http", "status", "error" or "code".
+- [x] Unit tests (in the existing judge_cli test module, or a new `tests/unit/test_t5818_rate_limit_classification.py`) cover: a UUID `…-4292-…` alone → not rate limit; `"status": 429` → rate limit; `HTTP 429 Too Many Requests` → rate limit; `rate_limit_error` → rate limit; the existing usage-limit and provider-refusal precedence unchanged.
+- [x] The existing reviewer/judge test suites still pass. (2026-12-23: the five seat-reason files, 42/42 passed; every tests/unit/test_*judge*.py and test_*reviewer*.py, run with -x, passed.)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -295,6 +311,10 @@ bvp_scores_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+python3 -m pytest tests/unit/test_t5818_rate_limit_classification.py -q > /tmp/.t5818-new.out 2>&1 && grep -q passed /tmp/.t5818-new.out
+python3 -m pytest tests/unit/t3852_unavailable_seat_test.py tests/unit/t5119_provider_refusal_test.py tests/unit/t4456_antigravity_seat_test.py tests/unit/t4457_opencode_seat_test.py tests/unit/t4844_opencode_seat_tmp_test.py -q > /tmp/.t5818-seat.out 2>&1 && grep -q passed /tmp/.t5818-seat.out
+bin/fw vendor self --check --task T-5818
+
 ## RCA
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
@@ -310,6 +330,11 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** review seats that failed for another reason were reported as "rate limit".
+**Root cause:** `_unavailable_reason` tested `"429" in text` over the whole worker stream, and a stream is full of UUIDs and hashes that contain those digits.
+**Why structurally allowed:** the existing tests only had positive cases (a real 429 reads "rate limit"); none fed a stream with an unrelated 429.
+**Prevention:** `tests/unit/test_t5818_rate_limit_classification.py` pins both sides, including UUIDs and the telemetry keys healthy streams carry.
 
 ## Evolution
 
@@ -375,6 +400,11 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-23 — `rate_limit` telemetry keys are not a rate limit
+- **Chose:** `rate_limit` counts, except in `rate_limit_event`, `rate_limit_info` and `rate_limits`; a `rate_limit_info` whose status is `rejected` does count.
+- **Why:** every healthy claude stream carries `rate_limit_event` with status `allowed`, so matching the word literally (as the first criterion reads) would report every failed claude seat as "rate limit". On this host's stored judge seats the old rule flagged 74 and the new rule flags 0.
+- **Rejected:** the literal substring, for that reason.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -391,3 +421,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5818-reviewer-seat-rate-limit-verdict-from-a-.md
 - **Context:** Initial task creation
+
+### 2026-12-23T18:43:00Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
