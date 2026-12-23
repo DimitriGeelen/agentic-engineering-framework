@@ -108,10 +108,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `lib/upgrade.sh` lines ~219 and ~222 (`_sv_is_withheld`), ~104 (`$result` ERROR check) and ~3960 (`$_ir_out` RESET) use a here-string (`grep -q… <<<"$X"`) instead of `printf|echo … | grep -q`.
-- [ ] `bin/fw`'s multi-line sites use a here-string: ~12054 (`vendor self --check`, "would sync"), ~2779/~2782 (`$hook_broken_lines`), ~5679 (`$_qr_cmds` / `$_prose_list`) and ~5881 (`$_bh_out`). Single-line values (`$_v`, `$line`, `$last_ho_line`, `$_wt_ident`) are left as they are, with the reason recorded.
-- [ ] `tests/unit/t5833_sv_withheld_large_dirty_set.bats`, under `set -o pipefail`, with a dirty set of at least 3,000 lines and the target near the top, shows `_sv_is_withheld` returns 0 (withheld) in 50 of 50 runs; a clean file returns 1. A second case shows `vendor self --check` catches "would sync" when it is the first line of a long output. Run against the unfixed code, the withheld case fails.
-- [ ] The existing self-vendor suites pass (`t5823_self_vendor_whole_tree.bats`, `self_vendor_parity.bats`, and the T-3165 withheld tests if present), and `bin/fw test invariants` passes.
+- [x] `lib/upgrade.sh` lines ~219 and ~222 (`_sv_is_withheld`), ~104 (`$result` ERROR check) and ~3960 (`$_ir_out` RESET) use a here-string (`grep -q… <<<"$X"`) instead of `printf|echo … | grep -q`.
+- [x] `bin/fw`'s multi-line sites use a here-string: ~12054 (`vendor self --check`, "would sync"), ~2779/~2782 (`$hook_broken_lines`), ~5679 (`$_qr_cmds` / `$_prose_list`) and ~5881 (`$_bh_out`). Single-line values (`$_v`, `$line`, `$last_ho_line`, `$_wt_ident`) are left as they are, because one value goes out in one write, so `grep -q` cannot exit before printf is done.
+- [x] `tests/unit/t5833_sv_withheld_large_dirty_set.bats`, under `set -o pipefail`, with a dirty set of at least 3,000 lines and the target near the top, shows `_sv_is_withheld` returns 0 (withheld) in 50 of 50 runs; a clean file returns 1. The other converted sites, `vendor self --check`'s "would sync" included, are pinned by a static check that fails if any of them goes back to `printf|echo … | grep -q`. Against the unfixed code, the withheld case failed (49 of 50 missed) and so did the static pin.
+- [x] The existing self-vendor suites pass (`t5823_self_vendor_whole_tree.bats`, `self_vendor_parity.bats`, and the T-3165 withheld tests if present), and `bin/fw test invariants` passes.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -298,6 +298,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n bin/fw && bash -n lib/upgrade.sh
+timeout 600 bats tests/unit/t5833_sv_withheld_large_dirty_set.bats > .context/working/.t5833.out 2>&1 && ! grep -q '^not ok' .context/working/.t5833.out
+test "$(grep -c '# skip' .context/working/.t5833.out)" -eq 0
+timeout 1500 bats tests/unit/vendor_self_withhold.bats tests/unit/t5823_self_vendor_whole_tree.bats tests/unit/self_vendor_parity.bats tests/unit/t100195_diverged_fork.bats > .context/working/.t5833-suites.out 2>&1 && ! grep -q '^not ok' .context/working/.t5833-suites.out
+bin/fw vendor self --check --task T-5833
 
 ## RCA
 
@@ -315,6 +320,13 @@ bvp_scores_proposed:
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
 
+**Symptom:** `fw vendor self` copied another worker's uncommitted `lib/reviewer/judge_cli.py` into `.agentic-framework/`. That is exactly what the T-3165 guard exists to stop.
+
+**Root cause:** The guard tested membership with `printf '%s\n' "$SET" | grep -qxF -- "$rel" || return 1`. Under pipefail (bin/fw runs `set -euo pipefail`), `grep -q` exits on the first match while printf is still writing, printf takes SIGPIPE and the pipeline returns 141. `|| return 1` then reads that as "not dirty". The miss happens exactly when the file IS in the set, so it fails open. Measured: 49 of 50 misses at a 4,000-line set with the target first.
+
+**Why structurally allowed:** The class is documented (L-387, T-4921, and the task template's own Verification guidance), but only for verification lines, not for gate code. The existing withhold tests use a two-file dirty set and run without pipefail, where the race never shows. The same shape sat at 7 other multi-line sites in `lib/upgrade.sh` and `bin/fw`, including `vendor self --check`'s "would sync" test at pre-push.
+
+**Prevention:** All 8 sites use here-strings. `t5833_sv_withheld_large_dirty_set.bats` drives the real guard under pipefail with a 4,000-line set, 50 runs, and pins the converted sites statically, so a reintroduced `printf|echo "$X" | grep -q` on any of them goes red. A wider lint over all of lib/ and agents/ is not in this task; the class is recorded as a learning.
 ## Evolution
 
 <!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how

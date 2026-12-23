@@ -101,7 +101,7 @@ print('JSON_END')
     rc=0
 
     # Detect ERROR
-    if echo "$result" | grep -q '^ERROR|'; then
+    if grep -q '^ERROR|' <<<"$result"; then   # T-5833: here-string, no SIGPIPE miss
         echo -e "  ${YELLOW}WARN${NC}  $user_settings: $(echo "$result" | grep '^ERROR|' | head -1 | sed 's/^ERROR|//')"
         return 1
     fi
@@ -216,10 +216,13 @@ _sv_is_withheld() {
     case " ${FW_VENDOR_ONLY:-} " in
         *" $rel "*) return 1 ;;
     esac
-    printf '%s\n' "$_SV_DIRTY_SET" | grep -qxF -- "$rel" || return 1
+    # T-5833: a here-string, never `printf … | grep -q`. Under pipefail grep -q exits on the
+    # first match, printf takes SIGPIPE, the pipeline is 141 and `|| return 1` said "not
+    # withheld" for exactly the dirty file (49/50 misses at a 4,000-line dirty set).
+    grep -qxF -- "$rel" <<<"$_SV_DIRTY_SET" || return 1
 
     # Already reported? Withhold silently — helpers may re-examine a path.
-    if printf '%s\n' "$_SV_WITHHELD" | grep -qxF -- "$rel"; then
+    if grep -qxF -- "$rel" <<<"$_SV_WITHHELD"; then
         return 0
     fi
     _SV_WITHHELD="${_SV_WITHHELD}${rel}
@@ -3957,7 +3960,7 @@ EOF
         local _ir_out
         _ir_out=$(python3 -I "$FRAMEWORK_ROOT/lib/index_reconcile.py" --repo "$target_dir" --apply --quiet 2>&1 || true)
         # `|| true`: set -e is live here and the reconcile is advisory — it must never abort the upgrade.
-        if echo "$_ir_out" | grep -q '^RESET'; then
+        if grep -q '^RESET' <<<"$_ir_out"; then   # T-5833: here-string, no SIGPIPE miss
             echo -e "  ${GREEN}RECONCILED${NC}  Stale index entries reset to HEAD (G-114):"
             echo "$_ir_out" | sed 's/^/         /'
             changes=$((changes + 1))

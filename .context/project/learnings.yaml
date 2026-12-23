@@ -5407,3 +5407,9 @@ X'` returning empty group."
   task: T-5843
   date: 2026-12-23
   context: Added via context agent
+- id: L-742
+  learning: "Never test membership in gate code with 'printf|echo \"$MULTILINE\" | grep -q' under pipefail: grep -q exits on the first match, the writer takes SIGPIPE, the pipeline is 141, and '|| return 1' reads a hit as a miss (the T-3165 withheld guard failed open 49/50 at 4,000 dirty files). Use a here-string: grep -q PAT <<<\"$X\"."
+  source: P-001
+  task: T-5833
+  date: 2026-12-23
+  context: Added via context agent
