@@ -20,7 +20,8 @@ Run these in parallel, from the project root (`.agentic-framework/bin/fw` exists
    - **What it lists:** every peer message on this project's inbox not yet shown to this agent, on both routes. Exit 3 means it printed `NOT CHECKED: <reason>`; an "invalid choice" error means the vendored framework predates the verb.
    - **How mail counts as unseen:** by the check's own marker, NOT `channel unread`. The sidecar's auto-ack moves the shared watermark; that is how about 10 AEF messages and a 055 consult sat unseen for a day (2026-10-03).
    - **NEVER skip silently.** If the check cannot run, the Needs Attention section says `NOT CHECKED: <reason>` (for example "framework older than T-3856").
-   - Every command in this Step runs before any focus is set, so each one must pass the read-only gate with no task (pinned by tests/unit/t4562_resume_template_safe.bats). Two more checks therefore wait for Step 3.
+   - Every command in this Step runs before any focus is set, so each one must pass the read-only gate with no task (pinned by tests/unit/t4562_resume_template_safe.bats). The project's own alerts script therefore waits for Step 3.
+8. Operator runs nobody is watching (AEF T-3878, T-5842): `.agentic-framework/bin/fw runme pending`. Skip silently if the verb does not exist. Report any WATCH LOST, RUN IN FLIGHT or RUN ENDED WITHOUT RECORD line FIRST in Needs Attention: an operator's run nobody is watching outranks mail.
 
 ## Step 2: Summarize
 
@@ -56,9 +57,8 @@ Present this format (fill from gathered data):
 
 If Needs Attention listed peer mail: acknowledge each sender on arrival (a short "received, answer to follow" on their inbox) before other work. Then run `<fw> sidecar alerts --mark-seen`, so the same mail is not shown again.
 
-Once a focus is set (a task, or WM-003 for session work), run the two checks the read-only gate refuses with no focus:
+Once a focus is set (a task, or WM-003 for session work), run the one check the read-only gate refuses with no focus:
 - **Canaries:** if the project ships `scripts/session-start-alerts.sh`, run it with `--limit 10`. It also lists FIRING, ERRORING or STALE canaries; offer a firing one as a next step, by name. A script is never admitted with no task in focus.
-- **Operator runs:** `<fw> runme pending` (AEF T-3878; skip silently if the verb does not exist; refused with no focus today, T-5842). Report any WATCH LOST, RUN IN FLIGHT or RUN ENDED WITHOUT RECORD line FIRST: an operator's run nobody is watching outranks mail.
 
 List the logical next actions as plain text (numbered). Derive from:
 - The handover's "Suggested First Action"

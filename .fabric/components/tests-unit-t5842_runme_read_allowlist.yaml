@@ -1,0 +1,21 @@
+id: tests/unit/t5842_runme_read_allowlist.bats
+name: t5842_runme_read_allowlist
+type: script
+subsystem: tests
+location: tests/unit/t5842_runme_read_allowlist.bats
+tags: []
+
+purpose: "T-5842 — `fw runme pending` (the session-start check for operator runs nobody is watching) and `fw runme path NAME` pass the no-task gate; the writing verbs stay gated."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-23
+created_by: unknown

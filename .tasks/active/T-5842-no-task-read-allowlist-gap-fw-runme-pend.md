@@ -12,10 +12,10 @@ description: >
   fw-subcommand table, with a test through the hook; then move /resume's runme check
   back into Step 1.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [gate, safe-commands, runme]
 components: []
 related_tasks: []
@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T20:47:10Z
-last_update: '2026-12-23T21:01:19Z'
+last_update: 2026-12-23T23:41:45Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,20 +93,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Found 2026-12-23 while merging the /resume copies (T-5841/T-5843). `bin/fw runme pending` and `.agentic-framework/bin/fw runme pending` are refused by the no-task gate (probed through the real hook, focus null). So /resume could not run its operator-runs check at session start, and T-5843 moved it to Step 3, after focus.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The `fw` arm of `is_bash_safe_command` has no `runme` sub-arm. `runme pending` (lib/runme.sh:runme_pending) reads `.context/runme/*` and checks processes. Its only write is `rm -f watch.json` for a run that has already finished: framework state under a gitignored directory, the same kind of write `fw sidecar alerts --mark-seen` makes, which the allowlist already admits (T-3856). `runme path NAME` only prints a path.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** `fw runme pending` and `fw runme path NAME` pass with no task; `new`, `watch`, `job` and `queue` stay gated. /resume runs the check in Step 1 again.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** At session start, before any focus, /resume reports WATCH LOST, RUN IN FLIGHT and RUN ENDED WITHOUT RECORD.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] The `fw` arm in `agents/context/lib/safe-commands.sh` admits `runme pending` and `runme path`, with a comment naming the cleanup write and the T-3856 precedent. `runme new|watch|job|queue` stay refused.
+- [x] `tests/unit/t5842_runme_read_allowlist.bats`, through the real hook with focus null, admits `bin/fw runme pending`, `.agentic-framework/bin/fw runme pending` and `bin/fw runme path x`, and refuses `bin/fw runme new …`, `bin/fw runme watch x` and `bin/fw runme job …`. Run before the fix, the admit cases are red.
+- [x] `lib/templates/resume-md.md` Step 1 runs `.agentic-framework/bin/fw runme pending` again, with the WATCH LOST / RUN IN FLIGHT / RUN ENDED WITHOUT RECORD rule; Step 3 keeps only the project alerts script. `.claude/commands/resume.md` and the operator copy stay byte-identical. t4562 (every Step-1 command admitted) and t4244 pass.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,6 +294,12 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n agents/context/lib/safe-commands.sh
+timeout 600 bats tests/unit/t5842_runme_read_allowlist.bats > .context/working/.t5842.out 2>&1 && ! grep -q '^not ok' .context/working/.t5842.out
+test "$(grep -c '# skip' .context/working/.t5842.out)" -eq 0
+env -u PROJECT_ROOT timeout 900 bats tests/unit/t4562_resume_template_safe.bats tests/unit/t4244_consumer_template_fw_path.bats tests/unit/t3425_sidecar_read_allowlist.bats > .context/working/.t5842-t.out 2>&1 && ! grep -q '^not ok' .context/working/.t5842-t.out
+cmp lib/templates/resume-md.md .claude/commands/resume.md
+bin/fw vendor self --check --task T-5842
 
 ## RCA
 
@@ -390,3 +397,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5842-no-task-read-allowlist-gap-fw-runme-pend.md
 - **Context:** Initial task creation
+
+### 2026-12-23T23:41:45Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
