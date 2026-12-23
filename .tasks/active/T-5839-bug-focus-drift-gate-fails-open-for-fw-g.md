@@ -1,8 +1,22 @@
 ---
 id: T-5839
-name: "Bug: focus-drift gate fails open for 'fw git commit -m \"T-OTHER: …\"' — drift_target._commit_target only reads commands whose first word is git"
+name: "Bug: focus-drift gate fails open for 'fw git commit -m \"T-OTHER: …\"' — drift_target._commit_target
+  only reads commands whose first word is git"
 description: >
-  832-Workflow-designer (msg 3bb80c22, 2026-12-23, their pristine be.120 and live hook, CLAUDECODE=1, focus T-1904): 'git commit -m "T-1901: x"' is refused as FOCUS-DRIFT, but 'fw git commit -m "T-1901: x"' and '.agentic-framework/bin/fw git commit …' are ADMITTED. Confirmed in code here: lib/drift_target.py:_commit_target returns None unless basename(words[0]) == 'git'; the hook (agents/context/check-active-task.sh ~120-170) treats the helper's empty rc-0 answer as authoritative and sets _dt_skip_regex_12, so the older regexes that matched 'fw git commit' never run. 832's fix: at the top of _commit_target, when words[0] is an fw launcher (bin/fw, .agentic-framework/bin/fw, fw) and words[1] == 'git', drop words[0]. Test via the real hook with FRAMEWORK_ROOT pinned to the tree under test (832 notes tests that lift hook functions inherit a wrong FRAMEWORK_ROOT and stay green on the regex fallback). Controls: matching-id commit admitted; FW_SWITCH_FOCUS=1 admitted; mentions (echo, fw note) give no target. Second, smaller gap reported (their T-1906): the helper does not unwrap ssh 'cd /x && fw task update T-N' — wait for 832's decision.
+  832-Workflow-designer (msg 3bb80c22, 2026-12-23, their pristine be.120 and live
+  hook, CLAUDECODE=1, focus T-1904): 'git commit -m "T-1901: x"' is refused as FOCUS-DRIFT,
+  but 'fw git commit -m "T-1901: x"' and '.agentic-framework/bin/fw git commit …'
+  are ADMITTED. Confirmed in code here: lib/drift_target.py:_commit_target returns
+  None unless basename(words[0]) == 'git'; the hook (agents/context/check-active-task.sh
+  ~120-170) treats the helper's empty rc-0 answer as authoritative and sets _dt_skip_regex_12,
+  so the older regexes that matched 'fw git commit' never run. 832's fix: at the top
+  of _commit_target, when words[0] is an fw launcher (bin/fw, .agentic-framework/bin/fw,
+  fw) and words[1] == 'git', drop words[0]. Test via the real hook with FRAMEWORK_ROOT
+  pinned to the tree under test (832 notes tests that lift hook functions inherit
+  a wrong FRAMEWORK_ROOT and stay green on the regex fallback). Controls: matching-id
+  commit admitted; FW_SWITCH_FOCUS=1 admitted; mentions (echo, fw note) give no target.
+  Second, smaller gap reported (their T-1906): the helper does not unwrap ssh 'cd
+  /x && fw task update T-N' — wait for 832's decision.
 
 status: captured
 workflow_type: build
@@ -38,8 +52,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T20:25:29Z
-last_update: 2026-12-23T20:25:29Z
-date_finished: null
+last_update: '2026-12-23T20:30:41Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +64,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-23T20:30:41Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5839: Bug: focus-drift gate fails open for 'fw git commit -m "T-OTHER: …"' — drift_target._commit_target only reads commands whose first word is git
