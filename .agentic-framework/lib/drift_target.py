@@ -210,6 +210,31 @@ def target(command: str, depth: int = 0) -> str | None:
     return None
 
 
+#: OpenSSH ssh(1) options that take a value (`-p 22` or `-p22`); every other letter is a flag.
+_SSH_VALUE_OPTS = set("BbcDEeFIiJLlmOoPpQRSWw")
+
+
+def _ssh_remote_words(words: list[str]) -> list[str]:
+    """The remote command words of `ssh [opts] host [cmd…]` (words[0] is ssh); [] when none."""
+    i = 1
+    while i < len(words):
+        w = words[i]
+        if w == "--":
+            i += 1
+            break
+        if not w.startswith("-") or w == "-":
+            break
+        j = 1
+        while j < len(w):                  # bundled flags (-tv), then maybe a value option
+            if w[j] in _SSH_VALUE_OPTS:
+                if j == len(w) - 1:
+                    i += 1                 # value is the next word (-p 22)
+                break                      # else the value is the rest of this word (-p22)
+            j += 1
+        i += 1
+    return words[i + 1:]                   # words[i] is the host
+
+
 def _command_target(words: list[str], depth: int, scan: bool = True) -> str | None:
     """The target of one executed simple command (dequoted words), fail closed (T-5759)."""
     k = 0
@@ -233,6 +258,12 @@ def _command_target(words: list[str], depth: int, scan: bool = True) -> str | No
         return None
     if head == "eval":
         return target(" ".join(words[1:]), depth + 1)
+    if head == "ssh":
+        # T-5845 (832 T-1906): ssh joins the words after the host and runs them in the remote
+        # shell, exactly as `sh -c` runs its string, and the host may be this machine or a pool
+        # worker on the same repo. Skip the options and the host, then read the rest as a line.
+        rest = _ssh_remote_words(words)
+        return target(" ".join(rest), depth + 1) if rest else None
     t = _segment_target(words)
     if t or head in _DATA_COMMANDS or head in ("fw", "git") or not scan:
         return t
