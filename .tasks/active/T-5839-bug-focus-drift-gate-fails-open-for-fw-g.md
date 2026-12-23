@@ -18,7 +18,7 @@ description: >
   Second, smaller gap reported (their T-1906): the helper does not unwrap ssh 'cd
   /x && fw task update T-N' — wait for 832's decision.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -52,7 +52,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T20:25:29Z
-last_update: '2026-12-23T20:31:27Z'
+last_update: 2026-12-23T20:58:54Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -99,20 +99,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 832-Workflow-designer (msg 3bb80c22, 2026-12-23) tested the real hook with focus T-1904: `git commit -m "T-1901: x"` is refused as FOCUS-DRIFT, but `fw git commit -m "T-1901: x"` and `.agentic-framework/bin/fw git commit …` are admitted. They saw this in pristine be.120 and in their own project.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Confirmed in code. `lib/drift_target.py:_commit_target` returns None unless `basename(words[0]) == "git"`. The hook (`agents/context/check-active-task.sh` ~120-170) treats the helper's empty answer (rc 0) as authoritative and sets `_dt_skip_regex_12`, so the older regexes, which did match `fw git commit`, never run. A commit for another task, spelled the way our own guidance prints it, goes through the gate unrefused.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The fw spellings of `git commit` (fw, bin/fw, .agentic-framework/bin/fw) are judged exactly like `git commit`.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** With focus T-A, `fw git commit -m "T-B: …"` in any launcher spelling is refused as FOCUS-DRIFT. The matching commit, `FW_SWITCH_FOCUS=1`, a mention inside `echo`, and `fw git status` behave as before.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `_commit_target` unwraps an fw launcher (`_is_fw(words[0])` and `words[1] == "git"`) before reading pattern 3, so the git-commit parse is shared, not copied.
+- [x] `tests/unit/t5839_focus_drift_fw_git_commit.bats`, run through the real hook with FRAMEWORK_ROOT pinned to the tree under test, refuses fw, bin/fw and .agentic-framework/bin/fw spellings (also with a git global option and a cd prefix). Controls: the plain git commit is refused; the matching task, FW_SWITCH_FOCUS=1, an echo mention and `fw git status` pass. Run before the fix, it is red on the fw cases.
+- [x] The existing focus-drift suites pass: `t5722_focus_drift_executed_words.bats`, `focus_drift_gate.bats`, `focus_drift_remedy_scope.bats`, `t4825_focus_drift_body_is_data.bats`.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -299,6 +300,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 bats tests/unit/t5839_focus_drift_fw_git_commit.bats > .context/working/.t5839.out 2>&1 && ! grep -q '^not ok' .context/working/.t5839.out
+test "$(grep -c '# skip' .context/working/.t5839.out)" -eq 0
+timeout 1500 bats tests/unit/t5722_focus_drift_executed_words.bats tests/unit/focus_drift_gate.bats tests/unit/focus_drift_remedy_scope.bats tests/unit/t4825_focus_drift_body_is_data.bats > .context/working/.t5839-suites.out 2>&1 && ! grep -q '^not ok' .context/working/.t5839-suites.out
+bin/fw vendor self --check --task T-5839
 
 ## RCA
 
@@ -316,6 +321,13 @@ bvp_scores_proposed:
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
 
+**Symptom:** With focus on one task, a commit for another task went through the focus-drift gate when spelled `fw git commit`, `bin/fw git commit` or `.agentic-framework/bin/fw git commit`. Only the bare `git commit` spelling was refused.
+
+**Root cause:** T-5745 moved pattern 3 (a commit's target) from bash regexes into `lib/drift_target.py:_commit_target`, which recognised only a first word of `git`. The hook was changed at the same time to trust the helper's empty answer (rc 0, no target) and skip the regexes (`_dt_skip_regex_12`). So the fw spelling, which the regexes used to match, became "no target", and nothing else looked.
+
+**Why structurally allowed:** Moving a check to a new parser while switching off the old one made "the parser didn't recognise it" indistinguishable from "it isn't a commit", which is the fail-open direction. The T-5745 tests covered the `git` spelling and mentions, not the launcher spellings our own guidance prints. 832 also found that tests which lift the hook's functions out inherit a wrong FRAMEWORK_ROOT, fall back to the regexes and stay green on the bug.
+
+**Prevention:** `tests/unit/t5839_focus_drift_fw_git_commit.bats` drives the real hook with FRAMEWORK_ROOT pinned to the tree under test. It covers all three launcher spellings, a git global option and a cd prefix, and was red on 5 of 10 cases before the fix. The unwrap lives in the one parser, so the fw and git spellings cannot diverge again.
 ## Evolution
 
 <!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how
@@ -396,3 +408,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5839-bug-focus-drift-gate-fails-open-for-fw-g.md
 - **Context:** Initial task creation
+
+### 2026-12-23T20:58:54Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

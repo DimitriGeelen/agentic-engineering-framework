@@ -115,6 +115,12 @@ def _segment_target(words: list[str]) -> str | None:
 def _commit_target(words: list[str]) -> str | None:
     """T-5745, pattern 3 on ONE executed simple command: `git [global opts] commit … -m "T-N: …"`.
     The id comes from the commit's own message value, never from other text."""
+    # T-5839 (832 msg 3bb80c22): `fw git commit …` in any launcher spelling (fw, bin/fw,
+    # .agentic-framework/bin/fw) is the same commit — and the form our own guidance prints.
+    # Without this the helper answered "no target", the hook trusted that and skipped the
+    # regexes, and a cross-task commit spelled the fw way passed the gate (fail-open).
+    if len(words) >= 2 and _is_fw(words[0]) and words[1] == "git":
+        words = words[1:]
     if not words or os.path.basename(words[0]) != "git":
         return None
     i = 1
