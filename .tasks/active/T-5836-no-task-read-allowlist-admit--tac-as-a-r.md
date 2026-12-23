@@ -380,6 +380,13 @@ bin/fw vendor self --check --task T-5836
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-23 — review round 1 (codex UNSAFE, opencode empty output)
+- **Finding 1 (tac buffers non-seekable input to a temp file):** accepted as not a bypass. GNU tac writes stdin or pipe input to an internal temp file under TMPDIR and unlinks it, the same as `sort`, which is already admitted and spills to temp files. The agent chooses neither the path nor the content, so it is scratch space, not a write the gate exists to stop. Pinned: `tac <<< payload` and `sort <<< payload` are both admitted.
+- **Finding 2 (`flock LOCK tac FILE` creates LOCK):** confirmed through the real hook, and equally true for `cat` and every reader, so it predates this change. Filed separately as T-5837. Pinned: tac matches cat in the flock, env, `FOO=x`, `command` and subshell positions.
+- **Codex's other cases** were probed through the real hook: `>>`, `>|`, `&>`, `<>`, backticks, `<(…)` and `>(…)` are refused; `>&3` is admitted for cat and tac alike (an exemption that predates this change); the long options and `--` are admitted. All are now in the test (19/19).
+- **Rejected:** keeping tac out because of the temp file. That would also condemn `sort`, and it buys nothing: no agent-chosen destination exists.
+- **Second vendor:** opencode exited 0 with an empty result, so another internal seat is run on the final diff.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:

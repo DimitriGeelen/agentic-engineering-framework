@@ -74,6 +74,40 @@ refused()  { run_hook "$1"; [ "$status" -eq 2 ] || { echo "expected REFUSE ($sta
     refused 'tac notes.txt && rm notes.txt'
 }
 
+# --- review round 1 (codex, 2026-12-23): tac gets exactly cat's treatment ---
+
+@test "T-5836: appending, clobbering, read-write and both-stream redirects on tac are refused" {
+    refused 'tac notes.txt >> out'
+    refused 'tac notes.txt >| out'
+    refused 'tac notes.txt &> out'
+    refused 'tac notes.txt <> out'
+}
+
+@test "T-5836: backtick and process substitution with tac are refused" {
+    refused 'tac `touch pwned`'
+    refused 'tac <(touch pwned)'
+    refused 'tac >(touch pwned)'
+}
+
+@test "T-5836: tac's long options and -- are admitted (none writes or runs a program)" {
+    admitted 'tac --before --regex --separator=, notes.txt'
+    admitted 'tac -- notes.txt'
+}
+
+@test "T-5836: tac in wrapper, env-prefix and subshell positions matches cat exactly" {
+    local c
+    for c in 'FOO=x %s notes.txt' 'env %s notes.txt' 'command %s notes.txt' '(%s notes.txt)' 'flock /tmp/t5836-lock %s notes.txt'; do
+        run_hook "$(printf "$c" cat)"; local cat_rc=$status
+        run_hook "$(printf "$c" tac)"; local tac_rc=$status
+        [ "$cat_rc" -eq "$tac_rc" ] || { echo "differs from cat: $c (cat=$cat_rc tac=$tac_rc)" >&2; return 1; }
+    done
+}
+
+@test "T-5836: tac on a here-string is admitted, like sort (its temp file is internal scratch, as sort's is)" {
+    admitted 'tac <<< payload'
+    admitted 'sort <<< payload'
+}
+
 # --- the three reads that stay refused, pinned ---
 
 @test "T-5836: python3 -c is refused (arbitrary code; text cannot prove it reads)" {
