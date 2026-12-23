@@ -1,0 +1,84 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5847: Fix T-5838 regression: path-word trust check refuses the project's own vendored launcher when PROJECT_ROOT is unset (t3425 red at pre-push)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-23T23:26:53Z
+# ============================================================================
+
+task_id: T-5847
+task_name: "Fix T-5838 regression: path-word trust check refuses the project's own vendored launcher when PROJECT_ROOT is unset (t3425 red at pre-push)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-23T23:16:19Z
+completed: 2026-12-23T23:26:18Z
+duration_days: 0
+updates_count: 2
+first_commit: 2026-12-24T00:26:01+01:00
+last_commit: 2026-12-24T00:26:11+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  path-word trust check uses one project for resolving and comparing — the own vendored launcher was refused with PROJECT_ROOT unset (t3425 red at pre-push). vendor the fix
+
+# Key outcomes
+outcomes:
+  - '`_fw_path_word_trusted` derives the project once (PROJECT_ROOT, else the payload cwd, else PWD) and passes it to the own-launcher check (`PROJECT_ROOT="$proj" _fw_is_own_launcher`) and to the vendored-checkpoint comparison.'
+  - '`env -u PROJECT_ROOT bats tests/unit/t3425_sidecar_read_allowlist.bats` and `bats tests/unit/t3425_sidecar_read_allowlist.bats` both pass; `tests/unit/t5838_safe_path_qualified.bats` still passes 13/13.'
+  - 'The tests the push''s range run selected for these files pass (t3425 plus the 37 it listed over its cap), so the next push does not find another one. (Run as a superset, with PROJECT_ROOT unset like pre-push: 111 files, namely the 63 allowlist files, t3425, t4562 and every bats file that drives check-active-task.sh. 1258/1259 in the parallel run. The one red, onboarding_gate_arc_tag_fp.bats #165, writes its mutant to a shared repo path, so it races itself under --jobs; alone it passes 12/12 in both environments. That fragility predates this change and is noted here.)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'vendor the fix'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/lib/safe-commands.sh'
+  - '.context/project/learnings.yaml'
+  - '.tasks/active/T-5847-fix-t-5838-regression-path-word-trust-ch.md'
+  - 'agents/context/lib/safe-commands.sh'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T00:26:01'
+    action: 'T-5847: path-word trust check uses one project for resolving and comparing — the own vendored launcher was refused with PROJECT_ROOT unset (t3425 red at pre-push)'
+  - time: '2026-12-24T00:26:11'
+    action: 'T-5847: vendor the fix'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 9 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 9
+  commits: 3
+  files_changed: 7
+  lines_added: 516
+  lines_removed: 13
+  footprint_refreshed_at: '2026-12-23T23:27:03Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5847-fix-t-5838-regression-path-word-trust-ch.md
+generated_by: context-agent-hybrid
