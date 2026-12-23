@@ -95,6 +95,8 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
+
+Evidence 2026-12-23 (0506-Voxtype-extention, msg a68daf48; read-only count over their 259 active + completed task files, comments excluded): 794 Verification lines; 14 name session-global state directly (pactl/wpctl/xdotool/xclip/DISPLAY=/systemctl --user/notify-send/amixer…); 67 call a harness that does it internally (spikes/m2-focus.sh, m11-image-paste.sh, e2e-suite.sh, m6-audio.sh, t078-popup-repro.sh …), so a text check on the line alone would see only 14 of 81 — the marker carries most of the weight. Second live incident, their T-240 (2026-11-19): verify-queue re-ran T-008/T-010 lines calling m2-focus.sh, whose cleanup `pkill -f voxtype-review` as root killed the operator's LED and :8430 API hourly (fixed on their side with display-scoped kills and a :0 refusal). They confirm the direction (marked lines skipped unattended; the close gate asks) fits their case. This repo: 0 such lines in 5,780 task files.
 **Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
 
 **Problem / hypothesis:** <what we think is wrong and why>
