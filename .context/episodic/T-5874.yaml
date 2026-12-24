@@ -1,0 +1,81 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5874: Map ring20's arc-010 orchestration-growth (S-4 standing workers, S-6, S-7, fleet) into this arc
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T19:09:20Z
+# ============================================================================
+
+task_id: T-5874
+task_name: "Map ring20's arc-010 orchestration-growth (S-4 standing workers, S-6, S-7, fleet) into this arc"
+workflow_type: specification
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-24T19:03:25Z
+completed: 2026-12-24T19:09:00Z
+duration_days: 0
+updates_count: 4
+first_commit: 2026-12-24T20:08:35+01:00
+last_commit: 2026-12-24T20:08:35+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  ring20 arc-010 parts mapped — S-4 T-5875, S-6 T-5876, S-7 T-5877, fleet T-5878; node1 pool already in use
+
+# Key outcomes
+outcomes:
+  - 'ring20''s answer recorded under ## Updates (msg 11f09376)'
+  - 'Each arc-010 part is an arc-030 task or noted as not for AEF'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5874-map-ring20s-arc-010-orchestration-growth.md'
+  - '.tasks/active/T-5875-standing-workers-ring20-s-4-a-warm-worke.md'
+  - '.tasks/active/T-5876-workflow-designer-step-that-selects-a-re.md'
+  - '.tasks/active/T-5877-analytics-over-the-commission-ledger-pas.md'
+  - '.tasks/active/T-5878-fleet-orchestrator-across-projects-ring2.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T20:08:35'
+    action: 'T-5874: ring20 arc-010 parts mapped — S-4 T-5875, S-6 T-5876, S-7 T-5877, fleet T-5878; node1 pool already in use'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 5 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [arc:worker-profiles]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 5
+  commits: 2
+  files_changed: 8
+  lines_added: 1579
+  lines_removed: 12
+  footprint_refreshed_at: '2026-12-24T19:09:52Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5874-map-ring20s-arc-010-orchestration-growth.md
+generated_by: context-agent-hybrid
