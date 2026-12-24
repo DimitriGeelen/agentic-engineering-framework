@@ -65,6 +65,8 @@ release_be_upgrade_notice() {
     echo "  git -C <dir> sparse-checkout set --no-cone ${paths% }"
     echo "  git -C <dir> checkout && <dir>/bin/fw upgrade /path/to/project"
     echo "  No --depth needed: the history is small, and fw upgrade fetches any it lacks."
+    # T-5856: the designer files carry their version in the name, so an old pattern list misses them.
+    echo "  Reusing a clone from an earlier tag? Check out $tag, then run the sparse-checkout line above again: the list changes between tags."
     # T-4515 (G-122): v1.8.14-be.3 and v1.8.15-be.1 commented out project lines in git hooks.
     echo "  Check your git hooks: be.3/be.1 commented out your own lines in .git/hooks (G-122); fw doctor names them — uncomment yours."
 }

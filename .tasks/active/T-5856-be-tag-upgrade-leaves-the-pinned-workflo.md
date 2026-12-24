@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T13:57:45Z
-last_update: 2026-12-24T20:15:49Z
+last_update: 2026-12-24T20:19:47Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -106,10 +106,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Root cause confirmed and written in `## RCA` with evidence (which include list / sparse set lacks the pinned files, or another cause)
-- [ ] When the vendor source is a git work tree (sparse and/or partial clone) whose HEAD tree has a pinned designer file that is missing on disk, do_vendor checks that file out from HEAD (adding it to the sparse set when sparse) before copying, and says so in one line; it never changes the source's HEAD or other files
-- [ ] The be-announce recipe tells a project that reuses a clone from an earlier tag to re-run its sparse-checkout line after checking out the new tag (pin bumps rename the designer files)
-- [ ] When the source still lacks a pinned file, `fw upgrade`'s last lines say so with the exact command to run, not only a mid-output line
+- [x] Root cause confirmed and written in `## RCA` with evidence (which include list / sparse set lacks the pinned files, or another cause)
+- [x] When the vendor source is a git work tree (sparse and/or partial clone) whose HEAD tree has a pinned designer file that is missing on disk, do_vendor checks that file out from HEAD (adding it to the sparse set when sparse) before copying, and says so in one line; it never changes the source's HEAD or other files
+- [x] The be-announce recipe tells a project that reuses a clone from an earlier tag to re-run its sparse-checkout line after checking out the new tag (pin bumps rename the designer files)
+- [x] When the source still lacks a pinned file, `fw upgrade`'s last lines say so with the exact command to run, not only a mid-output line
 - [ ] Test: a consumer simulation (tests/unit/upgrade_fresh_machine_simulation.bats style or a new bats) cloning with the printed include list ends with the pinned build installed; `bats tests/unit/upgrade_fresh_machine_simulation.bats` stays green; `bin/fw test invariants` passes
 
 ### Human
@@ -298,7 +298,20 @@ bvp_scores_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+timeout 600 bats tests/unit/t5856_pinned_designer_reused_sparse_clone.bats tests/unit/t5656_be_notice_sparse_recipe.bats tests/unit/t4500_be_notice_non_shallow.bats > /tmp/.t5856.tap 2>&1 && ! grep -q '^not ok' /tmp/.t5856.tap
+test "$(grep -c '# skip' /tmp/.t5856.tap)" -eq 0
+bash -n bin/fw && bash -n lib/upgrade.sh && bash -n lib/release-tags.sh
+bin/fw vendor self --check --task T-5856
+
 ## RCA
+
+**Symptom:** after `fw upgrade` to v1.8.16-be.121, 832 had no Workflow Designer: the vendor step printed the pinned build "absent at source" mid-log.
+
+**Root cause:** the pinned designer files carry their version in the file name, and a sparse clone keeps the patterns it was given. The pin moved from 0.55.0-be.2 to 0.55.0-be.4 between be.120 and be.121. A clone made with the announced recipe at an earlier tag still names the be.2 files, so checking out be.121 leaves the be.4 files in HEAD but not on disk, and do_vendor tests only the disk. Reproduced before the fix in `tests/unit/t5856_pinned_designer_reused_sparse_clone.bats` t1 (small fixture) and t9 (announced recipe, real `fw upgrade`): both printed "absent at source". Not confirmed by 832 yet: that its job reused an earlier clone is inferred from this match; the fix covers any sparse or partial clone whose HEAD has the file.
+
+**Why structurally allowed:** the sparse-clone tests (T-5655, T-5656) cover a fresh clone at one tag only, never a clone carried across a pin bump. The recipe did not say its path list changes between tags, and the only signal was one line in the middle of a long log under "Upgrade Complete".
+
+**Prevention:** the new test carries a clone across a pin bump end to end; do_vendor checks HEAD, not only the disk; a file that is still missing is named in the last lines of the upgrade.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -377,6 +390,16 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-24 — how the missing file reaches the source's disk
+- **Chose:** `git checkout HEAD -- <file>` for that one path, then append its pattern to `info/sparse-checkout`; in cone mode, no pattern.
+- **Why:** no other path in the source can change.
+- **Rejected:** `git sparse-checkout add`: it re-applies the whole pattern set and may remove files that are on disk outside it; in cone mode it would bring in every build in `vendor/designer/`.
+
+### 2026-12-24 — which sources qualify
+- **Chose:** only a sparse or partial clone that is the top of its own work tree.
+- **Why:** in a full clone a missing file was deleted by someone; a source nested in another repo would resolve `HEAD:<path>` to that repo's file.
+- **Rejected:** any git work tree.
 
 ## Decision
 

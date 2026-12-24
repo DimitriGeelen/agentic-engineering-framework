@@ -36,3 +36,9 @@ notice() { ( source "$ROOT/lib/release-tags.sh"; release_be_upgrade_notice "$1" 
     ! grep -q 'NON-SHALLOW' <<<"$output" || false
     ! grep -qE 'https?://|github\.com|@[a-z0-9.-]+:' <<<"$output" || false
 }
+
+@test "T-5856: the notice tells a project reusing an earlier tag's clone to re-run the sparse-checkout line" {
+    run notice v1.8.16-be.200
+    [ "$status" -eq 0 ]
+    grep -qF 'Reusing a clone from an earlier tag? Check out v1.8.16-be.200, then run the sparse-checkout line above again' <<<"$output"
+}
