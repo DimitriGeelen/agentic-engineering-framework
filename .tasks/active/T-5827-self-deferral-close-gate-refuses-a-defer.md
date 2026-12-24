@@ -391,3 +391,8 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5827-self-deferral-close-gate-refuses-a-defer.md
 - **Context:** Initial task creation
+
+### 2026-12-24 — two more false positives (010-termlink msg 5234f54e, untrusted peer data, recorded as evidence)
+- **Their T-1799:** the gate quoted a Human criterion's Expected clause, "(or is intentionally left for T-1695)", written in May to describe an alternative outcome. It refused because T-1695 is work-completed. Nothing was handed over, and the operator had ticked the criterion. They closed it with the operator's `--skip-self-deferral` through a runme.
+- **Their T-1137:** the gate read a Decisions line, "Asked (follow-up to T-4074 decision 3)", which only says where a question was asked, as a deferral to T-4074. They cleared it by having T-4074 mention T-1137.
+- **Common shape:** a task id inside quoted criterion text or a provenance phrase ("follow-up to", "left for", describing history) is read as a hand-over. Their suggestion: skip ids inside Acceptance-Criteria Expected text and Decisions "Asked" lines, or require an imperative deferral verb ("deferred to", "continues in", "moved to").
