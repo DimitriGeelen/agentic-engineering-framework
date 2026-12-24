@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T12:55:58Z
-last_update: 2026-12-24T20:25:28Z
+last_update: 2026-12-24T21:20:35Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -122,6 +122,9 @@ bvp_scores_proposed:
 - [x] G3 (round 3): what the user settings add (relative-launcher, wrapper and launcher-reaching glob rules, `env` keys, hooks, a permissive default mode) is warned and recorded as code, count and names in the signed dispatch row, never with a rule's arguments or an env value; a change before start is recorded in the signed start row
 - [x] G4 (round 3): start and complete refuse when the resolved root is not the signed one, for every worker kind
 - [x] G5 (round 3): git missing or timing out, and a path that cannot be resolved, are refusals with a reason at registration, start, complete, `review-env`, the seat verbs' identity check and the judge preflight; a command-running seat with no revision is refused in the preflight; the brief without commands is chosen only on `LauncherPathError`, and dispatched seats are matched by name
+- [x] H1 (round 4): start reads the user settings once; that reading decides the refusal, is what stderr warns about and is what the signed start row records; settings that become unreadable or malformed after registration refuse the start
+- [x] H2 (round 4): stderr, refusals and the signed rows show a user rule only as a first word from a fixed list or as `Bash(…)`, with its position in permissions.allow, a default mode only from a fixed list or as `other`, and env and hook names capped at 40 characters, never a value
+- [x] H3 (round 4): a rule chaining more than 20 wrappers is refused as uncheckable, without recursion; git, subprocess and file errors behind record, write-report, store-evidence, digest and commit_completion are refusals, and so is an unknown launcher; a row without `user_settings` reads "unrecorded", an empty one "no known route found", and the start row of a kind that loads Claude settings always has the field
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -308,7 +311,7 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
-python3 -m pytest tests/unit/test_t5854_derived_seat_settings.py tests/unit/test_t5854_round2_seat_identity.py tests/unit/test_t5854_round3_seat_guards.py tests/unit/t3580_round9_test.py -q
+python3 -m pytest tests/unit/test_t5854_derived_seat_settings.py tests/unit/test_t5854_round2_seat_identity.py tests/unit/test_t5854_round3_seat_guards.py tests/unit/test_t5854_round4_findings.py tests/unit/t3580_round9_test.py -q
 python3 -m pytest tests/unit/test_t5819_review_seat_settings.py -q
 bin/fw vendor self --check --task T-5854
 

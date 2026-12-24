@@ -6,6 +6,7 @@ that cannot run is a refusal with a reason (G5).
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -160,8 +161,8 @@ NO_ROUTE = ["Bash(bash tests/run.sh:*)", "Bash(python3 -m pytest:*)", "Bash(pyth
 def test_a_rule_that_reaches_a_launcher_is_named(home, capsys, rule, code):
     found = _find(home, permissions={"allow": [*NO_ROUTE, *r2.HARMLESS, rule]})
     assert set(found) == {code} and found[code]["count"] == 1
-    err = capsys.readouterr().err
-    assert repr(rule) in err and not any(repr(n) in err for n in NO_ROUTE)
+    at = len(NO_ROUTE) + len(r2.HARMLESS) + 1
+    assert re.findall(r"#(\d+)", capsys.readouterr().err) == [str(at)]      # round 4: by position
 
 
 def test_rules_without_a_route_are_not_reported(home, capsys):
@@ -209,14 +210,15 @@ def test_the_row_carries_no_argument_and_a_bounded_list(hi, home):  # noqa: F811
     rt.dispatch(hi, "rv-1", TID)
     got = {f["code"]: f for f in _registered(hi)["user_settings"]}
     assert "s3cret" not in (hi / vl.DISPATCHES).read_text()
-    assert got["relative-launcher"] == {"code": "relative-launcher", "count": 31, "names": ["Bash(bin/fw …)"]}
+    assert got["relative-launcher"] == {"code": "relative-launcher", "count": 31,
+                                        "names": ["Bash(bin/fw …)", "Bash(…) #31"]}
     assert got["launcher-glob"]["count"] == 41 and len(got["launcher-glob"]["names"]) == vl._RECORDED_NAMES
 
 
 def test_a_setting_added_after_registration_is_in_the_signed_start_row(hi, home):  # noqa: F811
     rt.dispatch(hi, "rv-1", TID)
     rt.dispatch(hi, "rv-2", TID)
-    assert "user_settings" not in _start(hi)[0]                      # as registered
+    assert _start(hi)[0]["user_settings"] == []                      # round 4: always recorded
     _user(home, r2._allow("Bash(env:*)"))
     row, _secret = _start(hi, "rv-2")
     assert [f["code"] for f in row["user_settings"]] == ["wrapper-rule"] and vl._signed_ok(hi, row)
@@ -241,7 +243,7 @@ def test_the_registered_root_is_compared_for_every_kind(hi, kind, tmp_path):  # 
             "settings_sha256": vl._file_sha(w / "settings.json")}
     copy = tmp_path / "copy"
     shutil.copytree(hi, copy, symlinks=True)
-    for fault in (vl._launch_fault, vl._inputs_fault):               # what start and complete run
+    for fault in (lambda *a: vl._launch_fault(*a)[0], vl._inputs_fault):   # what start and complete run
         assert fault(drec, w, hi) == ""                              # control
         assert "was registered for" in fault(drec, w, copy)
 

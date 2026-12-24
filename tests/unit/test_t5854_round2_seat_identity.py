@@ -383,7 +383,7 @@ def test_by_default_a_broad_user_rule_is_warned_not_refused(hi, home, monkeypatc
     _user(home, _allow("Bash(*)"))
     rt.dispatch(hi, "rv-1", TID)
     err = capsys.readouterr().err
-    assert "WARN (T-5854" in err and "allow 'Bash(*)'" in err
+    assert "WARN (T-5854" in err and "allow Bash(*) #1 " in err
 
 
 @pytest.mark.parametrize("rule", RELATIVE)
@@ -393,11 +393,11 @@ def test_registration_and_the_judge_refuse_a_user_rule_on_a_relative_launcher(hi
     with pytest.raises(ValueError) as e:
         rt.dispatch(hi, "rv-1", TID)
     msg = str(e.value)
-    assert repr(rule) in msg and str(f) in msg and "absolute fw path" in msg
-    assert not any(repr(h) in msg for h in HARMLESS)
+    at = f"#{len(HARMLESS) + 1}"            # round 4: named by position, never quoted
+    assert re.findall(r"#\d+", msg) == [at] and str(f) in msg and "absolute fw path" in msg
     w = FakeWorker()
     res = _judge(hi, dispatcher=w)
-    assert res["code"] == 1 and repr(rule) in res["error"] and not w.calls
+    assert res["code"] == 1 and f"{at} " in res["error"] and not w.calls
     assert _registered(hi) is None and f.read_bytes() == before
 
 
@@ -407,7 +407,7 @@ def test_harmless_user_rules_pass_and_a_rule_added_later_is_refused_at_start(hi,
     rt.dispatch(hi, "rv-2", TID)
     _start(hi)
     _user(home, _allow("Bash(bin/fw:*)"))
-    with pytest.raises(vl.VerdictRefused, match="allow 'Bash"):
+    with pytest.raises(vl.VerdictRefused, match=r"allow Bash\("):
         _start(hi, "rv-2")
 
 
@@ -423,7 +423,7 @@ def test_claude_config_dir_names_the_file_that_counts(hi, home, monkeypatch):  #
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(home / "cfg"))
     rt.dispatch(hi, "rv-1", TID)            # no file there
     _user(home, _allow("Bash(*)"), sub="cfg")
-    with pytest.raises(ValueError, match="allow 'Bash"):
+    with pytest.raises(ValueError, match=r"allow Bash\("):
         rt.dispatch(hi, "rv-2", TID)
 
 

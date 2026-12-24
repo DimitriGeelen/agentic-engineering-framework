@@ -161,3 +161,55 @@ gained a mode that records nothing.
 - **A launcher, or framework code it loads, that is swapped and restored during a run** is not caught by
   checks. This is the operator residual recorded in the task (arc-030).
 - **No live Claude Code run.** Permission matching is modelled in the tests.
+
+# Round 4 (2026-12-24)
+
+Fixes H1-H3 from independent review round 3. Nothing was pushed, no review was run and the task is not
+closed. The code needs its own review.
+
+## What changed
+
+All in `lib/verdict_ledger.py`. `lib/reviewer/judge_cli.py` did not need to change.
+
+| Item | Change |
+|---|---|
+| H1 | `start` reads the user settings once. `_launch_fault` returns the findings with its verdict, and the same findings are printed and signed. Findings that say "cannot be checked" refuse wherever they are used. When the start row and the dispatch row differ, stderr says so. |
+| H2 | A user rule is shown only as a first word from a fixed list (a wrapper name, or one of this project's launcher spellings) or as `Bash(…)`. Stderr and refusals always add its position in `permissions.allow`; the signed row adds it to the `Bash(…)` form. The default mode is `acceptEdits`, `auto`, `bypassPermissions` or `other`. Env and hook names are capped at 40 characters; values are never shown. |
+| H3, parsing | Wrapper chains are read in a loop. More than 20 wrappers in one rule makes it uncheckable, which refuses. |
+| H3, refusals | Git, subprocess and file errors behind `record`, `write-report`, `store-evidence`, `digest` and `commit_completion` are refusals. If git cannot run after a verdict row was written, the refusal names that row. An unknown launcher is a `LauncherPathError`. The `VerdictRefused` docstring now says which refusals are also on the refusal ledger. |
+| H3, records | The start row of a kind that loads Claude settings always has `user_settings`. `user_settings_label` reads a row without the field as "unrecorded" and an empty list as "no known route found". |
+
+**An empty list means no known route was found.** It does not mean the settings are clean. The detector was
+not widened, as decided after review round 3.
+
+## Tests
+
+| Run | Result |
+|---|---|
+| New `tests/unit/test_t5854_round4_findings.py` | 47 passed |
+| 135 Python test files that use the ledger, the judge or the review fixtures (T-5852's and T-5879's included), `PROJECT_ROOT` set | 2352 passed, 0 failed; see note 1 |
+| The same 135 files, `PROJECT_ROOT` unset | 2352 passed, 0 failed; see note 1 |
+| 18 bats files that use the ledger, the judge or review dispatches | 150 ok, 0 failed, 0 skipped |
+| `bin/fw test invariants` | 175 ok, exit 0 |
+| `bin/fw vendor self --check --task T-5854` | in sync |
+
+1. One docstring and one line in an error branch of `_launch_fault` were tidied while these two runs were
+   going. The ten test files closest to it (461 tests) were run again on the final code: 0 failed.
+2. Undoing H1, H2 or the H3 limit makes the new tests fail or, for the limit, run past a 110 s timeout.
+
+Changes to existing tests: rounds 2 and 3 now expect a rule's position instead of its text, `user_settings`
+in every Claude start row, and the new return value of `_launch_fault`.
+
+## Consequences
+
+- **The operator finds a rule by its number**, not by its text, in every warning and refusal.
+- **`seat_launch` warns at preflight and at registration, and `start` now warns too** (into the worker's
+  `stderr.log`), so one dispatch can print the same warning three times.
+- **A rule with a leading assignment** shows as `Bash(…)`, even when the command after it is a known one.
+
+## Not covered
+
+- **The user settings file's own path** is still printed on stderr, so the operator can find it. It is not in the signed row.
+- **Rows signed in round 3** keep the names recorded then; the ledger is append-only.
+- **A start row from round 3** without the field meant "as registered"; it now reads "unrecorded".
+- **No live Claude Code run.** Permission matching is modelled in the tests.

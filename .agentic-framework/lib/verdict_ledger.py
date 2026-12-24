@@ -235,7 +235,8 @@ GATE = "reviewer-verdict"
 
 
 class VerdictRefused(ValueError):
-    """A record attempt was refused. The refusal is already on the ledger."""
+    """The ledger refused; the message is the reason. Only what `record` refuses on its merits is also
+    on the refusal ledger: a refusal elsewhere, or for a check that could not run, is only raised."""
 
 
 class LauncherPathError(VerdictRefused):
@@ -247,14 +248,14 @@ RUN_ERRORS = (OSError, subprocess.SubprocessError)
 
 
 def _refuses(fn):
-    """T-5854 (public entry points of a review dispatch): git missing or timing out, or a file that
-    cannot be read, is a refusal with a reason, not a traceback."""
+    """T-5854 (entry points of a review dispatch and of the seat's verbs): git missing or timing out,
+    or a file that cannot be read, is a refusal with a reason, not a traceback."""
     @functools.wraps(fn)
     def call(*args, **kw):
         try:
             return fn(*args, **kw)
         except RUN_ERRORS as e:
-            raise VerdictRefused(f"{fn.__name__} could not run a check it depends on "
+            raise VerdictRefused(f"{fn.__name__.lstrip('_')} could not run a check it depends on "
                                  f"({type(e).__name__}: {e})") from e
     return call
 
@@ -851,9 +852,9 @@ def launcher_path(root: Path, launcher: str) -> str:
     """Absolute path of the project's own fw launcher (one of _WORKER_LAUNCHERS) under the resolved
     root. The ONE place that spells it: the derived allow rules and the seat's brief both use it, so
     what the brief prints is what the settings allow. LauncherPathError for a root that is not safe
-    to place in a rule."""
+    to place in a rule, and for a launcher that is not one of them."""
     if launcher not in _WORKER_LAUNCHERS:
-        raise ValueError(f"{launcher!r} is not an fw launcher path")
+        raise LauncherPathError(f"{launcher!r} is not an fw launcher path")
     try:
         real = _resolved(root)
     except VerdictRefused as e:
@@ -993,8 +994,8 @@ def _launcher_fault(drec: dict, root: Path) -> str:
 class UserFinding(NamedTuple):
     """One thing in the operator's user settings that a Claude-kind seat inherits."""
     code: str                   # UNCHECKED, RELATIVE_LAUNCHER, or one of the codes that only warn
-    names: tuple[str, ...]      # what is recorded: rule heads or key names, never a value
-    text: str                   # what the operator is told
+    names: tuple[str, ...]      # what is recorded: _rule_label, _key_label or a fixed mode name
+    text: str                   # what the operator is told: made of the same names, so it can be logged
 
 
 UNCHECKED = "unchecked"                         # unreadable or malformed: always refused
@@ -1040,20 +1041,29 @@ def _seat_fault(settings: dict, root: Path, kind: str) -> tuple[str, list[UserFi
 
 
 def _warn_user_settings(found: list[UserFinding]) -> list[dict]:
-    """Print each finding for the operator; returns what the signed row records of it."""
+    """Print each finding for the operator; returns what the signed row records. An empty list means
+    no known route was found, not that there is none."""
+    for f in found:
+        if f.code == UNCHECKED:
+            raise VerdictRefused(f.text)
     for f in found:
         later = "; refused again once T-5858 worker profiles land" if f.code == RELATIVE_LAUNCHER else ""
         print(f"WARN (T-5854{later}): {f.text}", file=sys.stderr)
-    return _recorded_findings(found)
+    return [{"code": f.code, "count": len(f.names),
+             "names": list(dict.fromkeys(f.names))[:_RECORDED_NAMES]} for f in found]
 
 
 #: The most names one recorded finding lists; `count` always says how many there were.
 _RECORDED_NAMES = 20
 
 
-def _recorded_findings(found: list[UserFinding]) -> list[dict]:
-    return [{"code": f.code, "count": len(f.names),
-             "names": list(dict.fromkeys(f.names))[:_RECORDED_NAMES]} for f in found]
+def user_settings_label(row: dict) -> str:
+    """What a signed dispatch or start row says about the user settings its seat inherited. A row
+    without the field (signed before T-5854 round 3) says nothing about them: "unrecorded"."""
+    found = row.get("user_settings")
+    if found is None:
+        return "unrecorded"
+    return ", ".join(f"{f['code']} ({f['count']})" for f in found) or "no known route found"
 
 
 #: A relative fw launcher as a rule's first word: `bin/fw`, `./bin/fw`, `sub/.agentic-framework/bin/fw`.
@@ -1068,8 +1078,10 @@ _WRAPPERS = frozenset("bash sh dash zsh env python python3 perl node ruby sudo n
 _ASSIGN_RE = re.compile(r"[A-Za-z_]\w*=\S*")
 #: User `env` keys that decide which project, program or seat identity a command gets.
 _USER_ENV_RE = re.compile(r"_?FW_.*|PROJECT_ROOT|PATH|BASH_ENV")
-#: Permission modes that approve no more than the rules do. Any other value is reported.
+#: Permission modes that approve no more than the rules do. Any other value is reported: by name when
+#: it is one of _LOOSE_MODES, as `other` when not.
 _STRICT_MODES = ("default", "plan", "dontAsk")
+_LOOSE_MODES = ("acceptEdits", "auto", "bypassPermissions")
 
 
 def _bash_spec(rule: str) -> str | None:
@@ -1109,34 +1121,61 @@ def _glob_reaches_fw(spec: str) -> bool:
                for d in (pre, pre + "/", pre[:pre.rfind("/") + 1]) for launcher in _WORKER_LAUNCHERS)
 
 
+#: The most wrappers one rule may chain (`env nice bash …`) before it counts as uncheckable.
+_WRAP_LIMIT = 20
+
+
 def _wraps_fw(spec: str) -> bool:
     """Whether a rule on a wrapper (`bash:*`, `env X=1 *`, `bash tests/*`) leaves open, or names, a
-    relative launcher as what the wrapper runs. Options, assignments and numbers are skipped."""
+    relative launcher as what the wrapper runs. Options, assignments and numbers are skipped.
+    ValueError for a chain of more than _WRAP_LIMIT wrappers."""
     words = re.sub(r":\*$", " *", spec).split()
-    if not words or words[0].rstrip("*").rsplit("/", 1)[-1] not in _WRAPPERS:
-        return False
-    if words[0].endswith("*") or len(words) == 1:
-        return True
-    rest = words[1:]
-    while rest and (rest[0].startswith("-") or _ASSIGN_RE.fullmatch(rest[0])
-                    or re.fullmatch(r"\d+[smhd]?", rest[0])):
-        if "*" in rest[0]:
+    depth = 0
+    while words and words[0].rstrip("*").rsplit("/", 1)[-1] in _WRAPPERS:
+        depth += 1
+        if depth > _WRAP_LIMIT:
+            raise ValueError(f"it chains more than {_WRAP_LIMIT} wrapper commands")
+        if words[0].endswith("*") or len(words) == 1:
             return True
-        rest = rest[1:]
-    tail = " ".join(rest)
-    return bool(tail) and (_allows_relative_fw(tail) or _glob_reaches_fw(tail) or _wraps_fw(tail))
+        at = 1
+        while at < len(words) and (words[at].startswith("-") or _ASSIGN_RE.fullmatch(words[at])
+                                   or re.fullmatch(r"\d+[smhd]?", words[at])):
+            if "*" in words[at]:
+                return True
+            at += 1
+        words = words[at:]
+        tail = " ".join(words)
+        if tail and (_allows_relative_fw(tail) or _glob_reaches_fw(tail)):
+            return True
+    return False
 
 
-def _rule_head(rule: str) -> str:
-    """A rule as the committed registry may carry it: its command word, and `…` for the rest. The
-    operator's settings are private, and an argument can be a secret."""
-    spec = _bash_spec(rule)
-    if not spec:
-        return "Bash"
-    head, *rest = re.sub(r":\*$", " *", spec).split()
-    if _ASSIGN_RE.match(head):
-        head = head.split("=", 1)[0] + "=…"
-    return f"Bash({head[:60]}{' *' if rest == ['*'] else ' …' if rest else ''})"
+#: The launcher spellings a label may show. Any other path in a rule is the operator's own.
+_SHOWN_LAUNCHERS = frozenset(f"{pre}{launcher}{star}" for pre in ("", "./")
+                             for launcher in _WORKER_LAUNCHERS for star in ("", "*"))
+
+
+def _rule_label(rule: str, index: int) -> str:
+    """Rule `index` (1-based) of permissions.allow as a log or the committed registry may carry it.
+    The operator's settings are private and any part of a rule can be a secret, so only a first word
+    from a fixed list is shown; every other rule is `Bash(…)` and its index. Leading assignments are
+    not skipped: a quoted value with a space would leave part of itself as the first word."""
+    m = re.fullmatch(r"\s*Bash\s*(?:\((.*)\))?\s*", rule, re.S)
+    words = re.sub(r":\*$", " *", ((m[1] if m else None) or "").strip()).split()
+    if m and words in ([], ["*"]):
+        return "Bash(*)" if words else "Bash"
+    if words:
+        head, base = words[0], words[0].rsplit("/", 1)[-1]
+        shown = head if head in _SHOWN_LAUNCHERS else base if base.removesuffix("*") in _WRAPPERS else ""
+        if shown:
+            return f"Bash({shown}{' *' if words[1:] == ['*'] else ' …' if words[1:] else ''})"
+    return f"Bash(…) #{index}"
+
+
+def _key_label(name: str) -> str:
+    """The name of an `env` key or a hook event, bounded and printable. Its value is never shown."""
+    name = re.sub(r"[^\w.-]", "?", name)
+    return name if len(name) <= 40 else name[:39] + "…"
 
 
 def _load_user_settings(path: Path) -> dict:
@@ -1163,10 +1202,12 @@ def _load_user_settings(path: Path) -> dict:
 
 
 def _user_settings_findings() -> list[UserFinding]:
-    """What the operator's user settings hand a review seat beyond its own allow rules; [] when
-    nothing. A Claude-kind seat loads them (`--setting-sources user`) and permission lists add up, so
-    one rule there on a relative launcher undoes the absolute ones. Read only; never edited here.
-    This reports known routes; it does not prove there is no other."""
+    """What the operator's user settings hand a review seat beyond its own allow rules; [] when no
+    known route was found. A Claude-kind seat loads them (`--setting-sources user`) and permission
+    lists add up, so one rule there on a relative launcher undoes the absolute ones. Read only; never
+    edited here.
+    It looks for known routes only and does not prove there is no other: a stopgap until T-5862 stops
+    seats loading the user settings, so it is not widened (decision of 2026-12-24)."""
     base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
     path = Path(base) / "settings.json"
     try:
@@ -1175,20 +1216,23 @@ def _user_settings_findings() -> list[UserFinding]:
         return [UserFinding(UNCHECKED, (), f"the user settings {path} cannot be checked for what a "
                                            f"seat would inherit: {e}")]
     perms = data.get("permissions", {})
-    rules: dict[str, list[str]] = {}
-    for r in perms.get("allow", []):
+    rules: dict[str, list[tuple[int, str]]] = {}
+    for i, r in enumerate(perms.get("allow", []), 1):
         spec = _bash_spec(r)
         if spec is None:
             continue
-        for code, hit in ((RELATIVE_LAUNCHER, _allows_relative_fw), ("wrapper-rule", _wraps_fw),
-                          ("launcher-glob", _glob_reaches_fw)):
-            if hit(spec):
-                rules.setdefault(code, []).append(r)
-                break
+        try:
+            code = next((code for code, hit in ((RELATIVE_LAUNCHER, _allows_relative_fw),
+                                                ("wrapper-rule", _wraps_fw),
+                                                ("launcher-glob", _glob_reaches_fw)) if hit(spec)), "")
+        except ValueError as e:
+            return [UserFinding(UNCHECKED, (), f"the user settings {path}: permissions.allow rule #{i} "
+                                               f"cannot be checked: {e}")]
+        if code:
+            rules.setdefault(code, []).append((i, _rule_label(r, i)))
 
     def shown(items: list[str]) -> str:
-        more = f" and {len(items) - 5} more" if len(items) > 5 else ""
-        return ", ".join(repr(r if len(r) <= 80 else r[:77] + "...") for r in items[:5]) + more
+        return ", ".join(items[:5]) + (f" and {len(items) - 5} more" if len(items) > 5 else "")
 
     out = []
     for code, says in (
@@ -1200,21 +1244,24 @@ def _user_settings_findings() -> list[UserFinding]:
             ("launcher-glob", "A review seat inherits these rules, and their wildcard reaches an fw below "
              "the directory they name")):
         if code in rules:
-            out.append(UserFinding(code, tuple(map(_rule_head, rules[code])),
-                                   f"the user settings {path} allow {shown(rules[code])}. {says}"))
-    env = sorted(k for k in data.get("env", {}) if _USER_ENV_RE.fullmatch(k))
+            hits = [label if label.endswith(f"#{i}") else f"{label} #{i}" for i, label in rules[code]]
+            out.append(UserFinding(code, tuple(label for _i, label in rules[code]),
+                                   f"the user settings {path} allow {shown(hits)} (# is the position in "
+                                   f"permissions.allow). {says}"))
+    env = sorted(_key_label(k) for k in data.get("env", {}) if _USER_ENV_RE.fullmatch(k))
     if env:
-        out.append(UserFinding("env", tuple(env), f"the user settings {path} set {', '.join(env)} in env: "
+        out.append(UserFinding("env", tuple(env), f"the user settings {path} set {shown(env)} in env: "
                                f"a review seat's commands may act on another project, program or seat"))
-    hooks = sorted(data.get("hooks", {}))
+    hooks = sorted(map(_key_label, data.get("hooks", {})))
     if hooks:
         out.append(UserFinding("hooks", tuple(hooks), f"the user settings {path} set hooks "
-                               f"({', '.join(hooks)}): they run commands in a review seat outside its "
+                               f"({shown(hooks)}): they run commands in a review seat outside its "
                                f"allow rules"))
     mode = perms.get("defaultMode", "")
     if mode and mode not in _STRICT_MODES:
-        out.append(UserFinding("default-mode", (mode[:60],), f"the user settings {path} set "
-                               f"permissions.defaultMode {mode!r}: a review seat may run commands no rule "
+        mode = mode if mode in _LOOSE_MODES else "other"
+        out.append(UserFinding("default-mode", (mode,), f"the user settings {path} set "
+                               f"permissions.defaultMode ({mode}): a review seat may run commands no rule "
                                f"allows"))
     return out
 
@@ -1362,35 +1409,36 @@ def _input_hashes(wdir: Path) -> dict:
     return {n: _file_sha(w / n) for n in ("env.json", "settings.json", "prompt.md", "brief.md")}
 
 
-def _launch_fault(drec: dict, wdir: Path, root: Path) -> str:
-    """(start, round 7) '' when what run.sh is about to launch is what was registered: the same
-    prompt.md, the same absolute worker binary, and an env.json (data) with no program- or
-    model-choosing key. Round 8: and no launch flag file in the worker directory. Round 9: and the registered,
-    pinned settings.json."""
+def _launch_fault(drec: dict, wdir: Path, root: Path) -> tuple[str, list[UserFinding]]:
+    """(start, round 7) (fault, the user-settings findings of `_seat_fault`). The fault is '' when
+    what run.sh is about to launch is what was registered: the same prompt.md, the
+    same absolute worker binary, and an env.json (data) with no program- or model-choosing key.
+    Round 8: and no launch flag file in the worker directory. Round 9: and the registered, pinned
+    settings.json."""
     if not str(drec.get("settings_sha256") or ""):
-        return "the dispatch was registered without pinned worker settings"
+        return "the dispatch was registered without pinned worker settings", []
     extra = [f for f in _LAUNCH_FLAG_FILES if (Path(wdir) / f).exists()]
     if extra:
         return (f"launch flag file(s) {', '.join(extra)} in {wdir} — a review worker takes no "
-                f"--tools/--permission-mode/--mcp-config/--allowed-tools from its caller")
+                f"--tools/--permission-mode/--mcp-config/--allowed-tools from its caller"), []
     bad = _inputs_fault(drec, Path(wdir), root) or _prompt_fault(Path(wdir))
     if bad:
-        return bad
+        return bad, []
     try:      # T-5854: the start may run under another HOME than the registration did
-        bad, _found = _seat_fault(json.loads((Path(wdir) / "settings.json").read_text()), root,
-                                  str(drec.get("worker_kind") or "claude"))
+        bad, found = _seat_fault(json.loads((Path(wdir) / "settings.json").read_text()), root,
+                                 str(drec.get("worker_kind") or "claude"))
     except (OSError, ValueError) as e:
-        bad = f"settings.json cannot be checked: {e}"
+        bad, found = f"settings.json cannot be checked: {e}", []
     if bad:
-        return bad
+        return bad, []
     try:
         wb = (Path(wdir) / "worker_bin").read_text().strip()
     except OSError:
         wb = ""
     if wb != str(drec.get("worker_bin") or "") or _bin_fault(wb):
         return (f"the worker binary {wb or '(none)'!r} is not the registered "
-                f"{drec.get('worker_bin') or '(none)'!r} — {_bin_fault(wb) or 'changed after dispatch'}")
-    return _env_fault(Path(wdir))
+                f"{drec.get('worker_bin') or '(none)'!r} — {_bin_fault(wb) or 'changed after dispatch'}"), []
+    return _env_fault(Path(wdir)), found
 
 
 # ── format correction round (T-5448, T-5444 GO option C) ─────────────────────
@@ -1624,7 +1672,7 @@ def register_dispatch(dispatch_id: str, task_id: str, task_type: str, *,
         # Round 9 (R8-1): the worker's settings come from the committed, pinned file — written
         # here, by the ledger, and signed. T-5854: with the allow rules on absolute paths, and
         # with the project, the launchers the seat depends on, and what the operator's user
-        # settings add to its rules ([] = nothing found, or a kind that does not load them).
+        # settings add to its rules ([] = no known route found, or a kind that does not load them).
         text, row["launchers"], row["user_settings"] = seat_launch(root, row["revision"], row["worker_kind"])
         (w / "settings.json").write_text(text)
         row["root"] = str(_resolved(root))
@@ -2216,10 +2264,11 @@ def start(dispatch_id: str, *, wdir: str, pid: int = 0,
     if not here or here != str(drec.get("wdir") or ""):
         raise VerdictRefused(f"worker directory {here or '(none)'} is not the one registered for "
                              f"dispatch {did!r}")
-    bad = (_runtime_fault(here, root, str(drec.get("revision") or ""), model=str(drec.get("model") or ""))
-           or _launch_fault(drec, Path(here), root)
-           or _project_config_fault(root, str(drec.get("revision") or ""),
-                                    str(drec.get("worker_kind") or "claude")))
+    kind, found = str(drec.get("worker_kind") or "claude"), []
+    bad = _runtime_fault(here, root, str(drec.get("revision") or ""), model=str(drec.get("model") or ""))
+    if not bad:
+        bad, found = _launch_fault(drec, Path(here), root)
+    bad = bad or _project_config_fault(root, str(drec.get("revision") or ""), kind)
     if bad:
         raise VerdictRefused(f"dispatch {did!r} cannot be started here: {bad}")
     now = int(_clock())
@@ -2232,11 +2281,13 @@ def start(dispatch_id: str, *, wdir: str, pid: int = 0,
     body = {"kind": "start", "source": "runtime", "dispatch_id": did, "task": drec["task"],
             "wdir": here, "pid": int(pid or os.getppid()), "epoch": now,
             "secret_sha256": hashlib.sha256(secret.encode()).hexdigest(), "ts": _now()}
-    if _loads_claude_settings(str(drec.get("worker_kind") or "claude")):
-        # T-5854: the worker loads the user settings now, not as they were at registration.
-        found = _recorded_findings(_user_settings_findings())
-        if found != (drec.get("user_settings") or []):
-            body["user_settings"] = found
+    if _loads_claude_settings(kind):
+        # T-5854: the worker loads the user settings now, not as they were at registration. These are
+        # the findings the check above passed on; the file is not read a second time.
+        body["user_settings"] = _warn_user_settings(found)
+        if body["user_settings"] != drec.get("user_settings"):
+            print(f"WARN (T-5854): the user settings at start ({user_settings_label(body)}) are not "
+                  f"what the dispatch row records ({user_settings_label(drec)})", file=sys.stderr)
     body["sig"] = _sign_row(_dispatch_key(root), body)
     _append(COMPLETIONS, body, root)
     return body, secret
@@ -2399,6 +2450,7 @@ def complete(dispatch_id: str, *, wdir: str, exit_code: int, session: str = "",
 _COMPLETION_PATHS = (COMPLETIONS, DISPATCHES, RUNS, REFUSALS)
 
 
+@_refuses
 def commit_completion(dispatch_id: str, task: str, root: Path | None = None) -> tuple[str, str]:
     """(run.sh, right after `complete`) commit the completion row. Returns (sha, error); ("", "")
     when a parallel seat's commit already carried it. The worker's verdict commit runs before the
@@ -2573,6 +2625,7 @@ def seat_report_path(task_id: str, ac: int, dispatch_id: str) -> str:
     return f"{REPORT_DIR}/{task_id}/AC{ac}-{dispatch_id}.md"
 
 
+@_refuses
 def write_seat_report(root: Path, task_id: str, ac: int, body: bytes) -> str:
     """(T-5819 R3) Write `body` as this review seat's own evidence report for Human criterion `ac`;
     returns its path. The caller names no path: it follows from the signed dispatch. Raises
@@ -2598,13 +2651,14 @@ def write_seat_report(root: Path, task_id: str, ac: int, body: bytes) -> str:
         ledger = root / VERDICTS
         if ledger.is_file() and want in ledger.read_text(encoding="utf-8", errors="replace"):
             raise VerdictRefused(f"{want} is already recorded evidence; it is never rewritten")
-        if path.resolve() != root.resolve() / want:
+        if _resolved(path) != _resolved(root) / want:
             raise VerdictRefused(f"{want} goes through a symlink")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(body)
     return want
 
 
+@_refuses
 def _seat_evidence_fault(root: Path, drec: dict, task_id: str, ac: int, evidence: list[str]) -> str:
     """(T-5819 R2) Why a seat may not cite `evidence`, or ''. `record --commit` commits what it
     cites, so a seat cites its own report (the path `digest` printed, required) and, beside it,
@@ -2635,6 +2689,7 @@ def _seat_evidence_fault(root: Path, drec: dict, task_id: str, ac: int, evidence
     return ""
 
 
+@_refuses
 def _seat_store_fault(root: Path, drec: dict, paths: list[str]) -> str:
     """(T-5819 R2) Why a seat may not store `paths`, or ''. Symlinks are followed first. Its own
     directories: its dispatch directory (its TMPDIR is in it) and its task's capture directories."""
@@ -2951,6 +3006,7 @@ def _record_for_worker_locked(root: Path, did: str, drec: dict, kind: str, here:
     return res
 
 
+@_refuses
 def record_and_commit(task_id: str, ac_index: int, outcome: str, *, identity: str,
                       email: str = "", root: Path | None = None, **kw) -> dict:
     """T-3940: `record` + commit of exactly that row, as `identity`, under the ledger lock. The
@@ -2961,9 +3017,12 @@ def record_and_commit(task_id: str, ac_index: int, outcome: str, *, identity: st
     with _ledger_lock(root):
         rec = record(task_id, ac_index, outcome, root=root, **kw)
         extra = list(kw.get("evidence") or []) + vote_checker.crops(rec.get("check"))
-        sha, err = _commit_rows(root, _ledger_paths(root, extra), identity,
-                                f"{task_id}: reviewer verdict", email=email, ids=[rec["id"]],
-                                task=task_id, dispatch_id=str(kw.get("dispatch_id") or ""))
+        try:
+            sha, err = _commit_rows(root, _ledger_paths(root, extra), identity,
+                                    f"{task_id}: reviewer verdict", email=email, ids=[rec["id"]],
+                                    task=task_id, dispatch_id=str(kw.get("dispatch_id") or ""))
+        except RUN_ERRORS as e:      # T-5854: the row is on disk, so the refusal below names it
+            sha, err = "", f"{type(e).__name__}: {e}"
     if err:
         raise VerdictRefused(f"verdict {rec['id']} appended but NOT committed: {err}")
     return {**rec, "commit": sha}
@@ -5455,6 +5514,19 @@ def _task_ctx(root: Path, task_id: str) -> _Ctx | None:
     return _Ctx(root, task_id, path, path.read_text(encoding="utf-8", errors="replace"))
 
 
+@_refuses
+def _digest_lines(root: Path, task_id: str, ac: int) -> list[str]:
+    """What `digest` prints: the criterion's digest and, in a review seat, the path of its report
+    (T-5819: the seat is told it, it never builds it). [] when there is no such criterion."""
+    ctx = _task_ctx(root, task_id)
+    crit = next((c for c in human_criteria(ctx.text) if c.index == ac), None) if ctx else None
+    if crit is None:
+        return []
+    seat = seat_dispatch(root)
+    return [criterion_digest(crit)] + (
+        [f"report: {seat_report_path(task_id, ac, seat['dispatch_id'])}"] if seat is not None else [])
+
+
 # ── record ───────────────────────────────────────────────────────────────────
 
 
@@ -5482,6 +5554,7 @@ def _fw_store_evidence_cmd(root: Path | None = None) -> str:
         return "the `reviewer verdict store-evidence` verb"
 
 
+@_refuses
 def store_evidence(paths: list[str], root: Path | None = None) -> list[str]:
     """T-5744: put each image into the evidence store; the repo-relative blob paths to cite
     (one per segment). Raises ValueError for a missing file or one that is not an image."""
@@ -5500,14 +5573,16 @@ def store_evidence(paths: list[str], root: Path | None = None) -> list[str]:
     return out
 
 
+@_refuses
 def record(task_id: str, ac_index: int, outcome: str, *, reviewer: str, rung: str,
            guidance: str = "", evidence: list[str] | None = None,
            digest: str = "", dispatch_id: str = "", run_id: str = "",
            root: Path | None = None, structured: dict | None = None) -> dict:
     """Append a verdict for Human criterion `ac_index` of `task_id`, or raise VerdictRefused.
 
-    Every refusal is written to the refusal ledger before it is raised. `digest` is what the
-    reviewer read (`fw reviewer verdict digest`); it is required.
+    Every refusal is written to the refusal ledger before it is raised, except one for a check that
+    could not run (T-5854: git or a file failed, so the ledger may not be writable). `digest` is
+    what the reviewer read (`fw reviewer verdict digest`); it is required.
     """
     root = root or _root()
     evidence = [e for e in (evidence or []) if e and e.strip()]
@@ -6803,19 +6878,15 @@ def _cli(argv: list[str] | None = None) -> int:
             return 1
         return 0
     if args.cmd == "digest":
-        ctx = _task_ctx(_root(), args.task_id)
-        crit = next((c for c in human_criteria(ctx.text) if c.index == args.ac), None) if ctx else None
-        if crit is None:
-            print(f"no active Human criterion #{args.ac} on {args.task_id}", file=sys.stderr)
-            return 1
         try:
-            seat = seat_dispatch(_root())
+            lines = _digest_lines(_root(), args.task_id, args.ac)
         except VerdictRefused as e:
             print(f"REFUSED: {e}", file=sys.stderr)
             return 1
-        print(criterion_digest(crit))
-        if seat is not None:   # T-5819: the seat is told its report path, it never builds it
-            print(f"report: {seat_report_path(args.task_id, args.ac, seat['dispatch_id'])}")
+        if not lines:
+            print(f"no active Human criterion #{args.ac} on {args.task_id}", file=sys.stderr)
+            return 1
+        print("\n".join(lines))
         return 0
     if args.cmd == "acknowledge":
         try:
