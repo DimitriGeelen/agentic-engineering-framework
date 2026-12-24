@@ -1,0 +1,86 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5881: fw designer sync --from-tag --dry-run on a tag other than the pin reports a false validator/kit sha256 MISMATCH (reads the pinned kit path, not the tag's)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T21:12:06Z
+# ============================================================================
+
+task_id: T-5881
+task_name: "fw designer sync --from-tag --dry-run on a tag other than the pin reports a false validator/kit sha256 MISMATCH (reads the pinned kit path, not the tag's)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-24T20:36:32Z
+completed: 2026-12-24T21:11:16Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-24T21:55:29+01:00
+last_commit: 2026-12-24T22:09:06+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  context and acceptance criteria (dry run reads the tag's own kit paths). dry run of an unpinned designer tag checks the kit its own MANIFEST names; pin differences are information. vendor sync (agents/designer/designer.sh)
+
+# Key outcomes
+outcomes:
+  - 'For a dry run whose artifact does not match the pin, the validator check reads the kit directory from the tag''s MANIFEST `kit:` (validator = `<kit>/validate-workflow.py`, sums = `<kit>/SHA256SUMS`), requires sums == MANIFEST kit_sha256 and the validator''s line == its sha, and prints pin differences as an `i` line, not a refusal'
+  - 'The pinned tag (artifact matches pin) and every non-dry-run install keep the existing three-anchor check unchanged; a MANIFEST without `kit:` falls back to the pin''s paths with a named note'
+  - 'Tests in tests/unit (extend designer_sync_from_tag.bats or t5056_designer_kit_manifest_anchor.bats fixtures): a newer tag whose kit dir differs from the pin''s passes the dry run; a newer tag whose kit sums disagree with its MANIFEST still fails; the pinned-tag path is unchanged; existing designer bats green (skip count 0); `bin/fw test invariants` passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/designer/designer.sh'
+  - '.tasks/active/T-5881-fw-designer-sync---from-tag---dry-run-on.md'
+  - 'agents/designer/designer.sh'
+  - 'docs/reports/T-5881-build-report.md'
+  - 'tests/unit/t5056_designer_kit_manifest_anchor.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T21:55:29'
+    action: 'T-5881: context and acceptance criteria (dry run reads the tag''s own kit paths)'
+  - time: '2026-12-24T22:08:33'
+    action: 'T-5881: dry run of an unpinned designer tag checks the kit its own MANIFEST names; pin differences are information'
+  - time: '2026-12-24T22:09:06'
+    action: 'T-5881: vendor sync (agents/designer/designer.sh)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 34 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [designer, bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 34
+  commits: 4
+  files_changed: 8
+  lines_added: 378
+  lines_removed: 22
+  footprint_refreshed_at: '2026-12-24T21:12:30Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5881-fw-designer-sync---from-tag---dry-run-on.md
+generated_by: context-agent-hybrid
