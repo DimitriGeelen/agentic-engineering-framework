@@ -74,7 +74,16 @@ started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 # The tag's committed content only, full history (a shallow clone is refused by fw upgrade, T-4500).
 git clone --quiet --no-local --no-checkout "$ROOT" "$TMP/src" || exit 2
 git -C "$TMP/src" -c advice.detachedHead=false checkout --quiet "$commit" || exit 2
-git -C "$TMP/src" remote remove origin
+# T-5850: the clone's origin is this host's repo PATH, so it must not travel into the container.
+# But `fw vendor` writes the .upstream sentinel from the source's origin (T-2232), and without one
+# the consumer tests that check it fail for a reason that is the harness, not the tag (be.121,
+# T-3831 #16). Point origin at the public URL instead, userinfo stripped: with --network none it
+# can never be fetched, it only lets the vendored copy record where it came from.
+_pub_url="$(git -C "$ROOT" remote get-url origin 2>/dev/null | sed -E 's#(://)[^/@]*@#\1#')"
+case "$_pub_url" in
+    https://*|http://*) git -C "$TMP/src" remote set-url origin "$_pub_url" ;;
+    *) git -C "$TMP/src" remote remove origin ;;
+esac
 chmod -R a+rX "$TMP/src"
 
 cat > "$TMP/work/steps.sh" <<'STEPS'
