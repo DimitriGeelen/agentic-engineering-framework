@@ -220,6 +220,18 @@ _runme_claude_ancestor() {
 # runme relays into this log carry another id or none. Without run.id (a runme generated
 # before T-5276) every marker counts, as before.
 #   _runme_marks <dir> START|EXIT|STOPPED   prints the matching lines; status 1 when none
+# T-5844: which run is last in the log: its START `id=`, else a hash of its START line (a
+# pre-T-5527 log has no id, and a re-run under the same name must still read as new);
+# "-" when the log has no START at all.
+_runme_last_run_id() {
+    local line id
+    line=$(_runme_marks "$1" START 2>/dev/null | tail -1 || true)
+    [ -n "$line" ] || { printf '%s\n' "-"; return 0; }
+    id=$(printf '%s\n' "$line" | sed -n 's/.* id=\([A-Za-z0-9._-]*\)$/\1/p')
+    [ -n "$id" ] || id="line-$(printf '%s' "$line" | cksum | cut -d' ' -f1)"
+    printf '%s\n' "$id"
+}
+
 _runme_marks() {
     local log="$1/run.log" rid=""
     [ -f "$log" ] || return 1
@@ -279,6 +291,9 @@ runme_watch() {
         sleep 2; waited=$((waited + 2))
     done
     cat "$log"
+    # T-5844: a positive record that THIS run's outcome was reported, so `fw runme pending`
+    # can tell "reported" from "finished while nobody watched" (both leave no watch.json).
+    _runme_last_run_id "$dir" > "$dir/reported" 2>/dev/null || true
     rm -f "$rec"   # T-3878: reported — nothing left to re-arm
     # T-3978: `|| true` is load-bearing. bin/fw runs under `set -euo pipefail`, and on a
     # normal run there is no STOPPED line, so grep exits 1, the pipeline fails and set -e
@@ -320,6 +335,22 @@ runme_pending() {
                 echo "RUN STOPPED  $name — the operator's run was interrupted ($(_runme_marks "$d" STOPPED | grep -o 'RUNME STOPPED [A-Z]*' | tail -1 | awk '{print "SIG"$3}')); read $log"
                 found=1
             fi
+            # T-5844: a finished run whose outcome no watch reported. A live watch will still
+            # report it, so it is left alone; otherwise say it once, then record that it was
+            # said (pending's own output is the report), keyed by the run so a re-run counts.
+            local _rid _live=""
+            if [ -f "$rec" ]; then
+                wpid=$(sed -n 's/.*"watch_pid": *\([0-9]*\).*/\1/p' "$rec")
+                _runme_alive "$wpid" && _live=1
+            fi
+            if [ -z "$_live" ]; then
+                _rid=$(_runme_last_run_id "$d")
+                if [ "$(head -n 1 "$d/reported" 2>/dev/null)" != "$_rid" ]; then
+                    echo "FINISHED UNSEEN  $name — exit $(_runme_marks "$d" EXIT | grep -o 'RUNME EXIT [0-9]*' | tail -1 | awk '{print $3}'), and no watch reported it; read $log and tell the operator"
+                    printf '%s\n' "$_rid" > "$d/reported" 2>/dev/null || true
+                    found=1
+                fi
+            fi
             rm -f "$rec"; continue
         fi
         running=""
@@ -330,6 +361,11 @@ runme_pending() {
             else
                 echo "RUN ENDED WITHOUT RECORD  $name — started, no EXIT, nothing runs it (killed or rebooted?); read $log and ask the operator"
             fi
+            found=1
+        elif [ ! -f "$rec" ]; then
+            # T-5844: handed over (runme.sh exists), not run yet, and no watch armed: when the
+            # operator runs it, nothing will see the result. Arm a watch now.
+            echo "HANDED OVER, NEVER WATCHED  $name — not run yet and nobody watches it; arm: $(_emit_user_command "runme watch $name")"
             found=1
         fi
         if [ -f "$rec" ]; then

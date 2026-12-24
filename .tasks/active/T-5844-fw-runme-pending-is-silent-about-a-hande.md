@@ -15,10 +15,10 @@ description: >
   (1), maybe both. When shipped, tell the ontology agent (they withdraw their watch-every-runme
   rule).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [runme, observability]
 components: []
 related_tasks: []
@@ -49,7 +49,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T21:24:21Z
-last_update: '2026-12-23T21:31:11Z'
+last_update: 2026-12-24T00:13:23Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -96,20 +96,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** AEF-ontology-agent (msg 66645a45, their T-187, learning PL-009): on 13 Dec a be.120 runme finished unseen because no watch was ever started. Their operator now requires watching every runme by hand until we close the gap.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Confirmed in `lib/runme.sh`. `runme_watch` writes `watch.json` when armed and deletes it once it reports EXIT (`rm -f "$rec"`), leaving no positive record that a result was reported. `runme_pending` skips every run that has an EXIT (unless it was STOPPED and watched), and says WATCH LOST only when `watch.json` exists. So a finished run that was never watched looks exactly like one that was watched and reported, and pending says nothing. A handed-over run that has not started and has no watch is also reported by nothing.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Every run whose outcome no agent has seen is named by `fw runme pending`, once.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** After a watch reports a run's EXIT, pending is silent about it. A run that finished with no watch reporting it appears once as `FINISHED UNSEEN <name> — exit N; read <log>`. A runme.sh with no START and no watch appears as `HANDED OVER, NEVER WATCHED <name> — arm: <fw> runme watch <name>` until it is watched or run.
+
+**Measured 2026-12-24:** the test file was 5/8 red against the unfixed lib/runme.sh and is 8/8 after; the 14 existing runme test files pass 113/113. On this repo the first `fw runme pending` named one run, `step6-pr-comments` (exit 0), and the second was silent. That run had in fact been watched and reported, by a watch from before the `reported` marker existed. So every run finished before this change can appear once as FINISHED UNSEEN (a one-time catch-up), then never again. A finished run with a LIVE watch is left to that watch.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `runme_watch`, when it reports EXIT, writes `$dir/reported` holding the reported run's id (the `id=` of its last START, or `-` when absent) before removing `watch.json`. (A log whose START has no `id=` gets a cksum of that START line instead, so a re-run under the same name still reads as new.)
+- [x] `runme_pending` prints `FINISHED UNSEEN` for a run whose EXIT is present and whose `reported` file does not hold its last START id, then writes that marker (pending's own output is the report). It prints `HANDED OVER, NEVER WATCHED` for a runme.sh with no START mark and no `watch.json`. The existing WATCH LOST / RUN IN FLIGHT / RUN ENDED WITHOUT RECORD / RUN STOPPED lines are unchanged.
+- [x] `tests/unit/t5844_runme_pending_unseen.bats` builds fixture runme dirs under a scratch PROJECT_ROOT and covers: finished and unwatched → FINISHED UNSEEN once (a second pending is silent); finished and reported by a watch (marker matches) → silent; a re-run under the same name after a reported one → FINISHED UNSEEN for the new run id; never started and unwatched → HANDED OVER, NEVER WATCHED; never started but watched → not that line. The existing runme tests (`ls tests/unit | grep -i runme`) pass.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -296,6 +299,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n lib/runme.sh
+timeout 600 bats tests/unit/t5844_runme_pending_unseen.bats > .context/working/.t5844.out 2>&1 && ! grep -q '^not ok' .context/working/.t5844.out
+test "$(grep -c '# skip' .context/working/.t5844.out)" -eq 0
+timeout 1500 bats tests/unit/t3878_runme_pending.bats tests/unit/t3741_runme_events.bats tests/unit/t5276_runme_watch_own_run.bats tests/unit/t4464_runme_watch_until.bats tests/unit/t5527_runme_per_run_id.bats > .context/working/.t5844-r.out 2>&1 && ! grep -q '^not ok' .context/working/.t5844-r.out
+bin/fw vendor self --check --task T-5844
 
 ## RCA
 
@@ -393,3 +401,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5844-fw-runme-pending-is-silent-about-a-hande.md
 - **Context:** Initial task creation
+
+### 2026-12-24T00:13:23Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
