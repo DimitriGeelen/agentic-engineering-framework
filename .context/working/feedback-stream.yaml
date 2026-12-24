@@ -66036,3 +66036,21 @@ scan_id: R-25d02a8a
 task_id: T-5891
 payload:
   task_file: .tasks/active/T-5891-mcp-egress-usesjsonl-is-not-in-the-opera.md
+---
+kind: scan_emitted
+timestamp: '2026-12-24T23:38:24Z'
+scan_id: R-d530fad8
+task_id: T-5893
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-24T23:38:24Z'
+scan_id: R-d530fad8
+task_id: T-5893
+payload:
+  task_file: .tasks/active/T-5893-mcp-egress---target-approval-matches-its.md

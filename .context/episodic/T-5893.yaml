@@ -1,0 +1,89 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5893: MCP egress --target approval matches its path anywhere in the call input, so a call naming the approved path and a second file also passes
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T23:38:40Z
+# ============================================================================
+
+task_id: T-5893
+task_name: "MCP egress --target approval matches its path anywhere in the call input, so a call naming the approved path and a second file also passes"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-24T23:17:09Z
+completed: 2026-12-24T23:36:22Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-25T00:26:48+01:00
+last_commit: 2026-12-25T00:35:17+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  context and acceptance criteria (egress target binds to declared input fields). a targeted egress approval binds to the tool's declared input fields. vendor the egress target binding
+
+# Key outcomes
+outcomes:
+  - 'A rule in policy/mcp-egress.yaml can declare `target_fields:` (paths into the tool input, e.g. `paths` for browser_file_upload); the loader validates them'
+  - 'With a targeted approval on a tool whose rule declares target_fields, the call is allowed only when every value found in those fields equals an approved target exactly (normalised paths for path fields) and at least one value is present; an extra or different value refuses with a message naming it'
+  - 'Tools without target_fields keep today''s substring behaviour, but the approve output says the target is a loose match for that tool; `browser_file_upload` (and other upload/send tools already in the policy where the field is clear) get target_fields'
+  - 'Tests: one approved path → allowed; approved path plus a second path → refused; target text only in an unrelated field → refused; normalised path equality; a tool without target_fields unchanged; existing egress tests (t5394, T-5885, T-5891) green; `bin/fw test invariants` passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/mcp_egress.py'
+  - '.agentic-framework/policy/mcp-egress.yaml'
+  - '.tasks/active/T-5893-mcp-egress---target-approval-matches-its.md'
+  - 'docs/reports/T-5893-build-report.md'
+  - 'lib/mcp_egress.py'
+  - 'policy/mcp-egress.yaml'
+  - 'tests/unit/test_t5893_egress_target_fields.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-25T00:26:48'
+    action: 'T-5893: context and acceptance criteria (egress target binds to declared input fields)'
+  - time: '2026-12-25T00:34:56'
+    action: 'T-5893: a targeted egress approval binds to the tool''s declared input fields'
+  - time: '2026-12-25T00:35:17'
+    action: 'T-5893: vendor the egress target binding'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 19 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [mcp-egress, security]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 19
+  commits: 4
+  files_changed: 10
+  lines_added: 590
+  lines_removed: 37
+  footprint_refreshed_at: '2026-12-24T23:39:07Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5893-mcp-egress---target-approval-matches-its.md
+generated_by: context-agent-hybrid
