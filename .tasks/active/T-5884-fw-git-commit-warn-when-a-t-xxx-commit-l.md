@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T21:54:11Z
-last_update: '2026-12-24T22:00:52Z'
+last_update: 2026-12-24T22:18:31Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -104,9 +104,9 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] On the no-pathspec, non-bypass path with a task id, `fw git commit` prints one WARN listing modified or untracked files that belong to the task and are not staged: `docs/reports/T-XXX*` (the id followed by `-` or `.`, so T-12 does not match T-123), and paths matched by the task's `write_set:` globs; it never stages them and never blocks
-- [ ] Silent when nothing qualifies, on pathspec-scoped and bypass commits, and when the task file cannot be found; a failing git query prints nothing rather than a wrong list
-- [ ] Tests (bats): an unstaged report is named; an untracked report is named; a staged report is not; T-12 vs T-123 prefix; a write_set glob match; pathspec and bypass commits silent; `tests/unit/handover_commit_scope.bats` and existing git-agent tests green; `bin/fw test invariants` passes
+- [x] On the no-pathspec, non-bypass path with a task id, `fw git commit` prints one WARN listing modified or untracked files that belong to the task and are not staged: `docs/reports/T-XXX*` (the id followed by `-` or `.`, so T-12 does not match T-123), and paths matched by the task's `write_set:` globs; it never stages them and never blocks
+- [x] Silent when nothing qualifies, on pathspec-scoped and bypass commits, and when the task file cannot be found; a failing git query prints nothing rather than a wrong list
+- [x] Tests (bats): an unstaged report is named; an untracked report is named; a staged report is not; T-12 vs T-123 prefix; a write_set glob match; pathspec and bypass commits silent; `tests/unit/handover_commit_scope.bats` and existing git-agent tests green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,6 +293,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+
+bash -n agents/git/lib/commit.sh
+timeout 300 bats tests/unit/t5884_commit_warns_unstaged_task_files.bats tests/unit/handover_commit_scope.bats tests/unit/t5560_commit_message_spellings.bats > /tmp/.t5884-tap 2>&1 && ! grep -q '^not ok' /tmp/.t5884-tap
+test "$(grep -c '# skip' /tmp/.t5884-tap)" -eq 0
+bin/fw vendor self --check --task T-5884
 
 ## RCA
 
