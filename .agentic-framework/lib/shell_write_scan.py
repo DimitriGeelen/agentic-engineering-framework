@@ -79,6 +79,9 @@ LEDGER_NAMES = (LEDGER_NAME, "standing-delegations.jsonl", "accepted-misses.json
                 "mention-marks.jsonl",
                 # T-5394: the operator's MCP egress approvals
                 "mcp-egress-approvals.jsonl",
+                # T-5891: the egress uses ledger (a deleted use or a written release row
+                # would reopen a spent approval); only the egress hook writes it
+                "mcp-egress-uses.jsonl",
                 # T-5504: the operator's sidecar dead-letter acks/drops
                 "dead-letter-closures.jsonl",
                 # T-5665: the operator's focus anchor history
@@ -102,7 +105,7 @@ def _is_operator_policy(path: str) -> bool:
 MENTION_RE = re.compile(
     r"\.tasks\b|tasks/(?:active|completed|templates)\b|/(?:active|completed)/T-\d"
     r"|human-ac-ticks\.jsonl|standing-delegations\.jsonl|accepted-misses\.jsonl"
-    r"|subscription-changes\.jsonl|recorded-rulings\.jsonl|mention-marks\.jsonl|mcp-egress-approvals\.jsonl|dead-letter-closures\.jsonl|policy/subscriptions\.yaml|anchor-history\.jsonl|project/anchor\.yaml|toggle-ac",
+    r"|subscription-changes\.jsonl|recorded-rulings\.jsonl|mention-marks\.jsonl|mcp-egress-approvals\.jsonl|mcp-egress-uses\.jsonl|dead-letter-closures\.jsonl|policy/subscriptions\.yaml|anchor-history\.jsonl|project/anchor\.yaml|toggle-ac",
     re.I,
 )
 # T-4159: a task-file NAME (`T-NNNN[-slug].md`) with the path word in front of it. It is

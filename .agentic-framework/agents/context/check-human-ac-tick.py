@@ -277,6 +277,7 @@ def main() -> int:
                                  "recorded-rulings.jsonl",   # T-5235
                                  "mention-marks.jsonl",   # T-5480
                                  "mcp-egress-approvals.jsonl",   # T-5394
+                                 "mcp-egress-uses.jsonl",   # T-5891
                                  "dead-letter-closures.jsonl",   # T-5504
                                  "anchor-history.jsonl")   # T-5665
             or _p == "policy/subscriptions.yaml" or _p.endswith("/policy/subscriptions.yaml")
