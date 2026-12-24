@@ -1,0 +1,104 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5855: No-task allowlist: a consumer's own path-qualified project script (scripts/session-start-alerts.sh) is refused since T-5838 — add a project-declared list of trusted project scripts
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T21:31:00Z
+# ============================================================================
+
+task_id: T-5855
+task_name: "No-task allowlist: a consumer's own path-qualified project script (scripts/session-start-alerts.sh) is refused since T-5838 — add a project-declared list of trusted project scripts"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-24T13:57:44Z
+completed: 2026-12-24T21:28:09Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-24T22:03:22+01:00
+last_commit: 2026-12-24T22:27:18+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  context and acceptance criteria (project-declared trusted read-only scripts). a project can declare trusted read-only scripts for the no-task gate (.trusted-read-scripts, read at HEAD). vendor sync (safe-commands.sh, doctor-upstream-leftovers.sh)
+
+# Key outcomes
+outcomes:
+  - 'A project-owned, committed declaration (outside `.agentic-framework/`, which upgrades overwrite) lists trusted read-only scripts as paths relative to PROJECT_ROOT; the format and location are documented, and the choice is recorded in `## Decisions`'
+  - 'The gate admits a command whose first word resolves (symlinks resolved) to a listed script inside PROJECT_ROOT only when that file is tracked by git and has no uncommitted change against HEAD (staged or unstaged), and the rest of the command passes the gate''s existing argument/redirect/chaining rules; otherwise the existing refusal stands'
+  - 'The declaration file itself counts: an uncommitted edit to it is ignored (the HEAD version is read), so adding a script needs a commit under a task'
+  - '`fw doctor` lists the declared scripts and flags any that is missing, untracked or modified'
+  - 'Tests (bats): listed + tracked + clean → admitted; listed + modified, listed + untracked, symlink to an unlisted file, a listed path escaping the project, an unlisted script → refused; the list edited but uncommitted → old list used; existing safe-commands suites (t5838, t5847, t3425 with PROJECT_ROOT unset) stay green; `bin/fw test invariants` passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-24 — where the list lives'
+    chose: '`.trusted-read-scripts` at the project root, one path per line, read from HEAD.'
+    rationale: 'a root file is not exempt from the task gate, so editing it needs a task; the name and format match `.secret-scan-allowlist` and `.large-file-allowlist`; a line list needs no YAML parser in a hook that runs on every Bash call.'
+    alternatives_rejected: ['a file under `.context/` (writable with no task); a key in `.framework.yaml` (rewritten by `fw upgrade` and `fw config set`, and needs YAML parsing in bash).']
+  - decision: '2026-12-24 — how "unchanged from HEAD" is decided'
+    chose: '`git ls-files`, plus the bytes on disk hashed and compared with the blob at HEAD, plus `git diff --cached`.'
+    rationale: '`git diff --quiet HEAD` reports an edited file as clean when it is marked assume-unchanged or skip-worktree (pinned by a test).'
+    alternatives_rejected: ['`git diff --quiet HEAD` alone. Cost: a checkout that converts line endings (`core.autocrlf`) is refused.']
+  - decision: '2026-12-24 — symlinks'
+    chose: 'the typed path must be the real path below the project root; an alias of a listed script is refused too.'
+    rationale: 'through an alias the script sees the alias''s directory in `$0` and could load a helper from there.'
+    alternatives_rejected: ['following any symlink that ends at a listed script.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/lib/safe-commands.sh'
+  - '.agentic-framework/lib/doctor-trusted-read-scripts.sh'
+  - '.agentic-framework/lib/doctor-upstream-leftovers.sh'
+  - '.fabric/components/lib-doctor-trusted-read-scripts.yaml'
+  - '.fabric/components/tests-unit-t5855_trusted_read_scripts.yaml'
+  - '.tasks/active/T-5855-no-task-allowlist-a-consumers-own-path-q.md'
+  - 'agents/context/lib/safe-commands.sh'
+  - 'docs/consumer-project-setup.md'
+  - 'docs/reports/T-5855-build-report.md'
+  - 'lib/doctor-upstream-leftovers.sh'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T22:03:22'
+    action: 'T-5855: context and acceptance criteria (project-declared trusted read-only scripts)'
+  - time: '2026-12-24T22:26:32'
+    action: 'T-5855: a project can declare trusted read-only scripts for the no-task gate (.trusted-read-scripts, read at HEAD)'
+  - time: '2026-12-24T22:27:18'
+    action: 'T-5855: vendor sync (safe-commands.sh, doctor-upstream-leftovers.sh)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 450 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [gate, safe-commands, consumer]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 450
+  commits: 4
+  files_changed: 13
+  lines_added: 582
+  lines_removed: 22
+  footprint_refreshed_at: '2026-12-24T21:31:34Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5855-no-task-allowlist-a-consumers-own-path-q.md
+generated_by: context-agent-hybrid
