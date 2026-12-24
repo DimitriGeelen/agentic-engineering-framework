@@ -1,8 +1,22 @@
 ---
 id: T-5851
-name: "t3986_not_evaluated_test.py is not hermetic: 2 panel tests fail in the live repo and pass in a clean clone at the same HEAD"
+name: "t3986_not_evaluated_test.py is not hermetic: 2 panel tests fail in the live
+  repo and pass in a clean clone at the same HEAD"
 description: >
-  Found 2026-12-24 while closing T-5846. tests/unit/t3986_not_evaluated_test.py: TestPanel::test_two_evaluating_greens_and_one_not_evaluated_tick (and one more) fail deterministically in /opt/999 (3/3 runs, 2 failed, 10 passed): outcome 'panel-incomplete: seat(s) claude-code of run … unavailable …' instead of green. In a fresh git clone --local of the SAME HEAD (e7ac3442c) the file passes 12/12; it also passes at v1.8.16-be.121 and be.120. The pre-T-5846 lib/verdict_ledger.py fails the same way in the live repo, so T-5846 is not the cause, and the uncommitted lib/reviewer/judge_cli.py edit (T-5819, prompt fw-path only) is unrelated. Hypothesis: the hrepo_hi fixture or lib/review_seat_health.seat_health reads this repo's live, uncommitted review ledger rows (.context/reviews/*.jsonl: 5 files, 6 new lines from today's review runs) instead of only the fixture repo, so live seat state (claude-code 'unavailable') leaks into the panel decision. Fix: make the fixture hermetic (its own PROJECT_ROOT/ledger dir, no reads from the real repo); confirm by running the file with the live rows present. Blocks closing T-5846, whose Verification runs this file.
+  Found 2026-12-24 while closing T-5846. tests/unit/t3986_not_evaluated_test.py: TestPanel::test_two_evaluating_greens_and_one_not_evaluated_tick
+  (and one more) fail deterministically in /opt/999 (3/3 runs, 2 failed, 10 passed):
+  outcome 'panel-incomplete: seat(s) claude-code of run … unavailable …' instead of
+  green. In a fresh git clone --local of the SAME HEAD (e7ac3442c) the file passes
+  12/12; it also passes at v1.8.16-be.121 and be.120. The pre-T-5846 lib/verdict_ledger.py
+  fails the same way in the live repo, so T-5846 is not the cause, and the uncommitted
+  lib/reviewer/judge_cli.py edit (T-5819, prompt fw-path only) is unrelated. Hypothesis:
+  the hrepo_hi fixture or lib/review_seat_health.seat_health reads this repo's live,
+  uncommitted review ledger rows (.context/reviews/*.jsonl: 5 files, 6 new lines from
+  today's review runs) instead of only the fixture repo, so live seat state (claude-code
+  'unavailable') leaks into the panel decision. Fix: make the fixture hermetic (its
+  own PROJECT_ROOT/ledger dir, no reads from the real repo); confirm by running the
+  file with the live rows present. Blocks closing T-5846, whose Verification runs
+  this file.
 
 status: captured
 workflow_type: build
@@ -38,8 +52,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T11:59:23Z
-last_update: 2026-12-24T11:59:23Z
-date_finished: null
+last_update: '2026-12-24T12:00:51Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +64,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-24T12:00:51Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5851: t3986_not_evaluated_test.py is not hermetic: 2 panel tests fail in the live repo and pass in a clean clone at the same HEAD
