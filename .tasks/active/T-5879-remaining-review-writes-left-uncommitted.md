@@ -406,6 +406,12 @@ Details in `.context/private/security/T-5879/results/` (T-5578). Both: the norma
 - J6: adversarial tests for each.
 - Until round 2 lands and is reviewed, T-5879 stays open and is a be-tag blocker.
 
+### 2026-12-24 — independent review round 2 (codex UNSAFE, claude-code UNSAFE; both independent; uses logged) → scope reduced
+Details in `.context/private/security/T-5879/round2/results/`. Holds: the byte-for-byte note reconstruction rejects forged/altered notes; merges and git errors count as producer work; the expected-HEAD update protects concurrent commits. Fails: location-based exemption for review files; unverified resolution records (working-tree rows can end vote reuse); the custom commit routine (`_commit_exact`) diverges from git commit in hook, index-lock, branch-identity and post-update handling. Separately, a PRE-EXISTING producer-set parsing weakness (since T-4133) → filed as T-5892 (horizon now).
+- **Chose:** reduce T-5879 to what can be made safe simply. Round 3 removes `_commit_exact`, the annotation/escalation-note exemption from `_producer_commits_between`/producer attribution, and the judge's note commit: the escalation note stays uncommitted and is named (its round-0 behaviour, listed under Not done). Kept: operator verbs and the cost/probe/register logs committed through the normal commit path, each only when its file is committed history plus whole added rows of the kind its writer appends (exact-suffix check for the operator verb's own row); review-file exemption, if any remains, only for an allow-list of registers whose change is append-only; resolution rows count for vote reuse only when committed by the operator verb's own commit.
+- **Why:** the exemption and the custom commit routine became most of the change's risk for the smallest benefit (one note line in the task file). Two rounds of review kept finding new ways around them.
+- **Rejected:** a round 3 hardening `_commit_exact` and the exemption (more surface, more review rounds); moving the note out of the task file (web rendering, out of scope).
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
