@@ -12,10 +12,10 @@ description: >
   where the keyword is a real request; the mention-mark route (T-5480) stays as the
   operator's override.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T21:36:08Z
-last_update: '2026-12-11T21:45:56Z'
+last_update: 2026-12-24T20:12:18Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,20 +93,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 832 field result on be.115 (msg f4a97871, 2026-12-11; docs/reports/field-test-v1.8.16-results.md): the criterion classifier routed a review to the operator because a sheet/map path in the criterion contained the Tier 0 keyword (one of their maps is named after the escalation map). One of the three field failures blocking v1.8.16 (T-4940).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `risk_hit` (lib/delegation.py ~656) searches the whole producer text with `_TIER0_OR_BYPASS_RE` (`\btier[\s-]?0\b`, ...) and the other risk regexes, so a keyword inside a file path fires as if the criterion asked for a Tier 0 act. A path to a document or data file is a mention; a path to a script may name a real act (`scripts/hard-reset.sh`), so a blanket path mask would be unsafe.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Risk keywords inside paths to documents and data files (maps, sheets, reports, images, configs) do not fire a risk class; keywords in prose, commands, flags, env names and script paths still do.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** 832's criterion is reviewer-judged instead of operator-only; real Tier 0 requests stay operator-only; mention marks (T-5480) still bind to the same hit and remain the operator's override.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `risk_hit` ignores risk keywords inside path tokens whose extension is a document/data type (at least .bpmn .md .yaml .yml .json .csv .xlsx .png .svg .pdf .txt .html), in plain text and in backticks; one decision point, used by classify and mention marks alike
+- [ ] Keywords still fire in prose, commands (`fw tier0 approve`), flags (`--force`, `--skip-*`), env names (`FW_ALLOW_*`), and in script/executable paths (.sh .py .bash, no extension)
+- [ ] Tests: a regression case from a criterion citing a map path containing the Tier 0 keyword (reviewer-judged), controls where the keyword is a real request or a script path (operator-only), and the same for one keyword of each other risk class; existing delegation, mention-mark and widening tests stay green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -390,3 +391,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5732-criterion-classifier-routes-a-review-to-.md
 - **Context:** Initial task creation
+
+### 2026-12-24T20:12:18Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
