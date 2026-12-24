@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:25:32Z
-last_update: 2026-12-24T20:49:00Z
+last_update: 2026-12-24T20:51:30Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -297,6 +297,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5879_run_end_and_operator_commits.py tests/unit/test_t5852_completion_and_apply_commit.py tests/unit/test_t5486_vote_reuse.py -q > /tmp/.t5879 2>&1 && grep -q passed /tmp/.t5879
+bin/fw vendor self --check --task T-5879
 
 ## RCA
 
@@ -377,6 +379,16 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-24 — who commits an escalation's note in the task file
+- **Chose:** the judge's end-of-run commit, as the framework identity `review-judge`, and only when the file differs from HEAD by nothing but escalation notes that applied.jsonl records (plus the owner hand-over that goes with them). Otherwise the file is left and named.
+- **Why:** a commit that names the task and touches its file makes its author a producer (T-3581), so it can never be the reviewer. `review-judge` is no reviewer, so the escalate row still verifies and the ledger audit stays clean.
+- **Rejected:** moving the note out of the task file. /review renders the criterion body and `resolve-escalation` edits the note there; a move would change web code outside this task.
+
+### 2026-12-24 — the new commits must not void vote reuse (T-5486)
+- **Chose:** `_producer_commits_between` skips a commit that, by its content, holds only review records and reviewer annotations in the task's own file. The review cost ledger counts as a review record, as the commit-msg hook already treats it (T-4469).
+- **Why:** otherwise committing the note would read as producer work, and the next judge run would seat a fresh panel although the escalation still stands.
+- **Rejected:** skipping by author name (anyone can commit under it); leaving the task id out of the message (the commit-msg hook wants one, and the trail would be lost).
 
 ## Decision
 

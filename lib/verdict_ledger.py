@@ -145,6 +145,8 @@ from lib.delegation import (  # noqa: E402
 
 VERDICTS = Path(".context/reviews/verdicts.jsonl")
 REFUSALS = Path(".context/reviews/refusals-interim.jsonl")
+#: `fw reviewer probe-vision` results (lib/reviewer/probe_vision.py RECORD; a test pins them equal).
+VISION_PROBES = Path(".context/reviews/vision-probes.jsonl")
 APPLIED = Path(".context/reviews/applied.jsonl")
 #: Review dispatches, written by the dispatcher (`fw termlink dispatch --task-type review`)
 #: at spawn time and HMAC-signed. A verdict row counts only if it names one (T-3581).
@@ -2413,6 +2415,113 @@ def commit_completion(dispatch_id: str, task: str, root: Path | None = None) -> 
     return sha, err.removesuffix(_ROW_ADVICE)
 
 
+#: T-5879: who commits what a finished judge run leaves behind. The note commit touches the task
+#: file, so this name joins the task's producers: it must never be a reviewer's (T-3581).
+_JUDGE_IDENTITY = "review-judge"
+#: T-5879: the logs that commit takes: the registers a dead runtime left dirty (its start row is
+#: written before `complete` could commit it), the probe log and the cost ledger. Never VERDICTS or
+#: RECORDED: a verdict row counts by its introducing commit (T-3940).
+_RUN_END_PATHS = _COMPLETION_PATHS + (VISION_PROBES, review_policy.COST_LEDGER)
+
+
+def _append_fault(root: Path, rel: Path) -> str:
+    """'' when the working `rel` is its HEAD content plus whole JSON-object lines, else why not.
+    Committing anything else would break an append-only history for good."""
+    try:
+        now = (root / rel).read_bytes()
+    except OSError as e:
+        return f"cannot be read ({e})"
+    inside = subprocess.run(["git", "cat-file", "-e", f"HEAD:{rel}"], cwd=str(root), capture_output=True)
+    then = b""
+    if inside.returncode == 0:
+        blob = subprocess.run(["git", "cat-file", "blob", f"HEAD:{rel}"], cwd=str(root), capture_output=True)
+        if blob.returncode:
+            return "git cannot read its committed content"
+        then = blob.stdout
+    if not now.startswith(then):
+        return "its committed rows were changed, not only added to"
+    new = now[len(then):]
+    if new and not new.endswith(b"\n"):
+        return "its last line is unfinished"
+    if any(ln.strip() and _parse(ln.decode("utf-8", "replace")) is None for ln in new.splitlines()):
+        return "an added line is not a JSON object"
+    return ""
+
+
+def _note_fault(root: Path, rel: str, task_id: str) -> str:
+    """'' when the working task file is its HEAD content plus only the escalation notes (and the
+    owner hand-over) that APPLIED records for the task, else why it is not the framework's to commit."""
+    rc, head = _git_out(root, "show", f"HEAD:{rel}")
+    if rc != 0:
+        return "it is not committed at HEAD"
+    rows = [r for r in _read(APPLIED, root) if r.get("task") == task_id and r.get("kind") == "escalate"]
+    vids = {str(r.get("verdict_id")) for r in rows}
+    before = head.split("\n")
+    after = []
+    for ln in (root / rel).read_text(encoding="utf-8", errors="replace").split("\n"):
+        m = _ESCALATION_RE.match(ln)
+        if not (m and m.group(1) in vids and ln not in before):
+            after.append(ln)
+    was = str(frontmatter(head).get("owner") or "")
+    if after != before and any(str(r.get("owner_before")) == was for r in rows):
+        i = next((i for i, ln in enumerate(before) if ln.startswith("owner:")), -1)
+        if 0 <= i < len(after) and after[i] == "owner: human":
+            after[i] = before[i]
+    return "" if after == before else "it also holds changes that are not the reviewer's escalation note"
+
+
+def commit_run_end(task_id: str, root: Path | None = None) -> dict:
+    """(fw reviewer judge, when its run is over) commit what the run wrote and no seat's own commit
+    carries (T-5879), under the ledger lock, in two commits so a refusal of one leaves the other:
+
+      1. _RUN_END_PATHS that are dirty, rows an earlier dead runtime left included;
+      2. the escalation note in the judged task file, with APPLIED when that is dirty. The reviewer
+         cannot commit it: touching the task file would make the reviewer a producer (T-3581).
+
+    Returns {"commits": [sha], "left": [{path, why}], "errors": [git error]}. `left` names a file
+    that holds something other than the framework's own additions; it is not touched."""
+    root = root or _root()
+    out: dict = {"commits": [], "left": [], "errors": []}
+
+    def commit(paths: list[str], message: str, what: str) -> None:
+        sha, err = _commit_rows(root, paths, _JUDGE_IDENTITY, message,
+                                email=f"{_JUDGE_IDENTITY}@aef.local", task=task_id, what=what)
+        if err:
+            out["errors"].append(f"{', '.join(paths)}: {err.removesuffix(_ROW_ADVICE)}")
+        else:
+            out["commits"].append(sha)
+
+    def appended(rels) -> list[str]:
+        """The dirty files among `rels` whose only change is added rows; the others go to `left`."""
+        good = []
+        for rel in rels:
+            if not _uncommitted(root, rel):
+                continue
+            why = _append_fault(root, rel)
+            if why:
+                out["left"].append({"path": str(rel), "why": why})
+            else:
+                good.append(str(rel))
+        return good
+
+    path, _sub = _find_task(root, task_id)
+    with _ledger_lock(root):
+        from lib import review_cost  # lazy: only the judge's process needs it here
+        with review_cost.append_lock(root):     # log_cost never takes the ledger lock: no deadlock
+            logs = appended(_RUN_END_PATHS)
+            if logs:
+                commit(logs, f"{task_id}: review records after the judge run", "run-end")
+        rel = str(path.relative_to(root)) if path else ""
+        if rel and _uncommitted(root, rel) and any(
+                r.get("task") == task_id and r.get("kind") == "escalate" for r in _read(APPLIED, root)):
+            why = _note_fault(root, rel, task_id)
+            if why:
+                out["left"].append({"path": rel, "why": why})
+            else:
+                commit([rel, *appended([APPLIED])], f"{task_id}: reviewer escalation noted", "escalation-note")
+    return out
+
+
 @_refuses
 def review_env(dispatch_id: str, *, wdir: str, root: Path | None = None) -> dict[str, str]:
     """(run.sh, after `start`) the review worker's environment as verified data: the registered
@@ -3135,6 +3244,12 @@ _TRAILER_RE = re.compile(r"^\s*Co-Authored-By:\s*(.+?)\s*$", re.IGNORECASE | re.
 _REVIEW_DIR = ".context/reviews/"
 
 
+def _review_record(path: str) -> bool:
+    """The review registers, or the review cost ledger the judge commits with them (T-5879): the
+    same two the commit-msg hook exempts from the inception gate (T-4469)."""
+    return path.startswith(_REVIEW_DIR) or path == str(review_policy.COST_LEDGER)
+
+
 def _identities(parts: list[str], message: str) -> set[str]:
     found = {p.strip() for p in parts if p.strip()}
     for t in _TRAILER_RE.findall(message):
@@ -3151,7 +3266,7 @@ def producers_checked(root: Path, task_id: str, task_text: str = "") -> tuple[se
     Every commit whose message references the task id contributes its author and
     committer name/email and every Co-Authored-By trailer; a `producer:` /
     `producers:` frontmatter field adds to the set. A commit whose every changed path
-    is under .context/reviews/ is a reviewer's record, not work, and is skipped.
+    is a review record (`_review_record`) is not work, and is skipped.
 
     `error` is non-empty when git could not answer — callers treat that as REFUSE, never
     as "no producers" (T-3581: an empty set is not evidence of independence)."""
@@ -3185,7 +3300,7 @@ def producers_checked(root: Path, task_id: str, task_text: str = "") -> tuple[se
     for who, msg, paths in commits:
         if not ref.search(msg):
             continue
-        if paths and all(f.startswith(_REVIEW_DIR) for f in paths):
+        if paths and all(_review_record(f) for f in paths):
             continue
         found |= _identities(who, msg)
     fm = frontmatter(task_text) if task_text else {}
@@ -4804,9 +4919,35 @@ def green_degraded_of(ctx: _Ctx, crit, last: dict) -> str:
 # The ledger picks the vote; a caller cannot name one. See T-5486 ## Decisions for the rule.
 
 
+def _annotation_only(root: Path, task_id: str, sha: str, paths: list[str]) -> bool:
+    """T-5879: whether commit `sha` changed nothing but review records and, in the task's own file,
+    the reviewer annotations the framework writes (escalation note, verdict line) with the owner
+    line that goes with them. Judged by content, never by who committed: no criterion text (see
+    `criterion_body`) and no work can be in such a commit."""
+    own = [p for p in paths if not _review_record(p)]
+    if any((m := _TASK_FILE_RE.match(p)) is None or m.group(1) != task_id for p in own):
+        return False
+    for p in own:
+        rc, diff = _git_out(root, "show", "--format=", "--no-renames", "-U0", sha, "--", p)
+        if rc != 0:
+            return False
+        changed, in_hunk = [], False
+        for ln in diff.split("\n"):
+            if ln.startswith("@@"):
+                in_hunk = True
+            elif in_hunk and ln[:1] in ("+", "-"):
+                changed.append(ln[1:])
+        notes = [ln for ln in changed if _ESCALATION_RE.match(ln) or _ANNOT_RE.match(ln)]
+        if not notes or any(ln not in notes and not re.fullmatch(r"owner: \w+", ln) for ln in changed):
+            return False
+    return True
+
+
 def _producer_commits_between(root: Path, task_id: str, old: str, new: str) -> tuple[list[str], str]:
     """(commits, error): commits in old..new that `producers_checked` would count for `task_id` —
-    the message references the task and not every changed path is under .context/reviews/. `error`
+    the message references the task and not every changed path is a review record — less the
+    commits that only write reviewer annotations (T-5879): committing an escalation's note must
+    not end the reuse of the escalation itself (T-5486: a vote that is not green stands). `error`
     is non-empty when git cannot say, or `old` is not an ancestor of `new` (no reuse either way)."""
     if not old or not new:
         return [], "no revision"
@@ -4828,7 +4969,7 @@ def _producer_commits_between(root: Path, task_id: str, old: str, new: str) -> t
         if not ref.search(msg):
             continue
         paths = [f for f in files.splitlines() if f.strip()]
-        if paths and all(f.startswith(_REVIEW_DIR) for f in paths):
+        if paths and _annotation_only(root, task_id, sha.strip(), paths):
             continue
         found.append(sha)
     return found, ""
@@ -5893,6 +6034,46 @@ def apply_and_commit(task_id: str, root: Path | None = None) -> dict:
     return res
 
 
+#: T-5879: who commits `release` and `resolve-escalation`. Like _APPLY_IDENTITY it becomes a
+#: producer of the task (the commit touches the task file), so it is never a reviewer's name.
+_OPERATOR_IDENTITY = "verdict-operator"
+
+
+def operator_verb_and_commit(verb, task_id: str, ac: int, reason: str, root: Path | None = None) -> dict:
+    """`release` or `resolve_escalation`, then commit APPLIED and the task file it changed (T-5879),
+    on the terms of `apply_and_commit`: `commit` or `commit_error`, and `task_file_uncommitted` for
+    a task file that already held someone's uncommitted changes."""
+    root = root or _root()
+    with _ledger_lock(root):
+        path, _sub = _find_task(root, task_id)
+        rel = str(path.relative_to(root)) if path else ""
+        dirty = bool(rel) and _uncommitted(root, rel)
+        res = verb(task_id, ac, reason, root)
+        done = "released" if res.get("released") else "escalation resolved"
+        vids = ", ".join(res.get("verdict_ids") or [res["verdict_id"]])
+        if dirty:
+            res["task_file_uncommitted"] = rel
+        sha, err = _commit_rows(root, [str(APPLIED)] + ([] if dirty else [rel]), _OPERATOR_IDENTITY,
+                                f"{task_id}: reviewer verdict {done} by the operator (AC#{ac}, {vids})",
+                                email=f"{_OPERATOR_IDENTITY}@aef.local", task=task_id,
+                                what=done.replace(" ", "-"))
+    if err:
+        res["commit_error"] = err.removesuffix(_ROW_ADVICE)
+    else:
+        res["commit"] = sha
+    return res
+
+
+def _print_uncommitted(res: dict, task_id: str) -> None:
+    """Name on stderr what apply / release / resolve-escalation left for the caller to commit."""
+    if res.get("commit_error"):
+        print(f"NOT COMMITTED: {APPLIED} and the task file of {task_id} — "
+              f"{res['commit_error']}", file=sys.stderr)
+    elif res.get("task_file_uncommitted"):
+        print(f"NOT COMMITTED: {res['task_file_uncommitted']} already had uncommitted changes, "
+              f"so it was left for you to commit; {APPLIED} is committed", file=sys.stderr)
+
+
 def status(task_id: str, ac: int | None = None, root: Path | None = None) -> dict:
     """T-5846: `fw reviewer verdict status` — each Human criterion's verdict, open or ticked, as the
     close gate would count it now. WRITES NOTHING. Both checks are the ones `apply` runs:
@@ -6553,12 +6734,7 @@ def _cli(argv: list[str] | None = None) -> int:
         res = apply_and_commit(args.task_id)
         print(json.dumps(res))
         # T-5852: the tick is on disk either way; what is still to be committed is named.
-        if res.get("commit_error"):
-            print(f"NOT COMMITTED: {APPLIED} and the task file of {args.task_id} — "
-                  f"{res['commit_error']}", file=sys.stderr)
-        elif res.get("task_file_uncommitted"):
-            print(f"NOT COMMITTED: {res['task_file_uncommitted']} already had uncommitted changes, "
-                  f"so it was left for you to commit; {APPLIED} is committed", file=sys.stderr)
+        _print_uncommitted(res, args.task_id)
         # T-4779: a withdrawal rewrites the task file even when the close is then refused; say so
         # on its own line, not only inside the JSON.
         for w in res.get("withdrawn") or []:
@@ -6578,7 +6754,9 @@ def _cli(argv: list[str] | None = None) -> int:
                   "action (--i-am-human)", file=sys.stderr)
             return 1
         try:
-            print(json.dumps(release(args.task_id, args.ac, args.reason)))
+            res = operator_verb_and_commit(release, args.task_id, args.ac, args.reason)
+            print(json.dumps(res))
+            _print_uncommitted(res, args.task_id)
         except VerdictRefused as e:
             print(f"REFUSED: {e}", file=sys.stderr)
             return 1
@@ -6589,7 +6767,9 @@ def _cli(argv: list[str] | None = None) -> int:
                   file=sys.stderr)
             return 1
         try:
-            print(json.dumps(resolve_escalation(args.task_id, args.ac, args.reason)))
+            res = operator_verb_and_commit(resolve_escalation, args.task_id, args.ac, args.reason)
+            print(json.dumps(res))
+            _print_uncommitted(res, args.task_id)
         except VerdictRefused as e:
             print(f"REFUSED: {e}", file=sys.stderr)
             return 1

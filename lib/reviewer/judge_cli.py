@@ -3183,6 +3183,28 @@ def _recorded(res: dict) -> bool:
 
 
 def judge_with_reassign(task_id: str, root: Path, **kw) -> dict:
+    """One whole judge run (`_judge_with_reassign`), then the commit of what it left uncommitted:
+    the review registers, the cost and probe logs, an escalation's note in the task file (T-5879).
+    A refused commit is reported in `run_end` and on stderr; it never changes the run's result."""
+    res = _judge_with_reassign(task_id, root, **kw)
+    if kw.get("dry_run") or "criteria" not in res:      # nothing written, or no such task
+        return res
+    try:
+        res["run_end"] = vl.commit_run_end(task_id, root)
+    except Exception as e:  # noqa: BLE001 - the verdicts stand whether or not this commit does
+        res["run_end"] = {"commits": [], "left": [], "errors": [f"{type(e).__name__}: {e}"]}
+    return res
+
+
+def _print_run_end(res: dict) -> None:
+    end = res.get("run_end") or {}
+    for e in end.get("errors") or []:
+        print(f"NOT COMMITTED: {e}", file=sys.stderr)
+    for x in end.get("left") or []:
+        print(f"NOT COMMITTED: {x['path']} was left for you to commit — {x['why']}", file=sys.stderr)
+
+
+def _judge_with_reassign(task_id: str, root: Path, **kw) -> dict:
     """`judge`, then the operator's ladder for a criterion no seat could evaluate (T-3986, T-3852):
     reassign it — a new run, per criterion, that seats no worker kind which could not evaluate it
     (not-evaluated) or could not reach a verdict at all (unavailable: a usage limit, a crash, no
@@ -3373,6 +3395,7 @@ def main(argv: list[str] | None = None, *, dispatcher: Dispatcher | None = None,
 
     res = judge_with_reassign(args.task_id, _root(), criterion_n=args.criterion,
                               dry_run=args.dry_run, dispatcher=dispatcher, capture=capture)
+    _print_run_end(res)
     if res.get("error") and "criteria" not in res:
         print(f"Error: {res['error']}", file=sys.stderr)
         return res["code"]
