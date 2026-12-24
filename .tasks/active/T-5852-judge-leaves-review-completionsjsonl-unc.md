@@ -113,7 +113,7 @@ bvp_scores_proposed:
 - [x] After a review dispatch completes, the completion row is committed by the framework (judge end or the runtime's complete step), with an identity and message that the ledger's provenance checks accept
 - [x] `fw reviewer verdict apply` commits the APPLIED rows and the task file(s) it ticked, and only those paths; a commit refusal is reported, not silent
 - [x] No other writer's uncommitted change is swept into these commits (paths staged explicitly, under the ledger lock)
-- [ ] Tests: a judge-flow test and an apply test assert `git status --porcelain` is empty for the touched paths afterwards; existing verdict-ledger, judge and T-5683 tests stay green with and without PROJECT_ROOT; `bin/fw test invariants` passes
+- [x] Tests: a judge-flow test and an apply test assert `git status --porcelain` is empty for the touched paths afterwards; existing verdict-ledger, judge and T-5683 tests stay green with and without PROJECT_ROOT; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
