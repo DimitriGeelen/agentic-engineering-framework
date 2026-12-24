@@ -13,12 +13,12 @@ description: >
   is truly needed, the upgrade must say 'run fw designer sync --from-tag' as its last
   line. Check before the v1.8.16 release.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug, designer, upgrade, release-blocker]
-components: []
+components: [bin/fw, lib/release-tags.sh, lib/upgrade.sh, tests/unit/t5856_pinned_designer_reused_sparse_clone.bats]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -47,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T13:57:45Z
-last_update: 2026-12-24T20:58:20Z
-date_finished:
+last_update: 2026-12-24T21:17:20Z
+date_finished: 2026-12-24T21:17:20Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -423,3 +423,21 @@ bin/fw vendor self --check --task T-5856
 
 ### 2026-12-24T20:15:49Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-24T21:17:20Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-c1d99512
+- **Timestamp:** 2026-12-24T21:19:20Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#6 (Agent)** — `fw vendor --print-includes` from a clone without `policy/designer-pin.yaml` on disk reads it from git and prints the full list; when it cannot read it, it prints nothing on stdout and exits non-zero 
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=policy/designer-pin.yaml in: `fw vendor --print-includes` from a clone without `policy/designer-pin.yaml` on disk reads it from git and prints the full list; when it cannot read i`

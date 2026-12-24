@@ -1,0 +1,108 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5856: be-tag upgrade leaves the pinned Workflow Designer build not installed ('absent at source') until fw designer sync --from-tag
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T21:19:36Z
+# ============================================================================
+
+task_id: T-5856
+task_name: "be-tag upgrade leaves the pinned Workflow Designer build not installed ('absent at source') until fw designer sync --from-tag"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-24T13:57:45Z
+completed: 2026-12-24T21:17:20Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-24T21:19:28+01:00
+last_commit: 2026-12-24T22:16:03+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  context and acceptance criteria (pinned designer missing in a reused sparse clone). check the pinned designer files out of a reused sparse clone's HEAD; name any still missing in the last lines of fw upgrade. vendor sync and build report. fw vendor --print-includes reads the designer pin from git when it is not on disk, and prints no list when it cannot. vendor sync (bin/fw, lib/release-tags.sh). round 2 — RCA corrected to the confirmed cause (short list from print-includes), build report
+
+# Key outcomes
+outcomes:
+  - 'Root cause confirmed and written in `## RCA` with evidence (which include list / sparse set lacks the pinned files, or another cause)'
+  - 'When the vendor source is a git work tree (sparse and/or partial clone) whose HEAD tree has a pinned designer file that is missing on disk, do_vendor checks that file out from HEAD (adding it to the sparse set when sparse) before copying, and says so in one line; it never changes the source''s HEAD or other files'
+  - 'The be-announce recipe tells a project that reuses a clone from an earlier tag to re-run its sparse-checkout line after checking out the new tag (pin bumps rename the designer files)'
+  - 'When the source still lacks a pinned file, `fw upgrade`''s last lines say so with the exact command to run, not only a mid-output line'
+  - 'Test: a consumer simulation (tests/unit/upgrade_fresh_machine_simulation.bats style or a new bats) cloning with the printed include list ends with the pinned build installed; `bats tests/unit/upgrade_fresh_machine_simulation.bats` stays green; `bin/fw test invariants` passes'
+  - '`fw vendor --print-includes` from a clone without `policy/designer-pin.yaml` on disk reads it from git and prints the full list; when it cannot read it, it prints nothing on stdout and exits non-zero (round 2; tests t10-t12)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-24 — how the missing file reaches the source''s disk'
+    chose: '`git checkout HEAD -- <file>` for that one path, then append its pattern to `info/sparse-checkout`; in cone mode, no pattern.'
+    rationale: 'no other path in the source can change.'
+    alternatives_rejected: ['`git sparse-checkout add`: it re-applies the whole pattern set and may remove files that are on disk outside it; in cone mode it would bring in every build in `vendor/designer/`.']
+  - decision: '2026-12-24 — which sources qualify'
+    chose: 'only a sparse or partial clone that is the top of its own work tree.'
+    rationale: 'in a full clone a missing file was deleted by someone; a source nested in another repo would resolve `HEAD:<path>` to that repo''s file.'
+    alternatives_rejected: ['any git work tree.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/release-tags.sh'
+  - '.agentic-framework/lib/upgrade.sh'
+  - '.fabric/components/tests-unit-t5856_pinned_designer_reused_sparse_clone.yaml'
+  - '.tasks/active/T-5856-be-tag-upgrade-leaves-the-pinned-workflo.md'
+  - 'bin/fw'
+  - 'docs/reports/T-5856-build-report.md'
+  - 'lib/release-tags.sh'
+  - 'lib/upgrade.sh'
+  - 'tests/unit/t5656_be_notice_sparse_recipe.bats'
+  - 'tests/unit/t5856_pinned_designer_reused_sparse_clone.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T21:19:28'
+    action: 'T-5856: context and acceptance criteria (pinned designer missing in a reused sparse clone)'
+  - time: '2026-12-24T21:52:41'
+    action: 'T-5856: check the pinned designer files out of a reused sparse clone''s HEAD; name any still missing in the last lines of fw upgrade'
+  - time: '2026-12-24T21:55:03'
+    action: 'T-5856: vendor sync and build report'
+  - time: '2026-12-24T22:04:01'
+    action: 'T-5856: fw vendor --print-includes reads the designer pin from git when it is not on disk, and prints no list when it cannot'
+  - time: '2026-12-24T22:04:34'
+    action: 'T-5856: vendor sync (bin/fw, lib/release-tags.sh)'
+  - time: '2026-12-24T22:16:03'
+    action: 'T-5856: round 2 — RCA corrected to the confirmed cause (short list from print-includes), build report'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 6 commit(s), 439 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, designer, upgrade, release-blocker]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 439
+  commits: 7
+  files_changed: 14
+  lines_added: 886
+  lines_removed: 46
+  footprint_refreshed_at: '2026-12-24T21:20:03Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5856-be-tag-upgrade-leaves-the-pinned-workflo.md
+generated_by: context-agent-hybrid

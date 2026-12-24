@@ -65856,3 +65856,21 @@ scan_id: R-47423411
 task_id: T-5881
 payload:
   task_file: .tasks/active/T-5881-fw-designer-sync---from-tag---dry-run-on.md
+---
+kind: scan_emitted
+timestamp: '2026-12-24T21:19:20Z'
+scan_id: R-c1d99512
+task_id: T-5856
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-24T21:19:20Z'
+scan_id: R-c1d99512
+task_id: T-5856
+payload:
+  task_file: .tasks/active/T-5856-be-tag-upgrade-leaves-the-pinned-workflo.md
