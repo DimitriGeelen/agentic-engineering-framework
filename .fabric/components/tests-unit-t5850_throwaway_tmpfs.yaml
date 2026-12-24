@@ -1,0 +1,21 @@
+id: tests/unit/t5850_throwaway_tmpfs.bats
+name: t5850_throwaway_tmpfs
+type: script
+subsystem: tests
+location: tests/unit/t5850_throwaway_tmpfs.bats
+tags: []
+
+purpose: "T-5850: the throwaway be-tag run's /tmp was a 2 GB tmpfs, too small for a full-history clone plus a vendored consumer (first real run, be.121: \"No space left on device\"). The size moved to FW_THROWAWAY_TMPFS (default 8g)."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-24
+created_by: unknown
