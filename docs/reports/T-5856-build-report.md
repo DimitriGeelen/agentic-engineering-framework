@@ -1,4 +1,6 @@
-# T-5856 build report: pinned designer missing after an upgrade from a reused sparse clone
+# T-5856 build report: pinned designer missing after an upgrade from a sparse clone
+
+> **Correction (round 2):** round 1 below names a reused clone as the likely cause of 832's report. That was wrong: 832 clones fresh each run. The confirmed cause is that `fw vendor --print-includes` left the designer files out of its list when the pin file was not on disk. A reused clone is a second route to the same symptom, and round 1's fix covers it. See [Round 2](#round-2).
 
 ## Reproduction
 
@@ -45,3 +47,36 @@ No test was skipped. The one failure was "T-3832: live fw vendor ignores ignored
 - The new test has no fabric card (`bin/fw fabric register` was outside the allowed files).
 - Only the pinned designer files are recovered. Any other path newly added to the include list would be missed the same way by a reused clone; the new notice line covers that case only if it is followed.
 - Commit 1b435096a carries the trailer "Claude Opus 5.6" instead of the requested "5.5". It was not amended because other workers commit to this checkout.
+
+## Round 2
+
+**Confirmed cause (832, msg 5477b900).** 832's first sparse phase checks out only `/bin/` and `/lib/`. It then builds the second phase from the clone's own `fw vendor --print-includes --upgrade`, which reads the designer paths from `policy/designer-pin.yaml`. That file was not on disk, so the printer skipped both paths and exited 0 with 17 paths instead of 19.
+
+### What changed
+
+| Where | Change |
+|---|---|
+| `bin/fw`, `_fw_vendor_pin_text` (new) | Reads the pin from disk, otherwise from the clone's git HEAD; a partial clone fetches that one file. A tree nested in another repo never reads that repo's pin. |
+| `bin/fw`, `_fw_vendor_print_includes` | Reads the pin before printing anything. If it cannot, it prints an error on stderr, nothing on stdout, and exits 1. With the pin on disk the list is unchanged (compared with the previous `bin/fw`, with and without `--upgrade`). |
+| `lib/release-tags.sh`, notice | One added line: anyone building the list themselves checks out `/bin/` and `/policy/designer-pin.yaml` first. If the list cannot be built, no notice is printed and the command fails; before, it would have printed a recipe with an empty list. |
+
+`lib/upgrade.sh` needed no change: its own first phase already includes the pin, its comment says so, and a failing printer makes it fall back to a full checkout.
+
+### Tests
+
+| Run | Result |
+|---|---|
+| t5856, with new t10 (832's sequence, then the clone's `fw upgrade`), t11 (pin unreadable), t12 (nested tree) | 12/12 |
+| t5655 (2 files), t5656 (+2 new), t4500, t5595, t3773 | 40/40 |
+| `upgrade_fresh_machine_simulation.bats`, whole file in one run | 19/19 |
+| `bin/fw test invariants` | 175/175 |
+| `bin/fw vendor self --check --task T-5856` | in sync |
+
+No test was skipped.
+
+### Notes
+
+- Clones of tags before this fix still print the short list, because the printer runs from the clone. For those tags, add `/policy/designer-pin.yaml` to the first phase.
+- The round 1 test now has a fabric card.
+- `fw vendor self` also refreshed the vendored copies of `lib/review_cost.py`, `lib/reviewer/judge_cli.py` and `lib/verdict_ledger.py` from other workers' committed source. Those copies are not in the T-5856 commits.
+- No push, no close, no review run.
