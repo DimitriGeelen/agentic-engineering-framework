@@ -99,3 +99,65 @@ test. The empty-repository test now also asserts that new refusal.
 
 - **No live Claude Code run.** Permission matching is modelled in the tests.
 - **Residuals** are listed in the private file named above.
+
+# Round 3 (2026-12-24)
+
+Fixes G1-G6 from independent review round 2. Nothing was pushed, no review was run and the task is not
+closed. The code needs its own review.
+
+## What changed
+
+All in `lib/verdict_ledger.py`, except where `judge_cli` is named.
+
+| Item | Change |
+|---|---|
+| G1 | "Runs the recording verbs" (`runs_verbs`: every kind but the harness kinds) is now separate from "loads Claude settings" (`_loads_claude_settings`: also not ollama-loop). Every kind in the first group needs the launcher its brief names: executable, committed at the reviewed revision, pinned in the signed row. The home-directory check covers them too. A committed file without an allow list no longer skips any of this. |
+| G2 | `_user_settings_findings` returns typed findings. Warn mode lets the relative-launcher finding through; settings that cannot be read, or whose checked parts have the wrong type, are refused. |
+| G3 | The signed dispatch row gains `user_settings`: code, count and names per finding; an empty list means none were found. New findings: wrapper rules, globs that reach a launcher, `env` keys, hooks and a permissive default mode. These only warn, also when `USER_SETTINGS_REFUSE` is on. If the settings change before start, the signed start row records what was found then. |
+| G4 | The signed `root` is compared inside the check that start, complete and record-for-worker share, for every kind. |
+| G5 | The entry points turn a missing or timed-out git and unreadable files into refusals. `register-dispatch` prints `REFUSED:` instead of a traceback. The judge preflight refuses a command-running seat when there is no commit, in a dry run too. The brief without commands is used only on `LauncherPathError`, and dispatched seats are matched by name (`judge_cli`). |
+
+**Names, not full rules, in the signed row.** The registry is committed, and a rule's arguments can hold a
+secret. The row keeps each rule's command word (`Bash(bin/fw …)`), at most 20 distinct names per finding,
+and the full count. The operator sees whole rules in the warning on stderr.
+
+## Tests
+
+| Run | Result |
+|---|---|
+| New `tests/unit/test_t5854_round3_seat_guards.py` | 99 passed |
+| 128 Python test files that use the ledger, the judge or the review fixtures (T-5852's included), `PROJECT_ROOT` set | 2263 passed; see note 1 |
+| The same 128 files, `PROJECT_ROOT` unset | 2263 passed; see note 1 |
+| 15 bats files that use the ledger, the judge or review dispatches | 122 ok, 0 failed, 0 skipped |
+| `bin/fw test invariants` | exit 1: 174 ok, 1 not ok; see note 2 |
+| `bin/fw vendor self --check --task T-5854` | in sync |
+
+1. In the full run one test failed: the empty-repository test expected the old refusal text. Its
+   expectation was updated and its whole file re-run both ways, with the round 3 and T-5852 files: 0 failed.
+   A comment and a type annotation in the ledger also changed after the full run began.
+2. The failing check is "every collectable test file is tracked by git". It names
+   `tests/unit/t5856_pinned_designer_reused_sparse_clone.bats`, another worker's uncommitted file
+   (T-5856). It was left alone; invariants stays red until that file is committed.
+
+Changes to existing tests: the deny-only test now keeps its launcher and expects it pinned; the
+empty-repository test expects the earlier refusal; one fake follows the new return shape; the stub worker
+gained a mode that records nothing.
+
+## Consequences
+
+- **On this host** the operator's settings currently give four findings: relative-launcher, wrapper-rule,
+  launcher-glob and default-mode. Every Claude seat's row will carry them, and its verdicts were produced
+  in warn mode.
+- **ollama-loop** now also needs an executable launcher that is committed, and a project that is not a home directory.
+- **Dispatches registered before this change** still verify. Their rows have no `user_settings`, so the
+  start row records any findings.
+
+## Not covered
+
+- **A deny-only revision has no allow rule for the verbs.** A Claude seat there can record only if the
+  operator's settings or permission mode allow it; the launcher check cannot tell.
+- **The finding list is a diagnostic.** It names known routes and does not prove there are no others.
+- **The launcher's own symlink is not compared with the revision**, only the file it resolves to.
+- **A launcher, or framework code it loads, that is swapped and restored during a run** is not caught by
+  checks. This is the operator residual recorded in the task (arc-030).
+- **No live Claude Code run.** Permission matching is modelled in the tests.

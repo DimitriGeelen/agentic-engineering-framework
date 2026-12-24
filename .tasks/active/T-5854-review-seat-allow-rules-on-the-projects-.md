@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T12:55:58Z
-last_update: 2026-12-24T15:38:26Z
+last_update: 2026-12-24T20:25:28Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -117,6 +117,11 @@ bvp_scores_proposed:
 - [x] F4 (round 2): the judge preflight and registration refuse a Claude-kind seat unless the derived settings hold all four rules for the launcher its brief prints; committed shapes with no allow list still pass through
 - [x] F5 (round 2): the root and launcher checks do not apply to HARNESS_KINDS (their file gets an empty allow list); a launcher path that cannot be resolved is a clean refusal
 - [x] User settings (round 2): the judge preflight, registration and start refuse a Claude-kind seat when the operator's user settings allow a relative fw launcher or every Bash command; the message names the rule and the remedy, and the file is only read
+- [x] G1 (round 3, supersedes F4's last clause): every kind whose brief prints the recording commands (all but HARNESS_KINDS, so Claude kinds and ollama-loop) has the launcher its brief names pinned in the signed row and is refused before launch when that launcher is missing, not executable or not the committed one, with or without a committed allow list
+- [x] G2 (round 3): warn mode lets through only the relative-launcher finding; user settings that are unreadable or have a malformed `permissions`, `allow`, `defaultMode`, `env` or `hooks` are refused, and a second fault beside a warned rule still refuses
+- [x] G3 (round 3): what the user settings add (relative-launcher, wrapper and launcher-reaching glob rules, `env` keys, hooks, a permissive default mode) is warned and recorded as code, count and names in the signed dispatch row, never with a rule's arguments or an env value; a change before start is recorded in the signed start row
+- [x] G4 (round 3): start and complete refuse when the resolved root is not the signed one, for every worker kind
+- [x] G5 (round 3): git missing or timing out, and a path that cannot be resolved, are refusals with a reason at registration, start, complete, `review-env`, the seat verbs' identity check and the judge preflight; a command-running seat with no revision is refused in the preflight; the brief without commands is chosen only on `LauncherPathError`, and dispatched seats are matched by name
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -303,7 +308,7 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
-python3 -m pytest tests/unit/test_t5854_derived_seat_settings.py tests/unit/test_t5854_round2_seat_identity.py tests/unit/t3580_round9_test.py -q
+python3 -m pytest tests/unit/test_t5854_derived_seat_settings.py tests/unit/test_t5854_round2_seat_identity.py tests/unit/test_t5854_round3_seat_guards.py tests/unit/t3580_round9_test.py -q
 python3 -m pytest tests/unit/test_t5819_review_seat_settings.py -q
 bin/fw vendor self --check --task T-5854
 
