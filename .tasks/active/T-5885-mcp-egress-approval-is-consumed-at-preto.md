@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T21:54:12Z
-last_update: 2026-12-24T22:03:44Z
+last_update: 2026-12-24T22:05:56Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -104,11 +104,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] PreToolUse still consumes the approval (so an unwired post hook changes nothing) and records which `tool_use_id` consumed it; a new `fw hook mcp-egress-post` (PostToolUse) releases that approval only when the tool's response is an error/refusal for that same `tool_use_id`, and does nothing otherwise; every release is logged
-- [ ] The post hook fails safe: unreadable payload, unknown `tool_use_id`, or an ambiguous response → no release
-- [ ] The `browser_file_upload` block message says the file must be inside the project (e.g. `.playwright-mcp/`) and that the approval binds to that path
+- [x] PreToolUse still consumes the approval (so an unwired post hook changes nothing) and records which `tool_use_id` consumed it; a new `fw hook mcp-egress-post` (PostToolUse) releases that approval only when the tool's response is an error/refusal for that same `tool_use_id`, and does nothing otherwise; every release is logged
+- [x] The post hook fails safe: unreadable payload, unknown `tool_use_id`, or an ambiguous response → no release
+- [x] The `browser_file_upload` block message says the file must be inside the project (e.g. `.playwright-mcp/`) and that the approval binds to that path
 - [ ] The wiring is prepared for the operator, not applied: `bin/fw hook-wiring propose --event PostToolUse --matcher 'mcp__.*' --command '${CLAUDE_PROJECT_DIR}/bin/fw hook mcp-egress-post'` (the printed runme line goes in the build report); the consumer settings template gets the same entry only if templates are not governed by the operator-wires-hooks ruling (state which)
-- [ ] Tests: consumed at Pre; released on an error response with the same tool_use_id; kept on success; kept on a mismatched id; kept on an unreadable payload; block message text; existing mcp_egress tests green; `bin/fw test invariants` passes
+- [x] Tests: consumed at Pre; released on an error response with the same tool_use_id; kept on success; kept on a mismatched id; kept on an unreadable payload; block message text; existing mcp_egress tests green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -295,8 +295,16 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5885_mcp_egress_release.py -q
+timeout 900 bats tests/unit/t5394_mcp_egress.bats  # needs: fixture
+bin/fw vendor self --check --task T-5885
 
 ## RCA
+
+**Symptom:** operator approval EG-33a5e25c was spent on an upload Playwright refused; the operator had to approve the same upload twice.
+**Root cause:** `consume` spends the approval at PreToolUse, before the tool runs, and nothing read the outcome of the call. The block message also asked for the approval without saying that Playwright only accepts files inside the project.
+**Why structurally allowed:** the T-5394 gate had one hook, on the way in. A failed MCP call is reported on a separate event, PostToolUseFailure, which no hook of ours is wired to and which `lib/hook_wiring.py` EVENTS does not list.
+**Prevention:** `fw hook mcp-egress-post` releases the approval on a recognised refusal (effective once the operator wires it); `tests/unit/test_t5885_mcp_egress_release.py` pins release, every keep case, and the message text.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -375,6 +383,16 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-24 — which event releases
+- **Chose:** the hook handles PostToolUseFailure and PostToolUse; the consumer template wires PostToolUseFailure only.
+- **Why:** the Claude Code hooks reference says an MCP error result fires PostToolUseFailure; PostToolUse means success (outside managed settings), so the PostToolUse wiring in criterion 4 would release nothing.
+- **Rejected:** wiring only PostToolUse as specified. Criterion 4 is left unticked for the orchestrator to accept or restate.
+
+### 2026-12-24 — which errors release
+- **Chose:** an allowlist of refusals made before the tool acts (Playwright "File access denied", JSON-RPC -32601/-32602), never for tools that run caller-supplied code.
+- **Why:** a timeout can follow a send; and a page script can send data and then throw any text, which would make one approval reusable.
+- **Rejected:** releasing on any error.
 
 ## Decision
 
