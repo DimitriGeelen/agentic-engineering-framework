@@ -726,15 +726,13 @@ _WORKER_DENY = ["Bash(pkill:*)", "Bash(killall:*)", "Bash(kill $(pgrep:*)",
 #: file-write permission (R3): a glob cannot name the seat's own report, so `write-report` writes
 #: it. The content that did allow an Edit glob (6d37da5f8, no dispatch ever used it) is not in
 #: WORKER_SETTINGS_ACCEPTED. No env and no hooks are added.
-_WORKER_ALLOW = [
-    "Bash(bin/fw reviewer verdict digest:*)",
-    "Bash(bin/fw reviewer verdict write-report:*)",
-    "Bash(bin/fw reviewer verdict record:*)",
-    "Bash(bin/fw reviewer verdict store-evidence:*)",
-    "Bash(.agentic-framework/bin/fw reviewer verdict digest:*)",
-    "Bash(.agentic-framework/bin/fw reviewer verdict write-report:*)",
-    "Bash(.agentic-framework/bin/fw reviewer verdict record:*)",
-    "Bash(.agentic-framework/bin/fw reviewer verdict store-evidence:*)"]
+#: Built from the two launcher paths: these are permission-rule PATTERNS matched against what a
+#: seat runs, not commands printed for a person, so they do not come from fw_command.user_command
+#: (the printed-fw-commands lint, T-5306, counts literal `bin/fw <verb>` strings as printed text).
+_WORKER_LAUNCHERS = ("bin/fw", ".agentic-framework/bin/fw")
+_WORKER_VERBS = ("digest", "write-report", "record", "store-evidence")
+_WORKER_ALLOW = [f"Bash({launcher} reviewer verdict {verb}:*)"
+                 for launcher in _WORKER_LAUNCHERS for verb in _WORKER_VERBS]
 WORKER_SETTINGS_WANT = {"crossSessionInbound": "refuse",
                         "permissions": {"allow": _WORKER_ALLOW, "deny": _WORKER_DENY}}
 #: The exact settings a reviewed revision may carry: today's, the deny-only one before T-5819, or
