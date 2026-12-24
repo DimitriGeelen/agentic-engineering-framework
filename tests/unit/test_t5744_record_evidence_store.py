@@ -100,4 +100,4 @@ def test_store_evidence_refuses_a_missing_or_non_image_file(root):
 def test_brief_no_longer_tells_seats_to_cp_a_screenshot():
     src = (ROOT / "lib" / "reviewer" / "judge_cli.py").read_text(encoding="utf-8")
     assert "Copy (`cp`) any" not in src
-    assert "reviewer verdict store-evidence" in src
+    assert "{fw} store-evidence <file>" in src      # T-5854: fw is the seat's absolute launcher

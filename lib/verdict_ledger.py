@@ -715,8 +715,9 @@ _LAUNCH_FLAG_FILES = ("tools.txt", "permission_mode.txt", "mcp_config.txt", "str
 #: local settings file from the working tree, no MCP server, and on top of the operator's user
 #: settings exactly this — cross-session inbound refused (claude's `crossSessionInbound`; a
 #: `--settings` value outranks the user file), and nothing else: no env block, no hooks, no
-#: model. Committed at WORKER_SETTINGS; registration copies the committed file into the worker
-#: directory and signs its hash, start and complete re-check it.
+#: model. Committed at WORKER_SETTINGS; registration writes `derive_worker_settings` of the
+#: committed file (T-5854: its allow rules on this project's absolute launcher path) into the
+#: worker directory and signs its hash; start and complete derive it again and compare.
 WORKER_SETTINGS = Path("policy/review-worker-settings.json")
 #: T-5008: a review worker may not signal processes by name.
 _WORKER_DENY = ["Bash(pkill:*)", "Bash(killall:*)", "Bash(kill $(pgrep:*)",
@@ -731,7 +732,13 @@ _WORKER_DENY = ["Bash(pkill:*)", "Bash(killall:*)", "Bash(kill $(pgrep:*)",
 #: (the printed-fw-commands lint, T-5306, counts literal `bin/fw <verb>` strings as printed text).
 _WORKER_LAUNCHERS = ("bin/fw", ".agentic-framework/bin/fw")
 _WORKER_VERBS = ("digest", "write-report", "record", "store-evidence")
-_WORKER_ALLOW = [f"Bash({launcher} reviewer verdict {verb}:*)"
+
+
+def _allow_rule(launcher: str, verb: str) -> str:
+    return f"Bash({launcher} reviewer verdict {verb}:*)"
+
+
+_WORKER_ALLOW = [_allow_rule(launcher, verb)
                  for launcher in _WORKER_LAUNCHERS for verb in _WORKER_VERBS]
 WORKER_SETTINGS_WANT = {"crossSessionInbound": "refuse",
                         "permissions": {"allow": _WORKER_ALLOW, "deny": _WORKER_DENY}}
@@ -772,9 +779,74 @@ HARNESS_KINDS = ("codex", "opencode", "antigravity", "vibe")
 NO_SHELL_KINDS = ("antigravity",)
 
 
+#: T-5854: the project root goes into a permission rule and, unquoted, into the commands the brief
+#: prints. Any character outside this set could mean something in one of them, so it is refused.
+_SAFE_ROOT_RE = re.compile(r"[A-Za-z0-9._/+@-]+")
+
+
+def launcher_path(root: Path, launcher: str) -> str:
+    """Absolute path of the project's own fw launcher (one of _WORKER_LAUNCHERS) under the resolved
+    root. The ONE place that spells it: the derived allow rules and the seat's brief both use it, so
+    what the brief prints is what the settings allow. ValueError for a root that is not safe to
+    place in a rule."""
+    if launcher not in _WORKER_LAUNCHERS:
+        raise ValueError(f"{launcher!r} is not an fw launcher path")
+    real = Path(root).resolve()
+    if not _SAFE_ROOT_RE.fullmatch(str(real)):
+        raise ValueError(f"the project path {str(real)!r} has a character outside [A-Za-z0-9._/+@-]: "
+                         f"a review seat's allow rules name this project's fw by absolute path and "
+                         f"cannot carry it — move the project to a path without it to review here")
+    return str(real / launcher)
+
+
+def seat_launcher(root: Path | None = None) -> str:
+    """The absolute launcher a review seat is told to run: this project's own fw."""
+    from lib import fw_command
+    root = root or _root()
+    return launcher_path(root, fw_command.fw_path(root))
+
+
+def derive_worker_settings(committed: dict, root: Path) -> dict:
+    """T-5854 (T-5819 R4): the settings ONE dispatch's worker loads: `committed`, with each allow
+    rule on a relative launcher replaced by the same rule on that launcher's absolute path under
+    `root`. Claude Code matches rules by text, so a relative rule also allowed
+    `cd sub && <launcher> …`, which runs sub's own file.
+
+    A launcher that is not an executable file under the root gets no rule. ValueError (nothing is
+    launched) for an unsafe root, a launcher that resolves outside the root, or an allow rule that
+    is not one of the pinned ones. Everything but the allow list is unchanged."""
+    real = Path(root).resolve()
+    paths = {launcher: launcher_path(real, launcher) for launcher in _WORKER_LAUNCHERS}
+    out = json.loads(json.dumps(committed))
+    if "allow" not in (out.get("permissions") or {}):
+        return out
+    known = {_allow_rule(launcher, verb): (launcher, verb)
+             for launcher in _WORKER_LAUNCHERS for verb in _WORKER_VERBS}
+    allow = []
+    for rule in out["permissions"]["allow"]:
+        if rule not in known:
+            raise ValueError(f"allow rule {rule!r} is not one of a review seat's recording commands")
+        launcher, verb = known[rule]
+        path = Path(paths[launcher])
+        if not path.resolve().is_relative_to(real):
+            raise ValueError(f"{path} resolves outside the project ({path.resolve()}): a review seat "
+                             f"may run only the project's own fw")
+        if path.is_file() and os.access(path, os.X_OK):
+            allow.append(_allow_rule(str(path), verb))
+    out["permissions"]["allow"] = allow
+    return out
+
+
+def _derived_settings(root: Path, revision: str) -> str:
+    """The exact text of a worker's settings.json: derived from the settings committed at
+    `revision`. Registration writes it; start and complete compute it again."""
+    committed = json.loads(_worker_settings(root, revision))
+    return json.dumps(derive_worker_settings(committed, root), indent=2) + "\n"
+
+
 def _worker_settings(root: Path, revision: str) -> str:
     """The committed worker settings text at `revision`; raises ValueError unless it is exactly
-    WORKER_SETTINGS_WANT."""
+    one of WORKER_SETTINGS_ACCEPTED."""
     text, where = _committed_blob(root, revision, WORKER_SETTINGS)
     try:
         data = json.loads(text) if text else None
@@ -821,10 +893,25 @@ def _worktree_paths_fault(root: Path, revision: str, paths: tuple[str, ...]) -> 
     return ""
 
 
-def _inputs_fault(drec: dict, wdir: Path) -> str:
+def _settings_fault(drec: dict, wdir: Path, root: Path) -> str:
+    """'' when settings.json is what the committed settings derive to for this project, computed
+    again here (T-5854): the signed hash says it is unchanged, this says it was right."""
+    try:
+        want = _derived_settings(root, str(drec.get("revision") or ""))
+        have = (Path(wdir) / "settings.json").read_bytes()
+    except (OSError, ValueError) as e:
+        return f"settings.json cannot be checked against the committed worker settings: {e}"
+    if have != want.encode():
+        return (f"settings.json is not what {WORKER_SETTINGS} derives to for this project (its fw "
+                f"launchers may have changed since the dispatch was registered)")
+    return ""
+
+
+def _inputs_fault(drec: dict, wdir: Path, root: Path) -> str:
     """'' when the worker's launch inputs are byte-for-byte the registered ones: env.json,
-    settings.json, prompt.md and brief.md. Start checks it before the launch and (round 9,
-    Claude R8-5) complete checks it again, so a swap between start and launch is caught."""
+    settings.json, prompt.md and brief.md, and settings.json is still the derived one. Start checks
+    it before the launch and (round 9, Claude R8-5) complete checks it again, so a swap between
+    start and launch is caught."""
     w = Path(wdir)
     for name, key, missing, what in (("env.json", "env_sha256", "", "environment"),
                                      ("settings.json", "settings_sha256", "", "pinned worker settings"),
@@ -837,7 +924,7 @@ def _inputs_fault(drec: dict, wdir: Path) -> str:
         return "brief.md is missing"
     if brief_digest(brief) != str(drec.get("brief_sha256") or "-"):
         return "brief.md is not the brief registered with the dispatch"
-    return ""
+    return _settings_fault(drec, w, root)
 
 
 def _input_hashes(wdir: Path) -> dict:
@@ -845,7 +932,7 @@ def _input_hashes(wdir: Path) -> dict:
     return {n: _file_sha(w / n) for n in ("env.json", "settings.json", "prompt.md", "brief.md")}
 
 
-def _launch_fault(drec: dict, wdir: Path) -> str:
+def _launch_fault(drec: dict, wdir: Path, root: Path) -> str:
     """(start, round 7) '' when what run.sh is about to launch is what was registered: the same
     prompt.md, the same absolute worker binary, and an env.json (data) with no program- or
     model-choosing key. Round 8: and no launch flag file in the worker directory. Round 9: and the registered,
@@ -856,7 +943,7 @@ def _launch_fault(drec: dict, wdir: Path) -> str:
     if extra:
         return (f"launch flag file(s) {', '.join(extra)} in {wdir} — a review worker takes no "
                 f"--tools/--permission-mode/--mcp-config/--allowed-tools from its caller")
-    bad = _inputs_fault(drec, Path(wdir)) or _prompt_fault(Path(wdir))
+    bad = _inputs_fault(drec, Path(wdir), root) or _prompt_fault(Path(wdir))
     if bad:
         return bad
     try:
@@ -1096,9 +1183,9 @@ def register_dispatch(dispatch_id: str, task_id: str, task_type: str, *,
                              f"worker's model is not the caller's to choose")
         row["model"] = want_model
         row["env_sha256"] = _file_sha(w / "env.json")      # round 8: '' = no env.json
-        # Round 9 (R8-1): the worker's settings are the committed, pinned file — written here,
-        # by the ledger, and signed.
-        (w / "settings.json").write_text(_worker_settings(root, row["revision"]))
+        # Round 9 (R8-1): the worker's settings come from the committed, pinned file — written
+        # here, by the ledger, and signed. T-5854: with the allow rules on absolute paths.
+        (w / "settings.json").write_text(_derived_settings(root, row["revision"]))
         row["settings_sha256"] = _file_sha(w / "settings.json")
         row["worker_bin"] = worker_bin.strip()
         row["prompt_sha256"] = _file_sha(w / "prompt.md")
@@ -1687,7 +1774,7 @@ def start(dispatch_id: str, *, wdir: str, pid: int = 0,
         raise VerdictRefused(f"worker directory {here or '(none)'} is not the one registered for "
                              f"dispatch {did!r}")
     bad = (_runtime_fault(here, root, str(drec.get("revision") or ""), model=str(drec.get("model") or ""))
-           or _launch_fault(drec, Path(here))
+           or _launch_fault(drec, Path(here), root)
            or _project_config_fault(root, str(drec.get("revision") or ""),
                                     str(drec.get("worker_kind") or "claude")))
     if bad:
@@ -1829,7 +1916,7 @@ def complete(dispatch_id: str, *, wdir: str, exit_code: int, session: str = "",
         raise VerdictRefused(f"worker directory {here or '(none)'} is not the one registered for "
                              f"dispatch {did!r} ({reg or 'none registered'})")
     bad = (_runtime_fault(here, root, str(drec.get("revision") or ""), model=str(drec.get("model") or ""))
-           or _inputs_fault(drec, Path(here)))
+           or _inputs_fault(drec, Path(here), root))
     if bad:
         raise VerdictRefused(f"dispatch {did!r} cannot be completed here: {bad} — the worker's "
                              f"launch inputs changed after the dispatch was registered")
@@ -2167,7 +2254,7 @@ def record_for_worker(dispatch_id: str, *, wdir: str, secret: str = "",
         raise VerdictRefused(f"worker directory {here or '(none)'} is not the one registered for "
                              f"dispatch {did!r}")
     bad = (_runtime_fault(here, root, str(drec.get("revision") or ""), model=str(drec.get("model") or ""))
-           or _inputs_fault(drec, Path(here)))
+           or _inputs_fault(drec, Path(here), root))
     if bad:
         raise VerdictRefused(f"dispatch {did!r}: {bad}")
     starts = _starts_for(root, did)
@@ -4770,10 +4857,9 @@ def _gate_refusal(root: Path, e: str) -> str:
     return evidence_gate.refusal(rel, data, new_path=False, cap_bytes=0) or ""
 
 
-def _fw_store_evidence_cmd() -> str:
-    try:
-        from lib import fw_command
-        return fw_command.fw_path() + " reviewer verdict store-evidence"
+def _fw_store_evidence_cmd(root: Path | None = None) -> str:
+    try:      # T-5854: absolute, the only form a review seat may run
+        return seat_launcher(root) + " reviewer verdict store-evidence"
     except Exception:  # noqa: BLE001 - wording only
         return "the `reviewer verdict store-evidence` verb"
 
@@ -4879,7 +4965,7 @@ def record(task_id: str, ac_index: int, outcome: str, *, reviewer: str, rung: st
         if why:
             refuse("evidence-outside-store",
                    f"evidence {e!r}: {why}. Put the image into the store with "
-                   f"`{_fw_store_evidence_cmd()} <file>` and cite the blob path it prints")
+                   f"`{_fw_store_evidence_cmd(root)} <file>` and cite the blob path it prints")
 
     path, sub = _find_task(root, task_id)
     if path is None:

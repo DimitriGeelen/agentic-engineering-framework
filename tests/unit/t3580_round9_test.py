@@ -121,7 +121,8 @@ class TestWorkerSettingsArePinned:
         _run(hi)
         rt.dispatch(hi, "rv-9", TID, run_id="run-9", seat="claude")
         w = rt.wdir_for(hi, "rv-9")
-        assert json.loads((w / "settings.json").read_text()) == vl.WORKER_SETTINGS_WANT
+        assert json.loads((w / "settings.json").read_text()) == \
+            vl.derive_worker_settings(vl.WORKER_SETTINGS_WANT, hi)       # T-5854
         rec = vl.dispatch_record(hi, "rv-9")[0]
         assert rec["settings_sha256"] == vl._file_sha(w / "settings.json")
         rows = [json.loads(x) for x in (hi / vl.DISPATCHES).read_text().splitlines()]
@@ -170,7 +171,8 @@ class TestRealRuntimeLaunch:
         assert argv[i + 1] == "user", argv
         j = argv.index("--settings")
         assert argv[j + 1] == f"{w}/settings.json"
-        assert json.loads(Path(argv[j + 1]).read_text()) == vl.WORKER_SETTINGS_WANT   # T-5008: + deny rules
+        assert json.loads(Path(argv[j + 1]).read_text()) == \
+            vl.derive_worker_settings(vl.WORKER_SETTINGS_WANT, rtrepo)   # T-5008: + deny rules; T-5854
         assert "--strict-mcp-config" in argv and "--mcp-config" not in argv
         assert len(vl._completions_for(rtrepo, did)) == 1, (w / "stderr.log").read_text()
 

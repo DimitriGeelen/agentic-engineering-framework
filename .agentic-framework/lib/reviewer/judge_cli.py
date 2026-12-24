@@ -85,26 +85,6 @@ import ux_shots  # noqa: E402
 import visual_checklist  # noqa: E402
 
 
-def _fwc(args, root=None):
-    """Printed fw command, `cd <root> && <fw path> <args>` (T-5304, lib/fw_command.py)."""
-    try:
-        from lib.fw_command import user_command
-    except ImportError:
-        import os as _os
-        import sys as _sys
-        _base = _os.path.abspath(__file__)
-        for _ in range(3):
-            _base = _os.path.dirname(_base)
-        _sys.path.insert(0, _base)
-        from lib.fw_command import user_command
-    return user_command(args, root)
-
-
-def _fw_rel() -> str:
-    """This project's fw path, relative to its root (T-5819): the same one `_fwc` prints."""
-    return _fwc("").rsplit(" && ", 1)[1]
-
-
 COST_LEDGER = review_policy.COST_LEDGER
 EVIDENCE_DIR = Path(".context/working/judge-evidence")
 REPORT_DIR = ".context/reviews/evidence"
@@ -1706,14 +1686,16 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
 
 # ── the brief ────────────────────────────────────────────────────────────────
 
-def record_command(task_id: str, seat: str, rung: int, run_id: str) -> str:
+def record_command(task_id: str, seat: str, rung: int, run_id: str,
+                   root: Path | None = None) -> str:
     """The exact `verdict record` line a worker runs. It names neither the reviewer nor the dispatch
     id: the verb reads both from the seat's signed environment (T-5819). Claude Code refuses a
     command with a `$VAR` in it even when an allow rule matches, and the id cannot be written here
     because the brief is signed before the dispatcher gives the id its suffix."""
     run = f" --run-id {run_id}" if run_id else ""
     # T-5819: a vendored project has no bin/fw at its root; name the fw this project has.
-    return (f'{_fw_rel()} reviewer verdict record {task_id} --ac <N> --outcome <OUTCOME> '
+    # T-5854: by absolute path, exactly as the seat's derived settings allow it.
+    return (f'{vl.seat_launcher(root)} reviewer verdict record {task_id} --ac <N> --outcome <OUTCOME> '
             f'--rung {_rung_label(rung, seat)}{run} '
             f'--digest <DIGEST> --evidence <REPORT> --commit')
     # T-3940: `--commit` appends AND commits this row under the ledger lock, as
@@ -1930,7 +1912,8 @@ def plan_lines(ev: dict) -> list[str]:
 def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reason: str = "",
                  ceiling_note: str = "", evidence: dict | None = None, seat: str = "",
                  operator_only: list[dict] | None = None, run_id: str = "",
-                 degraded: str = "", revision: str = "", kind: str = "") -> str:
+                 degraded: str = "", revision: str = "", kind: str = "",
+                 root: Path | None = None) -> str:
     ev = {"needed": False, "shots": [], "error": "", "pages": [], "partial": [],
           **(evidence or {})}
     lines = [
@@ -2166,6 +2149,9 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
             lines += ["", "Not yours (operator-only, never judge): " +
                       ", ".join(f"AC#{c['ac_index']}" for c in operator_only)]
         return "\n".join(lines)
+    # T-5854: every command below starts with the absolute path the seat's settings allow. No `cd`
+    # and no relative path: neither matches an allow rule.
+    fw = f"{vl.seat_launcher(root)} reviewer verdict"
     lines += [
         "## How you record your verdict (you write it; nobody writes it for you)",
         "",
@@ -2183,14 +2169,14 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
         "",
         *[f"- Criterion {c['index']} → `--ac {c['ac_index']}`" for c in criteria],
         "",
-        f"1. Compute the digest you read: `{_fwc('reviewer verdict digest ' + str(task_id) + ' --ac <N>')}`. "
+        f"1. Compute the digest you read: `{fw} digest {task_id} --ac <N>`. "
         "It prints the digest on the first line and `report: <path>` on the second.",
         "2. Write your evidence report with this command, which writes it to exactly that `report:` "
         "path. You have no permission to write files any other way. Keep the quotes around the "
         "end word, put nothing after it on the first line, and put the end word alone on the last "
         "line:",
         "",
-        f"{_fw_rel()} reviewer verdict write-report {task_id} --ac <N> <<'END_OF_REPORT'",
+        f"{fw} write-report {task_id} --ac <N> <<'END_OF_REPORT'",
         "<your report>",
         "END_OF_REPORT",
         "",
@@ -2200,7 +2186,7 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
         "refuses a report that is not a valid vote, writing the reason into it. A screenshot under "
         f"`{evidence_store.STORE_REL}/` is already recorded evidence (its name is its sha256, "
         "nothing overwrites it): cite it by that path, never copy it (T-5662). Any OTHER "
-        f"screenshot you cite goes into the store too: run `{_fwc('reviewer verdict store-evidence <file>')}` "
+        f"screenshot you cite goes into the store too: run `{fw} store-evidence <file>` "
         "and cite the blob path(s) it prints. Never copy an image into "
         f"`{REPORT_DIR}/` yourself: the commit refuses any image there that is not a store blob, "
         "and `record` refuses to cite one (T-5744). Files already in that directory "
@@ -2208,7 +2194,7 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
         "3. Record it (replace <N>, <OUTCOME>, <DIGEST> and <REPORT>, the `report:` path; change "
         "nothing else):",
         "",
-        "   " + record_command(task_id, seat, rung, run_id),
+        "   " + record_command(task_id, seat, rung, run_id, root),
         "",
         "   Add `--evidence <png>` once per screenshot you cite, and `--guidance \"...\"` "
         "(mandatory unless green; for `not-evaluated` it is the reason you could not evaluate). "
@@ -2903,12 +2889,17 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
     if overflow:
         res.update(code=1, error=overflow)
         return res
+    try:
+        vl.seat_launcher(root)
+    except ValueError as e:      # T-5854: registration would refuse every seat for the same reason
+        res.update(code=1, error=f"nothing dispatched: {e}")
+        return res
     run_id = f"run-{task_id.lower()}-{uuid.uuid4().hex[:10]}"
     briefs = {s["seat"]: _build_brief(task_id, judged, rung=rung, rung_reason=reason,
                                       ceiling_note=note, evidence=evidence,
                                       seat=s["seat"] if rung >= 5 else "", operator_only=operator,
                                       run_id=run_id, degraded=degraded, revision=revision,
-                                      kind=s.get("kind", ""))
+                                      kind=s.get("kind", ""), root=root)
               for s in seats}
     res["brief"] = briefs[(plan["dispatch"] or seats)[0]["seat"]]
     if dry_run:

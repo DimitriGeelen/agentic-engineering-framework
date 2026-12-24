@@ -236,6 +236,23 @@ def bound_spend(root, seats: int, *, task: str = "T-1") -> float:
 _REPO = Path(__file__).resolve().parent.parent.parent
 
 
+def vendor_framework(root) -> Path:
+    """Wire a fixture project like a consumer: `.agentic-framework/` is a real directory whose
+    entries lead to this framework, with bin/fw a real file. T-5854: a launcher that resolves
+    outside the project (a symlinked .agentic-framework) is refused at registration."""
+    import shutil
+    d = Path(root) / vl.VENDOR_DIR
+    (d / "bin").mkdir(parents=True)
+    for e in _REPO.iterdir():
+        if e.name not in ("bin", ".git", vl.VENDOR_DIR):
+            (d / e.name).symlink_to(e)
+    for e in (_REPO / "bin").iterdir():
+        if e.name != "fw":
+            (d / "bin" / e.name).symlink_to(e)
+    shutil.copy2(_REPO / "bin" / "fw", d / "bin" / "fw")
+    return d
+
+
 def full_registry_doc() -> dict:
     """T-3773: the whole review registry as ONE document — the shipped policy/review-backends.yaml
     followed by this estate's committed overlay (.context/estate/review-backends.yaml), with the

@@ -218,10 +218,10 @@ sys.exit(3 if mode == "fail" else 0)
 
 @pytest.fixture()
 def rtrepo(repo):
-    """A fixture project wired like a consumer: .agentic-framework -> this framework (so run.sh
+    """A fixture project wired like a consumer: .agentic-framework holds this framework (so run.sh
     resolves FRAMEWORK_ROOT to a tree holding lib/verdict_ledger.py). T-5819: no bin/fw at the
     root, as in a real consumer: the shim that stood here hid a brief naming a missing file."""
-    (repo / ".agentic-framework").symlink_to(_HERE)
+    rt.vendor_framework(repo)
     _mk_task(repo, TASTE)
     _produce(repo)
     return repo
@@ -329,8 +329,10 @@ class TestBriefQuoting:
         the line depends on the shell expanding a variable (the round-2 quoting defect's class)."""
         brief = judge_cli._build_brief(TID, [{"index": 1, "ac_index": 1, "body": "x"}], rung=5,
                                        seat="codex", run_id="run-x")
+        fw = vl.seat_launcher()      # T-5854: absolute
         line = next(l.strip() for l in brief.splitlines()
-                    if l.strip().startswith("bin/fw reviewer verdict record"))
+                    if l.strip().startswith(f"{fw} reviewer verdict record"))
+        line = line.replace(fw, "bin/fw", 1)      # run the shim, never the live project's fw
         assert "$" not in line
         argv = self._exec(tmp_path, line, "rv-9")
         assert argv[:4] == ["reviewer", "verdict", "record", TID]

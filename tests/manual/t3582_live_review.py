@@ -5,7 +5,7 @@
     python3 tests/manual/t3582_live_review.py single KIND  # rung 1: one seat of KIND
 
 Builds a throwaway fixture project under /tmp/t3582-live/<stamp> (a consumer-shaped repo whose
-.agentic-framework points at this framework, so the dispatcher, ledger and registry are this
+.agentic-framework holds this framework, so the dispatcher, ledger and registry are this
 framework's COMMITTED ones), files a fixture task with one reviewer-judged Human criterion, and
 runs `fw reviewer judge`'s own code path (judge_cli.judge with the real `fw termlink dispatch`).
 Nothing in this repository is judged, ticked or written; the fixture keeps the ledger rows.
@@ -24,6 +24,9 @@ from pathlib import Path
 
 FW = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(FW))
+sys.path.insert(0, str(FW / "tests" / "unit"))
+
+import _review_runtime as rt  # noqa: E402
 
 TID = "T-9582"
 CRIT = ("- [ ] [REVIEW] The module docstring of `calc.py` reads clearly to a new contributor\n"
@@ -43,7 +46,7 @@ def fixture(high_impact: bool) -> Path:
     root = Path("/tmp/t3582-live") / time.strftime("%Y%m%dT%H%M%S")
     root.mkdir(parents=True)
     _git(root, "init", "-q")
-    (root / ".agentic-framework").symlink_to(FW)
+    rt.vendor_framework(root)
     (root / "bin").mkdir()
     shim = root / "bin" / "fw"
     shim.write_text(f'#!/bin/bash\n[ "$1 $2" = "reviewer verdict" ] && shift 2 && '

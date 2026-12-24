@@ -56,13 +56,15 @@ def allowed(cmd: str, root: Path) -> bool:
     if re.search(r"[$`<>\n]", cmd):
         return False
     parts = [p.strip() for p in re.split(r"&&|\|\||[;|&]", cmd)]
-    return all(p == f"cd {root}" or (_bash_hit(p, ALLOW) and not _bash_hit(p, DENY)) for p in parts)
+    allow = vl.derive_worker_settings(SETTINGS, root)["permissions"]["allow"]      # T-5854
+    return all(p == f"cd {root}" or (_bash_hit(p, allow) and not _bash_hit(p, DENY)) for p in parts)
 
 
 def _project(tmp_path: Path, vendored: bool) -> Path:
     fw = tmp_path / (".agentic-framework/bin/fw" if vendored else "bin/fw")
     fw.parent.mkdir(parents=True)
     fw.write_text("#!/bin/sh\n")
+    fw.chmod(0o755)
     if not vendored:
         (tmp_path / "FRAMEWORK.md").write_text("x\n")
     return tmp_path
@@ -98,8 +100,8 @@ def _commands(brief: str) -> dict[str, str]:
 def test_the_brief_names_an_fw_this_project_has(seat):
     root, fw, brief = seat
     cmds = _commands(brief)
-    assert cmds["record"].split()[0] == fw and (root / fw).is_file()
-    assert cmds["digest"] == f"cd {root} && {fw} reviewer verdict digest {TID} --ac 1"
+    assert {c.split()[0] for c in cmds.values()} == {f"{root}/{fw}"} and (root / fw).is_file()
+    assert cmds["digest"] == f"{root}/{fw} reviewer verdict digest {TID} --ac 1"
 
 
 def test_the_brief_contains_no_expansion(seat):
@@ -130,7 +132,10 @@ def test_every_protocol_step_is_allowed(seat):
     "bin/fw reviewer verdict write-report T-9200 --ac 1 <<'E'\nx\nE\ngit push\nE",
     "/tmp/bin/fw reviewer verdict record T-9200", "git commit -m x", "rm -rf x"])
 def test_out_of_scope_commands_match_no_allow_rule(cmd, tmp_path):
-    assert not allowed(cmd, tmp_path)
+    root = _project(tmp_path, False)
+    assert allowed(f"{root}/bin/fw reviewer verdict record T-9200", root)      # control
+    # T-5854: on the absolute path, so the verb or the shape is what is refused, not the path
+    assert not allowed(re.sub(r"^bin/fw", f"{root}/bin/fw", cmd), root)
 
 
 def test_no_file_write_is_allowed_and_the_edit_glob_is_no_longer_accepted():

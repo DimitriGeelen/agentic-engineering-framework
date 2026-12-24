@@ -120,7 +120,7 @@ def hrepo_hi(repo):
 
 
 def _hrepo(repo, extra_fm):
-    (repo / ".agentic-framework").symlink_to(_HERE)
+    rt.vendor_framework(repo)
     (repo / "bin").mkdir()
     shim = repo / "bin" / "fw"
     shim.write_text(f'#!/bin/bash\n[ "$1 $2" = "reviewer verdict" ] && shift 2 && '
