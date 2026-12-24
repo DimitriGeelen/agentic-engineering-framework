@@ -1901,6 +1901,52 @@ def seat_report_path(task_id: str, ac: int, dispatch_id: str) -> str:
     return f"{REPORT_DIR}/{task_id}/AC{ac}-{dispatch_id}.md"
 
 
+def _seat_evidence_fault(root: Path, drec: dict, task_id: str, ac: int, evidence: list[str]) -> str:
+    """(T-5819 R2) Why a seat may not cite `evidence`, or ''. `record --commit` commits what it
+    cites, so a seat cites its own report (the path `digest` printed, required) and, beside it,
+    only images already meant for the repository: an evidence-store blob, an image its signed brief
+    lists in an evidence area, or one the brief names that git already tracks."""
+    from lib import review_seat_evidence as rse
+    want = seat_report_path(task_id, ac, drec["dispatch_id"])
+    cites = [e.strip().removeprefix("./") for e in evidence if e and e.strip()]
+    if want not in cites:
+        return f"cite your own evidence report: --evidence {want} (the `report:` path digest printed)"
+    brief = _brief_text(drec)
+    if not brief or brief_digest(brief) != str(drec.get("brief_sha256") or ""):
+        brief = ""
+    listed, named = set(rse.cited(brief)), set(rse.cited_images(brief))
+    for e in cites:
+        real = rse._inside(e, root)
+        # A symlink would let an allowed name carry another file's content.
+        if e != want or real is not None:
+            if real is None or real != root.resolve() / e:
+                return f"evidence {e!r} is not a regular file inside the project"
+        if e == want or rse._BLOB_RE.match(e):
+            continue
+        if e.lower().endswith(rse.IMAGE_EXTS) and (
+                e in listed or (e in named and _git_out(root, "ls-files", "--error-unmatch", "--", e)[0] == 0)):
+            continue
+        return (f"evidence {e!r} is neither this dispatch's report ({want}), an evidence-store blob, "
+                f"nor an image your brief lists")
+    return ""
+
+
+def _seat_store_fault(root: Path, drec: dict, paths: list[str]) -> str:
+    """(T-5819 R2) Why a seat may not store `paths`, or ''. Symlinks are followed first. Its own
+    directories: its dispatch directory (its TMPDIR is in it) and its task's capture directories."""
+    # `base` is resolved, the task directories below it are not: a symlinked one is not the seat's.
+    base, task = root.resolve(), str(drec["task"])
+    dirs = [base / d / task for d in (".context/working/judge-evidence", ".context/visual", REPORT_DIR)]
+    if drec.get("wdir"):
+        dirs.append(Path(drec["wdir"]).resolve())
+    for p in paths:
+        real = (Path.cwd() / p).resolve()
+        if not any(real.is_relative_to(d) for d in dirs):
+            return (f"{p}: outside this review seat's own capture and evidence directories "
+                    f"({', '.join(map(str, dirs))})")
+    return ""
+
+
 # ── T-3582: harness worker kinds (codex, opencode, antigravity) ──────────────────────────────
 #
 # A harness reviewer runs read-only in an exact export (T-5585) of the reviewed revision: it cannot
@@ -5745,20 +5791,28 @@ def _cli(argv: list[str] | None = None) -> int:
         print(f"commit {FRAMEWORK_YAML} for the exception to count", file=sys.stderr)
         return 0
     if args.cmd == "record":
-        if not args.reviewer or not args.dispatch_id:
-            # T-5819: a seat's command carries no `$VAR` (Claude Code refuses one it cannot check),
-            # so the verb takes the seat's identity from its signed environment.
-            try:
-                seat = seat_dispatch(_root())
-            except VerdictRefused as e:
-                print(f"REFUSED: {e}", file=sys.stderr)
-                return 1
+        # T-5819: a seat's command carries no `$VAR` (Claude Code refuses one it cannot check), so
+        # the verb takes the seat's identity from its signed environment. R1: always, and a value
+        # given explicitly must be that one, so no seat records as another.
+        try:
+            seat = seat_dispatch(_root())
             if seat is not None:
-                args.dispatch_id = args.dispatch_id or seat["dispatch_id"]
-                args.reviewer = args.reviewer or (f"{worker_identity(seat['dispatch_id'])}:"
-                                                  f"{seat.get('seat') or 'reviewer'}")
-            elif not args.reviewer:
-                ap.error("record: --reviewer is required outside a review seat")
+                did = seat["dispatch_id"]
+                who = f"{worker_identity(did)}:{seat.get('seat') or 'reviewer'}"
+                for flag, given, own in (("--dispatch-id", args.dispatch_id, did),
+                                         ("--reviewer", args.reviewer, who)):
+                    if given and given != own:
+                        raise VerdictRefused(f"{flag} {given!r} is not this review seat's own "
+                                             f"({own!r}); leave the flag out")
+                args.dispatch_id, args.reviewer = did, who
+                fault = _seat_evidence_fault(_root(), seat, args.task_id, args.ac, args.evidence)
+                if fault:
+                    raise VerdictRefused(fault)
+        except VerdictRefused as e:
+            print(f"REFUSED: {e}", file=sys.stderr)
+            return 1
+        if seat is None and not args.reviewer:
+            ap.error("record: --reviewer is required outside a review seat")
         kw = dict(reviewer=args.reviewer, rung=args.rung, guidance=args.guidance,
                   evidence=args.evidence, digest=args.digest, dispatch_id=args.dispatch_id,
                   run_id=args.run_id)
@@ -5898,6 +5952,10 @@ def _cli(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "store-evidence":
         try:
+            seat = seat_dispatch(_root())
+            fault = _seat_store_fault(_root(), seat, args.files) if seat is not None else ""
+            if fault:
+                raise VerdictRefused(fault)
             for p in store_evidence(args.files):
                 print(p)
         except Exception as e:  # noqa: BLE001 - one line for the seat, never a traceback

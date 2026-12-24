@@ -202,3 +202,115 @@ def test_an_id_the_signed_environment_does_not_carry_is_refused(rtrepo):
 def test_outside_a_seat_the_reviewer_is_still_required(rtrepo):
     r = _verb(rtrepo, "record", TID, "--ac", "1", "--outcome", "amber", "--rung", "r", "--digest", "d")
     assert r.returncode == 2 and "--reviewer is required" in r.stderr
+
+
+# ── round 3: R1 a seat records only as itself; R2 it cites and stores only its own evidence ──
+
+
+@pytest.fixture()
+def inseat(rtrepo):
+    """(root, did, wdir, run) — `run(verb args)` runs a verb inside a registered seat. The seat has
+    run and recorded once (its own report is on disk); tests compare rows with that state."""
+    did, w, _ = r3._run_worker(rtrepo)
+    assert len(vl._read(vl.VERDICTS, rtrepo)) == 1
+
+    def run(*args, **env):
+        return _verb(rtrepo, *args, **{"FW_SIDECAR_AGENT_ID": did, "FW_REVIEW_WORKER": "1", **env})
+    return rtrepo, did, w, run
+
+
+def _rec(root, did, *extra, evidence=None):
+    dg = _verb(root, "digest", TID, "--ac", "1").stdout.split()[0]
+    ev = [vl.seat_report_path(TID, 1, did)] if evidence is None else evidence
+    return ("record", TID, "--ac", "1", "--outcome", "green", "--rung", "r", "--digest", dg,
+            *[x for e in ev for x in ("--evidence", e)], *extra)
+
+
+def _png(path: Path) -> Path:
+    from PIL import Image
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (8, 8), (200, 30, 30)).save(path, format="PNG")
+    return path
+
+
+@pytest.mark.parametrize("extra", [
+    ("--reviewer", "reviewer-judge-other:reviewer"),
+    ("--dispatch-id", "judge-other"),
+    ("--reviewer", "reviewer-judge-other:reviewer", "--dispatch-id", "judge-other")],
+    ids=["reviewer", "dispatch-id", "both"])
+def test_a_seat_cannot_record_as_another(inseat, extra):
+    root, did, _, run = inseat
+    r = run(*_rec(root, did, *extra))
+    assert r.returncode == 1 and "is not this review seat's own" in r.stderr
+    assert len(vl._read(vl.VERDICTS, root)) == 1
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_absent_or_matching_flags_proceed(inseat, explicit):
+    root, did, _, run = inseat
+    flags = ("--reviewer", f"reviewer-{did}:reviewer", "--dispatch-id", did) if explicit else ()
+    r = run(*_rec(root, did, *flags))
+    assert r.returncode == 0, r.stderr
+    assert {(x["dispatch_id"], x["reviewer"]) for x in vl._read(vl.VERDICTS, root)} == \
+        {(did, f"reviewer-{did}:reviewer")}
+
+
+def test_a_seat_cites_only_its_own_evidence(inseat):
+    root, did, _, run = inseat
+    own = vl.seat_report_path(TID, 1, did)
+    other = vl.seat_report_path(TID, 1, "judge-other")
+    (root / other).write_text((root / own).read_text())
+    _png(root / "private.png")
+    (root / "notes.md").write_text("x\n")
+    link = Path(own).parent.parent / "blobs" / ("a" * 64 + ".webp")
+    (root / link).parent.mkdir(parents=True, exist_ok=True)
+    (root / link).symlink_to(root / "private.png")
+    for ev in ([other], [], [own, other], [own, "private.png"], [own, "notes.md"],
+               [own, str(root / "private.png")], [own, "../x.png"], [own, str(link)]):
+        r = run(*_rec(root, did, evidence=ev))
+        assert r.returncode == 1 and "REFUSED" in r.stderr, (ev, r.stderr)
+    assert len(vl._read(vl.VERDICTS, root)) == 1
+
+
+def test_a_seat_may_cite_screenshots_its_brief_lists_and_store_blobs(inseat):
+    root, did, w, run = inseat
+    drec = vl.dispatch_record(root, did)[0]
+    own = vl.seat_report_path(TID, 1, did)
+    shot = ".context/visual/T-9200/s-390.png"
+    _png(root / shot)
+    assert "nor an image your brief lists" in vl._seat_evidence_fault(root, drec, TID, 1, [own, shot])
+    brief = (w / "brief.md").read_text() + f"- `{shot}`\n"
+    (w / "brief.md").write_text(brief)       # edited after signing: it lists nothing
+    assert vl._seat_evidence_fault(root, drec, TID, 1, [own, shot])
+    signed = {**drec, "brief_sha256": vl.brief_digest(brief)}
+    assert vl._seat_evidence_fault(root, signed, TID, 1, [own, shot]) == ""
+    blob = run("store-evidence", str(_png(w / "tmp" / "a.png"))).stdout.strip()
+    r = run(*_rec(root, did, evidence=[own, blob]))
+    assert r.returncode == 0, r.stderr
+
+
+def test_a_seat_stores_only_its_own_captures(inseat):
+    root, _, w, run = inseat
+    outside = _png(root / "private.png")
+    link = w / "tmp" / "link.png"
+    link.parent.mkdir(exist_ok=True)
+    link.symlink_to(outside)
+    other_task = _png(root / ".context/working/judge-evidence/T-1/a.png")
+    own = _png(root / ".context/working/judge-evidence/T-9200/a.png")
+    for f in (outside, link, other_task, "private.png", f"{w}/../../{root.name}/private.png"):
+        r = run("store-evidence", str(own), str(f))
+        assert r.returncode == 1 and not r.stdout and "outside this review seat's own" in r.stderr, f
+    assert not list((root / ".context/reviews/evidence").glob("blobs/*"))
+    assert run("store-evidence", str(own)).returncode == 0
+
+
+def test_outside_a_seat_nothing_is_confined(inseat):
+    root, did, _, _ = inseat
+    _png(root / "private.png")
+    assert _verb(root, "store-evidence", "private.png").returncode == 0
+    r = _verb(root, *_rec(root, did, "--reviewer", f"reviewer-{did}:x", "--dispatch-id", did,
+                          evidence=[vl.seat_report_path(TID, 1, did), "private.png"]))
+    assert r.returncode == 0, r.stderr
+    # another dispatch id is judged by the ledger's own rules, not by the seat check
+    r = _verb(root, *_rec(root, did, "--reviewer", "x", "--dispatch-id", "judge-other"))
+    assert r.returncode == 1 and "review seat's own" not in r.stderr
