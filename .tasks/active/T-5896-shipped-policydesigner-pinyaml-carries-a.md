@@ -1,13 +1,23 @@
 ---
 id: T-5896
-name: "Shipped policy/designer-pin.yaml carries a LAN address in source_origin; make the designer source origin a host-local setting"
+name: "Shipped policy/designer-pin.yaml carries a LAN address in source_origin; make
+  the designer source origin a host-local setting"
 description: >
-  010-termlink (msg 91eb7d8f, their T-2819 reviewer): policy/designer-pin.yaml:30 ships source_origin: ssh://git@<LAN host>:6611/workflow-designer to every consumer, and consumers' repos mirror to GitHub, so an internal address is published (not a secret, but against the no-hosts-in-tracked-text rule). Need: the shipped pin carries no host address; the origin comes from a host-local setting (e.g. fw config DESIGNER_SOURCE_ORIGIN, or the estate overlay .context/estate/ that T-3773 introduced for review backends); fw designer sync --from-tag and status explain how to set it when unset; existing pins keep working on this host. Their other finding (a home-directory binary path and a login note in policy/review-backends.yaml) was already removed from the shipped file by T-3773 and is not in be.121.
+  010-termlink (msg 91eb7d8f, their T-2819 reviewer): policy/designer-pin.yaml:30
+  ships source_origin: ssh://git@<LAN host>:6611/workflow-designer to every consumer,
+  and consumers' repos mirror to GitHub, so an internal address is published (not
+  a secret, but against the no-hosts-in-tracked-text rule). Need: the shipped pin
+  carries no host address; the origin comes from a host-local setting (e.g. fw config
+  DESIGNER_SOURCE_ORIGIN, or the estate overlay .context/estate/ that T-3773 introduced
+  for review backends); fw designer sync --from-tag and status explain how to set
+  it when unset; existing pins keep working on this host. Their other finding (a home-directory
+  binary path and a login note in policy/review-backends.yaml) was already removed
+  from the shipped file by T-3773 and is not in be.121.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [designer, privacy, field-010-termlink]
 components: []
 related_tasks: []
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T23:46:28Z
-last_update: 2026-12-24T23:46:28Z
-date_finished: null
+last_update: '2026-12-24T23:54:42Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-24T23:54:42Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5896: Shipped policy/designer-pin.yaml carries a LAN address in source_origin; make the designer source origin a host-local setting
@@ -57,20 +84,23 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 010-termlink (msg 91eb7d8f, their T-2819 reviewer): the shipped `policy/designer-pin.yaml` (line ~30) carries `source_origin:` with an internal LAN SSH address. Every consumer vendors it, and consumer repos mirror to GitHub, so the address is published.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The designer's pull origin is host-specific (only this estate can reach it) but lives in a shipped policy file. `agents/designer/designer.sh` reads it for `sync --from-tag` (~377), `status` (~124) and `check-currency` (~502).
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The shipped pin carries no host address; the origin comes from a host-local, untracked source; designer commands say how to set it when it is missing; this host keeps working.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Consumers no longer vendor or publish an internal address; `fw designer` behaves as before here.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `source_origin:` is removed from the shipped policy/designer-pin.yaml (and any shipped doc/test fixture that repeats the address); the pin's other fields unchanged
+- [ ] The origin resolves from, in order: `FW_DESIGNER_SOURCE_ORIGIN` env, a per-project config key (`fw config set DESIGNER_SOURCE_ORIGIN …`, registered in lib/config.sh FW_CONFIG_REGISTRY and its web/config surface per L-729/L-726), or the estate overlay `.context/estate/designer-origin` if that pattern fits (T-3773); one resolver function used by sync, status and check-currency
+- [ ] With no origin set: `sync --from-tag` refuses with the exact command to set it; `status` and `check-currency` report it as not configured (SKIP/INFO, not FAIL); install from the vendored copy (`fw designer install`) still works with no origin
+- [ ] This repo is configured so `fw designer status` and `sync --from-tag --dry-run` work as before (the value lives in the untracked/local source, not in git)
+- [ ] Tests: resolution order; unset behaviour for each verb; no shipped file under policy/, docs/ or tests/ contains an IPv4 address in source_origin form (a lint-style test); existing designer bats green; `tests/lint/config-registry-parity.bats` green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -354,3 +384,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5896-shipped-policydesigner-pinyaml-carries-a.md
 - **Context:** Initial task creation
+
+### 2026-12-24T23:54:38Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
