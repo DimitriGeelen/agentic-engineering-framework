@@ -1,0 +1,21 @@
+id: tests/unit/test_t5732_risk_keyword_in_document_path.py
+name: test_t5732_risk_keyword_in_document_path
+type: script
+subsystem: tests
+location: tests/unit/test_t5732_risk_keyword_in_document_path.py
+tags: []
+
+purpose: "T-5732 — a risk keyword inside a path to a document or data file is a mention, not an act (832, be.115: a review was routed to the operator because a map is named after the escalation map)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-24
+created_by: unknown

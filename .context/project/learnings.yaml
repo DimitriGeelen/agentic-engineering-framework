@@ -5419,3 +5419,9 @@ X'` returning empty group."
   task: T-5847
   date: 2026-12-23
   context: Added via context agent
+- id: L-744
+  learning: "A keyword classifier must match on what a text asks for, not on names it cites: mask document/data path tokens (same length, so offsets and reported hits stay in the original text) before matching, keep script paths and flags visible, and make every consumer of the hit (classify, mention marks) read the one masked helper"
+  source: P-001
+  task: T-5732
+  date: 2026-12-24
+  context: Added via context agent

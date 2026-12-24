@@ -46,7 +46,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-11T21:36:08Z
-last_update: 2026-12-24T20:12:18Z
+last_update: 2026-12-24T20:14:48Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -105,8 +105,8 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `risk_hit` ignores risk keywords inside path tokens whose extension is a document/data type (at least .bpmn .md .yaml .yml .json .csv .xlsx .png .svg .pdf .txt .html), in plain text and in backticks; one decision point, used by classify and mention marks alike
-- [ ] Keywords still fire in prose, commands (`fw tier0 approve`), flags (`--force`, `--skip-*`), env names (`FW_ALLOW_*`), and in script/executable paths (.sh .py .bash, no extension)
+- [x] `risk_hit` ignores risk keywords inside path tokens whose extension is a document/data type (at least .bpmn .md .yaml .yml .json .csv .xlsx .png .svg .pdf .txt .html), in plain text and in backticks; one decision point, used by classify and mention marks alike
+- [x] Keywords still fire in prose, commands (`fw tier0 approve`), flags (`--force`, `--skip-*`), env names (`FW_ALLOW_*`), and in script/executable paths (.sh .py .bash, no extension)
 - [ ] Tests: a regression case from a criterion citing a map path containing the Tier 0 keyword (reviewer-judged), controls where the keyword is a real request or a script path (operator-only), and the same for one keyword of each other risk class; existing delegation, mention-mark and widening tests stay green; `bin/fw test invariants` passes
 
 ### Human
@@ -294,6 +294,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5732_risk_keyword_in_document_path.py tests/unit/test_delegation_classifier.py tests/unit/test_t5480_mention_mark.py tests/unit/test_t5491_mention_mark_chain.py tests/unit/test_t5482_act_outcome_observable.py
+bin/fw vendor self --check --task T-5732
 
 ## RCA
 
@@ -310,6 +312,13 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** 832 (be.115): a review criterion citing a map whose file name contains the Tier 0 keyword was routed to the operator instead of to an independent reviewer.
+
+**Root cause:** `risk_hit` matched the risk regexes against the raw criterion text, with no notion of a cited file. `\b` treats `/`, `-` and `.` as word boundaries, so a word in a file name matched exactly like a word in a request.
+
+**Why structurally allowed:** the keyword tests covered only prose and commands; no case had a keyword inside a document path. This repo's own criteria never showed it (0 of 1390 change class with the fix), so only a project with such a file name could. The mention mark (T-5480) hid the class by giving the operator a per-criterion override.
+
+**Prevention:** `tests/unit/test_t5732_risk_keyword_in_document_path.py` pins masked paths and unmasked requests for every risk class and every extension. Classifier and mention marks share one path definition (`mention_path_spans`). Learning L-744.
 
 ## Evolution
 
@@ -374,6 +383,10 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-12-24 — how a cited path is hidden from the risk keywords
+- **Chose:** a same-length mask (letters and digits become `x`), with tokens also ending at `, ; : = ( ) [ ]` and similar.
+- **Why:** match offsets stay valid, so the reported hit is always the criterion's own text and mention marks bind to it; `--skip-x=docs/a.md` still shows its flag.
+- **Rejected:** deleting the path or using a fixed placeholder word (shifts offsets, can put placeholder text into a hit); whitespace-only tokens (would hide a flag or env name glued to a path).
 
 ## Decision
 
