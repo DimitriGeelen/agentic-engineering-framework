@@ -458,6 +458,13 @@ python3 -m pytest -q tests/unit/test_t5819_review_seat_settings.py tests/unit/t3
 
 ## Decisions
 
+### 2026-12-24 — independent review round 1 (codex UNSAFE, claude-code UNSAFE; both independent; uses logged)
+- **R1, cross-seat record:** `record` calls `seat_dispatch()` only when `--reviewer` or `--dispatch-id` is missing. Both given skips the signed-environment check; one given is never compared with it. → FIX (round 3): inside a review seat, always derive both from the signed env, and refuse any explicit value that differs.
+- **R2, evidence confinement:** `record --evidence` and `store-evidence` may take paths outside the seat's own evidence (`--commit` then commits them; private images could enter git). Unconfirmed from the bundle. → FIX (round 3): inside a seat, `--evidence` must be the report path `digest` printed for this dispatch, and `store-evidence` only files under the seat's own capture/evidence directory.
+- **R3, any judge's report is writable** (Edit glob cannot name the seat's own id; a known limit since round 1). Recorded reports carry evidence_sha256, so a changed one is detected at audit; an in-flight report of a concurrent seat is not. → RESIDUAL, for the operator to accept or reject.
+- **R4, `cd <subdir> && bin/fw …`** matches the rule by text and would run a planted `<subdir>/bin/fw`; a seat cannot plant one itself (its only write allow is the evidence glob). → RESIDUAL, for the operator.
+- **R5, consistency is not process identity:** an env-prefixed `FW_SIDECAR_AGENT_ID=<other> …` passes the consistency check, but the allow rules do not match an env-prefixed command. → RESIDUAL (low), covered by R1's fix inside a seat.
+
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:
