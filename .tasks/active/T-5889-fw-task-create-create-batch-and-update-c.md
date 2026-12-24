@@ -15,10 +15,10 @@ description: >
   write_set field in create-batch rows (validated as a list of globs relative to PROJECT_ROOT;
   empty list allowed and meaningful).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bvp, task-create, field-skills-manager]
 components: []
 related_tasks: []
@@ -49,7 +49,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:27:48Z
-last_update: '2026-12-24T22:31:26Z'
+last_update: 2026-12-24T23:01:13Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -96,20 +96,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager (msg bd0862fd, follow-up to an unanswered 6426111f of 12 Dec; their T-628): BVP cost shows "-" for all 50 batch-created audit-remediation tasks; on be.121, 38 of their 42 rankable tasks have no cost.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The cost estimator measures blast radius from a declared `write_set:` (T-3512; lib/write_set.py; an empty list is a real declaration, giving 0), but no task command can set it: `fw task create` (agents/task-create/create-task.sh), `fw task update` (update-task.sh) and `fw task create-batch` (agents/task-create/create-batch.sh, T-5221, used by arc instantiation) carry no such field. Bulk-created tasks therefore start unmeasured, and the only fix is a hand edit of each file.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** `write_set:` can be set when a task is created (singly or in a batch) and changed later through the task commands.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Arc-instantiated and batch-created tasks can declare their write set up front and get a BVP cost without hand edits.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `fw task create --write-set "<glob>[,<glob>…]"` writes a `write_set:` list into the new task's frontmatter; an explicit empty value (`--write-set ""` or `--write-set none`, document which) writes `write_set: []`
+- [ ] `fw task update T-XXX --write-set …` sets or replaces the field (and an option to clear it back to undeclared); the frontmatter stays valid YAML
+- [ ] `fw task create-batch` rows accept a `write_set` field (list) and write it; arc templates (T-5221) can carry it through
+- [ ] Every entry is validated by the existing lib/write_set.py rules (relative to PROJECT_ROOT, no `..`, no absolute paths); invalid input refuses with a message, nothing written
+- [ ] Tests: create with a list, with an empty declaration, update set/replace/clear, a batch row with write_set, an invalid entry refused; `fw bvp estimate-cost` on such a task no longer reports unmeasured; existing task-create and create-batch tests green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -393,3 +396,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5889-fw-task-create-create-batch-and-update-c.md
 - **Context:** Initial task creation
+
+### 2026-12-24T23:01:13Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
