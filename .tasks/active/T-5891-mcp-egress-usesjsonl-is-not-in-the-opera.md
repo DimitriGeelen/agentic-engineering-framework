@@ -11,10 +11,10 @@ description: >
   (and the Write/Edit guard), with a test. Also noted: --target matches text anywhere
   in the call input, so a call naming the approved path plus a second file passes.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [mcp-egress, security]
 components: []
 related_tasks: []
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:46:35Z
-last_update: '2026-12-24T23:01:18Z'
+last_update: 2026-12-24T23:08:38Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,20 +93,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5885 worker (docs/reports/T-5885-build-report.md, "Found, not changed"): only `mcp-egress-approvals.jsonl` is in the operator-record guards; `mcp-egress-uses.jsonl` (lib/mcp_egress.py `USES`) is not.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** An agent can edit the uses ledger from Bash or with Write/Edit: deleting a use row, or (since T-5885) writing a release row, reopens a spent egress approval. The egress hook itself writes the ledger from Python, which these text guards do not intercept.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Agent shell writes and Write/Edit to `mcp-egress-uses.jsonl` are refused exactly like writes to the approvals file; the hook keeps writing it.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A spent egress approval can no longer be reopened by an agent editing the uses ledger.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `mcp-egress-uses.jsonl` is in all three guard lists beside `mcp-egress-approvals.jsonl`: `LEDGER_NAMES` and the Bash regex in lib/shell_write_scan.py, and the Write/Edit basename list in agents/context/check-human-ac-tick.py
+- [ ] Tests: a Bash write (redirect, sed -i, python -c) and a Write/Edit to the uses ledger are refused; the egress hook's own release/consume still works (existing t5394/T-5885 tests green); `bin/fw test invariants` passes
+- [x] The `--target` loose-match note from the same report is recorded as its own task or dismissed with a reason (filed as T-5893)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -390,3 +391,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5891-mcp-egress-usesjsonl-is-not-in-the-opera.md
 - **Context:** Initial task creation
+
+### 2026-12-24T23:08:38Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
