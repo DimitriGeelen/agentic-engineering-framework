@@ -83,3 +83,99 @@ EOF
     [ "$status" -eq 0 ]
     [[ "$output" == *"has no kit_sha256"* ]]
 }
+
+# ── T-5881: dry run of a tag other than the pinned build ────────────────────────────────
+# The newer tag still carries the pinned kit directory (as 832's repo does), so a check that
+# reads the pin's paths compares the OLD kit with the NEW MANIFEST and reports a false mismatch.
+
+_newer_release() {   # $1: kit: value ("" = omit) · $2: kit_sha256 ("" = the new kit's real sum)
+    _release "$KIT_SHA"
+    NEW_KIT="dist/aef-authoring-kit-10.0.0"
+    mkdir -p "$ORIGIN/$NEW_KIT"
+    printf 'DESIGNER-TAG-FIXTURE-10.0.0' > "$ORIGIN/dist/aef-workflow-designer-10.0.0.html"
+    printf 'print("newer validator")\n' > "$ORIGIN/$NEW_KIT/validate-workflow.py"
+    ( cd "$ORIGIN/$NEW_KIT" && sha256sum validate-workflow.py > SHA256SUMS )
+    NEW_KIT_SHA="$(sha256sum "$ORIGIN/$NEW_KIT/SHA256SUMS" | cut -d' ' -f1)"
+    {
+        echo 'latest: "10.0.0"'
+        echo 'artifact: "dist/aef-workflow-designer-10.0.0.html"'
+        echo "sha256: \"$(sha256sum "$ORIGIN/dist/aef-workflow-designer-10.0.0.html" | cut -d' ' -f1)\""
+        [ -n "$1" ] && echo "kit: \"$1\""
+        echo "kit_sha256: \"${2:-$NEW_KIT_SHA}\""
+    } > "$ORIGIN/dist/MANIFEST.yaml"
+    _tag_newer
+}
+
+_tag_newer() {
+    git -C "$ORIGIN" -c user.email=t@t -c user.name=t add -A
+    git -C "$ORIGIN" -c user.email=t@t -c user.name=t commit -qm "release 10.0.0"
+    git -C "$ORIGIN" -c user.email=t@t -c user.name=t tag -a designer-v10.0.0 -m "release 10.0.0"
+}
+
+_dry() { run env PROJECT_ROOT="$ROOT" bash "$SCRIPT" sync --from-tag "$1" --dry-run; }
+
+@test "T-5881: dry run of a newer tag checks the kit its own MANIFEST names; pin difference is an i line" {
+    _newer_release "dist/aef-authoring-kit-10.0.0/"
+    _dry designer-v10.0.0
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"MISMATCH"* ]]
+    [[ "$output" == *"kit SHA256SUMS (MANIFEST) and kit line agree ($NEW_KIT/validate-workflow.py)"* ]]
+    [[ "$output" == *"validator/kit differ from current pin (9.9.9)"* ]]
+    [[ "$output" == *"pin=$KIT_SHA computed=$NEW_KIT_SHA"* ]]
+    [[ "$output" == *"dry-run OK"* ]]
+    [ ! -e "$ROOT/vendor" ]
+}
+
+@test "T-5881: dry run of a newer tag whose kit sums disagree with its MANIFEST fails" {
+    _newer_release "dist/aef-authoring-kit-10.0.0" "0000000000000000000000000000000000000000000000000000000000000000"
+    _dry designer-v10.0.0
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"validator sha256 MISMATCH"* ]]
+    [[ "$output" == *"computed=$NEW_KIT_SHA manifest=0000"* ]]
+    [[ "$output" != *"dry-run OK"* ]]
+}
+
+@test "T-5881: dry run of a newer tag whose validator does not match its kit line fails" {
+    _newer_release "dist/aef-authoring-kit-10.0.0"
+    printf 'tampered\n' >> "$ORIGIN/$NEW_KIT/validate-workflow.py"
+    git -C "$ORIGIN" tag -d designer-v10.0.0
+    _tag_newer
+    _dry designer-v10.0.0
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"validator sha256 MISMATCH"* ]]
+}
+
+@test "T-5881: dry run of a newer tag whose MANIFEST names an absent kit exits 4" {
+    _newer_release "dist/no-such-kit"
+    _dry designer-v10.0.0
+    [ "$status" -eq 4 ]
+    [[ "$output" == *"no dist/no-such-kit/SHA256SUMS at tag designer-v10.0.0"* ]]
+}
+
+@test "T-5881: a newer MANIFEST without kit: falls back to the pin's paths with a named note" {
+    _newer_release "" "$KIT_SHA"
+    _dry designer-v10.0.0
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"has no kit: — using the pin's kit paths ($KIT/SHA256SUMS)"* ]]
+}
+
+@test "T-5881: dry run of the pinned tag keeps the three-anchor check" {
+    _release "$KIT_SHA"
+    _dry designer-v9.9.9
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"kit SHA256SUMS (pin + MANIFEST), kit line and pin agree"* ]]
+    [[ "$output" != *"differ from current pin"* ]]
+    # a pin that disagrees with the pinned tag's kit is still a refusal, not information
+    sed -i 's/^validator_kit_sha256: .*/validator_kit_sha256: "1111"/' "$FW_DESIGNER_PIN_FILE"
+    _dry designer-v9.9.9
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"refusing to vendor it"* ]]
+}
+
+@test "T-5881: a real install of a tag other than the pin is still refused" {
+    _newer_release "dist/aef-authoring-kit-10.0.0"
+    run env PROJECT_ROOT="$ROOT" bash "$SCRIPT" sync --from-tag designer-v10.0.0
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"refusing to vendor an unpinned build"* ]]
+    [ ! -e "$ROOT/vendor" ]
+}

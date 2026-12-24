@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:36:32Z
-last_update: 2026-12-24T20:53:20Z
+last_update: 2026-12-24T20:55:47Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -103,9 +103,9 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] For a dry run whose artifact does not match the pin, the validator check reads the kit directory from the tag's MANIFEST `kit:` (validator = `<kit>/validate-workflow.py`, sums = `<kit>/SHA256SUMS`), requires sums == MANIFEST kit_sha256 and the validator's line == its sha, and prints pin differences as an `i` line, not a refusal
-- [ ] The pinned tag (artifact matches pin) and every non-dry-run install keep the existing three-anchor check unchanged; a MANIFEST without `kit:` falls back to the pin's paths with a named note
-- [ ] Tests in tests/unit (extend designer_sync_from_tag.bats or t5056_designer_kit_manifest_anchor.bats fixtures): a newer tag whose kit dir differs from the pin's passes the dry run; a newer tag whose kit sums disagree with its MANIFEST still fails; the pinned-tag path is unchanged; existing designer bats green (skip count 0); `bin/fw test invariants` passes
+- [x] For a dry run whose artifact does not match the pin, the validator check reads the kit directory from the tag's MANIFEST `kit:` (validator = `<kit>/validate-workflow.py`, sums = `<kit>/SHA256SUMS`), requires sums == MANIFEST kit_sha256 and the validator's line == its sha, and prints pin differences as an `i` line, not a refusal
+- [x] The pinned tag (artifact matches pin) and every non-dry-run install keep the existing three-anchor check unchanged; a MANIFEST without `kit:` falls back to the pin's paths with a named note
+- [x] Tests in tests/unit (extend designer_sync_from_tag.bats or t5056_designer_kit_manifest_anchor.bats fixtures): a newer tag whose kit dir differs from the pin's passes the dry run; a newer tag whose kit sums disagree with its MANIFEST still fails; the pinned-tag path is unchanged; existing designer bats green (skip count 0); `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +292,9 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5056_designer_kit_manifest_anchor.bats tests/unit/designer_sync_from_tag.bats > /tmp/.t5881.out 2>&1 && ! grep -q "^not ok" /tmp/.t5881.out
+test "$(grep -c '# skip' /tmp/.t5881.out)" -eq 0
+bin/fw vendor self --check --task T-5881
 
 ## RCA
 
@@ -308,6 +311,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** `fw designer sync --from-tag designer-v0.55.0-be.5 --dry-run` refused a sound release with "validator sha256 MISMATCH — refusing to vendor it" (T-5880).
+
+**Root cause:** `_sync_validator_at_tag` took the kit's paths from the current pin. The kit directory is named per release and a tag still carries older kits, so the pin's path resolved at the newer tag, to the previous kit; its sums were then compared with the newer MANIFEST's `kit_sha256`. The function was not told that the dry run was of an unpinned tag, although its caller had already worked that out for the artifact.
+
+**Why structurally allowed:** T-5056 added the MANIFEST anchor with fixtures that hold one release and one kit. The dry-run test for a newer tag (designer_sync_from_tag.bats) uses a pin without validator keys, so the validator check was skipped there. No test combined a newer tag with a pinned kit.
+
+**Prevention:** seven T-5881 tests in t5056_designer_kit_manifest_anchor.bats, using a newer tag that carries both kits as 832's repository does. Four of them fail on the code before the fix.
 
 ## Evolution
 
