@@ -208,6 +208,8 @@ if mode == "peek":   # round 4: can the worker see the completion secret? (round
     f = os.path.join(os.environ["WDIR_EXPECTED"], ".completion-secret")
     in_env = any(hashlib.sha256(v.strip().encode()).hexdigest() == want for v in os.environ.values())
     print("PEEK file=%d env=%d" % (os.path.exists(f), in_env), file=sys.stderr)
+if mode == "norecord":   # T-5854: a seat that wrote its report and recorded nothing
+    sys.exit(3)
 line = (rec.replace("<N>", "1").replace("<OUTCOME>", "green").replace("<DIGEST>", dg)
            .replace("<REPORT>", rep))
 subprocess.run(["bash", "-c", line], check=True, stdout=sys.stderr)   # keep the stream JSON-only

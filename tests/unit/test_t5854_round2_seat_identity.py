@@ -186,11 +186,11 @@ def _registered_id(root):
 
 
 @pytest.fixture()
-def seat(rtrepo):  # noqa: F811
+def seat(rtrepo, request):  # noqa: F811
     """(root, decoy, run). A seat that has run once; its ledger row is dropped. `run(args)` runs the project's
     REAL launcher as that seat from the decoy: a subdirectory that is itself a project, whose own
     launchers leave a mark when they run."""
-    did, _w, _out = r3._run_worker(rtrepo, mode="fail")
+    did, _w, _out = r3._run_worker(rtrepo, mode=getattr(request, "param", "fail"))
     (rtrepo / vl.VERDICTS).unlink(missing_ok=True)       # its row: a recorded report is never rewritten
     decoy = rtrepo / "sub"
     for rel in (FW, VENDORED):
@@ -222,9 +222,11 @@ def _verbs(root):
             "store-evidence": ("store-evidence", "missing.png")}
 
 
-def _ledger_cli(root, *args):
-    env = {**os.environ, "PROJECT_ROOT": str(root), "FW_SIDECAR_AGENT_ID": _registered_id(root),
-           "FW_REVIEW_WORKER": "1"}
+def _ledger_cli(root, *args, did=None):
+    """The ledger CLI as seat `did` (default: the registered one; '' = outside any seat)."""
+    env = {**os.environ, "PROJECT_ROOT": str(root)}
+    if did != "":
+        env.update(FW_SIDECAR_AGENT_ID=did or _registered_id(root), FW_REVIEW_WORKER="1")
     return subprocess.run([sys.executable, str(_HERE / "lib/verdict_ledger.py"), *args], cwd=root, env=env,
                           input="text\n", capture_output=True, text=True, timeout=120)
 
@@ -318,13 +320,13 @@ def test_a_claude_seat_with_no_rule_for_its_own_launcher_is_refused(hi, break_it
 
 
 def test_a_committed_shape_without_an_allow_list_still_registers(hi):  # noqa: F811
+    """With its launcher pinned (round 3): the brief names one whatever the allow list holds."""
     p = hi / vl.WORKER_SETTINGS
     p.parent.mkdir(exist_ok=True)
     p.write_text(json.dumps(DENY_ONLY))
-    (hi / VENDORED).unlink()
     _commit(hi, vl.WORKER_SETTINGS)
     rt.dispatch(hi, "rv-1", TID)
-    assert _registered(hi)["launchers"] == {}
+    assert _registered(hi)["launchers"] == {VENDORED: {"path": VENDORED, "sha256": vl._file_sha(hi / VENDORED)}}
     _start(hi)
 
 
@@ -334,7 +336,7 @@ def test_a_harness_seat_gets_no_rule_and_needs_neither_a_plain_path_nor_a_launch
     (hi / VENDORED).unlink()
     root = hi.rename(tmp_path_factory.mktemp("p") / "my project")
     for kind in vl.HARNESS_KINDS:
-        text, pins = vl.seat_launch(root, vl._head_sha(root), kind)
+        text, pins, _found = vl.seat_launch(root, vl._head_sha(root), kind)
         perms = json.loads(text)["permissions"]
         assert perms == {"allow": [], "deny": COMMITTED["permissions"]["deny"]} and pins == {}
 

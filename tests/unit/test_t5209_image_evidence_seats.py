@@ -39,7 +39,7 @@ def _run(monkeypatch, tmp_path, crit, *, vision=VISION, kinds=KINDS, rung=5):
                         lambda root: ([{"id": k, "kind": k} for k in KINDS], []))
     monkeypatch.setattr(vl, "kind_vision", lambda root, revision="": dict(vision))
     monkeypatch.setattr(vl, "_head_sha", lambda root: "0" * 40)
-    monkeypatch.setattr(vl, "seat_launch", lambda *a, **k: ("{}", {}))     # T-5854: no project here
+    monkeypatch.setattr(vl, "seat_launch", lambda *a, **k: ("{}", {}, []))     # T-5854: no project here
     monkeypatch.setattr(vl, "task_required_strength", lambda *a, **k: (rung, "test"))
     monkeypatch.setattr(judge_cli.review_policy, "ceiling_decision",
                         lambda *a, **k: {"granted": rung, "note": "", "spent": 0, "ceiling": 0})
