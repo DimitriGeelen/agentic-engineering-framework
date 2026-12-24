@@ -10,10 +10,10 @@ description: >
   tag verifies the kit and validator at that tag's own MANIFEST paths, so a newer
   tag is not reported broken.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [designer, bug]
 components: []
 related_tasks: []
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:36:32Z
-last_update: '2026-12-24T20:46:27Z'
+last_update: 2026-12-24T20:53:20Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -91,20 +91,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5880 (2026-12-24): `bin/fw designer sync --from-tag designer-v0.55.0-be.5 --dry-run` printed "validator sha256 MISMATCH — refusing to vendor it" (kit SHA256SUMS computed=c730bd32…, pin=c730bd32…, manifest=efe21bcc…), although be.5's own kit SHA256SUMS hashes to efe21bcc…, matching its MANIFEST.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `_sync_validator_at_tag` (agents/designer/designer.sh ~286) reads `validator_sums` / `validator_source` from the CURRENT pin (paths under dist/aef-authoring-kit-0.55.0-be.4/). The be.5 tag still carries the be.4 kit directory, so it compares be.4's sums with be.5's MANIFEST `kit_sha256`. Any dry run of a tag other than the pinned one reports a false mismatch; the artifact check already treats a pin difference as information for such tags.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A dry run of any tag checks that tag's kit and validator at the paths its own MANIFEST names (`kit:`), for self-consistency (kit SHA256SUMS vs MANIFEST kit_sha256, validator line vs file), and reports pin differences as information; the pinned tag and real installs keep all three anchors.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Dry runs of newer tags no longer report a broken release that is not broken; a genuinely inconsistent tag still fails.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] For a dry run whose artifact does not match the pin, the validator check reads the kit directory from the tag's MANIFEST `kit:` (validator = `<kit>/validate-workflow.py`, sums = `<kit>/SHA256SUMS`), requires sums == MANIFEST kit_sha256 and the validator's line == its sha, and prints pin differences as an `i` line, not a refusal
+- [ ] The pinned tag (artifact matches pin) and every non-dry-run install keep the existing three-anchor check unchanged; a MANIFEST without `kit:` falls back to the pin's paths with a named note
+- [ ] Tests in tests/unit (extend designer_sync_from_tag.bats or t5056_designer_kit_manifest_anchor.bats fixtures): a newer tag whose kit dir differs from the pin's passes the dry run; a newer tag whose kit sums disagree with its MANIFEST still fails; the pinned-tag path is unchanged; existing designer bats green (skip count 0); `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -388,3 +389,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5881-fw-designer-sync---from-tag---dry-run-on.md
 - **Context:** Initial task creation
+
+### 2026-12-24T20:53:20Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
