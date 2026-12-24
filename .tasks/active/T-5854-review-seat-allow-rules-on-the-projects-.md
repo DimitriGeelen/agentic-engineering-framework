@@ -389,6 +389,17 @@ Details stay in `.context/private/security/T-5854/results/` (T-5578). Both agree
 - Residual, for the operator: rules in the operator's USER settings merge into a seat's permissions; a user rule on a relative launcher would reopen R4. Proposed: refuse at registration and start when user settings allow a relative fw launcher (round 2 builds the check).
 - Residual: a launcher swapped and restored between checks by another process with write access is not detectable by checks alone (needs an immutable launcher); a seat has no write permission.
 
+### 2026-12-24 — independent review round 2 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)
+Details in `.context/private/security/T-5854/round2/results/` (T-5578). Both: F1-F5 largely hold, the signed chain is not weakened, warn mode downgrades only the user-settings result. Round 3 → FIX:
+- G1: every seat kind whose brief prints the recording commands (Claude kinds and ollama-loop) pins and checks the brief's launcher and refuses when it cannot record, whatever the committed allow list holds (the accepted deny-only shape currently skips both).
+- G2: warn mode downgrades only the relative-launcher rule finding; unreadable or malformed user settings still refuse.
+- G3: the warning is recorded in the signed dispatch row, so a verdict shows it was produced in warn mode; it also names user `env` keys touching FW_*/PROJECT_ROOT/PATH/BASH_ENV, hooks, a permissive defaultMode, and wrapper rules (bash, env, python3) that reach a launcher.
+- G4: the signed `root` is compared at start and complete for every kind.
+- G5: clean refusals for subprocess errors and a missing revision in the preflight; the brief fallback uses a dedicated exception and compares seat names.
+- G6: tests for the above plus record/store-evidence from the decoy directory, record-for-worker on a started dispatch, warn mode combined with another fault.
+- Residual (both, codex high): a hostile launcher, or the framework code it loads, swapped and restored mid-run is not caught by checks; closing it needs seats to run from a read-only per-dispatch export of the revision. Belongs with arc-030 (T-5862 review seats from admitted types, T-5872 containment). For the operator.
+- Residual: until T-5862, a seat on this host can run any command (user settings allow all); the controls mostly catch accidents, not a hostile seat.
+
 ### 2026-12-24 — round 2 build choices
 - **Which kinds get which check (F5).** HARNESS_KINDS load no `settings.json` and are given no command, so they get an empty allow list and no root, launcher or user-settings check. `ollama-loop` loads no settings but runs the printed commands: root and launcher checks, not the Claude-only ones. Claude and any kind not named: every check (fail closed).
 - **A symlinked launcher must resolve to one of the project's two launcher paths**, not to just any tracked file. Rejected: accepting any tracked target, because the target could then be another program.
