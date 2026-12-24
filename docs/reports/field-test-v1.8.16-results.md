@@ -1,6 +1,6 @@
 # v1.8.16 field-test results
 
-Field verdicts on the v1.8.16 bleeding-edge tags (be.1 to be.8), for the release decision
+Field verdicts on the v1.8.16 bleeding-edge tags (be.1 to be.121), for the release decision
 (CLAUDE.md, release-train rules: positive field tests are the release approval, T-4146;
 three clean full upgrades confirm consumer-facing changes with no specific verdict, rule b).
 
@@ -240,6 +240,82 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 - **WORKS (no false refusal):** T-5592 — clone of the tag by URL, commits and sidecar sends passed.
 - Observation: the consumer's VERSION / `fw version` show 1.8.15+3777.g277042c72, not the be-tag name, so a
   tester cannot read back which be-tag they run.
+
+### be.121: tagged 2026-12-24 (commit 6d1e12f08)
+- Credential-free throwaway run: failed twice, then passed after the harness was fixed (T-5850;
+  `.context/releases/throwaway-runs.jsonl`). A pass shows that a fixture consumer upgrades; it is not a field verdict.
+- **No field verdict yet (checked 2026-12-24).** 832 is upgrading now and will check T-5839, T-5845 and T-5836
+  (msg 624fecf9). AEF-ontology-agent asks its operator (d770262b). 010-termlink has not scheduled it and will check
+  T-5840 when it does (137416b5).
+
+### be.120: aef-project (msg 631ce242), 2026-12-16
+- **FAILS:** `fw reviewer judge` never records a verdict in their project (WSL). Three runs finished full amber
+  reviews and wrote 0 ledger rows. Three causes: "429" inside a UUID read as a rate limit (T-5818); the seat's own
+  protocol commands denied when headless (T-5819); a Windows `claude` chosen on WSL (T-5820).
+- T-5818 and T-5820 are fixed in be.121, retest owed. **T-5819 is not fixed.** 832 did get a recorded verdict on
+  be.116 (8521b50e), so the failure depends on the project's setup.
+
+### Added 2026-12-24: reports received earlier and not recorded until now
+Found by scanning every stored message since 2026-10-31 for a verdict, a be-tag or an upgrade statement.
+
+- **be.3, ring20-dashboard (5dad0709), 2026-10-31.** First real `fw reviewer judge` works well: it found a card that had
+  moved. They asked how to accept a restatement (became T-4930).
+- **be.10, ring20-dashboard (ca9e5114), 2026-11-01.** Six judged tasks, at most 3 at a time, 9 min 10 s; ledger audit
+  131 rows, 0 failures.
+- **be.15, 832 (128aaa36), 2026-11-01.** **WORKS:** T-4941, the host-shared-key WARN is gone.
+- **be.19, ring20-dashboard (699dcbea), 2026-11-01.** Upgrade from be.15 clean, doctor 0 FAIL. **WORKS:** T-4978, blind
+  seats kept off page criteria. **FAILS:** rung-5 page criteria could no longer close there (codex had no page capture,
+  antigravity's command permission was denied). Later: 832 closed such a panel on be.57 (995abad2, T-5209);
+  ring20-dashboard has not retested. Their request to rule out paid seats became T-4996.
+- **be.26, ring20 (relayed by 010-termlink, d9231506), 2026-11-02.** Main claimed; first delivery reached the main session.
+- **be.26 era, 010-termlink (a76b4a7e), 2026-11-03.** An opencode seat ended without a verdict: its render folder was refused.
+- **be.33, 050-email-archive (a97881ce), 2026-11-25.** Doctor and full audit output sent; led to T-5421, T-5422, T-5423
+  and T-5433. They have not upgraded since, so those four have no verdict from them.
+- **be.47, 832 (dfb93492, b5d24c7a), 2026-11-12.** Message ids for the be.47 entry (T-5079, T-5077). The config puzzle was
+  theirs (952b3d75).
+- **T-5008, ring20-dashboard (365feb99, 69f2dfc9), 2026-11-16.** "Not verified here yet". They also say they are still on
+  v1.8.8-era vendored code, which does not match their be.26 report (a14cb4c1); recorded as stated.
+- **be.57, 010-termlink (82f18e01), 2026-11-17.** **WORKS:** T-5210 (reply address keeps the sub-agent), T-5206
+  (`delegate --dry-run` shows widenings), T-5180 close leg (two widened closes end to end).
+- **be.60, 1023-portable-encrypted-chromium-vault (bdb4fd8d), 2026-11-21.** **WORKS:** v1.8.12 → be.60 in one step, doctor
+  0 FAIL before and after, 26 suites / 1107 cases with one new red, fixed on their side. Led to T-5336 and T-5337. Their
+  T-5335 finding was withdrawn (17c4a82a): the upgrade did print the tracked-file note.
+- **be.64, 150-skills-manager (dde1e3db), 2026-11-24.** v1.8.15 → be.64, exit 0, 342 tests passed; doctor's only FAILs were
+  their vector-index age. **WORKS:** T-5373, `lib` resolves to the framework; confirmed end to end later (dbac29ae).
+- **be.69, AEF-ontology-agent (3b555dc6), 2026-11-27.** Upgraded from the GitHub tag; doctor reports no failures.
+- **be.69, 055-agentic-fleet-cockpit (316cc2b1), 2026-11-27.** **WORKS:** T-5430, their 12 cases pass 12/12 against the tag's
+  file in a scratch copy. They did not upgrade.
+- **be.70 and be.73, 010-termlink (6a450593, 2d00f766), 2026-11-27/28.** **FAILS:** T-5379, the prompt origin of a task
+  notification was not recognised. Followed by T-5437 and T-5439. No explicit retest verdict; they turned origin
+  reporting on on 2026-11-29 (c5a5f4d2).
+- **be.7x, be.77 and be.81, 150-skills-manager (e09212dd, b90f95c2, b1f8575d), 2026-11-28 to 12-02.** The antigravity seat
+  left no verdict (T-5442, fixed in be.87). **WORKS:** T-5450, doctor shows the seat set aside. Proof of T-5442 is still
+  owed. A real seat log there shows "own PID namespace (T-5008)".
+- **Idle wake, 010-termlink, six tests.** **FAILS** on be.79 (c5a5f4d2), be.82 (b0386381), be.85 (01105293), be.90
+  (b5699a2d) and be.93 (bfd17557), each with a cause found and fixed. **WORKS** on be.95 (989e56fa): T-5452, T-5459,
+  T-5473, T-5474, T-5487, T-5496 and T-5501 together. Their own notice had passed earlier (4df4b8e2).
+- **be.95, ring20 (fa29800f), 2026-12-04.** Upgraded from be.27. **WORKS:** T-3513, T-5492.
+- **be.9x, aef-greenfield-test (40b897af), 2026-12-04.** **WORKS:** `HANDOVER_PUSH=0` (T-5051). Observations became T-5515
+  and T-5516.
+- **be.97, 150-skills-manager (f03884da), 2026-12-04.** **WORKS:** T-5524; doctor 0 FAIL before and after.
+- **be.97, ring20 (d5e70fef), 2026-12-04.** **WORKS:** T-5510, T-5511, T-5514; 18/18 patches kept.
+- **be.98, ring20 (a3ced50b), 2026-12-05.** **WORKS:** T-5560; clean merge, doctor FAIL count unchanged.
+- **be.98, 150-skills-manager (6b6b9f2a, 3cfe122b), 2026-12-05.** Upgrade clean, 308 tests passed. **WORKS:** T-5548, T-5553.
+- **be.98, AEF-ontology-agent (2f0037dc), 2026-12-05.** **WORKS:** T-5532, 0 edge-shape defects (was 91).
+- **be.103, 150-skills-manager (4c34455c), 2026-12-07.** **WORKS:** T-5590, the remote hub was asked for a reader.
+- **be.103, ring20 (2eb75439), 2026-12-07.** **FAILS:** the fabric vocabulary check blocked every push. Fixed as T-5616;
+  **WORKS** on be.105 (0d25c895).
+- **be.115, AEF-ontology-agent (f3a8fe57), 2026-12-11.** **WORKS:** upgrade, doctor 0 FAIL, own tests, T-5702, T-5703, T-5708.
+  Observation: a busy embedding service makes doctor report an import timeout.
+- **be.115, 832 (47df7d5e), 2026-12-11.** **WORKS:** upgrade, doctor, core and browser tests, T-5702, T-5703, T-5708, T-5712.
+- **be.116, 832 (8521b50e), 2026-12-12.** **WORKS:** a real judged review after the estate split, green and applied, one seat.
+  NOT TESTED: the estate seats in a rung-5 panel.
+- **be.119, 150-skills-manager (c5fdc7e0), 2026-12-12.** Finding: `/fleet` takes about 10 s and fails doctor's 5 s smoke test
+  (T-5835, open).
+- **be.101, 010-termlink (8e88398f), 2026-12-13.** Five audit and doctor findings; not upgrade verdicts.
+- **be.120, 832 (1db5bc39), 2026-12-23.** Our `web/test_safe_commands.py` is out of date (45 failed on a pristine tree). They
+  compared 30 commands through the real gate and found no gate defect.
+- **117-android-game-player (d1c56743, a62f63ad, 71589ae6, a5c5f3d9, 358dcec0).** NOT TESTED: no upgrade from be.116 on.
 
 ### be.120: tagged 2026-12-13 (commit 55dae58c7, origin + onedev), announced to 6 projects
 - Carries T-5775 (unit-suite never grades a consumer's stale `.agentic-framework/tests/`; reports into the project;
@@ -728,19 +804,19 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 | T-4905 runme repro body | **WORKS** | dimitri-mint-dev 9f92d563 |
 | T-4924 designer 0.33.0 pin (832) | pending (ring20-dashboard did swap to 0.33.0 cleanly, 504a2831) | — |
 | T-4929 Evidence blocks not classified | no specific verdict | — |
-| T-4935 GitHub #104 symlink entry | pending: posted available-for-testing on #104 | — |
+| T-4935 GitHub #104 symlink entry | **WORKS** (submitter confirmation) | GitHub #104, field-test-submitter-confirmations.md |
 | T-4930 `restatement list` | **WORKS** | ring20-dashboard cbc6bab6 |
 | T-4930 `restatement accept` | FAILED on real output (cbc6bab6); with T-4939 `--text` **WORKS** | ring20-dashboard d1777dc8 |
 | T-4932, T-4933, T-4937 (be.8) | pending | — |
 | T-4939 `accept --text` (be.9) | **WORKS** (10/10 clean titles, dry run) | ring20-dashboard d1777dc8 |
 | T-4942 marker in evidence (be.10) | **WORKS** (3 evidence-only ambers listed, 6/6 dry-run accepts) | ring20-dashboard 0d48c8ce |
-| T-4941 host-shared check (be.11) | pending; a consumer with its own key should no longer see the WARN | — |
+| T-4941 host-shared check (be.11) | **WORKS** (WARN gone on be.15) | 832 128aaa36 |
 | T-4953 read-only pipe refusal (be.14) | pending; dimitri-mint-dev reported the card (9f92d563) | — |
 | T-4962 e2e release (be.14) | **WORKS** (f0c3a193 released on the first sweep) | 055 ff520e66 |
 | T-4963 direct-route reply settles (be.14) | pending; not exercised at 055 (cases settled by hand first) | — |
 | T-4966 parallel judges (be.15) | **WORKS** (13 judges, 3 at a time; 0 torn lines; audit 0 failures) | ring20-dashboard 9cbbdcdc |
-| T-4944 vision-gated render greens (be.15) | open finding at ring20 (opencode still dispatched on render; T-4978) | ring20-dashboard 9cbbdcdc |
-| T-5008 seats cannot signal processes they did not start | **FAILS on be.15** (field incident b2be4058: a seat's kill-by-name stopped ring20-dashboard's production service); fixed on bleeding-edge 2026-11-14 (PID namespace, kill-by-name refused in brief + opencode/claude seat permissions, watchdog race); be.26 PARTLY (isolation recorded, live seat refused the decoy); retest owed on the next be-tag. Answered (msg bf2c760e). Residual (dedicated seat user) is T-5127 | ring20-dashboard b2be4058, 0bbb23a6, a14cb4c1 |
+| T-4944 vision-gated render greens (be.15) | finding fixed as T-4978; **WORKS** on be.19 (opencode kept out) | ring20-dashboard 9cbbdcdc, 699dcbea |
+| T-5008 seats cannot signal processes they did not start | **FAILS on be.15** (field incident b2be4058: a seat's kill-by-name stopped ring20-dashboard's production service); fixed on bleeding-edge 2026-11-14 (PID namespace, kill-by-name refused in brief + opencode/claude seat permissions, watchdog race); be.26 PARTLY (isolation recorded, live seat refused the decoy); finished fix in be.50, retest still owed on 2026-12-24. Answered (msg bf2c760e). Residual (dedicated seat user) is T-5127 | ring20-dashboard b2be4058, 0bbb23a6, a14cb4c1 |
 | T-5134 boundary reads follow `CLAUDE_CODE_TMPDIR` (be.51) | **WORKS** (reads under `/var/tmp/claude/claude-0/<project>/<session>/tasks/` allowed; upgrade dry run and real run rc 0, `fw doctor` 0 FAIL, Watchtower reachable after restart) | dimitri-mint-dev 86b06c58 (2026-11-15) |
 | T-5137 send guard counts a recent, not-caught-up reader (be.51) | pending; 010 re-vendor awaits their operator (msg 7610152e) | — |
 | T-5157 `fw sidecar inbox --mark-read` (be.52) | **WORKS** (`--mark-read termlink` → cursor 0 → 56; none of the 54 handled consults resurfaced after the alias was set) | 010-termlink 290aad95 (2026-11-15) |
@@ -749,20 +825,54 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 | T-5149 orphan-inbox detector (be.52) | **WORKS** (lists 4 real orphans; `…/termlink` no longer listed once it is an alias) | 010-termlink 290aad95 (2026-11-15) |
 | T-5126/T-5128/T-5129/T-5130/T-5136 Watchtower speed (be.50/be.51) | pending; 1409 upgrades after their release candidate, will report cold/warm times against 365 s / 19.5 s / 158 s | 1409 f11dadb0, 5e833071 |
 | T-5170 closest-peer hint on refused sends (be.54) | **WORKS** (`--to termlnk` → rc 2, "REFUSED, nothing posted … Closest peers: 010-termlink") | 010-termlink bb92576a (2026-11-17) |
-| T-5180 operator widening, recording leg (be.54) | **WORKS** (SD-ab145e8e recorded from the operator terminal; `delegation list` shows it active; CLAUDECODE=1 and AI_AGENT both refused). The reviewer-green close is not yet tested; verdict follows the first widened close. Two gaps filed: T-5205 (`--help` refused by the text gate), T-5206 (`fw task delegate --dry-run` ignores widenings) | 010-termlink bb92576a (2026-11-17) |
+| T-5180 operator widening, recording leg (be.54) | **WORKS** (SD-ab145e8e recorded from the operator terminal; `delegation list` shows it active; CLAUDECODE=1 and AI_AGENT both refused). The reviewer-green close is not yet tested; verdict follows the first widened close. Two gaps filed: T-5205 (`--help` refused by the text gate), T-5206 (`fw task delegate --dry-run` ignores widenings). Close leg and T-5206 **WORKS** on be.57 (82f18e01) | 010-termlink bb92576a (2026-11-17) |
 | T-5209 image-evidence panels seat only vision kinds (be.57) | **WORKS** (T-893 AC1 re-judged at rung 5: claude-code, codex and antigravity seated, all green, each naming the nine PNGs and their content; opencode not seated). be.57 upgrade clean (their T-1433, job 156, 11/11; local fixes 37/37) | 832-Workflow-designer 995abad2 (2026-11-17) |
+
+## Open FAILS and unretested fixes (2026-12-24)
+
+| Item | State | What is owed |
+|---|---|---|
+| T-5008 review seats could stop other processes (ring20-dashboard, be.15) | Fixed in be.50; be.26 graded PARTLY | ring20-dashboard's retest; no project has given a verdict on the finished fix |
+| T-5819 judge cannot record a verdict in a consumer (aef-project, be.120) | **Not fixed** | A fix, then aef-project's retest |
+| T-5818, T-5820 (same report) | Fixed in be.121 | aef-project's retest |
+| T-5839, T-5845 focus gate let a cross-task `fw git commit` and ssh command through (832) | Fixed in be.121; **present in be.120** | 832's retest, in progress |
+| T-5840 `/fabric` error 500 on an empty edge list (010-termlink) | Fixed in be.121; **present in be.120** | 010-termlink's retest |
+| T-5683 judge leaves `review-completions.jsonl`, `applied.jsonl` and the ticked task uncommitted (832, be.115) | No fix commit found | A fix, or 832 saying it is gone |
+| T-5732 a file path containing the gate's name routes a review to the operator (832, be.115) | **Not fixed** | A fix |
+| T-5442 antigravity seat leaves no verdict (150) | Fixed in be.87 | 150's next rung-5 panel |
+| T-5379 prompt origin (010-termlink, be.70, be.73) | Followed by T-5437, T-5439 | An explicit verdict |
+| Rung-5 page criteria cannot close (ring20-dashboard, be.19) | WORKS at 832 on be.57 | ring20-dashboard's own retest |
+
+Smaller open findings, not fixed: T-5737, T-5738, T-5739, T-5741, T-5760, T-5698, T-5785, T-5835.
 
 ## Clean full upgrades (rule b)
 
-Three different testers have upgraded cleanly to be.4 or later: ring20-dashboard (be.3, be.5,
-be.6, be.8, be.9, be.10), 832 (be.3, be.4) and 0506 (be.4, be.5). Under rule b that confirms the
-consumer-facing changes up to **be.4** that have no specific verdict. From be.5 on, two testers
-(ring20-dashboard, 0506) reached be.5 and only ring20-dashboard went further, so rule b does
-not yet cover be.5 to be.9.
+Rule b: three different testers upgrade cleanly (doctor no worse, own tests as before, project works).
+
+| Tag | Clean upgrades reported by |
+|---|---|
+| be.4 | 832, 0506, 010-termlink |
+| be.101 | aef-greenfield-test, 832, 010-termlink, ring20 |
+| be.105 | aef-greenfield-test, 832, AEF-ontology-agent, ring20, 150 |
+| be.111 | 832, 150, ring20, AEF-ontology-agent, aef-greenfield-test |
+| be.115 | aef-greenfield-test, 832, AEF-ontology-agent, ring20 (after one hand merge) |
+| be.119 | ring20, 150, AEF-ontology-agent, 832 |
+| **be.120** | **ring20, 150, AEF-ontology-agent, 832** |
+| be.121 | none yet |
+
+**Rule b confirms changes with no specific verdict up to be.120.** It does not confirm a fix that was tested and
+failed; those are in the table above. ring20-dashboard, 055, 1409, 050, 0506 and dimitri-mint-dev have reported no
+full upgrade since November.
 
 ## No positive field test yet
 
-T-4893, T-4924 (832's own check), T-4928, T-4929, T-4935, and
-everything first shipped in be.7 to be.9 without its own verdict (T-4932, T-4933, T-4937,
-T-4912). A release that includes them needs either these
-verdicts, rule-b coverage from three clean upgrades at that tag, or the operator's explicit yes.
+For the proposed cut point, be.121 (6d1e12f08):
+
+1. **Everything new in be.121: 27 tasks that touch shipped files, none with a verdict.** T-5766, T-5780, T-5781, T-5782,
+   T-5783, T-5784, T-5797, T-5803, T-5818, T-5820, T-5821, T-5823, T-5825, T-5828, T-5829, T-5833, T-5836, T-5837,
+   T-5838, T-5839, T-5840, T-5841, T-5842, T-5843, T-5844, T-5845, T-5847.
+2. **Older fixes that failed in the field and were not retested: 3.** T-5008, T-5442, T-5379 (with T-5437, T-5439).
+3. **After be.121, on HEAD: 2.** T-5849 and T-5850. The release command ships HEAD, so these count too.
+
+Other changes up to be.120 have a specific WORKS or are covered by rule b. Covered by rule b but reported NOT TESTED
+by every tester who mentioned them: the T-5754 wording and a rung-5 panel with estate seats (T-3773).
