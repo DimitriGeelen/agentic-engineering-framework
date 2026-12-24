@@ -1,0 +1,107 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5846: Read-only query: does task T criterion N have a valid (provenance-verified) green verdict at HEAD? — for projects' own checks
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T13:22:50Z
+# ============================================================================
+
+task_id: T-5846
+task_name: "Read-only query: does task T criterion N have a valid (provenance-verified) green verdict at HEAD? — for projects' own checks"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-23T22:29:07Z
+completed: 2026-12-24T13:17:59Z
+duration_days: 1
+updates_count: 4
+first_commit: 2026-12-23T23:29:20+01:00
+last_commit: 2026-12-24T12:42:51+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file — read-only verdict-status query for project checks (ontology agent T-191). raise to next (peer needs it); scope adds a pinned JSON shape for fw task delegate --dry-run --json. record the peer's need and the delegate --json shape in scope. record the peer's need and the delegate --json shape in the description. scope adds escalate as its own status outcome and a pinned fw operator pending --json shape (peer review). context and Agent criteria (verdict status + pinned peer JSON contracts). fw reviewer verdict status — a read-only, validated answer per criterion. vendor the verdict status command
+
+# Key outcomes
+outcomes:
+  - '`fw reviewer verdict status T-XXX [--ac N] [--json]` exists, writes nothing, and decides each criterion with the same validation code `update-task.sh --status work-completed` and `apply()` use (no second, re-typed copy). Outcomes are exactly `valid-green`, `amber`, `red`, `escalate`, `none` and `invalid`, each with a reason. A verdict for an old version of the criterion text (digest mismatch) is reported as stale, not green.'
+  - '`--json` output is documented with its keys (task, criteria[]: ac, outcome, reason, verdict_id, ac_digest_current) and pinned by a test. The same doc and tests pin the keys `fw task delegate --dry-run --json` and `fw operator pending --json` already emit, without changing them.'
+  - 'Tests: a fixture ledger with a valid green, an amber, a red, an escalate, an unprovenanced row (outcome `invalid`), a stale-digest green (not `valid-green`) and a criterion with no row (`none`); the existing verdict-ledger and delegation suites pass.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-24 — how a stale verdict is reported'
+    chose: 'outcome `invalid` with a reason that starts `stale: `, and that prefix is part of the documented contract.'
+    rationale: 'the criterion fixes the outcome set at six values, so stale cannot be a seventh.'
+    alternatives_rejected: ['`none`, because it hides that a review took place and that the text changed after it.']
+  - decision: '2026-12-24 — a panel whose latest vote is green but another seat''s is not'
+    chose: 'the outcome is the dissenting seat''s vote. A panel that is only missing seats is `invalid`.'
+    rationale: 'a seat''s valid escalate or red is a real verdict; calling it `invalid` would hide an escalate from the peer''s check.'
+    alternatives_rejected: ['`invalid` for every incomplete panel.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.fabric/components/docs-reports-T-5846-peer-json-contracts.yaml'
+  - '.fabric/components/tests-unit-test_t5846_verdict_status.yaml'
+  - '.tasks/active/T-5846-read-only-query-does-task-t-criterion-n-.md'
+  - 'bin/fw'
+  - 'docs/reports/T-5846-peer-json-contracts.md'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t5846_verdict_status.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-23T23:29:20'
+    action: 'T-5846: file — read-only verdict-status query for project checks (ontology agent T-191)'
+  - time: '2026-12-23T23:30:30'
+    action: 'T-5846: raise to next (peer needs it); scope adds a pinned JSON shape for fw task delegate --dry-run --json'
+  - time: '2026-12-23T23:30:56'
+    action: 'T-5846: record the peer''s need and the delegate --json shape in scope'
+  - time: '2026-12-23T23:31:22'
+    action: 'T-5846: record the peer''s need and the delegate --json shape in the description'
+  - time: '2026-12-23T23:36:59'
+    action: 'T-5846: scope adds escalate as its own status outcome and a pinned fw operator pending --json shape (peer review)'
+  - time: '2026-12-24T12:24:33'
+    action: 'T-5846: context and Agent criteria (verdict status + pinned peer JSON contracts)'
+  - time: '2026-12-24T12:41:32'
+    action: 'T-5846: fw reviewer verdict status — a read-only, validated answer per criterion'
+  - time: '2026-12-24T12:42:51'
+    action: 'T-5846: vendor the verdict status command'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 8 commit(s), 888 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [reviewer, verdict-ledger, api]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 888
+  commits: 9
+  files_changed: 12
+  lines_added: 1288
+  lines_removed: 91
+  footprint_refreshed_at: '2026-12-24T13:23:12Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5846-read-only-query-does-task-t-criterion-n-.md
+generated_by: context-agent-hybrid
