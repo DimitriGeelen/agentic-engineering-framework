@@ -7,7 +7,10 @@ rules against the commands the brief really prints.
 `allowed()` MODELS Claude Code's rule matching; it does not run Claude Code. The model follows a
 probe of version 2.1.357 (recorded in the task): a compound command is split and each part needs a
 rule, `cd` into the working directory needs none, and a `$` expansion or a redirect is refused even
-when a rule matches."""
+when a rule matches. A second probe (R3, same version): a heredoc with a quoted end word runs under
+the rule of its command, whatever its body holds; text after the end word on the first line is
+refused; so is a quoted argument with a line starting with `#`, which is why the report is read from
+standard input and not from an argument."""
 from __future__ import annotations
 
 import json
@@ -32,6 +35,7 @@ repo, rtrepo = r3.repo, r3.rtrepo   # fixtures
 TID = "T-9200"
 DID = "judge-t-9200-r1-a1b2c3d4e5f6"
 REPORT = vl.seat_report_path(TID, 1, DID)
+BODY = "## AC1 x\nEvidence: \"it's $5 `x` <b> && git push\""
 SETTINGS = json.loads((_HERE / vl.WORKER_SETTINGS).read_text())
 ALLOW, DENY = SETTINGS["permissions"]["allow"], SETTINGS["permissions"]["deny"]
 
@@ -46,17 +50,13 @@ def _bash_hit(cmd: str, rules: list[str]) -> bool:
 
 
 def allowed(cmd: str, root: Path) -> bool:
+    m = re.fullmatch(r"([^\n]*) <<'(\w+)'\n(.*)\n\2", cmd, re.S)
+    if m and m[2] not in m[3].splitlines():
+        cmd = m[1]                        # the body is data
     if re.search(r"[$`<>\n]", cmd):
         return False
     parts = [p.strip() for p in re.split(r"&&|\|\||[;|&]", cmd)]
     return all(p == f"cd {root}" or (_bash_hit(p, ALLOW) and not _bash_hit(p, DENY)) for p in parts)
-
-
-def write_allowed(path: str) -> bool:
-    """gitignore-style: `*` never crosses a `/`; the path is normalised first."""
-    path = os.path.normpath(path)
-    globs = [r[len("Edit("):-1] for r in ALLOW if r.startswith("Edit(")]
-    return any(re.fullmatch(re.escape(g).replace(r"\*", "[^/]*"), path) for g in globs)
 
 
 def _project(tmp_path: Path, vendored: bool) -> Path:
@@ -81,7 +81,9 @@ def seat(request, tmp_path, monkeypatch):
 def _commands(brief: str) -> dict[str, str]:
     """Every `fw reviewer verdict` command the brief prints, by verb, placeholders filled."""
     out = {}
-    for ln in brief.splitlines():
+    m = re.search(r"^\S*bin/fw reviewer verdict write-report .*?^END_OF_REPORT$", brief, re.M | re.S)
+    out["write-report"] = m[0].replace("<N>", "1").replace("<your report>", BODY)
+    for ln in brief.replace(m[0], "").splitlines():
         spans = re.findall(r"`([^`]*bin/fw reviewer verdict [^`]*)`", ln)
         if re.match(r"\s*\S*bin/fw reviewer verdict ", ln):
             spans.append(ln.strip())
@@ -108,11 +110,10 @@ def test_the_brief_contains_no_expansion(seat):
 def test_every_protocol_step_is_allowed(seat):
     root, _fw, brief = seat
     cmds = _commands(brief)
-    assert set(cmds) == {"digest", "record", "store-evidence"}
+    assert set(cmds) == {"digest", "write-report", "record", "store-evidence"}
     for c in cmds.values():
         assert allowed(c, root), c
     assert allowed(cmds["record"] + ' --evidence a.webp --guidance "say why, plainly"', root)
-    assert write_allowed(REPORT)
 
 
 @pytest.mark.parametrize("cmd", [
@@ -124,30 +125,29 @@ def test_every_protocol_step_is_allowed(seat):
     "bin/fw reviewer verdict digest T-9200 --ac 1 && git push",
     "bin/fw reviewer verdict digest T-9200 --ac 1 | sh",
     'bin/fw reviewer verdict record T-9200 --dispatch-id "$FW_SIDECAR_AGENT_ID"',
+    "bin/fw reviewer verdict write-report T-9200 --ac 1 < notes.md",
+    "bin/fw reviewer verdict write-report T-9200 --ac 1 <<'E' && git push\nx\nE",
+    "bin/fw reviewer verdict write-report T-9200 --ac 1 <<'E'\nx\nE\ngit push\nE",
     "/tmp/bin/fw reviewer verdict record T-9200", "git commit -m x", "rm -rf x"])
 def test_out_of_scope_commands_match_no_allow_rule(cmd, tmp_path):
     assert not allowed(cmd, tmp_path)
 
 
-@pytest.mark.parametrize("path", [
-    "README.md", "lib/verdict_ledger.py", ".tasks/active/T-9200-x.md",
-    ".context/reviews/verdicts.jsonl", ".context/reviews/evidence/blobs/ab.webp",
-    ".context/reviews/evidence/T-9200/notes.md", ".context/reviews/evidence/T-9200/AC1-judge-x.png",
-    ".context/reviews/evidence/T-9200/sub/AC1-judge-x.md",
-    ".context/reviews/evidence/T-9200/../../AC1-judge-x.md"])
-def test_writes_outside_the_report_glob_match_no_allow_rule(path):
-    assert not write_allowed(path)
+def test_no_file_write_is_allowed_and_the_edit_glob_is_no_longer_accepted():
+    """R3: the glob let a seat rewrite any other judge's report."""
+    assert all(r.startswith("Bash(") for r in ALLOW)
+    for s in vl.WORKER_SETTINGS_ACCEPTED:
+        assert not re.search(r"Edit|Write", json.dumps(s))
 
 
 def test_kill_patterns_are_still_denied_and_nothing_broad_is_allowed():
     for c in ("pkill -f x", "killall x", "kill $(pgrep x)", "kill -9 $(pgrep x)",
               "kill $(pidof x)", "kill -9 $(pidof x)"):
         assert _bash_hit(c, DENY), c
-    assert len(ALLOW) == 7
+    assert len(ALLOW) == 8
     for r in ALLOW:
         assert re.fullmatch(r"Bash\((\.agentic-framework/)?bin/fw reviewer verdict "
-                            r"(digest|record|store-evidence):\*\)", r) \
-            or r == "Edit(.context/reviews/evidence/T-*/AC*-judge-*.md)", r
+                            r"(digest|write-report|record|store-evidence):\*\)", r), r
 
 
 def test_the_file_is_the_pinned_content_and_the_older_pins_are_still_accepted():
@@ -161,10 +161,10 @@ def test_the_file_is_the_pinned_content_and_the_older_pins_are_still_accepted():
 # ── the verbs take the seat's identity from its signed environment ──────────
 
 
-def _verb(root, *args, **env):
+def _verb(root, *args, stdin="", **env):
     e = {k: v for k, v in os.environ.items() if k not in ("FW_SIDECAR_AGENT_ID", "FW_REVIEW_WORKER")}
     return subprocess.run([sys.executable, str(_HERE / "lib/verdict_ledger.py"), *args], cwd=root,
-                          env={**e, "PROJECT_ROOT": str(root), **env}, capture_output=True, text=True)
+                          env={**e, "PROJECT_ROOT": str(root), **env}, input=stdin, capture_output=True, text=True)
 
 
 def test_a_real_run_records_under_the_signed_id(rtrepo):
@@ -214,8 +214,8 @@ def inseat(rtrepo):
     did, w, _ = r3._run_worker(rtrepo)
     assert len(vl._read(vl.VERDICTS, rtrepo)) == 1
 
-    def run(*args, **env):
-        return _verb(rtrepo, *args, **{"FW_SIDECAR_AGENT_ID": did, "FW_REVIEW_WORKER": "1", **env})
+    def run(*args, stdin="", **env):
+        return _verb(rtrepo, *args, stdin=stdin, **{"FW_SIDECAR_AGENT_ID": did, "FW_REVIEW_WORKER": "1", **env})
     return rtrepo, did, w, run
 
 
@@ -314,3 +314,76 @@ def test_outside_a_seat_nothing_is_confined(inseat):
     # another dispatch id is judged by the ledger's own rules, not by the seat check
     r = _verb(root, *_rec(root, did, "--reviewer", "x", "--dispatch-id", "judge-other"))
     assert r.returncode == 1 and "review seat's own" not in r.stderr
+
+
+# ── round 4: R3 the seat's report is written by the verb, to the seat's own path only ──
+
+
+def _wr(*extra, task=TID, ac="1"):
+    return ("write-report", task, "--ac", ac, *extra)
+
+
+@pytest.fixture()
+def unrecorded(inseat):
+    """The same seat before it recorded: no ledger row, and only another judge's report on disk."""
+    root, did, _, run = inseat
+    (root / vl.VERDICTS).unlink()
+    (root / vl.seat_report_path(TID, 1, did)).unlink()
+    other = root / vl.seat_report_path(TID, 1, "judge-other")
+    other.write_text("theirs\n")
+    return root, did, run, other
+
+
+def _reports(root):
+    return {p.name: p.read_text() for p in (root / vl.REPORT_DIR / TID).iterdir()}
+
+
+def test_write_report_writes_only_the_seats_own_path(unrecorded):
+    root, did, run, other = unrecorded
+    own = vl.seat_report_path(TID, 1, did)
+    for body in ("first\n", BODY + "\nü\n"):       # correctable until it is recorded
+        r = run(*_wr(), stdin=body)
+        assert r.returncode == 0 and r.stdout == f"report: {own}\n", r.stderr
+        assert _reports(root) == {Path(own).name: body, other.name: "theirs\n"}
+
+
+def test_write_report_refuses_any_other_target(unrecorded):
+    root, did, run, other = unrecorded
+    rel = str(other.relative_to(root))
+    for args in (_wr(rel), _wr("--report", rel), _wr("--dispatch-id", "judge-other"),
+                 _wr(task="T-9201"), _wr(task=f"../evidence/{TID}"), _wr(ac="2"), _wr(ac="-1")):
+        r = run(*args, stdin="x\n")
+        assert r.returncode != 0, args
+    # naming the other dispatch in the environment is not enough: it must be a signed one
+    assert run(*_wr(), stdin="x\n", FW_SIDECAR_AGENT_ID="judge-other").returncode == 1
+    own = root / vl.seat_report_path(TID, 1, did)
+    own.symlink_to(other)
+    r = run(*_wr(), stdin="x\n")
+    assert r.returncode == 1 and "symlink" in r.stderr
+    own.unlink()
+    assert _reports(root) == {other.name: "theirs\n"}
+
+
+def test_write_report_refuses_an_empty_report(unrecorded):
+    root, _, run, other = unrecorded
+    assert "empty" in run(*_wr(), stdin=" \n").stderr
+    assert _reports(root) == {other.name: "theirs\n"}
+
+
+def test_write_report_refuses_outside_a_seat(unrecorded):
+    root, did, _, other = unrecorded
+    for env in ({}, {"FW_SIDECAR_AGENT_ID": did}, {"FW_REVIEW_WORKER": "1"}):
+        r = _verb(root, *_wr(), stdin="x\n", **env)
+        assert r.returncode == 1 and "only inside a review seat" in r.stderr
+    assert _reports(root) == {other.name: "theirs\n"}
+
+
+def test_write_report_never_rewrites_a_recorded_report(inseat):
+    root, _, _, run = inseat
+    before = _reports(root)
+    r = run(*_wr(), stdin="changed\n")
+    assert r.returncode == 1 and "already recorded" in r.stderr
+    ledger = root / vl.VERDICTS
+    ledger.write_text(ledger.read_text().rstrip("\n")[:-5])      # a torn row still counts
+    assert run(*_wr(), stdin="changed\n").returncode == 1
+    assert _reports(root) == before

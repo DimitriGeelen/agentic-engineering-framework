@@ -2172,8 +2172,8 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
         f"You review revision `{revision or 'the registered revision'}` (registered with your dispatch; "
         "your verdict is bound to it, not to whatever HEAD is when you record). The commands below "
         "know your dispatch id: you never need to look it up. Run each command on its own, exactly "
-        "in the form shown, with no shell variable, pipe or redirect: anything else may be "
-        "refused. For EACH criterion above, in this order:",
+        "in the form shown, with no shell variable, pipe or redirect (step 2's quoted `<<` block is "
+        "the one exception): anything else may be refused. For EACH criterion above, in this order:",
         "",
         # T-3949 (832 7616ce48): <N> is the task's REAL Human AC number. With --criterion 3 the
         # only criterion is listed as "Criterion 1 (Human AC#3)"; a worker that used the local
@@ -2185,7 +2185,16 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
         "",
         f"1. Compute the digest you read: `{_fwc('reviewer verdict digest ' + str(task_id) + ' --ac <N>')}`. "
         "It prints the digest on the first line and `report: <path>` on the second.",
-        "2. Write your evidence report to exactly that `report:` path, with your file-writing tool: "
+        "2. Write your evidence report with this command, which writes it to exactly that `report:` "
+        "path. You have no permission to write files any other way. Keep the quotes around the "
+        "end word, put nothing after it on the first line, and put the end word alone on the last "
+        "line:",
+        "",
+        f"{_fw_rel()} reviewer verdict write-report {task_id} --ac <N> <<'END_OF_REPORT'",
+        "<your report>",
+        "END_OF_REPORT",
+        "",
+        "   You may run it again to correct the report until you have recorded it. The report is "
         "your vote in the verdict/1 format below (section `## AC<N>`, whose Vote is the outcome "
         "you record), then any free notes after `===END===`. `record` reads it strictly and "
         "refuses a report that is not a valid vote, writing the reason into it. A screenshot under "

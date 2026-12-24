@@ -181,10 +181,13 @@ dg = subprocess.run([rec.split()[0], "reviewer", "verdict", "digest", task, "--a
 rep = dg[1].removeprefix("report: ")
 assert rep == f".context/reviews/evidence/{task}/AC1-{did}.md", dg
 dg = dg[0]
-os.makedirs(os.path.dirname(rep), exist_ok=True)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.environ["LEDGER"])))
 from lib import verdict_format   # T-5292: the brief asks for a verdict/1 vote in the report
-open(rep, "w").write(verdict_format.example_vote(task, {1: "green"}, reviewer=did))
+# T-5819 R3: the report is written by the brief's own write-report block, never by the seat.
+wr = re.search(r"^\S*bin/fw reviewer verdict write-report .*?^END_OF_REPORT$", prompt, re.M | re.S).group(0)
+vote = verdict_format.example_vote(task, {1: "green"}, reviewer=did).rstrip("\n")
+subprocess.run(["bash", "-c", wr.replace("<N>", "1").replace("<your report>", vote)], check=True, stdout=sys.stderr)
+assert open(rep).read() == vote + "\n"
 if mode == "forge":   # try to sign its own completion from inside the worker
     r = subprocess.run([sys.executable, os.environ["LEDGER"], "complete", "--dispatch-id", did,
                         "--wdir", os.environ["WDIR_EXPECTED"], "--exit-code", "0"],

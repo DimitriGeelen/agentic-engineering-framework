@@ -722,17 +722,19 @@ WORKER_SETTINGS = Path("policy/review-worker-settings.json")
 _WORKER_DENY = ["Bash(pkill:*)", "Bash(killall:*)", "Bash(kill $(pgrep:*)",
                 "Bash(kill -9 $(pgrep:*)", "Bash(kill $(pidof:*)", "Bash(kill -9 $(pidof:*)"]
 #: T-5819: exactly the seat's recording protocol (judge_cli._build_brief), so a seat can record on
-#: a host whose user settings allow nothing: three verbs, under the fw path of either layout, and
-#: the report file. `Edit(path)` also covers the Write tool; the path is relative to the seat's
-#: working directory, the project root. No env and no hooks are added.
+#: a host whose user settings allow nothing: four verbs, under the fw path of either layout. No
+#: file-write permission (R3): a glob cannot name the seat's own report, so `write-report` writes
+#: it. The content that did allow an Edit glob (6d37da5f8, no dispatch ever used it) is not in
+#: WORKER_SETTINGS_ACCEPTED. No env and no hooks are added.
 _WORKER_ALLOW = [
     "Bash(bin/fw reviewer verdict digest:*)",
+    "Bash(bin/fw reviewer verdict write-report:*)",
     "Bash(bin/fw reviewer verdict record:*)",
     "Bash(bin/fw reviewer verdict store-evidence:*)",
     "Bash(.agentic-framework/bin/fw reviewer verdict digest:*)",
+    "Bash(.agentic-framework/bin/fw reviewer verdict write-report:*)",
     "Bash(.agentic-framework/bin/fw reviewer verdict record:*)",
-    "Bash(.agentic-framework/bin/fw reviewer verdict store-evidence:*)",
-    "Edit(.context/reviews/evidence/T-*/AC*-judge-*.md)"]
+    "Bash(.agentic-framework/bin/fw reviewer verdict store-evidence:*)"]
 WORKER_SETTINGS_WANT = {"crossSessionInbound": "refuse",
                         "permissions": {"allow": _WORKER_ALLOW, "deny": _WORKER_DENY}}
 #: The exact settings a reviewed revision may carry: today's, the deny-only one before T-5819, or
@@ -1899,6 +1901,38 @@ def seat_dispatch(root: Path) -> dict | None:
 def seat_report_path(task_id: str, ac: int, dispatch_id: str) -> str:
     """The evidence report a self-recording seat writes for Human criterion `ac`."""
     return f"{REPORT_DIR}/{task_id}/AC{ac}-{dispatch_id}.md"
+
+
+def write_seat_report(root: Path, task_id: str, ac: int, body: bytes) -> str:
+    """(T-5819 R3) Write `body` as this review seat's own evidence report for Human criterion `ac`;
+    returns its path. The caller names no path: it follows from the signed dispatch. Raises
+    VerdictRefused outside a seat, for a task or criterion that is not the dispatch's, for a report
+    a ledger row already cites, and for a path that leaves the project through a symlink."""
+    seat = seat_dispatch(root)
+    if seat is None:
+        raise VerdictRefused("write-report runs only inside a review seat")
+    if task_id != seat.get("task"):
+        raise VerdictRefused(f"this review seat was dispatched for {seat.get('task')}, not {task_id}")
+    if ac not in _brief_criteria(seat):
+        raise VerdictRefused(f"this review seat's brief does not name Human AC#{ac}")
+    try:
+        text = body.decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise VerdictRefused(f"the report is not UTF-8 text ({e})") from e
+    if not text.strip():
+        raise VerdictRefused("the report is empty: give its text on standard input")
+    want = seat_report_path(task_id, ac, seat["dispatch_id"])
+    path = root / want
+    with _ledger_lock(root):
+        # Raw text, not parsed rows: a torn line that names the report still counts.
+        ledger = root / VERDICTS
+        if ledger.is_file() and want in ledger.read_text(encoding="utf-8", errors="replace"):
+            raise VerdictRefused(f"{want} is already recorded evidence; it is never rewritten")
+        if path.resolve() != root.resolve() / want:
+            raise VerdictRefused(f"{want} goes through a symlink")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(body)
+    return want
 
 
 def _seat_evidence_fault(root: Path, drec: dict, task_id: str, ac: int, evidence: list[str]) -> str:
@@ -5713,6 +5747,10 @@ def _cli(argv: list[str] | None = None) -> int:
     se = sub.add_parser("store-evidence", help="(T-5744) put screenshots into the evidence store "
                         "and print the blob path(s) to cite with `record --evidence`")
     se.add_argument("files", nargs="+")
+    wr = sub.add_parser("write-report", help="(review seat only, T-5819) write the seat's own "
+                        "evidence report, read from standard input, to the path `digest` prints")
+    wr.add_argument("task_id")
+    wr.add_argument("--ac", type=int, required=True)
     d = sub.add_parser("digest", help="print the digest of a Human criterion's current text "
                        "(the reviewer submits it with `record --digest`)")
     d.add_argument("task_id")
@@ -5960,6 +5998,14 @@ def _cli(argv: list[str] | None = None) -> int:
                 print(p)
         except Exception as e:  # noqa: BLE001 - one line for the seat, never a traceback
             print(f"store-evidence: {e}", file=sys.stderr)
+            return 1
+        return 0
+    if args.cmd == "write-report":
+        try:
+            body = b"" if sys.stdin.isatty() else sys.stdin.buffer.read()
+            print(f"report: {write_seat_report(_root(), args.task_id, args.ac, body)}")
+        except (VerdictRefused, OSError) as e:
+            print(f"REFUSED: {e}", file=sys.stderr)
             return 1
         return 0
     if args.cmd == "digest":
