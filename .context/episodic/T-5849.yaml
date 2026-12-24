@@ -1,0 +1,87 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5849: Bug: under claude-fw the host-key DM transition is silently off — termlink_env returns early on the exported TERMLINK_IDENTITY_FILE and never sets FW_SIDECAR_RAIL_IDENTITY_APPLIED
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T09:15:59Z
+# ============================================================================
+
+task_id: T-5849
+task_name: "Bug: under claude-fw the host-key DM transition is silently off — termlink_env returns early on the exported TERMLINK_IDENTITY_FILE and never sets FW_SIDECAR_RAIL_IDENTITY_APPLIED"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-24T07:42:03Z
+completed: 2026-12-24T09:15:26Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-24T08:42:15+01:00
+last_commit: 2026-12-24T10:15:19+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file — host-key DM transition silently off under claude-fw (ontology agent report, confirmed). under claude-fw the host-key DM transition is marked — an inherited TERMLINK_IDENTITY_FILE equal to the configured key, with the switch on, is the transition (ontology agent reviewer). vendor the fix
+
+# Key outcomes
+outcomes:
+  - '`termlink_env`: when `TERMLINK_IDENTITY_FILE` is already set, the switch is enabled, and the inherited path resolves to `configured_path()`, it sets `APPLIED_MARKER` to that path. Any other inherited selector (another file, `TERMLINK_AGENT_ID`, `TERMLINK_IDENTITY_DIR`) still sets no marker.'
+  - '`apply()` installs the marker into the environment even when `TERMLINK_IDENTITY_FILE` was already equal to the selected path (the claude-fw case), and still returns None when it changed nothing else.'
+  - '`tests/unit/test_sidecar_claude_fw_transition_t5849.py` covers: inherited configured key + switch on gives a marker and `legacy_host_fingerprint() == HOST_FP`; inherited configured key + switch off gives no marker; an inherited other key gives no marker; the same path written relative vs absolute gives a marker. Before the fix, the first case fails. `test_sidecar_rail_identity_t4311.py`, `test_sidecar_restart_identity_t4494.py` and `t4454_claude_fw_rail_identity.bats` pass.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'vendor the fix'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/sidecar/identity.py'
+  - '.fabric/components/tests-unit-test_sidecar_claude_fw_transition_t5849.yaml'
+  - '.tasks/active/T-5849-bug-under-claude-fw-the-host-key-dm-tran.md'
+  - 'lib/sidecar/identity.py'
+  - 'tests/unit/test_sidecar_claude_fw_transition_t5849.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T08:42:15'
+    action: 'T-5849: file — host-key DM transition silently off under claude-fw (ontology agent report, confirmed)'
+  - time: '2026-12-24T10:15:06'
+    action: 'T-5849: under claude-fw the host-key DM transition is marked — an inherited TERMLINK_IDENTITY_FILE equal to the configured key, with the switch on, is the transition (ontology agent reviewer)'
+  - time: '2026-12-24T10:15:19'
+    action: 'T-5849: vendor the fix'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 93 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, sidecar, identity]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 93
+  commits: 4
+  files_changed: 8
+  lines_added: 625
+  lines_removed: 15
+  footprint_refreshed_at: '2026-12-24T09:16:17Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5849-bug-under-claude-fw-the-host-key-dm-tran.md
+generated_by: context-agent-hybrid

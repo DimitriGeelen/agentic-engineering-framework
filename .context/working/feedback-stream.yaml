@@ -65694,3 +65694,21 @@ scan_id: R-5a07e0f4
 task_id: T-5850
 payload:
   task_file: .tasks/active/T-5850-throwaway-be-tag-run-fails-on-space-the-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-24T09:15:42Z'
+scan_id: R-bde039b7
+task_id: T-5849
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-24T09:15:42Z'
+scan_id: R-bde039b7
+task_id: T-5849
+payload:
+  task_file: .tasks/active/T-5849-bug-under-claude-fw-the-host-key-dm-tran.md
