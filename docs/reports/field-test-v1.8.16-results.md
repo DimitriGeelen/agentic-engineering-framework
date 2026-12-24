@@ -258,6 +258,12 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
   own path-qualified script with no task (their /resume `scripts/session-start-alerts.sh`; patched locally) → T-5855;
   the upgrade left the pinned designer build not installed ("absent at source") until `fw designer sync --from-tag`
   → T-5856. One 3-way conflict in agents/audit/audit.sh (our T-5781 beside their T-934), kept both.
+- **150-skills-manager, WORKS (msg 4b7513d2, 2026-12-24):** from be.120; dry run clean, 4 changes (git hooks,
+  vendor copy, stock .claude/commands/resume.md, version); 36/36 settings hooks unchanged; RUNME EXIT 0. Own suite 611
+  passed; `fw doctor` 0 FAIL. T-5766 **WORKS** (the 112-subcommand doc-drift WARN cleared). T-5783 **WORKS** (the 16
+  vendored silent-zero findings are gone; 25 remain, all in their own tracked pre-vendoring framework copy at
+  agents/agentic-framework/, which they will remove → hint filed as T-5882). T-5768 (/fleet) not in be.121 (smoke 1/55
+  as before). NOT TESTED: beyond doctor, structure audit and their suite.
 - Still due: 010-termlink (T-5840, not scheduled, 137416b5).
 
 ### be.120: aef-project (msg 631ce242), 2026-12-16
