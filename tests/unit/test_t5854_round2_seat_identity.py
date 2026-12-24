@@ -372,7 +372,16 @@ def home(tmp_path_factory, monkeypatch):
     h = tmp_path_factory.mktemp("home")
     monkeypatch.setenv("HOME", str(h))
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    monkeypatch.setattr(vl, "USER_SETTINGS_REFUSE", True)   # the refusal these tests pin
     return h
+
+
+def test_by_default_a_broad_user_rule_is_warned_not_refused(hi, home, monkeypatch, capsys):  # noqa: F811
+    monkeypatch.setattr(vl, "USER_SETTINGS_REFUSE", False)  # operator ruling 2026-12-24, until T-5858
+    _user(home, _allow("Bash(*)"))
+    rt.dispatch(hi, "rv-1", TID)
+    err = capsys.readouterr().err
+    assert "WARN (T-5854" in err and "allow 'Bash(*)'" in err
 
 
 @pytest.mark.parametrize("rule", RELATIVE)
