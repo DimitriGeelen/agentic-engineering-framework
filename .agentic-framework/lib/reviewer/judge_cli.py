@@ -2796,7 +2796,7 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
         return res
     except vl.RUN_ERRORS as e:      # T-5854
         res.update(error=f"nothing dispatched: git cannot read the reviewed revision "
-                         f"({type(e).__name__}: {e})", code=1)
+                         f"({type(e).__name__}: {vl.why_failed(e)})", code=1)
         return res
     decision = review_policy.ceiling_decision(root, due, reason, now)
     # T-5587 (R-21): plan the rung the ledger will grant — never a step-down for outside work.

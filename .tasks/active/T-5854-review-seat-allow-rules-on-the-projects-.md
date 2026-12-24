@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T12:55:58Z
-last_update: 2026-12-24T21:20:35Z
+last_update: 2026-12-24T22:43:51Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -125,6 +125,10 @@ bvp_scores_proposed:
 - [x] H1 (round 4): start reads the user settings once; that reading decides the refusal, is what stderr warns about and is what the signed start row records; settings that become unreadable or malformed after registration refuse the start
 - [x] H2 (round 4): stderr, refusals and the signed rows show a user rule only as a first word from a fixed list or as `Bash(…)`, with its position in permissions.allow, a default mode only from a fixed list or as `other`, and env and hook names capped at 40 characters, never a value
 - [x] H3 (round 4): a rule chaining more than 20 wrappers is refused as uncheckable, without recursion; git, subprocess and file errors behind record, write-report, store-evidence, digest and commit_completion are refusals, and so is an unknown launcher; a row without `user_settings` reads "unrecorded", an empty one "no known route found", and the start row of a kind that loads Claude settings always has the field
+- [x] K1 (round 5, supersedes H2's last clause): `env` keys and hook entries of the user settings are printed and recorded only as fixed categories with a count (`env:FW_*`, `env:PROJECT_ROOT`, `env:PATH`, `env:BASH_ENV`, `hooks:<known event>`, `hooks:other`); no part of an unknown name is copied to stderr, a refusal, the dispatch row or the start row
+- [x] K2 (round 5): the settings file is named `~/.claude/settings.json` or `$CLAUDE_CONFIG_DIR/settings.json`, never by its path; why it cannot be checked is a fixed reason; failed commands and files behind the user-settings check and the seat verbs are told as program, subcommand and exit status or timeout, or as the system's fixed error text; an unknown launcher value is not repeated
+- [x] K3 (round 5): when the commit step raises after a verdict row was appended, the row is reported committed if HEAD holds it, "appended but NOT committed" if HEAD lacks it, and "commit state unknown; do not re-record" if git cannot say, for self-recording and runtime-recorded seats; `commit_completion` returns `(sha, error)` for these failures too; a failed append says the file may hold a partial line
+- [x] K4 (round 5): a project root that cannot be found is a refusal in every seat verb, `digest` included; the docstring for "unrecorded" names all three kinds of row it covers
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -311,7 +315,7 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
-python3 -m pytest tests/unit/test_t5854_derived_seat_settings.py tests/unit/test_t5854_round2_seat_identity.py tests/unit/test_t5854_round3_seat_guards.py tests/unit/test_t5854_round4_findings.py tests/unit/t3580_round9_test.py -q
+python3 -m pytest tests/unit/test_t5854_derived_seat_settings.py tests/unit/test_t5854_round2_seat_identity.py tests/unit/test_t5854_round3_seat_guards.py tests/unit/test_t5854_round4_findings.py tests/unit/test_t5854_round5_fixed_text.py tests/unit/t3580_round9_test.py -q
 python3 -m pytest tests/unit/test_t5819_review_seat_settings.py -q
 bin/fw vendor self --check --task T-5854
 

@@ -394,7 +394,8 @@ def test_registration_and_the_judge_refuse_a_user_rule_on_a_relative_launcher(hi
         rt.dispatch(hi, "rv-1", TID)
     msg = str(e.value)
     at = f"#{len(HARMLESS) + 1}"            # round 4: named by position, never quoted
-    assert re.findall(r"#\d+", msg) == [at] and str(f) in msg and "absolute fw path" in msg
+    assert re.findall(r"#\d+", msg) == [at] and "absolute fw path" in msg
+    assert "~/.claude/settings.json" in msg and str(home) not in msg    # round 5: a label, not the path
     w = FakeWorker()
     res = _judge(hi, dispatcher=w)
     assert res["code"] == 1 and f"{at} " in res["error"] and not w.calls

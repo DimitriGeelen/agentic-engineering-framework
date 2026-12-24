@@ -247,6 +247,43 @@ class LauncherPathError(VerdictRefused):
 RUN_ERRORS = (OSError, subprocess.SubprocessError)
 
 
+class AppendFailed(OSError):
+    """A row could not be written to a ledger; its message says what the file may hold now."""
+
+
+def _command_name(cmd) -> str:
+    """The program and, for git, the subcommand of a failed command. Never another argument: one can
+    hold a path, an identity or a commit message."""
+    words = [str(w) for w in cmd] if isinstance(cmd, (list, tuple)) else str(cmd).split()
+    name = words[0].rsplit("/", 1)[-1] if words else ""
+    if name not in ("git", "ps", "bash", "sh"):
+        return "a command"
+    sub = words[1] if name == "git" and len(words) > 1 else ""
+    return f"git {sub}" if re.fullmatch(r"[a-z][a-z-]{1,20}", sub) else name
+
+
+def why_failed(e: BaseException) -> str:
+    """(T-5854) What a refusal or warning may say about `e`: fixed text for a failed command or file,
+    whose own message holds the path or the whole command line; a refusal's reason as it is."""
+    if isinstance(e, AppendFailed):
+        return str(e.strerror)
+    if isinstance(e, subprocess.TimeoutExpired):
+        return f"{_command_name(e.cmd)} timed out after {e.timeout} s"
+    if isinstance(e, subprocess.CalledProcessError):
+        return f"{_command_name(e.cmd)} exited {e.returncode}"
+    if isinstance(e, subprocess.SubprocessError):
+        return "a command could not be run"
+    if isinstance(e, OSError):
+        if isinstance(e.errno, int):
+            return ("git could not be run: " if e.filename == "git" else "") + os.strerror(e.errno)
+        return "timed out waiting for a lock" if isinstance(e, TimeoutError) else "a file could not be read"
+    if isinstance(e, json.JSONDecodeError):
+        return "invalid JSON"
+    if isinstance(e, UnicodeDecodeError):
+        return "not UTF-8 text"
+    return str(e)
+
+
 def _refuses(fn):
     """T-5854 (entry points of a review dispatch and of the seat's verbs): git missing or timing out,
     or a file that cannot be read, is a refusal with a reason, not a traceback."""
@@ -254,9 +291,11 @@ def _refuses(fn):
     def call(*args, **kw):
         try:
             return fn(*args, **kw)
+        except AppendFailed as e:
+            raise VerdictRefused(f"{fn.__name__.lstrip('_')}: {why_failed(e)}") from e
         except RUN_ERRORS as e:
             raise VerdictRefused(f"{fn.__name__.lstrip('_')} could not run a check it depends on "
-                                 f"({type(e).__name__}: {e})") from e
+                                 f"({type(e).__name__}: {why_failed(e)})") from e
     return call
 
 
@@ -264,7 +303,13 @@ def _refuses(fn):
 
 
 def _root() -> Path:
-    return Path(os.environ.get("PROJECT_ROOT") or os.getcwd())
+    """The project. A refusal when it cannot be found, so a CLI verb that asks for it in an argument,
+    outside the function `_refuses` guards, refuses too (T-5854)."""
+    try:
+        return Path(os.environ.get("PROJECT_ROOT") or os.getcwd())
+    except RUN_ERRORS as e:
+        raise VerdictRefused(f"the project cannot be found from the current directory "
+                             f"({type(e).__name__}: {why_failed(e)})") from e
 
 
 def _now() -> str:
@@ -274,12 +319,19 @@ def _now() -> str:
 def _append(rel: Path, row: dict, root: Path) -> None:
     """Append one row, under the ledger lock (T-4966). Every verdict commit stages the review
     registers too (T-4591); an append outside the lock could be caught half-written by a parallel
-    judge's commit, and a committed torn line breaks the append-only history check for good."""
+    judge's commit, and a committed torn line breaks the append-only history check for good.
+    AppendFailed when the write fails: part of the line may be in the file."""
     p = root / rel
+    line = json.dumps(row, separators=(",", ":"), sort_keys=True) + "\n"
     p.parent.mkdir(parents=True, exist_ok=True)
     with _ledger_lock(root):
-        with p.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(row, separators=(",", ":"), sort_keys=True) + "\n")
+        try:
+            with p.open("a", encoding="utf-8") as fh:
+                fh.write(line)
+        except OSError as e:
+            raise AppendFailed(e.errno, f"writing a row to {rel} failed ({type(e).__name__}: {why_failed(e)}); "
+                                        f"the file may hold a partial line. Do not record again before its "
+                                        f"last line has been checked") from e
 
 
 _LOCK_DEPTH = __import__("threading").local()
@@ -988,7 +1040,8 @@ def _resolved(path: Path | str) -> Path:
     try:
         return Path(path).resolve()
     except (OSError, RuntimeError) as e:
-        raise VerdictRefused(f"{path} cannot be resolved: {e}") from e
+        why = "a symlink loop" if isinstance(e, RuntimeError) else why_failed(e)
+        raise VerdictRefused(f"{path} cannot be resolved: {why}") from e
 
 
 def launcher_path(root: Path, launcher: str) -> str:
@@ -997,7 +1050,7 @@ def launcher_path(root: Path, launcher: str) -> str:
     what the brief prints is what the settings allow. LauncherPathError for a root that is not safe
     to place in a rule, and for a launcher that is not one of them."""
     if launcher not in _WORKER_LAUNCHERS:
-        raise LauncherPathError(f"{launcher!r} is not an fw launcher path")
+        raise LauncherPathError(f"not an fw launcher path; a launcher is one of {', '.join(_WORKER_LAUNCHERS)}")
     try:
         real = _resolved(root)
     except VerdictRefused as e:
@@ -1137,7 +1190,7 @@ def _launcher_fault(drec: dict, root: Path) -> str:
 class UserFinding(NamedTuple):
     """One thing in the operator's user settings that a Claude-kind seat inherits."""
     code: str                   # UNCHECKED, RELATIVE_LAUNCHER, or one of the codes that only warn
-    names: tuple[str, ...]      # what is recorded: _rule_label, _key_label or a fixed mode name
+    names: tuple[str, ...]      # what is recorded, one per hit: _rule_label, a category or a mode
     text: str                   # what the operator is told: made of the same names, so it can be logged
 
 
@@ -1193,7 +1246,8 @@ def _warn_user_settings(found: list[UserFinding]) -> list[dict]:
         later = "; refused again once T-5858 worker profiles land" if f.code == RELATIVE_LAUNCHER else ""
         print(f"WARN (T-5854{later}): {f.text}", file=sys.stderr)
     return [{"code": f.code, "count": len(f.names),
-             "names": list(dict.fromkeys(f.names))[:_RECORDED_NAMES]} for f in found]
+             "names": (_tally(f.names) if f.code in ("env", "hooks")
+                       else list(dict.fromkeys(f.names))[:_RECORDED_NAMES])} for f in found]
 
 
 #: The most names one recorded finding lists; `count` always says how many there were.
@@ -1202,7 +1256,9 @@ _RECORDED_NAMES = 20
 
 def user_settings_label(row: dict) -> str:
     """What a signed dispatch or start row says about the user settings its seat inherited. A row
-    without the field (signed before T-5854 round 3) says nothing about them: "unrecorded"."""
+    without the field says nothing about them: "unrecorded". That is any row signed before T-5854
+    round 3, a round 3 start row (the field was left out when nothing had changed since
+    registration), and the start row of a kind that does not load the user settings."""
     found = row.get("user_settings")
     if found is None:
         return "unrecorded"
@@ -1219,8 +1275,12 @@ _RELATIVE_FW_PROBES = tuple(f"{pre}{launcher} reviewer verdict {verb} T-1"
 _WRAPPERS = frozenset("bash sh dash zsh env python python3 perl node ruby sudo nohup setsid nice "
                       "timeout xargs command exec eval".split())
 _ASSIGN_RE = re.compile(r"[A-Za-z_]\w*=\S*")
-#: User `env` keys that decide which project, program or seat identity a command gets.
+#: User `env` keys that decide which project, program or seat identity a command gets. Any other key is
+#: not a finding.
 _USER_ENV_RE = re.compile(r"_?FW_.*|PROJECT_ROOT|PATH|BASH_ENV")
+#: The hook events a finding may name; any other key under `hooks` is `hooks:other`.
+_HOOK_EVENTS = frozenset(("PreToolUse", "PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Notification",
+                          "Stop", "SubagentStop", "PreCompact", "SessionStart", "SessionEnd"))
 #: Permission modes that approve no more than the rules do. Any other value is reported: by name when
 #: it is one of _LOOSE_MODES, as `other` when not.
 _STRICT_MODES = ("default", "plan", "dontAsk")
@@ -1315,21 +1375,33 @@ def _rule_label(rule: str, index: int) -> str:
     return f"Bash(…) #{index}"
 
 
-def _key_label(name: str) -> str:
-    """The name of an `env` key or a hook event, bounded and printable. Its value is never shown."""
-    name = re.sub(r"[^\w.-]", "?", name)
-    return name if len(name) <= 40 else name[:39] + "…"
+def _env_category(key: str) -> str:
+    """The fixed category of an `env` key _USER_ENV_RE matches. The key is the operator's own text and
+    can itself be a secret, so no part of it is copied (round 5)."""
+    return f"env:{key}" if key in ("PROJECT_ROOT", "PATH", "BASH_ENV") else "env:FW_*"
+
+
+def _hook_category(event: str) -> str:
+    return f"hooks:{event}" if event in _HOOK_EVENTS else "hooks:other"
+
+
+def _tally(categories: tuple[str, ...]) -> list[str]:
+    """Each category once, with how many keys fell into it."""
+    return [f"{c} ({categories.count(c)})" for c in sorted(set(categories))]
 
 
 def _load_user_settings(path: Path) -> dict:
-    """The user settings, {} when there are none. ValueError unless every part checked here has the
-    type Claude Code documents: a shape this cannot read is not a file without findings."""
+    """The user settings, {} when there are none. ValueError, with a fixed reason, unless every part
+    checked here has the type Claude Code documents: a shape this cannot read is not a file without
+    findings."""
     try:
         data = json.loads(path.read_text())
     except FileNotFoundError:
         return {}
-    except RecursionError as e:
-        raise ValueError("nested too deeply") from e
+    except OSError as e:
+        raise ValueError("unreadable") from e
+    except (ValueError, RecursionError) as e:
+        raise ValueError("invalid JSON") from e
     if not isinstance(data, dict):
         raise ValueError("not a JSON object")
     for key in ("permissions", "env", "hooks"):
@@ -1351,12 +1423,14 @@ def _user_settings_findings() -> list[UserFinding]:
     edited here.
     It looks for known routes only and does not prove there is no other: a stopgap until T-5862 stops
     seats loading the user settings, so it is not widened (decision of 2026-12-24)."""
-    base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
-    path = Path(base) / "settings.json"
+    own = os.environ.get("CLAUDE_CONFIG_DIR")
+    path = Path(own or os.path.expanduser("~/.claude")) / "settings.json"
+    # What is printed: where the operator finds the file, never the path itself (round 5).
+    where = "$CLAUDE_CONFIG_DIR/settings.json" if own else "~/.claude/settings.json"
     try:
         data = _load_user_settings(path)
-    except (OSError, ValueError) as e:
-        return [UserFinding(UNCHECKED, (), f"the user settings {path} cannot be checked for what a "
+    except ValueError as e:
+        return [UserFinding(UNCHECKED, (), f"the user settings {where} cannot be checked for what a "
                                            f"seat would inherit: {e}")]
     perms = data.get("permissions", {})
     rules: dict[str, list[tuple[int, str]]] = {}
@@ -1368,9 +1442,9 @@ def _user_settings_findings() -> list[UserFinding]:
             code = next((code for code, hit in ((RELATIVE_LAUNCHER, _allows_relative_fw),
                                                 ("wrapper-rule", _wraps_fw),
                                                 ("launcher-glob", _glob_reaches_fw)) if hit(spec)), "")
-        except ValueError as e:
-            return [UserFinding(UNCHECKED, (), f"the user settings {path}: permissions.allow rule #{i} "
-                                               f"cannot be checked: {e}")]
+        except ValueError:          # the one thing a matcher refuses (_wraps_fw)
+            return [UserFinding(UNCHECKED, (), f"the user settings {where}: permissions.allow rule #{i} cannot "
+                                               f"be checked: it chains more than {_WRAP_LIMIT} wrapper commands")]
         if code:
             rules.setdefault(code, []).append((i, _rule_label(r, i)))
 
@@ -1389,21 +1463,21 @@ def _user_settings_findings() -> list[UserFinding]:
         if code in rules:
             hits = [label if label.endswith(f"#{i}") else f"{label} #{i}" for i, label in rules[code]]
             out.append(UserFinding(code, tuple(label for _i, label in rules[code]),
-                                   f"the user settings {path} allow {shown(hits)} (# is the position in "
+                                   f"the user settings {where} allow {shown(hits)} (# is the position in "
                                    f"permissions.allow). {says}"))
-    env = sorted(_key_label(k) for k in data.get("env", {}) if _USER_ENV_RE.fullmatch(k))
+    env = tuple(_env_category(k) for k in data.get("env", {}) if _USER_ENV_RE.fullmatch(k))
     if env:
-        out.append(UserFinding("env", tuple(env), f"the user settings {path} set {shown(env)} in env: "
+        out.append(UserFinding("env", env, f"the user settings {where} set {', '.join(_tally(env))}: "
                                f"a review seat's commands may act on another project, program or seat"))
-    hooks = sorted(map(_key_label, data.get("hooks", {})))
+    hooks = tuple(map(_hook_category, data.get("hooks", {})))
     if hooks:
-        out.append(UserFinding("hooks", tuple(hooks), f"the user settings {path} set hooks "
-                               f"({shown(hooks)}): they run commands in a review seat outside its "
+        out.append(UserFinding("hooks", hooks, f"the user settings {where} set "
+                               f"{', '.join(_tally(hooks))}: they run commands in a review seat outside its "
                                f"allow rules"))
     mode = perms.get("defaultMode", "")
     if mode and mode not in _STRICT_MODES:
         mode = mode if mode in _LOOSE_MODES else "other"
-        out.append(UserFinding("default-mode", (mode,), f"the user settings {path} set "
+        out.append(UserFinding("default-mode", (mode,), f"the user settings {where} set "
                                f"permissions.defaultMode ({mode}): a review seat may run commands no rule "
                                f"allows"))
     return out
@@ -1505,7 +1579,7 @@ def _settings_fault(drec: dict, wdir: Path, root: Path) -> str:
         needed = _seat_launchers(json.loads(want), root, kind)
         have = (Path(wdir) / "settings.json").read_bytes()
     except (OSError, ValueError) as e:
-        return f"settings.json cannot be checked against the committed worker settings: {e}"
+        return f"settings.json cannot be checked against the committed worker settings: {why_failed(e)}"
     if have != want.encode():
         return (f"settings.json is not what {WORKER_SETTINGS} derives to for this project (its fw "
                 f"launchers may have changed since the dispatch was registered)")
@@ -1571,7 +1645,7 @@ def _launch_fault(drec: dict, wdir: Path, root: Path) -> tuple[str, list[UserFin
         bad, found = _seat_fault(json.loads((Path(wdir) / "settings.json").read_text()), root,
                                  str(drec.get("worker_kind") or "claude"))
     except (OSError, ValueError) as e:
-        bad, found = f"settings.json cannot be checked: {e}", []
+        bad, found = f"settings.json cannot be checked: {why_failed(e)}", []
     if bad:
         return bad, []
     try:
@@ -2593,20 +2667,23 @@ def complete(dispatch_id: str, *, wdir: str, exit_code: int, session: str = "",
 _COMPLETION_PATHS = (COMPLETIONS, DISPATCHES, RUNS, REFUSALS)
 
 
-@_refuses
 def commit_completion(dispatch_id: str, task: str, root: Path | None = None) -> tuple[str, str]:
     """(run.sh, right after `complete`) commit the completion row. Returns (sha, error); ("", "")
     when a parallel seat's commit already carried it. The worker's verdict commit runs before the
-    completion exists, so nothing else commits it (T-5852)."""
-    root = root or _root()
+    completion exists, so nothing else commits it (T-5852). A git or file failure is an error it
+    returns, never one it raises (T-5854): the signed row is on disk either way."""
     did = dispatch_id.strip()
-    with _ledger_lock(root):
-        paths = [str(p) for p in _COMPLETION_PATHS if _uncommitted(root, p)]
-        if str(COMPLETIONS) not in paths:
-            return "", ""
-        sha, err = _commit_rows(root, paths, worker_identity(did),
-                                f"{task}: review completion ({did})", task=task, dispatch_id=did,
-                                what="completion")
+    try:
+        root = root or _root()
+        with _ledger_lock(root):
+            paths = [str(p) for p in _COMPLETION_PATHS if _uncommitted(root, p)]
+            if str(COMPLETIONS) not in paths:
+                return "", ""
+            sha, err = _commit_rows(root, paths, worker_identity(did),
+                                    f"{task}: review completion ({did})", task=task, dispatch_id=did,
+                                    what="completion")
+    except (VerdictRefused, *RUN_ERRORS) as e:
+        return "", f"completion row appended, commit not confirmed: {type(e).__name__}: {why_failed(e)}"
     return sha, err.removesuffix(_ROW_ADVICE)
 
 
@@ -2916,7 +2993,7 @@ def write_seat_report(root: Path, task_id: str, ac: int, body: bytes) -> str:
     try:
         text = body.decode("utf-8")
     except UnicodeDecodeError as e:
-        raise VerdictRefused(f"the report is not UTF-8 text ({e})") from e
+        raise VerdictRefused("the report is not UTF-8 text") from e
     if not text.strip():
         raise VerdictRefused("the report is empty: give its text on standard input")
     want = seat_report_path(task_id, ac, seat["dispatch_id"])
@@ -3051,7 +3128,7 @@ def _vote_check(root: Path, drec: dict, structured: dict, revision: str, criteri
         out["worker_kind"] = str(drec.get("worker_kind") or "")
         return out
     except Exception as e:  # noqa: BLE001 — recording never fails because the checker did
-        return {"checker": vote_checker.CHECKER, "error": f"{type(e).__name__}: {e}"}
+        return {"checker": vote_checker.CHECKER, "error": f"{type(e).__name__}: {why_failed(e)}"}
 
 
 def check_vote_report(path: Path, *, task: str, ac: int, outcome: str) -> tuple[dict | None, str]:
@@ -3062,7 +3139,7 @@ def check_vote_report(path: Path, *, task: str, ac: int, outcome: str) -> tuple[
     try:
         text = Path(path).read_text(encoding="utf-8", errors="replace")
     except OSError as e:
-        return None, f"evidence report {path} is unreadable: {e}"
+        return None, f"evidence report {path} is unreadable: {why_failed(e)}"
     parsed, problems = verdict_format.parse_vote(text, task=task, expected_acs=[ac])
     st = verdict_format.accepted(parsed, problems).get(ac)
     why = ""
@@ -3271,14 +3348,53 @@ def _record_for_worker_locked(root: Path, did: str, drec: dict, kind: str, here:
             res["refused"].append({"ac": ac, "why": str(e)})
     if not touched:
         return res
-    sha, err = _commit_rows(root, _ledger_paths(root, touched), identity,
-                            f"{task}: reviewer verdict ({kind} seat {seat}, recorded by the runtime)",
-                            ids=[r["id"] for r in res["recorded"]], task=task, dispatch_id=did)
+    sha, err = _commit_verdicts(root, touched, identity,
+                                f"{task}: reviewer verdict ({kind} seat {seat}, recorded by the runtime)",
+                                ids=[r["id"] for r in res["recorded"]], task=task, dispatch_id=did)
     if err:
         res["commit_error"] = err
     else:
         res["commit"] = sha
     return res
+
+
+#: How an error starts when a commit failed in a way that leaves open whether it was made.
+COMMIT_UNKNOWN = "commit state unknown; do not re-record"
+
+
+def _commit_holding(root: Path, ids: list[str]) -> str:
+    """The commit that brought the verdict rows `ids` into HEAD's ledger; '' when HEAD holds none of
+    them. Raises when git cannot say, or when only some are there. Paths are relative to `root`, which
+    need not be the top of its repository."""
+    head = _head_checked(root)
+    if not head or not _git_raw(root, "ls-tree", "-z", head, "--", str(VERDICTS)):
+        return ""
+    have = {r.get("id") for r in _jsonl(_git_raw(root, "cat-file", "blob", f"{head}:./{VERDICTS}"))}
+    missing = [i for i in ids if i not in have]
+    if missing and len(missing) < len(ids):
+        raise HistoryUnreadable("HEAD holds only some of the rows")
+    if missing:
+        return ""
+    return _git_raw(root, "log", "-1", "--format=%H", head, "--", str(VERDICTS)).decode().strip()
+
+
+def _commit_verdicts(root: Path, evidence: list[str], identity: str, message: str, *, ids: list[str],
+                     **kw) -> tuple[str, str]:
+    """`_commit_rows` for verdict rows already appended, under the same lock. Returns (sha, error).
+    When it raises, the commit may still have been made (a slow post-commit hook), and a caller told
+    otherwise would record twice: so HEAD is asked (T-5854 round 5). The error starts with
+    COMMIT_UNKNOWN when HEAD cannot answer, or when there is no row to ask about."""
+    try:
+        return _commit_rows(root, _ledger_paths(root, evidence), identity, message, ids=ids, **kw)
+    except RUN_ERRORS as e:
+        why = f"{type(e).__name__}: {why_failed(e)}"
+    if not ids:
+        return "", f"{COMMIT_UNKNOWN}: {why}"
+    try:
+        sha = _commit_holding(root, ids)
+    except (HistoryUnreadable, *RUN_ERRORS):
+        return "", f"{COMMIT_UNKNOWN}: {why}"
+    return (sha, "") if sha else ("", why)
 
 
 @_refuses
@@ -3287,19 +3403,18 @@ def record_and_commit(task_id: str, ac_index: int, outcome: str, *, identity: st
     """T-3940: `record` + commit of exactly that row, as `identity`, under the ledger lock. The
     only safe way for a worker to leave a committed row while other workers record in parallel.
     Raises VerdictRefused as `record` does; a failed commit leaves the row appended and
-    raises VerdictRefused naming the git error (the row then never counts — uncommitted)."""
+    raises VerdictRefused naming the git error (the row then never counts — uncommitted), or saying
+    that the commit state is unknown."""
     root = root or _root()
     with _ledger_lock(root):
         rec = record(task_id, ac_index, outcome, root=root, **kw)
         extra = list(kw.get("evidence") or []) + vote_checker.crops(rec.get("check"))
-        try:
-            sha, err = _commit_rows(root, _ledger_paths(root, extra), identity,
-                                    f"{task_id}: reviewer verdict", email=email, ids=[rec["id"]],
-                                    task=task_id, dispatch_id=str(kw.get("dispatch_id") or ""))
-        except RUN_ERRORS as e:      # T-5854: the row is on disk, so the refusal below names it
-            sha, err = "", f"{type(e).__name__}: {e}"
+        sha, err = _commit_verdicts(root, extra, identity, f"{task_id}: reviewer verdict", email=email,
+                                    ids=[rec["id"]], task=task_id,
+                                    dispatch_id=str(kw.get("dispatch_id") or ""))
     if err:
-        raise VerdictRefused(f"verdict {rec['id']} appended but NOT committed: {err}")
+        state = err if err.startswith(COMMIT_UNKNOWN) else f"NOT committed: {err}"
+        raise VerdictRefused(f"verdict {rec['id']} appended but {state}")
     return {**rec, "commit": sha}
 
 
@@ -6071,13 +6186,17 @@ def record(task_id: str, ac_index: int, outcome: str, *, reviewer: str, rung: st
         refuse("ledger-integrity", f"{ctx.ledger.faults[0]} — no row is appended to a ledger "
                                    f"whose history does not verify")
     _append(VERDICTS, rec, root)
-    _append(RECORDED, {"ts": _now(), "verdict_id": rec["id"], "task": task_id, "ac": ac_index,
-                       "outcome": outcome}, root)
-    if outcome != GREEN:
-        _refuse_row(root, task_id, f"verdict-{outcome}", jv["guidance"],
-                    ac=ac_index, reviewer=rec["reviewer"], verdict_id=rec["id"])
-    if outcome == ESCALATE:
-        _route_to_operator(root, path, text, crit, rec)
+    try:
+        _append(RECORDED, {"ts": _now(), "verdict_id": rec["id"], "task": task_id, "ac": ac_index,
+                           "outcome": outcome}, root)
+        if outcome != GREEN:
+            _refuse_row(root, task_id, f"verdict-{outcome}", jv["guidance"],
+                        ac=ac_index, reviewer=rec["reviewer"], verdict_id=rec["id"])
+        if outcome == ESCALATE:
+            _route_to_operator(root, path, text, crit, rec)
+    except RUN_ERRORS as e:      # T-5854: the row is on disk, so the refusal names it
+        raise VerdictRefused(f"verdict {rec['id']} appended, but a step after it failed "
+                             f"({type(e).__name__}: {why_failed(e)}); do not re-record") from e
     return rec
 
 
@@ -7147,7 +7266,7 @@ def _cli(argv: list[str] | None = None) -> int:
         try:
             _sha, err = commit_completion(c["dispatch_id"], c["task"])
         except Exception as e:  # noqa: BLE001 - never lose the signature run.sh is waiting for
-            err = f"{type(e).__name__}: {e}"
+            err = f"{type(e).__name__}: {why_failed(e)}"
         if err:
             print(f"NOT COMMITTED: completion of {c['dispatch_id']} in {COMPLETIONS} — {err}",
                   file=sys.stderr)
@@ -7216,7 +7335,7 @@ def _cli(argv: list[str] | None = None) -> int:
             for p in store_evidence(args.files):
                 print(p)
         except Exception as e:  # noqa: BLE001 - one line for the seat, never a traceback
-            print(f"store-evidence: {e}", file=sys.stderr)
+            print(f"store-evidence: {why_failed(e)}", file=sys.stderr)
             return 1
         return 0
     if args.cmd == "write-report":
@@ -7224,7 +7343,7 @@ def _cli(argv: list[str] | None = None) -> int:
             body = b"" if sys.stdin.isatty() else sys.stdin.buffer.read()
             print(f"report: {write_seat_report(_root(), args.task_id, args.ac, body)}")
         except (VerdictRefused, OSError) as e:
-            print(f"REFUSED: {e}", file=sys.stderr)
+            print(f"REFUSED: {why_failed(e)}", file=sys.stderr)
             return 1
         return 0
     if args.cmd == "digest":

@@ -89,10 +89,10 @@ def test_nothing_private_reaches_stderr_or_a_signed_row(hi, home, capsys):  # no
     start, _s = _start(hi)
     err = capsys.readouterr().err
     for text in (err, (hi / vl.DISPATCHES).read_text(), (hi / vl.COMPLETIONS).read_text()):
-        assert SECRET not in text and "A" * 41 not in text and "H" * 41 not in text
+        assert SECRET not in text and "AAA" not in text and "HHH" not in text
     assert start["user_settings"] == row["user_settings"]
     got = {f["code"]: f["names"] for f in row["user_settings"]}
-    assert got["default-mode"] == ["other"] and "PATH" in got["env"]
+    assert got["default-mode"] == ["other"] and got["env"] == ["env:FW_* (1)", "env:PATH (1)"]
     assert set(got) == {"relative-launcher", "wrapper-rule", "launcher-glob", "env", "hooks", "default-mode"}
     # Every rule was found (so the absences above mean something) and can be found again.
     assert sum(f["count"] for f in row["user_settings"] if f["code"] in list(got)[:3]) == len(PRIVATE_RULES)
@@ -141,7 +141,7 @@ def test_an_unknown_launcher_is_the_modules_refusal(hi):  # noqa: F811
 
 
 def _seat_calls(hi):  # noqa: F811
-    """Each function behind a seat verb, and the completion commit, called as the CLI calls it."""
+    """Each function behind a seat verb, called as the CLI calls it."""
     drec = _registered(hi)
     kw = dict(reviewer="r", rung="r", guidance="g", digest="d", dispatch_id="rv-1", root=hi)
     return {
@@ -149,18 +149,14 @@ def _seat_calls(hi):  # noqa: F811
         "record-commit": lambda: vl.record_and_commit(TID, 1, "amber", identity="reviewer-rv-1", **kw),
         "write-report": lambda: vl.write_seat_report(hi, TID, 1, b"text"),
         "digest": lambda: vl._digest_lines(hi, TID, 1),
-        "seat-evidence": lambda: vl._seat_evidence_fault(hi, drec, TID, 1, []),
-        "commit-completion": lambda: vl.commit_completion("rv-1", TID, hi)}
+        "seat-evidence": lambda: vl._seat_evidence_fault(hi, drec, TID, 1, [])}
 
 
 @pytest.mark.parametrize("exc", g3.ERRORS, ids=["timeout", "no-git"])
-@pytest.mark.parametrize("entry", ["record", "record-commit", "commit-completion"])
+@pytest.mark.parametrize("entry", ["record", "record-commit"])
 def test_git_failing_behind_a_verb_is_a_refusal(hi, monkeypatch, entry, exc):  # noqa: F811
     rt.dispatch(hi, "rv-1", TID)
     assert rt.take_secret(hi, "rv-1")
-    kw = {}
-    if entry != "commit-completion":     # get past the merits, to the first question put to git
-        kw["digest"] = vl.criterion_digest(r3._crit(hi))
     calls = _seat_calls(hi)
     g3._break_git(monkeypatch, exc)
     with pytest.raises(vl.VerdictRefused):
@@ -168,15 +164,14 @@ def test_git_failing_behind_a_verb_is_a_refusal(hi, monkeypatch, entry, exc):  #
     assert not vl._read(vl.VERDICTS, hi)
 
 
-@pytest.mark.parametrize("entry", ["record", "record-commit", "write-report", "digest", "seat-evidence",
-                                   "commit-completion"])
+@pytest.mark.parametrize("entry", ["record", "record-commit", "write-report", "digest", "seat-evidence"])
 def test_an_unreadable_file_behind_a_verb_is_a_refusal(hi, monkeypatch, entry):  # noqa: F811
     rt.dispatch(hi, "rv-1", TID)
     calls = _seat_calls(hi)
 
     def fail(*a, **k):
         raise PermissionError(13, "Permission denied")
-    for name in ("dispatch_record", "seat_dispatch", "_task_ctx", "_brief_text", "_uncommitted", "seat_report_path"):
+    for name in ("dispatch_record", "seat_dispatch", "_task_ctx", "_brief_text", "seat_report_path"):
         monkeypatch.setattr(vl, name, fail)
     with pytest.raises(vl.VerdictRefused, match="could not run a check it depends on"):
         calls[entry]()
@@ -192,17 +187,6 @@ def test_store_evidence_turns_a_read_error_into_a_refusal(hi, monkeypatch, tmp_p
     monkeypatch.setattr(evidence_store, "put", put)
     with pytest.raises(vl.VerdictRefused, match="could not run a check it depends on"):
         vl.store_evidence([str(shot)], hi)
-
-
-@pytest.mark.parametrize("exc", g3.ERRORS, ids=["timeout", "no-git"])
-def test_a_row_whose_commit_could_not_run_is_named(hi, monkeypatch, exc):  # noqa: F811
-    monkeypatch.setattr(vl, "record", lambda *a, **k: {"id": "V-1"})
-
-    def fail(*a, **k):
-        raise exc
-    monkeypatch.setattr(vl, "_commit_rows", fail)
-    with pytest.raises(vl.VerdictRefused, match="verdict V-1 appended but NOT committed: " + type(exc).__name__):
-        vl.record_and_commit(TID, 1, "amber", identity="reviewer-x", root=hi)
 
 
 def test_a_row_without_the_field_is_unrecorded_not_clean(hi, home, monkeypatch, capsys):  # noqa: F811

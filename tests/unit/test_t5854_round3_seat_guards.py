@@ -175,7 +175,8 @@ def test_env_hooks_and_the_default_mode_are_named(home, capsys):
                              "BASH_ENV": "/z", "EDITOR": "vi", "MY_PATH": "/q"},
                   hooks={"PreToolUse": []}, permissions={"defaultMode": "bypassPermissions"})
     assert {c: f["names"] for c, f in found.items()} == {
-        "env": ["BASH_ENV", "FW_REVIEW_WORKER", "PATH", "PROJECT_ROOT"], "hooks": ["PreToolUse"],
+        "env": ["env:BASH_ENV (1)", "env:FW_* (1)", "env:PATH (1)", "env:PROJECT_ROOT (1)"],
+        "hooks": ["hooks:PreToolUse (1)"],
         "default-mode": ["bypassPermissions"]}
     err = capsys.readouterr().err
     assert err.count("WARN (T-5854") == 3 and "s3cret" not in err
@@ -192,7 +193,8 @@ def test_the_findings_are_in_the_signed_row(hi, home):  # noqa: F811
     assert _registered(hi)["user_settings"] == [
         {"code": "relative-launcher", "count": 1, "names": ["Bash(*)"]},
         {"code": "wrapper-rule", "count": 1, "names": ["Bash(bash *)"]},
-        {"code": "env", "count": 1, "names": ["PATH"]}, {"code": "hooks", "count": 1, "names": ["Stop"]},
+        {"code": "env", "count": 1, "names": ["env:PATH (1)"]},
+        {"code": "hooks", "count": 1, "names": ["hooks:Stop (1)"]},
         {"code": "default-mode", "count": 1, "names": ["auto"]}]
     p = hi / vl.DISPATCHES
     lines = p.read_text().splitlines()
