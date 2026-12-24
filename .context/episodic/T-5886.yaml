@@ -1,0 +1,102 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5886: GO'd inceptions without inception_decisions: can never be linked to their build, so the 'no declared build link' audit WARN cannot be cleared
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T22:42:46Z
+# ============================================================================
+
+task_id: T-5886
+task_name: "GO'd inceptions without inception_decisions: can never be linked to their build, so the 'no declared build link' audit WARN cannot be cleared"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-24T21:56:37Z
+completed: 2026-12-24T22:42:05Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-24T22:56:46+01:00
+last_commit: 2026-12-24T23:37:54+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file the ontology agent's point — older GO'd inceptions cannot be linked to their build, so the audit WARN cannot clear. context and acceptance criteria (bare T-XXX build link for decision-less GO inceptions). a build can link to an older GO inception with a bare T-XXX. build report. tests criterion ticked (invariants green); T-5887 likewise
+
+# Key outcomes
+outcomes:
+  - 'The parser and the write-time hook (agents/context/check-inception-decisions.*) accept a bare `T-XXX` entry; the validator accepts it only when that inception exists, is an inception, recorded GO, and has no `inception_decisions:`; against an inception that lists decisions a bare entry is refused with a message naming them'
+  - 'The audit''s GO-scope check (and lib/task_link_fields.py / inception_lifecycle.py if they read the field) counts a bare link as a declared build link; existing `T-XXX:id` behaviour unchanged'
+  - 'Documentation of the field (CLAUDE.md §Task System "Inception GO-scope traceability" text lives in the framework guide: update the guide the hook''s message points to, not CLAUDE.md itself unless that is the only place) mentions the bare form and when it is allowed'
+  - 'Tests: bare link to a decision-less GO inception accepted and counted; bare link to an inception with decisions refused; bare link to a non-inception, a missing task, or a NO-GO inception refused; `T-XXX:id` cases unchanged; `bin/fw test invariants` passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.agentic-framework/agents/context/check-inception-decisions.py'
+  - '.agentic-framework/agents/task-create/update-task.sh'
+  - '.agentic-framework/lib/inception_decisions.py'
+  - '.agentic-framework/lib/task_link_fields.py'
+  - '.tasks/active/T-5886-god-inceptions-without-inceptiondecision.md'
+  - '.tasks/active/T-5887-cron-exec-bit-audit-check-is-blind-on-ge.md'
+  - '050-Inceptions.md'
+  - 'agents/audit/audit.sh'
+  - 'agents/context/check-inception-decisions.py'
+  - 'agents/task-create/update-task.sh'
+  - 'docs/reports/T-5886-build-report.md'
+  - 'lib/inception_decisions.py'
+  - 'lib/task_link_fields.py'
+  - 'tests/unit/t3469_go_scope_tiers.bats'
+  - 'tests/unit/test_t5886_bare_unlocks_link.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T22:56:46'
+    action: 'T-5886: file the ontology agent''s point — older GO''d inceptions cannot be linked to their build, so the audit WARN cannot clear'
+  - time: '2026-12-24T22:58:12'
+    action: 'T-5886: context and acceptance criteria (bare T-XXX build link for decision-less GO inceptions)'
+  - time: '2026-12-24T23:05:17'
+    action: 'T-5886: a build can link to an older GO inception with a bare T-XXX'
+  - time: '2026-12-24T23:06:50'
+    action: 'T-5886: build report'
+  - time: '2026-12-24T23:37:54'
+    action: 'T-5886: tests criterion ticked (invariants green); T-5887 likewise'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 5 commit(s), 45 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [inception, audit, field-ontology]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 45
+  commits: 6
+  files_changed: 19
+  lines_added: 1076
+  lines_removed: 60
+  footprint_refreshed_at: '2026-12-24T22:42:58Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5886-god-inceptions-without-inceptiondecision.md
+generated_by: context-agent-hybrid
