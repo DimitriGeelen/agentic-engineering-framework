@@ -11,13 +11,14 @@ status: started-work
 workflow_type: inception
 owner: human
 horizon: now
-tags: []
+tags: [arc:worker-profiles]
 components: []
 related_tasks: []
+arc_id: worker-profiles
 waiting_on: agent
 revisit_at: 2026-12-31
 created: 2026-12-24T18:41:55Z
-last_update: '2026-12-24T18:45:27Z'
+last_update: 2026-12-24T18:51:14Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -191,3 +192,6 @@ Operator 2026-12-24: pass the configuration a worker needs (env vars, MCPs, tool
 
 ### 2026-12-24T18:42:31Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-24T18:51:14Z — status-update [task-update-agent]
+- **Change:** tags: +arc:worker-profiles
