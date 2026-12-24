@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T13:57:44Z
-last_update: 2026-12-24T21:01:22Z
+last_update: 2026-12-24T21:03:45Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -106,11 +106,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A project-owned, committed declaration (outside `.agentic-framework/`, which upgrades overwrite) lists trusted read-only scripts as paths relative to PROJECT_ROOT; the format and location are documented, and the choice is recorded in `## Decisions`
-- [ ] The gate admits a command whose first word resolves (symlinks resolved) to a listed script inside PROJECT_ROOT only when that file is tracked by git and has no uncommitted change against HEAD (staged or unstaged), and the rest of the command passes the gate's existing argument/redirect/chaining rules; otherwise the existing refusal stands
-- [ ] The declaration file itself counts: an uncommitted edit to it is ignored (the HEAD version is read), so adding a script needs a commit under a task
-- [ ] `fw doctor` lists the declared scripts and flags any that is missing, untracked or modified
-- [ ] Tests (bats): listed + tracked + clean → admitted; listed + modified, listed + untracked, symlink to an unlisted file, a listed path escaping the project, an unlisted script → refused; the list edited but uncommitted → old list used; existing safe-commands suites (t5838, t5847, t3425 with PROJECT_ROOT unset) stay green; `bin/fw test invariants` passes
+- [x] A project-owned, committed declaration (outside `.agentic-framework/`, which upgrades overwrite) lists trusted read-only scripts as paths relative to PROJECT_ROOT; the format and location are documented, and the choice is recorded in `## Decisions`
+- [x] The gate admits a command whose first word resolves (symlinks resolved) to a listed script inside PROJECT_ROOT only when that file is tracked by git and has no uncommitted change against HEAD (staged or unstaged), and the rest of the command passes the gate's existing argument/redirect/chaining rules; otherwise the existing refusal stands
+- [x] The declaration file itself counts: an uncommitted edit to it is ignored (the HEAD version is read), so adding a script needs a commit under a task
+- [x] `fw doctor` lists the declared scripts and flags any that is missing, untracked or modified
+- [x] Tests (bats): listed + tracked + clean → admitted; listed + modified, listed + untracked, symlink to an unlisted file, a listed path escaping the project, an unlisted script → refused; the list edited but uncommitted → old list used; existing safe-commands suites (t5838, t5847, t3425 with PROJECT_ROOT unset) stay green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -297,6 +297,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 bats tests/unit/t5855_trusted_read_scripts.bats tests/unit/t5838_safe_path_qualified.bats > .context/scratch/t5855-v1.tap 2>&1 && ! grep -q "^not ok" .context/scratch/t5855-v1.tap
+test "$(grep -c '# skip' .context/scratch/t5855-v1.tap)" -eq 0
+env -u PROJECT_ROOT timeout 300 bats tests/unit/t3425_sidecar_read_allowlist.bats > .context/scratch/t5855-v2.tap 2>&1 && ! grep -q "^not ok" .context/scratch/t5855-v2.tap
+grep -q "trusted-read-scripts" docs/consumer-project-setup.md
+bin/fw vendor self --check --task T-5855
 
 ## RCA
 
@@ -377,6 +382,21 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-24 — where the list lives
+- **Chose:** `.trusted-read-scripts` at the project root, one path per line, read from HEAD.
+- **Why:** a root file is not exempt from the task gate, so editing it needs a task; the name and format match `.secret-scan-allowlist` and `.large-file-allowlist`; a line list needs no YAML parser in a hook that runs on every Bash call.
+- **Rejected:** a file under `.context/` (writable with no task); a key in `.framework.yaml` (rewritten by `fw upgrade` and `fw config set`, and needs YAML parsing in bash).
+
+### 2026-12-24 — how "unchanged from HEAD" is decided
+- **Chose:** `git ls-files`, plus the bytes on disk hashed and compared with the blob at HEAD, plus `git diff --cached`.
+- **Why:** `git diff --quiet HEAD` reports an edited file as clean when it is marked assume-unchanged or skip-worktree (pinned by a test).
+- **Rejected:** `git diff --quiet HEAD` alone. Cost: a checkout that converts line endings (`core.autocrlf`) is refused.
+
+### 2026-12-24 — symlinks
+- **Chose:** the typed path must be the real path below the project root; an alias of a listed script is refused too.
+- **Why:** through an alias the script sees the alias's directory in `$0` and could load a helper from there.
+- **Rejected:** following any symlink that ends at a listed script.
 
 ## Decision
 

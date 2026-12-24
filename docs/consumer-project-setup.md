@@ -92,6 +92,31 @@ mail_hub:
 - **Read:** `bin/fw config get mail_hub` prints it as JSON (exit 1 when not set);
   `bin/fw config get mail_hub.id` prints one field.
 
+## Trusted read-only scripts (optional, T-5855)
+
+With no task focused, the Bash gate admits only commands it knows are reads. A script written
+with a path (`scripts/session-start-alerts.sh`) is refused, because its name proves nothing
+about what it does. If your project has read-only scripts that must run without a task, list
+them in `.trusted-read-scripts` at the project root and commit it:
+
+```
+# read-only scripts the no-task gate may run (paths relative to the project root)
+scripts/session-start-alerts.sh
+```
+
+- **List a script only if it reads, whatever arguments and environment it is given.** The gate
+  does not inspect the script, nor the files it sources or calls.
+- **The gate reads the list at HEAD.** An uncommitted edit to it has no effect.
+- **Each script must be tracked and identical to HEAD.** While it is edited, staged, untracked or
+  missing it is refused; once committed it runs without a task again.
+- **Type the real path** (`scripts/x.sh`, `./scripts/x.sh` or absolute). A symlink to a listed
+  script, a quoted path, and `bash scripts/x.sh` are refused. After a `cd` into a subdirectory in
+  the same command, use the absolute path.
+- **The rest of the command is judged as usual:** a redirect to a file, a write after `&&` or a
+  substitution that is not a read is still refused.
+- `fw doctor` lists the declared scripts and WARNs for any the gate will refuse. `fw upgrade`
+  does not touch the file.
+
 ## Architecture: shim model
 
 The framework uses a **shim model**, not vendoring:

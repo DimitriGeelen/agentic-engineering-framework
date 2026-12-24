@@ -18,6 +18,12 @@ doctor_upstream_leftovers() {
     _fr="${FRAMEWORK_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
     case "${days:-}" in ''|*[!0-9]*) days=14 ;; esac
     [ -d "$root" ] || return 0
+    # T-5855: the project's trusted read scripts are reported from here because this function
+    # already runs for every project; silent when none are declared.
+    if [ -f "$_fr/lib/doctor-trusted-read-scripts.sh" ]; then
+        source "$_fr/lib/doctor-trusted-read-scripts.sh"
+        doctor_trusted_read_scripts "$root"
+    fi
     out=$(python3 "$_fr/lib/upstream_leftovers.py" doctor "$root" --days "$days" 2>&1) || rc=$?
     case "$rc" in
         0) [ -n "$out" ] && echo -e "  ${CYAN:-}INFO${NC:-}  ${out#*$'\t'}" ;;
