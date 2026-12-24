@@ -13,10 +13,10 @@ description: >
   leaves its start row uncommitted. Need: each is committed by its writer or documented
   as intentionally left, keeping T-3581 provenance.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [review-ledger, field-832]
 components: []
 related_tasks: []
@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:25:32Z
-last_update: '2026-12-24T20:31:43Z'
+last_update: 2026-12-24T20:49:00Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,20 +94,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5852 (closed 2026-12-24) made the framework commit a review's completion row and what `verdict apply` writes. Its build report (docs/reports/T-5852-build-report.md, "Not done") names four writers that still leave files dirty in a consumer's checkout, the same class 832 reported on be.115.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** (1) an `escalate` verdict writes a note into the task file, and the verdict commit cannot include it (that would make the reviewer a producer of the task); (2) the operator verbs `verdict release` and `verdict resolve-escalation` (lib/verdict_ledger.py ~5666, ~5694) edit the task file and applied.jsonl with no commit; (3) `.context/reviews/vision-probes.jsonl` and `.context/costs/reviews.jsonl` are appended by the judge and never committed; (4) a seat whose runtime dies before `complete` leaves its start row uncommitted until the next review commit.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Each of these is committed by its writer, under the ledger lock, with an identity that keeps T-3581 provenance (no row introduced by a producer's commit), or is documented in the code as intentionally left with the reason.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** After a judge run that escalates, and after release / resolve-escalation, `git status` is clean for the files those steps wrote; the cost and probe logs do not pile up uncommitted.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `verdict release` and `verdict resolve-escalation` commit applied.jsonl and the task file they changed (only those paths; an already-dirty task file is left out and named, as T-5852's apply does), as an operator-verb identity the ledger accepts
+- [ ] The escalate note in the task file is committed by a step that is not the reviewer's commit (e.g. the judge's end-of-run commit as the framework identity), or the note moves out of the task file; the choice and why are in `## Decisions`
+- [ ] vision-probes.jsonl and costs/reviews.jsonl are committed after the judge appends them (end of run, explicit paths, under the lock)
+- [ ] A seat's start row left behind by a runtime that died before complete is committed by the next judge run's end-of-run commit or by a sweep; tests cover it
+- [ ] Tests for each (git status clean for the touched paths; an unrelated dirty file stays dirty); T-5852 and T-5854 tests stay green with and without PROJECT_ROOT; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -391,3 +394,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5879-remaining-review-writes-left-uncommitted.md
 - **Context:** Initial task creation
+
+### 2026-12-24T20:49:00Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
