@@ -98,8 +98,12 @@ step upgrade 'cd /tmp/consumer && /tmp/aef/bin/fw upgrade /tmp/consumer'
 step tests 'cd /tmp/aef && FRAMEWORK_ROOT=/tmp/aef bats --tap tests/unit/upgrade_fresh_machine_simulation.bats tests/unit/upgrade_fresh_machine_simulation_vendored.bats'
 STEPS
 
+# T-5850: /tmp holds a FULL-history clone (fw upgrade refuses shallow ones; .git alone was 1.4 GB
+# on 2026-12-24), a vendored consumer and the test run. 2g overflowed on the first real run
+# ("No space left on device" during fw init). tmpfs is RAM-backed and freed with the container;
+# FW_THROWAWAY_TMPFS overrides. The size is the only thing that changed — isolation is not.
 "$ENGINE" run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
-    --user 65534:65534 --tmpfs /tmp:rw,exec,size=2g \
+    --user 65534:65534 --tmpfs "/tmp:rw,exec,size=${FW_THROWAWAY_TMPFS:-8g}" \
     -v "$TMP/src:/src:ro" -v "$TMP/work:/work:ro" -v "$TMP/out:/out" \
     "$IMAGE" bash /work/steps.sh > "$TMP/container.log" 2>&1
 crc=$?
