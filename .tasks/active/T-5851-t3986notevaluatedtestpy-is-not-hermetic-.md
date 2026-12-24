@@ -18,7 +18,7 @@ description: >
   file with the live rows present. Blocks closing T-5846, whose Verification runs
   this file.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -52,7 +52,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T11:59:23Z
-last_update: '2026-12-24T12:02:02Z'
+last_update: 2026-12-24T12:06:21Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -99,20 +99,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** While closing T-5846 (2026-12-24), its Verification line running `tests/unit/t3986_not_evaluated_test.py` failed. Two TestPanel tests fail deterministically in this repo (3 of 3 runs), but the file passes 12/12 in a fresh `git clone --local` of the same HEAD (e7ac3442c), and at v1.8.16-be.121 and be.120.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The failing outcome reads "panel-incomplete: seat(s) claude-code of run … unavailable". The pre-T-5846 `lib/verdict_ledger.py` fails the same way here, and the only other local change (T-5819's prompt-path edit in `lib/reviewer/judge_cli.py`) does not touch panel logic. So the test reads live, uncommitted state of this repo, most likely the review ledgers under `.context/reviews/` (5 files with 6 uncommitted lines from today's review runs) through `lib/review_seat_health.seat_health` or a path the fixture does not redirect. Seat health derived from those rows marks claude-code unavailable.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The test decides only from its own fixture repo, whatever the host's ledgers hold.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `t3986_not_evaluated_test.py` passes 12/12 in this repo with the live rows present, and still passes in a clean clone. T-5846 can then close.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] The exact live file or path that leaks into the test is identified, by experiment (for example moving one uncommitted ledger line aside in a COPY, never editing the real ledgers), and named in this task.
+- [ ] The fixture, or the code path, is made hermetic: the panel decision in the test reads only the fixture repo (its own PROJECT_ROOT or ledger directory, set explicitly). Production code is changed only if it reads a path it should derive from its `root` argument, and then with a comment.
+- [ ] `t3986_not_evaluated_test.py` passes 12/12 in this repo with the live ledgers untouched (their checksums are unchanged before and after); the other seat-health and verdict tests pass (`ls tests/unit | grep -iE "seat|verdict|degraded|panel"`).
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -396,3 +397,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5851-t3986notevaluatedtestpy-is-not-hermetic-.md
 - **Context:** Initial task creation
+
+### 2026-12-24T12:06:21Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
