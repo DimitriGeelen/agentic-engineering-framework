@@ -113,7 +113,7 @@ import secrets
 import shutil
 import time
 import uuid
-from typing import NoReturn
+from typing import NamedTuple, NoReturn
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -3729,7 +3729,7 @@ def _strength_fault(ctx: "_Ctx", row: dict, crit) -> tuple[str, str] | None:
     must be bound, at registration and so before launch, to a signed review run whose rung is at
     least the required one — or one step lower only with a ceiling decision the ledger re-derives
     (lib/review_policy.verify_ceiling_decision). A panel rung needs a run demanding PANEL_SIZE seats
-    and vendors (`_panel_fault` then checks each seat). The row's `--rung` must be the run's rung:
+    and vendors (`_panel_core` then checks each seat). The row's `--rung` must be the run's rung:
     the label is what the run authorised, never what the worker typed."""
     root = ctx.root
     try:
@@ -3897,8 +3897,35 @@ def _note_torn(root: Path, task_id: str, lines: list[str]) -> None:
 _NO_VERDICT = "no verdict for the current criterion text"
 
 
+#: T-5846: what `fw reviewer verdict status` may answer for a criterion. A documented contract that
+#: other projects' checks read (docs/reports/T-5846-peer-json-contracts.md).
+VALID_GREEN, NO_ROW, INVALID = "valid-green", "none", "invalid"
+STATUS_OUTCOMES = (VALID_GREEN, AMBER, RED, ESCALATE, NO_ROW, INVALID)
+
+
+class Decision(NamedTuple):
+    """The ledger's one answer for one criterion (`criterion_decision`)."""
+    outcome: str                  # one of STATUS_OUTCOMES
+    reason: str
+    row: dict | None = None       # the row that decided it, when one did
+    torn: tuple = ()              # torn ledger lines that made it refuse
+    stale: bool = False           # only verdicts for an earlier criterion text exist
+
+
 def satisfying_verdict(ctx: _Ctx, crit) -> tuple[dict | None, str]:
-    """(green row, '') that satisfies `crit`, else (None, why).
+    """(green row, '') that satisfies `crit`, else (None, why): `criterion_decision` as the close
+    gate reads it, plus the diagnostic refusal row for a torn ledger line."""
+    d = criterion_decision(ctx, crit)
+    if d.torn:
+        _note_torn(ctx.root, ctx.task_id, list(d.torn))
+    if d.outcome == VALID_GREEN:
+        return d.row, ""
+    return None, _NO_VERDICT if d.stale else d.reason
+
+
+def criterion_decision(ctx: _Ctx, crit) -> Decision:
+    """What the ledger says about `crit` now. WRITES NOTHING. The single validator behind `apply`,
+    `check-render`, the judge (through `satisfying_verdict`) and `verdict status` (T-5846).
 
     Order matters (T-3581 round 3): the ledger's integrity first; then every row that could
     concern this criterion is VALIDATED before anything is selected by digest, so a malformed
@@ -3909,22 +3936,23 @@ def satisfying_verdict(ctx: _Ctx, crit) -> tuple[dict | None, str]:
     legible task all fail closed."""
     led = ctx.ledger
     if led.faults:
-        return None, f"ledger-integrity: {led.faults[0]}"
+        return Decision(INVALID, f"ledger-integrity: {led.faults[0]}")
     gone = [v for v, t in led.missing if t == ctx.task_id]
     if gone:
-        return None, (f"deleted-verdict: {gone[0]} was recorded for this task but is not in the "
-                      f"ledger — a verdict was removed before it was committed; refusing")
+        return Decision(INVALID, f"deleted-verdict: {gone[0]} was recorded for this task but is not in "
+                                 f"the ledger — a verdict was removed before it was committed; refusing")
     bad = _torn_for(ctx.root, ctx.task_id, led.torn)
     if bad:
-        _note_torn(ctx.root, ctx.task_id, bad)
-        return None, "the verdict ledger has an unparseable line — refusing until repaired"
+        return Decision(INVALID, "the verdict ledger has an unparseable line — refusing until repaired",
+                        torn=tuple(bad))
     dg = criterion_digest(crit)
     mine: list[dict] = []
+    earlier: list[dict] = []      # rows for another version of this criterion's text
     for row, intro in led.entries():
         t = row.get("task")
         if not isinstance(t, str) or not _ROW_ID_RE.match(t):
-            return None, (f"schema: row {row.get('id', '?')!r} names no legible task — "
-                          f"refusing until the ledger is repaired")
+            return Decision(INVALID, f"schema: row {row.get('id', '?')!r} names no legible task — "
+                                     f"refusing until the ledger is repaired", row)
         if t != ctx.task_id:
             continue
         a = row.get("ac")
@@ -3932,14 +3960,22 @@ def satisfying_verdict(ctx: _Ctx, crit) -> tuple[dict | None, str]:
             continue                                  # names another criterion of this task
         why = _structural_fault(row)
         if why:
-            return None, f"schema: malformed row {row.get('id', '?')!r} names this criterion — {why}"
+            return Decision(INVALID, f"schema: malformed row {row.get('id', '?')!r} names this "
+                                     f"criterion — {why}", row)
         if row["ac_digest"] != dg:
+            earlier.append(row)
             continue
         if intro is None:
-            return None, f"uncommitted: row {row['id']} for this criterion is not in the accepted history"
+            return Decision(INVALID, f"uncommitted: row {row['id']} for this criterion is not in the "
+                                     f"accepted history", row)
         mine.append(row)
     if not mine:
-        return None, _NO_VERDICT
+        old = next((r for r in reversed(earlier) if _counts(r)), None)
+        if old is not None:
+            return Decision(INVALID, f"stale: {old['id']} ({old['outcome']}) judged an earlier version of "
+                                     f"the criterion text (digest {old['ac_digest']}, now {dg}); no verdict "
+                                     f"for the current text", old, stale=True)
+        return Decision(NO_ROW, _NO_VERDICT)
     # T-3986: a not-evaluated row is no verdict, so the LATEST EVALUATED row decides. Every row
     # from that one to the end is still validated first: an invalid trailing not-evaluated row
     # is `unknown` like any invalid latest row, and cannot be skipped to reach an older green.
@@ -3951,27 +3987,32 @@ def satisfying_verdict(ctx: _Ctx, crit) -> tuple[dict | None, str]:
     for row in mine[k + 1:]:
         f = _fault(ctx, row, crit, led.intro(row["id"]))
         if f:
-            return None, f"unknown: the latest verdict {row.get('id')} is invalid — {f[0]}: {f[1]}"
+            return Decision(INVALID, f"unknown: the latest verdict {row.get('id')} is invalid — "
+                                     f"{f[0]}: {f[1]}", row)
     last = mine[k]
     # Validate BEFORE reading the outcome (T-3580 round 3): an invalid latest row is `unknown`,
     # whatever colour it claims, for every consumer (apply, check-render, judge, audit).
     f = _fault(ctx, last, crit, led.intro(last["id"]))
     if f:
-        return None, f"unknown: the latest verdict {last.get('id')} is invalid — {f[0]}: {f[1]}"
+        return Decision(INVALID, f"unknown: the latest verdict {last.get('id')} is invalid — "
+                                 f"{f[0]}: {f[1]}", last)
     if last.get("outcome") == NOT_EVALUATED:
-        return None, (f"not-evaluated: no reviewer has evaluated this criterion ({last.get('id')}: "
-                      f"{last.get('guidance', '')}) — reassign it to a seat kind that can")
+        return Decision(NO_ROW, f"not-evaluated: no reviewer has evaluated this criterion "
+                                f"({last.get('id')}: {last.get('guidance', '')}) — reassign it to a "
+                                f"seat kind that can", last)
     ok, reasons = vote_checker.checkable(last, render=_needs_view(ctx, crit))
     if not ok:
-        return None, (f"{NOT_CHECKABLE}: the latest vote {last.get('id')} ({last.get('outcome')}) "
-                      f"fails its check and counts neither green nor red — "
-                      f"{'; '.join(reasons)} — reassign it to another seat kind")
+        return Decision(INVALID, f"{NOT_CHECKABLE}: the latest vote {last.get('id')} "
+                                 f"({last.get('outcome')}) fails its check and counts neither green nor "
+                                 f"red — {'; '.join(reasons)} — reassign it to another seat kind", last)
     if last.get("outcome") != GREEN:
-        return None, f"latest verdict is {last.get('outcome')!r}"
-    why = _panel_fault(ctx, crit, last, mine)
+        return Decision(str(last["outcome"]), f"latest verdict is {last.get('outcome')!r}", last)
+    why, info = _panel_state(ctx, crit, last, mine)
     if why:
-        return None, why
-    return last, ""
+        # A panel kept open by a valid non-green seat vote is that seat's outcome, not an invalid row.
+        vote = info.get("dissent")
+        return Decision(str(vote["outcome"]), why, vote) if vote else Decision(INVALID, why, last)
+    return Decision(VALID_GREEN, "", last)
 
 
 def _counts(row: dict, ctx: "_Ctx | None" = None, crit=None) -> bool:
@@ -3988,10 +4029,6 @@ def not_checkable_reasons(row: dict, ctx: "_Ctx | None" = None, crit=None) -> li
     Without them the rule is not applied."""
     view = bool(ctx is not None and crit is not None and _needs_view(ctx, crit))
     return vote_checker.checkable(row, render=view)[1]
-
-
-def _panel_fault(ctx: _Ctx, crit, last: dict, mine: list[dict]) -> str:
-    return _panel_state(ctx, crit, last, mine)[0]
 
 
 def green_degraded_enabled(root: Path) -> bool:
@@ -4430,7 +4467,8 @@ def _panel_eval(ctx: _Ctx, crit, last: dict, mine: list[dict]) -> tuple[str, dic
 
 
 def _panel_core(ctx: _Ctx, crit, last: dict, mine: list[dict], sources: list[dict]) -> tuple[str, dict]:
-    """(fault, degraded). '' unless `last` belongs to a run whose requirements are not all met: every required seat
+    """(fault, degraded). A fault caused by a seat's valid non-green vote returns {"dissent": row} in
+    place of the degraded record (T-5846). '' unless `last` belongs to a run whose requirements are not all met: every required seat
     needs its own valid, completed green for this criterion, and the seats must span the run's
     required number of distinct vendors (a single-vendor panel cannot satisfy a three-vendor one).
     A vendor is derived from each seat's registered worker KIND through the one mapping in
@@ -4509,8 +4547,9 @@ def _panel_core(ctx: _Ctx, crit, last: dict, mine: list[dict], sources: list[dic
             if reused:
                 return (f"panel-incomplete: seat {s['seat']!r} of run {run['run_id']} reuses vote "
                         f"{r.get('id')} from run {reused['run_id']}, which is {r.get('outcome')!r} — "
-                        f"a reused vote stands whatever its colour (T-5486)"), {}
-            return f"panel-incomplete: seat {s['seat']!r} of run {run['run_id']} is {r.get('outcome')!r}", {}
+                        f"a reused vote stands whatever its colour (T-5486)"), {"dissent": r}
+            return (f"panel-incomplete: seat {s['seat']!r} of run {run['run_id']} is "
+                    f"{r.get('outcome')!r}"), {"dissent": r}
         drec, _ = dispatch_record(root, str(r["dispatch_id"]))
         kind = str((drec or {}).get("worker_kind") or "claude")
         # T-5486: a reused vote was cast at ITS run's pinned revision (eligibility proved nothing
@@ -4549,7 +4588,7 @@ def _panel_core(ctx: _Ctx, crit, last: dict, mine: list[dict], sources: list[dic
             return (f"panel-incomplete: run {run['run_id']} reuses earlier votes, and kind {k!r}'s "
                     f"latest counted vote {v['row'].get('id')} from run {v['run_id']} is "
                     f"{v['row'].get('outcome')!r} — a combined panel carries every reusable vote "
-                    f"(T-5486)"), {}
+                    f"(T-5486)"), {"dissent": v["row"]}
         if len(vendor_list) != len(set(vendor_list)):
             dup = sorted({x for x in vendor_list if vendor_list.count(x) > 1})
             return (f"panel-unverified-vendor: the combined panel of run {run['run_id']} counts vendor "
@@ -5145,6 +5184,38 @@ def apply(task_id: str, root: Path | None = None) -> dict:
     return result
 
 
+def status(task_id: str, ac: int | None = None, root: Path | None = None) -> dict:
+    """T-5846: `fw reviewer verdict status` — each Human criterion's verdict, open or ticked, as the
+    close gate would count it now. WRITES NOTHING. Both checks are the ones `apply` runs:
+    `provenance_mismatches` for a reviewer-derived tick, `criterion_decision` for the ledger."""
+    root = root or _root()
+    ctx = _task_ctx(root, task_id)
+    if ctx is None:
+        raise VerdictRefused(f"{task_id} is not an active task")
+    crits = [c for c in human_criteria(ctx.text) if ac is None or c.index == ac]
+    if ac is not None and not crits:
+        raise VerdictRefused(f"{task_id} has no Human criterion #{ac}")
+    mism = {m["ac"]: m for m in provenance_mismatches(root, task_id, ctx.text)}
+    out = []
+    for c in crits:
+        d = criterion_decision(ctx, c)
+        outcome, reason, row = d.outcome, d.reason, d.row or {}
+        vid = row.get("id")
+        if c.index in mism:
+            outcome, vid = INVALID, mism[c.index]["verdict_id"]
+            reason = f"annotation-mismatch: {mism[c.index]['why']}"
+        elif outcome == VALID_GREEN:
+            deg = green_degraded_of(ctx, c, row)
+            reason = (f"green by {row['reviewer']} (rung {row['rung']}) for the current criterion text"
+                      + (f"; {GREEN_DEGRADED}: {deg}" if deg else ""))
+        elif outcome in _NON_GREEN and row.get("guidance"):
+            reason += f": {row['guidance']}"
+        out.append({"ac": c.index, "outcome": outcome, "reason": reason,
+                    "verdict_id": None if vid is None else str(vid),
+                    "ac_digest_current": criterion_digest(c)})
+    return {"task": task_id, "criteria": out}
+
+
 # ── audit (fw audit) ─────────────────────────────────────────────────────────
 
 
@@ -5595,8 +5666,16 @@ def _cli(argv: list[str] | None = None) -> int:
                    f"{AUDIT_WARN} when the only findings are acknowledged, void or provisional rows "
                    "(warnings, not failures), 2 when a row does not verify")
 
-    ls = sub.add_parser("list", help="verdicts recorded for a task")
+    ls = sub.add_parser("list", help="raw ledger rows recorded for a task, NOT validated "
+                        "(use `status` to know whether a verdict counts)")
     ls.add_argument("task_id")
+
+    st = sub.add_parser("status", help="(read-only) does each Human criterion have a verdict that "
+                        "counts now? One of: " + ", ".join(STATUS_OUTCOMES))
+    st.add_argument("task_id")
+    st.add_argument("--ac", type=int, default=None, help="only this Human criterion")
+    st.add_argument("--json", action="store_true",
+                    help="keys: docs/reports/T-5846-peer-json-contracts.md")
 
     xc = sub.add_parser("exception-check", help="(T-4013) how each judge-relevant framework file is "
                         "trusted: committed / approved-exception / untrusted")
@@ -5811,6 +5890,20 @@ def _cli(argv: list[str] | None = None) -> int:
         code, lines = audit()
         print("\n".join(lines))
         return code
+    if args.cmd == "status":
+        try:
+            res = status(args.task_id, args.ac)
+        except VerdictRefused as e:
+            print(f"REFUSED: {e}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps(res, indent=2))
+            return 0
+        for c in res["criteria"]:
+            print(f"{res['task']} AC#{c['ac']}  {c['outcome']:<11}  {c['verdict_id'] or '-'}  {c['reason']}")
+        if not res["criteria"]:
+            print(f"{res['task']}: no Human criteria")
+        return 0
     if args.cmd == "list":
         for row in _read(VERDICTS, _root()):
             if row.get("task") == args.task_id:
