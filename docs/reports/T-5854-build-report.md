@@ -213,3 +213,7 @@ in every Claude start row, and the new return value of `_launch_fault`.
 - **Rows signed in round 3** keep the names recorded then; the ledger is append-only.
 - **A start row from round 3** without the field meant "as registered"; it now reads "unrecorded".
 - **No live Claude Code run.** Permission matching is modelled in the tests.
+
+**Traceability:** `test_t5854_round4_findings.py` is in commit `ecd1b7ee0` (T-5879), not in the round 4
+commit `17c0cc4f3`. It was staged early in the shared checkout, and that commit took it along. Its content
+is the final version.
