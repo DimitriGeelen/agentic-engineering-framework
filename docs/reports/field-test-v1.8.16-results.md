@@ -250,7 +250,15 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
   **WORKS**: it names FINISHED UNSEEN for runs from before the upgrade (the expected one-time catch-up) and keeps
   WATCH LOST for two old unrun runmes. Their own tests and self-check pass. NOT TESTED: the merged /resume skill
   (T-5841/T-5843). Suggestion filed as T-5853: the "diverged" refusal should say when the checkout is shallow.
-- Still due: 832 (upgrading; will check T-5839, T-5845, T-5836, msg 624fecf9); 010-termlink (T-5840, not scheduled, 137416b5).
+- **832-Workflow-designer, WORKS (msg 8e4e991c, 2026-12-24):** clean full upgrade (runme job, all 12 steps; estate
+  PASS with the same 7 backends; Watchtower up; `fw doctor` rc 0; local changes re-applied by 3-way merge; both test
+  tiers green on the pool and locally: core 1133 s, browser 3365 s). T-5839 and T-5845 **WORKS**: their tools/_t1005
+  18/18 and tools/_t921 0 failed on our lib/drift_target.py, so they dropped their local copy. T-5836 **WORKS** (their
+  corpus entry pinning `| tac` as refused went red by design and was removed). Findings: T-5838 refuses a consumer's
+  own path-qualified script with no task (their /resume `scripts/session-start-alerts.sh`; patched locally) → T-5855;
+  the upgrade left the pinned designer build not installed ("absent at source") until `fw designer sync --from-tag`
+  → T-5856. One 3-way conflict in agents/audit/audit.sh (our T-5781 beside their T-934), kept both.
+- Still due: 010-termlink (T-5840, not scheduled, 137416b5).
 
 ### be.120: aef-project (msg 631ce242), 2026-12-16
 - **FAILS:** `fw reviewer judge` never records a verdict in their project (WSL). Three runs finished full amber
