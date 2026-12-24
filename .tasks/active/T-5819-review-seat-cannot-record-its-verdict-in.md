@@ -136,14 +136,30 @@ Possible second consumer, 2026-12-22 (greenfield, relayed by the operator; match
 
 Source: `_build_brief` and `record_command` in `lib/reviewer/judge_cli.py`. The fixed preamble (`REVIEW_PREAMBLE`, `lib/verdict_ledger.py`) names no command. `<fw>` is `bin/fw` here and `.agentic-framework/bin/fw` in a vendored project.
 
-1. Write `.context/reviews/evidence/<task>/AC<N>-$FW_SIDECAR_AGENT_ID.md` (the only file the seat writes itself).
-2. Only for a screenshot not already in the store: `cd <root> && <fw> reviewer verdict store-evidence <file>` (the verb writes `.context/reviews/evidence/blobs/<sha256>.webp`).
-3. `cd <root> && <fw> reviewer verdict digest <task> --ac <N>`
-4. `<fw> reviewer verdict record <task> --ac <N> --outcome <OUTCOME> --reviewer "reviewer-$FW_SIDECAR_AGENT_ID:<seat>" --rung <rung> --dispatch-id "$FW_SIDECAR_AGENT_ID" --run-id <run> --digest <DIGEST> --evidence <REPORT> --commit`, plus optional repeated `--evidence <png>` and `--guidance "..."` (the verb writes and commits the ledger row and evidence).
+As built in round 2 (2026-12-24):
 
-`printenv FW_SIDECAR_AGENT_ID` is not in the brief. Seats run it to learn the id used in steps 1 and 4.
+1. `cd <root> && <fw> reviewer verdict digest <task> --ac <N>`. In a review seat it prints the digest, then `report: .context/reviews/evidence/<task>/AC<N>-<dispatch id>.md`.
+2. Write that report file (the only file the seat writes itself).
+3. Only for a screenshot not already in the store: `cd <root> && <fw> reviewer verdict store-evidence <file>` (the verb writes `.context/reviews/evidence/blobs/<sha256>.webp`).
+4. `<fw> reviewer verdict record <task> --ac <N> --outcome <OUTCOME> --rung <rung> --run-id <run> --digest <DIGEST> --evidence <REPORT> --commit`, plus optional repeated `--evidence <png>` and `--guidance "..."` (the verb writes and commits the ledger row and evidence). Reviewer and dispatch id come from the seat's signed environment.
 
-### Blocked (2026-12-24): the rest needs `lib/verdict_ledger.py`, which T-5846 is changing
+Before round 2, steps 2 and 4 carried `$FW_SIDECAR_AGENT_ID`, and seats ran `printenv FW_SIDECAR_AGENT_ID` (never in the brief) to learn it. Neither is needed now.
+
+### Round 2 (2026-12-24): applied
+
+- The allow rules proposed below are in `policy/review-worker-settings.json` and `WORKER_SETTINGS_WANT`. The deny rules are unchanged. The deny-only content stays in `WORKER_SETTINGS_ACCEPTED`, for reviews of older revisions.
+- `verdict digest` and `verdict record` take the id from the seat's environment only when the dispatch's signed `env.json` (hash checked) names the same id; otherwise they refuse. Outside a seat, `record` still requires `--reviewer`.
+- The brief contains no `$`. `agents/termlink/termlink.sh` holds no protocol text, so it is unchanged.
+- **Not built:** the early failure for a seat that cannot record (last sentence of Expected outcome). No criterion covers it.
+- The rule tests model Claude Code's matching from the probe below. No real seat has run under the new settings yet.
+
+**Known limits** (one static file cannot express these; brief the independent review on them):
+
+1. The evidence rule cannot name the seat's own task or dispatch id, so a seat could overwrite another judge's report file.
+2. `record` accepts any `--evidence` path the verb itself allows.
+3. `record` still accepts explicit `--reviewer` and `--dispatch-id` values, as before; the ledger's own provenance checks decide whether such a row counts. `store-evidence` takes any image file the seat's user can read.
+
+### Round 1 findings (2026-12-24, before T-5846 freed `lib/verdict_ledger.py`)
 
 - **Settings.** `WORKER_SETTINGS_WANT` / `WORKER_SETTINGS_ACCEPTED` in that file pin the exact content of `policy/review-worker-settings.json`. `_worker_settings` refuses to register any review dispatch whose committed file differs. Committing allow rules without changing that constant would stop every review dispatch, so the settings file is unchanged.
 - **Literal id.** Allow rules alone do not fix the seat. Claude Code refuses a command containing `$FW_SIDECAR_AGENT_ID` even when an allow rule matches it (probe below). The dispatcher cannot simply put the id in the brief: the brief's hash is signed into the review run before `termlink.sh` appends the random suffix to the id, and a format correction round (T-5448) must reuse the original brief under a new id.
@@ -160,7 +176,7 @@ Source: `_build_brief` and `record_command` in `lib/reviewer/judge_cli.py`. The 
 | Write `.context/reviews/evidence/<task>/AC1-judge-1.md` | ran |
 | Write under `evidence/blobs/`, and at the project root | denied |
 
-**Proposed change, not applied:**
+**Proposed change (applied in round 2, except the early failure in item 3):**
 
 1. `permissions.allow`, in the policy file and in `WORKER_SETTINGS_WANT` together. Keep today's content in `WORKER_SETTINGS_ACCEPTED`, because older revisions carry it:
    - `Bash(bin/fw reviewer verdict digest:*)`, `Bash(bin/fw reviewer verdict record:*)`, `Bash(bin/fw reviewer verdict store-evidence:*)`
@@ -177,9 +193,9 @@ Source: `_build_brief` and `record_command` in `lib/reviewer/judge_cli.py`. The 
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] The exact commands and paths the review protocol makes a claude seat use are listed in the task (from the brief/preamble code, not from memory). The pinned `policy/review-worker-settings.json` gains `allow` rules for exactly those, and nothing broader (no `Bash(*)`, no wildcard on `fw` itself, no write outside the evidence directory). The `deny` rules are unchanged.
-- [ ] The seat's commands contain no `$VAR` expansion: Claude Code refuses a command containing `$FW_SIDECAR_AGENT_ID` even when an allow rule matches. RESTATED 2026-12-24 (worker finding). The literal id cannot go in the brief, because the brief hash is signed before the id gets its suffix and a correction round reuses the brief. So `verdict digest` prints the report path the seat writes to, and `verdict record` reads the id from the seat's own signed environment. The pinned settings in `lib/verdict_ledger.py` (`WORKER_SETTINGS_WANT`) and `policy/review-worker-settings.json` change together, and the signed-settings chain still verifies.
-- [ ] A test shows that, with an empty user settings source, the pinned settings allow each protocol command, and still deny the kill patterns plus a representative out-of-scope command (another `fw` verb, a write elsewhere). It checks the settings rules themselves, so no real seat or account is needed. The existing review-dispatch and settings tests pass, including the signed-settings checks of T-3580.
+- [x] The exact commands and paths the review protocol makes a claude seat use are listed in the task (from the brief/preamble code, not from memory). The pinned `policy/review-worker-settings.json` gains `allow` rules for exactly those, and nothing broader (no `Bash(*)`, no wildcard on `fw` itself, no write outside the evidence directory). The `deny` rules are unchanged.
+- [x] The seat's commands contain no `$VAR` expansion: Claude Code refuses a command containing `$FW_SIDECAR_AGENT_ID` even when an allow rule matches. RESTATED 2026-12-24 (worker finding). The literal id cannot go in the brief, because the brief hash is signed before the id gets its suffix and a correction round reuses the brief. So `verdict digest` prints the report path the seat writes to, and `verdict record` reads the id from the seat's own signed environment. The pinned settings in `lib/verdict_ledger.py` (`WORKER_SETTINGS_WANT`) and `policy/review-worker-settings.json` change together, and the signed-settings chain still verifies.
+- [x] A test shows that, with an empty user settings source, the pinned settings allow each protocol command, and still deny the kill patterns plus a representative out-of-scope command (another `fw` verb, a write elsewhere). It checks the settings rules themselves, so no real seat or account is needed. The existing review-dispatch and settings tests pass, including the signed-settings checks of T-3580.
 - [ ] An independent two-vendor review of the settings diff, briefed to find any way the new allow rules let a seat do more than record, finds no widening, or every finding is fixed. Uses are logged with `bin/fw review cost log`.
 
 ### Human
