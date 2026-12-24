@@ -49,7 +49,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:27:48Z
-last_update: 2026-12-24T23:02:24Z
+last_update: 2026-12-24T23:24:55Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -112,7 +112,7 @@ bvp_scores_proposed:
 - [x] `fw task update T-XXX --write-set …` sets or replaces the field (and an option to clear it back to undeclared); the frontmatter stays valid YAML
 - [x] `fw task create-batch` rows accept a `write_set` field (list) and write it; arc templates (T-5221) can carry it through
 - [x] Every entry is validated by the existing lib/write_set.py rules (relative to PROJECT_ROOT, no `..`, no absolute paths); invalid input refuses with a message, nothing written
-- [ ] Tests: create with a list, with an empty declaration, update set/replace/clear, a batch row with write_set, an invalid entry refused; `fw bvp estimate-cost` on such a task no longer reports unmeasured; existing task-create and create-batch tests green; `bin/fw test invariants` passes
+- [x] Tests: create with a list, with an empty declaration, update set/replace/clear, a batch row with write_set, an invalid entry refused; `fw bvp estimate-cost` on such a task no longer reports unmeasured; existing task-create and create-batch tests green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

@@ -408,7 +408,144 @@ def check(task_a: str, task_b: str, root: str | None = None) -> tuple[str, int]:
 VERDICT_CODES = {"disjoint": 0, "overlap": 1, "converging": 1, "undecidable": 2}
 
 
+# ---------------------------------------------------------------------------
+# T-5889 — declaring the field: the rules an entry must pass, and the one setter.
+# Used by `fw task create`, `fw task create-batch` (lib/render_task.py) and
+# `fw task update`, so the three cannot disagree about what is valid.
+
+#: `--write-set none` declares "writes nothing" (`write_set: []`).
+NONE_WORD = "none"
+
+
+def validate_entries(entries) -> list[str]:
+    """Return one message per invalid entry, naming the entry and the rule."""
+    if not isinstance(entries, list):
+        return ["write_set must be a list of globs relative to the project root"]
+    errors = []
+    for n, e in enumerate(entries, 1):
+        if not isinstance(e, str):
+            errors.append(f"write_set entry {n} ({e!r}): must be a string")
+            continue
+        p = e.strip()
+        why = None
+        if not p:
+            why = "is empty"
+        elif p == NONE_WORD:
+            why = (f"'{NONE_WORD}' is not a path; it declares an empty write set only as the "
+                   "whole --write-set value (a list uses []; for a file of that name write ./none)")
+        elif os.path.isabs(p) or p.startswith("~"):
+            why = "is absolute; globs are relative to the project root"
+        elif ".." in p.split("/"):
+            why = "contains '..'; globs must stay inside the project root"
+        elif p.startswith("-"):
+            why = "starts with '-' and looks like an option (write ./-name for such a file)"
+        elif "," in p or "{" in p or "}" in p:
+            why = "contains ',' or a brace; brace expansion is not supported, list each path"
+        elif any(ord(c) < 32 or ord(c) == 127 for c in p):
+            why = "contains a control character"
+        if why:
+            errors.append(f"write_set entry {n} ({e!r}): {why}")
+    return errors
+
+
+def parse_option(raw: str) -> list[str]:
+    """Parse a --write-set value; raise ValueError listing every problem."""
+    if raw.strip() == NONE_WORD:
+        return []
+    if not raw.strip():
+        raise ValueError(
+            f"--write-set is empty; use --write-set {NONE_WORD} to declare that the task "
+            "writes nothing, or leave the option out for 'not declared'"
+        )
+    entries = [p.strip() for p in raw.split(",")]
+    errors = validate_entries(entries)
+    if errors:
+        raise ValueError("\n".join(errors))
+    return entries
+
+
+def format_field(entries: list[str]) -> str:
+    """The frontmatter line. Every item is quoted: a bare leading `*` is a YAML alias."""
+    import json
+
+    return "write_set: [" + ", ".join(
+        json.dumps(e.strip(), ensure_ascii=False) for e in entries
+    ) + "]"
+
+
+def set_field(text: str, entries: list[str] | None) -> str:
+    """Return task text with `write_set:` set to entries, or removed when None.
+
+    Only the frontmatter is touched. An existing field is replaced in place in any
+    list shape (flow, wrapped flow, block); a new one goes right after
+    related_tasks:, above the template's commented `# write_set:` block, which is
+    never changed. The result is parsed back: if anything but write_set moved, or
+    write_set does not read back as given, ValueError is raised.
+    """
+    m = re.match(r"\A---\n(.*?\n)---(?:\n|\Z)", text, re.DOTALL)
+    if not m:
+        raise ValueError("no YAML frontmatter")
+    fm = m.group(1)
+    # A key's own line plus its continuation: indented lines, column-0 `- item`
+    # lines and a closing `]`. A column-0 comment ends it.
+    more = r":.*\n(?:(?:[ \t]+\S.*|-[ \t].*|\][ \t]*)\n)*"
+    line = "" if entries is None else format_field(entries) + "\n"
+    span = re.search(r"^write_set" + more, fm, re.MULTILINE)
+    if span:
+        new = fm[: span.start()] + line + fm[span.end():]
+    else:
+        anchor = re.search(r"^related_tasks" + more, fm, re.MULTILINE)
+        at = anchor.end() if anchor else len(fm)
+        new = fm[:at] + line + fm[at:]
+    if yaml is not None:
+        try:
+            before, after = yaml.safe_load(fm), yaml.safe_load(new)
+        except yaml.YAMLError as exc:
+            raise ValueError(f"frontmatter does not parse: {exc}") from None
+        if not isinstance(before, dict) or not isinstance(after, dict):
+            raise ValueError("frontmatter is not a mapping")
+        want = {k: v for k, v in before.items() if k != "write_set"}
+        if entries is not None:
+            want["write_set"] = [e.strip() for e in entries]
+        if after != want:
+            raise ValueError("write_set: is written in a form this command cannot edit safely")
+    return text[: m.start(1)] + new + text[m.end(1):]
+
+
+def _field_main(argv: list[str]) -> int:
+    """validate <value> | set <task-file> <value> | clear <task-file> (T-5889).
+
+    `set` and `clear` print one line describing the change, or nothing when the
+    file already says so. Exit 1: refused, nothing written.
+    """
+    cmd, rest = argv[0], argv[1:]
+    if len(rest) != {"validate": 1, "set": 2, "clear": 1}[cmd]:
+        sys.stderr.write(
+            "usage: write_set.py validate <value> | set <task-file> <value> | clear <task-file>\n"
+        )
+        return 64
+    try:
+        entries = None if cmd == "clear" else parse_option(rest[-1])
+        if cmd == "validate":
+            return 0
+        with open(rest[0], encoding="utf-8", newline="") as f:
+            text = f.read()
+        new = set_field(text, entries)
+        if new != text:
+            with open(rest[0], "w", encoding="utf-8", newline="") as f:
+                f.write(new)
+            print("write_set: removed (undeclared)" if entries is None
+                  else format_field(entries).replace(": ", ": → ", 1))
+    except (ValueError, OSError) as exc:
+        for msg in str(exc).split("\n"):
+            sys.stderr.write(f"ERROR: {msg}\n")
+        return 1
+    return 0
+
+
 def _main(argv: list[str]) -> int:
+    if len(argv) > 1 and argv[1] in ("validate", "set", "clear"):
+        return _field_main(argv[1:])
     args = [a for a in argv[1:] if not a.startswith("--")]
     flags = {a for a in argv[1:] if a.startswith("--")}
     if len(args) < 3 or args[0] != "check":

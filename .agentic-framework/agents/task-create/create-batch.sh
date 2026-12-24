@@ -8,8 +8,10 @@
 # F.jsonl holds one JSON object per line (blank lines and lines starting with # are skipped):
 #   {"name": "...", "description": "...", "type": "build", "owner": "agent",
 #    "horizon": "next", "tags": ["a", "b"] | "a,b", "related": [...] | "T-1,T-2",
-#    "arc_id": "<arc slug or arc-NNN>"}
+#    "arc_id": "<arc slug or arc-NNN>", "write_set": ["lib/x.py", "tests/unit/x_*"]}
 # name, description, type and owner are required; horizon defaults to now.
+# write_set (T-5889) is a list of globs relative to the project root; [] declares that the
+# task writes nothing, leaving it out means undeclared. Rules: lib/write_set.py.
 #
 # Order, and why:
 #   1. Every entry is checked by the rules create-task uses (lib/task-create-rules.sh), plus
@@ -46,7 +48,9 @@ Usage: fw task create-batch --spec F.jsonl --purpose <text> [--dry-run] [--new-a
 Create every task in F.jsonl with one id reservation and one writer (T-5221).
 
   --spec F.jsonl    one JSON object per line: name, description, type, owner (required),
-                    horizon (default now), tags, related, arc_id
+                    horizon (default now), tags, related, arc_id,
+                    write_set (list of globs relative to the project root; [] = writes
+                    nothing; omitted = undeclared, so no BVP blast radius from it)
   --purpose TEXT    recorded on the reservation in the id ledger (e.g. "arc:oslo-scan")
   --dry-run         validate and list what would be created; reserve and write nothing
   --new-arc SLUG    entries may name arc SLUG although it does not exist yet (fw arc

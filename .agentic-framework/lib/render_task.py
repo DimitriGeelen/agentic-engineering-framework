@@ -25,6 +25,7 @@ CLI (ids are allocated by the caller through lib/idalloc.sh, never here):
   render_task.py write-one --tasks-dir D --framework-root R --id T-N --name N
         --description D --type T --owner O --horizon H --status S [--tags a,b]
         [--related T-1,T-2] [--arc-id A] [--timestamp TS]
+        [--write-set "g1,g2"|none]
       writes one file, prints its path.
   render_task.py write-batch --tasks-dir D --framework-root R --spec F.jsonl --ids T-A,T-B,..
         [--timestamp TS]
@@ -34,7 +35,8 @@ CLI (ids are allocated by the caller through lib/idalloc.sh, never here):
       prints the filename slug create-task has always used.
   render_task.py parse-spec F.jsonl
       reads a create-batch spec, prints entries as NUL-separated fields for the shell
-      validator: name, description, type, owner, horizon, tags, related, arc_id; refuses
+      validator: name, description, type, owner, horizon, tags, related, arc_id (write_set is
+      validated here but not printed, T-5889); refuses
       unknown keys and the keys a batch may not carry (start, origin, recommendation...).
 
 Exit: 0 written, 1 a write failed (files before it stay complete), 2 usage / bad spec.
@@ -49,6 +51,9 @@ import os
 import re
 import sys
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import write_set as _write_set  # noqa: E402 — T-5889: the one write_set: validator and setter
 
 # ── rendering (create-task.sh, pre-T-5221, verbatim apart from being functions) ──────────
 
@@ -263,7 +268,7 @@ class Templates:
 
 def render(entry, templates, tasks_dir, timestamp):
     """Return (filepath, text) for one entry. entry: id, name, description, type, owner,
-    horizon, status, tags, related, arc_id (optional)."""
+    horizon, status, tags, related, arc_id (optional), write_set (optional list, T-5889)."""
     e = dict(entry)
     e['timestamp'] = timestamp
     e['tags_yaml'] = format_yaml_array(e.get('tags'))
@@ -275,6 +280,11 @@ def render(entry, templates, tasks_dir, timestamp):
     else:
         default = templates.get('default.md')
         text = render_default(default, e) if default is not None else render_fallback(e)
+    if e.get('write_set') is not None:  # T-5889: [] is a declaration, None is undeclared
+        try:
+            text = _write_set.set_field(text, e['write_set'])
+        except ValueError as exc:
+            raise FrontmatterError(f"{e['filepath']}: {exc}") from None
     if e.get('arc_id'):
         text = set_arc_id(text, e['arc_id'])
     if e['type'] == 'inception':
@@ -433,7 +443,7 @@ def write_entries(entries, tasks_dir, framework_root, timestamp=None):
 
 # ── create-batch spec parsing ───────────────────────────────────────────────────────────
 
-SPEC_KEYS = {'name', 'description', 'type', 'owner', 'horizon', 'tags', 'related', 'arc_id'}
+SPEC_KEYS = {'name', 'description', 'type', 'owner', 'horizon', 'tags', 'related', 'arc_id', 'write_set'}
 # Keys a batch refuses outright (T-5212: no inceptions, no --start/focus, no --origin).
 REFUSED_KEYS = {'start', 'status', 'focus', 'origin', 'recommendation', 'rationale', 'i_am_human', 'id'}
 
@@ -485,6 +495,14 @@ def parse_spec(path):
                 'related': _as_list_text(obj.get('related'), 'related', n),
                 'arc_id': obj.get('arc_id') or '',
             }
+            # T-5889: absent or null = undeclared; [] = declared, writes nothing.
+            ws = obj.get('write_set')
+            if ws is not None:
+                ws_errors = _write_set.validate_entries(ws)
+                if ws_errors:
+                    errors += [f'entry {n} (line {lineno}): {m}' for m in ws_errors]
+                    continue
+                e['write_set'] = ws
         except ValueError as exc:
             errors.append(str(exc))
             continue
@@ -514,6 +532,7 @@ def main(argv=None):
         one.add_argument('--' + k, required=True)
     for k in ('tags', 'related', 'arc-id', 'timestamp', 'waiting-on', 'revisit-at'):
         one.add_argument('--' + k, default='')
+    one.add_argument('--write-set', default=None)  # T-5889: comma list, or "none" for []
     bat = sub.add_parser('write-batch')
     bat.add_argument('--tasks-dir', required=True)
     bat.add_argument('--framework-root', required=True)
@@ -564,7 +583,8 @@ def main(argv=None):
             entries = [{'id': a.id, 'name': a.name, 'description': a.description, 'type': a.type,
                         'owner': a.owner, 'horizon': a.horizon, 'status': a.status,
                         'tags': a.tags, 'related': a.related, 'arc_id': a.arc_id,
-                        'waiting_on': a.waiting_on, 'revisit_at': a.revisit_at}]
+                        'waiting_on': a.waiting_on, 'revisit_at': a.revisit_at,
+                        'write_set': None if a.write_set is None else _write_set.parse_option(a.write_set)}]
         else:
             entries = parse_spec(a.spec)
             ids = [i for i in a.ids.split(',') if i]
