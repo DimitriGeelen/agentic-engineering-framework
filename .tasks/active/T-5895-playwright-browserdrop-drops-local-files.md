@@ -1,13 +1,19 @@
 ---
 id: T-5895
-name: "Playwright browser_drop drops local files onto a page like an upload, but the egress policy classes it local, so it needs no approval"
+name: "Playwright browser_drop drops local files onto a page like an upload, but the
+  egress policy classes it local, so it needs no approval"
 description: >
-  Found by the T-5893 worker (docs/reports/T-5893-build-report.md 'Found, not changed'): Playwright browser_drop takes paths and drops local files onto a page, which can send them off the host like browser_file_upload, but policy/mcp-egress.yaml's Playwright catch-all classes it local, so the egress gate asks for no approval. Need: classify browser_drop as egress with target_fields [paths] (as browser_file_upload), and check the other Playwright tools the catch-all covers for the same shape; tests.
+  Found by the T-5893 worker (docs/reports/T-5893-build-report.md 'Found, not changed'):
+  Playwright browser_drop takes paths and drops local files onto a page, which can
+  send them off the host like browser_file_upload, but policy/mcp-egress.yaml's Playwright
+  catch-all classes it local, so the egress gate asks for no approval. Need: classify
+  browser_drop as egress with target_fields [paths] (as browser_file_upload), and
+  check the other Playwright tools the catch-all covers for the same shape; tests.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [mcp-egress, security]
 components: []
 related_tasks: []
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T23:36:12Z
-last_update: 2026-12-24T23:36:12Z
-date_finished: null
+last_update: '2026-12-24T23:40:57Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-24T23:40:57Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5895: Playwright browser_drop drops local files onto a page like an upload, but the egress policy classes it local, so it needs no approval
@@ -57,20 +80,21 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The T-5893 worker (docs/reports/T-5893-build-report.md, "Found, not changed"): Playwright `browser_drop` is classed `local` by the Playwright catch-all in policy/mcp-egress.yaml.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `browser_drop` takes `paths` (absolute local files) and `data` (a map of MIME type to arbitrary string), and drops them onto a web page "as if dragged from outside the page" (its schema), which can send them off the host exactly like `browser_file_upload`. As `local` it needs no operator approval.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** `browser_drop` needs an egress approval like an upload; a targeted approval covers exactly the approved file and nothing in `data`.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Dropping a file onto a page needs the operator's one-use approval.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] policy/mcp-egress.yaml classes `*playwright*__browser_drop` as egress, before the catch-all, with `target_fields: [paths, data]`
+- [x] The other Playwright tools under the catch-all were checked against their schemas for local-file or arbitrary-data inputs; none besides browser_drop takes them (listed in the task Updates)
+- [ ] Tests: browser_drop classifies egress; a targeted approval passes a call dropping exactly that path; it refuses a second path and any `data`; an untargeted call is blocked without approval; existing egress suites (t5394, T-5885, T-5891, T-5893) green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +281,8 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q tests/unit/test_t5895_browser_drop_egress.py > /tmp/.t5895 2>&1 && grep -q passed /tmp/.t5895 && ! grep -q failed /tmp/.t5895
+bin/fw vendor self --check --task T-5895
 
 ## RCA
 
@@ -273,6 +299,10 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** Playwright `browser_drop`, which drops local files or arbitrary data onto a web page, needed no egress approval.
+**Root cause:** the Playwright rules list named egress tools one by one and end with a `*playwright*__*` catch-all classed `local`; `browser_drop` was added to Playwright after the list was written and fell into the catch-all.
+**Why structurally allowed:** the catch-all defaults to `local`, so any new tool of that server is trusted until someone notices it.
+**Prevention:** the rule is added with a test that pins `browser_drop` as egress and a set of ordinary tools as local. A catch-all that defaults to `local` for a server that gains tools over time remains a residual; the alternative (default egress, list the local ones) is a policy change for the operator.
 
 ## Evolution
 
@@ -350,7 +380,16 @@ date_finished: null
 
 ## Updates
 
+### 2026-12-25 — Playwright tools checked against their schemas (this session's tool list)
+- `browser_drop`: `paths` (absolute local files) and `data` (MIME type → arbitrary string) — egress; target_fields [paths, data] (a file-targeted approval refuses any data).
+- Already egress: `browser_file_upload` (paths), `browser_run_code_unsafe`, `browser_evaluate`.
+- Under the catch-all, no local-file or arbitrary-data input: click, close, console_messages, drag (element to element), emulate_media, fill_form (form values typed into the page: the catch-all's stated residual), find, handle_dialog, hover, navigate, navigate_back, network_request(s), press_key, resize, select_option, snapshot, tabs, take_screenshot (writes locally), type (typed text: the same residual), wait_for.
+
 ### 2026-12-24T23:36:12Z — task-created [task-create-agent]
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5895-playwright-browserdrop-drops-local-files.md
 - **Context:** Initial task creation
+
+### 2026-12-24T23:40:55Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

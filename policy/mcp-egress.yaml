@@ -225,6 +225,10 @@ rules:
     class: egress
     reason: uploads a local file to a web page
     target_fields: [paths]
+  - match: "*playwright*__browser_drop"
+    class: egress
+    reason: drops local files (paths) or arbitrary MIME data (data) onto a web page, like an upload (T-5895)
+    target_fields: [paths, data]
   - match: "*playwright*__browser_run_code_unsafe"
     class: egress
     reason: runs arbitrary code that can send data anywhere
