@@ -1,13 +1,23 @@
 ---
 id: T-5886
-name: "GO'd inceptions without inception_decisions: can never be linked to their build, so the 'no declared build link' audit WARN cannot be cleared"
+name: "GO'd inceptions without inception_decisions: can never be linked to their build,
+  so the 'no declared build link' audit WARN cannot be cleared"
 description: >
-  AEF-ontology-agent (msg 4626491c; their docs/reports/T-203-framework-proposals.md section 3): the audit WARN 'N GO'd inceptions have NO declared build link' cannot be cleared for older inceptions: lib/inception_decisions.py requires unlocks_inception_decision: [T-XXX:<decision-id>] with that id under the inception's inception_decisions:, which those inceptions lack, and a closed task cannot gain the field. They know two builds (their T-157 builds T-153, T-032 builds T-013). AEF's own audit shows 272 such inceptions. Proposals: accept a bare T-XXX when the inception has no inception_decisions:, or let a closed inception record decision ids in an appended Updates entry the parser reads. Need: a build that is known can be declared against an older inception, so the WARN measures real gaps.
+  AEF-ontology-agent (msg 4626491c; their docs/reports/T-203-framework-proposals.md
+  section 3): the audit WARN 'N GO'd inceptions have NO declared build link' cannot
+  be cleared for older inceptions: lib/inception_decisions.py requires unlocks_inception_decision:
+  [T-XXX:<decision-id>] with that id under the inception's inception_decisions:, which
+  those inceptions lack, and a closed task cannot gain the field. They know two builds
+  (their T-157 builds T-153, T-032 builds T-013). AEF's own audit shows 272 such inceptions.
+  Proposals: accept a bare T-XXX when the inception has no inception_decisions:, or
+  let a closed inception record decision ids in an appended Updates entry the parser
+  reads. Need: a build that is known can be declared against an older inception, so
+  the WARN measures real gaps.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [inception, audit, field-ontology]
 components: []
 related_tasks: []
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T21:56:37Z
-last_update: 2026-12-24T21:56:37Z
-date_finished: null
+last_update: '2026-12-24T21:57:16Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-24T21:57:16Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 4
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=4 (body:fw-audit-or-doctor); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5886: GO'd inceptions without inception_decisions: can never be linked to their build, so the 'no declared build link' audit WARN cannot be cleared
@@ -57,20 +84,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** AEF-ontology-agent (msg 4626491c; their docs/reports/T-203-framework-proposals.md section 3): the audit WARN "N GO'd inceptions have NO declared build link" (agents/audit/audit.sh ~2973) cannot be cleared for older inceptions, even when the build is known (their T-157 builds T-153; T-032 builds T-013). AEF's own audit shows 272.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `unlocks_inception_decision:` accepts only `T-XXX:decision-id` (lib/inception_decisions.py `_UNLOCK_REF_RE`, `parse_unlocks_field` ~177, `validate_unlocks_references` ~304), and the id must exist under the inception's `inception_decisions:`. Inceptions decided before T-1984 have none, and a closed task cannot gain the field, so a known build has no valid way to declare itself.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A build can declare `unlocks_inception_decision: [T-XXX]` (bare) against an inception that has no `inception_decisions:`; the audit counts that as a declared link. An inception that does list decisions still needs `T-XXX:id`.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The WARN measures real gaps; known builds of older inceptions can clear it.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] The parser and the write-time hook (agents/context/check-inception-decisions.*) accept a bare `T-XXX` entry; the validator accepts it only when that inception exists, is an inception, recorded GO, and has no `inception_decisions:`; against an inception that lists decisions a bare entry is refused with a message naming them
+- [ ] The audit's GO-scope check (and lib/task_link_fields.py / inception_lifecycle.py if they read the field) counts a bare link as a declared build link; existing `T-XXX:id` behaviour unchanged
+- [ ] Documentation of the field (CLAUDE.md §Task System "Inception GO-scope traceability" text lives in the framework guide: update the guide the hook's message points to, not CLAUDE.md itself unless that is the only place) mentions the bare form and when it is allowed
+- [ ] Tests: bare link to a decision-less GO inception accepted and counted; bare link to an inception with decisions refused; bare link to a non-inception, a missing task, or a NO-GO inception refused; `T-XXX:id` cases unchanged; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -354,3 +383,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5886-god-inceptions-without-inceptiondecision.md
 - **Context:** Initial task creation
+
+### 2026-12-24T21:57:13Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
