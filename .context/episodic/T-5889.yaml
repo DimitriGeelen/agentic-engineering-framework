@@ -1,0 +1,107 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5889: fw task create, create-batch and update cannot set write_set:, so tasks created in bulk start with no BVP cost (blast_radius unmeasured)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T23:30:20Z
+# ============================================================================
+
+task_id: T-5889
+task_name: "fw task create, create-batch and update cannot set write_set:, so tasks created in bulk start with no BVP cost (blast_radius unmeasured)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-24T22:27:48Z
+completed: 2026-12-24T23:28:56Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-24T23:27:59+01:00
+last_commit: 2026-12-25T00:26:26+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file skills-manager's ask — task create/create-batch/update cannot set write_set:, so bulk tasks have no BVP cost. context and acceptance criteria (write_set on task create, update and create-batch). --write-set on task create and update, write_set in create-batch rows and arc templates. vendor sync, build report, last Agent criterion ticked
+
+# Key outcomes
+outcomes:
+  - '`fw task create --write-set "<glob>[,<glob>…]"` writes a `write_set:` list into the new task''s frontmatter; an explicit empty value (`--write-set ""` or `--write-set none`, document which) writes `write_set: []`'
+  - '`fw task update T-XXX --write-set …` sets or replaces the field (and an option to clear it back to undeclared); the frontmatter stays valid YAML'
+  - '`fw task create-batch` rows accept a `write_set` field (list) and write it; arc templates (T-5221) can carry it through'
+  - 'Every entry is validated by the existing lib/write_set.py rules (relative to PROJECT_ROOT, no `..`, no absolute paths); invalid input refuses with a message, nothing written'
+  - 'Tests: create with a list, with an empty declaration, update set/replace/clear, a batch row with write_set, an invalid entry refused; `fw bvp estimate-cost` on such a task no longer reports unmeasured; existing task-create and create-batch tests green; `bin/fw test invariants` passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-25 — where the validation rules live, and the empty form'
+    chose: 'add the entry rules and the one field setter to `lib/write_set.py`; `none` declares an empty list, `""` is refused.'
+    rationale: '`lib/write_set.py` had no `..`/absolute-path rule to reuse (it accepted absolute paths when reading), so the rules were added there, once, for all commands. An empty string is usually an unset shell variable, and `[]` scores blast radius 0, so it must be said on purpose.'
+    alternatives_rejected: ['a validator in the shell scripts (a second copy); treating `""` as `[]`.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/task-create/AGENT.md'
+  - '.agentic-framework/agents/task-create/create-batch.sh'
+  - '.agentic-framework/agents/task-create/create-task.sh'
+  - '.agentic-framework/agents/task-create/update-task.sh'
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/arc_instantiate.py'
+  - '.agentic-framework/lib/render_task.py'
+  - '.agentic-framework/lib/write_set.py'
+  - '.tasks/active/T-5889-fw-task-create-create-batch-and-update-c.md'
+  - 'agents/task-create/AGENT.md'
+  - 'agents/task-create/create-batch.sh'
+  - 'agents/task-create/create-task.sh'
+  - 'agents/task-create/update-task.sh'
+  - 'bin/fw'
+  - 'docs/reports/T-5889-build-report.md'
+  - 'lib/arc_instantiate.py'
+  - 'lib/render_task.py'
+  - 'lib/write_set.py'
+  - 'tests/unit/t5889_write_set_option.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T23:27:59'
+    action: 'T-5889: file skills-manager''s ask — task create/create-batch/update cannot set write_set:, so bulk tasks have no BVP cost'
+  - time: '2026-12-25T00:02:09'
+    action: 'T-5889: context and acceptance criteria (write_set on task create, update and create-batch)'
+  - time: '2026-12-25T00:24:53'
+    action: 'T-5889: --write-set on task create and update, write_set in create-batch rows and arc templates'
+  - time: '2026-12-25T00:26:26'
+    action: 'T-5889: vendor sync, build report, last Agent criterion ticked'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 4 commit(s), 61 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bvp, task-create, field-skills-manager]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 61
+  commits: 5
+  files_changed: 22
+  lines_added: 1304
+  lines_removed: 39
+  footprint_refreshed_at: '2026-12-24T23:30:48Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5889-fw-task-create-create-batch-and-update-c.md
+generated_by: context-agent-hybrid

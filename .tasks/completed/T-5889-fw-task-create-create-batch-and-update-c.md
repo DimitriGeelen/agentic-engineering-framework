@@ -15,12 +15,12 @@ description: >
   write_set field in create-batch rows (validated as a list of globs relative to PROJECT_ROOT;
   empty list allowed and meaningful).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bvp, task-create, field-skills-manager]
-components: []
+components: [agents/task-create/create-batch.sh, agents/task-create/create-task.sh, agents/task-create/update-task.sh, bin/fw, lib/arc_instantiate.py, lib/render_task.py, lib/write_set.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -49,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:27:48Z
-last_update: 2026-12-24T23:24:55Z
-date_finished:
+last_update: 2026-12-24T23:28:56Z
+date_finished: 2026-12-24T23:28:56Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -409,3 +409,16 @@ bin/fw vendor self --check --task T-5889
 ### 2026-12-24T23:01:13Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-24T23:28:56Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-fda48897
+- **Timestamp:** 2026-12-24T23:29:58Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
