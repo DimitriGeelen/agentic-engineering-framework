@@ -92,20 +92,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** AEF-ontology-agent (msg 9d44f462; their docs/reports/T-203-framework-proposals.md section 1): their T-196 commit 1e92e03 held only the task file, which `fw git commit` stages itself, while the task's report stayed unstaged; the following re-judge read the old sheet.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `fw git commit` (agents/git/lib/commit.sh ~150-158) auto-stages the task file on the no-pathspec path, so a commit looks complete while the task's other files (its report, declared write_set) are left behind, and nothing says so.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** When `fw git commit -m "T-XXX: …"` runs without a pathspec, it names the task's own files that are modified or untracked but not staged, as a WARN, without blocking or staging them.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** An author sees "not staged: docs/reports/T-XXX-…" before the commit lands and can add it; a deliberately partial commit still goes through.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] On the no-pathspec, non-bypass path with a task id, `fw git commit` prints one WARN listing modified or untracked files that belong to the task and are not staged: `docs/reports/T-XXX*` (the id followed by `-` or `.`, so T-12 does not match T-123), and paths matched by the task's `write_set:` globs; it never stages them and never blocks
+- [ ] Silent when nothing qualifies, on pathspec-scoped and bypass commits, and when the task file cannot be found; a failing git query prints nothing rather than a wrong list
+- [ ] Tests (bats): an unstaged report is named; an untracked report is named; a staged report is not; T-12 vs T-123 prefix; a write_set glob match; pathspec and bypass commits silent; `tests/unit/handover_commit_scope.bats` and existing git-agent tests green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
