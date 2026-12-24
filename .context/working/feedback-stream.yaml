@@ -65766,3 +65766,21 @@ scan_id: R-db9d5403
 task_id: T-5857
 payload:
   task_file: .tasks/active/T-5857-field-check-workflow-designer-0550-be4-f.md
+---
+kind: scan_emitted
+timestamp: '2026-12-24T18:54:40Z'
+scan_id: R-0ed93930
+task_id: T-5865
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-24T18:54:40Z'
+scan_id: R-0ed93930
+task_id: T-5865
+payload:
+  task_file: .tasks/active/T-5865-field-check-832s-authoring-kit-0550-be4-.md
