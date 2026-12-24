@@ -2152,7 +2152,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --tags        Replace tags (comma-separated)"
             echo "  --add-tag     Add tag(s) to existing (comma-separated)"
             echo "  --related T-YYY[,..]   Append to related_tasks (refuses ids that do not resolve; T-4192)"
-            echo "  --unlocks T-AAA:id[,..] Append to unlocks_inception_decision (refuses unknown decisions; T-4192)"
+            echo "  --unlocks T-AAA:id[,..] Append to unlocks_inception_decision (refuses unknown decisions; T-4192). Bare T-AAA only for a GO inception without inception_decisions (T-5886)"
             echo "  --horizon     Priority horizon: now, next, later"
             echo "  --reason, -r  Reason for status change (logged in Updates)"
             echo "  --happiness N Retrieval-happiness signal, -5..-1 or +1..+5 (T-1719 A2)"

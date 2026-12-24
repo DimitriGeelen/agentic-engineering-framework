@@ -5,6 +5,8 @@
 routes here. Both fields were hand-edit only, so the GO-scope close gate
 (related_tasks) and the inception-decision trace (unlocks_inception_decision)
 could not be satisfied through the CLI (832 OBS-453, their T-1150).
+--unlocks also takes a bare T-AAA when that inception recorded GO and lists no
+inception_decisions: (T-5886).
 
 Usage:
     task_link_fields.py validate <task-file> <project-root> <related-csv> <unlocks-csv>

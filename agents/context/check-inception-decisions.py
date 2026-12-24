@@ -24,6 +24,8 @@ Behavior (build tasks — workflow_type: build or unlocks_inception_decision: pr
     - Parse unlocks_inception_decision: from YAML frontmatter.
     - If non-empty: validate each T-XXX:decision-id reference against the
       referenced inception task's inception_decisions: entries.
+    - A bare T-XXX is accepted only for an inception with a recorded GO and no
+      inception_decisions: (T-5886; lib/inception_decisions.py bare_link_error).
     - Invalid reference → block (exit 2).
 
 Exit codes:
@@ -270,6 +272,9 @@ def _emit_unlocks_block(
     sys.stderr.write("  Each entry must be: T-XXX:decision-id\n")
     sys.stderr.write("  Referenced inception task must exist and have that decision id\n")
     sys.stderr.write("  in its inception_decisions: list.\n")
+    sys.stderr.write("  Bare T-XXX: only for an inception with a recorded GO and no\n")
+    sys.stderr.write("  inception_decisions: list (T-5886).\n")
+    sys.stderr.write("  Guide: 050-Inceptions.md, \"Linking a build to its inception\"\n")
     sys.stderr.write("\n")
     sys.stderr.write("  To override (Tier-2 logged): FW_ALLOW_INCEPTION_DECISIONS_DRIFT=1\n")
     sys.stderr.write("══════════════════════════════════════════════════════════\n")

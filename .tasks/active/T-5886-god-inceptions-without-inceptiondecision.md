@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T21:56:37Z
-last_update: '2026-12-24T21:57:16Z'
+last_update: 2026-12-24T21:58:26Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -96,9 +96,9 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] The parser and the write-time hook (agents/context/check-inception-decisions.*) accept a bare `T-XXX` entry; the validator accepts it only when that inception exists, is an inception, recorded GO, and has no `inception_decisions:`; against an inception that lists decisions a bare entry is refused with a message naming them
-- [ ] The audit's GO-scope check (and lib/task_link_fields.py / inception_lifecycle.py if they read the field) counts a bare link as a declared build link; existing `T-XXX:id` behaviour unchanged
-- [ ] Documentation of the field (CLAUDE.md §Task System "Inception GO-scope traceability" text lives in the framework guide: update the guide the hook's message points to, not CLAUDE.md itself unless that is the only place) mentions the bare form and when it is allowed
+- [x] The parser and the write-time hook (agents/context/check-inception-decisions.*) accept a bare `T-XXX` entry; the validator accepts it only when that inception exists, is an inception, recorded GO, and has no `inception_decisions:`; against an inception that lists decisions a bare entry is refused with a message naming them
+- [x] The audit's GO-scope check (and lib/task_link_fields.py / inception_lifecycle.py if they read the field) counts a bare link as a declared build link; existing `T-XXX:id` behaviour unchanged
+- [x] Documentation of the field (CLAUDE.md §Task System "Inception GO-scope traceability" text lives in the framework guide: update the guide the hook's message points to, not CLAUDE.md itself unless that is the only place) mentions the bare form and when it is allowed
 - [ ] Tests: bare link to a decision-less GO inception accepted and counted; bare link to an inception with decisions refused; bare link to a non-inception, a missing task, or a NO-GO inception refused; `T-XXX:id` cases unchanged; `bin/fw test invariants` passes
 
 ### Human
@@ -286,6 +286,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q tests/unit/test_t5886_bare_unlocks_link.py tests/unit/test_inception_decisions_parser.py
+timeout 300 bats tests/unit/check_inception_decisions_hook.bats tests/unit/t3099_go_scope_structural.bats tests/unit/t3469_go_scope_tiers.bats tests/unit/t4192_update_task_related_unlocks.bats
+grep -q "^### Linking a build to its inception" 050-Inceptions.md
+bin/fw vendor self --check --task T-5886
 
 ## RCA
 
@@ -302,6 +306,11 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** the audit WARN "GO'd inceptions have NO declared build link" could not be cleared for inceptions decided before T-1984, even where the build is known.
+**Root cause:** the link field required a decision id that those inceptions do not have and, being closed, cannot gain.
+**Why structurally allowed:** the audit check and the link validator were written separately; nothing tested that every inception the audit flags has a valid way to be linked.
+**Prevention:** the audit and the validator now share one rule (`bare_link_error`), and `tests/unit/test_t5886_bare_unlocks_link.py` runs the shipped audit scan against links the validator accepts and refuses.
 
 ## Evolution
 

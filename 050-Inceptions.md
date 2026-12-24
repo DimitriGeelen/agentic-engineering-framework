@@ -129,6 +129,32 @@ Origin: operator rulings 2026-11-18 on question 2 (the follow-up, option 1:
 an inception lifecycle map with instances, the dates as triggers and
 measurements).
 
+### Linking a build to its inception (T-1984, T-5886)
+
+A build task says which inception decision it builds in its frontmatter:
+
+```yaml
+unlocks_inception_decision: [T-XXX:decision-id]   # the inception lists inception_decisions:
+unlocks_inception_decision: [T-XXX]               # bare: the inception lists none
+```
+
+or with `fw task update T-YYY --unlocks T-XXX:decision-id` (or `--unlocks T-XXX`).
+
+- **`T-XXX:decision-id`** is the normal form. The id must exist under that
+  inception's `inception_decisions:`.
+- **Bare `T-XXX`** is for inceptions that have no `inception_decisions:`,
+  mostly those decided before the field existed. It is accepted only when
+  `T-XXX` exists, is an inception and has a recorded GO. It covers the whole
+  inception. Against an inception that does list decisions it is refused, and
+  the message names the ids to choose from.
+
+The write-time hook (`check-inception-decisions`), `--unlocks` and the
+`fw audit` GO-scope check share one rule, `lib/inception_decisions.py`. The
+audit counts either form as a declared build link; a mention in a task's text
+is not one. Declare a bare link only for a build you know was built from that
+inception: it removes the inception from the audit's "NO declared build link"
+list.
+
 ### Research artifact (C-001)
 
 The first commit in an inception **must** create the research artifact:

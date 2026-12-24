@@ -2694,7 +2694,13 @@ GO_SCOPE_REPORT_DIR="$AUDITS_DIR/go-scope-unpropagated"
 mkdir -p "$GO_SCOPE_REPORT_DIR" 2>/dev/null || true
 GO_SCOPE_REPORT_PATH="$GO_SCOPE_REPORT_DIR/LATEST.md"
 go_scope_summary=$(python3 -c "
-import os, re
+import os, re, sys
+
+# T-5886: the recorded-GO predicate and the bare-link rule live in one place,
+# shared with the write-time hook. An import failure yields no summary line,
+# which is reported below as not evaluated.
+sys.path.insert(0, os.path.join('$FRAMEWORK_ROOT', 'lib'))
+from inception_decisions import GO_DECISION_RE as GO_RE, bare_link_error
 
 project_root = '$PROJECT_ROOT'
 report_path = '$GO_SCOPE_REPORT_PATH'
@@ -2702,10 +2708,6 @@ completed_dir = os.path.join(project_root, '.tasks', 'completed')
 active_dir = os.path.join(project_root, '.tasks', 'active')
 
 WORKFLOW_RE = re.compile(r'^workflow_type: inception\$', re.M)
-# Structural GO marker: the field 'fw inception decide' writes into ## Decision.
-# Anchored on the field, so NO-GO / DEFER / SUPERSEDED cannot match, and no
-# prose phrasing is consulted.
-GO_RE = re.compile(r'^\*\*Decision\*\*:[ \t]*GO\b', re.M)
 EMPTY_RT_RE = re.compile(r'^related_tasks: \[\]', re.M)
 HAS_RT_RE = re.compile(r'^related_tasks:', re.M)
 ID_RE = re.compile(r'^(T-\d+)')
@@ -2758,6 +2760,7 @@ def no_related_tasks(content):
 total_inceptions = 0
 go_inceptions = 0
 candidates = []   # (t_id, path)
+cand_content = {}  # T-5886: candidate id -> text, to judge bare links against
 cand_created = {}  # T-3469: candidate id -> created date, for the at-or-after test
 completed_cache = []
 for path, fn, t_id, content in task_files(completed_dir):
@@ -2770,6 +2773,7 @@ for path, fn, t_id, content in task_files(completed_dir):
     go_inceptions += 1
     if no_related_tasks(content):
         candidates.append((t_id, path))
+        cand_content[t_id] = content
         cm = CREATED_RE.search(content)
         if cm:
             cand_created[t_id] = cm.group(1)
@@ -2779,6 +2783,17 @@ for path, fn, t_id, content in task_files(completed_dir):
 # unlocks_inception_decision: entry. Self-references do not count as
 # propagation.
 referenced = set()
+bare_ok = {}   # T-5886: task id -> may a bare T-XXX entry link to it
+
+
+def bare_link_counts(tid):
+    # A bare entry covers an inception only when the validator would accept it:
+    # against one that lists inception_decisions it does not say which decision
+    # was built. Non-candidates are never findings, so they do not matter here.
+    if tid not in bare_ok:
+        text = cand_content.get(tid)
+        bare_ok[tid] = text is not None and bare_link_error(tid, text) is None
+    return bare_ok[tid]
 
 
 def harvest(owner_id, content):
@@ -2788,8 +2803,12 @@ def harvest(owner_id, content):
                 referenced.add(tm.group(0))
     for m in UNLOCKS_RE.finditer(content):
         for tm in TID_RE.finditer(m.group(0)):
-            if tm.group(0) != owner_id:
-                referenced.add(tm.group(0))
+            tid = tm.group(0)
+            if tid == owner_id:
+                continue
+            with_id = m.group(0)[tm.end():tm.end() + 1] == ':'
+            if with_id or bare_link_counts(tid):
+                referenced.add(tid)
 
 
 # T-3469: the same two walks also collect body-level followers, so classifying
@@ -2876,6 +2895,8 @@ lines.append('2. the ## Decision block records a GO')
 lines.append('3. related_tasks: is empty or absent')
 lines.append('4. no task in active/ or completed/ names it on a related_tasks: line')
 lines.append('5. no task declares unlocks_inception_decision: pointing at it')
+lines.append('   (T-XXX:decision-id, or a bare T-XXX when the inception lists no')
+lines.append('   inception_decisions:, T-5886)')
 lines.append('')
 lines.append('## Population examined')
 lines.append('')
@@ -2972,7 +2993,7 @@ else
     else
         warn "$_gs_count GO'd inception(s) have NO declared build link — whether they were built is UNKNOWN (${_gs_cand:-0} not even mentioned by a later task; ${_gs_flight:-0} mentioned by an open task; ${_gs_linked:-0} mentioned only by closed tasks; of ${_gs_go:-0} GO-recorded completed inception(s) examined). A mention is not a build (T-3562)." \
              "$_gs_sample" \
-             "For each: find the task that builds it and declare unlocks_inception_decision: [T-XXXX:<decision-id>] on it, or record that it was never built. The tiers are mentions only; the unmentioned ones are the likeliest abandoned, but a mention proves nothing either way (T-3475 was mentioned and unbuilt). Triage per tier: cat $GO_SCOPE_REPORT_PATH (origin: T-2078, T-2091, T-3099; tiers T-3469/OBS-535; wording T-3562)"
+             "For each: find the task that builds it and declare unlocks_inception_decision: [T-XXXX:<decision-id>] on it (a bare [T-XXXX] when the inception lists no inception_decisions:, T-5886), or record that it was never built. The tiers are mentions only; the unmentioned ones are the likeliest abandoned, but a mention proves nothing either way (T-3475 was mentioned and unbuilt). Triage per tier: cat $GO_SCOPE_REPORT_PATH (origin: T-2078, T-2091, T-3099; tiers T-3469/OBS-535; wording T-3562)"
     fi
 fi
 # end GO-scope-not-propagated scan (T-3099)

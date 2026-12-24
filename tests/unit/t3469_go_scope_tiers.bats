@@ -27,7 +27,7 @@ setup() {
     extract_scan
 }
 
-# Pull the python source out of audit.sh and re-bind the two shell values it
+# Pull the python source out of audit.sh and re-bind the shell values it
 # interpolates. Anchored on the assignment line and the closing paren so the
 # extraction breaks loudly if the block is renamed, rather than silently
 # producing an empty script that "passes".
@@ -36,10 +36,11 @@ extract_scan() {
         "$AUDIT" > "$SCAN.raw"
     [ -s "$SCAN.raw" ] || { echo "extraction produced nothing — did the block move?" >&2; return 1; }
     # audit.sh runs this inside a double-quoted string, so \$ is an escaped
-    # dollar in the file. Unescape, then bind the two interpolated values.
+    # dollar in the file. Unescape, then bind the interpolated values.
     sed -e 's/\\\$/$/g' \
         -e "s|project_root = '\$PROJECT_ROOT'|project_root = '$WORK'|" \
         -e "s|report_path = '\$GO_SCOPE_REPORT_PATH'|report_path = '$REPORT'|" \
+        -e "s|'\$FRAMEWORK_ROOT'|'$ROOT'|" \
         "$SCAN.raw" > "$SCAN"
 }
 

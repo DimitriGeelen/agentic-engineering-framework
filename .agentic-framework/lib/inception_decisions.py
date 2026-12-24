@@ -14,8 +14,10 @@ Two new optional frontmatter fields:
       5. deferred:T-YYYY               → task in .tasks/{active,completed}/
 
   unlocks_inception_decision: (list)    # on workflow_type: build tasks
-    Each entry: "T-XXX:decision-id"
-    Validates: inception T-XXX exists AND has a decision with that id.
+    Each entry: "T-XXX:decision-id", or a bare "T-XXX" (T-5886)
+    Validates: inception T-XXX exists AND has a decision with that id. A bare
+    T-XXX is valid only when T-XXX is an inception with a recorded GO and no
+    inception_decisions: entries (see bare_link_error).
 
 Origin: T-1983 GO, T-1984 build — structural prevention for G-066.
 """
@@ -36,6 +38,10 @@ _FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---", re.DOTALL)
 _TASK_ID_RE = re.compile(r"^T-\d+$")
 _DEFERRED_RE = re.compile(r"^deferred:T-\d+$")
 _UNLOCK_REF_RE = re.compile(r"^(T-\d+):([a-z0-9][a-z0-9-]*)$")
+# The recorded-GO predicate: the field `fw inception decide` writes into
+# ## Decision. Anchored on the field, so NO-GO / DEFER / SUPERSEDED cannot match
+# and no prose is consulted (T-3099). agents/audit/audit.sh imports it (T-5886).
+GO_DECISION_RE = re.compile(r"^\*\*Decision\*\*:[ \t]*GO\b", re.M)
 _KEBAB_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
@@ -194,10 +200,11 @@ def parse_unlocks_field(content: str) -> tuple[list[str], list[str]]:
     errors = []
     for item in raw:
         s = str(item).strip()
-        if not _UNLOCK_REF_RE.match(s):
+        if not (_UNLOCK_REF_RE.match(s) or _TASK_ID_RE.match(s)):
             errors.append(
                 f"unlocks_inception_decision entry '{s}' must match T-XXX:decision-id "
-                "(e.g. T-1983:my-decision)"
+                "(e.g. T-1983:my-decision), or be a bare T-XXX when that inception "
+                "recorded GO and lists no inception_decisions:"
             )
         else:
             entries.append(s)
@@ -301,20 +308,58 @@ def check_ships_in_reachable(
     return f"decision '{decision_id}': ships_in '{ships_in}' has unrecognized shape"
 
 
+def bare_link_error(task_id: str, content: str) -> Optional[str]:
+    """
+    T-5886: why a bare `T-XXX` unlocks entry may NOT point at this task, or None
+    when it may. The one rule, shared by validate_unlocks_references (write-time
+    hook, `fw task update --unlocks`) and the audit's GO-scope scan.
+    """
+    fm = extract_frontmatter(content)
+    if fm is None:
+        return f"{task_id} has no parsable YAML frontmatter, so it cannot be checked"
+    wf = fm.get("workflow_type")
+    if wf != "inception":
+        return f"{task_id} is not an inception (workflow_type: {wf or 'unset'})"
+
+    pr = parse_inception_decisions(content)
+    if pr.decisions:
+        refs = ", ".join(f"{task_id}:{d.id}" for d in pr.decisions)
+        return (
+            f"{task_id} lists inception_decisions:, so a bare link does not say "
+            f"which one is built; use one of: {refs}"
+        )
+    if pr.errors:
+        return f"{task_id} has a malformed inception_decisions: ({'; '.join(pr.errors)})"
+
+    if not GO_DECISION_RE.search(content):
+        return (
+            f"{task_id} has no recorded GO (its ## Decision is NO-GO, DEFER or "
+            f"undecided), so there is no approved scope to build"
+        )
+    return None
+
+
 def validate_unlocks_references(
     entries: list[str], project_root: Path
 ) -> list[str]:
     """
-    Validate each T-XXX:decision-id reference in unlocks_inception_decision:.
+    Validate each T-XXX:decision-id (or bare T-XXX, T-5886) reference in
+    unlocks_inception_decision:.
     Returns a list of error strings (empty = all valid).
     """
     errors = []
     for ref in entries:
         m = _UNLOCK_REF_RE.match(ref)
-        if not m:
-            errors.append(f"unlocks_inception_decision '{ref}': malformed (expected T-XXX:id)")
+        if m:
+            task_id, decision_id = m.group(1), m.group(2)
+        elif _TASK_ID_RE.match(ref):
+            task_id, decision_id = ref, None
+        else:
+            errors.append(
+                f"unlocks_inception_decision '{ref}': malformed (expected T-XXX:id, or a "
+                "bare T-XXX for a GO inception without inception_decisions:)"
+            )
             continue
-        task_id, decision_id = m.group(1), m.group(2)
 
         # Find inception task
         task_file = None
@@ -336,6 +381,12 @@ def validate_unlocks_references(
             content = task_file.read_text()
         except OSError as e:
             errors.append(f"unlocks_inception_decision '{ref}': cannot read {task_file}: {e}")
+            continue
+
+        if decision_id is None:
+            why = bare_link_error(task_id, content)
+            if why:
+                errors.append(f"unlocks_inception_decision '{ref}': {why}")
             continue
 
         pr = parse_inception_decisions(content)
