@@ -718,16 +718,31 @@ _LAUNCH_FLAG_FILES = ("tools.txt", "permission_mode.txt", "mcp_config.txt", "str
 #: model. Committed at WORKER_SETTINGS; registration copies the committed file into the worker
 #: directory and signs its hash, start and complete re-check it.
 WORKER_SETTINGS = Path("policy/review-worker-settings.json")
+#: T-5008: a review worker may not signal processes by name.
+_WORKER_DENY = ["Bash(pkill:*)", "Bash(killall:*)", "Bash(kill $(pgrep:*)",
+                "Bash(kill -9 $(pgrep:*)", "Bash(kill $(pidof:*)", "Bash(kill -9 $(pidof:*)"]
+#: T-5819: exactly the seat's recording protocol (judge_cli._build_brief), so a seat can record on
+#: a host whose user settings allow nothing: four verbs, under the fw path of either layout. No
+#: file-write permission (R3): a glob cannot name the seat's own report, so `write-report` writes
+#: it. The content that did allow an Edit glob (6d37da5f8, no dispatch ever used it) is not in
+#: WORKER_SETTINGS_ACCEPTED. No env and no hooks are added.
+_WORKER_ALLOW = [
+    "Bash(bin/fw reviewer verdict digest:*)",
+    "Bash(bin/fw reviewer verdict write-report:*)",
+    "Bash(bin/fw reviewer verdict record:*)",
+    "Bash(bin/fw reviewer verdict store-evidence:*)",
+    "Bash(.agentic-framework/bin/fw reviewer verdict digest:*)",
+    "Bash(.agentic-framework/bin/fw reviewer verdict write-report:*)",
+    "Bash(.agentic-framework/bin/fw reviewer verdict record:*)",
+    "Bash(.agentic-framework/bin/fw reviewer verdict store-evidence:*)"]
 WORKER_SETTINGS_WANT = {"crossSessionInbound": "refuse",
-                        # T-5008: a review worker may not signal processes by name (deny only
-                        # restricts: no env, no hooks, no allow is added)
-                        "permissions": {"deny": [
-                            "Bash(pkill:*)", "Bash(killall:*)", "Bash(kill $(pgrep:*)",
-                            "Bash(kill -9 $(pgrep:*)", "Bash(kill $(pidof:*)",
-                            "Bash(kill -9 $(pidof:*)"]}}
-#: The exact settings a reviewed revision may carry: today's, or the one before T-5008 (a review
-#: of an older revision reads that revision's committed file). Nothing else.
-WORKER_SETTINGS_ACCEPTED = ({"crossSessionInbound": "refuse"}, WORKER_SETTINGS_WANT)
+                        "permissions": {"allow": _WORKER_ALLOW, "deny": _WORKER_DENY}}
+#: The exact settings a reviewed revision may carry: today's, the deny-only one before T-5819, or
+#: the one before T-5008 (a review of an older revision reads that revision's committed file).
+#: Nothing else.
+WORKER_SETTINGS_ACCEPTED = ({"crossSessionInbound": "refuse"},
+                            {"crossSessionInbound": "refuse", "permissions": {"deny": _WORKER_DENY}},
+                            WORKER_SETTINGS_WANT)
 #: Round 9 (R8-1b): project files claude reads from the working tree it is launched in. A review
 #: worker starts only when none differs from the run's pinned revision, so what it loads is part
 #: of the reviewed revision, never an uncommitted edit.
@@ -1865,6 +1880,105 @@ def review_env(dispatch_id: str, *, wdir: str, root: Path | None = None) -> dict
     if bad:
         raise VerdictRefused(bad)
     return json.loads(raw) if raw is not None else {}
+
+
+def seat_dispatch(root: Path) -> dict | None:
+    """(T-5819) The dispatch record of the review seat this process runs in; None outside one. The
+    id comes from the environment and counts only when the dispatch's signed env.json names the
+    same id (`review_env`). Raises VerdictRefused when it does not."""
+    did = os.environ.get(_WORKER_ENV, "").strip()
+    if not did or os.environ.get("FW_REVIEW_WORKER") != "1":
+        return None
+    drec, why = dispatch_record(root, did)
+    if drec is None:
+        raise VerdictRefused(why)
+    signed = review_env(did, wdir=str(drec.get("wdir") or ""), root=root)
+    if signed.get(_WORKER_ENV) != did:
+        raise VerdictRefused(f"{_WORKER_ENV}={did!r} is not the id in the dispatch's signed environment")
+    return drec
+
+
+def seat_report_path(task_id: str, ac: int, dispatch_id: str) -> str:
+    """The evidence report a self-recording seat writes for Human criterion `ac`."""
+    return f"{REPORT_DIR}/{task_id}/AC{ac}-{dispatch_id}.md"
+
+
+def write_seat_report(root: Path, task_id: str, ac: int, body: bytes) -> str:
+    """(T-5819 R3) Write `body` as this review seat's own evidence report for Human criterion `ac`;
+    returns its path. The caller names no path: it follows from the signed dispatch. Raises
+    VerdictRefused outside a seat, for a task or criterion that is not the dispatch's, for a report
+    a ledger row already cites, and for a path that leaves the project through a symlink."""
+    seat = seat_dispatch(root)
+    if seat is None:
+        raise VerdictRefused("write-report runs only inside a review seat")
+    if task_id != seat.get("task"):
+        raise VerdictRefused(f"this review seat was dispatched for {seat.get('task')}, not {task_id}")
+    if ac not in _brief_criteria(seat):
+        raise VerdictRefused(f"this review seat's brief does not name Human AC#{ac}")
+    try:
+        text = body.decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise VerdictRefused(f"the report is not UTF-8 text ({e})") from e
+    if not text.strip():
+        raise VerdictRefused("the report is empty: give its text on standard input")
+    want = seat_report_path(task_id, ac, seat["dispatch_id"])
+    path = root / want
+    with _ledger_lock(root):
+        # Raw text, not parsed rows: a torn line that names the report still counts.
+        ledger = root / VERDICTS
+        if ledger.is_file() and want in ledger.read_text(encoding="utf-8", errors="replace"):
+            raise VerdictRefused(f"{want} is already recorded evidence; it is never rewritten")
+        if path.resolve() != root.resolve() / want:
+            raise VerdictRefused(f"{want} goes through a symlink")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(body)
+    return want
+
+
+def _seat_evidence_fault(root: Path, drec: dict, task_id: str, ac: int, evidence: list[str]) -> str:
+    """(T-5819 R2) Why a seat may not cite `evidence`, or ''. `record --commit` commits what it
+    cites, so a seat cites its own report (the path `digest` printed, required) and, beside it,
+    only images already meant for the repository: an evidence-store blob, an image its signed brief
+    lists in an evidence area, or one the brief names that git already tracks."""
+    from lib import review_seat_evidence as rse
+    want = seat_report_path(task_id, ac, drec["dispatch_id"])
+    cites = [e.strip().removeprefix("./") for e in evidence if e and e.strip()]
+    if want not in cites:
+        return f"cite your own evidence report: --evidence {want} (the `report:` path digest printed)"
+    brief = _brief_text(drec)
+    if not brief or brief_digest(brief) != str(drec.get("brief_sha256") or ""):
+        brief = ""
+    listed, named = set(rse.cited(brief)), set(rse.cited_images(brief))
+    for e in cites:
+        real = rse._inside(e, root)
+        # A symlink would let an allowed name carry another file's content.
+        if e != want or real is not None:
+            if real is None or real != root.resolve() / e:
+                return f"evidence {e!r} is not a regular file inside the project"
+        if e == want or rse._BLOB_RE.match(e):
+            continue
+        if e.lower().endswith(rse.IMAGE_EXTS) and (
+                e in listed or (e in named and _git_out(root, "ls-files", "--error-unmatch", "--", e)[0] == 0)):
+            continue
+        return (f"evidence {e!r} is neither this dispatch's report ({want}), an evidence-store blob, "
+                f"nor an image your brief lists")
+    return ""
+
+
+def _seat_store_fault(root: Path, drec: dict, paths: list[str]) -> str:
+    """(T-5819 R2) Why a seat may not store `paths`, or ''. Symlinks are followed first. Its own
+    directories: its dispatch directory (its TMPDIR is in it) and its task's capture directories."""
+    # `base` is resolved, the task directories below it are not: a symlinked one is not the seat's.
+    base, task = root.resolve(), str(drec["task"])
+    dirs = [base / d / task for d in (".context/working/judge-evidence", ".context/visual", REPORT_DIR)]
+    if drec.get("wdir"):
+        dirs.append(Path(drec["wdir"]).resolve())
+    for p in paths:
+        real = (Path.cwd() / p).resolve()
+        if not any(real.is_relative_to(d) for d in dirs):
+            return (f"{p}: outside this review seat's own capture and evidence directories "
+                    f"({', '.join(map(str, dirs))})")
+    return ""
 
 
 # ── T-3582: harness worker kinds (codex, opencode, antigravity) ──────────────────────────────
@@ -5541,14 +5655,16 @@ def _cli(argv: list[str] | None = None) -> int:
     r.add_argument("task_id")
     r.add_argument("--ac", type=int, required=True, help="Human criterion number")
     r.add_argument("--outcome", required=True, choices=OUTCOMES)
-    r.add_argument("--reviewer", required=True, help="identity: session/model/vendor")
+    r.add_argument("--reviewer", default="", help="identity: session/model/vendor; inside a review "
+                   "seat the default comes from its signed environment (T-5819)")
     r.add_argument("--rung", required=True, help="independence rung, e.g. cross-vendor")
     r.add_argument("--guidance", default="", help="mandatory unless green")
     r.add_argument("--evidence", action="append", default=[], help="repo path; repeatable")
     r.add_argument("--digest", default="", required=True,
                    help="digest of the criterion the reviewer read (`verdict digest`)")
     r.add_argument("--dispatch-id", default="", help="id of the review dispatch that produced this "
-                   "verdict — must be in the dispatch registry with task-type review")
+                   "verdict — must be in the dispatch registry with task-type review; inside a "
+                   "review seat the default comes from its signed environment (T-5819)")
     r.add_argument("--commit", action="store_true",
                    help="T-3940: commit exactly this row (and its evidence) under the ledger lock, "
                         "as the reviewer named by $FW_SIDECAR_AGENT_ID; default inside a review worker")
@@ -5631,6 +5747,10 @@ def _cli(argv: list[str] | None = None) -> int:
     se = sub.add_parser("store-evidence", help="(T-5744) put screenshots into the evidence store "
                         "and print the blob path(s) to cite with `record --evidence`")
     se.add_argument("files", nargs="+")
+    wr = sub.add_parser("write-report", help="(review seat only, T-5819) write the seat's own "
+                        "evidence report, read from standard input, to the path `digest` prints")
+    wr.add_argument("task_id")
+    wr.add_argument("--ac", type=int, required=True)
     d = sub.add_parser("digest", help="print the digest of a Human criterion's current text "
                        "(the reviewer submits it with `record --digest`)")
     d.add_argument("task_id")
@@ -5709,6 +5829,28 @@ def _cli(argv: list[str] | None = None) -> int:
         print(f"commit {FRAMEWORK_YAML} for the exception to count", file=sys.stderr)
         return 0
     if args.cmd == "record":
+        # T-5819: a seat's command carries no `$VAR` (Claude Code refuses one it cannot check), so
+        # the verb takes the seat's identity from its signed environment. R1: always, and a value
+        # given explicitly must be that one, so no seat records as another.
+        try:
+            seat = seat_dispatch(_root())
+            if seat is not None:
+                did = seat["dispatch_id"]
+                who = f"{worker_identity(did)}:{seat.get('seat') or 'reviewer'}"
+                for flag, given, own in (("--dispatch-id", args.dispatch_id, did),
+                                         ("--reviewer", args.reviewer, who)):
+                    if given and given != own:
+                        raise VerdictRefused(f"{flag} {given!r} is not this review seat's own "
+                                             f"({own!r}); leave the flag out")
+                args.dispatch_id, args.reviewer = did, who
+                fault = _seat_evidence_fault(_root(), seat, args.task_id, args.ac, args.evidence)
+                if fault:
+                    raise VerdictRefused(fault)
+        except VerdictRefused as e:
+            print(f"REFUSED: {e}", file=sys.stderr)
+            return 1
+        if seat is None and not args.reviewer:
+            ap.error("record: --reviewer is required outside a review seat")
         kw = dict(reviewer=args.reviewer, rung=args.rung, guidance=args.guidance,
                   evidence=args.evidence, digest=args.digest, dispatch_id=args.dispatch_id,
                   run_id=args.run_id)
@@ -5848,10 +5990,22 @@ def _cli(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "store-evidence":
         try:
+            seat = seat_dispatch(_root())
+            fault = _seat_store_fault(_root(), seat, args.files) if seat is not None else ""
+            if fault:
+                raise VerdictRefused(fault)
             for p in store_evidence(args.files):
                 print(p)
         except Exception as e:  # noqa: BLE001 - one line for the seat, never a traceback
             print(f"store-evidence: {e}", file=sys.stderr)
+            return 1
+        return 0
+    if args.cmd == "write-report":
+        try:
+            body = b"" if sys.stdin.isatty() else sys.stdin.buffer.read()
+            print(f"report: {write_seat_report(_root(), args.task_id, args.ac, body)}")
+        except (VerdictRefused, OSError) as e:
+            print(f"REFUSED: {e}", file=sys.stderr)
             return 1
         return 0
     if args.cmd == "digest":
@@ -5860,7 +6014,14 @@ def _cli(argv: list[str] | None = None) -> int:
         if crit is None:
             print(f"no active Human criterion #{args.ac} on {args.task_id}", file=sys.stderr)
             return 1
+        try:
+            seat = seat_dispatch(_root())
+        except VerdictRefused as e:
+            print(f"REFUSED: {e}", file=sys.stderr)
+            return 1
         print(criterion_digest(crit))
+        if seat is not None:   # T-5819: the seat is told its report path, it never builds it
+            print(f"report: {seat_report_path(args.task_id, args.ac, seat['dispatch_id'])}")
         return 0
     if args.cmd == "acknowledge":
         try:

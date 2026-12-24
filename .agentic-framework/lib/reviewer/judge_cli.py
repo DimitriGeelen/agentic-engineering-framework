@@ -99,6 +99,12 @@ def _fwc(args, root=None):
         from lib.fw_command import user_command
     return user_command(args, root)
 
+
+def _fw_rel() -> str:
+    """This project's fw path, relative to its root (T-5819): the same one `_fwc` prints."""
+    return _fwc("").rsplit(" && ", 1)[1]
+
+
 COST_LEDGER = review_policy.COST_LEDGER
 EVIDENCE_DIR = Path(".context/working/judge-evidence")
 REPORT_DIR = ".context/reviews/evidence"
@@ -1701,16 +1707,17 @@ def _gather_evidence(root: Path, task_id: str, task_data: dict, criteria: list[d
 # ── the brief ────────────────────────────────────────────────────────────────
 
 def record_command(task_id: str, seat: str, rung: int, run_id: str) -> str:
-    """The exact `verdict record` line a worker runs. Every `$FW_SIDECAR_AGENT_ID` sits in double
-    quotes or bare, never single quotes, so the shell expands it (round 3: a single-quoted
-    reviewer string was submitted literally and refused)."""
+    """The exact `verdict record` line a worker runs. It names neither the reviewer nor the dispatch
+    id: the verb reads both from the seat's signed environment (T-5819). Claude Code refuses a
+    command with a `$VAR` in it even when an allow rule matches, and the id cannot be written here
+    because the brief is signed before the dispatcher gives the id its suffix."""
     run = f" --run-id {run_id}" if run_id else ""
-    return (f'bin/fw reviewer verdict record {task_id} --ac <N> --outcome <OUTCOME> '
-            f'--reviewer "reviewer-$FW_SIDECAR_AGENT_ID:{seat or "reviewer"}" '
-            f'--rung {_rung_label(rung, seat)} --dispatch-id "$FW_SIDECAR_AGENT_ID"{run} '
+    # T-5819: a vendored project has no bin/fw at its root; name the fw this project has.
+    return (f'{_fw_rel()} reviewer verdict record {task_id} --ac <N> --outcome <OUTCOME> '
+            f'--rung {_rung_label(rung, seat)}{run} '
             f'--digest <DIGEST> --evidence <REPORT> --commit')
     # T-3940: `--commit` appends AND commits this row under the ledger lock, as
-    # reviewer-$FW_SIDECAR_AGENT_ID. The old separate `git add .context/reviews && git commit
+    # reviewer-<dispatch id>. The old separate `git add .context/reviews && git commit
     # -- .context/reviews` step could not separate rows inside the ONE shared verdicts.jsonl:
     # a worker that committed first took the rows of workers still running (ring20's
     # permanent 'introduced by other' FAILs). T-3654's pathspec and T-3655's per-dispatch
@@ -2162,9 +2169,11 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
     lines += [
         "## How you record your verdict (you write it; nobody writes it for you)",
         "",
-        f"You review revision `{revision or '$FW_REVIEW_REVISION'}` (registered with your dispatch; "
-        "your verdict is bound to it, not to whatever HEAD is when you record). Your dispatch id "
-        "is `$FW_SIDECAR_AGENT_ID`. For EACH criterion above, in this order:",
+        f"You review revision `{revision or 'the registered revision'}` (registered with your dispatch; "
+        "your verdict is bound to it, not to whatever HEAD is when you record). The commands below "
+        "know your dispatch id: you never need to look it up. Run each command on its own, exactly "
+        "in the form shown, with no shell variable, pipe or redirect (step 2's quoted `<<` block is "
+        "the one exception): anything else may be refused. For EACH criterion above, in this order:",
         "",
         # T-3949 (832 7616ce48): <N> is the task's REAL Human AC number. With --criterion 3 the
         # only criterion is listed as "Criterion 1 (Human AC#3)"; a worker that used the local
@@ -2174,7 +2183,18 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
         "",
         *[f"- Criterion {c['index']} → `--ac {c['ac_index']}`" for c in criteria],
         "",
-        f"1. Write your evidence report to `{REPORT_DIR}/{task_id}/AC<N>-$FW_SIDECAR_AGENT_ID.md`: "
+        f"1. Compute the digest you read: `{_fwc('reviewer verdict digest ' + str(task_id) + ' --ac <N>')}`. "
+        "It prints the digest on the first line and `report: <path>` on the second.",
+        "2. Write your evidence report with this command, which writes it to exactly that `report:` "
+        "path. You have no permission to write files any other way. Keep the quotes around the "
+        "end word, put nothing after it on the first line, and put the end word alone on the last "
+        "line:",
+        "",
+        f"{_fw_rel()} reviewer verdict write-report {task_id} --ac <N> <<'END_OF_REPORT'",
+        "<your report>",
+        "END_OF_REPORT",
+        "",
+        "   You may run it again to correct the report until you have recorded it. The report is "
         "your vote in the verdict/1 format below (section `## AC<N>`, whose Vote is the outcome "
         "you record), then any free notes after `===END===`. `record` reads it strictly and "
         "refuses a report that is not a valid vote, writing the reason into it. A screenshot under "
@@ -2185,14 +2205,14 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
         f"`{REPORT_DIR}/` yourself: the commit refuses any image there that is not a store blob, "
         "and `record` refuses to cite one (T-5744). Files already in that directory "
         "are other runs' recorded evidence: never move, rename, overwrite or delete them (T-4514).",
-        f"2. Compute the digest you read: `{_fwc('reviewer verdict digest ' + str(task_id) + ' --ac <N>')}`",
-        "3. Record it (replace <N>, <OUTCOME>, <DIGEST>, <REPORT>; run it exactly as written, so "
-        "the shell expands `$FW_SIDECAR_AGENT_ID`):",
+        "3. Record it (replace <N>, <OUTCOME>, <DIGEST> and <REPORT>, the `report:` path; change "
+        "nothing else):",
         "",
         "   " + record_command(task_id, seat, rung, run_id),
         "",
         "   Add `--evidence <png>` once per screenshot you cite, and `--guidance \"...\"` "
-        "(mandatory unless green; for `not-evaluated` it is the reason you could not evaluate).",
+        "(mandatory unless green; for `not-evaluated` it is the reason you could not evaluate). "
+        "Write the guidance as plain text, without a dollar sign or a backtick.",
         "",
         "   `record` does NOT sign anything. When you exit, the dispatch runtime signs your "
         "completion (your session, exit state, result stream and the exact rows you left). A row "
