@@ -280,11 +280,52 @@ _install_validator() {
     echo "${_c_grn}✓ installed${_c_off} validator → ${rel} (sha256 verified, read-only)"
 }
 
+# T-5881: dry run of a tag other than the pinned build. The kit directory is named per
+# release, and a tag still carries older kits, so the pin's paths would read the wrong kit.
+# Read the kit the tag's own MANIFEST names (`kit:`) and check the tag against itself;
+# a difference from the pin is information. Installs nothing. Exit 1 mismatch, 4 file missing.
+_check_validator_self_consistent() {
+    local tmp="$1" tag="$2" src="$3" sums="$4" pin_kit="$5" pin_sha="$6"
+    local kit m_kit sums_actual line_sha actual
+    kit="$(_yaml_get "$tmp/MANIFEST.yaml" kit || true)"
+    kit="${kit%/}"
+    if [ -n "$kit" ]; then
+        src="${kit}/validate-workflow.py"
+        sums="${kit}/SHA256SUMS"
+    else
+        echo "  ${_c_yel}!${_c_off} MANIFEST at ${tag} has no kit: — using the pin's kit paths (${sums})" >&2
+    fi
+    git -C "$tmp" show "${tag}:${sums}" > "$tmp/SHA256SUMS" 2>/dev/null || { echo "${_c_red}no ${sums} at tag ${tag}${_c_off}" >&2; return 4; }
+    git -C "$tmp" show "${tag}:${src}" > "$tmp/validator.py" 2>/dev/null || { echo "${_c_red}no ${src} at tag ${tag}${_c_off}" >&2; return 4; }
+    sums_actual="$(_sha256 "$tmp/SHA256SUMS")"
+    line_sha="$(grep -E "[[:space:]]\*?$(basename "$src")\$" "$tmp/SHA256SUMS" | head -1 | cut -d' ' -f1)"
+    actual="$(_sha256 "$tmp/validator.py")"
+    m_kit="$(_yaml_get "$tmp/MANIFEST.yaml" kit_sha256 || true)"
+    if [ -n "$m_kit" ] && [ "$sums_actual" != "$m_kit" ] || [ "$line_sha" != "$actual" ]; then
+        echo "${_c_red}validator sha256 MISMATCH — kit at ${tag} is not self-consistent${_c_off}" >&2
+        echo "  kit SHA256SUMS: computed=${sums_actual} manifest=${m_kit:-?} (${sums})" >&2
+        echo "  validator:      computed=${actual} kit-line=${line_sha:-?} (${src})" >&2
+        return 1
+    fi
+    if [ -n "$m_kit" ]; then
+        echo "  ${_c_grn}✓${_c_off} validator anchors: kit SHA256SUMS (MANIFEST) and kit line agree (${src})"
+    else
+        echo "  ${_c_red}!${_c_off} MANIFEST at ${tag} has no kit_sha256 — only the kit's own validator line was checked (${src})" >&2
+    fi
+    if [ "$sums_actual" != "$pin_kit" ] || [ "$actual" != "$pin_sha" ]; then
+        echo "  ${_c_yel}i${_c_off} validator/kit differ from current pin ($(_pin_get version)) — expected for historical/newer tags"
+        echo "    kit SHA256SUMS: pin=${pin_kit} computed=${sums_actual}"
+        echo "    validator:      pin=${pin_sha} computed=${actual}"
+    fi
+}
+
 # T-4830: pull 832's validator at the same tag and verify it three ways: kit SHA256SUMS
 # at the tag vs MANIFEST kit_sha256, the validator's line in that SHA256SUMS, and the pin.
 # Skips quietly when the pin declares no validator. Exit 1 on any mismatch, 4 on fetch failure.
+# T-5881: pin_match=0 with dry_run=1 (dry run of a tag that is not the pinned build) goes to
+# _check_validator_self_consistent; every other call keeps the three-anchor check.
 _sync_validator_at_tag() {
-    local tmp="$1" tag="$2" dry_run="$3"
+    local tmp="$1" tag="$2" dry_run="$3" pin_match="${4:-1}"
     local v_src v_sums v_kit v_sha v_path
     v_src="$(_pin_get validator_source || true)"
     [ -n "$v_src" ] || return 0
@@ -293,6 +334,10 @@ _sync_validator_at_tag() {
     v_sha="$(_pin_get validator_sha256 || true)"
     v_path="$(_pin_get validator_path || true)"
     [ -n "$v_sums" ] && [ -n "$v_kit" ] && [ -n "$v_sha" ] && [ -n "$v_path" ] || { echo "${_c_red}pin validator_* keys incomplete${_c_off}" >&2; return 3; }
+    if [ "$dry_run" -eq 1 ] && [ "$pin_match" -ne 1 ]; then
+        _check_validator_self_consistent "$tmp" "$tag" "$v_src" "$v_sums" "$v_kit" "$v_sha"
+        return $?
+    fi
     git -C "$tmp" show "${tag}:${v_sums}" > "$tmp/SHA256SUMS" 2>/dev/null || { echo "${_c_red}no ${v_sums} at tag ${tag}${_c_off}" >&2; return 4; }
     git -C "$tmp" show "${tag}:${v_src}" > "$tmp/validator.py" 2>/dev/null || { echo "${_c_red}no ${v_src} at tag ${tag}${_c_off}" >&2; return 4; }
     local sums_actual line_sha actual m_kit
@@ -393,7 +438,7 @@ do_sync_from_tag() {
             echo "    pin:      $expected"
             echo "    computed: $actual"
         fi
-        _sync_validator_at_tag "$tmp" "$tag" 1 || return $?
+        _sync_validator_at_tag "$tmp" "$tag" 1 "$pin_match" || return $?
         echo "${_c_grn}dry-run OK${_c_off} — nothing installed"
         return 0
     fi
