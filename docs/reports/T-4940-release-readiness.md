@@ -110,3 +110,10 @@ stay open because their tasks are.
 3. Wait for 832's be.121 result. Then pin the designer, tag be.122 and run the throwaway test.
 4. Collect three clean upgrades to be.122, and run the full suite against v1.8.15.
 5. Release while HEAD is still be.122.
+
+## Update 2026-12-24 evening (operator rulings)
+
+- Operator, on cutting toward master: "1 yes, 2 wait for T-5879 round 2". (1) 832 asked to cut stable Workflow Designer 0.55.0 now; all field evidence it asked for holds (AEF T-5857, T-5865, T-5880). (2) be.122 waits until T-5879 round 2 is built and reviewed (its round-1 producer-check exemption had review findings).
+- Fixed since this report (closed, in no be-tag yet): T-5852 (completion row and verdict apply committed), T-5732 (risk keywords in document paths), T-5856 (pinned designer files reach upgrades from sparse clones; print-includes never prints a short list), T-5855 (project-declared trusted read-only scripts), T-5881 (designer dry run of an unpinned tag). Also after be.121: T-5846 (verdict status) and T-5849, besides T-5850.
+- Still open before be.122: T-5854 round 4 + review, then the final T-5819 review; T-5879 round 2 + review.
+- Dry run 2026-12-24: only the designer pin refuses a real run (no recorded decision yet; notes present).
