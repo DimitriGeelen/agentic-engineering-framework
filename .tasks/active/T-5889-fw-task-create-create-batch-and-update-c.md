@@ -1,8 +1,19 @@
 ---
 id: T-5889
-name: "fw task create, create-batch and update cannot set write_set:, so tasks created in bulk start with no BVP cost (blast_radius unmeasured)"
+name: "fw task create, create-batch and update cannot set write_set:, so tasks created
+  in bulk start with no BVP cost (blast_radius unmeasured)"
 description: >
-  150-skills-manager (msg bd0862fd, follow-up to unanswered 6426111f of 12 Dec; their T-628): BVP cost shows '-' for all 50 batch-created audit-remediation tasks. The estimator can measure a task once it declares write_set: (T-3512; write_set: [] gives blast_radius 0, 'empty-write-set-DECLARED-not-unmeasured', and fw bvp then shows a cost), but fw task create-batch rows (T-5221), fw task create and fw task update carry no write_set field (none of agents/task-create/create-task.sh, update-task.sh mention it), so every task an arc instantiates in bulk starts unmeasured and the only fix is a hand edit of each file. On be.121, 38 of their 42 rankable tasks have no cost. Need: a --write-set option on fw task create and fw task update, and a write_set field in create-batch rows (validated as a list of globs relative to PROJECT_ROOT; empty list allowed and meaningful).
+  150-skills-manager (msg bd0862fd, follow-up to unanswered 6426111f of 12 Dec; their
+  T-628): BVP cost shows '-' for all 50 batch-created audit-remediation tasks. The
+  estimator can measure a task once it declares write_set: (T-3512; write_set: []
+  gives blast_radius 0, 'empty-write-set-DECLARED-not-unmeasured', and fw bvp then
+  shows a cost), but fw task create-batch rows (T-5221), fw task create and fw task
+  update carry no write_set field (none of agents/task-create/create-task.sh, update-task.sh
+  mention it), so every task an arc instantiates in bulk starts unmeasured and the
+  only fix is a hand edit of each file. On be.121, 38 of their 42 rankable tasks have
+  no cost. Need: a --write-set option on fw task create and fw task update, and a
+  write_set field in create-batch rows (validated as a list of globs relative to PROJECT_ROOT;
+  empty list allowed and meaningful).
 
 status: captured
 workflow_type: build
@@ -38,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:27:48Z
-last_update: 2026-12-24T22:27:48Z
-date_finished: null
+last_update: '2026-12-24T22:30:39Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +61,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-24T22:30:39Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5889: fw task create, create-batch and update cannot set write_set:, so tasks created in bulk start with no BVP cost (blast_radius unmeasured)
