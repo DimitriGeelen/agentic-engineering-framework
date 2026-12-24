@@ -1,0 +1,77 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5857: Field-check Workflow Designer 0.55.0-be.4 for 832's stable cut (5 checks)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T14:41:14Z
+# ============================================================================
+
+task_id: T-5857
+task_name: "Field-check Workflow Designer 0.55.0-be.4 for 832's stable cut (5 checks)"
+workflow_type: test
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-24T14:35:29Z
+completed: 2026-12-24T14:40:42Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-24T15:40:39+01:00
+last_commit: 2026-12-24T15:40:39+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  field check of designer 0.55.0-be.4 for 832 — items 2-4 hold, 1 and 5 kit-only (not checkable here)
+
+# Key outcomes
+outcomes:
+  - 'Each of the five items has a recorded verdict (holds / fails with what we saw / not checkable here with why) under ## Updates, from commands run against vendor/designer 0.55.0-be.4'
+  - 'Verdicts sent to 832 over fw sidecar send on conversation consult-832 (msg f625e5c6)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5857-field-check-workflow-designer-0550-be4-f.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T15:40:39'
+    action: 'T-5857: field check of designer 0.55.0-be.4 for 832 — items 2-4 hold, 1 and 5 kit-only (not checkable here)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 5 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 5
+  commits: 2
+  files_changed: 4
+  lines_added: 477
+  lines_removed: 4
+  footprint_refreshed_at: '2026-12-24T14:41:29Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5857-field-check-workflow-designer-0550-be4-f.md
+generated_by: context-agent-hybrid
