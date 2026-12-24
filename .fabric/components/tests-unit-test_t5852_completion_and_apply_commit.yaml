@@ -1,0 +1,21 @@
+id: tests/unit/test_t5852_completion_and_apply_commit.py
+name: test_t5852_completion_and_apply_commit
+type: script
+subsystem: tests
+location: tests/unit/test_t5852_completion_and_apply_commit.py
+tags: []
+
+purpose: "T-5852 — the framework commits the completion row and what `verdict apply` writes."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-24
+created_by: unknown

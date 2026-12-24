@@ -317,16 +317,17 @@ def _restore_committed_evidence(root: Path, env: dict) -> list[str]:
 
 def _commit_rows(root: Path, paths: list[str], identity: str, message: str,
                  email: str = "", *, ids: list[str] | None = None, task: str = "",
-                 dispatch_id: str = "") -> tuple[str, str]:
+                 dispatch_id: str = "", what: str = "") -> tuple[str, str]:
     """Stage and commit exactly `paths` as `identity`. Returns (head_sha, error). Call only under
     _ledger_lock, after the append, so the commit holds no other writer's row. A refusal naming
-    `ids` is journalled to COMMIT_ERRORS with git's error (T-3863)."""
+    `ids`, or `what` was being committed when no verdict row was (T-5852), is journalled to
+    COMMIT_ERRORS with git's error (T-3863)."""
     sha, err = _commit_rows_once(root, paths, identity, message, email)
-    if err and ids:
+    if err and (ids or what):
         try:
-            _append(COMMIT_ERRORS, {"ts": _now(), "verdict_ids": list(ids), "task": task,
+            _append(COMMIT_ERRORS, {"ts": _now(), "verdict_ids": list(ids or []), "task": task,
                                     "dispatch_id": dispatch_id, "identity": identity,
-                                    "error": err}, root)
+                                    **({"what": what} if what else {}), "error": err}, root)
         except OSError:
             pass
     return sha, err
@@ -355,6 +356,24 @@ def _clip_git_error(text: str, head: int = 900, tail: int = 300) -> str:
     if len(text) <= head + tail + 20:
         return text
     return f"{text[:head]} […{len(text) - head - tail} characters cut…] {text[-tail:]}"
+
+
+def _uncommitted(root: Path, rel: Path | str) -> bool:
+    """Whether `rel` differs from HEAD, staged or not. An untracked file counts, a gitignored one
+    included (`git status` would not name it: T-3863), and so does an answer git cannot give."""
+    if not (root / rel).exists():
+        return False
+    for args in (["ls-files", "--error-unmatch", "--"], ["diff", "--quiet", "HEAD", "--"]):
+        if subprocess.run(["git", *args, str(rel)], cwd=str(root), capture_output=True).returncode:
+            return True
+    return False
+
+
+#: What to do about a verdict row whose commit was refused (T-5754).
+_ROW_ADVICE = (" (the ledger paths were unstaged; the row stays uncommitted on disk). "
+               "Do NOT edit verdicts.jsonl or recorded.jsonl by hand: fix the cause and "
+               "record again. A row that will never commit is the operator's to discard "
+               "(reviewer verdict discard <id>).")
 
 
 def _commit_rows_once(root: Path, paths: list[str], identity: str, message: str,
@@ -392,10 +411,7 @@ def _commit_rows_once(root: Path, paths: list[str], identity: str, message: str,
                    capture_output=True, text=True)
     # T-5754: the old tail ("the row stays uncommitted on disk") read as a mess to clean up,
     # and a ring20 seat removed its row by hand, stranding the receipt (T-5746). Say what to do.
-    return "", err + (" (the ledger paths were unstaged; the row stays uncommitted on disk). "
-                      "Do NOT edit verdicts.jsonl or recorded.jsonl by hand: fix the cause and "
-                      "record again. A row that will never commit is the operator's to discard "
-                      "(reviewer verdict discard <id>).")
+    return "", err + _ROW_ADVICE
 
 
 def _brief_text(drec: dict) -> str:
@@ -2142,6 +2158,28 @@ def complete(dispatch_id: str, *, wdir: str, exit_code: int, session: str = "",
     body["sig"] = _sign_row(_dispatch_key(root), body)
     _append(COMPLETIONS, body, root)
     return body
+
+
+#: T-5852: what the commit after a completion stages. The signed registers only: each row carries
+#: its own signature (or is a refusal note), so it does not matter which commit introduces it. Never
+#: VERDICTS or RECORDED: a verdict row counts by its introducing commit (T-3940).
+_COMPLETION_PATHS = (COMPLETIONS, DISPATCHES, RUNS, REFUSALS)
+
+
+def commit_completion(dispatch_id: str, task: str, root: Path | None = None) -> tuple[str, str]:
+    """(run.sh, right after `complete`) commit the completion row. Returns (sha, error); ("", "")
+    when a parallel seat's commit already carried it. The worker's verdict commit runs before the
+    completion exists, so nothing else commits it (T-5852)."""
+    root = root or _root()
+    did = dispatch_id.strip()
+    with _ledger_lock(root):
+        paths = [str(p) for p in _COMPLETION_PATHS if _uncommitted(root, p)]
+        if str(COMPLETIONS) not in paths:
+            return "", ""
+        sha, err = _commit_rows(root, paths, worker_identity(did),
+                                f"{task}: review completion ({did})", task=task, dispatch_id=did,
+                                what="completion")
+    return sha, err.removesuffix(_ROW_ADVICE)
 
 
 def review_env(dispatch_id: str, *, wdir: str, root: Path | None = None) -> dict[str, str]:
@@ -5590,6 +5628,40 @@ def apply(task_id: str, root: Path | None = None) -> dict:
     return result
 
 
+#: T-5852: who commits an `apply`. That commit touches the task file, so its author becomes a
+#: producer of the task: it must never be a reviewer's identity, or the verdict would void itself.
+_APPLY_IDENTITY = "verdict-apply"
+
+
+def apply_and_commit(task_id: str, root: Path | None = None) -> dict:
+    """`apply`, then commit the applied log and the task file it changed (T-5852), all under the
+    ledger lock. Adds `commit` (sha) or `commit_error` to the result; a refused commit leaves the
+    tick in the working tree and is journalled to COMMIT_ERRORS.
+
+    A task file that already had uncommitted changes is left uncommitted and named in
+    `task_file_uncommitted`: committing it would take another writer's edit along."""
+    root = root or _root()
+    with _ledger_lock(root):
+        path, _sub = _find_task(root, task_id)
+        rel = str(path.relative_to(root)) if path else ""
+        dirty = bool(rel) and _uncommitted(root, rel)
+        res = apply(task_id, root)
+        if not (res["ticked"] or res["withdrawn"] or res["recited"]):
+            return res
+        paths = [str(APPLIED)] + ([] if dirty else [rel])
+        if dirty:
+            res["task_file_uncommitted"] = rel
+        did = ", ".join(f"{k} AC#{x['ac']}" for k in ("ticked", "withdrawn", "recited") for x in res[k])
+        sha, err = _commit_rows(root, paths, _APPLY_IDENTITY,
+                                f"{task_id}: reviewer verdict applied ({did})",
+                                email=f"{_APPLY_IDENTITY}@aef.local", task=task_id, what="apply")
+    if err:
+        res["commit_error"] = err.removesuffix(_ROW_ADVICE)
+    else:
+        res["commit"] = sha
+    return res
+
+
 def status(task_id: str, ac: int | None = None, root: Path | None = None) -> dict:
     """T-5846: `fw reviewer verdict status` — each Human criterion's verdict, open or ticked, as the
     close gate would count it now. WRITES NOTHING. Both checks are the ones `apply` runs:
@@ -6230,13 +6302,28 @@ def _cli(argv: list[str] | None = None) -> int:
         except VerdictRefused as e:
             print(f"REFUSED: {e}", file=sys.stderr)
             return 1
+        # T-5852: the signed row stands whether or not its commit succeeds; a refusal is named.
+        try:
+            _sha, err = commit_completion(c["dispatch_id"], c["task"])
+        except Exception as e:  # noqa: BLE001 - never lose the signature run.sh is waiting for
+            err = f"{type(e).__name__}: {e}"
+        if err:
+            print(f"NOT COMMITTED: completion of {c['dispatch_id']} in {COMPLETIONS} — {err}",
+                  file=sys.stderr)
         print(json.dumps({"dispatch_id": c["dispatch_id"], "exit_code": c["exit_code"],
                           "verdicts": len(c["verdicts"]), "seat_state": c["seat_state"],
                           "sig": c["sig"]}))
         return 0
     if args.cmd == "apply":
-        res = apply(args.task_id)
+        res = apply_and_commit(args.task_id)
         print(json.dumps(res))
+        # T-5852: the tick is on disk either way; what is still to be committed is named.
+        if res.get("commit_error"):
+            print(f"NOT COMMITTED: {APPLIED} and the task file of {args.task_id} — "
+                  f"{res['commit_error']}", file=sys.stderr)
+        elif res.get("task_file_uncommitted"):
+            print(f"NOT COMMITTED: {res['task_file_uncommitted']} already had uncommitted changes, "
+                  f"so it was left for you to commit; {APPLIED} is committed", file=sys.stderr)
         # T-4779: a withdrawal rewrites the task file even when the close is then refused; say so
         # on its own line, not only inside the JSON.
         for w in res.get("withdrawn") or []:

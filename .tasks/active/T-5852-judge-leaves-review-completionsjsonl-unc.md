@@ -50,7 +50,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T12:09:48Z
-last_update: 2026-12-24T20:06:43Z
+last_update: 2026-12-24T20:08:06Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -110,9 +110,9 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] After a review dispatch completes, the completion row is committed by the framework (judge end or the runtime's complete step), with an identity and message that the ledger's provenance checks accept
-- [ ] `fw reviewer verdict apply` commits the APPLIED rows and the task file(s) it ticked, and only those paths; a commit refusal is reported, not silent
-- [ ] No other writer's uncommitted change is swept into these commits (paths staged explicitly, under the ledger lock)
+- [x] After a review dispatch completes, the completion row is committed by the framework (judge end or the runtime's complete step), with an identity and message that the ledger's provenance checks accept
+- [x] `fw reviewer verdict apply` commits the APPLIED rows and the task file(s) it ticked, and only those paths; a commit refusal is reported, not silent
+- [x] No other writer's uncommitted change is swept into these commits (paths staged explicitly, under the ledger lock)
 - [ ] Tests: a judge-flow test and an apply test assert `git status --porcelain` is empty for the touched paths afterwards; existing verdict-ledger, judge and T-5683 tests stay green with and without PROJECT_ROOT; `bin/fw test invariants` passes
 
 ### Human
@@ -300,8 +300,19 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5852_completion_and_apply_commit.py -q > /tmp/.t5852.out 2>&1 && grep -q passed /tmp/.t5852.out
+python3 -m pytest tests/unit/test_t3579_verdict_ledger.py tests/unit/test_t4966_ledger_lock_concurrency.py tests/unit/test_t3863_verdict_commit_gitignored_context.py -q > /tmp/.t5852b.out 2>&1 && grep -q passed /tmp/.t5852b.out
+bin/fw vendor self --check --task T-5852
 
 ## RCA
+
+**Symptom:** after a judge run `.context/reviews/review-completions.jsonl` stayed dirty, and after `fw reviewer verdict apply` so did `.context/reviews/applied.jsonl` and the ticked task file; 832 committed them by hand.
+
+**Root cause:** the only commit step in the ledger belonged to recording a verdict. The completion row is signed by run.sh after the worker exits, so it is always written after that commit. `apply` wrote two files and had no commit step.
+
+**Why structurally allowed:** T-4591 added the completions file to the verdict commit's path list, which looks like coverage, but only ever carries earlier dispatches' rows. The audit names an untracked completions file and stays silent on uncommitted rows in a tracked one, and no test looked at `git status` after the whole flow.
+
+**Prevention:** tests/unit/test_t5852_completion_and_apply_commit.py runs the real run.sh and the real `apply` command and asserts a clean `git status` for the touched paths afterwards, so a later append without a commit fails there.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -371,6 +382,16 @@ bvp_scores_proposed:
 -->
 
 ## Decisions
+
+### 2026-12-24 — where the completion row is committed
+- **Chose:** the runtime's complete step (`verdict_ledger.py complete`), under the reviewer's identity, staging only the signed registers and the refusal log that are still dirty.
+- **Why:** it covers a review dispatched without the judge and a judge that dies before its seats finish, and `finalised` is written after it, so the judge returns with the row committed. Verdict rows are never staged there: a row counts by its introducing commit (T-3940).
+- **Rejected:** the end of `fw reviewer judge` — misses direct dispatches and an interrupted judge.
+
+### 2026-12-24 — who commits an apply, and a task file that was already dirty
+- **Chose:** a separate identity, `verdict-apply`. If the task file had uncommitted changes before the apply, only applied.jsonl is committed and the task file is named on stderr.
+- **Why:** the commit touches the task file, so its author becomes a producer of the task; a reviewer identity there would void its own verdict. Committing an already edited task file would take another writer's change along.
+- **Rejected:** refusing the close when the commit fails — the tick is valid on disk, and the failure is reported on stderr and in commit-errors.jsonl.
 
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
