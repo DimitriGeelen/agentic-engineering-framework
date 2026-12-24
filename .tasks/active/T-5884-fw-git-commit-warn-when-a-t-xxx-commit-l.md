@@ -1,13 +1,20 @@
 ---
 id: T-5884
-name: "fw git commit: warn when a T-XXX commit leaves the task's own report or declared files unstaged (the hook stages only the task file)"
+name: "fw git commit: warn when a T-XXX commit leaves the task's own report or declared
+  files unstaged (the hook stages only the task file)"
 description: >
-  AEF-ontology-agent (msg 9d44f462, note docs/reports/T-203-framework-proposals.md in their repo): their T-196 commit 1e92e03 held only the task file (staged by the hook) while the task report stayed unstaged, so the following re-judge read the old sheet. Need: when the message starts 'T-XXX:', WARN and name modified/untracked files that belong to the task but are not staged (docs/reports/T-XXX*, the task's write_set, files its Verification names); optionally the reviewer dispatch checks that a reviewed file does not differ from HEAD.
+  AEF-ontology-agent (msg 9d44f462, note docs/reports/T-203-framework-proposals.md
+  in their repo): their T-196 commit 1e92e03 held only the task file (staged by the
+  hook) while the task report stayed unstaged, so the following re-judge read the
+  old sheet. Need: when the message starts 'T-XXX:', WARN and name modified/untracked
+  files that belong to the task but are not staged (docs/reports/T-XXX*, the task's
+  write_set, files its Verification names); optionally the reviewer dispatch checks
+  that a reviewed file does not differ from HEAD.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: later
+horizon: now
 tags: [git, reviewer, field-ontology]
 components: []
 related_tasks: []
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T21:54:11Z
-last_update: 2026-12-24T21:54:11Z
-date_finished: null
+last_update: '2026-12-24T22:00:52Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,34 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-24T22:00:43Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
+bvp_scores_proposed:
+  - ts: '2026-12-24T22:00:52Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5884: fw git commit: warn when a T-XXX commit leaves the task's own report or declared files unstaged (the hook stages only the task file)
@@ -354,3 +389,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5884-fw-git-commit-warn-when-a-t-xxx-commit-l.md
 - **Context:** Initial task creation
+
+### 2026-12-24T22:00:47Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: later → now (auto-sync)
