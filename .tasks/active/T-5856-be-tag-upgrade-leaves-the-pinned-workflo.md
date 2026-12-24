@@ -1,8 +1,17 @@
 ---
 id: T-5856
-name: "be-tag upgrade leaves the pinned Workflow Designer build not installed ('absent at source') until fw designer sync --from-tag"
+name: "be-tag upgrade leaves the pinned Workflow Designer build not installed ('absent
+  at source') until fw designer sync --from-tag"
 description: >
-  832 be.121 field report (msg 8e4e991c): after fw upgrade to v1.8.16-be.121, fw designer reported NOT installed: the pin (policy/designer-pin.yaml) names designer 0.55.0-be.4 but the upgrade found the build 'absent at source'; fw designer sync --from-tag fixed it at once with all anchors verified. Either the upgrade's source does not carry the vendor/designer build files the pin names (check: fw vendor --print-includes lists them; the partial-clone sparse-checkout set in be-announce includes /vendor/designer/...), or upgrade does not run the designer sync step. Fix the cause; if a manual step is truly needed, the upgrade must say 'run fw designer sync --from-tag' as its last line. Check before the v1.8.16 release.
+  832 be.121 field report (msg 8e4e991c): after fw upgrade to v1.8.16-be.121, fw designer
+  reported NOT installed: the pin (policy/designer-pin.yaml) names designer 0.55.0-be.4
+  but the upgrade found the build 'absent at source'; fw designer sync --from-tag
+  fixed it at once with all anchors verified. Either the upgrade's source does not
+  carry the vendor/designer build files the pin names (check: fw vendor --print-includes
+  lists them; the partial-clone sparse-checkout set in be-announce includes /vendor/designer/...),
+  or upgrade does not run the designer sync step. Fix the cause; if a manual step
+  is truly needed, the upgrade must say 'run fw designer sync --from-tag' as its last
+  line. Check before the v1.8.16 release.
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T13:57:45Z
-last_update: 2026-12-24T13:57:45Z
-date_finished: null
+last_update: '2026-12-24T14:00:39Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-24T14:00:39Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5856: be-tag upgrade leaves the pinned Workflow Designer build not installed ('absent at source') until fw designer sync --from-tag
