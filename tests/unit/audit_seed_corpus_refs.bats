@@ -31,6 +31,16 @@ setup() {
     cp "$FRAMEWORK_ROOT/.tasks/templates/default.md" "$TEST_ROOT/.tasks/templates/default.md" 2>/dev/null || \
         echo "---" > "$TEST_ROOT/.tasks/templates/default.md"
 
+    # T-5788: the check runs in the framework repo only (FRAMEWORK.md + bin/fw).
+    mkdir -p "$TEST_ROOT/bin"
+    : > "$TEST_ROOT/FRAMEWORK.md"
+    : > "$TEST_ROOT/bin/fw"
+    # A committed git repo: outside one the T-5663 review-evidence check FAILs, and
+    # every exit-code assertion below would read that FAIL instead of the seed check's.
+    git -C "$TEST_ROOT" init -q
+    git -C "$TEST_ROOT" add -A
+    git -C "$TEST_ROOT" -c user.name=t -c user.email=t@example.invalid commit -q -m fixture
+
     export PROJECT_ROOT="$TEST_ROOT"
     export CONTEXT_DIR="$TEST_ROOT/.context"
     export FW_AUDIT_TIMEOUT=120
@@ -108,7 +118,7 @@ MD
 Nothing routes anywhere from here.
 MD
     run "$AUDIT" --section structure
-    [ "$status" -le 1 ]
+    [ "$status" -le 1 ] || { grep -F -A4 '[FAIL]' <<<"$output"; false; }
     # T-3105 (92deaef0c): an empty candidate set is a WARN, never a PASS.
     [[ "$output" != *"[PASS] All onboarding-seed corpus references"* ]]
     [[ "$output" == *"onboarding-seed corpus references resolve to existing maps — NOT EVALUATED: candidate set empty"* ]]

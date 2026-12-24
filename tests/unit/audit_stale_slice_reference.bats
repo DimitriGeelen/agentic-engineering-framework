@@ -50,6 +50,7 @@ run_check() {
     grep -q 'once' "$block" || { echo "extraction lost the pattern" >&2; return 1; }
     bash -c '
         pass_over() { echo "PASS"; }
+        _audit_framework_source_only() { return 0; }  # T-5788: framework-shaped tree
         warn() { echo "WARN $stale_slice_count"; printf "%b" "$2" | head -5; }
         source "$2"
     ' _ "$PROJECT_ROOT" "$block"

@@ -1159,6 +1159,21 @@ pass_over() {
     fi
 }
 
+# T-5788: 0 when the audited project is the framework repo; otherwise prints one
+# INFO naming the check as framework-repo only and returns 1. For checks that scan
+# framework-owned source at the project root: a consumer keeps that source in
+# .agentic-framework/, so their candidate set there is empty by construction and
+# pass_over's empty-set WARN could never clear.
+# "Is this the framework repo" is _fw_cmd's rule (FRAMEWORK.md + bin/fw at the
+# root, lib/fw-command.sh), not _t3443_project_is_framework_root: that one compares
+# paths, and the framework repo audited through its own vendored copy would read
+# as a consumer (the T-5434 case) and lose these guards.
+_audit_framework_source_only() {
+    [ "$(_fw_cmd "$PROJECT_ROOT")" = "bin/fw" ] && return 0
+    info "$1: framework-repo only — the source it scans lives in .agentic-framework/ here (T-5788)"
+    return 1
+}
+
 # --- T-3126 scope predicates -------------------------------------------------
 #
 # Three helpers, all fail-safe: when they cannot answer, they answer "ref", so an
@@ -1775,6 +1790,7 @@ fi
 # through a different mechanism and are not checked here.
 seed_ref_missing=0
 seed_ref_checked=0
+if _audit_framework_source_only "Onboarding-seed corpus references"; then
 if [ -d "$PROJECT_ROOT/lib/seeds/tasks" ] && [ -d "$PROJECT_ROOT/.context/designer/projects" ]; then
     while IFS= read -r _line; do
         [ -z "$_line" ] && continue
@@ -1797,6 +1813,7 @@ if [ "$seed_ref_missing" -eq 0 ]; then
          "All onboarding-seed corpus references resolve to existing maps" \
          "" "No 'fw corpus explain <id>' reference was found in lib/seeds/tasks — either the seeds stopped routing to maps, or lib/seeds/tasks is absent"
 fi
+fi  # framework-repo only (T-5788)
 
 # T-2985 (arc-014, designer-corpus): corpus-lint findings reach the daily audit.
 #
@@ -2568,6 +2585,7 @@ splitroot_evidence=""
 splitroot_pattern='PROJECT_ROOT[[:space:]]*/[[:space:]]*["'\''](lib|agents|policy|bin|web)["'\'']'
 # T-3105: population = the Python files this scan walks (see arc_tag_only above).
 splitroot_scanned=0
+if _audit_framework_source_only "No PROJECT_ROOT resolution of framework-owned assets"; then
 for scan_dir in web lib; do
     [ -d "$PROJECT_ROOT/$scan_dir" ] || continue
     splitroot_scanned=$((splitroot_scanned + $(find "$PROJECT_ROOT/$scan_dir" -name '*.py' -type f 2>/dev/null | wc -l)))
@@ -2597,6 +2615,7 @@ else
          "$(printf '%b' "$splitroot_evidence" | head -5)" \
          "Resolve via FRAMEWORK_ROOT (web/shared.py) or Path(__file__)-derived root in lib/. If the file is genuinely per-project state, extend the allowlist in this check WITH a stated reason. See OBS-097 / T-2645 / T-2648."
 fi
+fi  # framework-repo only (T-5788)
 
 # T-1975 (L-417 prevention): stale-slice-reference scan.
 # When a slice ships, satellite text/tests referencing "ship in T-NNNN"
@@ -2618,6 +2637,7 @@ stale_slice_count=0
 stale_slice_evidence=""
 # T-3105: population = the files this scan walks (see arc_tag_only above).
 stale_slice_scanned=0
+if _audit_framework_source_only "No stale-slice-references"; then
 for scan_dir in web/templates web/blueprints lib; do
     [ -d "$PROJECT_ROOT/$scan_dir" ] || continue
     stale_slice_scanned=$((stale_slice_scanned + $(find "$PROJECT_ROOT/$scan_dir" \
@@ -2655,6 +2675,7 @@ else
          "$(printf '%b' "$stale_slice_evidence" | head -5)" \
          "Update the satellite to describe the live behaviour (origin: L-417, T-1971/T-1972/T-1973/T-1974)"
 fi
+fi  # framework-repo only (T-5788)
 
 # T-2096 (OBS-036, sibling to L-417/T-1975): GO-scope-not-propagated scan.
 # Forwards-pointing companion to the L-417 detector above. L-417 catches

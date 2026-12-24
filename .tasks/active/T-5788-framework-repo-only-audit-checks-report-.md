@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T14:45:48Z
-last_update: 2026-12-24T22:20:41Z
+last_update: 2026-12-24T22:23:06Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -103,9 +103,9 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] One framework-repo predicate (reuse the one the audit or invariant suite already uses, e.g. FRAMEWORK.md + bin/fw at the root, or the T-5783 project-owned scoping; do not invent a third) decides; in a consumer each of the three checks prints one INFO naming it as framework-repo-only and grades nothing
-- [ ] In the framework repo the three checks are unchanged, including their empty-set WARN
-- [ ] Tests: a consumer-shaped fixture (no lib/seeds/tasks, no web/ at the root, a vendored .agentic-framework/) shows three INFO lines and no WARN from these checks; a framework-shaped fixture still runs them; existing audit tests green (skip count 0); `bin/fw test invariants` passes
+- [x] One framework-repo predicate (reuse the one the audit or invariant suite already uses, e.g. FRAMEWORK.md + bin/fw at the root, or the T-5783 project-owned scoping; do not invent a third) decides; in a consumer each of the three checks prints one INFO naming it as framework-repo-only and grades nothing
+- [x] In the framework repo the three checks are unchanged, including their empty-set WARN
+- [x] Tests: a consumer-shaped fixture (no lib/seeds/tasks, no web/ at the root, a vendored .agentic-framework/) shows three INFO lines and no WARN from these checks; a framework-shaped fixture still runs them; existing audit tests green (skip count 0); `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,7 +293,17 @@ bvp_scores_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+bash -n agents/audit/audit.sh
+timeout 580 bats tests/unit/t5788_framework_repo_only_checks.bats tests/unit/audit_seed_corpus_refs.bats tests/unit/audit_split_root_asset_lint.bats tests/unit/audit_stale_slice_reference.bats > /tmp/t5788-own.out 2>&1 && ! grep -q '^not ok' /tmp/t5788-own.out
+test "$(grep -c '# skip' /tmp/t5788-own.out)" -eq 0
+bin/fw vendor self --check --task T-5788
+
 ## RCA
+
+**Symptom:** every consumer audit printed three NOT EVALUATED WARNs that nobody there could clear.
+**Root cause:** the three checks scan framework-owned source at `$PROJECT_ROOT`, but a consumer keeps that source in `.agentic-framework/`. The candidate set is empty by construction, and the empty-set rule (T-3105/T-4864) grades that WARN.
+**Why structurally allowed:** the checks never stated which kind of project they apply to, and their tests used framework-shaped trees only.
+**Prevention:** `_audit_framework_source_only` states the scope in one place; `tests/unit/t5788_framework_repo_only_checks.bats` runs the shipped blocks and the real structure section on a consumer-shaped fixture.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).

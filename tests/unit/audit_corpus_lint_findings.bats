@@ -33,6 +33,12 @@ setup() {
     cp "$FRAMEWORK_ROOT/.tasks/templates/default.md" "$TEST_ROOT/.tasks/templates/default.md" 2>/dev/null || \
         echo "---" > "$TEST_ROOT/.tasks/templates/default.md"
 
+    # A committed git repo: outside one the T-5663 review-evidence check FAILs, and
+    # the exit-code assertions below would read that FAIL instead of corpus lint's.
+    git -C "$TEST_ROOT" init -q
+    git -C "$TEST_ROOT" add -A
+    git -C "$TEST_ROOT" -c user.name=t -c user.email=t@example.invalid commit -q -m fixture
+
     export PROJECT_ROOT="$TEST_ROOT"
     export CONTEXT_DIR="$TEST_ROOT/.context"
     export FW_AUDIT_TIMEOUT=180

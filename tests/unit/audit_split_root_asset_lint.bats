@@ -38,6 +38,7 @@ run_check() {
     grep -q 'OBS-097-allow' "$block" || { echo "extraction lost the allowlist" >&2; return 1; }
     PROJECT_ROOT="$SYNTH_ROOT" bash -c '
         pass_over() { echo "PASS"; }
+        _audit_framework_source_only() { return 0; }  # T-5788: framework-shaped tree
         fail() { echo "FAIL $splitroot_violations"; printf "%b" "$2" | head -5; }
         source "$1"
     ' _ "$block"
