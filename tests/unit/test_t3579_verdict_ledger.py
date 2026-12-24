@@ -522,7 +522,7 @@ def test_record_before_any_commit_is_refused(root):
     _task(root, TASTE)
     assert not _has_commit(root)
     # T-5854: with a worker directory the registration itself refuses (no launcher is committed)
-    with pytest.raises(ValueError, match="is not tracked at"):
+    with pytest.raises(ValueError, match="the repository has no commit"):
         _dispatch(root, "rv-w")
     did = vl.register_dispatch("rv-1", TASK, "review", root=root)["dispatch_id"]
     with pytest.raises(vl.VerdictRefused, match="names no reviewed revision — the repository had no commit"):
