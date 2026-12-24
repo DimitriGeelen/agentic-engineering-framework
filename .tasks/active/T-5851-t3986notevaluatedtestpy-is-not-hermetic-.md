@@ -107,13 +107,31 @@ bvp_scores_proposed:
 
 **Expected outcome:** `t3986_not_evaluated_test.py` passes 12/12 in this repo with the live rows present, and still passes in a clean clone. T-5846 can then close.
 
+**Finding (2026-12-24, by experiment; the hypothesis above is wrong):** no review ledger leaks into the test. The live file that made it fail is `lib/reviewer/judge_cli.py`, through T-5819's uncommitted edit, which the filing ruled out as unrelated. That edit makes `record_command` print `.agentic-framework/bin/fw reviewer verdict record …` in the brief. The claude stub (`_STUB` in `tests/unit/t3580_round3_test.py`, reused by t3986) searched for a line starting `bin/fw reviewer verdict record`, found none and died with `StopIteration`. A seat that exits without a verdict is what the ledger calls "unavailable". T-5819 updated the stub in the same working tree at 13:07 local time, and t3986 has passed here since.
+
+Four `git clone --shared` copies at d5d264f0d, each running the whole file:
+
+| Copy | Result |
+|---|---|
+| HEAD only | 12 passed |
+| HEAD + this repo's live `.context/reviews/*.jsonl`, `.context/costs/*.jsonl` and dispatch key | 12 passed |
+| HEAD + the uncommitted `judge_cli.py` edit only | 2 failed, 10 passed (the two reported tests; `StopIteration` in the claude seat's `stderr.log`) |
+| HEAD + that edit + T-5819's `t3580_round3_test.py` edit | 12 passed |
+
+`strace -f -y` over all 12 tests in this repo: 370 relative opens under `.context/reviews`, `.context/costs` or `.context/secrets`, all with a fixture directory as cwd, and 0 opens inside this repo's `.context/`. The fixture already reads only its own ledgers, so no test or production code was changed under this task.
+
+**Remaining condition:** T-5819 must commit `lib/reviewer/judge_cli.py` and `tests/unit/t3580_round3_test.py` together. The first without the second puts these two failures on the branch.
+
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] The exact live file or path that leaks into the test is identified, by experiment (for example moving one uncommitted ledger line aside in a COPY, never editing the real ledgers), and named in this task.
+<!-- Criterion 2 is left open on purpose: it asks for a hermeticity change, and the trace shows
+     the fixture already reads only its own repo. Whether to reword or drop it is the
+     dispatcher's call. -->
+- [x] The exact live file or path that leaks into the test is identified, by experiment (for example moving one uncommitted ledger line aside in a COPY, never editing the real ledgers), and named in this task.
 - [ ] The fixture, or the code path, is made hermetic: the panel decision in the test reads only the fixture repo (its own PROJECT_ROOT or ledger directory, set explicitly). Production code is changed only if it reads a path it should derive from its `root` argument, and then with a comment.
-- [ ] `t3986_not_evaluated_test.py` passes 12/12 in this repo with the live ledgers untouched (their checksums are unchanged before and after); the other seat-health and verdict tests pass (`ls tests/unit | grep -iE "seat|verdict|degraded|panel"`).
+- [x] `t3986_not_evaluated_test.py` passes 12/12 in this repo with the live ledgers untouched (their checksums are unchanged before and after); the other seat-health and verdict tests pass (`ls tests/unit | grep -iE "seat|verdict|degraded|panel"`).
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -301,7 +319,19 @@ bvp_scores_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+# The ledger checksums are taken around the run itself: a stored snapshot goes stale on the next review.
+b=$(sha256sum .context/reviews/*.jsonl .context/costs/*.jsonl); python3 -m pytest tests/unit/t3986_not_evaluated_test.py -q > /tmp/t5851-a.out 2>&1 && grep -q "12 passed" /tmp/t5851-a.out && test "$b" = "$(sha256sum .context/reviews/*.jsonl .context/costs/*.jsonl)"
+python3 -m pytest tests/unit/t3852_unavailable_seat_test.py tests/unit/test_t3579_verdict_ledger.py tests/unit/test_t5450_seat_health_doctor.py -q > /tmp/t5851-b.out 2>&1 && grep -q passed /tmp/t5851-b.out
+
 ## RCA
+
+**Symptom:** two TestPanel tests in t3986 failed in this checkout ("seat(s) claude-code … unavailable") and passed in a clean clone at the same HEAD.
+
+**Root cause:** the tests run the working tree's `lib/`, and T-5819 was mid-edit there. Its `judge_cli.py` change altered the record command in the brief, while the claude stub in `t3580_round3_test.py` still matched the old literal prefix and crashed. A clean clone has neither half of the edit, so it passes.
+
+**Why structurally allowed:** several workers share one checkout, so one worker's half-finished change turns another task's verification red. The stub's crash is visible only in the fixture's `stderr.log`; the assertion shows the ledger's "unavailable", which points at ledger state. The filing then dismissed the edit by reading it, not by testing it.
+
+**Prevention:** T-5819's stub now accepts any `…bin/fw` path, which removes this coupling (uncommitted when this was written). Nothing yet stops the class, a peer's uncommitted edit reading as a non-hermetic test. The check that settles it is applying each uncommitted diff alone to a clean clone, as in the table under Context.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
