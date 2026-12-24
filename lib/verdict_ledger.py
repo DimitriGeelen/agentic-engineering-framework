@@ -718,16 +718,29 @@ _LAUNCH_FLAG_FILES = ("tools.txt", "permission_mode.txt", "mcp_config.txt", "str
 #: model. Committed at WORKER_SETTINGS; registration copies the committed file into the worker
 #: directory and signs its hash, start and complete re-check it.
 WORKER_SETTINGS = Path("policy/review-worker-settings.json")
+#: T-5008: a review worker may not signal processes by name.
+_WORKER_DENY = ["Bash(pkill:*)", "Bash(killall:*)", "Bash(kill $(pgrep:*)",
+                "Bash(kill -9 $(pgrep:*)", "Bash(kill $(pidof:*)", "Bash(kill -9 $(pidof:*)"]
+#: T-5819: exactly the seat's recording protocol (judge_cli._build_brief), so a seat can record on
+#: a host whose user settings allow nothing: three verbs, under the fw path of either layout, and
+#: the report file. `Edit(path)` also covers the Write tool; the path is relative to the seat's
+#: working directory, the project root. No env and no hooks are added.
+_WORKER_ALLOW = [
+    "Bash(bin/fw reviewer verdict digest:*)",
+    "Bash(bin/fw reviewer verdict record:*)",
+    "Bash(bin/fw reviewer verdict store-evidence:*)",
+    "Bash(.agentic-framework/bin/fw reviewer verdict digest:*)",
+    "Bash(.agentic-framework/bin/fw reviewer verdict record:*)",
+    "Bash(.agentic-framework/bin/fw reviewer verdict store-evidence:*)",
+    "Edit(.context/reviews/evidence/T-*/AC*-judge-*.md)"]
 WORKER_SETTINGS_WANT = {"crossSessionInbound": "refuse",
-                        # T-5008: a review worker may not signal processes by name (deny only
-                        # restricts: no env, no hooks, no allow is added)
-                        "permissions": {"deny": [
-                            "Bash(pkill:*)", "Bash(killall:*)", "Bash(kill $(pgrep:*)",
-                            "Bash(kill -9 $(pgrep:*)", "Bash(kill $(pidof:*)",
-                            "Bash(kill -9 $(pidof:*)"]}}
-#: The exact settings a reviewed revision may carry: today's, or the one before T-5008 (a review
-#: of an older revision reads that revision's committed file). Nothing else.
-WORKER_SETTINGS_ACCEPTED = ({"crossSessionInbound": "refuse"}, WORKER_SETTINGS_WANT)
+                        "permissions": {"allow": _WORKER_ALLOW, "deny": _WORKER_DENY}}
+#: The exact settings a reviewed revision may carry: today's, the deny-only one before T-5819, or
+#: the one before T-5008 (a review of an older revision reads that revision's committed file).
+#: Nothing else.
+WORKER_SETTINGS_ACCEPTED = ({"crossSessionInbound": "refuse"},
+                            {"crossSessionInbound": "refuse", "permissions": {"deny": _WORKER_DENY}},
+                            WORKER_SETTINGS_WANT)
 #: Round 9 (R8-1b): project files claude reads from the working tree it is launched in. A review
 #: worker starts only when none differs from the run's pinned revision, so what it loads is part
 #: of the reviewed revision, never an uncommitted edit.
@@ -1865,6 +1878,27 @@ def review_env(dispatch_id: str, *, wdir: str, root: Path | None = None) -> dict
     if bad:
         raise VerdictRefused(bad)
     return json.loads(raw) if raw is not None else {}
+
+
+def seat_dispatch(root: Path) -> dict | None:
+    """(T-5819) The dispatch record of the review seat this process runs in; None outside one. The
+    id comes from the environment and counts only when the dispatch's signed env.json names the
+    same id (`review_env`). Raises VerdictRefused when it does not."""
+    did = os.environ.get(_WORKER_ENV, "").strip()
+    if not did or os.environ.get("FW_REVIEW_WORKER") != "1":
+        return None
+    drec, why = dispatch_record(root, did)
+    if drec is None:
+        raise VerdictRefused(why)
+    signed = review_env(did, wdir=str(drec.get("wdir") or ""), root=root)
+    if signed.get(_WORKER_ENV) != did:
+        raise VerdictRefused(f"{_WORKER_ENV}={did!r} is not the id in the dispatch's signed environment")
+    return drec
+
+
+def seat_report_path(task_id: str, ac: int, dispatch_id: str) -> str:
+    """The evidence report a self-recording seat writes for Human criterion `ac`."""
+    return f"{REPORT_DIR}/{task_id}/AC{ac}-{dispatch_id}.md"
 
 
 # ── T-3582: harness worker kinds (codex, opencode, antigravity) ──────────────────────────────
@@ -5541,14 +5575,16 @@ def _cli(argv: list[str] | None = None) -> int:
     r.add_argument("task_id")
     r.add_argument("--ac", type=int, required=True, help="Human criterion number")
     r.add_argument("--outcome", required=True, choices=OUTCOMES)
-    r.add_argument("--reviewer", required=True, help="identity: session/model/vendor")
+    r.add_argument("--reviewer", default="", help="identity: session/model/vendor; inside a review "
+                   "seat the default comes from its signed environment (T-5819)")
     r.add_argument("--rung", required=True, help="independence rung, e.g. cross-vendor")
     r.add_argument("--guidance", default="", help="mandatory unless green")
     r.add_argument("--evidence", action="append", default=[], help="repo path; repeatable")
     r.add_argument("--digest", default="", required=True,
                    help="digest of the criterion the reviewer read (`verdict digest`)")
     r.add_argument("--dispatch-id", default="", help="id of the review dispatch that produced this "
-                   "verdict — must be in the dispatch registry with task-type review")
+                   "verdict — must be in the dispatch registry with task-type review; inside a "
+                   "review seat the default comes from its signed environment (T-5819)")
     r.add_argument("--commit", action="store_true",
                    help="T-3940: commit exactly this row (and its evidence) under the ledger lock, "
                         "as the reviewer named by $FW_SIDECAR_AGENT_ID; default inside a review worker")
@@ -5709,6 +5745,20 @@ def _cli(argv: list[str] | None = None) -> int:
         print(f"commit {FRAMEWORK_YAML} for the exception to count", file=sys.stderr)
         return 0
     if args.cmd == "record":
+        if not args.reviewer or not args.dispatch_id:
+            # T-5819: a seat's command carries no `$VAR` (Claude Code refuses one it cannot check),
+            # so the verb takes the seat's identity from its signed environment.
+            try:
+                seat = seat_dispatch(_root())
+            except VerdictRefused as e:
+                print(f"REFUSED: {e}", file=sys.stderr)
+                return 1
+            if seat is not None:
+                args.dispatch_id = args.dispatch_id or seat["dispatch_id"]
+                args.reviewer = args.reviewer or (f"{worker_identity(seat['dispatch_id'])}:"
+                                                  f"{seat.get('seat') or 'reviewer'}")
+            elif not args.reviewer:
+                ap.error("record: --reviewer is required outside a review seat")
         kw = dict(reviewer=args.reviewer, rung=args.rung, guidance=args.guidance,
                   evidence=args.evidence, digest=args.digest, dispatch_id=args.dispatch_id,
                   run_id=args.run_id)
@@ -5860,7 +5910,14 @@ def _cli(argv: list[str] | None = None) -> int:
         if crit is None:
             print(f"no active Human criterion #{args.ac} on {args.task_id}", file=sys.stderr)
             return 1
+        try:
+            seat = seat_dispatch(_root())
+        except VerdictRefused as e:
+            print(f"REFUSED: {e}", file=sys.stderr)
+            return 1
         print(criterion_digest(crit))
+        if seat is not None:   # T-5819: the seat is told its report path, it never builds it
+            print(f"report: {seat_report_path(args.task_id, args.ac, seat['dispatch_id'])}")
         return 0
     if args.cmd == "acknowledge":
         try:

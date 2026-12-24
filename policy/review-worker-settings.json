@@ -1,6 +1,15 @@
 {
   "crossSessionInbound": "refuse",
   "permissions": {
+    "allow": [
+      "Bash(bin/fw reviewer verdict digest:*)",
+      "Bash(bin/fw reviewer verdict record:*)",
+      "Bash(bin/fw reviewer verdict store-evidence:*)",
+      "Bash(.agentic-framework/bin/fw reviewer verdict digest:*)",
+      "Bash(.agentic-framework/bin/fw reviewer verdict record:*)",
+      "Bash(.agentic-framework/bin/fw reviewer verdict store-evidence:*)",
+      "Edit(.context/reviews/evidence/T-*/AC*-judge-*.md)"
+    ],
     "deny": [
       "Bash(pkill:*)",
       "Bash(killall:*)",

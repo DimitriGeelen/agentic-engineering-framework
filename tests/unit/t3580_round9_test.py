@@ -109,10 +109,10 @@ class TestWorkerSettingsArePinned:
     def test_the_committed_settings_file_refuses_inbound_and_carries_nothing_else(self):
         data = json.loads((_HERE / vl.WORKER_SETTINGS).read_text())
         assert data == vl.WORKER_SETTINGS_WANT
-        # T-5008: inbound refused plus DENY rules only — no env, no hooks, no allow
+        # inbound refused, the T-5008 deny rules and the T-5819 allow rules: no env, no hooks
         assert set(data) == {"crossSessionInbound", "permissions"}
         assert data["crossSessionInbound"] == "refuse"
-        assert set(data["permissions"]) == {"deny"}
+        assert set(data["permissions"]) == {"allow", "deny"}
         rc = subprocess.run(["git", "-C", str(_HERE), "ls-files", "--error-unmatch", str(vl.WORKER_SETTINGS)],
                             capture_output=True).returncode
         assert rc == 0, "the worker settings must be committed"

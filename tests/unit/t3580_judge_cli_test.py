@@ -421,9 +421,11 @@ class TestWorkerWritesItsOwnRow:
         w = FakeWorker("green")
         _judge(repo, dispatcher=w)
         b = w.calls[0]["brief"]
-        for needle in ("reviewer verdict digest", "reviewer verdict record", "--dispatch-id",
-                       "FW_SIDECAR_AGENT_ID", "--commit", "--evidence", "--digest"):
+        for needle in ("reviewer verdict digest", "reviewer verdict record", "report:",
+                       "--commit", "--evidence", "--digest"):
             assert needle in b
+        # T-5819: the verbs know the seat's id; the brief never has it looked up or expanded
+        assert "FW_SIDECAR_AGENT_ID" not in b and "--dispatch-id" not in b
 
     def test_dispatch_name_and_registration(self, repo):
         _mk_task(repo, TASTE)

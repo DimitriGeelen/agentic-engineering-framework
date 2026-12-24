@@ -176,8 +176,11 @@ task = re.search(r"^Task: (T-\d+)$", prompt, re.M).group(1)
 rec = next(l.strip() for l in prompt.splitlines() if re.match(r"\S*bin/fw reviewer verdict record ", l.strip()))
 assert "--commit" in rec   # T-3940: record commits its own row; no separate commit step
 dg = subprocess.run([rec.split()[0], "reviewer", "verdict", "digest", task, "--ac", "1"],
-                    capture_output=True, text=True, check=True).stdout.strip()
-rep = f".context/reviews/evidence/{task}/AC1-{did}.md"
+                    capture_output=True, text=True, check=True).stdout.splitlines()
+# T-5819: the verb prints the digest, then the report path; the seat builds neither.
+rep = dg[1].removeprefix("report: ")
+assert rep == f".context/reviews/evidence/{task}/AC1-{did}.md", dg
+dg = dg[0]
 os.makedirs(os.path.dirname(rep), exist_ok=True)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.environ["LEDGER"])))
 from lib import verdict_format   # T-5292: the brief asks for a verdict/1 vote in the report
@@ -316,20 +319,20 @@ class TestBriefQuoting:
                     .replace("<REPORT>", "r.md"))
         r = subprocess.run(["bash", "-c", line], cwd=tmp_path, capture_output=True, text=True,
                            env={**os.environ, "FW_SIDECAR_AGENT_ID": did})
-        argv = json.loads(r.stdout)
-        return argv[argv.index("--reviewer") + 1], argv[argv.index("--dispatch-id") + 1]
+        return json.loads(r.stdout)
 
-    def test_generated_record_command_expands_the_dispatch_id_in_a_real_shell(self, tmp_path):
+    def test_generated_record_command_carries_no_identity_and_no_expansion(self, tmp_path):
+        """T-5819: the verb takes the seat's identity from its signed environment, so nothing in
+        the line depends on the shell expanding a variable (the round-2 quoting defect's class)."""
         brief = judge_cli._build_brief(TID, [{"index": 1, "ac_index": 1, "body": "x"}], rung=5,
                                        seat="codex", run_id="run-x")
         line = next(l.strip() for l in brief.splitlines()
                     if l.strip().startswith("bin/fw reviewer verdict record"))
-        assert self._exec(tmp_path, line, "rv-9") == ("reviewer-rv-9:codex", "rv-9")
-
-    def test_negative_control_the_round_2_single_quoted_form_does_not_expand(self, tmp_path):
-        line = judge_cli.record_command(TID, "codex", 5, "run-x").replace(
-            '"reviewer-$FW_SIDECAR_AGENT_ID:codex"', "'reviewer-$FW_SIDECAR_AGENT_ID:codex'")
-        assert self._exec(tmp_path, line, "rv-9")[0] == "reviewer-$FW_SIDECAR_AGENT_ID:codex"
+        assert "$" not in line
+        argv = self._exec(tmp_path, line, "rv-9")
+        assert argv[:4] == ["reviewer", "verdict", "record", TID]
+        assert "--reviewer" not in argv and "--dispatch-id" not in argv
+        assert argv[argv.index("--run-id") + 1] == "run-x"
 
     def _record_commit(self, prod, did, ac=1):
         """T-3940: what `verdict record --commit` does inside a worker — append+commit, locked."""

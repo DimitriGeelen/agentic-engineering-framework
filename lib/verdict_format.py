@@ -408,7 +408,7 @@ def brief_lines(task_id: str, acs: list[int], *, printed: bool) -> list[str]:
     ac_b = acs[1] if len(acs) > 1 else ac_a + 1
     where = ("Print your vote as ONE block, exactly in this form, covering EVERY criterion above"
              if printed else
-             "Each evidence report `AC<N>-$FW_SIDECAR_AGENT_ID.md` holds ONE vote block, exactly "
+             "Each evidence report (the path `verdict digest` prints) holds ONE vote block, exactly "
              "in this form, with the section for that criterion (`## AC<N>`); free notes may "
              f"follow after `{END}`")
     return [
@@ -428,7 +428,7 @@ def brief_lines(task_id: str, acs: list[int], *, printed: bool) -> list[str]:
         "- Evidence is a verbatim quote in double quotes (copied, not paraphrased), or for an "
         "image `image: <file> region x,y,w,h` (pixels: left, top, width, height) or "
         "`image: <file> selector <css>`. `<file>` is the image's path exactly as this brief "
-        "lists it (e.g. `.context/...`), never a copy or crop you made (under $TMPDIR or "
+        "lists it (e.g. `.context/...`), never a copy or crop you made (in a temporary directory or "
         "elsewhere): the checker reads only the listed files, and your coordinates are pixels "
         "of the listed image (T-5543). For a command that printed nothing, write "
         f"`Evidence: {NO_OUTPUT}` with `Location: command: <the command>` (only with a command).",
