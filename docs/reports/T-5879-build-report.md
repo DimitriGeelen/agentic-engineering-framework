@@ -71,3 +71,15 @@ Fixes J1-J6 from the independent review of round 1. Each check now compares cont
 - An escalation whose verdict does not verify, for example because its seat never completed, keeps its note uncommitted and named.
 - A resolution record is not signed. As with the rest of this ledger (T-3581), a process running as the same user can write one. The effect is a new panel, never a green.
 - File moves now list the old path too, in the commit index that component attribution also reads. 40 tasks in this repository have different path lists; none has a different component set.
+- In a project with no git repository an operator verb still works and reports that nothing was committed. A repository git cannot read refuses.
+
+## Tests (final code)
+
+- `test_t5879_run_end_and_operator_commits.py`: 39 tests, 20 of them new. They cover every J6 case, plus an edit saved during a hook, a commit made meanwhile, and a merge in progress.
+- Every Python file naming verdict_ledger, judge_cli or review_cost (128 with tests, T-5852's and all T-5854 rounds included): 2228 passed, 0 failed, both with and without `PROJECT_ROOT`. Round 1 counted 133 files with its own file selection.
+- Related bats: 196 ok, 0 not ok, 0 skipped. `bin/fw test invariants`: 175 ok, 0 not ok.
+- `bin/fw vendor self --check --task T-5879`: in sync.
+- The new commit path was also run in a scratch clone with this project's real hooks: it committed cleanly, and a `commit-msg` refusal left nothing staged.
+- An earlier full run had three failures. `test_t3853_producer_text.py` found the no-repository regression, now fixed. `t5008_seat_process_isolation_test.py` failed once under heavy host load and passed on every rerun. The invariants run flagged another task's untracked test file, since resolved.
+
+No live judge run was made. The "Not done" list of round 1 still stands.

@@ -116,7 +116,7 @@ bvp_scores_proposed:
 - [x] J3: the judge's note commit holds bytes validated against HEAD plus verified records, moves HEAD by compare-and-swap, and is skipped when applied.jsonl is faulted
 - [x] J4: a cost-ledger commit is exempt (vote reuse and producer list) only when it adds whole JSON rows to a terminated, unchanged history
 - [x] J5: git errors refuse, moves and merges are producer work, the cost lock follows the resolved ledger path (old lock too where it exists) and is released before hooks; a resolved escalation seats a new panel
-- [ ] Round 2 regression: every test file touching verdict_ledger / judge_cli / review_cost green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`
+- [x] Round 2 regression: every test file touching verdict_ledger / judge_cli / review_cost green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

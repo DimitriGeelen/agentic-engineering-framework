@@ -6418,6 +6418,13 @@ def apply_and_commit(task_id: str, root: Path | None = None) -> dict:
 _OPERATOR_IDENTITY = "verdict-operator"
 
 
+def _has_repository(root: Path) -> bool:
+    """Whether `root` is in a git repository, judged by the files, so a repository git cannot read
+    is never taken for none."""
+    here = _resolved(root)
+    return bool(os.environ.get("GIT_DIR")) or any(os.path.lexists(d / ".git") for d in (here, *here.parents))
+
+
 def operator_verb_and_commit(verb, task_id: str, ac: int, reason: str, root: Path | None = None) -> dict:
     """`release` or `resolve_escalation`, then commit the row it appended to APPLIED and the task
     file it changed (T-5879): `commit` or `commit_error`, and `task_file_uncommitted` for a task
@@ -6429,8 +6436,11 @@ def operator_verb_and_commit(verb, task_id: str, ac: int, reason: str, root: Pat
     leave a history the working file no longer extends."""
     root = root or _root()
     with _ledger_lock(root):
-        head = _head_checked(root)
-        then, held, why = _append_state(root, APPLIED, head)
+        if _has_repository(root):
+            then, held, why = _append_state(root, APPLIED, _head_checked(root))
+        else:                       # no history to protect: the verb works, its commit is reported
+            then = held = (root / APPLIED).read_bytes() if (root / APPLIED).is_file() else b""
+            why = _added_fault(b"", held)
         if why:
             raise VerdictRefused(f"{APPLIED}: {why}. Restore its committed rows first; nothing was changed")
         path, _sub = _find_task(root, task_id)

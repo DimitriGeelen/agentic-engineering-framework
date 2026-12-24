@@ -509,6 +509,19 @@ def test_git_failing_after_the_verb_wrote_is_a_failed_commit_not_a_refusal(prod,
     assert res["released"] and res["commit_error"] and vl.applied_ticks(prod, TID) == {}
 
 
+def test_a_verb_works_without_a_repository_but_not_in_one_git_cannot_read(prod):
+    _applied(prod)
+    gd = prod / ".git"
+    head = (gd / "HEAD").read_text()
+    (gd / "HEAD").write_text("garbage\n")
+    r = _operator(prod, "release")
+    assert r.returncode == 1 and "REFUSED" in r.stderr and vl.applied_ticks(prod, TID)
+    (gd / "HEAD").write_text(head)
+    gd.rename(prod.parent / f"{prod.name}-git")
+    r = _operator(prod, "release")
+    assert r.returncode == 0 and "NOT COMMITTED" in r.stderr and vl.applied_ticks(prod, TID) == {}
+
+
 def test_a_resolved_escalation_seats_a_new_panel(four):
     _run(four, KindWorker(outcomes={"claude": "escalate"}))
     old = _git(four, "rev-parse", "HEAD").strip()
