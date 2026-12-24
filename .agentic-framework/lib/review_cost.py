@@ -655,9 +655,13 @@ def log_cost(*, task: str, backend: str, purpose: str, tokens: int | None, cost:
 
 
 class _ledger_lock:
+    def __init__(self, root: Path | None = None):
+        self.root = root
+
     def __enter__(self):
         import fcntl
-        path = ledger(".reviews.lock")
+        # T-5879: in the gitignored locks directory; beside the ledger it stayed untracked forever.
+        path = (self.root or _roots()[0]) / ".context" / "locks" / "review-costs.lock"
         path.parent.mkdir(parents=True, exist_ok=True)
         self.fh = path.open("a")
         fcntl.flock(self.fh, fcntl.LOCK_EX)
@@ -665,6 +669,12 @@ class _ledger_lock:
 
     def __exit__(self, *exc):
         self.fh.close()  # releases the flock
+
+
+def append_lock(root: Path):
+    """T-5879: the lock `log_cost` appends under, for the judge's end-of-run commit of the ledger,
+    so that commit never catches a row half-written."""
+    return _ledger_lock(Path(root))
 
 
 def _log_cost_locked(b: dict, *, task: str, backend: str, purpose: str, tokens: int | None,

@@ -1,0 +1,21 @@
+id: tests/unit/test_t5879_run_end_and_operator_commits.py
+name: test_t5879_run_end_and_operator_commits
+type: script
+subsystem: tests
+location: tests/unit/test_t5879_run_end_and_operator_commits.py
+tags: []
+
+purpose: "T-5879 — the review writes T-5852 left uncommitted are committed by the framework."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-24
+created_by: unknown

@@ -106,11 +106,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `verdict release` and `verdict resolve-escalation` commit applied.jsonl and the task file they changed (only those paths; an already-dirty task file is left out and named, as T-5852's apply does), as an operator-verb identity the ledger accepts
-- [ ] The escalate note in the task file is committed by a step that is not the reviewer's commit (e.g. the judge's end-of-run commit as the framework identity), or the note moves out of the task file; the choice and why are in `## Decisions`
-- [ ] vision-probes.jsonl and costs/reviews.jsonl are committed after the judge appends them (end of run, explicit paths, under the lock)
-- [ ] A seat's start row left behind by a runtime that died before complete is committed by the next judge run's end-of-run commit or by a sweep; tests cover it
-- [ ] Tests for each (git status clean for the touched paths; an unrelated dirty file stays dirty); T-5852 and T-5854 tests stay green with and without PROJECT_ROOT; `bin/fw test invariants` passes
+- [x] `verdict release` and `verdict resolve-escalation` commit applied.jsonl and the task file they changed (only those paths; an already-dirty task file is left out and named, as T-5852's apply does), as an operator-verb identity the ledger accepts
+- [x] The escalate note in the task file is committed by a step that is not the reviewer's commit (e.g. the judge's end-of-run commit as the framework identity), or the note moves out of the task file; the choice and why are in `## Decisions`
+- [x] vision-probes.jsonl and costs/reviews.jsonl are committed after the judge appends them (end of run, explicit paths, under the lock)
+- [x] A seat's start row left behind by a runtime that died before complete is committed by the next judge run's end-of-run commit or by a sweep; tests cover it
+- [x] Tests for each (git status clean for the touched paths; an unrelated dirty file stays dirty); T-5852 and T-5854 tests stay green with and without PROJECT_ROOT; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
