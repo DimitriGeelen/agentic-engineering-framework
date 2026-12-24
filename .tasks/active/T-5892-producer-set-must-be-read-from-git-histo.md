@@ -1,10 +1,20 @@
 ---
 id: T-5892
-name: "Producer set must be read from git history with unambiguous framing: a commit's message text must never be able to alter or hide another field or record"
+name: "Producer set must be read from git history with unambiguous framing: a commit's
+  message text must never be able to alter or hide another field or record"
 description: >
-  Found by the independent review of T-5879 round 2 (details private: .context/private/security/T-5879/round2/results/, T-5578). The verdict ledger's producer set (T-3581: authors of commits referencing a task) is read from a batched git history listing (lib/verdict_ledger.py _all_commit_index / producers_checked, format from T-4133, 2026-10-13) whose record framing can be influenced by commit message content. Property to hold: no content of a commit message, author name or path can change how any record is parsed, so every commit referencing a task is attributed to its author; an unparseable record refuses (never skipped). Applies to every history reader in the ledger (indexed and fallback paths). Needs an adversarial test per reader and its own independent review. Security-relevant: it bears on whether a producer can review their own work.
+  Found by the independent review of T-5879 round 2 (details private: .context/private/security/T-5879/round2/results/,
+  T-5578). The verdict ledger's producer set (T-3581: authors of commits referencing
+  a task) is read from a batched git history listing (lib/verdict_ledger.py _all_commit_index
+  / producers_checked, format from T-4133, 2026-10-13) whose record framing can be
+  influenced by commit message content. Property to hold: no content of a commit message,
+  author name or path can change how any record is parsed, so every commit referencing
+  a task is attributed to its author; an unparseable record refuses (never skipped).
+  Applies to every history reader in the ledger (indexed and fallback paths). Needs
+  an adversarial test per reader and its own independent review. Security-relevant:
+  it bears on whether a producer can review their own work.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:55:34Z
-last_update: 2026-12-24T22:55:34Z
-date_finished: null
+last_update: '2026-12-24T22:57:10Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-24T22:57:10Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5892: Producer set must be read from git history with unambiguous framing: a commit's message text must never be able to alter or hide another field or record
@@ -57,20 +84,23 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** The independent two-vendor review of T-5879 round 2 (2026-12-24) found that the verdict ledger's git-history readers frame records in a way commit content can influence. Details stay private until fixed (T-5578): `.context/private/security/T-5879/round2/results/`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** Several readers in lib/verdict_ledger.py (and possibly other lib/ modules) list commits with `git log --format=…` and split the output on separator bytes, with the free-text message body inside the same stream. The producer set (T-3581) and the vote-reuse barrier depend on these readers, so any framing ambiguity bears on whether a producer can review their own work. The batched index dates from T-4133 (2026-10-13).
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Every git-history reader in the review ledger parses records so that no commit message, author or path content can change how any record is read; an unparseable record refuses instead of being skipped.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** The producer set contains every author of every commit referencing a task, whatever its message says; reviews that depend on it are trustworthy again.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Every git-history reader that feeds the producer set, vote reuse, ledger provenance or component attribution (all `git log`/`rev-list` parses in lib/verdict_ledger.py, plus any other lib/ module found by grep that frames records with separator bytes) reads structured fields in a way message/author/path content cannot alter (e.g. commit ids first, then per-commit fields read separately or NUL-framed with a validated field count; paths via `diff-tree -z`); listed in the build report
+- [ ] An unparseable or malformed record makes the reader refuse (the caller treats it as an error), never `continue`
+- [ ] `GIT_NO_REPLACE_OBJECTS=1` on these verification reads
+- [ ] Adversarial tests for each reader (indexed and fallback paths): messages containing each separator byte, NUL-like and control characters, fake path lists; the author still appears in the producer set and the commit still counts for vote reuse
+- [ ] Existing verdict-ledger, judge and attribution tests green with and without PROJECT_ROOT; `bin/fw test invariants` passes; a two-vendor independent review of the change before close
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -354,3 +384,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5892-producer-set-must-be-read-from-git-histo.md
 - **Context:** Initial task creation
+
+### 2026-12-24T22:57:08Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
