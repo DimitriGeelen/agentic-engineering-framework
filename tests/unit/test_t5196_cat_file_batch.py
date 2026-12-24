@@ -123,7 +123,8 @@ def test_non_40hex_or_relative_specs_not_routed(repo, monkeypatch):
     assert len(calls) == 1
 
 
-def test_replace_ref_honoured_like_git_show(repo):
+def test_replace_refs_are_not_honoured_on_either_path(repo, monkeypatch):
+    """T-5892: verification reads take the bytes an id names, from the reader and per call alike."""
     c1 = head(repo)
     (repo / "plain.txt").write_text("replaced\n")
     git(repo, "commit", "-qam", "c2")
@@ -131,17 +132,11 @@ def test_replace_ref_honoured_like_git_show(repo):
     spec = f"{c1}:plain.txt"
     assert served(repo, spec) == (0, "hello\nworld\n")        # reader started before the replace
     git(repo, "replace", c1, c2)
-    assert old_show(repo, spec) == (0, "replaced\n")
-    assert served(repo, spec) == old_show(repo, spec)        # restarted: refs/replace moved
-    env = dict(os.environ, GIT_NO_REPLACE_OBJECTS="1")
-    os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"
-    try:
-        want = subprocess.run(["git", "show", spec], cwd=repo, capture_output=True,
-                              text=True, env=env).stdout
-        assert want == "hello\nworld\n"
-        assert served(repo, spec) == (0, want)               # restarted: env changed
-    finally:
-        del os.environ["GIT_NO_REPLACE_OBJECTS"]
+    assert old_show(repo, spec) == (0, "replaced\n")         # control: plain git show honours it
+    assert served(repo, spec) == (0, "hello\nworld\n")
+    monkeypatch.setattr(vl, "_catfile_show", lambda *a: None)
+    vl._GIT_MEMO.clear()
+    assert vl._git_out(repo, "show", spec) == (0, "hello\nworld\n")
 
 
 def test_one_reader_per_repo_and_concurrent_threads(repo):

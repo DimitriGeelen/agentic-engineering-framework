@@ -549,7 +549,7 @@ def test_git_failure_refuses_rather_than_passing(root, monkeypatch):
     real = subprocess.run
 
     def broken(cmd, *a, **k):
-        if cmd and cmd[0] == "git" and "log" in cmd:
+        if cmd and cmd[0] == "git" and "rev-list" in cmd:
             return subprocess.CompletedProcess(cmd, 128, "", "fatal: not a git repository")
         return real(cmd, *a, **k)
 

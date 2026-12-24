@@ -125,6 +125,7 @@ if str(_HERE.parent) not in sys.path:
 from lib import judge_verdict  # noqa: E402
 from lib import review_cost  # noqa: E402
 from lib import review_policy  # noqa: E402
+from lib import commit_records  # noqa: E402
 from lib import task_commits  # noqa: E402
 from lib import verdict_format  # noqa: E402
 from lib import vote_checker  # noqa: E402
@@ -2699,7 +2700,8 @@ _RUN_END_PATHS = _COMPLETION_PATHS + (VISION_PROBES, review_policy.COST_LEDGER)
 def _git_raw(root: Path, *args: str) -> bytes:
     """git's stdout as bytes, no newline translation. Raises HistoryUnreadable on any failure: the
     callers decide whether content may be committed or skipped, and no answer is not "nothing"."""
-    cp = subprocess.run(["git", *args], cwd=str(root), capture_output=True, timeout=60)
+    cp = subprocess.run(["git", *args], cwd=str(root), capture_output=True, timeout=60,
+                        env=commit_records.env())
     if cp.returncode:
         raise HistoryUnreadable(f"git {args[0]} failed (rc={cp.returncode}): "
                                 f"{cp.stderr.decode('utf-8', 'replace').strip()[:200]}")
@@ -3497,9 +3499,9 @@ def _history_fault_walk(root: Path, rel: Path) -> str:
         return "git cannot answer (not a repository) — history is unverifiable"
     history = ""
     if rc == 0:
-        rc, history = _git_out(root, "log", "--reverse", "--format=%H", "HEAD", "--", str(rel))
+        rc, history = _git_out(root, "rev-list", "--reverse", "HEAD", "--", str(rel))
         if rc != 0:
-            return f"git log failed (rc={rc}) — history is unverifiable"
+            return f"git rev-list failed (rc={rc}) — history is unverifiable"
     prev: list[str] = []
     for sha in history.split():
         rc, blob = _git_out(root, "show", f"{sha}:{rel}")
@@ -3750,37 +3752,19 @@ def producers_checked(root: Path, task_id: str, task_text: str = "") -> tuple[se
     as "no producers" (T-3581: an empty set is not evidence of independence)."""
     found: set[str] = set()
     ref = re.compile(rf"(?<![A-Za-z0-9-]){re.escape(task_id)}(?![0-9])")
-    commits: list[tuple[list[str], str, list[str], str]] | None = None
     try:
         idx = _all_commit_index(root) if _TASK_ID_RE.match(task_id) else None
         if idx is not None:
-            commits = [([r[1], r[2], r[3], r[4]], r[6], r[7], r[0]) for r in idx.get(task_id, [])]
-    except (OSError, subprocess.SubprocessError):
-        idx = None
-    if commits is None:
-        try:
-            cp = subprocess.run(
-                ["git", "log", "--all", f"--grep={task_id}", "--name-only", "--no-renames",
-                 "--format=%x1e%an%x1f%ae%x1f%cn%x1f%ce%x1f%H%x1f%B%x1d"],
-                cwd=str(root), capture_output=True, text=True, timeout=60)
-        except (OSError, subprocess.SubprocessError) as e:
-            return set(), f"git failed: {e}"
-        if cp.returncode != 0:
-            return set(), f"git log failed (rc={cp.returncode}): {cp.stderr.strip()[:120]}"
-        commits = []
-        for rec in cp.stdout.split("\x1e"):
-            if "\x1d" not in rec:
-                continue
-            head, files = rec.split("\x1d", 1)
-            parts = head.split("\x1f", 5)
-            if len(parts) == 6:
-                commits.append((parts[:4], parts[5], [f for f in files.splitlines() if f.strip()], parts[4]))
-    for who, msg, paths, sha in commits:
-        if not ref.search(msg):
+            commits = [(c, p) for c, p in idx.get(task_id, []) if ref.search(c.message)]
+        else:
+            mine = [c for c in _commits(root, "--all") if ref.search(c.message)]
+            commits = list(zip(mine, _commit_paths(root, [c.sha for c in mine])))
+    except (HistoryUnreadable, *RUN_ERRORS) as e:
+        return set(), f"git history cannot be read: {e}"
+    for c, paths in commits:
+        if _records_only(root, c.sha, paths):
             continue
-        if _records_only(root, sha, paths):
-            continue
-        found |= _identities(who, msg)
+        found |= _identities([c.author, c.author_email, c.committer, c.committer_email], c.message)
     fm = frontmatter(task_text) if task_text else {}
     for key in ("producer", "producers"):
         v = fm.get(key)
@@ -3854,7 +3838,7 @@ class Ledger:
 # T-4133: read-only git subcommands whose output is a pure function of the object database
 # and the refs. Anything that reads the index or working tree (status, diff, ls-files) or the
 # config is never memoised.
-_GIT_MEMO_CMDS = frozenset({"show", "ls-tree", "cat-file", "log", "rev-parse", "merge-base"})
+_GIT_MEMO_CMDS = frozenset({"show", "ls-tree", "cat-file", "log", "rev-list", "rev-parse", "merge-base"})
 _GIT_MEMO: dict[str, tuple[tuple, dict]] = {}
 _GIT_MEMO_MAX = 4096
 _GIT_MEMO_MAX_OUT = 1 << 18     # a bulk walk is indexed by its caller, not kept a second time
@@ -3909,6 +3893,7 @@ def _git_state_token(root: Path) -> tuple | None:
 # only with an explicit --textconv), exactly what cat-file prints. The reader is restarted when
 # anything it could have loaded once goes stale: refs (replace refs live there) and HEAD (the
 # state token), .git/config, objects/pack (a pruned pack stays mmapped) or the GIT_*/HOME env.
+# T-5892: replace refs are no longer honoured (commit_records.env), here or on the per-call path.
 # T-5196 review #2: a path containing `..` is excluded — `git show <sha>:a..HEAD` is a range when
 # both sides resolve, while cat-file would answer the blob literally named `a..HEAD`.
 _SHOW_SPEC = re.compile(r"[0-9a-f]{40}:(?!\.{0,2}/)(?![^\n\x00]*\.\.)[^\n\x00]+")
@@ -3956,7 +3941,7 @@ class _CatFileBatch:
         self.buf = bytearray()
         self.proc = subprocess.Popen(["git", "cat-file", "--batch"], cwd=str(root),
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     stderr=subprocess.DEVNULL, bufsize=0)
+                                     stderr=subprocess.DEVNULL, bufsize=0, env=commit_records.env())
 
     def close(self) -> None:
         p = self.proc
@@ -4089,7 +4074,8 @@ def _git_out(root: Path, *args: str) -> tuple[int, str]:
     if tok is not None and len(args) == 2 and args[0] == "show" and _SHOW_SPEC.fullmatch(args[1]):
         res = _catfile_show(root, args[1], tok)
     if res is None:
-        cp = subprocess.run(["git", *args], cwd=str(root), capture_output=True, text=True, timeout=60)
+        cp = subprocess.run(["git", *args], cwd=str(root), capture_output=True, text=True, timeout=60,
+                            env=commit_records.env())
         res = (cp.returncode, cp.stdout)
     if tok is not None and res[0] == 0 and len(res[1]) <= _GIT_MEMO_MAX_OUT \
             and _git_state_token(root) == tok:
@@ -4098,6 +4084,37 @@ def _git_out(root: Path, *args: str) -> tuple[int, str]:
             held = _GIT_MEMO[key] = (tok, {})
         held[1][args] = res
     return res
+
+
+_COMMITS_MEMO: dict[str, tuple[tuple, dict]] = {}
+
+
+def _commits(root: Path, *rev_args: str) -> list[commit_records.Commit]:
+    """The commits `git rev-list <rev_args>` lists, in its order, each field read so that no commit
+    content can alter another (T-5892, lib/commit_records.py). Raises HistoryUnreadable when git
+    cannot answer or any record cannot be read: a commit is never skipped. Memoised like
+    `_git_out`, per repository state."""
+    tok, key = _git_state_token(root), str(root)
+    held = _COMMITS_MEMO.get(key)
+    if tok is not None and held is not None and held[0] == tok and rev_args in held[1]:
+        return held[1][rev_args]
+    try:
+        got = commit_records.commits(root, *rev_args)
+    except RUN_ERRORS as e:
+        raise HistoryUnreadable(f"could not read the commit history: {e}")
+    if tok is not None and len(got) <= 2048 and _git_state_token(root) == tok:
+        if held is None or held[0] != tok or len(held[1]) >= 64:
+            held = _COMMITS_MEMO[key] = (tok, {})
+        held[1][rev_args] = got
+    return got
+
+
+def _commit_paths(root: Path, shas: list[str], *pathspec: str, diff_filter: str = "") -> list[list[str]]:
+    """The exact paths each commit changed. Raises HistoryUnreadable like `_commits`."""
+    try:
+        return commit_records.paths(root, shas, *pathspec, diff_filter=diff_filter)
+    except RUN_ERRORS as e:
+        raise HistoryUnreadable(f"could not read the paths the commits changed: {e}")
 
 
 def _nonblank(text: str) -> list[str]:
@@ -4116,23 +4133,17 @@ def load_ledger(root: Path) -> Ledger:
             if cur:
                 led.faults.append("git cannot answer (not a repository) — ledger history is unverifiable")
             return led
-        history = ""
+        history = []
         if rc == 0:
-            rc, history = _git_out(
-                root, "log", "--reverse", "--format=%x1e%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1d",
-                "HEAD", "--", str(VERDICTS))
-            if rc != 0:
-                led.faults.append(f"git log failed (rc={rc}) — ledger history is unverifiable")
+            try:
+                history = _commits(root, "--reverse", "HEAD", "--", str(VERDICTS))
+            except HistoryUnreadable as e:
+                led.faults.append(f"{e} — ledger history is unverifiable")
                 return led
         prev: list[str] = []
         seen: set[str] = set()
-        for rec in history.split("\x1e"):
-            if "\x1d" not in rec:
-                continue
-            parts = rec.split("\x1d", 1)[0].split("\x1f")
-            if len(parts) < 6:
-                continue
-            sha = parts[0].strip()
+        for c in history:
+            sha = c.sha
             rc, blob = _git_out(root, "show", f"{sha}:{VERDICTS}")
             lines = _nonblank(blob) if rc == 0 else []
             if lines[:len(prev)] != prev:
@@ -4140,8 +4151,8 @@ def load_ledger(root: Path) -> Ledger:
                     f"commit {sha[:9]} modified, deleted or replaced committed ledger rows — "
                     f"the ledger is append-only")
                 return led
-            intro = {"sha": sha, "ids": _identities(parts[1:5], parts[5]),
-                     "names": {parts[1].strip(), parts[3].strip()}}
+            intro = {"sha": sha, "names": {c.author.strip(), c.committer.strip()},
+                     "ids": _identities([c.author, c.author_email, c.committer, c.committer_email], c.message)}
             for ln in lines[len(prev):]:
                 obj = _parse(ln)
                 if obj is None:
@@ -4677,43 +4688,48 @@ _TASK_FILE_RE = re.compile(r"^\.tasks/[^/]+/(T-\d+)(?:-[^/]*)?\.md$")
 _TASK_FILE_INDEX: dict = {}
 
 
+def _path_versions(root: Path, head: str, *pathspec: str) -> list[tuple[str, str]]:
+    """[(sha, path)] of every version of the files `pathspec` names that a commit reachable from
+    `head` left in place (no deletions), newest first. Round 8 (Claude N5): --full-history, so a
+    version committed on a side branch that was merged TREESAME (e.g. `-s ours`) is not pruned from
+    the walk by history simplification. Raises HistoryUnreadable when git cannot answer."""
+    try:
+        shas = commit_records.ids(root, "--full-history", head, "--", *pathspec)
+    except RUN_ERRORS as e:
+        raise HistoryUnreadable(f"could not read the committed history of {pathspec[0]}: {e}")
+    return [(sha, name) for sha, names in zip(shas, _commit_paths(root, shas, *pathspec, diff_filter="d"))
+            for name in names]
+
+
 def _task_file_index(root: Path, head: str) -> dict[str, list[tuple[str, str]]] | None:
     """T-4133 r2: ONE `git log` over .tasks per HEAD, indexed by task id -> [(sha, path)] in the
     order the per-task pathspec walk listed them (log order, tree order within a commit); the
     per-task walk was a full-history scan per task. Keyed by (repo, HEAD): another HEAD's index is
-    never served. None when git cannot answer - the caller then runs the per-task walk, which
-    raises exactly as before."""
+    never served. Raises HistoryUnreadable when git cannot answer or a record cannot be read."""
     key = (str(root), head)
     hit = _TASK_FILE_INDEX.get(key)
     if hit is not None:
         return hit
-    rc, out = _git_out(root, "log", "--full-history", "--format=%x1e%H", "--name-only",
-                       "--diff-filter=d", "HEAD", "--", ".tasks/")
-    if rc != 0:
-        return None
     idx: dict[str, list[tuple[str, str]]] = {}
-    for rec in out.split("\x1e"):
-        lines = [ln.strip() for ln in rec.splitlines() if ln.strip()]
-        for name in lines[1:]:
-            m = _TASK_FILE_RE.match(name)
-            if m:
-                idx.setdefault(m.group(1), []).append((lines[0], name))
+    for sha, name in _path_versions(root, head, ".tasks/"):
+        m = _TASK_FILE_RE.match(name)
+        if m:
+            idx.setdefault(m.group(1), []).append((sha, name))
     _TASK_FILE_INDEX.clear()
     _TASK_FILE_INDEX[key] = idx
     return idx
 
 
 _ALL_COMMITS: dict = {}
-_ALL_FMT = "%x1e%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%s%x1f%B%x1d"
 _TID_FIND = re.compile(r"T-\d+")
 
 
 def _all_commit_index(root: Path):
-    """T-4133 r2: ONE `git log --all --name-only` per repo state (refs fingerprint), indexed by
-    every task id a commit message mentions -> [(sha, an, ae, cn, ce, subject, message, paths)].
-    Callers apply their own exact message filter to these candidates, so the result equals the
-    per-task `--grep` walk. None when the state cannot be fingerprinted or git cannot answer -
-    callers then run the per-task walk."""
+    """T-4133 r2: ONE walk of all refs per repo state (refs fingerprint), indexed by every task id
+    a commit message mentions -> [(commit, paths)]. Callers apply their own exact message filter to
+    these candidates, so the result equals the per-task walk. None when the state cannot be
+    fingerprinted - callers then run the per-task walk. Raises HistoryUnreadable when git cannot
+    answer or any record cannot be read (T-5892)."""
     tok = _git_state_token(root)
     if tok is None:
         return None
@@ -4721,21 +4737,16 @@ def _all_commit_index(root: Path):
     held = _ALL_COMMITS.get(key)
     if held is not None and held[0] == tok:
         return held[1]
-    # --no-renames: a file moved into .context/reviews/ also changed where it came from (T-5879)
-    rc, out = _git_out(root, "log", "--all", "--name-only", "--no-renames", f"--format={_ALL_FMT}")
-    if rc != 0 or _git_state_token(root) != tok:
+    # renames count as both paths: a file moved into .context/reviews/ also changed where it came
+    # from (T-5879)
+    named = [(c, tids) for c in _commits(root, "--all") if (tids := set(_TID_FIND.findall(c.message)))]
+    changed = _commit_paths(root, [c.sha for c, _ in named])
+    if _git_state_token(root) != tok:
         return None
-    idx: dict[str, list[tuple]] = {}
-    for rec in out.split("\x1e"):
-        if "\x1d" not in rec:
-            continue
-        head, files = rec.split("\x1d", 1)
-        parts = head.split("\x1f", 6)
-        if len(parts) < 7:
-            continue
-        row = (*parts, [f for f in files.splitlines() if f.strip()])
-        for tid in set(_TID_FIND.findall(parts[6])):
-            idx.setdefault(tid, []).append(row)
+    idx: dict[str, list[tuple[commit_records.Commit, list[str]]]] = {}
+    for (c, tids), paths in zip(named, changed):
+        for tid in tids:
+            idx.setdefault(tid, []).append((c, paths))
     _ALL_COMMITS[key] = (tok, idx)
     return idx
 
@@ -4767,18 +4778,8 @@ def _task_history_fms(root: Path, task_id: str) -> list[tuple[str, dict]]:
         if idx is not None:
             versions = idx.get(task_id, [])
         else:
-            # Round 8 (Claude N5): --full-history, so a version committed on a side branch that was
-            # merged TREESAME (e.g. `-s ours`) is not pruned from the walk by history simplification.
-            rc, log = _git_out(root, "log", "--full-history", "--format=%x1e%H", "--name-only",
-                               "--diff-filter=d", "HEAD",
-                               "--", f":(glob).tasks/*/{task_id}-*.md", f":(glob).tasks/*/{task_id}.md")
-            if rc != 0:
-                raise HistoryUnreadable(f"could not read the committed history of {task_id} (git log "
-                                        f"rc={rc}) — the review strength it requires cannot be established")
-            for rec in log.split("\x1e"):
-                lines = [ln.strip() for ln in rec.splitlines() if ln.strip()]
-                if lines:
-                    versions.extend((lines[0], name) for name in lines[1:])
+            versions = _path_versions(root, head, f":(glob).tasks/*/{task_id}-*.md",
+                                      f":(glob).tasks/*/{task_id}.md")
         for sha, name in versions:
             rc2, blob = _git_out(root, "show", f"{sha}:{name}")
             if rc2 != 0:
@@ -4827,7 +4828,8 @@ def _read_blobs(root: Path, shas: list[str]) -> dict[str, str]:
     """{sha: text} through one `git cat-file --batch`; raises HistoryUnreadable on failure."""
     try:
         cp = subprocess.run(["git", "cat-file", "--batch"], cwd=str(root), capture_output=True,
-                            input=("\n".join(shas) + "\n").encode(), timeout=120)
+                            input=("\n".join(shas) + "\n").encode(), timeout=120,
+                            env=commit_records.env())
     except (OSError, subprocess.SubprocessError) as e:
         raise HistoryUnreadable(f"could not read the committed fabric cards ({e})")
     if cp.returncode != 0:
@@ -4886,30 +4888,20 @@ def _git_components(root: Path, task_id: str) -> list[str]:
         return _GIT_COMPONENTS[key]
     if not head:
         return []
-    commits: list[tuple[str, str, list[str]]] | None = None
+    grep = re.compile(rf"{re.escape(task_id)}([^0-9]|$)", re.M)
     idx = _all_commit_index(root) if _TASK_ID_RE.match(task_id) else None
     if idx is not None:
-        grep = re.compile(rf"{re.escape(task_id)}([^0-9]|$)", re.M)
-        commits = [(r[0], r[5], r[7]) for r in idx.get(task_id, []) if grep.search(r[6])]
+        commits = [(c, p) for c, p in idx.get(task_id, []) if grep.search(c.message)]
     else:
-        rc, out = _git_out(root, "log", "--all", "-E", f"--grep={re.escape(task_id)}([^0-9]|$)",
-                           "--name-only", "--no-renames", "--format=%x1e%H%x1f%s")
-        if rc != 0:
-            raise HistoryUnreadable(f"could not list the files {task_id}'s commits changed (git log "
-                                    f"rc={rc}) — its component count cannot be established")
-        commits = []
-        for rec in out.split("\x1e"):
-            lines = [ln for ln in rec.splitlines() if ln.strip()]
-            if lines and "\x1f" in lines[0]:
-                sha, subject = lines[0].split("\x1f", 1)
-                commits.append((sha, subject, lines[1:]))
+        mine = [c for c in _commits(root, "--all") if grep.search(c.message)]
+        commits = list(zip(mine, _commit_paths(root, [c.sha for c in mine])))
     at_head = _cards_at(root, head) if commits else {}
     comps: set[str] = set()
-    for sha, subject, raw in commits:
-        paths = [p.strip() for p in raw if not p.strip().startswith(_NOT_COMPONENT)]
-        if not paths or not _owns(subject, task_id):
+    for c, raw in commits:
+        paths = [p for p in raw if not p.startswith(_NOT_COMPONENT)]
+        if not paths or not _owns(c.subject, task_id):
             continue
-        then = _cards_at(root, sha.strip())
+        then = _cards_at(root, c.sha)
         comps |= {then.get(p) or at_head.get(p) for p in paths} - {None}
     out_list = sorted(comps)
     _GIT_COMPONENTS.clear() if len(_GIT_COMPONENTS) > 64 else None
@@ -5104,28 +5096,23 @@ def _stale_fault(ctx: _Ctx, row: dict) -> tuple[str, str] | None:
     A path is work only if its content at HEAD differs from R and it is not a release artifact
     (T-4779): a release commit adding dist/ copies, or a change reverted before close, is not."""
     rev = str(row.get("revision") or "")
-    rc, out = _git_out(ctx.root, "log", f"{rev}..HEAD", f"--grep={ctx.task_id}", "--name-only",
-                       "--format=%x1e%H%x1f%B%x1d")
-    rc2, diff = _git_out(ctx.root, "diff", "--no-renames", "--name-only", rev, "HEAD") if rc == 0 else (rc, "")
     artifacts = _RELEASE_ARTIFACTS + declared_release_artifacts(ctx.root)[0]  # T-5079
-    if rc != 0 or rc2 != 0:
-        return "stale-review", f"git cannot say what changed since reviewed revision {rev[:9]} — refusing"
-    changed = set(diff.splitlines())
-    for rec in out.split("\x1e"):
-        if "\x1d" not in rec:
-            continue
-        head, files = rec.split("\x1d", 1)
-        sha, _, msg = head.partition("\x1f")
+    try:
         # T-5116: the task's work is a commit whose SUBJECT opens with its id (the component
         # count's rule, `_owns`), not any commit that mentions it: 055's green on T-645 went
         # stale because a T-704 commit named T-645 in its body.
-        if not _owns(msg.lstrip().split("\n", 1)[0], ctx.task_id):
-            continue
-        work = [f for f in files.splitlines() if f.strip() and f in changed
-                and not f.startswith(_NOT_WORK + artifacts)]
+        mine = [c for c in _commits(ctx.root, f"{rev}..HEAD")
+                if _owns(c.message.lstrip().split("\n", 1)[0], ctx.task_id)]
+        touched = _commit_paths(ctx.root, [c.sha for c in mine])
+        changed = {os.fsdecode(f) for f in _git_raw(
+            ctx.root, "diff", "--no-renames", "--name-only", "-z", rev, "HEAD").split(b"\0") if f}
+    except (HistoryUnreadable, *RUN_ERRORS):
+        return "stale-review", f"git cannot say what changed since reviewed revision {rev[:9]} — refusing"
+    for c, files in zip(mine, touched):
+        work = [f for f in files if f in changed and not f.startswith(_NOT_WORK + artifacts)]
         if work:
             return "stale-review", (f"{ctx.task_id} work changed after reviewed revision {rev[:9]} "
-                                    f"(commit {sha[:9]} touches {work[0]}) — the verdict is about "
+                                    f"(commit {c.sha[:9]} touches {work[0]}) — the verdict is about "
                                     f"code that no longer ships; review again")
     return None
 
@@ -5438,18 +5425,12 @@ def _producer_commits_between(root: Path, task_id: str, old: str, new: str) -> t
         if rc != 0:
             return [], f"revision {old[:9]} is not an ancestor of {new[:9]}"
     try:
-        # -z: a message can hold any separator but NUL
-        out = _git_raw(root, "log", "-z", "--no-show-signature", f"--grep={task_id}", "--format=%H%n%B",
-                       f"{old}..{new}").decode("utf-8", "replace")
+        listed = _commits(root, f"{old}..{new}")
     except (HistoryUnreadable, *RUN_ERRORS):
         return [], f"git cannot list the commits between {old[:9]} and {new[:9]}"
     ref = re.compile(rf"(?<![A-Za-z0-9-]){re.escape(task_id)}(?![0-9])")
-    found = []
-    for rec in out.split("\0"):
-        sha, _, msg = rec.partition("\n")
-        if sha.strip() and ref.search(msg) and not _annotation_only(root, task_id, sha.strip()):
-            found.append(sha.strip())
-    return found, ""
+    return [c.sha for c in listed
+            if ref.search(c.message) and not _annotation_only(root, task_id, c.sha)], ""
 
 
 def _reuse_ineligible(root: Path, task_id: str, ac: int, run: dict, earlier: dict) -> str:

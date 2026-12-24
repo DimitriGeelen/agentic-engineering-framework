@@ -38,6 +38,10 @@ import os
 import subprocess
 import sys
 
+if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import commit_records  # noqa: E402
+
 GRANT_FILE = "policy/access-grants.yaml"
 # T-5031 (operator ruling 2026-11-14, "Signed commit"): SSH allowed-signers list (git's
 # `gpg.ssh.allowedSignersFile` format). Once it has existed in a project's history, a grant
@@ -308,22 +312,33 @@ def doctor(root: str) -> list[str]:
     return out
 
 
+def _grant_trailers(root: str, shas: list[str]) -> list[str]:
+    """The Grants-Change trailer of each commit, as git parses it. NUL-framed and counted: a
+    trailer cannot hold a NUL, and every id must come back in order (T-5892)."""
+    if not shas:
+        return []
+    r = subprocess.run(["git", "-C", root, "log", "--no-walk=unsorted", "--stdin", "-z", "--no-show-signature",
+                        "--format=%H%x00%(trailers:key=Grants-Change,valueonly)"],
+                       input="\n".join(shas) + "\n", capture_output=True, text=True, timeout=30,
+                       check=True, env=commit_records.env())
+    tok = r.stdout.split("\0")
+    if tok[-1] or tok[:-1:2] != shas or len(tok) != 2 * len(shas) + 1:
+        raise commit_records.HistoryRecordError("the grant commits' trailers could not be read")
+    return [t.strip() for t in tok[1::2]]
+
+
 def audit(root: str) -> list[str]:
     """WARN for every commit that touched the grant file without the operator trailer."""
     try:
-        r = _git(root, "log", "--format=%H%x1f%s%x1f%(trailers:key=Grants-Change,valueonly)%x1e",
-                 "--", GRANT_FILE)
+        unborn = _git(root, "rev-parse", "-q", "--verify", "HEAD").returncode == 1
+        commits = [] if unborn else commit_records.commits(root, "HEAD", "--", GRANT_FILE)
+        trailers = _grant_trailers(root, [c.sha for c in commits])
     except (OSError, subprocess.SubprocessError):
         return ["WARN access grants: git log unavailable — provenance not checked"]
     out = []
-    for rec in r.stdout.split("\x1e"):
-        parts = rec.strip().split("\x1f")
-        if len(parts) < 2 or not parts[0]:
-            continue
-        sha, subject = parts[0], parts[1]
-        trailer = parts[2].strip() if len(parts) > 2 else ""
+    for c, trailer in zip(commits, trailers):
         if trailer != "operator":
-            out.append(f"WARN {sha[:10]} changed {GRANT_FILE} without '{TRAILER}': {subject[:80]}")
+            out.append(f"WARN {c.sha[:10]} changed {GRANT_FILE} without '{TRAILER}': {c.subject[:80]}")
     prov = provenance(root)   # T-5031
     if prov["mode"] == "signed" and not prov["ok"]:
         out.append(f"WARN access grants not counted: {prov['why']}")

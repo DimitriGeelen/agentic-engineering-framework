@@ -345,13 +345,28 @@ class TestEnvironmentIsData:
 # ── 5. codex 3: git history errors fail open ─────────────────────────────────────────────────
 
 def _failing_git(real, verb, rc=128):
-    """vl._git_out, except `git <verb>` fails with `rc` (the codex in-memory probe) — for `log`,
-    only the task-file history walk."""
+    """vl._git_out, except `git <verb>` fails with `rc` (the codex in-memory probe)."""
     def fake(root, *args):
-        if args and args[0] == verb and (verb != "log" or any(".tasks/" in a for a in args)):
+        if args and args[0] == verb:
             return rc, ""
         return real(root, *args)
     return fake
+
+
+def _failing_walk(monkeypatch, wanted):
+    """The commit listing `wanted(args)` picks out fails with rc 128 (T-5892: history is listed by
+    `git rev-list` in lib/commit_records.py)."""
+    real = vl.commit_records._git
+
+    def fake(root, args, *a, **k):
+        if args[0] == "rev-list" and wanted(args):
+            raise subprocess.CalledProcessError(128, ["git", *args])
+        return real(root, args, *a, **k)
+    monkeypatch.setattr(vl.commit_records, "_git", fake)
+
+
+def _task_walk(args):
+    return any(".tasks/" in a for a in args)
 
 
 def _lower(root):
@@ -370,7 +385,7 @@ class TestHistoryErrorsRefuse:
 
     def test_probe_codex3_a_failing_git_log_is_not_an_empty_history(self, hi, monkeypatch):
         """codex 3: git log exiting 128 became [] — and was cached."""
-        monkeypatch.setattr(vl, "_git_out", _failing_git(vl._git_out, "log"))
+        _failing_walk(monkeypatch, _task_walk)
         with pytest.raises(vl.HistoryUnreadable, match="could not read"):
             vl._task_history_fms(hi, TID)
         assert not vl._HISTORY_FM, "a failed read must not be cached"
@@ -385,7 +400,7 @@ class TestHistoryErrorsRefuse:
         old code scored only the lowered task (rung 1) and accepted the green."""
         _lower(hi)
         rt.dispatch(hi, "rv-1", TID)
-        monkeypatch.setattr(vl, "_git_out", _failing_git(vl._git_out, "log"))
+        _failing_walk(monkeypatch, _task_walk)
         with pytest.raises(vl.VerdictRefused, match="could not read"):
             _record(hi, "rv-1")
 
@@ -532,10 +547,8 @@ class TestComponentsFromGit:
     def test_git_failure_refuses(self, repo, monkeypatch):
         _mk_task(repo, TASTE)
         _produce(repo)
-        real = vl._git_out
-        # T-4133 r2: the per-task --grep walk and the batched --all walk are both git-log reads.
-        monkeypatch.setattr(vl, "_git_out", lambda r, *a: (128, "") if ("--grep" in " ".join(a) or "--all" in a)
-                            and "--name-only" in a else real(r, *a))
+        # T-4133 r2: the per-task walk and the batched one both list every ref.
+        _failing_walk(monkeypatch, lambda args: "--all" in args)
         with pytest.raises(vl.HistoryUnreadable):
             self._need(repo)
 

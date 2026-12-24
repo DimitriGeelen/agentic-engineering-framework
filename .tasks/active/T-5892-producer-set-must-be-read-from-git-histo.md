@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:55:34Z
-last_update: '2026-12-24T23:00:37Z'
+last_update: 2026-12-24T23:33:10Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -106,10 +106,10 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Every git-history reader that feeds the producer set, vote reuse, ledger provenance or component attribution (all `git log`/`rev-list` parses in lib/verdict_ledger.py, plus any other lib/ module found by grep that frames records with separator bytes) reads structured fields in a way message/author/path content cannot alter (e.g. commit ids first, then per-commit fields read separately or NUL-framed with a validated field count; paths via `diff-tree -z`); listed in the build report
-- [ ] An unparseable or malformed record makes the reader refuse (the caller treats it as an error), never `continue`
-- [ ] `GIT_NO_REPLACE_OBJECTS=1` on these verification reads
-- [ ] Adversarial tests for each reader (indexed and fallback paths): messages containing each separator byte, NUL-like and control characters, fake path lists; the author still appears in the producer set and the commit still counts for vote reuse
+- [x] Every git-history reader that feeds the producer set, vote reuse, ledger provenance or component attribution (all `git log`/`rev-list` parses in lib/verdict_ledger.py, plus any other lib/ module found by grep that frames records with separator bytes) reads structured fields in a way message/author/path content cannot alter (e.g. commit ids first, then per-commit fields read separately or NUL-framed with a validated field count; paths via `diff-tree -z`); listed in the build report
+- [x] An unparseable or malformed record makes the reader refuse (the caller treats it as an error), never `continue`
+- [x] `GIT_NO_REPLACE_OBJECTS=1` on these verification reads
+- [x] Adversarial tests for each reader (indexed and fallback paths): messages containing each separator byte, NUL-like and control characters, fake path lists; the author still appears in the producer set and the commit still counts for vote reuse
 - [ ] Existing verdict-ledger, judge and attribution tests green with and without PROJECT_ROOT; `bin/fw test invariants` passes; a two-vendor independent review of the change before close
 
 ### Human
@@ -298,7 +298,15 @@ cost_estimate_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5892_commit_record_framing.py tests/unit/test_task_commits.py > /tmp/t5892-verify.out 2>&1 && grep -q passed /tmp/t5892-verify.out
+bin/fw vendor self --check --task T-5892
+
 ## RCA
+
+**Symptom:** an independent review found that commit content could influence how the ledger's history readers parsed a record.
+**Root cause:** free text and structured fields shared one stream, delimited by bytes the free text may contain, and a record that did not parse was skipped.
+**Why structurally allowed:** each reader had its own copy of the format, so a fix in one did not reach the others, and no test fed a reader hostile content.
+**Prevention:** one shared reader (`lib/commit_records.py`) framed by id and length that refuses what it cannot read, and `tests/unit/test_t5892_commit_record_framing.py`, which runs every reader against the same hostile inputs.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).

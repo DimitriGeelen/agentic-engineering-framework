@@ -220,7 +220,8 @@ def _history_repo(tmp_path, n=12):
 
 
 def _clear_all():
-    for d in (vl._GIT_MEMO, vl._HISTORY_FM, vl._GIT_COMPONENTS, vl._TASK_FILE_INDEX, vl._ALL_COMMITS):
+    for d in (vl._GIT_MEMO, vl._HISTORY_FM, vl._GIT_COMPONENTS, vl._TASK_FILE_INDEX, vl._ALL_COMMITS,
+              vl._COMMITS_MEMO):
         d.clear()
 
 
@@ -254,9 +255,11 @@ def test_batched_walk_is_constant_in_the_number_of_tasks(tmp_path, count_git):
     repo = _history_repo(tmp_path)
     _clear_all()
     _answers(repo)
-    walks = [c for c in count_git if c[:1] == ["log"]]
+    walks = [c for c in count_git if c[:1] == ["log"] or c[0] == "rev-list" and "-n" not in c]
     # one .tasks history walk + one --all walk (+ HEAD resolution), never one per task
-    assert len(walks) <= 2, walks
+    assert len(walks) == 2, walks
+    # T-5892: and their fields and paths in one batch each
+    assert len([c for c in count_git if c[:2] == ["diff-tree", "--stdin"]]) == 2
 
 
 def test_batched_index_is_not_served_for_another_head(tmp_path):

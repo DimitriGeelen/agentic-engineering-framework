@@ -37,6 +37,10 @@ import time
 import sys
 from pathlib import Path
 
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import commit_records  # noqa: E402
+
 PROJECT = Path(os.environ.get("PROJECT_ROOT") or Path.cwd())
 # T-5803: a PR reference anywhere in the subject ("T-5301 (#68): …" as well as a
 # squash title's trailing "(#68)"). Only a hint: GitHub must still bind the commit.
@@ -281,15 +285,14 @@ def _hints(c: dict) -> list[int]:
 
 
 def _read_commits(rev_args: list[str]) -> list[dict]:
-    raw = _git("log", "--format=%H%x1f%P%x1f%ae%x1f%an%x1f%s%x1e", *rev_args)
-    commits = []
-    for rec in raw.split("\x1e"):
-        rec = rec.strip("\n")
-        if not rec:
-            continue
-        sha, parents, email, name, subj = rec.split("\x1f", 4)
-        commits.append({"sha": sha, "parents": parents.split(), "email": email, "name": name, "subject": subj})
-    return commits
+    """Raises CheckError when git cannot answer or a record cannot be read (T-5892)."""
+    try:
+        rows = commit_records.ids_with_parents(PROJECT, *rev_args)
+        recs = commit_records.read(PROJECT, [sha for sha, _ in rows])
+    except (OSError, subprocess.SubprocessError) as e:
+        raise CheckError(f"commit history could not be read: {e}")
+    return [{"sha": sha, "parents": parents, "email": c.author_email, "name": c.author, "subject": c.subject}
+            for (sha, parents), c in zip(rows, recs)]
 
 
 def _via_merge(commits: list[dict]) -> dict[str, int]:

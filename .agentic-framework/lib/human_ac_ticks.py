@@ -66,6 +66,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from comment_strip import strip_html_comment_lines  # noqa: E402
+import commit_records  # noqa: E402
 
 
 def _fwc(args, root=None):
@@ -444,13 +445,13 @@ def _under_agent_control() -> bool:
 
 def _git(root: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
-                          check=True).stdout
+                          check=True, env=commit_records.env()).stdout
 
 
 def _blob(root: Path, rev: str, path: str) -> str:
     # check=True: an unreadable blob is an audit that could not run (rc 3), never "no ticks"
     return subprocess.run(["git", "-C", str(root), "show", f"{rev}:{path}"], capture_output=True,
-                          check=True, encoding="utf-8", errors="replace").stdout
+                          check=True, encoding="utf-8", errors="replace", env=commit_records.env()).stdout
 
 
 class _BlobReader:
@@ -463,13 +464,13 @@ class _BlobReader:
         self.root = root
         self.proc = subprocess.Popen(["git", "-C", str(root), "cat-file", "--batch"],
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     stderr=subprocess.DEVNULL)
+                                     stderr=subprocess.DEVNULL, env=commit_records.env())
 
     def show(self, rev: str, path: str) -> str:
         spec = f"{rev}:{path}"
         if "\n" in spec:
             return _blob(self.root, rev, path)
-        self.proc.stdin.write(spec.encode() + b"\n")
+        self.proc.stdin.write(os.fsencode(spec) + b"\n")
         self.proc.stdin.flush()
         header = self.proc.stdout.readline()
         parts = header.split()
@@ -500,12 +501,32 @@ def _diff_trees(root: Path, pairs: list[tuple[str, str | None]]) -> list[str]:
         lines.append(f"{sha} {parent}" if parent else sha)
     out = subprocess.run(["git", "-C", str(root), "diff-tree", "--stdin", "--root", "-r", "-M",
                           "-z", "--no-commit-id", "--name-status", "--", ".tasks"],
-                         input="\n".join(lines) + "\n", capture_output=True, text=True,
-                         check=True).stdout
-    chunks = re.split(r"#fw-t4375-(\d+)\n", out)
-    got = [""] * len(pairs)
-    for k in range(1, len(chunks) - 1, 2):
-        got[int(chunks[k])] = chunks[k + 1]
+                         input=("\n".join(lines) + "\n").encode(), capture_output=True,
+                         check=True, env=commit_records.env()).stdout
+    return _split_diff_trees(out, len(pairs))
+
+
+_DIFF_ENTRY = re.compile(rb"(?:[RC]\d+\0[^\0]+|[A-Z]\d*)\0[^\0]+\0")
+
+
+def _split_diff_trees(out: bytes, count: int) -> list[str]:
+    """`_diff_trees` output per pair. A record is its sentinel line, then (status, path) or, for a
+    rename or copy, (status, old path, new path), each NUL-ended; the sentinel is looked for only
+    where a record may start, never inside a path. Anything else raises (T-5892)."""
+    got, i = [], 0
+    for n in range(count):
+        mark = f"#fw-t4375-{n}\n".encode()
+        if not out.startswith(mark, i):
+            raise commit_records.HistoryRecordError(f"git diff-tree gave no answer for record {n}")
+        i = start = i + len(mark)
+        while i < len(out) and out[i:i + 1] != b"#":
+            m = _DIFF_ENTRY.match(out, i)
+            if not m:
+                raise commit_records.HistoryRecordError(f"git diff-tree record {n} could not be read")
+            i = m.end()
+        got.append(os.fsdecode(out[start:i]))
+    if i != len(out):
+        raise commit_records.HistoryRecordError("git diff-tree returned more than was asked for")
     return got
 
 
@@ -568,19 +589,16 @@ def scan_commits(root: Path, since: str | None = None, rev: str = "HEAD",
             rng, where = [f"--since={CUTOFF}", rev], CUTOFF
     # Oldest first, merges INCLUDED (review round 1: a tick made while resolving a merge
     # appeared in no non-merge commit). Ledger rows are consumed in this order.
-    log = _git(root, "log", "--topo-order", "--reverse",
-               "--format=%x1e%H%x1f%P%x1f%an <%ae>%x1f%ae%x1f%ce%x1f%cI%x1f%B", *rng)
+    # T-5892: read record by record; one that cannot be read raises (rc 3), never skipped.
+    rows = commit_records.ids_with_parents(root, "--topo-order", "--reverse", *rng)
+    commits = [(c.sha, " ".join(parents), f"{c.author} <{c.author_email}>", c.author_email,
+                c.committer_email, c.committer_date, c.message)
+               for (_, parents), c in zip(rows, commit_records.read(root, [r[0] for r in rows]))]
     # One ledger row covers ONE tick (review round 1: a single `ack` used to license every
     # later re-tick of the same criterion text).
     budget = Counter(r.get("digest") for r in ledger_rows(root))
     checkers: dict = {}
     findings = []
-    commits = []
-    for rec in log.split("\x1e")[1:]:
-        parts = rec.split("\x1f", 6)
-        if len(parts) < 7:
-            continue
-        commits.append(parts)
     # T-4375: every diff-tree in one process, every blob through one cat-file --batch
     # (was one process per commit-parent pair and per blob: ~6,500 forks, ~90 s).
     diffs = iter(_diff_trees(root, [(p[0], parent) for p in commits
@@ -735,7 +753,7 @@ def audit(root: Path, since: str | None = None) -> tuple[int, list[str]]:
     pending: list[dict] = []
     try:
         findings, since = scan_commits(root, since, pending=pending)
-    except (subprocess.CalledProcessError, OSError) as e:
+    except (subprocess.SubprocessError, OSError) as e:
         return 3, [f"could not read git history: {e}"]
     # T-4769: a row that is only in the working tree licenses the tick HERE and nowhere
     # else; say so on the summary line (the one fw audit prints). Verdict unchanged.
