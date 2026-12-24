@@ -381,6 +381,12 @@ bvp_scores_proposed:
 
 ## Updates
 
+### 2026-12-25 — pin data from AEF-ontology-agent (msg 6e41788e)
+- Agreed form (AEF reply to msg aeb8599b): released artifact pinned by tag + sha256, pulled at the tag and installed read-only under policy/ontology/ by an fw sync verb AEF owns (as for 832's designer); the lint reads generated/terms.json, aef-core.yaml kept for provenance.
+- Tag `core-model-v1` (annotated) on commit 4969dde69765a04095ee357a6782bbb31b16b4ff, in their (private) repository; MANIFEST at `policy/ontology/MANIFEST.sha256`.
+- sha256: aef-core.yaml 5262fc421ba92ab695552c6ab73362c0924b6a70e0ad5724a54d39fa652b2329; generated/terms.json 709271dd17b81e04a1f669ad8038d27cbc09ff7fe9d28f795bb483f0c705f9d7; generated/schema.json 5e834dc5a16dca86ea3468513364940fba5c3787d6382ca70f2291eff47de0e8.
+- Origin: keep host-local (see T-5896 for the designer equivalent); do not write the repository URL into a shipped file.
+
 ### 2026-12-07T12:09:43Z — task-created [task-create-agent]
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5610-fabric-vocabulary-lint-reads-the-declare.md
