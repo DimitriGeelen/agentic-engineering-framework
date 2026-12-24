@@ -1,13 +1,20 @@
 ---
 id: T-5893
-name: "MCP egress --target approval matches its path anywhere in the call input, so a call naming the approved path and a second file also passes"
+name: "MCP egress --target approval matches its path anywhere in the call input, so
+  a call naming the approved path and a second file also passes"
 description: >
-  Found by the T-5885 worker (docs/reports/T-5885-build-report.md 'Found, not changed'): an egress approval bound with --target (e.g. a browser_file_upload path) is matched as text anywhere in the tool call's input, so a call that names the approved path and also a second, unapproved file passes the gate. Need: the target binds to the specific argument(s) that carry the data (e.g. the paths list of browser_file_upload), every such argument must be covered by an approval, and anything extra refuses; tests per tool class in policy/mcp-egress.yaml.
+  Found by the T-5885 worker (docs/reports/T-5885-build-report.md 'Found, not changed'):
+  an egress approval bound with --target (e.g. a browser_file_upload path) is matched
+  as text anywhere in the tool call's input, so a call that names the approved path
+  and also a second, unapproved file passes the gate. Need: the target binds to the
+  specific argument(s) that carry the data (e.g. the paths list of browser_file_upload),
+  every such argument must be covered by an approval, and anything extra refuses;
+  tests per tool class in policy/mcp-egress.yaml.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [mcp-egress, security]
 components: []
 related_tasks: []
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T23:17:09Z
-last_update: 2026-12-24T23:17:09Z
-date_finished: null
+last_update: '2026-12-24T23:25:25Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-24T23:25:25Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 3
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=3 
+      (body:portability-abstraction); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5893: MCP egress --target approval matches its path anywhere in the call input, so a call naming the approved path and a second file also passes
@@ -57,20 +81,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Found by the T-5885 worker (docs/reports/T-5885-build-report.md): an egress approval bound with `--target` passes any call whose input contains the target text anywhere.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/mcp_egress.py` `_target_ok` (~310) tests `target in json.dumps(tool_input)`. A call that names the approved path and also a second, unapproved one (e.g. two files in one `browser_file_upload`) passes, and so does a call where the text appears in an unrelated field.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A targeted approval covers exactly the data or destination the operator approved: the fields that carry it are known per tool, every value in them must be an approved target, and anything extra refuses.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** One approval for one file uploads that file only.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A rule in policy/mcp-egress.yaml can declare `target_fields:` (paths into the tool input, e.g. `paths` for browser_file_upload); the loader validates them
+- [ ] With a targeted approval on a tool whose rule declares target_fields, the call is allowed only when every value found in those fields equals an approved target exactly (normalised paths for path fields) and at least one value is present; an extra or different value refuses with a message naming it
+- [ ] Tools without target_fields keep today's substring behaviour, but the approve output says the target is a loose match for that tool; `browser_file_upload` (and other upload/send tools already in the policy where the field is clear) get target_fields
+- [ ] Tests: one approved path → allowed; approved path plus a second path → refused; target text only in an unrelated field → refused; normalised path equality; a tool without target_fields unchanged; existing egress tests (t5394, T-5885, T-5891) green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -354,3 +380,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5893-mcp-egress---target-approval-matches-its.md
 - **Context:** Initial task creation
+
+### 2026-12-24T23:25:22Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
