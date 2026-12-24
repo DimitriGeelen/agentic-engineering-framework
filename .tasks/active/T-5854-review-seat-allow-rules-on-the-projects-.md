@@ -405,6 +405,13 @@ Details in `.context/private/security/T-5854/round2/results/` (T-5578). Both: F1
 - Residual (both, codex high): a hostile launcher, or the framework code it loads, swapped and restored mid-run is not caught by checks; closing it needs seats to run from a read-only per-dispatch export of the revision. Belongs with arc-030 (T-5862 review seats from admitted types, T-5872 containment). For the operator.
 - Residual: until T-5862, a seat on this host can run any command (user settings allow all); the controls mostly catch accidents, not a hostile seat.
 
+### 2026-12-24 — independent review round 3 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)
+Details in `.context/private/security/T-5854/round3/results/`. Both: G1, G4 hold; G2 holds at registration; no signed-chain break; no kind lost a check. Round 4 → FIX:
+- H1: start reads the user settings once; the same findings drive the refusal, the warning and the signed start row (an unreadable file between two reads must refuse).
+- H2: nothing from a rule's arguments, a private path or an arbitrary `defaultMode` value reaches stderr or the signed row: record and print only known wrapper/launcher heads and fixed categories, other rules as `Bash(…)` with their index; tests for quoted assignments, private paths and stderr.
+- H3: wrapper-chain parsing iterative with a limit (no RecursionError); the remaining entry points behind record/write-report/store-evidence/digest/commit_completion refuse cleanly; `launcher_path`'s unknown-launcher error is a refusal; legacy rows without `user_settings` read as "unrecorded", not clean.
+- Chose NOT to widen the user-settings detector further (more env names, option-taking wrappers, plugins): it is a warn-only stopgap until T-5862 stops seats loading user settings at all; its record is described as "no known route found", not "clean". Rejected: chasing every wrapper form, which T-5862 makes moot.
+
 ### 2026-12-24 — round 2 build choices
 - **Which kinds get which check (F5).** HARNESS_KINDS load no `settings.json` and are given no command, so they get an empty allow list and no root, launcher or user-settings check. `ollama-loop` loads no settings but runs the printed commands: root and launcher checks, not the Claude-only ones. Claude and any kind not named: every check (fail closed).
 - **A symlinked launcher must resolve to one of the project's two launcher paths**, not to just any tracked file. Rejected: accepting any tracked target, because the target could then be another program.
