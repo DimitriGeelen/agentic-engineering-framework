@@ -107,9 +107,9 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A `flock` segment with `-c`/`--command` (or `-c` combined with other short flags) has its command string split and parsed recursively as a command line; `flock LOCK cmd args` without -c treats `cmd` as the candidate
-- [ ] A relative candidate is resolved against the directory of a preceding `cd <dir>` segment on the same line (quoted or not); with no such cd it is still skipped
-- [ ] Interpreters (`bash x.sh`, `python3 y.py`) and env assignments (`VAR=v cmd`) keep their current handling inside the recursive parse
+- [x] A `flock` segment with `-c`/`--command` (or `-c` combined with other short flags) has its command string split and parsed recursively as a command line; `flock LOCK cmd args` without -c treats `cmd` as the candidate
+- [x] A relative candidate is resolved against the directory of a preceding `cd <dir>` segment on the same line (quoted or not); with no such cd it is still skipped
+- [x] Interpreters (`bash x.sh`, `python3 y.py`) and env assignments (`VAR=v cmd`) keep their current handling inside the recursive parse
 - [ ] Tests (extend tests/unit/t3380_cron_exec_bit.bats): a real generated line (cd + flock -n -c + env assignments + relative script) yields the script; a non-executable such script FAILs; flock without -c; nested quoting; no-cd relative still skipped; existing cases green (skip count 0); `bin/fw test invariants` passes
 
 ### Human
@@ -297,6 +297,8 @@ cost_estimate_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bats tests/unit/t3380_cron_exec_bit.bats > /tmp/.t5887.out 2>&1 && ! grep -q '^not ok' /tmp/.t5887.out && ! grep -q '# skip' /tmp/.t5887.out
+bin/fw vendor self --check --task T-5887
 
 ## RCA
 
@@ -313,6 +315,14 @@ cost_estimate_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** On a crontab written by `fw cron generate`, `cron_exec_bit.py --count` printed 0 and the audit reported NOT EVALUATED, although a job ran `.agentic-framework/agents/audit/unit-suite.sh` directly (150-skills-manager, 13 jobs).
+
+**Root cause:** `flock` was listed in `INTERPRETERS`, a set that means "the exec bit does not matter for what follows". That is false for flock: it executes its command. So everything behind `flock LOCK -c '…'` was dropped. Relative scripts were dropped as well, because the preceding `cd "<root>"` was not tracked. The separator split also ignored quotes, so a `-c` string holding `&&` or `;` would have been cut apart.
+
+**Why structurally allowed:** The T-3380 tests used hand-written lines (`cd … && /abs/script.sh`), never the shape the generator writes. On this repo's own crontab the count was 5 (jobs invoked by absolute path without flock), so the check looked healthy here and was blind only in consumer projects.
+
+**Prevention:** `tests/unit/t3380_cron_exec_bit.bats` now has the generated-line shape as a fixture, asserted both ways: examined when 0755, NOEXEC when 0644.
 
 ## Evolution
 
@@ -377,6 +387,11 @@ cost_estimate_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-24 — `bash -c '<string>'` is parsed too
+- **Chose:** the string after a shell's `-c` is parsed like flock's; `bash x.sh` is unchanged (exec bit irrelevant).
+- **Why:** the old split ignored quotes, so it found some scripts inside `bash -c 'a && /x.sh y'` by accident. A quote-aware split alone would have lost them.
+- **Rejected:** leaving `bash -c` opaque (a coverage regression caused by this change).
 
 ## Decision
 

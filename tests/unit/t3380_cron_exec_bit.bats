@@ -123,3 +123,123 @@ _cron_line() {
     # one direct invocation; the python3-prefixed one is not a candidate
     [ "$output" = "1" ]
 }
+
+# ── T-5887: generated crontabs (cd "<root>" && flock … -c '…') ───────────────
+# Reported by 150-skills-manager: 13 deployed jobs, one of them running
+# .agentic-framework/agents/audit/unit-suite.sh, and --count said 0. flock was
+# treated as an interpreter, so nothing behind it was ever parsed.
+
+# A project root holding a real script at the vendored relative path.
+_generated_root() {
+    ROOT="$TEST_TEMP_DIR/project"
+    REL=".agentic-framework/agents/audit/unit-suite.sh"
+    mkdir -p "$ROOT/$(dirname "$REL")"
+    cp "$SCRIPT" "$ROOT/$REL"
+    chmod "${1:-755}" "$ROOT/$REL"
+}
+
+# $1 = everything after the USER field, written verbatim.
+_raw_line() { printf '5 3 * * * root %s\n' "$1" > "$CRONTAB"; }
+
+_examined() {
+    python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import cron_exec_bit as c
+print("\n".join(c.direct_invocations(sys.argv[2:])))' "$FRAMEWORK_ROOT/lib" "$CRONTAB"
+}
+
+_generated_line() {
+    _raw_line "cd \"$ROOT\" && PROJECT_ROOT=\"$ROOT\" flock -n /var/lock/x.lock -c 'PROJECT_ROOT=$ROOT FW_X=y $REL' 2>&1 | logger -t agentic-cron; exit \${PIPESTATUS[0]}"
+}
+
+@test "T-5887: a generated job line yields the relative script behind flock -c" {
+    _generated_root
+    _generated_line
+    run _examined
+    [ "$status" -eq 0 ]
+    [ "$output" = "$ROOT/$REL" ]
+    run python3 "$PREDICATE" --count "$CRONTAB"
+    [ "$output" = "1" ]
+    run python3 "$PREDICATE" "$CRONTAB"
+    [ -z "$output" ]
+}
+
+@test "T-5887: the same generated job is NOEXEC when the script is mode 0644" {
+    _generated_root 644
+    _generated_line
+    run python3 "$PREDICATE" "$CRONTAB"
+    [ "$output" = "$(printf 'NOEXEC\t%s' "$ROOT/$REL")" ]
+}
+
+@test "T-5887: flock without -c examines the command after the lock file" {
+    _generated_root
+    local form
+    for form in "flock -n /l $REL --x" "flock -w 5 -E 3 /l ./$REL" \
+                "flock --timeout 5 --nonblock /l $ROOT/$REL"; do
+        _raw_line "cd $ROOT && $form"
+        run _examined
+        echo "form: $form -> $output"
+        [ "$output" = "$ROOT/$REL" ]
+    done
+}
+
+@test "T-5887: --command, --command= and combined short flags are parsed" {
+    _generated_root
+    local form
+    for form in "flock -n /l --command '$REL a'" "flock -n /l --command='$REL a'" \
+                "flock -nc '$REL a' /l" "flock -xw5 /l -c '$REL a'"; do
+        _raw_line "cd '$ROOT' && $form"
+        run _examined
+        echo "form: $form -> $output"
+        [ "$output" = "$ROOT/$REL" ]
+    done
+}
+
+@test "T-5887: nested quotes and separators inside the -c string" {
+    _generated_root
+    cp -p "$ROOT/$REL" "$ROOT/two words.sh"
+    _raw_line "cd \"$ROOT\" && flock -n /l -c 'echo \"a; b | c\" && \"./two words.sh\" \"x;y\" || $REL'"
+    run _examined
+    [ "${#lines[@]}" -eq 2 ]
+    [ "${lines[0]}" = "$ROOT/two words.sh" ]
+    [ "${lines[1]}" = "$ROOT/$REL" ]
+}
+
+@test "T-5887: interpreters inside the -c string still make the bit irrelevant" {
+    _generated_root 644
+    _raw_line "cd $ROOT && flock -n /l -c 'A=1 bash $REL; python3 ./x.py'"
+    run _examined
+    [ -z "$output" ]
+    _raw_line "cd $ROOT && flock -n /l bash $REL"
+    run _examined
+    [ -z "$output" ]
+}
+
+@test "T-5887: a script inside bash -c is examined; bash script.sh is not" {
+    _generated_root
+    _raw_line "cd $ROOT && bash -lc 'true && $REL'"
+    run _examined
+    [ "$output" = "$ROOT/$REL" ]
+    _raw_line "cd $ROOT && bash -x $REL -c ./other.sh"
+    run _examined
+    [ -z "$output" ]
+}
+
+@test "T-5887: a cd inside flock -c applies there and does not leak out" {
+    _generated_root
+    _raw_line "cd / && flock -n /l -c 'cd $ROOT && $REL'; ./after.sh"
+    run _examined
+    [ "${lines[0]}" = "$ROOT/$REL" ]
+    [ "${lines[1]}" = "/after.sh" ]
+}
+
+@test "T-5887: a relative script with no usable directory is still skipped" {
+    _generated_root 644
+    local form
+    for form in "$REL" "flock -n /l -c '$REL'" "cd \"\$HOME\" && $REL" \
+                "cd $ROOT && cd - && $REL" "cd $ROOT && unit-suite.sh"; do
+        _raw_line "$form"
+        run _examined
+        echo "form: $form -> $output"
+        [ "$status" -eq 0 ]
+        [ -z "$output" ]
+    done
+}
