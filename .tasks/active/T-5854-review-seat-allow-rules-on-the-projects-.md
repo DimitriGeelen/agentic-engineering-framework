@@ -372,6 +372,17 @@ bin/fw vendor self --check --task T-5854
 
 ## Decisions
 
+### 2026-12-24 — independent review round 1 (codex UNSAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)
+Details stay in `.context/private/security/T-5854/results/` (T-5578). Both agree the textual R4 bypass is closed. Properties still to establish, all → FIX in round 2:
+- F1: the allowed launcher's identity (resolved target and content) is bound at registration to the reviewed revision and re-checked at start, record and complete, not only the settings text.
+- F2: the recording verbs act on the registered project whatever the seat's working directory.
+- F3: the permission layer's lack of a verb boundary is harmless: an unknown or suffixed verb is refused by the CLI, pinned by a test.
+- F4: a Claude seat that cannot record (no rules for the launcher its brief prints) is refused before launch, in the judge preflight and at registration.
+- F5: the safe-root check applies to the seat kinds that need it; resolve errors (symlink loops) refuse cleanly.
+- F6: tests model whole-command authorization, launcher change mid-run, suffixed verbs and redirects.
+- Residual, for the operator: rules in the operator's USER settings merge into a seat's permissions; a user rule on a relative launcher would reopen R4. Proposed: refuse at registration and start when user settings allow a relative fw launcher (round 2 builds the check).
+- Residual: a launcher swapped and restored between checks by another process with write access is not detectable by checks alone (needs an immutable launcher); a seat has no write permission.
+
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.
      Format:
