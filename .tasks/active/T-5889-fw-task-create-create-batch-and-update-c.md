@@ -49,7 +49,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:27:48Z
-last_update: 2026-12-24T23:01:13Z
+last_update: 2026-12-24T23:02:24Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -108,10 +108,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `fw task create --write-set "<glob>[,<glob>…]"` writes a `write_set:` list into the new task's frontmatter; an explicit empty value (`--write-set ""` or `--write-set none`, document which) writes `write_set: []`
-- [ ] `fw task update T-XXX --write-set …` sets or replaces the field (and an option to clear it back to undeclared); the frontmatter stays valid YAML
-- [ ] `fw task create-batch` rows accept a `write_set` field (list) and write it; arc templates (T-5221) can carry it through
-- [ ] Every entry is validated by the existing lib/write_set.py rules (relative to PROJECT_ROOT, no `..`, no absolute paths); invalid input refuses with a message, nothing written
+- [x] `fw task create --write-set "<glob>[,<glob>…]"` writes a `write_set:` list into the new task's frontmatter; an explicit empty value (`--write-set ""` or `--write-set none`, document which) writes `write_set: []`
+- [x] `fw task update T-XXX --write-set …` sets or replaces the field (and an option to clear it back to undeclared); the frontmatter stays valid YAML
+- [x] `fw task create-batch` rows accept a `write_set` field (list) and write it; arc templates (T-5221) can carry it through
+- [x] Every entry is validated by the existing lib/write_set.py rules (relative to PROJECT_ROOT, no `..`, no absolute paths); invalid input refuses with a message, nothing written
 - [ ] Tests: create with a list, with an empty declaration, update set/replace/clear, a batch row with write_set, an invalid entry refused; `fw bvp estimate-cost` on such a task no longer reports unmeasured; existing task-create and create-batch tests green; `bin/fw test invariants` passes
 
 ### Human
@@ -299,6 +299,10 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 bats tests/unit/t5889_write_set_option.bats > /tmp/t5889-ws.out 2>&1 && ! grep -q '^not ok' /tmp/t5889-ws.out
+test "$(grep -c '# skip' /tmp/t5889-ws.out)" -eq 0
+timeout 900 bats tests/unit/t5221_create_batch.bats > /tmp/t5889-batch.out 2>&1 && ! grep -q '^not ok' /tmp/t5889-batch.out
+bin/fw vendor self --check --task T-5889
 
 ## RCA
 
@@ -379,6 +383,11 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-25 — where the validation rules live, and the empty form
+- **Chose:** add the entry rules and the one field setter to `lib/write_set.py`; `none` declares an empty list, `""` is refused.
+- **Why:** `lib/write_set.py` had no `..`/absolute-path rule to reuse (it accepted absolute paths when reading), so the rules were added there, once, for all commands. An empty string is usually an unset shell variable, and `[]` scores blast radius 0, so it must be said on purpose.
+- **Rejected:** a validator in the shell scripts (a second copy); treating `""` as `[]`.
 
 ## Decision
 

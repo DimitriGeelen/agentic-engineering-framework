@@ -7042,6 +7042,7 @@ PYTASK_VERIFY
             echo '  fw task create --name "Fix bug" --type build --owner human'
             echo '  fw task update T-XXX --status issues --reason "API timeout"'
             echo '  fw task update T-XXX --add-tag "watchtower,ui"'
+            echo '  fw task update T-XXX --write-set "lib/a.py,tests/unit/a_*"   (none = writes nothing; --clear-write-set = undeclared)'
             echo '  fw task update T-XXX --status work-completed'
             echo '  fw task verify T-XXX  # Run verification commands from task'
             echo '  fw task review T-631  # Print URL + QR for Human AC review'

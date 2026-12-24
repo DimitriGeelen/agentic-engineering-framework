@@ -47,6 +47,8 @@ ORIGIN=""
 # T-5227: inception lifecycle fields — who holds the next step, and when it comes back.
 WAITING_ON=""
 REVISIT_AT=""
+# T-5889: write_set: frontmatter. An array, so "not given" and "given" stay distinct.
+WRITE_SET_ARG=()
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -57,6 +59,9 @@ while [[ $# -gt 0 ]]; do
         --tags) TAGS="$2"; shift 2 ;;
         --related) RELATED="$2"; shift 2 ;;
         --horizon) HORIZON="$2"; shift 2 ;;
+        --write-set)
+            [ $# -ge 2 ] || { echo "ERROR: --write-set needs a value (globs, or none)" >&2; exit 1; }
+            WRITE_SET_ARG=(--write-set="$2"); shift 2 ;;
         --start) START_WORK=true; shift ;;
         --recommendation) RECOMMENDATION="$2"; shift 2 ;;
         --rationale) RATIONALE="$2"; shift 2 ;;
@@ -84,6 +89,8 @@ while [[ $# -gt 0 ]]; do
             echo "  --tags             Comma-separated tags (e.g. \"watchtower,ui,inception\")"
             echo "  --related          Comma-separated related task IDs (e.g. \"T-084,T-085\")"
             echo "  --horizon          Priority horizon: now (default), next, later"
+            echo "  --write-set        Comma-separated globs (relative to the project root) the task will write,"
+            echo "                     e.g. \"lib/bvp.sh,tests/unit/t*_bvp*\"; none = declares it writes nothing (T-5889)"
             echo "  --start            Set status to started-work instead of captured"
             echo "  --recommendation   EXPLORING|GO|NO-GO|DEFER — inception; agent filings default to EXPLORING (T-5226)"
             echo "  --rationale        Evidence-cited reason — required for inception under \$CLAUDECODE=1"
@@ -108,6 +115,14 @@ if [ -n "$RECOMMENDATION" ]; then
             exit 1
             ;;
     esac
+fi
+
+# T-5889: refuse a bad --write-set before an id is reserved (rules: lib/write_set.py).
+if [ "${#WRITE_SET_ARG[@]}" -gt 0 ]; then
+    if ! python3 "$FRAMEWORK_ROOT/lib/write_set.py" validate "${WRITE_SET_ARG[0]#--write-set=}"; then
+        echo -e "${RED}Refused: --write-set (T-5889, see above); nothing written${NC}" >&2
+        exit 1
+    fi
 fi
 
 # T-5227: waiting_on / revisit_at belong to inceptions only, and take fixed shapes.
@@ -399,7 +414,8 @@ FILEPATH=$(
         --id="$TASK_ID" --name="$NAME" --description="$DESCRIPTION" \
         --type="$WORKFLOW_TYPE" --owner="$OWNER" --horizon="$HORIZON" --status="$STATUS" \
         --tags="$TAGS" --related="$RELATED" --timestamp="$TIMESTAMP" \
-        --waiting-on="$WAITING_ON" --revisit-at="$REVISIT_AT"
+        --waiting-on="$WAITING_ON" --revisit-at="$REVISIT_AT" \
+        ${WRITE_SET_ARG[@]+"${WRITE_SET_ARG[@]}"}
 ) || { echo -e "${RED}ERROR: Task file could not be written for $TASK_ID${NC}" >&2; exit 1; }
 # T-4841: id persisted (.id-highwater) and the file written — release now, so
 # nothing after this point (origin, recommendation, --start focus) holds it.

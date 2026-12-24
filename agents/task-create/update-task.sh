@@ -2017,6 +2017,8 @@ NEW_TAGS=""
 ADD_TAGS=""
 ADD_RELATED=""   # T-4192: --related T-YYY[,..] appends to related_tasks:
 ADD_UNLOCKS=""   # T-4192: --unlocks T-AAA:decision-id[,..] appends to unlocks_inception_decision:
+WRITE_SET_OP=""  # T-5889: set | clear — the write_set: field
+WRITE_SET=""
 NEW_HORIZON=""
 NEW_TYPE=""
 REASON=""
@@ -2063,6 +2065,16 @@ while [[ $# -gt 0 ]]; do
         --add-tag) ADD_TAGS="$2"; shift 2 ;;
         --related) ADD_RELATED="${ADD_RELATED:+$ADD_RELATED,}$2"; shift 2 ;;
         --unlocks) ADD_UNLOCKS="${ADD_UNLOCKS:+$ADD_UNLOCKS,}$2"; shift 2 ;;
+        --write-set|--clear-write-set)
+            if [ -n "$WRITE_SET_OP" ]; then
+                echo "ERROR: give --write-set or --clear-write-set once, not both" >&2; exit 1
+            fi
+            if [ "$1" = "--clear-write-set" ]; then
+                WRITE_SET_OP=clear; shift
+            else
+                [ $# -ge 2 ] || { echo "ERROR: --write-set needs a value (globs, or none)" >&2; exit 1; }
+                WRITE_SET_OP=set; WRITE_SET="$2"; shift 2
+            fi ;;
         --horizon) NEW_HORIZON="$2"; shift 2 ;;
         --type|-t) NEW_TYPE="$2"; shift 2 ;;
         --reason|-r) REASON="$2"; shift 2 ;;
@@ -2153,6 +2165,8 @@ while [[ $# -gt 0 ]]; do
             echo "  --add-tag     Add tag(s) to existing (comma-separated)"
             echo "  --related T-YYY[,..]   Append to related_tasks (refuses ids that do not resolve; T-4192)"
             echo "  --unlocks T-AAA:id[,..] Append to unlocks_inception_decision (refuses unknown decisions; T-4192). Bare T-AAA only for a GO inception without inception_decisions (T-5886)"
+            echo "  --write-set \"g1,g2\"    Set or replace write_set (globs relative to the project root); none = writes nothing (T-5889)"
+            echo "  --clear-write-set      Remove write_set (back to undeclared)"
             echo "  --horizon     Priority horizon: now, next, later"
             echo "  --reason, -r  Reason for status change (logged in Updates)"
             echo "  --happiness N Retrieval-happiness signal, -5..-1 or +1..+5 (T-1719 A2)"
@@ -2216,6 +2230,14 @@ if [ -n "${FW_TASK_UPDATE_IN_CLOSE:-}" ] && [ "$FW_TASK_UPDATE_IN_CLOSE" = "$TAS
     echo "Fix: point the verification/test at a throwaway fixture task instead of the task under close" >&2
     echo "(pattern: tests/unit/t1719_happiness_signal.bats setup/teardown fixture)." >&2
     exit 1
+fi
+
+# T-5889: a bad --write-set refuses the whole invocation before anything is written.
+if [ "$WRITE_SET_OP" = set ]; then
+    if ! python3 "$FRAMEWORK_ROOT/lib/write_set.py" validate "$WRITE_SET"; then
+        echo -e "${RED}Refused: nothing written to $TASK_ID (T-5889).${NC}" >&2
+        exit 1
+    fi
 fi
 
 # ── T-1719 A2: retrieval-happiness signal ────────────────────────────────────
@@ -3071,6 +3093,22 @@ fi
 if [ -n "$NEW_TAGS" ] || [ -n "$ADD_TAGS" ]; then
     source "$FRAMEWORK_ROOT/lib/workflow-map-link.sh"
     fw_link_workflow_map "$TASK_FILE"
+fi
+
+# T-5889: set, replace or remove write_set: (lib/write_set.py, the same setter create uses).
+if [ -n "$WRITE_SET_OP" ]; then
+    _ws_args=("$WRITE_SET_OP" "$TASK_FILE")
+    [ "$WRITE_SET_OP" = clear ] || _ws_args+=("$WRITE_SET")
+    if ! _ws_out=$(python3 "$FRAMEWORK_ROOT/lib/write_set.py" "${_ws_args[@]}"); then
+        echo -e "${RED}ERROR: write_set of $TASK_ID not changed (T-5889, see above).${NC}" >&2
+        exit 1
+    fi
+    if [ -n "$_ws_out" ]; then
+        echo "Writes:  $_ws_out"
+        CHANGES+=("$_ws_out")
+    else
+        echo "Writes:  write_set already as requested, no change"
+    fi
 fi
 
 # Update last_update timestamp

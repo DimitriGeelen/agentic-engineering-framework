@@ -30,6 +30,7 @@ a path). The templates/ subdirectory is never read as an arc: arc readers glob a
         horizon: next
         tags: [scan, "{region}"]
         related: []
+        write_set: ["scans/{municipality}/**"]   # optional (T-5889); [] = writes nothing
 
 Placeholders are `{name}` in any string (also inside tag/related lists). `{{` and `}}` are
 literal braces. A placeholder that is not a declared parameter, a declared parameter that
@@ -52,7 +53,7 @@ import sys
 import yaml
 
 _PH = re.compile(r'\{\{|\}\}|\{([A-Za-z_][A-Za-z0-9_-]*)\}')
-TASK_KEYS = {'name', 'description', 'type', 'owner', 'horizon', 'tags', 'related'}
+TASK_KEYS = {'name', 'description', 'type', 'owner', 'horizon', 'tags', 'related', 'write_set'}
 ARC_KEYS = {'id', 'name', 'description', 'headline_mechanic', 'start', 'anchor'}
 
 
@@ -148,7 +149,14 @@ def expand(template, given):
         out = {}
         for k in sorted(TASK_KEYS & set(t)):
             v = t[k]
-            if k in ('tags', 'related'):
+            if k == 'write_set':
+                # T-5889: null stays undeclared, never []. create-batch checks the entries.
+                if v is None:
+                    continue
+                if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
+                    errors.append(f'tasks[{i}].write_set: must be a list of strings')
+                    continue
+            elif k in ('tags', 'related'):
                 if v is None:
                     v = []
                 if isinstance(v, str):

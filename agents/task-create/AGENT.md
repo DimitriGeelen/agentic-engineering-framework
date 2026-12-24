@@ -71,6 +71,23 @@ The two are NOT interchangeable — they route to different pages, produce diffe
 ./agents/task-create/create-task.sh --name "Fix login bug" --type build --owner human
 ```
 
+### Declaring the write set (T-5889)
+
+`write_set:` lists the files a task intends to write. It gives the task a BVP blast radius
+before close, and an input for `fw write-set check`.
+
+| Form | Effect |
+|------|--------|
+| `fw task create … --write-set "lib/a.py,tests/unit/a_*"` | `write_set:` list |
+| `… --write-set none` | `write_set: []`: declared, writes nothing |
+| option left out | undeclared: no blast radius from this field |
+| `fw task update T-XXX --write-set …` | set or replace the list |
+| `fw task update T-XXX --clear-write-set` | remove the field (undeclared) |
+| `"write_set": ["lib/a.py"]` in a `create-batch` row or an arc template task | list; `[]` = writes nothing |
+
+Globs are relative to the project root. Absolute paths, `..`, empty entries, and commas or
+braces inside an entry are refused before anything is written (`lib/write_set.py`).
+
 ## Error Handling
 
 | Error | Response |
