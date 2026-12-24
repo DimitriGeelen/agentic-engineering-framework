@@ -13,7 +13,7 @@ description: >
   is truly needed, the upgrade must say 'run fw designer sync --from-tag' as its last
   line. Check before the v1.8.16 release.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T13:57:45Z
-last_update: '2026-12-24T14:01:15Z'
+last_update: 2026-12-24T20:15:49Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,20 +94,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 832's be.121 field report (msg 8e4e991c): after `fw upgrade` to v1.8.16-be.121, `fw designer` said NOT installed; the upgrade printed the pinned build "absent at source" (bin/fw do_vendor, ~line 1237); `fw designer sync --from-tag` fixed it at once. Release blocker for v1.8.16 (T-4940).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The be.121 tag does carry both pinned files (`git ls-tree v1.8.16-be.121 -- vendor/designer/` lists aef-workflow-designer-0.55.0-be.4.html and validate-workflow-0.55.0-be.4.py), so the upgrade's SOURCE tree lacked them. Checked and ruled out: `fw vendor --print-includes --upgrade` names both (derived from the pin), `fw upgrade`'s own clone builds its sparse set from it (lib/upgrade.sh `_upgrade_sparse_checkout`), and the be-announce recipe (lib/release-tags.sh `release_be_upgrade_notice`) prints the same list. Leading hypothesis: 832's job reused a sparse clone from an earlier be-tag; fetching and checking out be.121 kept the old sparse patterns (naming the be.2 files), so be.4 was never checked out. Asked 832 (2026-12-24). The fix should not depend on which: when the source is a git work tree whose HEAD has a pinned file that is not checked out, check it out.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A consumer upgrading from a partial/sparse clone of a be-tag gets the pinned designer build and validator installed by `fw upgrade`, with no manual sync.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** No "absent at source" after an upgrade from the announced clone recipe; if the source still lacks the files for another reason, the upgrade fetches them or ends with one clear line naming the command.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Root cause confirmed and written in `## RCA` with evidence (which include list / sparse set lacks the pinned files, or another cause)
+- [ ] When the vendor source is a git work tree (sparse and/or partial clone) whose HEAD tree has a pinned designer file that is missing on disk, do_vendor checks that file out from HEAD (adding it to the sparse set when sparse) before copying, and says so in one line; it never changes the source's HEAD or other files
+- [ ] The be-announce recipe tells a project that reuses a clone from an earlier tag to re-run its sparse-checkout line after checking out the new tag (pin bumps rename the designer files)
+- [ ] When the source still lacks a pinned file, `fw upgrade`'s last lines say so with the exact command to run, not only a mid-output line
+- [ ] Test: a consumer simulation (tests/unit/upgrade_fresh_machine_simulation.bats style or a new bats) cloning with the printed include list ends with the pinned build installed; `bats tests/unit/upgrade_fresh_machine_simulation.bats` stays green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -391,3 +394,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5856-be-tag-upgrade-leaves-the-pinned-workflo.md
 - **Context:** Initial task creation
+
+### 2026-12-24T20:15:49Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
