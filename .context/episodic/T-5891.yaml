@@ -1,0 +1,92 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5891: mcp-egress-uses.jsonl is not in the operator-record write guard, so a hand edit can reopen a spent egress approval
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T23:32:36Z
+# ============================================================================
+
+task_id: T-5891
+task_name: "mcp-egress-uses.jsonl is not in the operator-record write guard, so a hand edit can reopen a spent egress approval"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-24T22:46:35Z
+completed: 2026-12-24T23:32:05Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-24T23:46:43+01:00
+last_commit: 2026-12-25T00:32:02+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file the egress uses-ledger guard gap found by T-5885. the egress uses ledger is an operator record (Bash and Write/Edit writes refused); T-5893 filed for the loose --target match. vendor the guard change. tests criterion ticked (85 bats + 30 pytest green, invariants green). verification commands and RCA
+
+# Key outcomes
+outcomes:
+  - '`mcp-egress-uses.jsonl` is in all three guard lists beside `mcp-egress-approvals.jsonl`: `LEDGER_NAMES` and the Bash regex in lib/shell_write_scan.py, and the Write/Edit basename list in agents/context/check-human-ac-tick.py'
+  - 'Tests: a Bash write (redirect, sed -i, python -c) and a Write/Edit to the uses ledger are refused; the egress hook''s own release/consume still works (existing t5394/T-5885 tests green); `bin/fw test invariants` passes'
+  - 'The `--target` loose-match note from the same report is recorded as its own task or dismissed with a reason (filed as T-5893)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/check-human-ac-tick.py'
+  - '.agentic-framework/lib/shell_write_scan.py'
+  - '.tasks/active/T-5891-mcp-egress-usesjsonl-is-not-in-the-opera.md'
+  - '.tasks/active/T-5893-mcp-egress---target-approval-matches-its.md'
+  - 'agents/context/check-human-ac-tick.py'
+  - 'lib/shell_write_scan.py'
+  - 'tests/unit/t5891_egress_uses_guard.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T23:46:43'
+    action: 'T-5891: file the egress uses-ledger guard gap found by T-5885'
+  - time: '2026-12-25T00:17:26'
+    action: 'T-5891: the egress uses ledger is an operator record (Bash and Write/Edit writes refused); T-5893 filed for the loose --target match'
+  - time: '2026-12-25T00:20:46'
+    action: 'T-5891: vendor the guard change'
+  - time: '2026-12-25T00:28:50'
+    action: 'T-5891: tests criterion ticked (85 bats + 30 pytest green, invariants green)'
+  - time: '2026-12-25T00:32:02'
+    action: 'T-5891: verification commands and RCA'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 5 commit(s), 45 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [mcp-egress, security]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 45
+  commits: 6
+  files_changed: 10
+  lines_added: 924
+  lines_removed: 17
+  footprint_refreshed_at: '2026-12-24T23:32:48Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5891-mcp-egress-usesjsonl-is-not-in-the-opera.md
+generated_by: context-agent-hybrid
