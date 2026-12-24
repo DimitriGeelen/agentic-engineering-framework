@@ -52,8 +52,10 @@ if _LIB not in sys.path:
 RULING = "operator wires hooks, 2026-11-24, T-5403"
 WIRING_KEYS = ("hooks", "disableAllHooks")
 SETTINGS_NAMES = ("settings.json", "settings.local.json")
-EVENTS = ("PreToolUse", "PostToolUse", "UserPromptSubmit", "Notification", "Stop",
-          "SubagentStop", "PreCompact", "SessionStart", "SessionEnd")
+#: T-5885: PostToolUseFailure is the event Claude Code fires when a tool (an MCP tool included)
+#: returned an error result; PostToolUse fires only after success.
+EVENTS = ("PreToolUse", "PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Notification",
+          "Stop", "SubagentStop", "PreCompact", "SessionStart", "SessionEnd")
 
 
 class WiringError(Exception):
