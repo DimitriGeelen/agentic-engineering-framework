@@ -18,7 +18,7 @@ description: >
   test: env with TERMLINK_IDENTITY_FILE=configured path + SIDECAR_RAIL_IDENTITY=1
   -> marker set; a different file -> no marker; switch off -> no marker.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -52,7 +52,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T07:42:03Z
-last_update: '2026-12-24T07:46:01Z'
+last_update: 2026-12-24T09:10:36Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -99,20 +99,26 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** AEF-ontology-agent's reviewer (msg 180539ac, their T-194) found that my answer 6394c202 was wrong for claude-fw sessions: switching a project to its own identity under claude-fw drops the DMs still addressed to the old host fingerprint. Confirmed in code on 2026-12-24.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The failure has three links:
+- `bin/claude-fw` (T-4454) exports `TERMLINK_IDENTITY_FILE=<configured RAIL_IDENTITY_FILE>` whenever the key file exists.
+- `lib/sidecar/identity.py:termlink_env` returns early when any identity selector is already set, so it never sets `APPLIED_MARKER`.
+- `apply()` returns early too, when the inherited file equals the chosen one.
 
-**Goal:** <what we are trying to achieve>
+`lib/sidecar/dm.py:legacy_host_fingerprint` reads the old host-key rails only when the marker is set. So with `SIDECAR_RAIL_IDENTITY=1`, a claude-fw session, and every sidecar process started from it, never reads mail addressed to the old key. That breaks the documented `SIDECAR_HOST_DM_TRANSITION=1` promise.
 
-**Expected outcome:** <what will be different when this is done>
+**Goal:** When the inherited selector IS this project's configured key and the switch is on, it is the transition we document, so the marker is set. An operator-exported other key is still no transition.
+
+**Expected outcome:** In a claude-fw session with `SIDECAR_RAIL_IDENTITY=1`, `dm.legacy_host_fingerprint()` returns the host fingerprint, so the old rails stay readable while `SIDECAR_HOST_DM_TRANSITION=1`.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `termlink_env`: when `TERMLINK_IDENTITY_FILE` is already set, the switch is enabled, and the inherited path resolves to `configured_path()`, it sets `APPLIED_MARKER` to that path. Any other inherited selector (another file, `TERMLINK_AGENT_ID`, `TERMLINK_IDENTITY_DIR`) still sets no marker.
+- [x] `apply()` installs the marker into the environment even when `TERMLINK_IDENTITY_FILE` was already equal to the selected path (the claude-fw case), and still returns None when it changed nothing else.
+- [x] `tests/unit/test_sidecar_claude_fw_transition_t5849.py` covers: inherited configured key + switch on gives a marker and `legacy_host_fingerprint() == HOST_FP`; inherited configured key + switch off gives no marker; an inherited other key gives no marker; the same path written relative vs absolute gives a marker. Before the fix, the first case fails. `test_sidecar_rail_identity_t4311.py`, `test_sidecar_restart_identity_t4494.py` and `t4454_claude_fw_rail_identity.bats` pass.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -299,6 +305,9 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 600 python3 -m pytest tests/unit/test_sidecar_claude_fw_transition_t5849.py tests/unit/test_sidecar_rail_identity_t4311.py tests/unit/test_sidecar_restart_identity_t4494.py -q -p no:cacheprovider > .context/working/.t5849.out 2>&1 && grep -q passed .context/working/.t5849.out && ! grep -q failed .context/working/.t5849.out
+timeout 900 bats tests/unit/t4454_claude_fw_rail_identity.bats > .context/working/.t5849-b.out 2>&1 && ! grep -q '^not ok' .context/working/.t5849-b.out
+bin/fw vendor self --check --task T-5849
 
 ## RCA
 
@@ -316,6 +325,13 @@ bvp_scores_proposed:
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
 
+**Symptom:** A project that switched to its own TermLink identity under claude-fw (`SIDECAR_RAIL_IDENTITY=1`) never read DMs still addressed to its old host fingerprint, although `SIDECAR_HOST_DM_TRANSITION=1` promises it does.
+
+**Root cause:** Two changes each made a reasonable local choice that combined into a gap. T-4311 marked the transition only when IT selected the key. T-4454 then had claude-fw select that same key earlier, by export, so the sidecar always met a pre-set selector and treated it as an operator's choice. `apply()` also returned before passing a marker on when the file was already selected.
+
+**Why structurally allowed:** The t4311 transition test starts from a clean environment, and no test ran the sidecar the way claude-fw launches it, with the key already exported.
+
+**Prevention:** An inherited selector equal to the configured key (by realpath) with the switch on now counts as the transition, and `apply()` carries the marker in that case. `test_sidecar_claude_fw_transition_t5849.py` starts from claude-fw's environment (2 of 5 red before). All 59 sidecar test files pass (700) with PROJECT_ROOT unset.
 ## Evolution
 
 <!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how
@@ -396,3 +412,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5849-bug-under-claude-fw-the-host-key-dm-tran.md
 - **Context:** Initial task creation
+
+### 2026-12-24T09:10:36Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

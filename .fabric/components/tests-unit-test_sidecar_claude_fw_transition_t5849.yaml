@@ -1,0 +1,21 @@
+id: tests/unit/test_sidecar_claude_fw_transition_t5849.py
+name: test_sidecar_claude_fw_transition_t5849
+type: script
+subsystem: tests
+location: tests/unit/test_sidecar_claude_fw_transition_t5849.py
+tags: []
+
+purpose: "T-5849: under claude-fw the host-key DM transition was silently off."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-24
+created_by: unknown
