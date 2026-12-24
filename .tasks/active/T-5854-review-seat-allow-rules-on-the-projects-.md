@@ -427,6 +427,13 @@ Details in `.context/private/security/T-5854/round4/results/`. Both: H1 holds; H
 - K4: `_digest_lines(_root(), …)` root discovery inside the refusal boundary; docstring for "unrecorded" corrected.
 - Process note: the round-4 test file was swept into an unrelated commit (ecd1b7ee0) because the orchestrator committed without a pathspec while a worker had staged it (T-3090 class); orchestrator commits now name their paths while workers run.
 
+### 2026-12-25 — independent review round 5 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)
+Details in `.context/private/security/T-5854/round5/results/`. Both: K1, K4 hold; K2 holds for the user settings; no new fail-open in dispatch or the user-settings check. Round 6 → FIX (narrow), then the final whole-change T-5819 review covers it (no separate round-6 review):
+- L1: never advise a caller to re-record. After a verdict row is appended, the outcome is one of: committed (with the commit that introduced the row, verified), "refused: the row is on disk, retry the commit (do not re-record)" (only when git refused before creating a commit), or "commit state unknown; do not re-record" for everything else (branch or HEAD changed, returned or raised errors, unreadable history, empty log). Pin the symbolic ref and pre-commit HEAD; reconcile on returned errors as well as raised ones; catch any exception after the append.
+- L2: `why_failed` passes text through only for refusals whose messages are fixed; any other exception is "unexpected error"; `_resolved` and the vote-report check name a fixed label or project-relative path; `_command_name` names only allow-listed git subcommands.
+- L3: `_append` truncates back to the saved size on failure (under the lock), warns only if truncation fails; `_record_for_worker_locked` tracks an appended-but-failed row separately (carries its id, never filed as refused).
+- L4: tests for each, including branch switch, a later ledger-changing commit, a returned commit error, a non-RUN_ERRORS exception, the completion CLI's three states, and a lowercase secret-like git argument.
+
 ### 2026-12-24 — round 2 build choices
 - **Which kinds get which check (F5).** HARNESS_KINDS load no `settings.json` and are given no command, so they get an empty allow list and no root, launcher or user-settings check. `ollama-loop` loads no settings but runs the printed commands: root and launcher checks, not the Claude-only ones. Claude and any kind not named: every check (fail closed).
 - **A symlinked launcher must resolve to one of the project's two launcher paths**, not to just any tracked file. Rejected: accepting any tracked target, because the target could then be another program.
