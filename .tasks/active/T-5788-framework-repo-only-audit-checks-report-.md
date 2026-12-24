@@ -10,10 +10,10 @@ description: >
   each WARNs NOT EVALUATED forever. Scope them to the framework repo (as the invariant
   suite does) or scan the vendored tree in a consumer. Sibling of T-5782.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-13T14:45:48Z
-last_update: '2026-12-13T15:01:28Z'
+last_update: 2026-12-24T22:20:41Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -91,20 +91,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 010-termlink (msg 8e88398f) and 150-skills-manager (msg 2a9eae96, follow-up f5e06d45): three audit checks report NOT EVALUATED (graded WARN) on every consumer, permanently: "onboarding-seed corpus references" (agents/audit/audit.sh ~1796, scans $PROJECT_ROOT/lib/seeds/tasks), "No PROJECT_ROOT resolution of framework-owned assets" (~2593, scans web/ and lib/ at the root) and "No stale-slice-references" (~2651, web/templates, web/blueprints, lib).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** These check framework-owned source. In a consumer that source lives under `.agentic-framework/` and is not the project's to fix, so the candidate set at the project root is empty and the empty-set grading (T-4864) turns that into a WARN that can never clear. Sibling of T-5782 (integration suite, now an INFO when nothing is declared).
 
-**Goal:** <what we are trying to achieve>
+**Goal:** In a consumer these three checks say once, as INFO, that they apply to the framework repo only; in the framework repo they run exactly as today (an empty candidate set there still WARNs, as T-4864 intends).
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Consumers' audits lose three permanent WARNs; the framework repo keeps its guards.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] One framework-repo predicate (reuse the one the audit or invariant suite already uses, e.g. FRAMEWORK.md + bin/fw at the root, or the T-5783 project-owned scoping; do not invent a third) decides; in a consumer each of the three checks prints one INFO naming it as framework-repo-only and grades nothing
+- [ ] In the framework repo the three checks are unchanged, including their empty-set WARN
+- [ ] Tests: a consumer-shaped fixture (no lib/seeds/tasks, no web/ at the root, a vendored .agentic-framework/) shows three INFO lines and no WARN from these checks; a framework-shaped fixture still runs them; existing audit tests green (skip count 0); `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -388,3 +389,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5788-framework-repo-only-audit-checks-report-.md
 - **Context:** Initial task creation
+
+### 2026-12-24T22:20:41Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
