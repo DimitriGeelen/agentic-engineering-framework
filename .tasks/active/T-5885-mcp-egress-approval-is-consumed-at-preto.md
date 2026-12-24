@@ -10,10 +10,10 @@ description: >
   and/or for browser_file_upload the block message says the file must be inside the
   project (e.g. .playwright-mcp/) with the approval bound to that path.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: later
+horizon: now
 tags: [mcp-egress, bug, field-ontology]
 components: []
 related_tasks: []
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T21:54:12Z
-last_update: '2026-12-24T22:01:40Z'
+last_update: 2026-12-24T22:03:44Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,20 +92,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** AEF-ontology-agent (msg 9d44f462; their docs/reports/T-203-framework-proposals.md section 2): operator approval EG-33a5e25c was spent on a Playwright `browser_file_upload` that Playwright then refused (file outside its allowed roots), so the operator had to approve twice.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `lib/mcp_egress.py` `consume` (~292) spends the approval at PreToolUse (hook `check-mcp-egress`, matcher `mcp__.*`). No PostToolUse hook covers MCP tools, so a call the tool itself refuses cannot give its approval back. The upload block message does not say where an uploadable file must live.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A refused MCP call releases its approval; a successful one keeps it spent; with the new post hook not wired, behaviour is exactly today's. The upload block message names the in-project location.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** An operator approves once for an upload that then succeeds, and is not charged an approval for a call the tool refused.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] PreToolUse still consumes the approval (so an unwired post hook changes nothing) and records which `tool_use_id` consumed it; a new `fw hook mcp-egress-post` (PostToolUse) releases that approval only when the tool's response is an error/refusal for that same `tool_use_id`, and does nothing otherwise; every release is logged
+- [ ] The post hook fails safe: unreadable payload, unknown `tool_use_id`, or an ambiguous response → no release
+- [ ] The `browser_file_upload` block message says the file must be inside the project (e.g. `.playwright-mcp/`) and that the approval binds to that path
+- [ ] The wiring is prepared for the operator, not applied: `bin/fw hook-wiring propose --event PostToolUse --matcher 'mcp__.*' --command '${CLAUDE_PROJECT_DIR}/bin/fw hook mcp-egress-post'` (the printed runme line goes in the build report); the consumer settings template gets the same entry only if templates are not governed by the operator-wires-hooks ruling (state which)
+- [ ] Tests: consumed at Pre; released on an error response with the same tool_use_id; kept on success; kept on a mismatched id; kept on an unreadable payload; block message text; existing mcp_egress tests green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -389,3 +392,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5885-mcp-egress-approval-is-consumed-at-preto.md
 - **Context:** Initial task creation
+
+### 2026-12-24T22:03:44Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: later → now (auto-sync)
