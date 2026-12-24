@@ -1,8 +1,22 @@
 ---
 id: T-5849
-name: "Bug: under claude-fw the host-key DM transition is silently off — termlink_env returns early on the exported TERMLINK_IDENTITY_FILE and never sets FW_SIDECAR_RAIL_IDENTITY_APPLIED"
+name: "Bug: under claude-fw the host-key DM transition is silently off — termlink_env
+  returns early on the exported TERMLINK_IDENTITY_FILE and never sets FW_SIDECAR_RAIL_IDENTITY_APPLIED"
 description: >
-  AEF-ontology-agent (msg 180539ac, their T-194, found by their reviewer in vendored be.120); confirmed here 2026-12-24. bin/claude-fw:_cfw_rail_identity (~398-416, T-4454) exports TERMLINK_IDENTITY_FILE=<configured RAIL_IDENTITY_FILE> whenever the key file exists. lib/sidecar/identity.py:termlink_env (~82-110) returns early when any identity selector is already set, so it never sets APPLIED_MARKER (FW_SIDECAR_RAIL_IDENTITY_APPLIED). lib/sidecar/dm.py:legacy_host_fingerprint (~165-175) reads the old host-key rails only when that marker is set. Result: in a claude-fw session (and in sidecar processes started from it) with SIDECAR_RAIL_IDENTITY=1, DMs still addressed to the host fingerprint are never read, contradicting the documented SIDECAR_HOST_DM_TRANSITION=1 promise (and my answer 6394c202). Fix direction (theirs): in termlink_env, when the inherited TERMLINK_IDENTITY_FILE resolves to the configured path and the switch is enabled, set APPLIED_MARKER too (an operator-exported OTHER key still gets no marker). Regression test: env with TERMLINK_IDENTITY_FILE=configured path + SIDECAR_RAIL_IDENTITY=1 -> marker set; a different file -> no marker; switch off -> no marker.
+  AEF-ontology-agent (msg 180539ac, their T-194, found by their reviewer in vendored
+  be.120); confirmed here 2026-12-24. bin/claude-fw:_cfw_rail_identity (~398-416,
+  T-4454) exports TERMLINK_IDENTITY_FILE=<configured RAIL_IDENTITY_FILE> whenever
+  the key file exists. lib/sidecar/identity.py:termlink_env (~82-110) returns early
+  when any identity selector is already set, so it never sets APPLIED_MARKER (FW_SIDECAR_RAIL_IDENTITY_APPLIED).
+  lib/sidecar/dm.py:legacy_host_fingerprint (~165-175) reads the old host-key rails
+  only when that marker is set. Result: in a claude-fw session (and in sidecar processes
+  started from it) with SIDECAR_RAIL_IDENTITY=1, DMs still addressed to the host fingerprint
+  are never read, contradicting the documented SIDECAR_HOST_DM_TRANSITION=1 promise
+  (and my answer 6394c202). Fix direction (theirs): in termlink_env, when the inherited
+  TERMLINK_IDENTITY_FILE resolves to the configured path and the switch is enabled,
+  set APPLIED_MARKER too (an operator-exported OTHER key still gets no marker). Regression
+  test: env with TERMLINK_IDENTITY_FILE=configured path + SIDECAR_RAIL_IDENTITY=1
+  -> marker set; a different file -> no marker; switch off -> no marker.
 
 status: captured
 workflow_type: build
@@ -38,8 +52,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T07:42:03Z
-last_update: 2026-12-24T07:42:03Z
-date_finished: null
+last_update: '2026-12-24T07:45:31Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +64,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-24T07:45:31Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5849: Bug: under claude-fw the host-key DM transition is silently off — termlink_env returns early on the exported TERMLINK_IDENTITY_FILE and never sets FW_SIDECAR_RAIL_IDENTITY_APPLIED
