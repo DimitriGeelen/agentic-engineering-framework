@@ -653,6 +653,39 @@ RISK_CLASSES = ("tier0-or-bypass", "sovereignty-field", "act-in-the-world",
                 "act-outcome-observable")
 
 
+#: T-5732: a path to a document or data file only MENTIONS what its name says (832: a map named
+#: after the escalation map). Scripts (.sh .py .bash .js .mjs) and extensionless paths are
+#: deliberately absent: `scripts/force-push.sh` may name a real act.
+MENTION_PATH_EXTENSIONS = ("bpmn", "md", "yaml", "yml", "json", "jsonl", "csv", "xlsx", "png",
+                           "svg", "pdf", "txt", "html", "xml")
+_MENTION_PATH_RE = re.compile(r"[^/]\.(?:" + "|".join(MENTION_PATH_EXTENSIONS) + r")$",
+                              re.IGNORECASE)
+#: One token: whitespace, quotes and backticks end it, and so do the characters that glue a path
+#: to something else (`--skip-x=docs/a.md`, `[text](docs/a.md)`, `tier0,docs/a.md`, `a;b.md`), so
+#: only the path itself is ever masked. A path with a space in it is two tokens.
+_PATH_TOKEN_RE = re.compile(r"[^\s`\"'“”‘’,;:|&<>()\[\]{}=*$—–…→]+")
+
+
+def mention_path_spans(text: str) -> list[tuple[int, int]]:
+    """(start, end) of every document/data path token in `text` (T-5732). A token that starts
+    with `-` is a flag, not a path; trailing sentence punctuation does not hide the extension."""
+    return [m.span() for m in _PATH_TOKEN_RE.finditer(text)
+            if not m.group(0).startswith("-")
+            and _MENTION_PATH_RE.search(m.group(0).rstrip(".!?"))]
+
+
+def mask_mention_paths(text: str) -> str:
+    """`text` with each `mention_path_spans` token replaced by a same-length placeholder: every
+    letter and digit becomes `x`, punctuation stays. Same length, so a match on the masked text
+    has the same offsets in the original; nothing is removed, so neighbours never join into a
+    new keyword (T-5732)."""
+    out, pos = [], 0
+    for a, b in mention_path_spans(text):
+        out += [text[pos:a], "".join("x" if ch.isalnum() else ch for ch in text[a:b])]
+        pos = b
+    return "".join(out) + text[pos:]
+
+
 def risk_hit(criterion: Criterion) -> tuple[str, str]:
     """(risk class, the exact text that fired) for the FIRST keyword risk class that matches the
     criterion's producer text, in `classify`'s precedence; ("", "") when none does. `classify`
@@ -661,15 +694,19 @@ def risk_hit(criterion: Criterion) -> tuple[str, str]:
 
     T-5482: the secret/external-account family (`act-in-the-world`) is tested over the whole
     text BEFORE the observable family (`act-outcome-observable`), so a criterion that hits both
-    stays operator-only. `act-outcome-observable` is the only REVIEWER-JUDGES class here."""
+    stays operator-only. `act-outcome-observable` is the only REVIEWER-JUDGES class here.
+
+    T-5732: keywords inside a path to a document or data file do not fire
+    (`mask_mention_paths`). The hit returned is always the criterion's own text."""
     body = criterion.producer_text
+    masked = mask_mention_paths(body)
     for cls, rx in (("tier0-or-bypass", _TIER0_OR_BYPASS_RE),
                     ("sovereignty-field", _SOVEREIGNTY_FIELD_RE),
                     ("act-in-the-world", _ACT_SECRET_ACCOUNT_RE),
                     ("act-outcome-observable", _ACT_OBSERVABLE_RE)):
-        hit = _m(rx, body)
-        if hit:
-            return cls, hit
+        m = rx.search(masked)
+        if m:
+            return cls, body[m.start():m.end()].strip()
     return "", ""
 
 

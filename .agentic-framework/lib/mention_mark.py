@@ -150,11 +150,22 @@ def load(root: Path) -> tuple[list[dict], str]:
     return rows, ""
 
 
+def _neutralise(text: str, keyword: str) -> str:
+    """`text` with every occurrence of `keyword` neutralised, except one inside a document path
+    (T-5732): that one never fired, and cutting it would split the path and expose its other
+    words as new hits."""
+    from lib.delegation import mention_path_spans  # noqa: PLC0415
+    spans = mention_path_spans(text)
+    return re.sub(re.escape(keyword),
+                  lambda m: m.group(0) if any(a <= m.start() and m.end() <= b for a, b in spans)
+                  else _NEUTRAL, text)
+
+
 def without_hit(criterion, keyword: str):
     """A copy of `criterion` with every exact occurrence of `keyword` neutralised, title and
     lines alike. The copy is only ever classified; it is never written anywhere."""
-    lines = [ln.replace(keyword, _NEUTRAL) for ln in criterion.lines]
-    return replace(criterion, title=criterion.title.replace(keyword, _NEUTRAL), lines=lines)
+    lines = [_neutralise(ln, keyword) for ln in criterion.lines]
+    return replace(criterion, title=_neutralise(criterion.title, keyword), lines=lines)
 
 
 def reclassify(criterion, keyword: str, workflow_type: str = "", render_surface: bool = False):
@@ -398,7 +409,10 @@ def _watchtower_url(root: Path) -> str:
 
 def _context(text: str, hit: str, width: int = 50) -> str:
     flat = re.sub(r"\s+", " ", text)
-    i = flat.find(hit)
+    from lib.delegation import mask_mention_paths  # noqa: PLC0415
+    i = mask_mention_paths(flat).find(hit)   # T-5732: the occurrence that fired
+    if i < 0:
+        i = flat.find(hit)
     if i < 0:
         return flat[:2 * width]
     a, b = max(0, i - width), min(len(flat), i + len(hit) + width)
