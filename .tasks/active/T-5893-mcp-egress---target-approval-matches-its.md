@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T23:17:09Z
-last_update: '2026-12-24T23:25:25Z'
+last_update: 2026-12-24T23:27:03Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -93,10 +93,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A rule in policy/mcp-egress.yaml can declare `target_fields:` (paths into the tool input, e.g. `paths` for browser_file_upload); the loader validates them
-- [ ] With a targeted approval on a tool whose rule declares target_fields, the call is allowed only when every value found in those fields equals an approved target exactly (normalised paths for path fields) and at least one value is present; an extra or different value refuses with a message naming it
-- [ ] Tools without target_fields keep today's substring behaviour, but the approve output says the target is a loose match for that tool; `browser_file_upload` (and other upload/send tools already in the policy where the field is clear) get target_fields
-- [ ] Tests: one approved path → allowed; approved path plus a second path → refused; target text only in an unrelated field → refused; normalised path equality; a tool without target_fields unchanged; existing egress tests (t5394, T-5885, T-5891) green; `bin/fw test invariants` passes
+- [x] A rule in policy/mcp-egress.yaml can declare `target_fields:` (paths into the tool input, e.g. `paths` for browser_file_upload); the loader validates them
+- [x] With a targeted approval on a tool whose rule declares target_fields, the call is allowed only when every value found in those fields equals an approved target exactly (normalised paths for path fields) and at least one value is present; an extra or different value refuses with a message naming it
+- [x] Tools without target_fields keep today's substring behaviour, but the approve output says the target is a loose match for that tool; `browser_file_upload` (and other upload/send tools already in the policy where the field is clear) get target_fields
+- [x] Tests: one approved path → allowed; approved path plus a second path → refused; target text only in an unrelated field → refused; normalised path equality; a tool without target_fields unchanged; existing egress tests (t5394, T-5885, T-5891) green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -284,7 +284,19 @@ bvp_scores_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+python3 -m pytest -q tests/unit/test_t5893_egress_target_fields.py tests/unit/test_t5885_mcp_egress_release.py > /tmp/.t5893-py 2>&1 && grep -q passed /tmp/.t5893-py
+bats tests/unit/t5394_mcp_egress.bats tests/unit/t5891_egress_uses_guard.bats > /tmp/.t5893-bats 2>&1 && ! grep -qE "^not ok|# skip" /tmp/.t5893-bats
+bin/fw vendor self --check --task T-5893
+
 ## RCA
+
+**Symptom:** an approval for one file let through a call that named that file and a second one, or that only mentioned the path in an unrelated field.
+
+**Root cause:** `_target_ok` tested whether the target text occurred anywhere in the serialised tool input. That shows the target is present, not that nothing else is.
+
+**Why structurally allowed:** the policy had no notion of which input field carries the data, so the check could not be more precise. The tests covered a call without the target, never one with the target plus an extra value.
+
+**Prevention:** `target_fields` in the policy, validated by the loader; tests for extra values, unrelated fields and shadowing project rules; `approve` tells the operator when a target is only a loose match.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
