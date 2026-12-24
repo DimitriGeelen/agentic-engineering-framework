@@ -948,7 +948,17 @@ def _claude_seat_fault(settings: dict, root: Path, kind: str) -> str:
         if any(_allow_rule(fw, v) not in perms["allow"] for v in _WORKER_VERBS):
             return (f"the seat could not record its verdict: {fw}, the launcher its brief names, is "
                     f"missing or not executable, so it has no allow rule")
-    return _user_settings_fault()
+    bad = _user_settings_fault()
+    if bad and not USER_SETTINGS_REFUSE:
+        print(f"WARN (T-5854; refused again once T-5858 worker profiles land): {bad}", file=sys.stderr)
+        return ""
+    return bad
+
+
+#: T-5854, operator ruling 2026-12-24 ("1 yes"): a user-settings rule that would give a seat a
+#: relative launcher back is WARNED, not refused, until T-5858's worker profiles let a seat get its
+#: configuration without loading the operator's user settings. The check itself is unchanged.
+USER_SETTINGS_REFUSE = False
 
 
 #: A relative fw launcher as a rule's first word: `bin/fw`, `./bin/fw`, `sub/.agentic-framework/bin/fw`.
