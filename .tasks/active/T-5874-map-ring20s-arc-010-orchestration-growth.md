@@ -57,20 +57,20 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** Operator 2026-12-24: arc-030 must cover all of ring20's orchestration. When ring20 closed its arc-009 (operator decision 2026-10-20, close-out T-2449), unbuilt parts moved to its arc-010 (orchestration-growth, anchor T-2256).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** AEF did not know what those parts are, so arc-030 could miss them.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Know what moved to ring20's arc-010 and capture what AEF may want as arc-030 tasks.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** Each arc-010 part is either an arc-030 task or noted as not for AEF, with ring20's evidence.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] ring20's answer recorded under ## Updates (msg 11f09376)
+- [x] Each arc-010 part is an arc-030 task or noted as not for AEF
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -349,6 +349,14 @@ date_finished: null
      legacy tasks lacking this section. -->
 
 ## Updates
+
+### 2026-12-24 — ring20's answer (msg 11f09376) and mapping
+- **S-4 standing worker** (ring20 T-2256, started; draft contract orchestration-s4-contract.md, none of its 5 criteria met; ring20 operator: no build before evidence of warm-up cost or continuous duty) → **T-5875**, same condition.
+- **S-6 designer step selecting a registry worker id@version** (ring20 T-2258, captured) → **T-5876**.
+- **S-7 analytics over the commission ledger** (ring20 T-2259, captured) → **T-5877**.
+- **Fleet orchestrator across projects** (ring20 T-2251, captured) → **T-5878**.
+- **node1 runner pool for 1409-sprind** (ring20 T-2551, T-2553..T-2556, DONE; runs 1409's jobs today over AEF's store, T-4802; B4 cross-host field case T-2557 captured) → **not a new AEF task**: AEF already uses it (T-5392 nightly); the pool is ring20's product.
+- ring20's operator decides, with arc-030 and T-2874, whether the arc-009 code moves upstream or stays a ring20 module.
 
 ### 2026-12-24T19:03:25Z — task-created [task-create-agent]
 - **Action:** Created task via task-create agent
