@@ -133,7 +133,7 @@ bvp_scores_proposed:
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] `risk_hit` ignores risk keywords inside path tokens whose extension is a document/data type (at least .bpmn .md .yaml .yml .json .csv .xlsx .png .svg .pdf .txt .html), in plain text and in backticks; one decision point, used by classify and mention marks alike
 - [x] Keywords still fire in prose, commands (`fw tier0 approve`), flags (`--force`, `--skip-*`), env names (`FW_ALLOW_*`), and in script/executable paths (.sh .py .bash, no extension)
-- [ ] Tests: a regression case from a criterion citing a map path containing the Tier 0 keyword (reviewer-judged), controls where the keyword is a real request or a script path (operator-only), and the same for one keyword of each other risk class; existing delegation, mention-mark and widening tests stay green; `bin/fw test invariants` passes
+- [x] Tests: a regression case from a criterion citing a map path containing the Tier 0 keyword (reviewer-judged), controls where the keyword is a real request or a script path (operator-only), and the same for one keyword of each other risk class; existing delegation, mention-mark and widening tests stay green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
