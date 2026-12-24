@@ -65802,3 +65802,21 @@ scan_id: R-f079bec1
 task_id: T-5874
 payload:
   task_file: .tasks/active/T-5874-map-ring20s-arc-010-orchestration-growth.md
+---
+kind: scan_emitted
+timestamp: '2026-12-24T20:27:24Z'
+scan_id: R-5eafb85b
+task_id: T-5852
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-24T20:27:24Z'
+scan_id: R-5eafb85b
+task_id: T-5852
+payload:
+  task_file: .tasks/active/T-5852-judge-leaves-review-completionsjsonl-unc.md

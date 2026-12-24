@@ -1,0 +1,102 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5852: Judge leaves review-completions.jsonl uncommitted; verdict apply leaves applied.jsonl and the ticked task file uncommitted (T-5683 remainder)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T20:27:55Z
+# ============================================================================
+
+task_id: T-5852
+task_name: "Judge leaves review-completions.jsonl uncommitted; verdict apply leaves applied.jsonl and the ticked task file uncommitted (T-5683 remainder)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-24T12:09:48Z
+completed: 2026-12-24T20:25:54Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-24T13:09:53+01:00
+last_commit: 2026-12-24T21:25:52+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file — judge/apply leave review ledgers and the ticked task uncommitted (T-5683 remainder, 832 be.115). context and acceptance criteria (completion row and apply commits). commit the review completion row after it is signed, and what verdict apply wrote. vendor sync, fabric card, RCA and decisions. build report, tests criterion ticked. file T-5879 for the review writes still left uncommitted (escalate note, release/resolve, logs, dead seat)
+
+# Key outcomes
+outcomes:
+  - 'After a review dispatch completes, the completion row is committed by the framework (judge end or the runtime''s complete step), with an identity and message that the ledger''s provenance checks accept'
+  - '`fw reviewer verdict apply` commits the APPLIED rows and the task file(s) it ticked, and only those paths; a commit refusal is reported, not silent'
+  - 'No other writer''s uncommitted change is swept into these commits (paths staged explicitly, under the ledger lock)'
+  - 'Tests: a judge-flow test and an apply test assert `git status --porcelain` is empty for the touched paths afterwards; existing verdict-ledger, judge and T-5683 tests stay green with and without PROJECT_ROOT; `bin/fw test invariants` passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-24 — where the completion row is committed'
+    chose: 'the runtime''s complete step (`verdict_ledger.py complete`), under the reviewer''s identity, staging only the signed registers and the refusal log that are still dirty.'
+    rationale: 'it covers a review dispatched without the judge and a judge that dies before its seats finish, and `finalised` is written after it, so the judge returns with the row committed. Verdict rows are never staged there: a row counts by its introducing commit (T-3940).'
+    alternatives_rejected: ['the end of `fw reviewer judge` — misses direct dispatches and an interrupted judge.']
+  - decision: '2026-12-24 — who commits an apply, and a task file that was already dirty'
+    chose: 'a separate identity, `verdict-apply`. If the task file had uncommitted changes before the apply, only applied.jsonl is committed and the task file is named on stderr.'
+    rationale: 'the commit touches the task file, so its author becomes a producer of the task; a reviewer identity there would void its own verdict. Committing an already edited task file would take another writer''s change along.'
+    alternatives_rejected: ['refusing the close when the commit fails — the tick is valid on disk, and the failure is reported on stderr and in commit-errors.jsonl.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.fabric/components/tests-unit-test_t5852_completion_and_apply_commit.yaml'
+  - '.tasks/active/T-5852-judge-leaves-review-completionsjsonl-unc.md'
+  - '.tasks/active/T-5879-remaining-review-writes-left-uncommitted.md'
+  - 'docs/reports/T-5852-build-report.md'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t5852_completion_and_apply_commit.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T13:09:53'
+    action: 'T-5852: file — judge/apply leave review ledgers and the ticked task uncommitted (T-5683 remainder, 832 be.115)'
+  - time: '2026-12-24T21:07:51'
+    action: 'T-5852: context and acceptance criteria (completion row and apply commits)'
+  - time: '2026-12-24T21:13:08'
+    action: 'T-5852: commit the review completion row after it is signed, and what verdict apply wrote'
+  - time: '2026-12-24T21:14:55'
+    action: 'T-5852: vendor sync, fabric card, RCA and decisions'
+  - time: '2026-12-24T21:23:54'
+    action: 'T-5852: build report, tests criterion ticked'
+  - time: '2026-12-24T21:25:52'
+    action: 'T-5852: file T-5879 for the review writes still left uncommitted (escalate note, release/resolve, logs, dead seat)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 6 commit(s), 496 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, reviewer, release-blocker]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 496
+  commits: 7
+  files_changed: 10
+  lines_added: 1336
+  lines_removed: 38
+  footprint_refreshed_at: '2026-12-24T20:28:31Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5852-judge-leaves-review-completionsjsonl-unc.md
+generated_by: context-agent-hybrid
