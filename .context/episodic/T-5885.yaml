@@ -1,0 +1,107 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5885: MCP egress approval is consumed at PreToolUse, so a call the tool then refuses spends the operator's approval (reserve, mark used on success)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T22:48:52Z
+# ============================================================================
+
+task_id: T-5885
+task_name: "MCP egress approval is consumed at PreToolUse, so a call the tool then refuses spends the operator's approval (reserve, mark used on success)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-24T21:54:12Z
+completed: 2026-12-24T22:46:45Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-24T23:05:41+01:00
+last_commit: 2026-12-24T23:46:17+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  context and acceptance criteria (refused MCP call releases its egress approval; wiring prepared for the operator). a refused MCP call gives its egress approval back (mcp-egress-post hook); upload block message names the in-project place. build report, task file, vendored copy. hook wiring knows PostToolUseFailure (the event a failed MCP call fires), so the wiring can be proposed the sanctioned way. vendor hook_wiring; wiring criterion restated to PostToolUseFailure and ticked
+
+# Key outcomes
+outcomes:
+  - 'PreToolUse still consumes the approval (so an unwired post hook changes nothing) and records which `tool_use_id` consumed it; a new `fw hook mcp-egress-post` (PostToolUse) releases that approval only when the tool''s response is an error/refusal for that same `tool_use_id`, and does nothing otherwise; every release is logged'
+  - 'The post hook fails safe: unreadable payload, unknown `tool_use_id`, or an ambiguous response → no release'
+  - 'The `browser_file_upload` block message says the file must be inside the project (e.g. `.playwright-mcp/`) and that the approval binds to that path'
+  - 'The wiring is prepared for the operator, not applied: `bin/fw hook-wiring propose --event PostToolUseFailure --matcher ''mcp__.*'' --command ''${CLAUDE_PROJECT_DIR}/bin/fw hook mcp-egress-post''` (the printed runme line goes in the build report); the consumer settings template gets the same entry only if templates are not governed by the operator-wires-hooks ruling (state which)'
+  - 'Tests: consumed at Pre; released on an error response with the same tool_use_id; kept on success; kept on a mismatched id; kept on an unreadable payload; block message text; existing mcp_egress tests green; `bin/fw test invariants` passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-24 — which event releases'
+    chose: 'the hook handles PostToolUseFailure and PostToolUse; the consumer template wires PostToolUseFailure only.'
+    rationale: 'the Claude Code hooks reference says an MCP error result fires PostToolUseFailure; PostToolUse means success (outside managed settings), so the PostToolUse wiring in criterion 4 would release nothing.'
+    alternatives_rejected: ['wiring only PostToolUse as specified. Criterion 4 is left unticked for the orchestrator to accept or restate.']
+  - decision: '2026-12-24 — which errors release'
+    chose: 'an allowlist of refusals made before the tool acts (Playwright "File access denied", JSON-RPC -32601/-32602), never for tools that run caller-supplied code.'
+    rationale: 'a timeout can follow a send; and a page script can send data and then throw any text, which would make one approval reusable.'
+    alternatives_rejected: ['releasing on any error.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/mcp-egress-post.sh'
+  - '.agentic-framework/lib/hook_wiring.py'
+  - '.agentic-framework/lib/init.sh'
+  - '.agentic-framework/lib/mcp_egress.py'
+  - '.fabric/components/agents-context-mcp-egress-post.yaml'
+  - '.fabric/components/tests-unit-test_t5885_mcp_egress_release.yaml'
+  - '.tasks/active/T-5885-mcp-egress-approval-is-consumed-at-preto.md'
+  - 'agents/context/mcp-egress-post.sh'
+  - 'docs/reports/T-5885-build-report.md'
+  - 'lib/hook_wiring.py'
+  - 'lib/init.sh'
+  - 'lib/mcp_egress.py'
+  - 'tests/unit/test_t5885_mcp_egress_release.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T23:05:41'
+    action: 'T-5885: context and acceptance criteria (refused MCP call releases its egress approval; wiring prepared for the operator)'
+  - time: '2026-12-24T23:33:26'
+    action: 'T-5885: a refused MCP call gives its egress approval back (mcp-egress-post hook); upload block message names the in-project place'
+  - time: '2026-12-24T23:35:31'
+    action: 'T-5885: build report, task file, vendored copy'
+  - time: '2026-12-24T23:45:31'
+    action: 'T-5885: hook wiring knows PostToolUseFailure (the event a failed MCP call fires), so the wiring can be proposed the sanctioned way'
+  - time: '2026-12-24T23:46:17'
+    action: 'T-5885: vendor hook_wiring; wiring criterion restated to PostToolUseFailure and ticked'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 5 commit(s), 52 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [mcp-egress, bug, field-ontology]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 52
+  commits: 6
+  files_changed: 16
+  lines_added: 827
+  lines_removed: 30
+  footprint_refreshed_at: '2026-12-24T22:49:18Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5885-mcp-egress-approval-is-consumed-at-preto.md
+generated_by: context-agent-hybrid
