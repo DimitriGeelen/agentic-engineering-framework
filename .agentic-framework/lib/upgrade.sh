@@ -4078,11 +4078,30 @@ EOF
         fi
         _t3862_recall_prereqs "$target_dir"
         _t4069_stale_wrapper_notice "$target_dir"
+        # T-5856: last, so it cannot scroll away.
+        _t5856_emit_missing_designer "$target_dir"
         # T-4870: on_missing: fail — the upgrade finished every step, then says no.
         if [ "$_t4870_patches_lost" = 1 ]; then
             return 4
         fi
     fi
+}
+
+# T-5856: pinned designer files the vendored copy still lacks, with the command that
+# fetches them. do_vendor says the same mid-log, where 832 did not see it (be.121).
+# Input: $1 — target project dir. Prints nothing when every pinned file is there.
+_t5856_emit_missing_designer() {
+    local target_dir="$1" v="$1/.agentic-framework" _k _rel
+    local -a _miss=()
+    [ -f "$v/policy/designer-pin.yaml" ] || return 0
+    for _k in $_DESIGNER_PIN_PATH_KEYS; do
+        _rel="$(_designer_pin_path "$v/policy/designer-pin.yaml" "$_k")"
+        if [ -n "$_rel" ] && [ ! -f "$v/$_rel" ]; then _miss+=("$_rel"); fi
+    done
+    [ "${#_miss[@]}" -gt 0 ] || return 0
+    echo ""
+    echo -e "  ${YELLOW}ACTION${NC}  The upgrade source lacked the pinned Workflow Designer file(s): ${_miss[*]}"
+    echo -e "          Fetch them: $(_emit_user_command_in "$target_dir" "designer sync --from-tag")"
 }
 
 # T-4717: lib/upgrade_commit_list.py beside the lib/upgrade.sh that is running.

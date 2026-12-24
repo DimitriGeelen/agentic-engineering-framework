@@ -110,7 +110,7 @@ bvp_scores_proposed:
 - [x] When the vendor source is a git work tree (sparse and/or partial clone) whose HEAD tree has a pinned designer file that is missing on disk, do_vendor checks that file out from HEAD (adding it to the sparse set when sparse) before copying, and says so in one line; it never changes the source's HEAD or other files
 - [x] The be-announce recipe tells a project that reuses a clone from an earlier tag to re-run its sparse-checkout line after checking out the new tag (pin bumps rename the designer files)
 - [x] When the source still lacks a pinned file, `fw upgrade`'s last lines say so with the exact command to run, not only a mid-output line
-- [ ] Test: a consumer simulation (tests/unit/upgrade_fresh_machine_simulation.bats style or a new bats) cloning with the printed include list ends with the pinned build installed; `bats tests/unit/upgrade_fresh_machine_simulation.bats` stays green; `bin/fw test invariants` passes
+- [x] Test: a consumer simulation (tests/unit/upgrade_fresh_machine_simulation.bats style or a new bats) cloning with the printed include list ends with the pinned build installed; `bats tests/unit/upgrade_fresh_machine_simulation.bats` stays green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

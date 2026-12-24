@@ -828,6 +828,55 @@ _fw_vp_cleanup() {
     return 0
 }
 
+# T-5856: is pinned file <rel> in the HEAD of framework source <src> but not checked out?
+# True only for a sparse or partial clone that is itself the top of its work tree. In a
+# plain full clone a missing file was deleted by someone, and a source nested in another
+# repo (<project>/.agentic-framework) would resolve HEAD:<rel> to that repo's own file.
+# Reads only the tree (ls-tree), so it fetches no file contents.
+_vendor_git() {  # <src> <git args...> — no inherited repo variables, no prompts
+    local _src="$1"; shift
+    env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE GIT_TERMINAL_PROMPT=0 \
+        git -C "$_src" --literal-pathspecs "$@" </dev/null
+}
+_vendor_pinned_unchecked() {
+    local _src="$1" _rel="$2" _cdup
+    [ ! -e "$_src/$_rel" ] || return 1
+    if ! [[ "$_rel" =~ ^[A-Za-z0-9._][A-Za-z0-9._/-]*$ ]] || [[ "/$_rel/" == */../* ]]; then return 1; fi
+    _cdup="$(_vendor_git "$_src" rev-parse --is-inside-work-tree --show-cdup 2>/dev/null)" || return 1
+    [ "$_cdup" = true ] || return 1   # "true" + an empty cdup line: src is the top level
+    [ "$(_vendor_git "$_src" config --bool core.sparseCheckout 2>/dev/null)" = true ] \
+        || _vendor_git "$_src" config --get-regexp '^(extensions\.partialclone|remote\..*\.promisor)$' >/dev/null 2>&1 \
+        || return 1
+    [ "$(_vendor_git "$_src" ls-tree --name-only HEAD -- "$_rel" 2>/dev/null)" = "$_rel" ]
+}
+
+# T-5856: check out that one file from HEAD. A sparse clone reused from an earlier tag keeps
+# that tag's patterns, and a pin bump renames the designer files, so the new ones never
+# reach the disk (832, be.121). HEAD and every other path stay as they are: the pattern is
+# appended to info/sparse-checkout, not set with `git sparse-checkout add`, which re-applies
+# the whole set and may remove other files. Cone patterns name directories, and
+# vendor/designer/ holds other builds, so in cone mode the file is checked out without one.
+# Returns non-zero, with the source unchanged, when the file could not be fetched.
+_vendor_checkout_pinned() {
+    local _src="$1" _rel="$2" _sc
+    _vendor_pinned_unchecked "$_src" "$_rel" || return 1
+    # Fetch the content first: a checkout whose blob cannot be fetched leaves an empty file,
+    # which would then be vendored as the pinned build.
+    _vendor_git "$_src" cat-file blob "HEAD:$_rel" >/dev/null 2>&1 || return 1
+    _vendor_git "$_src" checkout -q --ignore-skip-worktree-bits HEAD -- "$_rel" >/dev/null 2>&1 || return 1
+    [ -f "$_src/$_rel" ] || return 1
+    _vendor_git "$_src" update-index --no-skip-worktree -- "$_rel" >/dev/null 2>&1 || true
+    if [ "$(_vendor_git "$_src" config --bool core.sparseCheckout 2>/dev/null)" = true ] \
+            && [ "$(_vendor_git "$_src" config --bool core.sparseCheckoutCone 2>/dev/null)" != true ]; then
+        _sc="$(_vendor_git "$_src" rev-parse --git-path info/sparse-checkout 2>/dev/null)" || return 0
+        case "$_sc" in /*) ;; *) _sc="$_src/$_sc" ;; esac
+        if [ -f "$_sc" ] && ! grep -qxF "/$_rel" "$_sc"; then
+            { [ -z "$(tail -c1 "$_sc")" ] || echo; echo "/$_rel"; } >> "$_sc" 2>/dev/null || true
+        fi
+    fi
+    return 0
+}
+
 do_vendor() {
     local dry_run=false
     local target="${PROJECT_ROOT:-.}"
@@ -1074,6 +1123,9 @@ do_vendor() {
                     else
                         echo -e "  ${GREEN}+${NC} $_vdd_rel (pinned designer validator)"
                     fi
+                elif [ -n "$_vdd_rel" ] && _vendor_pinned_unchecked "$vendor_source" "$_vdd_rel"; then
+                    # T-5856: the real run checks it out first; a dry run only says so.
+                    echo -e "  ${GREEN}+${NC} $_vdd_rel (pinned designer file; not checked out at source, would be checked out from its HEAD)"
                 fi
             done
         fi
@@ -1205,6 +1257,9 @@ do_vendor() {
             _vd_what="pinned designer validator"
             if [ "$_vd_key" = vendored_path ]; then
                 _vd_what="pinned designer build"
+            fi
+            if [ -n "$_vd_rel" ] && _vendor_checkout_pinned "$vendor_source" "$_vd_rel"; then
+                echo -e "  ${GREEN}✓${NC} checked out $_vd_rel from the source's HEAD (its sparse checkout did not include it, T-5856)"
             fi
             if [ -n "$_vd_rel" ] && [ -f "$vendor_source/$_vd_rel" ]; then
                 mkdir -p "$(dirname "$dest/$_vd_rel")"
