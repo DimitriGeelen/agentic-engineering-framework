@@ -13,10 +13,10 @@ description: >
   time), so consumers need no local patch. Our shipped /resume runs that script only
   after focus (T-5843), so this is a consumer-extension need, not a framework regression.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [gate, safe-commands, consumer]
 components: []
 related_tasks: []
@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T13:57:44Z
-last_update: '2026-12-24T14:01:15Z'
+last_update: 2026-12-24T21:01:22Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,20 +94,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 832's be.121 field report (msg 8e4e991c): since T-5838, the no-task read-only gate (agents/context/lib/safe-commands.sh, `_fw_path_word_trusted` ~2645) trusts only system bin dirs, the project's own fw launcher and checkpoint.sh, so a consumer's own read-only script written with a path (their `scripts/session-start-alerts.sh`, also `./scripts/…`) is refused when no task is focused. 832 patched it locally.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The gate has no way for a project to declare its own read-only scripts, so every consumer with one carries a local patch that the next `fw upgrade` has to merge.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A project declares, in a committed project-owned file, the scripts it vouches for as read-only; the gate admits exactly those, only while each is tracked by git and unchanged from HEAD, so an edited, untracked or planted file never passes.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** 832 drops its local patch; the declared script runs with no task; anything else path-qualified is refused as today.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A project-owned, committed declaration (outside `.agentic-framework/`, which upgrades overwrite) lists trusted read-only scripts as paths relative to PROJECT_ROOT; the format and location are documented, and the choice is recorded in `## Decisions`
+- [ ] The gate admits a command whose first word resolves (symlinks resolved) to a listed script inside PROJECT_ROOT only when that file is tracked by git and has no uncommitted change against HEAD (staged or unstaged), and the rest of the command passes the gate's existing argument/redirect/chaining rules; otherwise the existing refusal stands
+- [ ] The declaration file itself counts: an uncommitted edit to it is ignored (the HEAD version is read), so adding a script needs a commit under a task
+- [ ] `fw doctor` lists the declared scripts and flags any that is missing, untracked or modified
+- [ ] Tests (bats): listed + tracked + clean → admitted; listed + modified, listed + untracked, symlink to an unlisted file, a listed path escaping the project, an unlisted script → refused; the list edited but uncommitted → old list used; existing safe-commands suites (t5838, t5847, t3425 with PROJECT_ROOT unset) stay green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -391,3 +394,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5855-no-task-allowlist-a-consumers-own-path-q.md
 - **Context:** Initial task creation
+
+### 2026-12-24T21:01:22Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
