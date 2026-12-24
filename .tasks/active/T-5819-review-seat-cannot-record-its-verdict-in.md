@@ -463,6 +463,10 @@ python3 -m pytest -q tests/unit/test_t5819_review_seat_settings.py tests/unit/t3
 - **R2, evidence confinement:** `record --evidence` and `store-evidence` may take paths outside the seat's own evidence (`--commit` then commits them; private images could enter git). Unconfirmed from the bundle. → FIX (round 3): inside a seat, `--evidence` must be the report path `digest` printed for this dispatch, and `store-evidence` only files under the seat's own capture/evidence directory.
 - **R3, any judge's report is writable** (Edit glob cannot name the seat's own id; a known limit since round 1). Recorded reports carry evidence_sha256, so a changed one is detected at audit; an in-flight report of a concurrent seat is not. → RESIDUAL, for the operator to accept or reject.
 - **R4, `cd <subdir> && bin/fw …`** matches the rule by text and would run a planted `<subdir>/bin/fw`; a seat cannot plant one itself (its only write allow is the evidence glob). → RESIDUAL, for the operator.
+- **Operator ruling 2026-12-24 on R3-R5, verbatim: "2"** (keep T-5819 open until they are narrowed; not accepted as known limits). Plan:
+  (a) R3: drop the Edit allow entirely. A `verdict` verb writes the seat's report to its own dispatch's path only (content passed as an argument or stdin the verb reads), so the seat needs no file-write permission at all.
+  (b) R4: allow rules on this project's ABSOLUTE fw path, via per-dispatch settings derived from the committed file and signed at registration. This changes the T-3580 signed-settings chain, so it gets its own task and review.
+  (c) R5: closed inside a seat by R1's fix (explicit ids refused); env-prefixed commands match no allow rule.
 - **R5, consistency is not process identity:** an env-prefixed `FW_SIDECAR_AGENT_ID=<other> …` passes the consistency check, but the allow rules do not match an env-prefixed command. → RESIDUAL (low), covered by R1's fix inside a seat.
 
 <!-- Record decisions ONLY when choosing between alternatives.
