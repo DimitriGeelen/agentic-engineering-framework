@@ -1,8 +1,17 @@
 ---
 id: T-5854
-name: "Review seat allow rules on the project's absolute fw path: per-dispatch settings derived from the committed file, signed at registration (T-5819 R4)"
+name: "Review seat allow rules on the project's absolute fw path: per-dispatch settings
+  derived from the committed file, signed at registration (T-5819 R4)"
 description: >
-  From T-5819's independent review (R4, both seats): the seat allow rules Bash(bin/fw reviewer verdict …:*) match by text, so 'cd <subdir> && bin/fw …' would run a planted <subdir>/bin/fw. Operator ruling 2026-12-24 ('2'): narrow, do not accept. Fix: derive per-dispatch settings from the committed policy/review-worker-settings.json with allow rules on this project's ABSOLUTE fw launcher path (and, with T-5819 (a), no Edit allow), sign that derived file at dispatch registration in place of the committed copy, and have run.sh/complete verify it (T-3580 chain: the ledger signs the settings a seat runs with; a seat cannot change them). Needs its own independent review. Blocks closing T-5819.
+  From T-5819's independent review (R4, both seats): the seat allow rules Bash(bin/fw
+  reviewer verdict …:*) match by text, so 'cd <subdir> && bin/fw …' would run a planted
+  <subdir>/bin/fw. Operator ruling 2026-12-24 ('2'): narrow, do not accept. Fix: derive
+  per-dispatch settings from the committed policy/review-worker-settings.json with
+  allow rules on this project's ABSOLUTE fw launcher path (and, with T-5819 (a), no
+  Edit allow), sign that derived file at dispatch registration in place of the committed
+  copy, and have run.sh/complete verify it (T-3580 chain: the ledger signs the settings
+  a seat runs with; a seat cannot change them). Needs its own independent review.
+  Blocks closing T-5819.
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T12:55:58Z
-last_update: 2026-12-24T12:55:58Z
-date_finished: null
+last_update: '2026-12-24T13:00:44Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-24T13:00:44Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5854: Review seat allow rules on the project's absolute fw path: per-dispatch settings derived from the committed file, signed at registration (T-5819 R4)
