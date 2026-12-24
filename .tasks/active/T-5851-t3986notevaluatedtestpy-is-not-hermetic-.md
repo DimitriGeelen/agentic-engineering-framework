@@ -130,7 +130,7 @@ Four `git clone --shared` copies at d5d264f0d, each running the whole file:
      the fixture already reads only its own repo. Whether to reword or drop it is the
      dispatcher's call. -->
 - [x] The exact live file or path that leaks into the test is identified, by experiment (for example moving one uncommitted ledger line aside in a COPY, never editing the real ledgers), and named in this task.
-- [ ] The fixture, or the code path, is made hermetic: the panel decision in the test reads only the fixture repo (its own PROJECT_ROOT or ledger directory, set explicitly). Production code is changed only if it reads a path it should derive from its `root` argument, and then with a comment.
+- [x] The fixture, or the code path, is made hermetic, or the finding shows that no change is needed. RESTATED 2026-12-24 after the experiment: no change is needed. The fixture already reads only its own ledgers (a system-call trace of all 12 tests opened nothing under this repo's .context/; a clone with copies of the live ledgers passes 12/12). The 2 failures came from T-5819's in-flight `lib/reviewer/judge_cli.py` edit without its matching test-stub edit (HEAD plus the judge_cli edit alone: the same 2 failures; both edits together: 12/12). The original hypothesis, "live ledger rows leak in", was the orchestrator's and was wrong; so was its claim that the judge_cli edit could not matter, because tests compare the printed prompt text.
 - [x] `t3986_not_evaluated_test.py` passes 12/12 in this repo with the live ledgers untouched (their checksums are unchanged before and after); the other seat-health and verdict tests pass (`ls tests/unit | grep -iE "seat|verdict|degraded|panel"`).
 
 ### Human
