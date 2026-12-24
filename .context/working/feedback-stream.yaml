@@ -65982,3 +65982,21 @@ scan_id: R-2f3a18e9
 task_id: T-5885
 payload:
   task_file: .tasks/active/T-5885-mcp-egress-approval-is-consumed-at-preto.md
+---
+kind: scan_emitted
+timestamp: '2026-12-24T22:50:37Z'
+scan_id: R-8661293f
+task_id: T-5788
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-24T22:50:37Z'
+scan_id: R-8661293f
+task_id: T-5788
+payload:
+  task_file: .tasks/active/T-5788-framework-repo-only-audit-checks-report-.md

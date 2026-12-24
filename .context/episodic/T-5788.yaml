@@ -1,0 +1,88 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5788: Framework-repo-only audit checks report NOT EVALUATED as a WARN on every consumer audit
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T22:51:01Z
+# ============================================================================
+
+task_id: T-5788
+task_name: "Framework-repo-only audit checks report NOT EVALUATED as a WARN on every consumer audit"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-13T14:45:48Z
+completed: 2026-12-24T22:49:29Z
+duration_days: 11
+updates_count: 3
+first_commit: 2026-12-24T23:22:47+01:00
+last_commit: 2026-12-24T23:44:55+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  context and acceptance criteria (framework-repo-only audit checks INFO in consumers). framework-repo-only audit checks print INFO in a consumer instead of a permanent WARN
+
+# Key outcomes
+outcomes:
+  - 'One framework-repo predicate (reuse the one the audit or invariant suite already uses, e.g. FRAMEWORK.md + bin/fw at the root, or the T-5783 project-owned scoping; do not invent a third) decides; in a consumer each of the three checks prints one INFO naming it as framework-repo-only and grades nothing'
+  - 'In the framework repo the three checks are unchanged, including their empty-set WARN'
+  - 'Tests: a consumer-shaped fixture (no lib/seeds/tasks, no web/ at the root, a vendored .agentic-framework/) shows three INFO lines and no WARN from these checks; a framework-shaped fixture still runs them; existing audit tests green (skip count 0); `bin/fw test invariants` passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.tasks/active/T-5788-framework-repo-only-audit-checks-report-.md'
+  - 'agents/audit/audit.sh'
+  - 'docs/reports/T-5788-build-report.md'
+  - 'tests/unit/audit_corpus_lint_findings.bats'
+  - 'tests/unit/audit_seed_corpus_refs.bats'
+  - 'tests/unit/audit_split_root_asset_lint.bats'
+  - 'tests/unit/audit_stale_slice_reference.bats'
+  - 'tests/unit/t5788_framework_repo_only_checks.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T23:22:47'
+    action: 'T-5788: context and acceptance criteria (framework-repo-only audit checks INFO in consumers)'
+  - time: '2026-12-24T23:44:55'
+    action: 'T-5788: framework-repo-only audit checks print INFO in a consumer instead of a permanent WARN'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 16323 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 16323
+  commits: 3
+  files_changed: 12
+  lines_added: 382
+  lines_removed: 19
+  footprint_refreshed_at: '2026-12-24T22:51:15Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5788-framework-repo-only-audit-checks-report-.md
+generated_by: context-agent-hybrid
