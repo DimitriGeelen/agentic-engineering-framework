@@ -1538,7 +1538,13 @@ _fw_single_command_is_safe() {
     local base
     base=$(echo "$cmd" | awk '{print $1}' | sed 's|.*/||')
     # T-5838: a path-qualified first word must be what its basename claims.
-    _fw_path_word_trusted "$(echo "$cmd" | awk '{print $1}')" || return 1
+    # T-5855: or be a read-only script this project declared (_fw_is_declared_read_script).
+    # Its redirects, substitutions and chain neighbours are judged by the callers, as for
+    # every other command. The check runs only for a word that would otherwise be refused.
+    if ! _fw_path_word_trusted "$(echo "$cmd" | awk '{print $1}')"; then
+        _fw_is_declared_read_script "${cmd%%[[:space:]]*}"
+        return
+    fi
 
     case "$base" in
         # Category 1: Git read-only
@@ -2679,6 +2685,96 @@ _fw_path_word_trusted() {
     case "$d" in
         /usr/bin|/bin|/usr/local/bin|/usr/sbin|/sbin) return 0 ;;
     esac
+    return 1
+}
+
+# --- T-5855: read-only scripts a project vouches for ---------------------------
+# A project lists its own read-only scripts in <PROJECT_ROOT>/.trusted-read-scripts: one path
+# per line, relative to PROJECT_ROOT; blank lines and `#` comments are skipped. The list is
+# read from HEAD, never from the working copy, so adding a script takes a commit. The file
+# sits at the project root because .context/ is writable without a task and .agentic-framework/
+# is replaced by upgrades. `fw doctor` reports the entries (lib/doctor-trusted-read-scripts.sh).
+FW_TRUSTED_READ_SCRIPTS_FILE=".trusted-read-scripts"
+
+# _fw_trust_git <root> <git args...>: git for the checks below. The repository is the
+# project's, whatever GIT_* the caller exported; `git replace` refs, fsmonitor and pathspec
+# magic cannot change the answer.
+_fw_trust_git() {
+    local _root="$1"; shift
+    env -u GIT_DIR -u GIT_WORK_TREE -u GIT_COMMON_DIR -u GIT_INDEX_FILE \
+        -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_NAMESPACE \
+        -u GIT_CONFIG_PARAMETERS -u GIT_CONFIG_COUNT \
+        GIT_NO_REPLACE_OBJECTS=1 GIT_OPTIONAL_LOCKS=0 \
+        git -C "$_root" --literal-pathspecs -c core.fsmonitor=false "$@" 2>/dev/null
+}
+
+# _fw_declared_read_scripts <root>: the entries at HEAD, one per line, a leading ./ dropped.
+# Non-zero when HEAD has no list or git fails.
+_fw_declared_read_scripts() {
+    local _txt _l
+    _txt="$(_fw_trust_git "$1" show "HEAD:./$FW_TRUSTED_READ_SCRIPTS_FILE")" || return 1
+    while IFS= read -r _l; do
+        _l="${_l#"${_l%%[![:space:]]*}"}"
+        _l="${_l%"${_l##*[![:space:]]}"}"
+        case "$_l" in ''|'#'*) continue ;; esac
+        printf '%s\n' "${_l#./}"
+    done <<< "$_txt"
+    return 0
+}
+
+# _fw_read_script_state <root> <path relative to root>: prints `ok` (exit 0) or the reason
+# the entry is not usable (exit 1): outside, missing, symlink, not-a-file, untracked, modified.
+# `ok` compares the bytes on disk with the blob at HEAD instead of asking `git diff`, which
+# reports clean for a file marked assume-unchanged or skip-worktree. The index must match
+# HEAD too, so a staged edit counts even when the working copy was put back.
+_fw_read_script_state() {
+    local _rr _f _want _have
+    case "/$2/" in //*|*/../*) echo outside; return 1 ;; esac
+    _rr="$(realpath -e -- "$1" 2>/dev/null)" || { echo missing; return 1; }
+    _f="$_rr/$2"
+    [ -e "$_f" ] || { echo missing; return 1; }
+    [ "$(realpath -e -- "$_f" 2>/dev/null)" = "$_f" ] || { echo symlink; return 1; }
+    [ -f "$_f" ] || { echo not-a-file; return 1; }
+    _fw_trust_git "$_rr" ls-files --error-unmatch -- "$2" >/dev/null || { echo untracked; return 1; }
+    _want="$(_fw_trust_git "$_rr" rev-parse --verify --quiet "HEAD:./$2")" || { echo modified; return 1; }
+    _have="$(_fw_trust_git "$_rr" hash-object --no-filters -- "$_f")" || { echo modified; return 1; }
+    [ -n "$_want" ] && [ "$_want" = "$_have" ] \
+        && _fw_trust_git "$_rr" diff --cached --quiet --no-ext-diff HEAD -- "$2" >/dev/null \
+        || { echo modified; return 1; }
+    echo ok
+}
+
+# _fw_is_declared_read_script <first word>: 0 when the word runs a declared script whose
+# committed content is what is on disk. Everything unknown refuses:
+#   - a word with quotes, expansions, globs or a backslash (nothing is expanded here);
+#   - a relative word when the directory it runs from is unknown (the tracked cwd, so
+#     `cd /tmp/x && scripts/a.sh` is judged at /tmp/x);
+#   - a word that reaches the script through a symlink: the script would see the symlink's
+#     directory in $0 and could load a helper from there.
+# git runs only once the word is an existing file inside the project.
+_fw_is_declared_read_script() {
+    local _w="$1" _cwd _pr _abs _lex _rel _e
+    [[ "$_w" == */* && "$_w" =~ ^[A-Za-z0-9._/+:@%,-]+$ ]] || return 1
+    [ -n "${PROJECT_ROOT:-}" ] || return 1
+    case "$_w" in
+        /*) _abs="$_w" ;;
+        *)  _cwd="${_FW_GIT_CWD-$(_fw_initial_git_cwd)}"
+            [[ "$_cwd" == /* ]] || return 1
+            _abs="$_cwd/$_w" ;;
+    esac
+    _pr="$(realpath -e -- "$PROJECT_ROOT" 2>/dev/null)" || return 1
+    _e="$(realpath -e -- "$_abs" 2>/dev/null)" && [ -f "$_e" ] || return 1
+    case "$_e" in "$_pr"/*) _rel="${_e#"$_pr"/}" ;; *) return 1 ;; esac
+    # No symlink below the project root: the word must read <root>/<listed path>, where <root>
+    # may itself be spelled through a symlink.
+    _lex="$(realpath -ms -- "$_abs" 2>/dev/null)" || return 1
+    [[ "$_lex" == */"$_rel" ]] || return 1
+    [ "$(realpath -e -- "${_lex%"/$_rel"}" 2>/dev/null)" = "$_pr" ] || return 1
+    while IFS= read -r _e; do
+        [ "$_e" = "$_rel" ] || continue
+        _fw_read_script_state "$_pr" "$_rel" >/dev/null
+        return
+    done < <(_fw_declared_read_scripts "$_pr")
     return 1
 }
 
