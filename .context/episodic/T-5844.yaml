@@ -1,0 +1,87 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5844: fw runme pending is silent about a handed-over run nobody ever watched: report 'handed over, never watched' (finished or not)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T00:19:54Z
+# ============================================================================
+
+task_id: T-5844
+task_name: "fw runme pending is silent about a handed-over run nobody ever watched: report 'handed over, never watched' (finished or not)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-23T21:24:21Z
+completed: 2026-12-24T00:18:47Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-23T22:24:30+01:00
+last_commit: 2026-12-24T01:18:40+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file — runme pending is silent about a never-watched run (ontology agent report). fw runme pending names a run nobody watched — FINISHED UNSEEN once per run (the watch now records what it reported) and HANDED OVER, NEVER WATCHED (ontology agent PL-009). vendor the fix
+
+# Key outcomes
+outcomes:
+  - '`runme_watch`, when it reports EXIT, writes `$dir/reported` holding the reported run''s id (the `id=` of its last START, or `-` when absent) before removing `watch.json`. (A log whose START has no `id=` gets a cksum of that START line instead, so a re-run under the same name still reads as new.)'
+  - '`runme_pending` prints `FINISHED UNSEEN` for a run whose EXIT is present and whose `reported` file does not hold its last START id, then writes that marker (pending''s own output is the report). It prints `HANDED OVER, NEVER WATCHED` for a runme.sh with no START mark and no `watch.json`. The existing WATCH LOST / RUN IN FLIGHT / RUN ENDED WITHOUT RECORD / RUN STOPPED lines are unchanged.'
+  - '`tests/unit/t5844_runme_pending_unseen.bats` builds fixture runme dirs under a scratch PROJECT_ROOT and covers: finished and unwatched → FINISHED UNSEEN once (a second pending is silent); finished and reported by a watch (marker matches) → silent; a re-run under the same name after a reported one → FINISHED UNSEEN for the new run id; never started and unwatched → HANDED OVER, NEVER WATCHED; never started but watched → not that line. The existing runme tests (`ls tests/unit | grep -i runme`) pass.'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'vendor the fix'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/runme.sh'
+  - '.fabric/components/tests-unit-t5844_runme_pending_unseen.yaml'
+  - '.tasks/active/T-5844-fw-runme-pending-is-silent-about-a-hande.md'
+  - 'lib/runme.sh'
+  - 'tests/unit/t5844_runme_pending_unseen.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-23T22:24:30'
+    action: 'T-5844: file — runme pending is silent about a never-watched run (ontology agent report)'
+  - time: '2026-12-24T01:18:28'
+    action: 'T-5844: fw runme pending names a run nobody watched — FINISHED UNSEEN once per run (the watch now records what it reported) and HANDED OVER, NEVER WATCHED (ontology agent PL-009)'
+  - time: '2026-12-24T01:18:40'
+    action: 'T-5844: vendor the fix'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 174 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [runme, observability]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 174
+  commits: 4
+  files_changed: 8
+  lines_added: 682
+  lines_removed: 14
+  footprint_refreshed_at: '2026-12-24T00:20:14Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5844-fw-runme-pending-is-silent-about-a-hande.md
+generated_by: context-agent-hybrid
