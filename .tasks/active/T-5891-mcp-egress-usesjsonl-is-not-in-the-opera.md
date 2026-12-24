@@ -1,8 +1,15 @@
 ---
 id: T-5891
-name: "mcp-egress-uses.jsonl is not in the operator-record write guard, so a hand edit can reopen a spent egress approval"
+name: "mcp-egress-uses.jsonl is not in the operator-record write guard, so a hand
+  edit can reopen a spent egress approval"
 description: >
-  Found by the T-5885 worker (docs/reports/T-5885-build-report.md 'Found, not changed'): only the egress approvals file is guarded against agent shell writes; .context/working/mcp-egress-uses.jsonl (or wherever lib/mcp_egress.py keeps uses) is not, so deleting a use row, or since T-5885 hand-writing a release row, reopens a spent approval. Need: add the uses ledger to the guarded lists in lib/shell_write_scan.py and agents/context/check-human-ac-tick.py (and the Write/Edit guard), with a test. Also noted: --target matches text anywhere in the call input, so a call naming the approved path plus a second file passes.
+  Found by the T-5885 worker (docs/reports/T-5885-build-report.md 'Found, not changed'):
+  only the egress approvals file is guarded against agent shell writes; .context/working/mcp-egress-uses.jsonl
+  (or wherever lib/mcp_egress.py keeps uses) is not, so deleting a use row, or since
+  T-5885 hand-writing a release row, reopens a spent approval. Need: add the uses
+  ledger to the guarded lists in lib/shell_write_scan.py and agents/context/check-human-ac-tick.py
+  (and the Write/Edit guard), with a test. Also noted: --target matches text anywhere
+  in the call input, so a call naming the approved path plus a second file passes.
 
 status: captured
 workflow_type: build
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:46:35Z
-last_update: 2026-12-24T22:46:35Z
-date_finished: null
+last_update: '2026-12-24T23:00:37Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-24T23:00:37Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5891: mcp-egress-uses.jsonl is not in the operator-record write guard, so a hand edit can reopen a spent egress approval
