@@ -98,9 +98,12 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] The container's `/tmp` tmpfs is sized through one variable (`FW_THROWAWAY_TMPFS`, default 8g, with the reason in a comment). Every other run flag is unchanged: `--network none`, `--cap-drop ALL`, `no-new-privileges`, user 65534, read-only `/src` and `/work`.
-- [ ] `tests/unit/t5595_be_tag_throwaway_gate.bats` passes, and a static check pins that the isolation flags are still present.
-- [ ] A re-run of `fw release throwaway-run v1.8.16-be.121` gets init=0 and upgrade=0; its recorded result (pass or a real fail) is reported to the operator as it is.
+- [x] The container's `/tmp` tmpfs is sized through one variable (`FW_THROWAWAY_TMPFS`, default 8g, with the reason in a comment). Every other run flag is unchanged: `--network none`, `--cap-drop ALL`, `no-new-privileges`, user 65534, read-only `/src` and `/work`.
+- [x] `tests/unit/t5595_be_tag_throwaway_gate.bats` passes, and a static check pins that the isolation flags are still present. (t5595 17/17; the new `tests/unit/t5850_throwaway_tmpfs.bats` 3/3 pins the size variable, the isolation flags and the absence of any `-e`/`--env`/`--env-file`.)
+- [x] A re-run of `fw release throwaway-run v1.8.16-be.121` gets init=0 and upgrade=0; its recorded result (pass or a real fail) is reported to the operator as it is. Three runs:
+  1. 2g: init=1 upgrade=1 tests=1 (no space).
+  2. 8g: init=0 upgrade=0 tests=1, 23/24. T-3831 #16 failed because the harness removed the clone's origin, so `fw vendor` could not write `.upstream`; the same test passes on the host. The harness now sets origin to the public https URL, userinfo stripped (none present); with `--network none` it can never be fetched.
+  3. pass, env/init/upgrade/tests all 0, 24/24. Recorded in `.context/releases/throwaway-runs.jsonl`; `fw release be-announce` then released the field-test notice.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -287,6 +290,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n lib/be-throwaway-run.sh
+timeout 600 bats tests/unit/t5850_throwaway_tmpfs.bats tests/unit/t5595_be_tag_throwaway_gate.bats > .context/working/.t5850.out 2>&1 && ! grep -q '^not ok' .context/working/.t5850.out
+test "$(grep -c '# skip' .context/working/.t5850.out)" -eq 0
+grep -q '"tag": "v1.8.16-be.121".*"result": "pass"\|"result": "pass".*"tag": "v1.8.16-be.121"' .context/releases/throwaway-runs.jsonl
+bin/fw vendor self --check --task T-5850
 
 ## RCA
 
@@ -304,6 +312,13 @@ bvp_scores_proposed:
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
 
+**Symptom:** The first throwaway run of a be-tag (be.121) failed twice for reasons in the harness: first no space during `fw init`, then a consumer test that needs `.upstream`.
+
+**Root cause:** `lib/be-throwaway-run.sh` (T-5595) was written to the shape of `tests/demo/arc016_capture.sh` and had never run against a tag of this repo. Its 2g tmpfs could not hold the full-history clone plus a consumer. It also removed the clone's origin to keep the host path out, which silently disabled `fw vendor`'s `.upstream` sentinel that the consumer tests check.
+
+**Why structurally allowed:** The harness's own test (t5595) pins the gate logic, not a real run. Nothing ran it end to end until the first held tag needed it.
+
+**Prevention:** The size is a named variable and the isolation flags are pinned by `t5850_throwaway_tmpfs.bats`. The origin is replaced with the public, credential-free URL rather than removed. The first full run is now recorded as a pass, so a later regression shows as a change from a known-good run.
 ## Evolution
 
 <!-- REQUIRED for arc-tagged build tasks (tags include arc:*). Captures how
