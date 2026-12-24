@@ -25,7 +25,10 @@ setup() {
              "$PROJECT_ROOT/.tasks/templates" "$PROJECT_ROOT/.context/working" \
              "$PROJECT_ROOT/.context/episodic" "$PROJECT_ROOT/bin"
     echo "framework_root: $FRAMEWORK_ROOT" > "$PROJECT_ROOT/.framework.yaml"
-    ln -sf "$FRAMEWORK_ROOT/bin/fw" "$PROJECT_ROOT/bin/fw"
+    # T-5854: a real file, not a symlink: a review dispatch refuses a launcher that leads out of
+    # the project.
+    printf '#!/bin/bash\nexec "%s/bin/fw" "$@"\n' "$FRAMEWORK_ROOT" > "$PROJECT_ROOT/bin/fw"
+    chmod +x "$PROJECT_ROOT/bin/fw"
     echo "screenshot notes" > "$PROJECT_ROOT/evidence.md"
 }
 

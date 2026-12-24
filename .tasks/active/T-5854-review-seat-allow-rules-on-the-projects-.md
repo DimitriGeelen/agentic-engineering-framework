@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T12:55:58Z
-last_update: 2026-12-24T14:41:40Z
+last_update: 2026-12-24T14:43:37Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -106,11 +106,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Registration writes `<wdir>/settings.json` = derive(committed settings at the reviewed revision, project root): every relative launcher allow rule is replaced by the same rule on the absolute path of that launcher under the root, only for launchers that exist there as executables; no relative allow rule remains; deny rules and `crossSessionInbound` unchanged; its hash is signed as today
-- [ ] Registration refuses (fail closed, clear message) when the project root's absolute path contains a character that is special in a permission rule or a shell word (anything outside `[A-Za-z0-9._/+@-]`)
-- [ ] The committed-file check still accepts exactly WORKER_SETTINGS_ACCEPTED; start and complete reject a `<wdir>/settings.json` that differs from derive(committed, root) by one byte
-- [ ] The seat's brief (`judge_cli._build_brief`) prints the recording commands with the same absolute launcher path the derived settings allow
-- [ ] Tests: a unit test pins derive() (both layouts, a missing launcher, a refused root, a deny-only committed file passes through); a test shows a relative `bin/fw reviewer verdict record` string matches no allow rule of a derived file while the absolute one does; existing T-3580/T-5819 tests stay green (`tests/unit/test_t5819*`, the verdict-ledger and judge suites) and `fw test invariants` passes
+- [x] Registration writes `<wdir>/settings.json` = derive(committed settings at the reviewed revision, project root): every relative launcher allow rule is replaced by the same rule on the absolute path of that launcher under the root, only for launchers that exist there as executables; no relative allow rule remains; deny rules and `crossSessionInbound` unchanged; its hash is signed as today
+- [x] Registration refuses (fail closed, clear message) when the project root's absolute path contains a character that is special in a permission rule or a shell word (anything outside `[A-Za-z0-9._/+@-]`)
+- [x] The committed-file check still accepts exactly WORKER_SETTINGS_ACCEPTED; start and complete reject a `<wdir>/settings.json` that differs from derive(committed, root) by one byte
+- [x] The seat's brief (`judge_cli._build_brief`) prints the recording commands with the same absolute launcher path the derived settings allow
+- [x] Tests: a unit test pins derive() (both layouts, a missing launcher, a refused root, a deny-only committed file passes through); a test shows a relative `bin/fw reviewer verdict record` string matches no allow rule of a derived file while the absolute one does; existing T-3580/T-5819 tests stay green (`tests/unit/test_t5819*`, the verdict-ledger and judge suites) and `fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -297,6 +297,9 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5854_derived_seat_settings.py tests/unit/t3580_round9_test.py -q
+python3 -m pytest tests/unit/test_t5819_review_seat_settings.py -q
+bin/fw vendor self --check --task T-5854
 
 ## RCA
 
@@ -377,6 +380,11 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-24 — the brief's commands carry no `cd`
+- **Chose:** every recording command in the brief is the bare absolute launcher plus its verb. `digest` and `store-evidence` used to print `cd <root> && <relative fw> …`.
+- **Why:** one form, built by the same helper as the allow rules (`launcher_path`), so the two cannot drift. The runtime exports PROJECT_ROOT, so the verbs do not depend on the seat's directory.
+- **Rejected:** `cd <root> && <absolute fw> …`: it needs Claude Code to accept the `cd` part without a rule, for no gain.
 
 ## Decision
 
