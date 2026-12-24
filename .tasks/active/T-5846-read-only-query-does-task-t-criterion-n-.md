@@ -27,10 +27,10 @@ description: >
   reaches the operator), beside valid-green / amber / red / none / invalid; (b) pin the JSON
   shape of 'fw operator pending --json' too (it exists, unpinned), since their check reads it.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [reviewer, verdict-ledger, api]
 components: []
 related_tasks: []
@@ -61,7 +61,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-23T22:29:07Z
-last_update: '2026-12-23T22:31:33Z'
+last_update: 2026-12-24T11:23:34Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -108,20 +108,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** AEF-ontology-agent (msgs 4ee17d1d, 54f2409a, 6b4765c4; their inception T-191) is building a check for their operator's rule "reviewers before the operator". They need to ask, without reading our ledger themselves, whether a criterion already has a valid reviewer verdict. They also read `fw task delegate --dry-run --json` and `fw operator pending --json`, so the shape of those outputs must hold.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** No read-only query answers "does task T, criterion N, have a valid verdict now?". `fw reviewer verdict list T` prints raw ledger rows, unvalidated. A row counts only after `lib/verdict_ledger.py` has checked its provenance (signed review dispatch, producers, introducing commit, append-only history, an `ac_digest` equal to the criterion's current text), and `python3 lib/verdict_ledger.py audit` validates the whole ledger. A peer reading `.context/reviews/verdicts.jsonl` would count rows our close gate rejects. Neither JSON output above has a stability promise.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** One read-only command gives a criterion's verdict status through the same validator the close gate uses, and the three JSON outputs a peer reads are documented and pinned by tests.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `fw reviewer verdict status T-XXX [--ac N] [--json]` prints, per open or ticked criterion, one of `valid-green`, `amber`, `red`, `escalate`, `none` or `invalid`, with a reason. `invalid` names the validation failure. `escalate` is its own outcome, because it is the legitimate route to the operator. The `--json` keys of `verdict status`, `fw task delegate --dry-run --json` and `fw operator pending --json` are listed in one doc and checked by tests.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `fw reviewer verdict status T-XXX [--ac N] [--json]` exists, writes nothing, and decides each criterion with the same validation code `update-task.sh --status work-completed` and `apply()` use (no second, re-typed copy). Outcomes are exactly `valid-green`, `amber`, `red`, `escalate`, `none` and `invalid`, each with a reason. A verdict for an old version of the criterion text (digest mismatch) is reported as stale, not green.
+- [ ] `--json` output is documented with its keys (task, criteria[]: ac, outcome, reason, verdict_id, ac_digest_current) and pinned by a test. The same doc and tests pin the keys `fw task delegate --dry-run --json` and `fw operator pending --json` already emit, without changing them.
+- [ ] Tests: a fixture ledger with a valid green, an amber, a red, an escalate, an unprovenanced row (outcome `invalid`), a stale-digest green (not `valid-green`) and a criterion with no row (`none`); the existing verdict-ledger and delegation suites pass.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -408,3 +409,7 @@ bvp_scores_proposed:
 
 ### 2026-12-23T22:30:09Z — status-update [task-update-agent]
 - **Change:** horizon: later → next
+
+### 2026-12-24T11:23:34Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
