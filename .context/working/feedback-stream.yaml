@@ -65892,3 +65892,21 @@ scan_id: R-7ac3e063
 task_id: T-5855
 payload:
   task_file: .tasks/active/T-5855-no-task-allowlist-a-consumers-own-path-q.md
+---
+kind: scan_emitted
+timestamp: '2026-12-24T21:32:13Z'
+scan_id: R-27312e1b
+task_id: T-5732
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-24T21:32:13Z'
+scan_id: R-27312e1b
+task_id: T-5732
+payload:
+  task_file: .tasks/active/T-5732-criterion-classifier-routes-a-review-to-.md

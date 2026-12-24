@@ -1,0 +1,97 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5732: Criterion classifier routes a review to the operator when a file PATH in the criterion contains a risk keyword (832: map named after the escalation map)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T21:32:45Z
+# ============================================================================
+
+task_id: T-5732
+task_name: "Criterion classifier routes a review to the operator when a file PATH in the criterion contains a risk keyword (832: map named after the escalation map)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-11T21:36:08Z
+completed: 2026-12-24T21:31:42Z
+duration_days: 13
+updates_count: 3
+first_commit: 2026-12-24T21:14:29+01:00
+last_commit: 2026-12-24T22:22:18+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  context and acceptance criteria (risk keywords inside document/data paths). risk keywords inside document and data file paths no longer fire a risk class. vendored copy synced, build report. tests criterion ticked — invariants 175/175 now that the other workers' files are committed
+
+# Key outcomes
+outcomes:
+  - '`risk_hit` ignores risk keywords inside path tokens whose extension is a document/data type (at least .bpmn .md .yaml .yml .json .csv .xlsx .png .svg .pdf .txt .html), in plain text and in backticks; one decision point, used by classify and mention marks alike'
+  - 'Keywords still fire in prose, commands (`fw tier0 approve`), flags (`--force`, `--skip-*`), env names (`FW_ALLOW_*`), and in script/executable paths (.sh .py .bash, no extension)'
+  - 'Tests: a regression case from a criterion citing a map path containing the Tier 0 keyword (reviewer-judged), controls where the keyword is a real request or a script path (operator-only), and the same for one keyword of each other risk class; existing delegation, mention-mark and widening tests stay green; `bin/fw test invariants` passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-24 — how a cited path is hidden from the risk keywords'
+    chose: 'a same-length mask (letters and digits become `x`), with tokens also ending at `, ; : = ( ) [ ]` and similar.'
+    rationale: 'match offsets stay valid, so the reported hit is always the criterion''s own text and mention marks bind to it; `--skip-x=docs/a.md` still shows its flag.'
+    alternatives_rejected: ['deleting the path or using a fixed placeholder word (shifts offsets, can put placeholder text into a hit); whitespace-only tokens (would hide a flag or env name glued to a path).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/delegation.py'
+  - '.agentic-framework/lib/mention_mark.py'
+  - '.context/project/learnings.yaml'
+  - '.fabric/components/tests-unit-test_t5732_risk_keyword_in_document_path.yaml'
+  - '.tasks/active/T-5732-criterion-classifier-routes-a-review-to-.md'
+  - 'docs/reports/T-5732-build-report.md'
+  - 'lib/delegation.py'
+  - 'lib/doctor-trusted-read-scripts.sh'
+  - 'lib/mention_mark.py'
+  - 'tests/unit/t5855_trusted_read_scripts.bats'
+  - 'tests/unit/test_t5732_risk_keyword_in_document_path.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T21:14:29'
+    action: 'T-5732: context and acceptance criteria (risk keywords inside document/data paths)'
+  - time: '2026-12-24T21:37:21'
+    action: 'T-5732: risk keywords inside document and data file paths no longer fire a risk class'
+  - time: '2026-12-24T21:40:23'
+    action: 'T-5732: vendored copy synced, build report'
+  - time: '2026-12-24T22:22:18'
+    action: 'T-5732: tests criterion ticked — invariants 175/175 now that the other workers'' files are committed'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 4 commit(s), 18715 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 18715
+  commits: 5
+  files_changed: 14
+  lines_added: 790
+  lines_removed: 32
+  footprint_refreshed_at: '2026-12-24T21:33:05Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5732-criterion-classifier-routes-a-review-to-.md
+generated_by: context-agent-hybrid
