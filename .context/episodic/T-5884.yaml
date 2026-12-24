@@ -1,0 +1,89 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5884: fw git commit: warn when a T-XXX commit leaves the task's own report or declared files unstaged (the hook stages only the task file)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T22:39:09Z
+# ============================================================================
+
+task_id: T-5884
+task_name: "fw git commit: warn when a T-XXX commit leaves the task's own report or declared files unstaged (the hook stages only the task file)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-24T21:54:11Z
+completed: 2026-12-24T22:38:00Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-24T22:54:24+01:00
+last_commit: 2026-12-24T23:34:18+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file the ontology agent's proposals — T-5884 (unstaged task files at commit), T-5885 (egress approval spent on a refused call). context and acceptance criteria (warn on the task's own unstaged files at fw git commit). fw git commit names the task's own report and write_set files that are not staged. sync vendored commit.sh, build report, criteria and verification
+
+# Key outcomes
+outcomes:
+  - 'On the no-pathspec, non-bypass path with a task id, `fw git commit` prints one WARN listing modified or untracked files that belong to the task and are not staged: `docs/reports/T-XXX*` (the id followed by `-` or `.`, so T-12 does not match T-123), and paths matched by the task''s `write_set:` globs; it never stages them and never blocks'
+  - 'Silent when nothing qualifies, on pathspec-scoped and bypass commits, and when the task file cannot be found; a failing git query prints nothing rather than a wrong list'
+  - 'Tests (bats): an unstaged report is named; an untracked report is named; a staged report is not; T-12 vs T-123 prefix; a write_set glob match; pathspec and bypass commits silent; `tests/unit/handover_commit_scope.bats` and existing git-agent tests green; `bin/fw test invariants` passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/git/lib/commit.sh'
+  - '.tasks/active/T-5884-fw-git-commit-warn-when-a-t-xxx-commit-l.md'
+  - '.tasks/active/T-5885-mcp-egress-approval-is-consumed-at-preto.md'
+  - 'agents/git/lib/commit.sh'
+  - 'docs/reports/T-5884-build-report.md'
+  - 'tests/unit/t5884_commit_warns_unstaged_task_files.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T22:54:24'
+    action: 'T-5884: file the ontology agent''s proposals — T-5884 (unstaged task files at commit), T-5885 (egress approval spent on a refused call)'
+  - time: '2026-12-24T23:02:32'
+    action: 'T-5884: context and acceptance criteria (warn on the task''s own unstaged files at fw git commit)'
+  - time: '2026-12-24T23:18:28'
+    action: 'T-5884: fw git commit names the task''s own report and write_set files that are not staged'
+  - time: '2026-12-24T23:34:18'
+    action: 'T-5884: sync vendored commit.sh, build report, criteria and verification'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 4 commit(s), 43 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [git, reviewer, field-ontology]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 43
+  commits: 5
+  files_changed: 9
+  lines_added: 1268
+  lines_removed: 15
+  footprint_refreshed_at: '2026-12-24T22:41:36Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5884-fw-git-commit-warn-when-a-t-xxx-commit-l.md
+generated_by: context-agent-hybrid
