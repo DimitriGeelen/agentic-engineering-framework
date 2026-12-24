@@ -1,0 +1,21 @@
+id: docs/reports/T-5846-peer-json-contracts.md
+name: T-5846-peer-json-contracts
+type: script
+subsystem: docs
+location: docs/reports/T-5846-peer-json-contracts.md
+tags: []
+
+purpose: "Three commands print JSON that checks in other projects read. Their keys are a contract, pinned by `tests/unit/test_t5846_verdict_status.py`. Removing or renaming a key listed here is a breaking change and needs notice to the readers."
+purpose_source: markdown
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-24
+created_by: unknown

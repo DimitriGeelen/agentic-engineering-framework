@@ -120,9 +120,9 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `fw reviewer verdict status T-XXX [--ac N] [--json]` exists, writes nothing, and decides each criterion with the same validation code `update-task.sh --status work-completed` and `apply()` use (no second, re-typed copy). Outcomes are exactly `valid-green`, `amber`, `red`, `escalate`, `none` and `invalid`, each with a reason. A verdict for an old version of the criterion text (digest mismatch) is reported as stale, not green.
-- [ ] `--json` output is documented with its keys (task, criteria[]: ac, outcome, reason, verdict_id, ac_digest_current) and pinned by a test. The same doc and tests pin the keys `fw task delegate --dry-run --json` and `fw operator pending --json` already emit, without changing them.
-- [ ] Tests: a fixture ledger with a valid green, an amber, a red, an escalate, an unprovenanced row (outcome `invalid`), a stale-digest green (not `valid-green`) and a criterion with no row (`none`); the existing verdict-ledger and delegation suites pass.
+- [x] `fw reviewer verdict status T-XXX [--ac N] [--json]` exists, writes nothing, and decides each criterion with the same validation code `update-task.sh --status work-completed` and `apply()` use (no second, re-typed copy). Outcomes are exactly `valid-green`, `amber`, `red`, `escalate`, `none` and `invalid`, each with a reason. A verdict for an old version of the criterion text (digest mismatch) is reported as stale, not green.
+- [x] `--json` output is documented with its keys (task, criteria[]: ac, outcome, reason, verdict_id, ac_digest_current) and pinned by a test. The same doc and tests pin the keys `fw task delegate --dry-run --json` and `fw operator pending --json` already emit, without changing them.
+- [x] Tests: a fixture ledger with a valid green, an amber, a red, an escalate, an unprovenanced row (outcome `invalid`), a stale-digest green (not `valid-green`) and a criterion with no row (`none`); the existing verdict-ledger and delegation suites pass.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -309,6 +309,11 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5846_verdict_status.py -q > /tmp/.t5846-new.out 2>&1 && grep -q passed /tmp/.t5846-new.out
+python3 -m pytest tests/unit/test_t3579_verdict_ledger.py tests/unit/test_t3581_ledger_integrity.py tests/unit/t3986_not_evaluated_test.py tests/unit/t4490_green_degraded_test.py tests/unit/test_t5486_vote_reuse.py tests/unit/t5117_not_applied_test.py -q > /tmp/.t5846-ledger.out 2>&1 && grep -q passed /tmp/.t5846-ledger.out
+python3 -m pytest tests/unit/test_delegation_classifier.py tests/unit/test_t5206_delegate_widening.py tests/unit/t4095_operator_pending_test.py -q > /tmp/.t5846-deleg.out 2>&1 && grep -q passed /tmp/.t5846-deleg.out
+bin/fw reviewer verdict status T-5846 --json > /tmp/.t5846-cli.out && grep -q '"criteria"' /tmp/.t5846-cli.out
+bin/fw vendor self --check --task T-5846
 
 ## RCA
 
@@ -389,6 +394,16 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-24 — how a stale verdict is reported
+- **Chose:** outcome `invalid` with a reason that starts `stale: `, and that prefix is part of the documented contract.
+- **Why:** the criterion fixes the outcome set at six values, so stale cannot be a seventh.
+- **Rejected:** `none`, because it hides that a review took place and that the text changed after it.
+
+### 2026-12-24 — a panel whose latest vote is green but another seat's is not
+- **Chose:** the outcome is the dissenting seat's vote. A panel that is only missing seats is `invalid`.
+- **Why:** a seat's valid escalate or red is a real verdict; calling it `invalid` would hide an escalate from the peer's check.
+- **Rejected:** `invalid` for every incomplete panel.
 
 ## Decision
 
