@@ -1,0 +1,93 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5887: Cron exec-bit audit check is blind on generated crontabs: flock -c commands and relative paths after cd are never parsed (reports 0 scripts)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T22:40:31Z
+# ============================================================================
+
+task_id: T-5887
+task_name: "Cron exec-bit audit check is blind on generated crontabs: flock -c commands and relative paths after cd are never parsed (reports 0 scripts)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-24T22:08:19Z
+completed: 2026-12-24T22:39:40Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-24T23:08:30+01:00
+last_commit: 2026-12-24T23:26:18+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file skills-manager's report — cron exec-bit check blind on generated crontabs (flock -c, relative paths). context and acceptance criteria (parse flock -c and resolve relative paths after cd). cron exec-bit check parses flock commands and relative paths after cd. vendor the cron exec-bit fix and add the build report
+
+# Key outcomes
+outcomes:
+  - 'A `flock` segment with `-c`/`--command` (or `-c` combined with other short flags) has its command string split and parsed recursively as a command line; `flock LOCK cmd args` without -c treats `cmd` as the candidate'
+  - 'A relative candidate is resolved against the directory of a preceding `cd <dir>` segment on the same line (quoted or not); with no such cd it is still skipped'
+  - 'Interpreters (`bash x.sh`, `python3 y.py`) and env assignments (`VAR=v cmd`) keep their current handling inside the recursive parse'
+  - 'Tests (extend tests/unit/t3380_cron_exec_bit.bats): a real generated line (cd + flock -n -c + env assignments + relative script) yields the script; a non-executable such script FAILs; flock without -c; nested quoting; no-cd relative still skipped; existing cases green (skip count 0); `bin/fw test invariants` passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'vendor the cron exec-bit fix and add the build report'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-24 — `bash -c ''<string>''` is parsed too'
+    chose: 'the string after a shell''s `-c` is parsed like flock''s; `bash x.sh` is unchanged (exec bit irrelevant).'
+    rationale: 'the old split ignored quotes, so it found some scripts inside `bash -c ''a && /x.sh y''` by accident. A quote-aware split alone would have lost them.'
+    alternatives_rejected: ['leaving `bash -c` opaque (a coverage regression caused by this change).']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/cron_exec_bit.py'
+  - '.tasks/active/T-5887-cron-exec-bit-audit-check-is-blind-on-ge.md'
+  - 'docs/reports/T-5887-build-report.md'
+  - 'lib/cron_exec_bit.py'
+  - 'tests/unit/t3380_cron_exec_bit.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T23:08:30'
+    action: 'T-5887: file skills-manager''s report — cron exec-bit check blind on generated crontabs (flock -c, relative paths)'
+  - time: '2026-12-24T23:14:50'
+    action: 'T-5887: context and acceptance criteria (parse flock -c and resolve relative paths after cd)'
+  - time: '2026-12-24T23:20:56'
+    action: 'T-5887: cron exec-bit check parses flock commands and relative paths after cd'
+  - time: '2026-12-24T23:26:18'
+    action: 'T-5887: vendor the cron exec-bit fix and add the build report'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 4 commit(s), 31 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [audit, cron, bug, field-skills-manager]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 31
+  commits: 5
+  files_changed: 7
+  lines_added: 1028
+  lines_removed: 101
+  footprint_refreshed_at: '2026-12-24T22:41:44Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5887-cron-exec-bit-audit-check-is-blind-on-ge.md
+generated_by: context-agent-hybrid
