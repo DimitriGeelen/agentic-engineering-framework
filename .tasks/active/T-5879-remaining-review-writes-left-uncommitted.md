@@ -390,6 +390,16 @@ bin/fw vendor self --check --task T-5879
 - **Why:** otherwise committing the note would read as producer work, and the next judge run would seat a fresh panel although the escalation still stands.
 - **Rejected:** skipping by author name (anyone can commit under it); leaving the task id out of the message (the commit-msg hook wants one, and the trail would be lost).
 
+### 2026-12-24 — independent review round 1 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)
+Details in `.context/private/security/T-5879/results/` (T-5578). Both: the normal escalation path works, verdict rows are not swept, refused commits are reported. Round 2 → FIX (property level):
+- J1: the annotation-only exemption must not be decidable by line-matching. A commit is skipped only when the task file it produces equals, byte for byte, the parent's file plus exactly the notes and owner hand-over that verified, committed escalation records render; anything else (extra text, a carriage return or other line separator, a forged or edited note, a deleted genuine note, an owner change not recorded) is producer work.
+- J2: `verdict release` / `resolve-escalation` validate APPLIED as append-only under the lock before writing and again before committing, and commit only their own new rows.
+- J3: the judge's note commit is built from HEAD plus verified escalation rows (not the working APPLIED), commits from the validated bytes, and is skipped when APPLIED itself is faulted.
+- J4: the cost-ledger exemption applies only to validated append-only additions to that ledger.
+- J5: git errors refuse (no "absent" on error), renames and merges are producer work, a torn HEAD blob is refused, the cost lock is derived from the resolved ledger path and released before hooks run; resolve-escalation then re-judge frees the criterion (test).
+- J6: adversarial tests for each.
+- Until round 2 lands and is reviewed, T-5879 stays open and is a be-tag blocker.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
