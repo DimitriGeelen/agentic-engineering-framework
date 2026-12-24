@@ -836,7 +836,7 @@ def _loads_claude_settings(kind: str) -> bool:
     return runs_verbs(kind) and kind != "ollama-loop"
 
 
-def _resolved(path: Path) -> Path:
+def _resolved(path: Path | str) -> Path:
     """`path` with symlinks followed; refused when it cannot be (a symlink loop is a RuntimeError
     before Python 3.13)."""
     try:
@@ -1066,7 +1066,7 @@ _WRAPPERS = frozenset("bash sh dash zsh env python python3 perl node ruby sudo n
 _ASSIGN_RE = re.compile(r"[A-Za-z_]\w*=\S*")
 #: User `env` keys that decide which project, program or seat identity a command gets.
 _USER_ENV_RE = re.compile(r"_?FW_.*|PROJECT_ROOT|PATH|BASH_ENV")
-#: Permission modes that approve nothing a rule does not. Any other value is reported.
+#: Permission modes that approve no more than the rules do. Any other value is reported.
 _STRICT_MODES = ("default", "plan", "dontAsk")
 
 
