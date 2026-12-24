@@ -132,6 +132,47 @@ Possible second consumer, 2026-12-22 (greenfield, relayed by the operator; match
 
 **Expected outcome:** With empty user settings, a claude review seat can run the protocol's exact commands and write its evidence, and nothing else beyond what it could before. A dispatch whose seat could not record fails early with a clear reason, instead of finishing amber with 0 rows.
 
+### Protocol steps (what a claude seat is told to do; read from code 2026-12-24)
+
+Source: `_build_brief` and `record_command` in `lib/reviewer/judge_cli.py`. The fixed preamble (`REVIEW_PREAMBLE`, `lib/verdict_ledger.py`) names no command. `<fw>` is `bin/fw` here and `.agentic-framework/bin/fw` in a vendored project.
+
+1. Write `.context/reviews/evidence/<task>/AC<N>-$FW_SIDECAR_AGENT_ID.md` (the only file the seat writes itself).
+2. Only for a screenshot not already in the store: `cd <root> && <fw> reviewer verdict store-evidence <file>` (the verb writes `.context/reviews/evidence/blobs/<sha256>.webp`).
+3. `cd <root> && <fw> reviewer verdict digest <task> --ac <N>`
+4. `<fw> reviewer verdict record <task> --ac <N> --outcome <OUTCOME> --reviewer "reviewer-$FW_SIDECAR_AGENT_ID:<seat>" --rung <rung> --dispatch-id "$FW_SIDECAR_AGENT_ID" --run-id <run> --digest <DIGEST> --evidence <REPORT> --commit`, plus optional repeated `--evidence <png>` and `--guidance "..."` (the verb writes and commits the ledger row and evidence).
+
+`printenv FW_SIDECAR_AGENT_ID` is not in the brief. Seats run it to learn the id used in steps 1 and 4.
+
+### Blocked (2026-12-24): the rest needs `lib/verdict_ledger.py`, which T-5846 is changing
+
+- **Settings.** `WORKER_SETTINGS_WANT` / `WORKER_SETTINGS_ACCEPTED` in that file pin the exact content of `policy/review-worker-settings.json`. `_worker_settings` refuses to register any review dispatch whose committed file differs. Committing allow rules without changing that constant would stop every review dispatch, so the settings file is unchanged.
+- **Literal id.** Allow rules alone do not fix the seat. Claude Code refuses a command containing `$FW_SIDECAR_AGENT_ID` even when an allow rule matches it (probe below). The dispatcher cannot simply put the id in the brief: the brief's hash is signed into the review run before `termlink.sh` appends the random suffix to the id, and a format correction round (T-5448) must reuse the original brief under a new id.
+
+**Probe** (Claude Code 2.1.357, scratch project with a stub `bin/fw`, no user settings, `--settings` with the rules proposed below, not a review dispatch):
+
+| Call | Result |
+|---|---|
+| `cd <root> && bin/fw reviewer verdict digest …` | ran |
+| `bin/fw reviewer verdict record …` with a literal id | ran |
+| the same `record` with `$FW_SIDECAR_AGENT_ID` | denied: "A variable in this command can't be checked before it runs" |
+| `bin/fw audit`; `printenv FW_SIDECAR_AGENT_ID` | denied |
+| `bin/fw reviewer verdict digest … > file` | denied |
+| Write `.context/reviews/evidence/<task>/AC1-judge-1.md` | ran |
+| Write under `evidence/blobs/`, and at the project root | denied |
+
+**Proposed change, not applied:**
+
+1. `permissions.allow`, in the policy file and in `WORKER_SETTINGS_WANT` together. Keep today's content in `WORKER_SETTINGS_ACCEPTED`, because older revisions carry it:
+   - `Bash(bin/fw reviewer verdict digest:*)`, `Bash(bin/fw reviewer verdict record:*)`, `Bash(bin/fw reviewer verdict store-evidence:*)`
+   - the same three with `.agentic-framework/bin/fw`
+   - `Edit(.context/reviews/evidence/T-*/AC*-judge-*.md)`. `Edit(path)` covers the Write tool; `Write(path)` rules are not matched. The path is relative to the seat's working directory, which is the project root. A leading `/` would anchor at the settings file's own directory, the worker directory.
+2. Remove the id from the brief instead of passing it in. `verdict digest` also prints the exact report path when run in a review worker. `verdict record` takes the reviewer and dispatch id from the worker's signed environment when the flags are omitted. This needs no caller-chosen id, and correction rounds keep working.
+3. Update `t3580_round9_test.py` (it asserts that `permissions` holds only `deny`), add the settings-rule tests, and add the early failure named in Expected outcome.
+
+**Not expressible narrowly in one static file:** the evidence rule cannot name the seat's own task or dispatch id, so a seat could overwrite another judge's report. It cannot touch blobs, `gate-baseline` or `migration-map.jsonl`. The `record` prefix also allows any `--evidence` path the verb itself accepts. Brief the independent review on both.
+
+**Done now:** step 4 hard-coded `bin/fw`, which does not exist in a vendored project, so a consumer seat could not have run it even with permission. `record_command` now names the project's own fw path. The runtime test fixture hid this: it was described as a consumer but had a `bin/fw` shim at its root. The shim is gone, and the stub seat now records through `.agentic-framework/bin/fw`.
+
 ## Acceptance Criteria
 
 ### Agent
@@ -326,6 +367,9 @@ Possible second consumer, 2026-12-22 (greenfield, relayed by the operator; match
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+
+# Covers only the fw-path fix. Add the settings-rule tests when the blocked part is built.
+python3 -m pytest -q tests/unit/test_t5819_review_seat_settings.py tests/unit/t3580_round3_test.py tests/unit/t3580_round9_test.py > /tmp/.t5819.out 2>&1 && grep -q passed /tmp/.t5819.out
 
 ## RCA
 

@@ -10,7 +10,6 @@ real task is judged and no `.context/reviews/` is created in this repo.
 import json
 import os
 import re
-import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -173,9 +172,10 @@ did = os.environ["FW_SIDECAR_AGENT_ID"]
 # Round 8: what the worker's environment actually holds (beside, not inside, its wdir).
 open(os.environ["WDIR_EXPECTED"].rstrip("/") + ".seen_author", "w").write(os.environ.get("GIT_AUTHOR_NAME", ""))
 task = re.search(r"^Task: (T-\d+)$", prompt, re.M).group(1)
-rec = next(l.strip() for l in prompt.splitlines() if l.strip().startswith("bin/fw reviewer verdict record"))
+# T-5819: run the fw the brief names (.agentic-framework/bin/fw in a vendored project).
+rec = next(l.strip() for l in prompt.splitlines() if re.match(r"\S*bin/fw reviewer verdict record ", l.strip()))
 assert "--commit" in rec   # T-3940: record commits its own row; no separate commit step
-dg = subprocess.run(["bin/fw", "reviewer", "verdict", "digest", task, "--ac", "1"],
+dg = subprocess.run([rec.split()[0], "reviewer", "verdict", "digest", task, "--ac", "1"],
                     capture_output=True, text=True, check=True).stdout.strip()
 rep = f".context/reviews/evidence/{task}/AC1-{did}.md"
 os.makedirs(os.path.dirname(rep), exist_ok=True)
@@ -213,14 +213,9 @@ sys.exit(3 if mode == "fail" else 0)
 @pytest.fixture()
 def rtrepo(repo):
     """A fixture project wired like a consumer: .agentic-framework -> this framework (so run.sh
-    resolves FRAMEWORK_ROOT to a tree holding lib/verdict_ledger.py), and a bin/fw shim routing
-    `reviewer verdict` to the ledger CLI."""
+    resolves FRAMEWORK_ROOT to a tree holding lib/verdict_ledger.py). T-5819: no bin/fw at the
+    root, as in a real consumer: the shim that stood here hid a brief naming a missing file."""
     (repo / ".agentic-framework").symlink_to(_HERE)
-    (repo / "bin").mkdir()
-    shim = repo / "bin" / "fw"
-    shim.write_text(f'#!/bin/bash\n[ "$1 $2" = "reviewer verdict" ] && shift 2 && '
-                    f'exec python3 {_HERE}/lib/verdict_ledger.py "$@"\nexit 9\n')
-    shim.chmod(shim.stat().st_mode | stat.S_IEXEC)
     _mk_task(repo, TASTE)
     _produce(repo)
     return repo

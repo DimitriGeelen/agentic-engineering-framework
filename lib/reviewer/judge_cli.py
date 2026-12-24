@@ -99,6 +99,12 @@ def _fwc(args, root=None):
         from lib.fw_command import user_command
     return user_command(args, root)
 
+
+def _fw_rel() -> str:
+    """This project's fw path, relative to its root (T-5819): the same one `_fwc` prints."""
+    return _fwc("").rsplit(" && ", 1)[1]
+
+
 COST_LEDGER = review_policy.COST_LEDGER
 EVIDENCE_DIR = Path(".context/working/judge-evidence")
 REPORT_DIR = ".context/reviews/evidence"
@@ -1705,7 +1711,8 @@ def record_command(task_id: str, seat: str, rung: int, run_id: str) -> str:
     quotes or bare, never single quotes, so the shell expands it (round 3: a single-quoted
     reviewer string was submitted literally and refused)."""
     run = f" --run-id {run_id}" if run_id else ""
-    return (f'bin/fw reviewer verdict record {task_id} --ac <N> --outcome <OUTCOME> '
+    # T-5819: a vendored project has no bin/fw at its root; name the fw this project has.
+    return (f'{_fw_rel()} reviewer verdict record {task_id} --ac <N> --outcome <OUTCOME> '
             f'--reviewer "reviewer-$FW_SIDECAR_AGENT_ID:{seat or "reviewer"}" '
             f'--rung {_rung_label(rung, seat)} --dispatch-id "$FW_SIDECAR_AGENT_ID"{run} '
             f'--digest <DIGEST> --evidence <REPORT> --commit')
