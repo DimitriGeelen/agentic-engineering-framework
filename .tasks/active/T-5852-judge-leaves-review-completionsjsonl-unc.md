@@ -16,7 +16,7 @@ description: >
   task file it ticked (own paths only, under the existing commit lock T-4966), with
   a test that a judge run and an apply leave those files clean.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -50,7 +50,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T12:09:48Z
-last_update: '2026-12-24T12:16:27Z'
+last_update: 2026-12-24T20:06:43Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -98,20 +98,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 832 field report on be.115 (msg f4a97871, 2026-12-11; recorded in docs/reports/field-test-v1.8.16-results.md): T-5683 works partly. The judge now commits its verdict rows (verdicts.jsonl, review-runs.jsonl, evidence), but `.context/reviews/review-completions.jsonl` stays uncommitted, and `fw reviewer verdict apply` leaves `.context/reviews/applied.jsonl` and the ticked task file uncommitted. 832 commits them by hand. One of the three field failures blocking v1.8.16 (T-4940).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `_ledger_paths` (lib/verdict_ledger.py ~291) stages COMPLETIONS at record time, but the dispatch runtime appends the completion row later, when the seat finishes (run.sh `complete`), after the last verdict commit; nothing commits it afterwards. `apply` appends APPLIED rows and edits the task file and has no commit step at all.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** After a judge run and after `verdict apply`, the ledger files and the ticked task file they changed are committed by the framework, in commits that keep the T-3581 provenance rules (introducing commit not by a producer, append-only history).
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** A clean `git status` for these files after `fw reviewer judge` and `fw reviewer verdict apply`; consumers stop committing them by hand.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] After a review dispatch completes, the completion row is committed by the framework (judge end or the runtime's complete step), with an identity and message that the ledger's provenance checks accept
+- [ ] `fw reviewer verdict apply` commits the APPLIED rows and the task file(s) it ticked, and only those paths; a commit refusal is reported, not silent
+- [ ] No other writer's uncommitted change is swept into these commits (paths staged explicitly, under the ledger lock)
+- [ ] Tests: a judge-flow test and an apply test assert `git status --porcelain` is empty for the touched paths afterwards; existing verdict-ledger, judge and T-5683 tests stay green with and without PROJECT_ROOT; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -395,3 +397,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5852-judge-leaves-review-completionsjsonl-unc.md
 - **Context:** Initial task creation
+
+### 2026-12-24T20:06:43Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
