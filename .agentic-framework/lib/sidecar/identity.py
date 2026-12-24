@@ -98,6 +98,17 @@ def termlink_env(base=None) -> dict:
     never selected with the switch off, so nothing is minted."""
     env = dict(os.environ if base is None else base)
     if any(env.get(k) for k in IDENTITY_ENV):
+        # T-5849: claude-fw (T-4454) exports TERMLINK_IDENTITY_FILE = the configured key once
+        # it exists, so every claude-fw session arrives here with a selector set. When that
+        # selector IS our configured key and the switch is on, it is the documented transition
+        # (we moved off the host key), so mark it; dm.legacy_host_fingerprint needs the marker
+        # to keep reading the old host-key rails. Any other inherited selector is someone's
+        # explicit choice: no marker.
+        inherited = env.get("TERMLINK_IDENTITY_FILE", "")
+        path = configured_path(env)
+        if inherited and path and enabled(env) and \
+                os.path.realpath(inherited) == os.path.realpath(path):
+            env[APPLIED_MARKER] = path
         return env
     path = configured_path(env)
     if not path:
@@ -153,7 +164,13 @@ def apply(environ=None) -> str | None:
     except Exception:
         return None
     path = env.get("TERMLINK_IDENTITY_FILE")
-    if not path or environ.get("TERMLINK_IDENTITY_FILE") == path:
+    if not path:
+        return None
+    if environ.get("TERMLINK_IDENTITY_FILE") == path:
+        # T-5849: the file was already selected (claude-fw exported it) — nothing to switch,
+        # but the transition marker termlink_env decided on must still reach this process.
+        if env.get(APPLIED_MARKER):
+            environ[APPLIED_MARKER] = env[APPLIED_MARKER]
         return None
     environ["TERMLINK_IDENTITY_FILE"] = path
     if env.get(APPLIED_MARKER):
