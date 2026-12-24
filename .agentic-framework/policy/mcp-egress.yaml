@@ -18,6 +18,12 @@
 # the `unknown_egress_verbs` as a word, it is egress until a rule classifies it;
 # otherwise it is allowed and listed as unclassified by `fw egress audit`.
 #
+# target_fields (optional, T-5893): dotted paths into the tool input (`paths`, `file.path`)
+# that carry the data. A `--target` approval then allows the call only when every value in
+# those fields IS the target (file paths are normalised first) and at least one is present.
+# Without it, --target only requires its text to appear somewhere in the input (loose).
+# Declare it only where the field is certain from the tool's own schema.
+#
 # A project may ADD rules in `.context/project/mcp-egress.yaml` (same shape). Project
 # rules are tried first, and only `class: egress` is honoured there: a project file can
 # tighten the policy, never loosen it (an agent that wrote it could only block itself).
@@ -114,6 +120,7 @@ rules:
   - match: "mcp__termlink__termlink_file_send"
     class: egress
     reason: sends a file through the hub
+    target_fields: [path]
   - match: "mcp__termlink__termlink_hub_export_secret"
     class: egress
     reason: exports the hub secret
@@ -217,6 +224,7 @@ rules:
   - match: "*playwright*__browser_file_upload"
     class: egress
     reason: uploads a local file to a web page
+    target_fields: [paths]
   - match: "*playwright*__browser_run_code_unsafe"
     class: egress
     reason: runs arbitrary code that can send data anywhere
@@ -236,6 +244,7 @@ rules:
   - match: "mcp__skills__nas_file_service_push"
     class: egress
     reason: copies files to the NAS
+    target_fields: [local_path, args]   # args: free CLI arguments could name a second file
   - match: "mcp__skills__nas_file_service_serve"
     class: egress
     reason: serves local files over the network

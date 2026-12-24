@@ -68,6 +68,10 @@ _ERROR_PREFIX = re.compile(r"(?:\s|#+ *Error\b:?|Error:)*")
 _CALLER_CODE_WORDS = {"evaluate", "eval", "run", "code", "script", "exec", "execute", "interact",
                       "inject", "dispatch", "spawn", "request", "call", "batch"}
 
+# T-5893: a rule's target_fields entry, and the field names whose values are file paths.
+_FIELD_PATH = re.compile(r"[^.\s]+(\.[^.\s]+)*")
+_PATH_FIELDS = {"path", "paths", "file", "files", "file_path", "file_paths", "local_path"}
+
 
 class EgressError(Exception):
     """A refusal; the message is shown as-is."""
@@ -179,7 +183,14 @@ def _check_rules(rules, where: str) -> list[dict]:
         if not (isinstance(r, dict) and isinstance(r.get("match"), str) and r.get("match")
                 and r.get("class") in ("egress", "local", "forbidden") and isinstance(r.get("reason"), str)):
             raise EgressError(f"{where}: rule {i + 1} needs match, class (egress|local|forbidden) and reason")
-        out.append({"match": r["match"], "class": r["class"], "reason": r["reason"], "source": where})
+        fields = r.get("target_fields", [])
+        if not (isinstance(fields, list) and all(isinstance(f, str) and _FIELD_PATH.fullmatch(f)
+                                                 for f in fields)
+                and (fields or "target_fields" not in r)):
+            raise EgressError(f"{where}: rule {i + 1} ({r['match']}): target_fields must be a non-empty "
+                              "list of dotted paths into the tool input (e.g. [paths])")
+        out.append({"match": r["match"], "class": r["class"], "reason": r["reason"], "source": where,
+                    "target_fields": fields})
     return out
 
 
@@ -307,10 +318,63 @@ def approve(tool: str, reason: str, target: str | None, ttl_min: int,
     return row
 
 
-def _target_ok(a: dict, tool_input) -> bool:
+def target_fields(tool: str, policy: dict) -> list[str]:
+    """T-5893: the input fields a --target approval of `tool` binds to; [] = loose text match.
+
+    The first matching rule of EACH source counts, so a project rule that shadows a framework
+    rule cannot drop its fields (a project tightens, never loosens)."""
+    out: list[str] = []
+    seen = set()
+    for r in policy["rules"]:
+        if r["class"] == "forbidden" or r["source"] in seen \
+                or not fnmatch.fnmatchcase(tool, r["match"]):
+            continue
+        seen.add(r["source"])
+        out += [f for f in r["target_fields"] if f not in out]
+    return out
+
+
+def _values_at(node, parts: list[str]) -> list:
+    """Every value at a dotted path; lists fan out, a missing or null field gives nothing."""
+    if isinstance(node, list):
+        return [v for item in node for v in _values_at(item, parts)]
+    if not parts:
+        return [] if node is None else [node]
+    if isinstance(node, dict):
+        return _values_at(node.get(parts[0]), parts[1:])
+    # A scalar where a mapping was expected: wrapped so it is never a string, i.e. not covered.
+    return [] if node is None else [{"unexpected": node}]
+
+
+def _same_path(a: str, b: str) -> bool:
+    root = str(_roots()[0])
+    a, b = os.path.join(root, a), os.path.join(root, b)
+    try:
+        # realpath too: `link/../f` normalises to `f`, but the kernel opens it beside link's target.
+        return (os.path.normpath(a) == os.path.normpath(b)
+                and os.path.realpath(a) == os.path.realpath(b))
+    except (OSError, ValueError):
+        return False
+
+
+def _uncovered(target: str, tool_input, fields: list[str]) -> str | None:
+    """None when every value in `fields` is the approved target, else what is not covered."""
+    found = False
+    for f in fields:
+        for v in _values_at(tool_input, f.split(".")):
+            found = True
+            if not isinstance(v, str) or not v or not (
+                    v == target or (f.rsplit(".", 1)[-1] in _PATH_FIELDS and _same_path(v, target))):
+                return f"{ascii(v)[:300]} (field '{f}')"
+    return None if found else f"the call has no value in {', '.join(fields)}"
+
+
+def _target_ok(a: dict, tool_input, fields: list[str]) -> bool:
     t = a.get("target") or ""
     if not t:
         return True
+    if fields:
+        return _uncovered(t, tool_input, fields) is None
     try:
         blob = json.dumps(tool_input, ensure_ascii=False, sort_keys=True)
     except (TypeError, ValueError):
@@ -318,7 +382,23 @@ def _target_ok(a: dict, tool_input) -> bool:
     return t in blob
 
 
-def consume(tool: str, tool_input, tool_use_id: str, override: bool = False) -> dict | None:
+def target_mismatch(tool: str, tool_input, fields: list[str]) -> list[str]:
+    """Message lines when an open targeted approval exists but does not cover this call."""
+    if not fields:
+        return []
+    approvals, uses = _state()
+    now = _now()
+    for a in sorted(approvals, key=lambda r: r.get("ts", "")):
+        if a.get("tool") == tool and a.get("target") and a.get("override") != PUBLISH_OVERRIDE \
+                and _status_of(a, uses, now) == "open":
+            bad = _uncovered(a["target"], tool_input, fields)
+            if bad:
+                return [f"Approval {a.get('id')} is open for {ascii(a['target'])} only; not covered: {bad}."]
+    return []
+
+
+def consume(tool: str, tool_input, tool_use_id: str, override: bool = False,
+            fields: list[str] | None = None) -> dict | None:
     """Consume the oldest open approval for `tool` (and its target). A second fire of the same
     tool_use_id (T-1508 duplicate hook fire) is re-admitted without consuming another."""
     fd = _open_locked(_working() / USES)
@@ -332,7 +412,8 @@ def consume(tool: str, tool_input, tool_use_id: str, override: bool = False) -> 
         for a in sorted(approvals, key=lambda r: r.get("ts", "")):
             if bool(a.get("override") == PUBLISH_OVERRIDE) != override:
                 continue
-            if a.get("tool") == tool and _status_of(a, uses, now) == "open" and _target_ok(a, tool_input):
+            if a.get("tool") == tool and _status_of(a, uses, now) == "open" \
+                    and _target_ok(a, tool_input, fields or []):
                 _append(fd, {"id": a["id"], "tool": tool, "ts": _iso(now),
                              "tool_use_id": tool_use_id or ""})
                 return a
@@ -464,6 +545,7 @@ def _upload_help(name: str, tool_input) -> tuple[str, list[str]]:
         "The file must be inside the project (e.g. .playwright-mcp/): Playwright refuses any file",
         f"outside it. Project: {_roots()[0]}. Move the file there BEFORE asking for approval:",
         "--target binds the approval to that path, so a call naming another path is refused.",
+        "One targeted approval covers one file: upload one file per call.",
     ]
 
 
@@ -506,8 +588,10 @@ def hook_check(raw: str) -> int:
     tool_input = data.get("tool_input")
     _tu = data.get("tool_use_id")
     tuid: str = _tu if isinstance(_tu, str) else ""
+    fields = target_fields(name, policy)
     try:
-        used = consume(name, tool_input, tuid)
+        used = consume(name, tool_input, tuid, fields=fields)
+        mismatch = [] if used else target_mismatch(name, tool_input, fields)
     except OSError as e:
         return _deny([f"BLOCKED: {name} — the approval ledger cannot be read or locked ({e}); "
                       "refused (fail closed).", "Policy: T-5394 (MCP egress gate)"])
@@ -521,11 +605,14 @@ def hook_check(raw: str) -> int:
                        + ' --reason "<what may leave, and why>"')
     return _deny([
         f"BLOCKED: {name} — this MCP tool can move data off this host ({reason}).",
+        *mismatch,
         "It needs the operator's approval for this one use. You cannot approve it yourself.",
         "Instead, show the content inside the conversation, and ask the operator whether it",
         "may leave the host. If they say yes, they run in their own terminal:",
         "  " + approve_cmd,
-        "(add --target <text> to bind the approval to one destination; one approval = one call).",
+        (f"(add --target <value> to bind the approval to one value of {', '.join(fields)}; "
+         "one approval = one call)." if fields else
+         "(add --target <text> to require that text somewhere in the call; one approval = one call)."),
         *upload_lines,
         "Policy: T-5394 (MCP egress gate, G-140)",
     ])
@@ -657,7 +744,9 @@ def main(argv: list[str] | None = None) -> int:
     a = sub.add_parser("approve", help="operator: allow ONE use of an egress MCP tool")
     a.add_argument("tool")
     a.add_argument("--reason", required=True)
-    a.add_argument("--target", default=None, help="text the call's input must contain")
+    a.add_argument("--target", default=None, 
+                   help="what the call may carry: the exact value of the tool's target_fields "
+                        "(policy/mcp-egress.yaml), or, for a tool without them, text its input must contain")
     a.add_argument("--ttl-minutes", type=int, default=DEFAULT_TTL_MIN)
     a.add_argument("--override-publish-ban", action="store_true",
                    help="operator: allow ONE use of a tool the publish-to-Anthropic ban covers")
@@ -689,6 +778,11 @@ def main(argv: list[str] | None = None) -> int:
                           args.override_publish_ban)
             print(f"approved {row['id']}: one use of {row['tool']}"
                   f"{' (target ' + row['target'] + ')' if row['target'] else ''} until {row['expires']}")
+            if row["target"]:
+                fields = target_fields(row["tool"], load_policy())
+                print(f"the target must be the only value in: {', '.join(fields)}" if fields else
+                      "note: the target is a loose (text) match for this tool: any call whose input "
+                      "contains that text anywhere is allowed, whatever else it carries")
             return 0
         if args.cmd == "list":
             approvals, uses = _state()
