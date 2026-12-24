@@ -1,8 +1,19 @@
 ---
 id: T-5894
-name: "Reviewer evidence quotes are refused as not-checkable when the seat drops markdown emphasis or rewraps lines ('quote not found in <task file>')"
+name: "Reviewer evidence quotes are refused as not-checkable when the seat drops markdown
+  emphasis or rewraps lines ('quote not found in <task file>')"
 description: >
-  010-termlink (msg 463fffe5, their T-2815 rung 1 and T-2470): every seat's evidence quote was refused as not-checkable ('quote not found in <task file>') because seats quote markdown with emphasis stripped, e.g. quoting '- Operator, verbatim: "A"' where the file reads '- **Operator, verbatim:** "A"', '- Chose: A. …' against '- **Chose:** A. …', '4. No planning or task policy. TermLink routes …' against '4. **No planning or task policy.** TermLink routes …'. Result: not-checkable, then escalate or red, and the criterion falls to the operator although the evidence is present. Need: compare quotes after removing markdown emphasis (** __ * _ ` around words) and normalising whitespace and line wraps on both sides, keeping the check strict otherwise (no fuzzy matching of words); tests with their three examples and a quote that is genuinely absent. Sibling of T-5883 (same reviewer files).
+  010-termlink (msg 463fffe5, their T-2815 rung 1 and T-2470): every seat's evidence
+  quote was refused as not-checkable ('quote not found in <task file>') because seats
+  quote markdown with emphasis stripped, e.g. quoting '- Operator, verbatim: "A"'
+  where the file reads '- **Operator, verbatim:** "A"', '- Chose: A. …' against '-
+  **Chose:** A. …', '4. No planning or task policy. TermLink routes …' against '4.
+  **No planning or task policy.** TermLink routes …'. Result: not-checkable, then
+  escalate or red, and the criterion falls to the operator although the evidence is
+  present. Need: compare quotes after removing markdown emphasis (** __ * _ ` around
+  words) and normalising whitespace and line wraps on both sides, keeping the check
+  strict otherwise (no fuzzy matching of words); tests with their three examples and
+  a quote that is genuinely absent. Sibling of T-5883 (same reviewer files).
 
 status: captured
 workflow_type: build
@@ -38,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T23:24:16Z
-last_update: 2026-12-24T23:24:16Z
-date_finished: null
+last_update: '2026-12-24T23:30:31Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +61,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-24T23:30:31Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5894: Reviewer evidence quotes are refused as not-checkable when the seat drops markdown emphasis or rewraps lines ('quote not found in <task file>')
