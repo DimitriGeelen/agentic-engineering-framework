@@ -217,3 +217,60 @@ in every Claude start row, and the new return value of `_launch_fault`.
 **Traceability:** `test_t5854_round4_findings.py` is in commit `ecd1b7ee0` (T-5879), not in the round 4
 commit `17c0cc4f3`. It was staged early in the shared checkout, and that commit took it along. Its content
 is the final version.
+
+# Round 5 (2026-12-24)
+
+Fixes K1-K4 from independent review round 4. Nothing was pushed, no review was run and the task is not
+closed. The code needs its own review.
+
+## What changed
+
+All in `lib/verdict_ledger.py`, except one error message in `lib/reviewer/judge_cli.py`.
+
+| Item | Change |
+|---|---|
+| K1 | `env` keys and hook entries are printed and signed only as fixed categories, each with a count: `env:FW_*`, `env:PROJECT_ROOT`, `env:PATH`, `env:BASH_ENV`, `hooks:<known event>`, `hooks:other`. The count is the number of keys. |
+| K2, settings file | Messages name it `~/.claude/settings.json` or `$CLAUDE_CONFIG_DIR/settings.json`. The reason it cannot be checked is one of a fixed set: unreadable, invalid JSON, a wrong type at a named key, or the wrapper limit. |
+| K2, failures | `why_failed` is the one function that words a failed command or file: program, git subcommand, and exit status or timeout, or the system's fixed error text. The refusals behind the seat verbs and the launch checks use it. An unknown launcher value is not repeated. |
+| K3, commit | When the commit step raises after a verdict row was appended, HEAD is asked. The row is reported committed (with the commit that holds it), "appended but NOT committed", or "commit state unknown; do not re-record". Self-recording seats and the runtime that records for harness seats share this function. |
+| K3, other | `commit_completion` returns `(sha, error)` for git and file failures as well. A failed append has its own message: the file may hold a partial line. A failure after the verdict row was written names that row. |
+| K4 | `_root` refuses when no project can be found, so every seat verb refuses cleanly, not only `digest`. The "unrecorded" docstring now names all the rows it covers, including kinds that do not load the user settings. |
+
+There is no `env:other` category. Keys outside the four known routes are still not findings, because the
+detector is not to be widened (decision after review round 3).
+
+## Tests
+
+| Run | Result |
+|---|---|
+| New `tests/unit/test_t5854_round5_fixed_text.py` | all pass (included in the runs below) |
+| 130 Python test files that use the ledger, the judge or the review fixtures (T-5852's and T-5879's included), `PROJECT_ROOT` set | 2270 passed, 0 failed |
+| The same 130 files, `PROJECT_ROOT` unset | 2270 passed, 0 failed |
+| 16 bats files that use the ledger, the judge or review dispatches | 139 ok, 0 failed, 0 skipped |
+| `bin/fw test invariants` | 175 ok, exit 0 |
+| `bin/fw vendor self --check --task T-5854` | in sync |
+
+The file lists were selected again for this round, so their counts differ from round 4. No test file named
+for T-5883 exists yet, so none was run.
+
+Changes to existing tests: round 2 expects the label instead of the path; rounds 3 and 4 expect categories;
+round 4's `commit_completion` and failed-commit cases moved to round 5, which tests the new behaviour.
+
+## Consequences
+
+- **The operator is no longer told which `env` key or unknown hook was found**, only the category and count.
+- **Failure messages give less detail.** A missing file is reported without its name.
+
+## Not covered
+
+- **A commit step that raises can leave the row staged.** Only a refused commit is unstaged. An unrelated
+  commit could then take the row along. This was so before this round.
+- **After a failed append nothing repairs the file.** The message says to check the last line first. The
+  runtime that records for a harness seat goes on to its next criterion and its commit all the same.
+- **Outside these paths some messages still carry raw exception text:** the judge's run-end commit, run
+  registration and dispatch errors, and the consult note in the completion row.
+- **Messages still name the project's own path** where the path is the problem.
+- **No live Claude Code run.** Permission matching is modelled in the tests.
+
+**Commits of this round:** `71cbeb695` (code, vendored copies, tests, task file), and the commit that adds
+this section.
