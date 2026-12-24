@@ -294,6 +294,9 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5891_egress_uses_guard.bats > /tmp/.t5891 2>&1 && ! grep -q "^not ok" /tmp/.t5891
+grep -q '"mcp-egress-uses.jsonl"' lib/shell_write_scan.py && grep -q '"mcp-egress-uses.jsonl"' agents/context/check-human-ac-tick.py
+bin/fw vendor self --check --task T-5891
 
 ## RCA
 
@@ -310,6 +313,10 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** an agent could edit `mcp-egress-uses.jsonl` (delete a use row, or write a release row) and reopen a spent egress approval.
+**Root cause:** T-5394 guarded the approvals ledger, but egress state is read from two files; the uses ledger, which decides whether an approval is spent, was left out of the operator-record lists.
+**Why structurally allowed:** the guard lists are per-file and maintained by hand in three places (two in lib/shell_write_scan.py, one in check-human-ac-tick.py); nothing ties "files a gate's decision is computed from" to "files the guard protects".
+**Prevention:** the uses ledger is in all three lists with a test pinning each surface (t5891_egress_uses_guard.bats, including a LEDGER_NAMES assertion). A general check that every ledger a gate reads is guarded is a larger change, not made here.
 
 ## Evolution
 
