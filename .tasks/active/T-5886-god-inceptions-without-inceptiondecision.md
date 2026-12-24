@@ -109,7 +109,7 @@ cost_estimate_proposed:
 - [x] The parser and the write-time hook (agents/context/check-inception-decisions.*) accept a bare `T-XXX` entry; the validator accepts it only when that inception exists, is an inception, recorded GO, and has no `inception_decisions:`; against an inception that lists decisions a bare entry is refused with a message naming them
 - [x] The audit's GO-scope check (and lib/task_link_fields.py / inception_lifecycle.py if they read the field) counts a bare link as a declared build link; existing `T-XXX:id` behaviour unchanged
 - [x] Documentation of the field (CLAUDE.md §Task System "Inception GO-scope traceability" text lives in the framework guide: update the guide the hook's message points to, not CLAUDE.md itself unless that is the only place) mentions the bare form and when it is allowed
-- [ ] Tests: bare link to a decision-less GO inception accepted and counted; bare link to an inception with decisions refused; bare link to a non-inception, a missing task, or a NO-GO inception refused; `T-XXX:id` cases unchanged; `bin/fw test invariants` passes
+- [x] Tests: bare link to a decision-less GO inception accepted and counted; bare link to an inception with decisions refused; bare link to a non-inception, a missing task, or a NO-GO inception refused; `T-XXX:id` cases unchanged; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

@@ -110,7 +110,7 @@ cost_estimate_proposed:
 - [x] A `flock` segment with `-c`/`--command` (or `-c` combined with other short flags) has its command string split and parsed recursively as a command line; `flock LOCK cmd args` without -c treats `cmd` as the candidate
 - [x] A relative candidate is resolved against the directory of a preceding `cd <dir>` segment on the same line (quoted or not); with no such cd it is still skipped
 - [x] Interpreters (`bash x.sh`, `python3 y.py`) and env assignments (`VAR=v cmd`) keep their current handling inside the recursive parse
-- [ ] Tests (extend tests/unit/t3380_cron_exec_bit.bats): a real generated line (cd + flock -n -c + env assignments + relative script) yields the script; a non-executable such script FAILs; flock without -c; nested quoting; no-cd relative still skipped; existing cases green (skip count 0); `bin/fw test invariants` passes
+- [x] Tests (extend tests/unit/t3380_cron_exec_bit.bats): a real generated line (cd + flock -n -c + env assignments + relative script) yields the script; a non-executable such script FAILs; flock without -c; nested quoting; no-cd relative still skipped; existing cases green (skip count 0); `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
