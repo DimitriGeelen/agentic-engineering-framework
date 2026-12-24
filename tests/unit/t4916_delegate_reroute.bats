@@ -18,7 +18,13 @@ setup() {
     mkdir -p "$PROJECT_ROOT/.tasks/active" "$PROJECT_ROOT/.tasks/completed" \
              "$PROJECT_ROOT/.context/working" "$PROJECT_ROOT/bin"
     echo "framework_root: $FRAMEWORK_ROOT" > "$PROJECT_ROOT/.framework.yaml"
-    ln -sf "$FRAMEWORK_ROOT/bin/fw" "$PROJECT_ROOT/bin/fw"
+    # T-5854: real files inside the project (a review seat runs no launcher that leads out of it),
+    # and no operator user settings.
+    mkdir -p "$PROJECT_ROOT/.agentic-framework/bin" "$TEST_TEMP_DIR/.claude-config"
+    printf '#!/bin/bash\nexec "%s/bin/fw" "$@"\n' "$FRAMEWORK_ROOT" > "$PROJECT_ROOT/bin/fw"
+    chmod +x "$PROJECT_ROOT/bin/fw"
+    cp "$PROJECT_ROOT/bin/fw" "$PROJECT_ROOT/.agentic-framework/bin/fw"
+    export CLAUDE_CONFIG_DIR="$TEST_TEMP_DIR/.claude-config"
     F="$PROJECT_ROOT/.tasks/active/T-9101-converted.md"
     LEDGER="$PROJECT_ROOT/.context/working/delegations.jsonl"
 }

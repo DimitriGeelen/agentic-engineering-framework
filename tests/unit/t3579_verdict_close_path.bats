@@ -29,6 +29,11 @@ setup() {
     # the project.
     printf '#!/bin/bash\nexec "%s/bin/fw" "$@"\n' "$FRAMEWORK_ROOT" > "$PROJECT_ROOT/bin/fw"
     chmod +x "$PROJECT_ROOT/bin/fw"
+    # T-5854 round 2: the launcher a seat's brief names here, committed with the fixture, and no
+    # operator user settings.
+    mkdir -p "$PROJECT_ROOT/.agentic-framework/bin" "$TEST_TEMP_DIR.tl/claude-config"
+    cp "$PROJECT_ROOT/bin/fw" "$PROJECT_ROOT/.agentic-framework/bin/fw"
+    export CLAUDE_CONFIG_DIR="$TEST_TEMP_DIR.tl/claude-config"
     echo "screenshot notes" > "$PROJECT_ROOT/evidence.md"
 }
 

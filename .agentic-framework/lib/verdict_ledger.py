@@ -559,6 +559,7 @@ def _sign(key: bytes, row: dict) -> str:
               "worker_bin", "prompt_sha256", "brief_sha256",          # round 7: what is launched
               "model", "env_sha256",                                  # round 8: model, env data
               "settings_sha256",                                      # round 9: pinned settings
+              "root", "launchers",                                    # T-5854: project, launcher identity
               "correction_of"):                                       # T-5448: correction round
         if k in row:
             body[k] = row[k]
@@ -784,6 +785,21 @@ NO_SHELL_KINDS = ("antigravity",)
 _SAFE_ROOT_RE = re.compile(r"[A-Za-z0-9._/+@-]+")
 
 
+#: T-5854: kinds that load settings.json AND run the brief's commands under its rules. Everything not
+#: named elsewhere is treated as one (fail closed). HARNESS_KINDS load no settings and are given no
+#: command to run; ollama-loop loads no settings but its brief prints the commands.
+_NOT_CLAUDE_KINDS = (*HARNESS_KINDS, "ollama-loop")
+
+
+def _resolved(path: Path) -> Path:
+    """`path` with symlinks followed; ValueError when it cannot be (a symlink loop is a RuntimeError
+    before Python 3.13)."""
+    try:
+        return Path(path).resolve()
+    except (OSError, RuntimeError) as e:
+        raise ValueError(f"{path} cannot be resolved: {e}") from e
+
+
 def launcher_path(root: Path, launcher: str) -> str:
     """Absolute path of the project's own fw launcher (one of _WORKER_LAUNCHERS) under the resolved
     root. The ONE place that spells it: the derived allow rules and the seat's brief both use it, so
@@ -791,7 +807,7 @@ def launcher_path(root: Path, launcher: str) -> str:
     place in a rule."""
     if launcher not in _WORKER_LAUNCHERS:
         raise ValueError(f"{launcher!r} is not an fw launcher path")
-    real = Path(root).resolve()
+    real = _resolved(root)
     if not _SAFE_ROOT_RE.fullmatch(str(real)):
         raise ValueError(f"the project path {str(real)!r} has a character outside [A-Za-z0-9._/+@-]: "
                          f"a review seat's allow rules name this project's fw by absolute path and "
@@ -806,7 +822,7 @@ def seat_launcher(root: Path | None = None) -> str:
     return launcher_path(root, fw_command.fw_path(root))
 
 
-def derive_worker_settings(committed: dict, root: Path) -> dict:
+def derive_worker_settings(committed: dict, root: Path, kind: str = "claude") -> dict:
     """T-5854 (T-5819 R4): the settings ONE dispatch's worker loads: `committed`, with each allow
     rule on a relative launcher replaced by the same rule on that launcher's absolute path under
     `root`. Claude Code matches rules by text, so a relative rule also allowed
@@ -814,11 +830,19 @@ def derive_worker_settings(committed: dict, root: Path) -> dict:
 
     A launcher that is not an executable file under the root gets no rule. ValueError (nothing is
     launched) for an unsafe root, a launcher that resolves outside the root, or an allow rule that
-    is not one of the pinned ones. Everything but the allow list is unchanged."""
-    real = Path(root).resolve()
-    paths = {launcher: launcher_path(real, launcher) for launcher in _WORKER_LAUNCHERS}
+    is not one of the pinned ones. Everything but the allow list is unchanged.
+
+    A harness kind (HARNESS_KINDS) loads no settings.json and is given no command to run, so its
+    file carries an empty allow list and the root's spelling does not matter."""
     out = json.loads(json.dumps(committed))
-    if "allow" not in (out.get("permissions") or {}):
+    has_allow = "allow" in (out.get("permissions") or {})
+    if kind in HARNESS_KINDS:
+        if has_allow:
+            out["permissions"]["allow"] = []
+        return out
+    real = _resolved(root)
+    paths = {launcher: launcher_path(real, launcher) for launcher in _WORKER_LAUNCHERS}
+    if not has_allow:
         return out
     known = {_allow_rule(launcher, verb): (launcher, verb)
              for launcher in _WORKER_LAUNCHERS for verb in _WORKER_VERBS}
@@ -828,8 +852,9 @@ def derive_worker_settings(committed: dict, root: Path) -> dict:
             raise ValueError(f"allow rule {rule!r} is not one of a review seat's recording commands")
         launcher, verb = known[rule]
         path = Path(paths[launcher])
-        if not path.resolve().is_relative_to(real):
-            raise ValueError(f"{path} resolves outside the project ({path.resolve()}): a review seat "
+        target = _resolved(path)
+        if not target.is_relative_to(real):
+            raise ValueError(f"{path} resolves outside the project ({target}): a review seat "
                              f"may run only the project's own fw")
         if path.is_file() and os.access(path, os.X_OK):
             allow.append(_allow_rule(str(path), verb))
@@ -837,11 +862,161 @@ def derive_worker_settings(committed: dict, root: Path) -> dict:
     return out
 
 
-def _derived_settings(root: Path, revision: str) -> str:
+def _derived_settings(root: Path, revision: str, kind: str = "claude") -> str:
     """The exact text of a worker's settings.json: derived from the settings committed at
     `revision`. Registration writes it; start and complete compute it again."""
     committed = json.loads(_worker_settings(root, revision))
-    return json.dumps(derive_worker_settings(committed, root), indent=2) + "\n"
+    return json.dumps(derive_worker_settings(committed, root, kind), indent=2) + "\n"
+
+
+def _allowed_launchers(settings: dict, root: Path) -> list[str]:
+    """The launchers (of _WORKER_LAUNCHERS) that derived `settings` carry an allow rule for."""
+    allow = (settings.get("permissions") or {}).get("allow") or []
+    if not allow:
+        return []
+    return [launcher for launcher in _WORKER_LAUNCHERS
+            if any(_allow_rule(launcher_path(root, launcher), v) in allow for v in _WORKER_VERBS)]
+
+
+def _launcher_state(root: Path, launcher: str) -> dict:
+    """What `launcher` is on disk now: {'path': the file it resolves to, relative to the root,
+    'sha256': of that file}. ValueError when it leaves the project or cannot be read."""
+    real = _resolved(root)
+    target = _resolved(real / launcher)
+    if not target.is_relative_to(real):
+        raise ValueError(f"{real / launcher} resolves outside the project ({target})")
+    sha = _file_sha(target)
+    if not sha:
+        raise ValueError(f"{target} cannot be read")
+    return {"path": target.relative_to(real).as_posix(), "sha256": sha}
+
+
+def _launcher_pins(root: Path, revision: str, settings: dict) -> dict:
+    """(registration, T-5854 F1) {launcher: _launcher_state} for every launcher `settings` allow.
+    ValueError unless each one is an fw launcher file whose content is the one committed at
+    `revision`: an allow rule names a path, this says what the path held."""
+    rev = (revision or "").strip() or "HEAD"
+    pins = {}
+    for launcher in _allowed_launchers(settings, root):
+        st = _launcher_state(root, launcher)
+        if st["path"] not in _WORKER_LAUNCHERS:
+            raise ValueError(f"{launcher} is a symlink to {st['path']}, which is not one of this "
+                             f"project's fw launchers ({', '.join(_WORKER_LAUNCHERS)})")
+        cp = subprocess.run(["git", "cat-file", "blob", f"{rev}:./{st['path']}"], cwd=str(root),
+                            capture_output=True, timeout=60)
+        if cp.returncode != 0:
+            raise ValueError(f"{st['path']} is not tracked at {rev[:9]}: a review seat runs only a "
+                             f"launcher the reviewed revision holds. Commit it")
+        if hashlib.sha256(cp.stdout).hexdigest() != st["sha256"]:
+            raise ValueError(f"{st['path']} differs from the one committed at {rev[:9]}: a review seat "
+                             f"runs only the launcher the reviewed revision holds. Commit or revert it")
+        pins[launcher] = st
+    return pins
+
+
+def _launcher_fault(drec: dict, root: Path) -> str:
+    """'' when every launcher pinned at registration is still the same file with the same content."""
+    for launcher, pin in (drec.get("launchers") or {}).items():
+        try:
+            now = _launcher_state(root, launcher)
+        except ValueError as e:
+            return f"the fw launcher {launcher} is not the one registered with the dispatch: {e}"
+        if now != pin:
+            return (f"the fw launcher {launcher} is not the one registered with the dispatch (now "
+                    f"{now['path']} {now['sha256'][:12]}, registered {pin.get('path')} "
+                    f"{str(pin.get('sha256'))[:12]})")
+    return ""
+
+
+def _claude_seat_fault(settings: dict, root: Path, kind: str) -> str:
+    """(registration, start and the judge's preflight) Why a Claude-kind seat with these derived
+    `settings` must not be launched, or ''. F4: it could not record, because the launcher its brief
+    prints has no allow rule (a committed shape with no allow list at all passes, as before).
+    F2: bin/fw ignores PROJECT_ROOT when it names a home directory, so a seat there would act on
+    whatever project its working directory is in. And the operator's user settings must not give the
+    seat a relative launcher back (`_user_settings_fault`)."""
+    if kind in _NOT_CLAUDE_KINDS:
+        return ""
+    real = _resolved(root)
+    homes = {os.path.realpath(h) for h in (os.environ.get("HOME"), _passwd_home()) if h}
+    if str(real) in homes:
+        return (f"the project {real} is a home directory: fw ignores PROJECT_ROOT there, so a review "
+                f"seat's commands could act on another project")
+    perms = settings.get("permissions") or {}
+    if "allow" in perms:
+        fw = seat_launcher(root)
+        if any(_allow_rule(fw, v) not in perms["allow"] for v in _WORKER_VERBS):
+            return (f"the seat could not record its verdict: {fw}, the launcher its brief names, is "
+                    f"missing or not executable, so it has no allow rule")
+    return _user_settings_fault()
+
+
+#: A relative fw launcher as a rule's first word: `bin/fw`, `./bin/fw`, `sub/.agentic-framework/bin/fw`.
+_RELATIVE_FW_RE = re.compile(r"(?![/~])(?:[^\s*]*/)?bin/fw\*?")
+#: Commands no inherited rule may allow: a relative launcher, spelled the ways a seat could write it.
+_RELATIVE_FW_PROBES = tuple(f"{pre}{launcher} reviewer verdict {verb} T-1"
+                            for pre in ("", "./", "../", "sub/") for launcher in _WORKER_LAUNCHERS
+                            for verb in _WORKER_VERBS)
+
+
+def _allows_relative_fw(rule: str) -> bool:
+    """Whether a permissions.allow rule lets a seat run an fw launcher named by a relative path: it
+    allows every command (`Bash`, `Bash(*)`), it starts with such a path, or its wildcard reaches one."""
+    m = re.fullmatch(r"\s*Bash\s*(?:\((.*)\))?\s*", rule, re.S)
+    if not m:
+        return False
+    spec = (m[1] or "").strip()
+    if spec.endswith(":*"):                     # the same as a trailing ` *`
+        spec = spec[:-2] + "*"
+    spec = re.sub(r"^(?:[A-Za-z_]\w*=\S*\s+)+", "", spec)
+    if not spec or _RELATIVE_FW_RE.fullmatch(spec.split(None, 1)[0]):
+        return True
+    glob = re.compile(".*".join(re.escape(part) for part in spec.split("*")), re.S)
+    return any(glob.fullmatch(p) for p in _RELATIVE_FW_PROBES)
+
+
+def _user_settings_fault() -> str:
+    """'' when the operator's user settings give a review seat no way round its own allow rules. A
+    Claude-kind seat loads them (`--setting-sources user`) and permission lists add up, so one rule
+    there on a relative launcher undoes the absolute ones. Read only; never edited here."""
+    base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+    path = Path(base) / "settings.json"
+    try:
+        data = json.loads(path.read_text())
+        allow = (data.get("permissions") or {}).get("allow") or []
+        bad = [r for r in allow if isinstance(r, str) and _allows_relative_fw(r)]
+    except FileNotFoundError:
+        return ""
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        return f"the user settings {path} cannot be checked for allow rules a seat would inherit: {e}"
+    if not bad:
+        return ""
+    shown = ", ".join(repr(r if len(r) <= 80 else r[:77] + "...") for r in bad[:5])
+    more = f" and {len(bad) - 5} more" if len(bad) > 5 else ""
+    return (f"the user settings {path} allow {shown}{more}. A review seat inherits these rules, and "
+            f"they let it run an fw other than this project's own. The operator removes each one from "
+            f"permissions.allow, or writes it on an absolute fw path")
+
+
+def _passwd_home() -> str:
+    try:
+        import pwd
+        return pwd.getpwuid(os.getuid()).pw_dir
+    except (ImportError, KeyError):
+        return ""
+
+
+def seat_launch(root: Path, revision: str, kind: str = "claude") -> tuple[str, dict]:
+    """(settings.json text, launcher pins) for a review seat of `kind`. ValueError when the seat must
+    not be launched. Registration signs the result; the judge calls it first, so a seat that would
+    be refused costs nothing."""
+    kind = (kind or "").strip() or "claude"
+    text = _derived_settings(root, revision, kind)
+    settings = json.loads(text)
+    bad = _claude_seat_fault(settings, root, kind)
+    if bad:
+        raise ValueError(f"review seat refused: {bad}")
+    return text, _launcher_pins(root, revision, settings)
 
 
 def _worker_settings(root: Path, revision: str) -> str:
@@ -895,16 +1070,21 @@ def _worktree_paths_fault(root: Path, revision: str, paths: tuple[str, ...]) -> 
 
 def _settings_fault(drec: dict, wdir: Path, root: Path) -> str:
     """'' when settings.json is what the committed settings derive to for this project, computed
-    again here (T-5854): the signed hash says it is unchanged, this says it was right."""
+    again here (T-5854): the signed hash says it is unchanged, this says it was right. And every
+    launcher it allows is the one registered."""
     try:
-        want = _derived_settings(root, str(drec.get("revision") or ""))
+        want = _derived_settings(root, str(drec.get("revision") or ""),
+                                 str(drec.get("worker_kind") or "claude"))
+        allowed = _allowed_launchers(json.loads(want), root)
         have = (Path(wdir) / "settings.json").read_bytes()
     except (OSError, ValueError) as e:
         return f"settings.json cannot be checked against the committed worker settings: {e}"
     if have != want.encode():
         return (f"settings.json is not what {WORKER_SETTINGS} derives to for this project (its fw "
                 f"launchers may have changed since the dispatch was registered)")
-    return ""
+    if set(allowed) != set(drec.get("launchers") or {}):
+        return "the dispatch was registered without the identity of the fw launchers it allows"
+    return _launcher_fault(drec, root)
 
 
 def _inputs_fault(drec: dict, wdir: Path, root: Path) -> str:
@@ -944,6 +1124,13 @@ def _launch_fault(drec: dict, wdir: Path, root: Path) -> str:
         return (f"launch flag file(s) {', '.join(extra)} in {wdir} — a review worker takes no "
                 f"--tools/--permission-mode/--mcp-config/--allowed-tools from its caller")
     bad = _inputs_fault(drec, Path(wdir), root) or _prompt_fault(Path(wdir))
+    if bad:
+        return bad
+    try:      # T-5854: the start may run under another HOME than the registration did
+        bad = _claude_seat_fault(json.loads((Path(wdir) / "settings.json").read_text()), root,
+                                 str(drec.get("worker_kind") or "claude"))
+    except (OSError, ValueError) as e:
+        bad = f"settings.json cannot be checked: {e}"
     if bad:
         return bad
     try:
@@ -1184,8 +1371,11 @@ def register_dispatch(dispatch_id: str, task_id: str, task_type: str, *,
         row["model"] = want_model
         row["env_sha256"] = _file_sha(w / "env.json")      # round 8: '' = no env.json
         # Round 9 (R8-1): the worker's settings come from the committed, pinned file — written
-        # here, by the ledger, and signed. T-5854: with the allow rules on absolute paths.
-        (w / "settings.json").write_text(_derived_settings(root, row["revision"]))
+        # here, by the ledger, and signed. T-5854: with the allow rules on absolute paths, and
+        # with the project and the launchers those rules name.
+        text, row["launchers"] = seat_launch(root, row["revision"], row["worker_kind"])
+        (w / "settings.json").write_text(text)
+        row["root"] = str(Path(root).resolve())
         row["settings_sha256"] = _file_sha(w / "settings.json")
         row["worker_bin"] = worker_bin.strip()
         row["prompt_sha256"] = _file_sha(w / "prompt.md")
@@ -1970,13 +2160,21 @@ def review_env(dispatch_id: str, *, wdir: str, root: Path | None = None) -> dict
 def seat_dispatch(root: Path) -> dict | None:
     """(T-5819) The dispatch record of the review seat this process runs in; None outside one. The
     id comes from the environment and counts only when the dispatch's signed env.json names the
-    same id (`review_env`). Raises VerdictRefused when it does not."""
+    same id (`review_env`), `root` is the project it was registered for, and the launchers it may run
+    are still the registered ones (T-5854). Raises VerdictRefused otherwise."""
     did = os.environ.get(_WORKER_ENV, "").strip()
     if not did or os.environ.get("FW_REVIEW_WORKER") != "1":
         return None
     drec, why = dispatch_record(root, did)
     if drec is None:
         raise VerdictRefused(why)
+    here = str(Path(root).resolve())      # T-5854: whatever the seat's working directory
+    if str(drec.get("root") or "") != here:
+        raise VerdictRefused(f"this command acts on {here}, but the review seat was registered for "
+                             f"{drec.get('root') or '(no project)'}")
+    bad = _launcher_fault(drec, root)
+    if bad:
+        raise VerdictRefused(bad)
     signed = review_env(did, wdir=str(drec.get("wdir") or ""), root=root)
     if signed.get(_WORKER_ENV) != did:
         raise VerdictRefused(f"{_WORKER_ENV}={did!r} is not the id in the dispatch's signed environment")

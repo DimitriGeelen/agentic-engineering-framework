@@ -246,7 +246,7 @@ def test_the_committed_relative_copy_is_refused_even_when_its_hash_is_signed(reg
 
 def test_registration_refuses_a_launcher_leading_out_of_the_project(hi, tmp_path_factory):  # noqa: F811
     out = _launcher(tmp_path_factory.mktemp("elsewhere"), "fw")
-    (hi / VENDORED).parent.mkdir(parents=True)
+    (hi / VENDORED).unlink()
     (hi / VENDORED).symlink_to(out)
     with pytest.raises(ValueError, match="resolves outside the project"):
         rt.dispatch(hi, "rv-1", TID)

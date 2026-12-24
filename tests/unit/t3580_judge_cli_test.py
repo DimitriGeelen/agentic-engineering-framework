@@ -249,6 +249,7 @@ def repo(tmp_path, monkeypatch):
     monkeypatch.setenv("PROJECT_ROOT", str(tmp_path))
     monkeypatch.setenv("FRAMEWORK_ROOT", str(_HERE))
     _git(tmp_path, "init", "-q")
+    rt.seed_launcher(tmp_path)
     return tmp_path
 
 

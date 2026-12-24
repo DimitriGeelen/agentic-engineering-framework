@@ -19,7 +19,7 @@ FAKE_HUB_ID = "0000feedface0000"
 
 
 @pytest.fixture(autouse=True)
-def hermetic_review_env(monkeypatch):
+def hermetic_review_env(monkeypatch, tmp_path_factory):
     """T-4205: keep review-runtime tests off the host's session and TermLink hub.
 
     Import it into a test module (`from _review_runtime import hermetic_review_env`) to make it
@@ -31,7 +31,10 @@ def hermetic_review_env(monkeypatch):
       pinned here so it never reads the live hub (the T-4205 tripwire refuses it).
     - the consult reader: `complete` drains the worker's inbox topics with `termlink channel
       subscribe`; replaced by an empty reader. A test that needs traffic patches its own.
+    - (T-5854) the operator's Claude user settings: a Claude review seat is refused when they allow a
+      relative fw launcher, so every test sees an empty configuration directory instead.
     """
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path_factory.mktemp("claude-config")))
     for var in (vl._WORKER_ENV, "FW_REVIEW_WORKER", "FW_DISPATCHED_WORKER"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("FW_SIDECAR_HUB_ID", FAKE_HUB_ID)
@@ -236,13 +239,25 @@ def bound_spend(root, seats: int, *, task: str = "T-1") -> float:
 _REPO = Path(__file__).resolve().parent.parent.parent
 
 
+def seed_launcher(root) -> Path:
+    """T-5854: a consumer's own fw launcher (a stub). A claude review seat is registered only when
+    the launcher its brief names exists and is committed at the reviewed revision, so a fixture
+    project has one; the fixture's own `git add -A` commits it."""
+    fw = Path(root) / vl.VENDOR_DIR / "bin" / "fw"
+    fw.parent.mkdir(parents=True, exist_ok=True)
+    if not fw.exists():
+        fw.write_text("#!/bin/sh\n")
+        fw.chmod(0o755)
+    return fw
+
+
 def vendor_framework(root) -> Path:
     """Wire a fixture project like a consumer: `.agentic-framework/` is a real directory whose
     entries lead to this framework, with bin/fw a real file. T-5854: a launcher that resolves
     outside the project (a symlinked .agentic-framework) is refused at registration."""
     import shutil
     d = Path(root) / vl.VENDOR_DIR
-    (d / "bin").mkdir(parents=True)
+    (d / "bin").mkdir(parents=True, exist_ok=True)
     for e in _REPO.iterdir():
         if e.name not in ("bin", ".git", vl.VENDOR_DIR):
             (d / e.name).symlink_to(e)

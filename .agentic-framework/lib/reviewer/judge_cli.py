@@ -2889,18 +2889,30 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
     if overflow:
         res.update(code=1, error=overflow)
         return res
-    try:
-        vl.seat_launcher(root)
-    except ValueError as e:      # T-5854: registration would refuse every seat for the same reason
-        res.update(code=1, error=f"nothing dispatched: {e}")
-        return res
+    if revision:      # T-5854: what registration would refuse, before anything is spent
+        for kind in dict.fromkeys(s["kind"] for s in plan["dispatch"]):
+            try:
+                vl.seat_launch(root, revision, kind)
+            except ValueError as e:
+                res.update(code=1, error=f"nothing dispatched: {kind}: {e}")
+                return res
     run_id = f"run-{task_id.lower()}-{uuid.uuid4().hex[:10]}"
-    briefs = {s["seat"]: _build_brief(task_id, judged, rung=rung, rung_reason=reason,
-                                      ceiling_note=note, evidence=evidence,
-                                      seat=s["seat"] if rung >= 5 else "", operator_only=operator,
-                                      run_id=run_id, degraded=degraded, revision=revision,
-                                      kind=s.get("kind", ""), root=root)
-              for s in seats}
+
+    def _brief(s: dict, kind: str) -> str:
+        return _build_brief(task_id, judged, rung=rung, rung_reason=reason, ceiling_note=note,
+                            evidence=evidence, seat=s["seat"] if rung >= 5 else "",
+                            operator_only=operator, run_id=run_id, degraded=degraded,
+                            revision=revision, kind=kind, root=root)
+    briefs = {}
+    for s in seats:
+        try:
+            briefs[s["seat"]] = _brief(s, s.get("kind", ""))
+        except ValueError as e:      # T-5854: this project's path cannot go into a command
+            if s in plan["dispatch"]:
+                res.update(code=1, error=f"nothing dispatched: {e}")
+                return res
+            # Nothing launches this seat here: it gets the brief that prints no command.
+            briefs[s["seat"]] = _brief(s, vl.HARNESS_KINDS[0])
     res["brief"] = briefs[(plan["dispatch"] or seats)[0]["seat"]]
     if dry_run:
         # T-5640: name every cited image a seat will not be given (codex sees only attachments).

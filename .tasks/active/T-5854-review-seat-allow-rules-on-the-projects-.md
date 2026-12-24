@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T12:55:58Z
-last_update: 2026-12-24T14:43:37Z
+last_update: 2026-12-24T15:38:26Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -111,6 +111,12 @@ bvp_scores_proposed:
 - [x] The committed-file check still accepts exactly WORKER_SETTINGS_ACCEPTED; start and complete reject a `<wdir>/settings.json` that differs from derive(committed, root) by one byte
 - [x] The seat's brief (`judge_cli._build_brief`) prints the recording commands with the same absolute launcher path the derived settings allow
 - [x] Tests: a unit test pins derive() (both layouts, a missing launcher, a refused root, a deny-only committed file passes through); a test shows a relative `bin/fw reviewer verdict record` string matches no allow rule of a derived file while the absolute one does; existing T-3580/T-5819 tests stay green (`tests/unit/test_t5819*`, the verdict-ledger and judge suites) and `fw test invariants` passes
+- [x] F1 (round 2): the signed registry row records, for each launcher with an allow rule, its resolved path and sha256; registration requires that content to be the blob committed at the reviewed revision; start, every verb the seat runs, and complete refuse a launcher whose path or content changed
+- [x] F2 (round 2): the row signs the project root; run from a subdirectory that is itself a project with its own launcher, the four verbs act on the registered project, and they refuse when the resolved project is another one; a project that is a home directory (where fw ignores `PROJECT_ROOT`) is refused at registration
+- [x] F3 (round 2): suffixed forms of the four verbs, and `record-for-worker`, are refused by the CLI with a nonzero exit and write nothing
+- [x] F4 (round 2): the judge preflight and registration refuse a Claude-kind seat unless the derived settings hold all four rules for the launcher its brief prints; committed shapes with no allow list still pass through
+- [x] F5 (round 2): the root and launcher checks do not apply to HARNESS_KINDS (their file gets an empty allow list); a launcher path that cannot be resolved is a clean refusal
+- [x] User settings (round 2): the judge preflight, registration and start refuse a Claude-kind seat when the operator's user settings allow a relative fw launcher or every Bash command; the message names the rule and the remedy, and the file is only read
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -297,7 +303,7 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
-python3 -m pytest tests/unit/test_t5854_derived_seat_settings.py tests/unit/t3580_round9_test.py -q
+python3 -m pytest tests/unit/test_t5854_derived_seat_settings.py tests/unit/test_t5854_round2_seat_identity.py tests/unit/t3580_round9_test.py -q
 python3 -m pytest tests/unit/test_t5819_review_seat_settings.py -q
 bin/fw vendor self --check --task T-5854
 
@@ -382,6 +388,12 @@ Details stay in `.context/private/security/T-5854/results/` (T-5578). Both agree
 - F6: tests model whole-command authorization, launcher change mid-run, suffixed verbs and redirects.
 - Residual, for the operator: rules in the operator's USER settings merge into a seat's permissions; a user rule on a relative launcher would reopen R4. Proposed: refuse at registration and start when user settings allow a relative fw launcher (round 2 builds the check).
 - Residual: a launcher swapped and restored between checks by another process with write access is not detectable by checks alone (needs an immutable launcher); a seat has no write permission.
+
+### 2026-12-24 — round 2 build choices
+- **Which kinds get which check (F5).** HARNESS_KINDS load no `settings.json` and are given no command, so they get an empty allow list and no root, launcher or user-settings check. `ollama-loop` loads no settings but runs the printed commands: root and launcher checks, not the Claude-only ones. Claude and any kind not named: every check (fail closed).
+- **A symlinked launcher must resolve to one of the project's two launcher paths**, not to just any tracked file. Rejected: accepting any tracked target, because the target could then be another program.
+- **An untracked launcher is refused, with no exception route.** The T-4013 exception list is pinned by its own tests to exclude `bin/fw`, so it was not widened. Effect: a consumer that does not track `.agentic-framework/bin/fw` must commit that one file before a Claude or ollama-loop seat can review there.
+- **User rules:** refused when the rule starts with a relative fw path, or its wildcard would match one. What it does not cover is listed in `.context/private/security/T-5854/round2-residuals.md`.
 
 <!-- Record decisions ONLY when choosing between alternatives.
      Skip for tasks with no meaningful choices.

@@ -231,6 +231,7 @@ class TestCeilingDecision:
     def _steer(self, monkeypatch, **fields):
         """Round 7: a caller cannot pass a decision, so steer the one the ledger computes."""
         real = review_policy.ceiling_decision
+        self._unsteer = lambda: monkeypatch.setattr(review_policy, "ceiling_decision", real)
         monkeypatch.setattr(review_policy, "ceiling_decision",
                             lambda *a, **k: dict(real(*a, **k), **fields))
 
@@ -238,7 +239,7 @@ class TestCeilingDecision:
         self._steer(monkeypatch, granted=3)                   # nothing spent, claimed as a step-down
         rt.register_run("run-f", TID, acs=[1], rung=R3, seats=[{"seat": "claude", "vendor": "c"}],
                         rung_due=5, root=hi)
-        monkeypatch.undo()
+        self._unsteer()
         rt.dispatch(hi, "rv-1", TID, run_id="run-f", seat="claude")
         with pytest.raises(vl.VerdictRefused, match="is granted 5, not the recorded 3"):
             _record(hi, "rv-1", rung=R3, run_id="run-f")
@@ -248,7 +249,7 @@ class TestCeilingDecision:
         self._steer(monkeypatch, granted=1)
         rt.register_run("run-1", TID, acs=[1], rung=R1, seats=[{"seat": "claude", "vendor": "c"}],
                         rung_due=5, root=hi)
-        monkeypatch.undo()
+        self._unsteer()
         rt.unbound_spend(monkeypatch)       # round 8: undo() dropped the suite's row binding patch
         import os
         os.environ[f"FW_{review_policy.CEILING_KEY}"] = "200"

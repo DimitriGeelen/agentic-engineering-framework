@@ -153,14 +153,14 @@ def test_control_committed_red_withdraws_without_a_deleted_fault(root):
 # ── 5: registration ──────────────────────────────────────────────────────────
 
 def test_second_registration_of_the_same_id_is_refused(root):
-    _dispatch(root, "rv-1")
+    vl.register_dispatch("rv-1", TASK, "review", root=root)
     with pytest.raises(ValueError, match="already registered"):
         vl.register_dispatch("rv-1", TASK, "review", root=root)
 
 
 def test_control_distinct_ids_register(root):
-    _dispatch(root, "rv-1")
-    _dispatch(root, "rv-2")
+    vl.register_dispatch("rv-1", TASK, "review", root=root)
+    vl.register_dispatch("rv-2", TASK, "review", root=root)
 
 
 def test_review_dispatch_names_carry_a_random_suffix():

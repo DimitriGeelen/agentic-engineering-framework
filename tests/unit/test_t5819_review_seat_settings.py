@@ -27,6 +27,7 @@ for p in (_HERE, _HERE / "lib", _HERE / "tests" / "unit"):
     sys.path.insert(0, str(p))
 
 import t3580_round3_test as r3  # noqa: E402
+from _review_runtime import hermetic_review_env  # noqa: E402,F401  (autouse; T-5854: no host settings)
 from lib import verdict_ledger as vl  # noqa: E402
 from lib.reviewer import judge_cli  # noqa: E402
 

@@ -44,3 +44,58 @@ Changes to existing tests:
 2. **The path check also covers harness seats** (codex, opencode and so on), which never load `settings.json`. A project path with a space therefore blocks every review there. This follows the acceptance criterion.
 3. **No usable launcher gives an empty allow list, not a refusal.** The seat then starts but cannot record, unless the user settings allow it.
 4. **A review in flight can be voided.** Complete derives again, so a dispatch registered before this change, or one whose launcher appears, disappears or loses its execute bit during the run, is refused at complete.
+
+# Round 2 (2026-12-24)
+
+Fixes F1-F6 and the user-settings residual from independent review round 1. Nothing was pushed and
+the task is not closed. The code needs its own review.
+
+## Needs a decision first: Claude review seats are now refused on this host
+
+This host's Claude user settings contain rules the new check refuses, so `fw reviewer judge`
+dispatches no Claude seat here until the operator edits that file. This includes the claude-code seat
+of this task's own next review. It took effect when the code was saved in the main checkout.
+
+The operator either changes those rules (the refusal message names the file and the first five), or
+rules that the check should warn instead of refuse. The check is one function, `_user_settings_fault`.
+Details: `.context/private/security/T-5854/round2-residuals.md`.
+
+## What changed
+
+All in `lib/verdict_ledger.py`, except the preflight.
+
+| Item | Change |
+|---|---|
+| F1 | The signed row gains `launchers`: resolved path and sha256 of each launcher with an allow rule. Registration requires that content to be the blob at the reviewed revision. Start, all four seat verbs and complete compare again. `_runtime_fault` covers only `run.sh`, so it did not already do this. |
+| F2 | The signed row gains `root`. The verbs refuse when the project they resolve is another one. `PROJECT_ROOT`, exported by `run.sh`, already decides the project from any working directory, except when the project is a home directory; that case is refused at registration. |
+| F3 | No code change. The CLI matches verbs exactly. `record-for-worker` is the one real verb that shares a prefix, and it refuses inside a seat. |
+| F4 | `seat_launch` is one function that both registration and the judge preflight (`lib/reviewer/judge_cli.py`) call, so the two cannot disagree. |
+| F5 | Harness kinds get an empty allow list and skip the root and launcher checks. Errors while resolving a path become refusals. |
+| User settings | Read at preflight, registration and start, honouring `CLAUDE_CONFIG_DIR`. Unreadable settings are refused. Never written. |
+
+## Tests
+
+| Run | Result |
+|---|---|
+| New `tests/unit/test_t5854_round2_seat_identity.py` | all pass (counted below) |
+| 120 Python test files, `PROJECT_ROOT` set | 1936 passed, 0 failed |
+| The same 120 files, `PROJECT_ROOT` unset | 1936 passed, 0 failed |
+| 13 bats files that use the ledger, the judge or review dispatches | all pass |
+| `bin/fw test invariants` | 175 ok, exit 0 |
+| `bin/fw vendor self --check --task T-5854` | in sync |
+
+Fixture changes: fixture projects now hold a committed launcher, and tests see an empty Claude
+configuration directory instead of the operator's. Four older tests about ids and revisions register
+without a worker directory, because the launcher check would otherwise refuse before the point they
+test. The empty-repository test now also asserts that new refusal.
+
+## Consequences
+
+- **A consumer that does not track its vendored launcher** gets no Claude or ollama-loop review until it commits that one file.
+- **A changed launcher stops reviews.** An uncommitted edit to either launcher refuses new Claude and ollama-loop dispatches. Any change to one while such a review runs, a commit included, voids that review.
+- **Dispatches registered before this change** cannot start, record or complete.
+
+## Not covered
+
+- **No live Claude Code run.** Permission matching is modelled in the tests.
+- **Residuals** are listed in the private file named above.

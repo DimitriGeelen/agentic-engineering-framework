@@ -43,6 +43,9 @@ def root(tmp_path, monkeypatch):
     monkeypatch.setenv("FRAMEWORK_ROOT", str(FW))
     monkeypatch.delenv("CLAUDECODE", raising=False)
     _git(tmp_path, "init", "-q")
+    rt.seed_launcher(tmp_path)      # T-5854: a claude review seat needs a committed launcher
+    _git(tmp_path, "add", ".agentic-framework")
+    _git(tmp_path, "-c", "user.name=Op", "-c", "user.email=op@x.y", "commit", "-qm", "fixture: launcher")
     ao.set_owner("demo-arc", True, project_root=tmp_path)
     return tmp_path
 

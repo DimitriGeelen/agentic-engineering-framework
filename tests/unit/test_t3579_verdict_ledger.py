@@ -54,6 +54,7 @@ def root(tmp_path, monkeypatch):
     monkeypatch.setenv("PROJECT_ROOT", str(tmp_path))
     monkeypatch.setenv("FRAMEWORK_ROOT", str(ROOT))
     _git(tmp_path, "init", "-q")
+    rt.seed_launcher(tmp_path)      # T-5854
     (tmp_path / "evidence.md").write_text("screenshot notes\n")
     return tmp_path
 
@@ -433,7 +434,7 @@ def test_record_refuses_a_non_review_dispatch(root):
 
 def test_record_refuses_a_dispatch_issued_for_another_task(root):
     _task(root, TASTE)
-    did = _dispatch(root, "rv-other", task="T-9999")
+    did = vl.register_dispatch("rv-other", "T-9999", "review", root=root)["dispatch_id"]
     with pytest.raises(vl.VerdictRefused, match="issued for"):
         vl.record(TASK, 1, "green", reviewer="openai/gpt-5", rung="r",
                   evidence=["evidence.md"], dispatch_id=did, root=root)
@@ -520,9 +521,13 @@ def test_record_before_any_commit_is_refused(root):
     refusal is the missing reviewed revision (the no-producer case is the next test)."""
     _task(root, TASTE)
     assert not _has_commit(root)
+    # T-5854: with a worker directory the registration itself refuses (no launcher is committed)
+    with pytest.raises(ValueError, match="is not tracked at"):
+        _dispatch(root, "rv-w")
+    did = vl.register_dispatch("rv-1", TASK, "review", root=root)["dispatch_id"]
     with pytest.raises(vl.VerdictRefused, match="names no reviewed revision — the repository had no commit"):
         vl.record(TASK, 1, "green", reviewer="openai/gpt-5", rung="x", evidence=["evidence.md"],
-                  digest=_dg(root), dispatch_id=_dispatch(root), root=root)
+                  digest=_dg(root), dispatch_id=did, root=root)
 
 
 def test_commit_without_the_task_id_leaves_no_producer_so_greens_are_refused(root):

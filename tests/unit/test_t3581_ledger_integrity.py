@@ -10,6 +10,7 @@ from test_t3579_verdict_ledger import (  # noqa: E402,F401
     RENDERED, TASK, TASTE, _commit_ledger, _worker_attributed_reviewer, _dg, _dispatch, _edit, _lines, _produce,
     _rec, _task, _ticked, root,
 )
+from _review_runtime import hermetic_review_env  # noqa: E402,F401  (autouse; T-5854: no host settings)
 from lib import verdict_ledger as vl  # noqa: E402
 
 

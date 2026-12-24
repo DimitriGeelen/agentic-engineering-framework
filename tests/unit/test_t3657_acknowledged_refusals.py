@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_t3579_verdict_ledger import (  # noqa: E402,F401
     TASK, TASTE, _commit_ledger, _git, _lines, _rec, _task, _ticked, _worker_attributed_reviewer, root,
 )
+from _review_runtime import hermetic_review_env  # noqa: E402,F401  (autouse; T-5854: no host settings)
 from lib import verdict_ledger as vl  # noqa: E402
 
 FIX = "T-9200"
