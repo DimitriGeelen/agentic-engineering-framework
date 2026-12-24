@@ -1,13 +1,24 @@
 ---
 id: T-5887
-name: "Cron exec-bit audit check is blind on generated crontabs: flock -c commands and relative paths after cd are never parsed (reports 0 scripts)"
+name: "Cron exec-bit audit check is blind on generated crontabs: flock -c commands
+  and relative paths after cd are never parsed (reports 0 scripts)"
 description: >
-  150-skills-manager (msg e18b75ee, their T-586), lib/cron_exec_bit.py (T-3380): on their deployed /etc/cron.d crontab (13 jobs, be.121) 'cron_exec_bit.py --count' returns 0 and the audit says NOT EVALUATED, although a job runs .agentic-framework/agents/audit/unit-suite.sh directly. Causes: (1) flock is in INTERPRETERS, so a segment 'flock -n LOCK -c "…"' is skipped and the command string after -c is never parsed; every job the cron generator writes has that shape, so the check can never see a script on a generated crontab; (2) relative candidates are skipped ('only absolute paths are resolvable'), although each line starts with cd "<project root>". Need: parse the argument of flock -c/--command recursively as a command; resolve a relative candidate against a leading cd <dir> segment; a test on a real generated crontab line. Nothing is broken today (their script is 0755); the check is blind, not red.
+  150-skills-manager (msg e18b75ee, their T-586), lib/cron_exec_bit.py (T-3380): on
+  their deployed /etc/cron.d crontab (13 jobs, be.121) 'cron_exec_bit.py --count'
+  returns 0 and the audit says NOT EVALUATED, although a job runs .agentic-framework/agents/audit/unit-suite.sh
+  directly. Causes: (1) flock is in INTERPRETERS, so a segment 'flock -n LOCK -c "…"'
+  is skipped and the command string after -c is never parsed; every job the cron generator
+  writes has that shape, so the check can never see a script on a generated crontab;
+  (2) relative candidates are skipped ('only absolute paths are resolvable'), although
+  each line starts with cd "<project root>". Need: parse the argument of flock -c/--command
+  recursively as a command; resolve a relative candidate against a leading cd <dir>
+  segment; a test on a real generated crontab line. Nothing is broken today (their
+  script is 0755); the check is blind, not red.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [audit, cron, bug, field-skills-manager]
 components: []
 related_tasks: []
@@ -38,8 +49,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:08:19Z
-last_update: 2026-12-24T22:08:19Z
-date_finished: null
+last_update: '2026-12-24T22:13:51Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +61,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-24T22:13:51Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 3
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=3 (body:test-or-audit-check); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5887: Cron exec-bit audit check is blind on generated crontabs: flock -c commands and relative paths after cd are never parsed (reports 0 scripts)
@@ -57,20 +85,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager (msg e18b75ee, their T-586): on their deployed /etc/cron.d crontab (13 jobs, be.121), `lib/cron_exec_bit.py --count` returns 0 and the audit's "Cron exec-bit" check (T-3380) says NOT EVALUATED, although a job runs `.agentic-framework/agents/audit/unit-suite.sh` directly.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `direct_invocations()` (lib/cron_exec_bit.py ~66) skips any segment whose first word is in `INTERPRETERS` (~35), which includes `flock`, so the command after `flock -n LOCK -c '…'` is never parsed; every job the cron generator writes has that shape. It also skips relative candidates (~100), although each generated line starts with `cd "<project root>"`. So the check cannot see a script on any generated crontab.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The check finds the scripts generated crontab lines execute, and judges their exec bit.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** On a generated crontab the check reports the directly-invoked scripts (and FAILs one that is not executable) instead of NOT EVALUATED.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A `flock` segment with `-c`/`--command` (or `-c` combined with other short flags) has its command string split and parsed recursively as a command line; `flock LOCK cmd args` without -c treats `cmd` as the candidate
+- [ ] A relative candidate is resolved against the directory of a preceding `cd <dir>` segment on the same line (quoted or not); with no such cd it is still skipped
+- [ ] Interpreters (`bash x.sh`, `python3 y.py`) and env assignments (`VAR=v cmd`) keep their current handling inside the recursive parse
+- [ ] Tests (extend tests/unit/t3380_cron_exec_bit.bats): a real generated line (cd + flock -n -c + env assignments + relative script) yields the script; a non-executable such script FAILs; flock without -c; nested quoting; no-cd relative still skipped; existing cases green (skip count 0); `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -354,3 +384,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5887-cron-exec-bit-audit-check-is-blind-on-ge.md
 - **Context:** Initial task creation
+
+### 2026-12-24T22:13:44Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
