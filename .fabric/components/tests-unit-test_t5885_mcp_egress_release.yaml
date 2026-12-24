@@ -1,0 +1,21 @@
+id: tests/unit/test_t5885_mcp_egress_release.py
+name: test_t5885_mcp_egress_release
+type: script
+subsystem: tests
+location: tests/unit/test_t5885_mcp_egress_release.py
+tags: []
+
+purpose: "T-5885: an MCP call the tool itself refuses gives the operator's approval back."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-24
+created_by: unknown

@@ -1,0 +1,21 @@
+id: agents/context/mcp-egress-post.sh
+name: mcp-egress-post
+type: script
+subsystem: context-fabric
+location: agents/context/mcp-egress-post.sh
+tags: []
+
+purpose: "mcp-egress-post — PostToolUseFailure hook (matcher `mcp__.*`): when an MCP tool refuses a call before doing anything, the operator's approval that call consumed is given back (T-5885)."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-24
+created_by: unknown
