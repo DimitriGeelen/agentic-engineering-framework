@@ -81,8 +81,8 @@ The number of git processes stays constant in the number of tasks and commits. T
   grant modules. Without `PROJECT_ROOT`: 154 passed, 3 are helper files with no tests, 5 failed and
   passed after the updates below. With `PROJECT_ROOT`, all of them plus the new file: 160 passed,
   the same 3 helpers.
-- `bin/fw test invariants`: 174 of 175 before the commit; the one red was the new test file not yet
-  being in git. The result after the commit is in the task file.
+- `bin/fw test invariants`: 175 of 175 after the commit. `bin/fw vendor self --check --task T-5892`:
+  in sync.
 
 Existing tests changed, assertions kept unless noted:
 
