@@ -1,8 +1,14 @@
 ---
 id: T-5881
-name: "fw designer sync --from-tag --dry-run on a tag other than the pin reports a false validator/kit sha256 MISMATCH (reads the pinned kit path, not the tag's)"
+name: "fw designer sync --from-tag --dry-run on a tag other than the pin reports a
+  false validator/kit sha256 MISMATCH (reads the pinned kit path, not the tag's)"
 description: >
-  Found in T-5880 (2026-12-24): dry run of designer-v0.55.0-be.5 printed 'validator sha256 MISMATCH — refusing to vendor it' with kit SHA256SUMS computed=c730bd32 (be.4's kit, the current pin's) vs manifest=efe21bcc; at the be.5 tag the kit's own SHA256SUMS hashes to efe21bcc, matching its MANIFEST. Need: a dry run (and a re-pin) of any tag verifies the kit and validator at that tag's own MANIFEST paths, so a newer tag is not reported broken.
+  Found in T-5880 (2026-12-24): dry run of designer-v0.55.0-be.5 printed 'validator
+  sha256 MISMATCH — refusing to vendor it' with kit SHA256SUMS computed=c730bd32 (be.4's
+  kit, the current pin's) vs manifest=efe21bcc; at the be.5 tag the kit's own SHA256SUMS
+  hashes to efe21bcc, matching its MANIFEST. Need: a dry run (and a re-pin) of any
+  tag verifies the kit and validator at that tag's own MANIFEST paths, so a newer
+  tag is not reported broken.
 
 status: captured
 workflow_type: build
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:36:32Z
-last_update: 2026-12-24T20:36:32Z
-date_finished: null
+last_update: '2026-12-24T20:45:37Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-24T20:45:37Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5881: fw designer sync --from-tag --dry-run on a tag other than the pin reports a false validator/kit sha256 MISMATCH (reads the pinned kit path, not the tag's)
