@@ -35,6 +35,85 @@
 # the add the pathspec commit would error out entirely. Do not "simplify" a
 # caller by deleting its add on the theory that the pathspec covers it.
 
+# _task_write_set_globs TASK_FILE — print the frontmatter `write_set:` globs, one
+# per line. Reads the two shapes tasks use: a `- item` block list and a `[a, b]`
+# flow list (which may wrap over lines). Anything else prints nothing (T-5884).
+_task_write_set_globs() {
+    awk '
+        function emit(v) {
+            sub(/^[ \t]+/, "", v); sub(/[ \t]+$/, "", v)
+            if (v ~ /^".*"$/ || v ~ /^\047.*\047$/) v = substr(v, 2, length(v) - 2)
+            if (v != "") print v
+        }
+        NR == 1 { if ($0 !~ /^---[ \t]*$/) exit; next }
+        /^---[ \t]*$/ { exit }
+        /^write_set:/ { on = 1; sub(/^write_set:/, "") }
+        !on { next }
+        { sub(/^#.*/, ""); sub(/[ \t]#.*/, "") }
+        /^[A-Za-z_]/ { exit }
+        flow == "" && /^[ \t]*-[ \t]/ { sub(/^[ \t]*-[ \t]+/, ""); emit($0); next }
+        flow != "" || /^[ \t]*\[/ { flow = flow " " $0 }
+        flow ~ /\][ \t]*$/ {
+            sub(/^[ \t]*\[/, "", flow); sub(/\][ \t]*$/, "", flow)
+            n = split(flow, item, ",")
+            for (i = 1; i <= n; i++) emit(item[i])
+            exit
+        }
+    ' "$1" 2>/dev/null
+}
+
+# _warn_unstaged_task_files TASK_ID TASK_FILE [GIT_ARGS...]
+# T-5884: do_commit stages the task file by itself, so a commit can look complete
+# while the task's own report stays behind. Name the files that belong to the task
+# (docs/reports/<ID>-* / <ID>.*, and its write_set globs) and are not staged.
+# Informational only: never stages, never blocks; if git fails, prints nothing.
+_warn_unstaged_task_files() {
+    local id="$1" task_file="$2" glob entry arg prefix=""
+    shift 2
+    local specs=("docs/reports/${id}-*" "docs/reports/${id}.*")
+    while IFS= read -r glob; do
+        # A path outside the project would make git reject the whole query.
+        case "/$glob/" in //*|*/../*) continue ;; esac
+        specs+=(":(glob)$glob")
+    done < <(_task_write_set_globs "$task_file")
+
+    # `git commit -a` stages tracked changes itself; only untracked files stay out.
+    local commits_tracked=false
+    for arg in "$@"; do
+        case "$arg" in --all|-a*|-[nqsv]a*) commits_tracked=true ;; esac
+    done
+
+    # -z paths are relative to the repository root, which differs from
+    # PROJECT_ROOT when the project is a subdirectory of its repository.
+    if [ ! -e "$PROJECT_ROOT/.git" ]; then
+        prefix=$(git -C "$PROJECT_ROOT" rev-parse --show-prefix 2>/dev/null) || return 0
+    fi
+
+    # The trailing "ok" record is written only when git succeeded.
+    local unstaged=() complete=false skip_source=false
+    while IFS= read -r -d '' entry; do
+        if [ "$skip_source" = true ]; then skip_source=false; continue; fi
+        if [ "$entry" = ok ]; then complete=true; continue; fi
+        # A rename/copy record is followed by its source path.
+        case "${entry:0:2}" in *[RC]*) skip_source=true ;; esac
+        [ "${entry:1:1}" = " " ] && continue
+        if [ "$commits_tracked" = true ] && [ "${entry:0:2}" != "??" ]; then continue; fi
+        entry="${entry:3}"
+        unstaged+=("${entry#"$prefix"}")
+    done < <(git --no-optional-locks -C "$PROJECT_ROOT" status --porcelain=v1 -z \
+                 --untracked-files=all -- "${specs[@]}" 2>/dev/null && printf 'ok\0')
+
+    if [ "$complete" != true ] || [ ${#unstaged[@]} -eq 0 ]; then return 0; fi
+    {
+        echo -e "${YELLOW}WARN: files of $id are not staged and will not be in this commit:${NC}"
+        printf '  %q\n' "${unstaged[@]}"
+        printf 'To include them: git -C %q add --' "$PROJECT_ROOT"
+        printf ' %q' "${unstaged[@]}"
+        printf '\n'
+    } >&2
+    return 0
+}
+
 do_commit() {
     local message=""
     local task_id=""
@@ -155,6 +234,8 @@ do_commit() {
         if [ -n "$commit_task_file" ]; then
             update_task_timestamp "$commit_task_id"
             git -C "$PROJECT_ROOT" add -- "$commit_task_file"
+            _warn_unstaged_task_files "$commit_task_id" "$commit_task_file" \
+                ${git_args[@]+"${git_args[@]}"}
         fi
     fi
 
