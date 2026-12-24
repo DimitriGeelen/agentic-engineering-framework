@@ -1,0 +1,96 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5850: Throwaway be-tag run fails on space: the container's 2 GB /tmp tmpfs cannot hold the full clone plus a vendored consumer — raise it
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T08:12:36Z
+# ============================================================================
+
+task_id: T-5850
+task_name: "Throwaway be-tag run fails on space: the container's 2 GB /tmp tmpfs cannot hold the full clone plus a vendored consumer — raise it"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-24T07:43:22Z
+completed: 2026-12-24T08:12:00Z
+duration_days: 0
+updates_count: 2
+first_commit: 2026-12-24T08:44:17+01:00
+last_commit: 2026-12-24T09:12:00+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  throwaway be-tag run gets an 8g /tmp (FW_THROWAWAY_TMPFS) — 2g overflowed on the first real run; isolation flags unchanged and pinned. vendor the fix. throwaway clone keeps a credential-free public origin so fw vendor can write .upstream (be.121 T-3831 #16 failed on the harness, not the tag). criteria, verification and RCA. record the be.121 throwaway runs (fail, fail, pass)
+
+# Key outcomes
+outcomes:
+  - 'The container''s `/tmp` tmpfs is sized through one variable (`FW_THROWAWAY_TMPFS`, default 8g, with the reason in a comment). Every other run flag is unchanged: `--network none`, `--cap-drop ALL`, `no-new-privileges`, user 65534, read-only `/src` and `/work`.'
+  - '`tests/unit/t5595_be_tag_throwaway_gate.bats` passes, and a static check pins that the isolation flags are still present. (t5595 17/17; the new `tests/unit/t5850_throwaway_tmpfs.bats` 3/3 pins the size variable, the isolation flags and the absence of any `-e`/`--env`/`--env-file`.)'
+  - 'A re-run of `fw release throwaway-run v1.8.16-be.121` gets init=0 and upgrade=0; its recorded result (pass or a real fail) is reported to the operator as it is. Three runs:'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'vendor the fix'
+    source: git-mined
+  - description: 'vendor the fix'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/be-throwaway-run.sh'
+  - '.context/releases/throwaway-runs.jsonl'
+  - '.fabric/components/tests-unit-t5850_throwaway_tmpfs.yaml'
+  - '.tasks/active/T-5850-throwaway-be-tag-run-fails-on-space-the-.md'
+  - 'lib/be-throwaway-run.sh'
+  - 'tests/unit/t5850_throwaway_tmpfs.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T08:44:17'
+    action: 'T-5850: throwaway be-tag run gets an 8g /tmp (FW_THROWAWAY_TMPFS) — 2g overflowed on the first real run; isolation flags unchanged and pinned'
+  - time: '2026-12-24T08:44:28'
+    action: 'T-5850: vendor the fix'
+  - time: '2026-12-24T08:58:25'
+    action: 'T-5850: throwaway clone keeps a credential-free public origin so fw vendor can write .upstream (be.121 T-3831 #16 failed on the harness, not the tag)'
+  - time: '2026-12-24T08:58:35'
+    action: 'T-5850: vendor the fix'
+  - time: '2026-12-24T09:11:45'
+    action: 'T-5850: criteria, verification and RCA'
+  - time: '2026-12-24T09:12:00'
+    action: 'T-5850: record the be.121 throwaway runs (fail, fail, pass)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 6 commit(s), 28 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 28
+  commits: 7
+  files_changed: 9
+  lines_added: 624
+  lines_removed: 12
+  footprint_refreshed_at: '2026-12-24T08:12:49Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5850-throwaway-be-tag-run-fails-on-space-the-.md
+generated_by: context-agent-hybrid

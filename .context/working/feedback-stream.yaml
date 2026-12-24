@@ -65640,3 +65640,57 @@ scan_id: R-e53dc2c7
 task_id: T-5844
 payload:
   task_file: .tasks/active/T-5844-fw-runme-pending-is-silent-about-a-hande.md
+---
+kind: scan_emitted
+timestamp: '2026-12-24T06:21:42Z'
+scan_id: R-be6fb217
+task_id: T-1985
+payload:
+  overall: CONCERN
+  finding_count: 3
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-24T06:21:42Z'
+scan_id: R-be6fb217
+task_id: T-1985
+payload:
+  task_file: .tasks/active/T-1985-t-1950a-reviewer-auto-tick-reviewer-agen.md
+---
+kind: override_expired
+timestamp: '2026-12-24T06:21:42Z'
+scan_id: R-be6fb217
+task_id: T-1985
+payload:
+  id: OV-f3632338
+  pattern_id: mock-only-integration
+  expired_at: '2026-08-20T07:40:14Z'
+---
+kind: override_expired
+timestamp: '2026-12-24T06:21:42Z'
+scan_id: R-be6fb217
+task_id: T-1985
+payload:
+  id: OV-21992fcb
+  pattern_id: AC-verify-mismatch
+  expired_at: '2026-08-20T07:40:18Z'
+---
+kind: scan_emitted
+timestamp: '2026-12-24T08:12:21Z'
+scan_id: R-5a07e0f4
+task_id: T-5850
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-24T08:12:21Z'
+scan_id: R-5a07e0f4
+task_id: T-5850
+payload:
+  task_file: .tasks/active/T-5850-throwaway-be-tag-run-fails-on-space-the-.md
