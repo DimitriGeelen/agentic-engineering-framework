@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:25:32Z
-last_update: 2026-12-24T20:51:30Z
+last_update: 2026-12-24T22:06:08Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -111,6 +111,12 @@ bvp_scores_proposed:
 - [x] vision-probes.jsonl and costs/reviews.jsonl are committed after the judge appends them (end of run, explicit paths, under the lock)
 - [x] A seat's start row left behind by a runtime that died before complete is committed by the next judge run's end-of-run commit or by a sweep; tests cover it
 - [x] Tests for each (git status clean for the touched paths; an unrelated dirty file stays dirty); T-5852 and T-5854 tests stay green with and without PROJECT_ROOT; `bin/fw test invariants` passes
+- [x] J1: a commit touching the task file is skipped by vote reuse only when the file equals, byte for byte, the parent's version plus what verified, committed escalation/resolution records render, and every other changed file only adds review rows
+- [x] J2: `verdict release` / `resolve-escalation` refuse a rewritten or torn applied.jsonl before writing, check it again before committing, and commit only their own row
+- [x] J3: the judge's note commit holds bytes validated against HEAD plus verified records, moves HEAD by compare-and-swap, and is skipped when applied.jsonl is faulted
+- [x] J4: a cost-ledger commit is exempt (vote reuse and producer list) only when it adds whole JSON rows to a terminated, unchanged history
+- [x] J5: git errors refuse, moves and merges are producer work, the cost lock follows the resolved ledger path (old lock too where it exists) and is released before hooks; a resolved escalation seats a new panel
+- [ ] Round 2 regression: every test file touching verdict_ledger / judge_cli / review_cost green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

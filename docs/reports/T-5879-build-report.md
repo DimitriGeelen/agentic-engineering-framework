@@ -42,3 +42,32 @@ No live judge run was made (review runs were out of scope).
 2. `commit-errors.jsonl` stays uncommitted after a refused commit, as before.
 3. An escalation recorded outside a judge run keeps its note uncommitted until the next judge run on that task.
 4. On an undecided inception that has used up its exploration commits, the commit-msg hook will refuse the note commit; it is then reported, not lost.
+
+# Round 2
+
+Fixes J1-J6 from the independent review of round 1. Each check now compares content byte for byte, and what is committed is exactly what was checked.
+
+## What changed
+
+| Item | Property now held | Where (lib/verdict_ledger.py unless named) |
+|---|---|---|
+| J1 | A commit touching the task file is skipped by vote reuse only when the file equals the parent's version plus the notes and owner hand-over that verified, committed escalation records render. Any other file in the commit may only add rows. Doubt means producer work. | `_annotation_only`, `_noted_file` |
+| J2 | `verdict release` and `resolve-escalation` refuse before writing anything when `applied.jsonl` is not its committed rows plus whole added ones. It is checked again before the commit, which holds only the verb's own row and edit. | `operator_verb_and_commit` |
+| J3 | The judge's note commit is checked against HEAD plus verified records, and is skipped when `applied.jsonl` cannot be committed. | `commit_run_end`, `_commit_exact` |
+| J4 | A cost-ledger commit counts as a review record only when it adds whole rows. This holds for vote reuse and for the producer list. | `_records_only`, `_only_adds` |
+| J5 | A git error is never read as "file absent", and an unfinished committed line is refused. File moves are listed at both ends, and merges are producer work. | `_append_state`, `_tree_entry` |
+| J5 | The cost lock follows the ledger file's resolved path, also takes the old lock file where one exists, and is released before commit hooks run. | `_ledger_lock`, lib/review_cost.py |
+| J5 | Resolving an escalation ends reuse of that run and every earlier one, so the next judge run seats a new panel. | `reusable_votes` |
+
+## Worth a reviewer's look
+
+- **`_commit_exact` replaces `git commit` for these commits.** `git commit` accepts neither given bytes nor an expected HEAD. The function builds a private index, runs the project's hooks in git's order (a refusal still stops the commit), then moves HEAD only if it has not changed, holding the real index lock. It retries on a moved HEAD. The seats' and `verdict apply`'s commits still use the old path.
+- **The writers and the check share one renderer** (`_escalated_text`, `_without_escalations`), so they cannot drift apart.
+
+## Behaviour to know about
+
+- If `applied.jsonl` already holds another step's uncommitted rows, an operator verb still takes effect but commits nothing, and says so. Committing its row alone would break the append-only history.
+- A commit that changes only a reviewer-verdict line (`verdict release`, or a re-cited verdict) is now producer work. Round 1 skipped it.
+- An escalation whose verdict does not verify, for example because its seat never completed, keeps its note uncommitted and named.
+- A resolution record is not signed. As with the rest of this ledger (T-3581), a process running as the same user can write one. The effect is a new panel, never a green.
+- File moves now list the old path too, in the commit index that component attribution also reads. 40 tasks in this repository have different path lists; none has a different component set.

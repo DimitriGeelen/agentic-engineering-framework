@@ -655,26 +655,38 @@ def log_cost(*, task: str, backend: str, purpose: str, tokens: int | None, cost:
 
 
 class _ledger_lock:
-    def __init__(self, root: Path | None = None):
-        self.root = root
+    """The lock on a cost ledger, named by the file it resolves to, so every path to one ledger
+    takes one lock. T-5879: in the gitignored locks directory; beside the ledger it stayed untracked
+    forever. A checkout that still has that older lock file gets both, in this order, so a process
+    running the older code is excluded too; it is never created here."""
+
+    def __init__(self, path: Path | None = None):
+        self.path = path
 
     def __enter__(self):
         import fcntl
-        # T-5879: in the gitignored locks directory; beside the ledger it stayed untracked forever.
-        path = (self.root or _roots()[0]) / ".context" / "locks" / "review-costs.lock"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        self.fh = path.open("a")
-        fcntl.flock(self.fh, fcntl.LOCK_EX)
+        led = Path(self.path or ledger("reviews.jsonl")).resolve()
+        lock, old = led.parent.parent / "locks" / "review-costs.lock", led.parent / ".reviews.lock"
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        self.held = []
+        try:
+            for p in [lock] + ([old] if old.is_file() else []):
+                self.held.append(p.open("a"))
+                fcntl.flock(self.held[-1], fcntl.LOCK_EX)
+        except BaseException:
+            self.__exit__()
+            raise
         return self
 
     def __exit__(self, *exc):
-        self.fh.close()  # releases the flock
+        for fh in reversed(self.held):
+            fh.close()  # releases the flock
 
 
-def append_lock(root: Path):
-    """T-5879: the lock `log_cost` appends under, for the judge's end-of-run commit of the ledger,
-    so that commit never catches a row half-written."""
-    return _ledger_lock(Path(root))
+def append_lock(path: Path):
+    """T-5879: the lock `log_cost` appends to the cost ledger `path` under, for the judge's
+    end-of-run commit, so that commit never reads a row half-written."""
+    return _ledger_lock(path)
 
 
 def _log_cost_locked(b: dict, *, task: str, backend: str, purpose: str, tokens: int | None,

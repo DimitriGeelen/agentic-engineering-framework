@@ -349,13 +349,18 @@ def _commit_rows(root: Path, paths: list[str], identity: str, message: str,
     COMMIT_ERRORS with git's error (T-3863)."""
     sha, err = _commit_rows_once(root, paths, identity, message, email)
     if err and (ids or what):
-        try:
-            _append(COMMIT_ERRORS, {"ts": _now(), "verdict_ids": list(ids or []), "task": task,
-                                    "dispatch_id": dispatch_id, "identity": identity,
-                                    **({"what": what} if what else {}), "error": err}, root)
-        except OSError:
-            pass
+        _journal_commit_error(root, err, identity, ids=ids, task=task, dispatch_id=dispatch_id, what=what)
     return sha, err
+
+
+def _journal_commit_error(root: Path, err: str, identity: str, *, ids: list[str] | None = None,
+                          task: str = "", dispatch_id: str = "", what: str = "") -> None:
+    try:
+        _append(COMMIT_ERRORS, {"ts": _now(), "verdict_ids": list(ids or []), "task": task,
+                                "dispatch_id": dispatch_id, "identity": identity,
+                                **({"what": what} if what else {}), "error": err}, root)
+    except OSError:
+        pass
 
 
 def commit_error_for(root: Path, verdict_id: str) -> str:
@@ -437,6 +442,144 @@ def _commit_rows_once(root: Path, paths: list[str], identity: str, message: str,
     # T-5754: the old tail ("the row stays uncommitted on disk") read as a mess to clean up,
     # and a ring20 seat removed its row by hand, stranding the receipt (T-5746). Say what to do.
     return "", err + _ROW_ADVICE
+
+
+def _commit_exact(root: Path, build, identity: str, message: str, *, task: str = "",
+                  what: str = "") -> tuple[str, str]:
+    """(T-5879 round 2) Commit exactly the bytes `build(head)` returns, {path: bytes}, on top of
+    `head`. Returns (sha, error); ("", "") when that changes nothing. Unlike `_commit_rows` the
+    content never comes from the working tree at commit time, so nothing written between the check
+    and the commit, hooks included, can enter it. When HEAD moves meanwhile, the ref update refuses
+    and `build` runs again on the new HEAD. Call under _ledger_lock."""
+    err = ""
+    for attempt in range(5):
+        time.sleep(0.2 * attempt)
+        try:
+            head = _head_checked(root)
+            files = build(head)
+            if not files:
+                return "", ""
+            sha, err, again = _commit_exact_once(root, head, files, identity, message)
+        except (HistoryUnreadable, *RUN_ERRORS) as e:   # a commit that failed, not a verb refused
+            sha, err, again = "", f"{type(e).__name__}: {e}", False
+        if not again:
+            break
+    if err:
+        _journal_commit_error(root, err, identity, task=task, what=what)
+    return sha, err
+
+
+def _commit_exact_once(root: Path, head: str, files: dict[str, bytes], identity: str,
+                       message: str) -> tuple[str, str, bool]:
+    """(sha, error, try again). `git commit` takes neither given bytes nor an expected HEAD, so this
+    does its steps: a private index, the project's hooks in git's order, then the ref update, with
+    the real index locked across it the way git locks it."""
+    email = f"{identity}@aef.local"
+    base = {**os.environ, "GIT_AUTHOR_NAME": identity, "GIT_COMMITTER_NAME": identity,
+            "GIT_AUTHOR_EMAIL": email, "GIT_COMMITTER_EMAIL": email}
+    for k in (_WORKER_ENV, "GIT_INDEX_FILE"):
+        base.pop(k, None)
+
+    def git(*args: str, env: dict = base, data: bytes | None = None) -> str:
+        cp = subprocess.run(["git", *args], cwd=str(root), env=env, input=data, capture_output=True)
+        if cp.returncode:
+            raise _GitRefused(_clip_git_error((cp.stderr + cp.stdout).decode("utf-8", "replace"))
+                              or f"git {args[0]} failed (rc={cp.returncode})")
+        return cp.stdout.decode("utf-8", "replace").strip()
+
+    def git_path(name: str) -> Path:
+        return root / git("rev-parse", "--git-path", name)      # an absolute answer stays absolute
+
+    def stage(index: Path, blobs: dict[str, tuple[str, str]]) -> dict:
+        env = {**base, "GIT_INDEX_FILE": str(index)}
+        for rel, (mode, oid) in blobs.items():
+            git("update-index", "--add", "--cacheinfo", f"{mode},{oid},{rel}", env=env)
+        return env
+
+    with __import__("tempfile").TemporaryDirectory(prefix="fw-ledger-commit-") as td:
+        tmp = Path(td)
+        lock = None
+        try:
+            for state in ("MERGE_HEAD", "CHERRY_PICK_HEAD"):
+                if git_path(state).exists():
+                    return "", f"a merge or cherry-pick is in progress ({state})", False
+            blobs = {}
+            for rel, body in files.items():
+                was = _tree_entry(root, head, rel)
+                blobs[rel] = (was[0] if was else "100644", git("hash-object", "-w", "--stdin", data=body))
+            index, mine = git_path("index"), tmp / "index"
+            if index.exists():
+                mine.write_bytes(index.read_bytes())            # keeps the stat data the hooks profit from
+            git("read-tree", *(["--reset", head] if head else ["--empty"]),
+                env={**base, "GIT_INDEX_FILE": str(mine)})
+            env = stage(mine, blobs)
+            tree = git("write-tree", env=env)
+            if head and tree == git("rev-parse", f"{head}^{{tree}}"):
+                return "", "", False
+            msg = tmp / "COMMIT_EDITMSG"
+            msg.write_text(message.rstrip("\n") + "\n", encoding="utf-8")
+            env["GIT_EDITOR"] = ":"
+            hooks = git_path("hooks")
+
+            def hook(name: str, *args: str) -> None:
+                h = hooks / name
+                if not (h.is_file() and os.access(h, os.X_OK)):
+                    return
+                cp = subprocess.run([str(h), *args], cwd=str(root), env=env, stdin=subprocess.DEVNULL,
+                                    capture_output=True)
+                if cp.returncode:
+                    raise _GitRefused(_clip_git_error((cp.stderr + cp.stdout).decode("utf-8", "replace"))
+                                      or f"the {name} hook refused (rc={cp.returncode})")
+
+            hook("pre-commit")
+            hook("prepare-commit-msg", str(msg), "message")
+            hook("commit-msg", str(msg))
+            sign = subprocess.run(["git", "config", "--type=bool", "commit.gpgsign"], cwd=str(root),
+                                  env=base, capture_output=True, text=True).stdout.strip() == "true"
+            sha = git("commit-tree", tree, *(["-p", head] if head else []), *(["-S"] if sign else []),
+                      "-F", str(msg))
+            # The real index gets the same entries. Holding its lock across the ref update means no
+            # other commit can be built from an index that still has the old ones.
+            lock = _take_index_lock(index)
+            fresh = tmp / "index.new"
+            if index.exists():
+                fresh.write_bytes(index.read_bytes())
+            stage(fresh, blobs)
+            lock.write_bytes(fresh.read_bytes())
+            try:
+                git("update-ref", "-m", f"commit: {message.splitlines()[0]}", "HEAD", sha, head or "0" * len(sha))
+            except _GitRefused as e:
+                return "", f"HEAD moved, or its ref is locked: {e}", True
+            os.replace(lock, index)
+            lock = None
+            try:
+                hook("post-commit")
+            except _GitRefused:
+                pass                                            # as git: too late to refuse
+            return sha, "", False
+        except _GitRefused as e:
+            return "", str(e), False
+        finally:
+            if lock is not None:
+                lock.unlink(missing_ok=True)
+
+
+class _GitRefused(Exception):
+    """A git step or hook of `_commit_exact_once` said no; the text is its output."""
+
+
+def _take_index_lock(index: Path) -> Path:
+    """git's own lock on `index`, waited for as `_commit_rows_once` waits (T-4033)."""
+    lock = index.with_name(index.name + ".lock")
+    deadline = time.monotonic() + INDEX_LOCK_WAIT_S
+    while True:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666))
+            return lock
+        except FileExistsError:
+            if time.monotonic() >= deadline:
+                raise _GitRefused(f"another git process holds {lock}") from None
+            time.sleep(0.1)
 
 
 def _brief_text(drec: dict) -> str:
@@ -2476,50 +2619,161 @@ _JUDGE_IDENTITY = "review-judge"
 _RUN_END_PATHS = _COMPLETION_PATHS + (VISION_PROBES, review_policy.COST_LEDGER)
 
 
-def _append_fault(root: Path, rel: Path) -> str:
-    """'' when the working `rel` is its HEAD content plus whole JSON-object lines, else why not.
-    Committing anything else would break an append-only history for good."""
-    try:
-        now = (root / rel).read_bytes()
-    except OSError as e:
-        return f"cannot be read ({e})"
-    inside = subprocess.run(["git", "cat-file", "-e", f"HEAD:{rel}"], cwd=str(root), capture_output=True)
-    then = b""
-    if inside.returncode == 0:
-        blob = subprocess.run(["git", "cat-file", "blob", f"HEAD:{rel}"], cwd=str(root), capture_output=True)
-        if blob.returncode:
-            return "git cannot read its committed content"
-        then = blob.stdout
+def _git_raw(root: Path, *args: str) -> bytes:
+    """git's stdout as bytes, no newline translation. Raises HistoryUnreadable on any failure: the
+    callers decide whether content may be committed or skipped, and no answer is not "nothing"."""
+    cp = subprocess.run(["git", *args], cwd=str(root), capture_output=True, timeout=60)
+    if cp.returncode:
+        raise HistoryUnreadable(f"git {args[0]} failed (rc={cp.returncode}): "
+                                f"{cp.stderr.decode('utf-8', 'replace').strip()[:200]}")
+    return cp.stdout
+
+
+def _tree_entry(root: Path, rev: str, rel: Path | str) -> tuple[str, bytes] | None:
+    """(mode, content) of `rel` at `rev`; None when git answers that it is not there ('' is the
+    unborn HEAD). Raises HistoryUnreadable when git cannot answer."""
+    if not rev:
+        return None
+    out = _git_raw(root, "ls-tree", "-z", "--full-tree", rev, "--", str(rel))
+    if not out:
+        return None
+    mode, kind, oid = out.split(b"\t", 1)[0].decode().split()
+    if kind != "blob":
+        raise HistoryUnreadable(f"{rel} at {rev[:9]} is a {kind}, not a file")
+    return mode, _git_raw(root, "cat-file", "blob", oid)
+
+
+_REGULAR = ("100644", "100755")
+
+
+def _added_fault(then: bytes, now: bytes) -> str:
+    """'' when `now` is `then` plus whole lines, each one JSON object that every reader of the log
+    sees as one line; else why not."""
+    if then and not then.endswith(b"\n"):
+        return "its committed content ends in an unfinished line"
     if not now.startswith(then):
         return "its committed rows were changed, not only added to"
     new = now[len(then):]
     if new and not new.endswith(b"\n"):
         return "its last line is unfinished"
-    if any(ln.strip() and _parse(ln.decode("utf-8", "replace")) is None for ln in new.splitlines()):
-        return "an added line is not a JSON object"
+    for raw in new.split(b"\n")[:-1]:
+        try:
+            ln = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            return "an added line is not UTF-8"
+        if len(ln.splitlines()) != 1 or _parse(ln) is None:
+            return "an added line is not a JSON object"
     return ""
 
 
-def _note_fault(root: Path, rel: str, task_id: str) -> str:
-    """'' when the working task file is its HEAD content plus only the escalation notes (and the
-    owner hand-over) that APPLIED records for the task, else why it is not the framework's to commit."""
-    rc, head = _git_out(root, "show", f"HEAD:{rel}")
-    if rc != 0:
-        return "it is not committed at HEAD"
-    rows = [r for r in _read(APPLIED, root) if r.get("task") == task_id and r.get("kind") == "escalate"]
-    vids = {str(r.get("verdict_id")) for r in rows}
-    before = head.split("\n")
-    after = []
-    for ln in (root / rel).read_text(encoding="utf-8", errors="replace").split("\n"):
-        m = _ESCALATION_RE.match(ln)
-        if not (m and m.group(1) in vids and ln not in before):
-            after.append(ln)
-    was = str(frontmatter(head).get("owner") or "")
-    if after != before and any(str(r.get("owner_before")) == was for r in rows):
-        i = next((i for i, ln in enumerate(before) if ln.startswith("owner:")), -1)
-        if 0 <= i < len(after) and after[i] == "owner: human":
-            after[i] = before[i]
-    return "" if after == before else "it also holds changes that are not the reviewer's escalation note"
+def _append_state(root: Path, rel: Path, head: str) -> tuple[bytes, bytes, str]:
+    """(content at `head`, working content, fault): the fault is '' when the working file only adds
+    whole rows to its committed content. Committing anything else would break an append-only
+    history for good."""
+    try:
+        was = _tree_entry(root, head, rel)
+    except (HistoryUnreadable, *RUN_ERRORS) as e:
+        return b"", b"", f"git cannot say what is committed ({e})"
+    then = was[1] if was else b""
+    p = root / rel
+    if (was and was[0] not in _REGULAR) or p.is_symlink():
+        return then, b"", "it is not a regular file"
+    if not was and not p.exists():
+        return b"", b"", ""
+    try:
+        now = p.read_bytes()
+    except OSError as e:
+        return then, b"", f"it cannot be read ({e})"
+    return then, now, _added_fault(then, now)
+
+
+def _append_fault(root: Path, rel: Path) -> str:
+    """The fault of `_append_state` against HEAD."""
+    try:
+        return _append_state(root, rel, _head_checked(root))[2]
+    except (HistoryUnreadable, *RUN_ERRORS) as e:
+        return f"git cannot say what is committed ({e})"
+
+
+def _jsonl(body: bytes) -> list[dict]:
+    """The rows of a log whose added lines `_added_fault` accepts; an older odd line is skipped, as
+    `_read` skips it."""
+    return [r for ln in body.decode("utf-8", "replace").splitlines() if (r := _parse(ln.strip()))]
+
+
+def _escalated_text(text: str, crit, row: dict) -> str:
+    """The task text `_route_to_operator` writes for the escalate verdict `row` on `crit`."""
+    lines = text.split("\n")
+    guidance = " ".join(str(row["guidance"]).split())
+    if guidance != str(row["guidance"]).strip():
+        guidance += f" (verbatim: {VERDICTS} {row['id']})"
+    lines.insert(crit.end, f"  **Reviewer escalation ({row['id']}, {row['reviewer']}, rung {row['rung']}):** "
+                           f"{guidance}")
+    out = "\n".join(lines)
+    if str(frontmatter(text).get("owner") or "") != "human":
+        out = re.sub(r"(?m)^owner:.*$", "owner: human", out, count=1)
+    return out
+
+
+def _without_escalations(text: str, crit) -> tuple[str, list[str]]:
+    """(the task text without the escalation notes under `crit`, their verdict ids)."""
+    lines = text.split("\n")
+    hits = [(i, m.group(1)) for i in range(crit.start + 1, min(crit.end + 1, len(lines)))
+            for m in [_ESCALATION_RE.match(lines[i])] if m]
+    for i, _vid in reversed(hits):
+        del lines[i]
+    return "\n".join(lines), [v for _i, v in hits]
+
+
+def _noted_file(root: Path, task_id: str, before: bytes, after: bytes, applied: list[dict],
+                rev: str) -> str:
+    """'' when task file `after` is, byte for byte, what the framework writes on `before` for
+    escalations and resolutions `applied` records; else why not. `after` only selects which records
+    to replay. Each escalation is rendered from its verdict row, which must verify (`_row_fault`)
+    and be committed at or before `rev`; the owner may change only as its record says."""
+    other = "it also holds changes that are not the reviewer's escalation note"
+    try:
+        text, want = before.decode("utf-8"), after.decode("utf-8")
+    except UnicodeDecodeError:
+        return "it is not UTF-8"
+    if "\r" in text:
+        return "it has carriage returns, which the framework's own write would change"
+    old, new = ({m.group(1) for ln in t.split("\n") if (m := _ESCALATION_RE.match(ln))} for t in (text, want))
+    added, gone = new - old, old - new
+    if not added and not gone:
+        return other
+    applied = [r for r in applied if r.get("task") == task_id]
+    resolved = {str(v) for r in applied if r.get("kind") == "escalation-resolved"
+                for v in r.get("verdict_ids") or []}
+    ledger, base = load_ledger(root), _Base(root, task_id, text)
+    if ledger.faults:
+        return f"the verdict ledger does not verify ({ledger.faults[0]})"
+    for r in applied:
+        crit = next((c for c in human_criteria(text) if c.index == r.get("ac")), None)
+        if r.get("kind") == "escalation-resolved" and gone & {str(v) for v in r.get("verdict_ids") or []}:
+            if crit is None:
+                return other
+            text, vids = _without_escalations(text, crit)
+            if vids != r["verdict_ids"]:
+                return "a note was removed that its resolution does not record"
+        elif r.get("kind") == "escalate" and str(r.get("verdict_id")) in added - resolved:
+            vid = str(r["verdict_id"])
+            row, intro = next(((v, i) for v, i in ledger.committed if v.get("id") == vid), (None, None))
+            if row is None:
+                return f"escalation {vid} has no committed verdict"
+            fault = _row_fault(base, row, intro)
+            if fault:
+                return f"escalation {vid} does not verify ({fault[1]})"
+            if _git_out(root, "merge-base", "--is-ancestor", intro["sha"], rev)[0] != 0:
+                return f"escalation {vid} was committed after the note"
+            if (crit is None or row["outcome"] != ESCALATE or row["ac"] != crit.index
+                    or row["ac_digest"] != criterion_digest(crit)):
+                return f"escalation {vid} is not about this criterion's text"
+            owner = str(frontmatter(text).get("owner") or "")
+            if not owner or owner != r.get("owner_before"):
+                return f"the task's owner is not the one escalation {vid} recorded"
+            text = _escalated_text(text, crit, row)
+    return "" if text.encode("utf-8") == after else other
 
 
 def commit_run_end(task_id: str, root: Path | None = None) -> dict:
@@ -2530,47 +2784,68 @@ def commit_run_end(task_id: str, root: Path | None = None) -> dict:
       2. the escalation note in the judged task file, with APPLIED when that is dirty. The reviewer
          cannot commit it: touching the task file would make the reviewer a producer (T-3581).
 
-    Returns {"commits": [sha], "left": [{path, why}], "errors": [git error]}. `left` names a file
-    that holds something other than the framework's own additions; it is not touched."""
+    Both commit the bytes that were checked (`_commit_exact`), so an edit saved meanwhile stays in
+    the working tree. Returns {"commits": [sha], "left": [{path, why}], "errors": [git error]}.
+    `left` names a file that holds something other than the framework's own additions; it is not
+    touched."""
     root = root or _root()
     out: dict = {"commits": [], "left": [], "errors": []}
+    path, _sub = _find_task(root, task_id)
+    rel = str(path.relative_to(root)) if path else ""
 
-    def commit(paths: list[str], message: str, what: str) -> None:
-        sha, err = _commit_rows(root, paths, _JUDGE_IDENTITY, message,
-                                email=f"{_JUDGE_IDENTITY}@aef.local", task=task_id, what=what)
+    def commit(build, message: str, what: str) -> None:
+        left: list[dict] = []
+        tried: dict[str, bytes] = {}
+
+        def fresh(head: str) -> dict[str, bytes]:
+            left.clear()
+            tried.clear()
+            tried.update(build(head, left))
+            return tried
+        sha, err = _commit_exact(root, fresh, _JUDGE_IDENTITY, message, task=task_id, what=what)
+        out["left"] += left
         if err:
-            out["errors"].append(f"{', '.join(paths)}: {err.removesuffix(_ROW_ADVICE)}")
-        else:
+            out["errors"].append(f"{', '.join(tried)}: {err}")
+        elif sha:
             out["commits"].append(sha)
 
-    def appended(rels) -> list[str]:
-        """The dirty files among `rels` whose only change is added rows; the others go to `left`."""
-        good = []
-        for rel in rels:
-            if not _uncommitted(root, rel):
-                continue
-            why = _append_fault(root, rel)
-            if why:
-                out["left"].append({"path": str(rel), "why": why})
-            else:
-                good.append(str(rel))
-        return good
-
-    path, _sub = _find_task(root, task_id)
-    with _ledger_lock(root):
+    def logs(head: str, left: list) -> dict[str, bytes]:
         from lib import review_cost  # lazy: only the judge's process needs it here
-        with review_cost.append_lock(root):     # log_cost never takes the ledger lock: no deadlock
-            logs = appended(_RUN_END_PATHS)
-            if logs:
-                commit(logs, f"{task_id}: review records after the judge run", "run-end")
-        rel = str(path.relative_to(root)) if path else ""
-        if rel and _uncommitted(root, rel) and any(
-                r.get("task") == task_id and r.get("kind") == "escalate" for r in _read(APPLIED, root)):
-            why = _note_fault(root, rel, task_id)
-            if why:
-                out["left"].append({"path": rel, "why": why})
-            else:
-                commit([rel, *appended([APPLIED])], f"{task_id}: reviewer escalation noted", "escalation-note")
+        files = {}
+        # Held only while the bytes are read: a hook that logs a cost must not wait for itself.
+        with review_cost.append_lock(root / review_policy.COST_LEDGER):
+            for log in _RUN_END_PATHS:
+                if not _uncommitted(root, log):
+                    continue
+                _then, now, why = _append_state(root, log, head)
+                if why:
+                    left.append({"path": str(log), "why": why})
+                else:
+                    files[str(log)] = now
+        return files
+
+    def note(head: str, left: list) -> dict[str, bytes]:
+        if not _uncommitted(root, rel):
+            return {}
+        then, now, why = _append_state(root, APPLIED, head)
+        if why:
+            left.append({"path": str(APPLIED), "why": why})
+            left.append({"path": rel, "why": f"{APPLIED}, which records its escalation, cannot be committed"})
+            return {}
+        rows = _jsonl(now)
+        if not any(r.get("task") == task_id and r.get("kind") == "escalate" for r in rows):
+            return {}
+        was, after = _tree_entry(root, head, rel), path.read_bytes()
+        why = "it is not committed at HEAD" if was is None else _noted_file(root, task_id, was[1], after, rows, head)
+        if why:
+            left.append({"path": rel, "why": why})
+            return {}
+        return {rel: after, **({str(APPLIED): now} if now != then else {})}
+
+    with _ledger_lock(root):
+        commit(logs, f"{task_id}: review records after the judge run", "run-end")
+        if rel:
+            commit(note, f"{task_id}: reviewer escalation noted", "escalation-note")
     return out
 
 
@@ -3305,8 +3580,37 @@ _REVIEW_DIR = ".context/reviews/"
 
 def _review_record(path: str) -> bool:
     """The review registers, or the review cost ledger the judge commits with them (T-5879): the
-    same two the commit-msg hook exempts from the inception gate (T-4469)."""
+    same two the commit-msg hook exempts from the inception gate (T-4469). By path only: a commit
+    of the cost ledger also has to pass `_records_only`."""
     return path.startswith(_REVIEW_DIR) or path == str(review_policy.COST_LEDGER)
+
+
+_ONLY_ADDS: dict[tuple[str, str, str], bool] = {}
+
+
+def _only_adds(root: Path, sha: str, rel: str) -> bool:
+    """Whether commit `sha` did no more to the log `rel` than add whole rows. False when it is a
+    merge, or git cannot say."""
+    key = (str(root), sha, rel)
+    if key not in _ONLY_ADDS:
+        try:
+            parents = _git_raw(root, "rev-list", "--parents", "-n", "1", sha).decode().split()[1:]
+            now = _tree_entry(root, sha, rel)
+            then = _tree_entry(root, parents[0], rel) if parents else None
+        except (HistoryUnreadable, *RUN_ERRORS):
+            return False
+        _ONLY_ADDS[key] = (len(parents) < 2 and now is not None and now[0] in _REGULAR
+                           and (then is None or then[0] == now[0])
+                           and not _added_fault(then[1] if then else b"", now[1]))
+    return _ONLY_ADDS[key]
+
+
+def _records_only(root: Path, sha: str, paths: list[str]) -> bool:
+    """Whether a commit of `paths` is a review record and not work. The cost ledger counts as one
+    only for added rows (T-5879 round 2): rewriting it is somebody's work."""
+    cost = str(review_policy.COST_LEDGER)
+    return bool(paths) and all(_review_record(f) for f in paths) \
+        and (cost not in paths or _only_adds(root, sha, cost))
 
 
 def _identities(parts: list[str], message: str) -> set[str]:
@@ -3325,24 +3629,24 @@ def producers_checked(root: Path, task_id: str, task_text: str = "") -> tuple[se
     Every commit whose message references the task id contributes its author and
     committer name/email and every Co-Authored-By trailer; a `producer:` /
     `producers:` frontmatter field adds to the set. A commit whose every changed path
-    is a review record (`_review_record`) is not work, and is skipped.
+    is a review record (`_records_only`) is not work, and is skipped.
 
     `error` is non-empty when git could not answer — callers treat that as REFUSE, never
     as "no producers" (T-3581: an empty set is not evidence of independence)."""
     found: set[str] = set()
     ref = re.compile(rf"(?<![A-Za-z0-9-]){re.escape(task_id)}(?![0-9])")
-    commits: list[tuple[list[str], str, list[str]]] | None = None
+    commits: list[tuple[list[str], str, list[str], str]] | None = None
     try:
         idx = _all_commit_index(root) if _TASK_ID_RE.match(task_id) else None
         if idx is not None:
-            commits = [([r[1], r[2], r[3], r[4]], r[6], r[7]) for r in idx.get(task_id, [])]
+            commits = [([r[1], r[2], r[3], r[4]], r[6], r[7], r[0]) for r in idx.get(task_id, [])]
     except (OSError, subprocess.SubprocessError):
         idx = None
     if commits is None:
         try:
             cp = subprocess.run(
-                ["git", "log", "--all", f"--grep={task_id}", "--name-only",
-                 "--format=%x1e%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1d"],
+                ["git", "log", "--all", f"--grep={task_id}", "--name-only", "--no-renames",
+                 "--format=%x1e%an%x1f%ae%x1f%cn%x1f%ce%x1f%H%x1f%B%x1d"],
                 cwd=str(root), capture_output=True, text=True, timeout=60)
         except (OSError, subprocess.SubprocessError) as e:
             return set(), f"git failed: {e}"
@@ -3353,13 +3657,13 @@ def producers_checked(root: Path, task_id: str, task_text: str = "") -> tuple[se
             if "\x1d" not in rec:
                 continue
             head, files = rec.split("\x1d", 1)
-            parts = head.split("\x1f")
-            if len(parts) >= 5:
-                commits.append((parts[:4], parts[4], [f for f in files.splitlines() if f.strip()]))
-    for who, msg, paths in commits:
+            parts = head.split("\x1f", 5)
+            if len(parts) == 6:
+                commits.append((parts[:4], parts[5], [f for f in files.splitlines() if f.strip()], parts[4]))
+    for who, msg, paths, sha in commits:
         if not ref.search(msg):
             continue
-        if paths and all(_review_record(f) for f in paths):
+        if _records_only(root, sha, paths):
             continue
         found |= _identities(who, msg)
     fm = frontmatter(task_text) if task_text else {}
@@ -4302,7 +4606,8 @@ def _all_commit_index(root: Path):
     held = _ALL_COMMITS.get(key)
     if held is not None and held[0] == tok:
         return held[1]
-    rc, out = _git_out(root, "log", "--all", "--name-only", f"--format={_ALL_FMT}")
+    # --no-renames: a file moved into .context/reviews/ also changed where it came from (T-5879)
+    rc, out = _git_out(root, "log", "--all", "--name-only", "--no-renames", f"--format={_ALL_FMT}")
     if rc != 0 or _git_state_token(root) != tok:
         return None
     idx: dict[str, list[tuple]] = {}
@@ -4473,7 +4778,7 @@ def _git_components(root: Path, task_id: str) -> list[str]:
         commits = [(r[0], r[5], r[7]) for r in idx.get(task_id, []) if grep.search(r[6])]
     else:
         rc, out = _git_out(root, "log", "--all", "-E", f"--grep={re.escape(task_id)}([^0-9]|$)",
-                           "--name-only", "--format=%x1e%H%x1f%s")
+                           "--name-only", "--no-renames", "--format=%x1e%H%x1f%s")
         if rc != 0:
             raise HistoryUnreadable(f"could not list the files {task_id}'s commits changed (git log "
                                     f"rc={rc}) — its component count cannot be established")
@@ -4978,34 +5283,37 @@ def green_degraded_of(ctx: _Ctx, crit, last: dict) -> str:
 # The ledger picks the vote; a caller cannot name one. See T-5486 ## Decisions for the rule.
 
 
-def _annotation_only(root: Path, task_id: str, sha: str, paths: list[str]) -> bool:
+def _annotation_only(root: Path, task_id: str, sha: str) -> bool:
     """T-5879: whether commit `sha` changed nothing but review records and, in the task's own file,
-    the reviewer annotations the framework writes (escalation note, verdict line) with the owner
-    line that goes with them. Judged by content, never by who committed: no criterion text (see
-    `criterion_body`) and no work can be in such a commit."""
-    own = [p for p in paths if not _review_record(p)]
-    if any((m := _TASK_FILE_RE.match(p)) is None or m.group(1) != task_id for p in own):
+    escalation notes the framework wrote. Judged by content, never by who committed: the file must
+    equal what `_noted_file` renders on the parent's version, and the records committed with it may
+    only add rows. Any doubt (a merge, git failing, a verdict line) is producer work."""
+    try:
+        parents = _git_raw(root, "rev-list", "--parents", "-n", "1", sha).decode().split()[1:]
+        if len(parents) > 1:
+            return False
+        paths = [os.fsdecode(f) for f in _git_raw(
+            root, "diff-tree", "--root", "--no-commit-id", "-r", "-z", "--name-only", "--no-renames",
+            "--no-ext-diff", "--no-textconv", sha).split(b"\0") if f]
+        own = [f for f in paths if not _review_record(f)]
+        if not own:
+            return _records_only(root, sha, paths)
+        m = _TASK_FILE_RE.match(own[0])
+        if len(own) > 1 or m is None or m.group(1) != task_id or not parents \
+                or not all(_only_adds(root, sha, f) for f in paths if f != own[0]):
+            return False
+        was, now = _tree_entry(root, parents[0], own[0]), _tree_entry(root, sha, own[0])
+        applied = _tree_entry(root, sha, APPLIED)
+        return bool(was and now and applied and was[0] == now[0] in _REGULAR
+                    and not _noted_file(root, task_id, was[1], now[1], _jsonl(applied[1]), sha))
+    except (VerdictRefused, *RUN_ERRORS):
         return False
-    for p in own:
-        rc, diff = _git_out(root, "show", "--format=", "--no-renames", "-U0", sha, "--", p)
-        if rc != 0:
-            return False
-        changed, in_hunk = [], False
-        for ln in diff.split("\n"):
-            if ln.startswith("@@"):
-                in_hunk = True
-            elif in_hunk and ln[:1] in ("+", "-"):
-                changed.append(ln[1:])
-        notes = [ln for ln in changed if _ESCALATION_RE.match(ln) or _ANNOT_RE.match(ln)]
-        if not notes or any(ln not in notes and not re.fullmatch(r"owner: \w+", ln) for ln in changed):
-            return False
-    return True
 
 
 def _producer_commits_between(root: Path, task_id: str, old: str, new: str) -> tuple[list[str], str]:
     """(commits, error): commits in old..new that `producers_checked` would count for `task_id` —
     the message references the task and not every changed path is a review record — less the
-    commits that only write reviewer annotations (T-5879): committing an escalation's note must
+    commits that only write escalation notes (T-5879): committing an escalation's note must
     not end the reuse of the escalation itself (T-5486: a vote that is not green stands). `error`
     is non-empty when git cannot say, or `old` is not an ancestor of `new` (no reuse either way)."""
     if not old or not new:
@@ -5014,23 +5322,18 @@ def _producer_commits_between(root: Path, task_id: str, old: str, new: str) -> t
         rc, _ = _git_out(root, "merge-base", "--is-ancestor", old, new)
         if rc != 0:
             return [], f"revision {old[:9]} is not an ancestor of {new[:9]}"
-    rc, out = _git_out(root, "log", f"{old}..{new}", f"--grep={task_id}", "--name-only",
-                       "--format=%x1e%H%x1f%B%x1d")
-    if rc != 0:
+    try:
+        # -z: a message can hold any separator but NUL
+        out = _git_raw(root, "log", "-z", "--no-show-signature", f"--grep={task_id}", "--format=%H%n%B",
+                       f"{old}..{new}").decode("utf-8", "replace")
+    except (HistoryUnreadable, *RUN_ERRORS):
         return [], f"git cannot list the commits between {old[:9]} and {new[:9]}"
     ref = re.compile(rf"(?<![A-Za-z0-9-]){re.escape(task_id)}(?![0-9])")
     found = []
-    for rec in out.split("\x1e"):
-        if "\x1d" not in rec:
-            continue
-        head, files = rec.split("\x1d", 1)
-        sha, _, msg = head.partition("\x1f")
-        if not ref.search(msg):
-            continue
-        paths = [f for f in files.splitlines() if f.strip()]
-        if paths and _annotation_only(root, task_id, sha.strip(), paths):
-            continue
-        found.append(sha)
+    for rec in out.split("\0"):
+        sha, _, msg = rec.partition("\n")
+        if sha.strip() and ref.search(msg) and not _annotation_only(root, task_id, sha.strip()):
+            found.append(sha.strip())
     return found, ""
 
 
@@ -5068,7 +5371,10 @@ def reusable_votes(ctx: _Ctx, crit, run: dict, mine: list[dict] | None = None) -
     Per kind, rows are read newest first: a not-evaluated or not-checkable row is passed over (it
     is never reused); an invalid row stops the search for that kind (an invalid latest vote never
     lets an older one through). Every kind is returned, on the panel or not, so the caller can
-    refuse a combined panel while any reusable vote is not green."""
+    refuse a combined panel while any reusable vote is not green.
+
+    An escalation the operator resolved (`resolve-escalation`) ends the reuse of its run and of
+    every run before it (T-5879): the next judge run seats a new panel."""
     if not run.get("seat_kinds"):
         return {}
     root = ctx.root
@@ -5082,6 +5388,11 @@ def reusable_votes(ctx: _Ctx, crit, run: dict, mine: list[dict] | None = None) -
             runs[r["run_id"]] = r
     order = list(runs)
     here = order.index(run["run_id"]) if run.get("run_id") in runs else len(order)
+    resolved = {str(v) for a in _read(APPLIED, root) if a.get("task") == ctx.task_id
+                and a.get("kind") == "escalation-resolved" for v in a.get("verdict_ids") or []}
+    run_of = {r["id"]: str((dispatch_record(root, str(r.get("dispatch_id") or ""))[0] or {}).get("run_id") or "")
+              for r in mine if r.get("id") in resolved}
+    settled = max((order.index(x) for x in run_of.values() if x in runs), default=-1)
     ok_runs: dict[str, bool] = {}
     out: dict[str, dict] = {}
     blocked: set[str] = set()
@@ -5090,7 +5401,7 @@ def reusable_votes(ctx: _Ctx, crit, run: dict, mine: list[dict] | None = None) -
         if drec is None:
             continue
         rid = str(drec.get("run_id") or "")
-        if rid not in runs or order.index(rid) >= here:
+        if rid not in runs or not settled < order.index(rid) < here:
             continue
         kind = str(drec.get("worker_kind") or "claude")
         if kind in out or kind in blocked:
@@ -5779,18 +6090,8 @@ def _route_to_operator(root: Path, path: Path, text: str, crit, rec: dict) -> No
     after it would be criterion text (T-4658). So the guidance is collapsed onto one line;
     the ledger row keeps it verbatim.
     """
-    lines = text.split("\n")
-    guidance = " ".join(str(rec["guidance"]).split())
-    if guidance != str(rec["guidance"]).strip():
-        guidance += f" (verbatim: {VERDICTS} {rec['id']})"
-    note = (f"  **Reviewer escalation ({rec['id']}, {rec['reviewer']}, rung {rec['rung']}):** "
-            f"{guidance}")
-    lines.insert(crit.end, note)
-    out = "\n".join(lines)
     owner = str(frontmatter(text).get("owner") or "")
-    if owner != "human":
-        out = re.sub(r"(?m)^owner:.*$", "owner: human", out, count=1)
-    path.write_text(out, encoding="utf-8")
+    path.write_text(_escalated_text(text, crit, rec), encoding="utf-8")
     _append(APPLIED, {"ts": _now(), "task": rec["task"], "kind": "escalate",
                       "ac": rec["ac"], "verdict_id": rec["id"], "owner_before": owner,
                       "owner_after": "human"}, root)
@@ -5897,8 +6198,7 @@ def release(task_id: str, ac: int, reason: str, root: Path | None = None) -> dic
     if not vid:
         raise VerdictRefused(f"AC#{ac} of {task_id} is not reviewer-derived — nothing to release")
     if ann:
-        del lines[ann[0]]
-        ctx.path.write_text("\n".join(lines), encoding="utf-8")
+        ctx.path.write_text(_without_annotation(ctx.text, crit), encoding="utf-8")
     _append(APPLIED, {"ts": _now(), "task": task_id, "kind": "operator-release", "ac": ac,
                       "verdict_id": vid, "reason": reason.strip()}, root)
     return {"task": task_id, "ac": ac, "verdict_id": vid, "released": True}
@@ -5918,18 +6218,13 @@ def resolve_escalation(task_id: str, ac: int, reason: str, root: Path | None = N
         raise VerdictRefused(f"{task_id} is not an active task")
     if not (reason or "").strip():
         raise VerdictRefused("a reason is required")
-    lines = ctx.text.split("\n")
     crit = next((c for c in human_criteria(ctx.text) if c.index == ac), None)
     if crit is None:
         raise VerdictRefused(f"{task_id} has no Human criterion #{ac}")
-    hits = [(i, m.group(1)) for i in range(crit.start + 1, min(crit.end + 1, len(lines)))
-            for m in [_ESCALATION_RE.match(lines[i])] if m]
-    if not hits:
+    text, vids = _without_escalations(ctx.text, crit)
+    if not vids:
         raise VerdictRefused(f"AC#{ac} of {task_id} carries no reviewer escalation — nothing to resolve")
-    for i, _vid in reversed(hits):
-        del lines[i]
-    ctx.path.write_text("\n".join(lines), encoding="utf-8")
-    vids = [v for _i, v in hits]
+    ctx.path.write_text(text, encoding="utf-8")
     _append(APPLIED, {"ts": _now(), "task": task_id, "kind": "escalation-resolved", "ac": ac,
                       "verdict_ids": vids, "reason": reason.strip()}, root)
     return {"task": task_id, "ac": ac, "verdict_ids": vids, "resolved": True}
@@ -5942,6 +6237,15 @@ def _annotation(lines: list[str], crit) -> tuple[int, str] | None:
         if m:
             return i, m.group(1)
     return None
+
+
+def _without_annotation(text: str, crit) -> str:
+    """The task text without the reviewer-verdict annotation under `crit`."""
+    lines = text.split("\n")
+    ann = _annotation(lines, crit)
+    if ann:
+        del lines[ann[0]]
+    return "\n".join(lines)
 
 
 def _step_down_of(root: Path, r: dict) -> str:
@@ -6115,25 +6419,61 @@ _OPERATOR_IDENTITY = "verdict-operator"
 
 
 def operator_verb_and_commit(verb, task_id: str, ac: int, reason: str, root: Path | None = None) -> dict:
-    """`release` or `resolve_escalation`, then commit APPLIED and the task file it changed (T-5879),
-    on the terms of `apply_and_commit`: `commit` or `commit_error`, and `task_file_uncommitted` for
-    a task file that already held someone's uncommitted changes."""
+    """`release` or `resolve_escalation`, then commit the row it appended to APPLIED and the task
+    file it changed (T-5879): `commit` or `commit_error`, and `task_file_uncommitted` for a task
+    file that holds someone else's uncommitted changes.
+
+    Round 2: refused before anything is written when APPLIED is not its committed rows plus whole
+    added ones. Afterwards the commit holds exactly the verb's own row and its own edit. When rows
+    of another step were already waiting uncommitted, nothing is committed: this row alone would
+    leave a history the working file no longer extends."""
     root = root or _root()
     with _ledger_lock(root):
+        head = _head_checked(root)
+        then, held, why = _append_state(root, APPLIED, head)
+        if why:
+            raise VerdictRefused(f"{APPLIED}: {why}. Restore its committed rows first; nothing was changed")
         path, _sub = _find_task(root, task_id)
         rel = str(path.relative_to(root)) if path else ""
         dirty = bool(rel) and _uncommitted(root, rel)
         res = verb(task_id, ac, reason, root)
         done = "released" if res.get("released") else "escalation resolved"
         vids = ", ".join(res.get("verdict_ids") or [res["verdict_id"]])
-        if dirty:
-            res["task_file_uncommitted"] = rel
-        sha, err = _commit_rows(root, [str(APPLIED)] + ([] if dirty else [rel]), _OPERATOR_IDENTITY,
-                                f"{task_id}: reviewer verdict {done} by the operator (AC#{ac}, {vids})",
-                                email=f"{_OPERATOR_IDENTITY}@aef.local", task=task_id,
-                                what=done.replace(" ", "-"))
-    if err:
-        res["commit_error"] = err.removesuffix(_ROW_ADVICE)
+        faults: list[str] = []
+
+        def build(at: str) -> dict[str, bytes]:
+            faults.clear()
+            res.pop("task_file_uncommitted", None)
+            was, now, bad = _append_state(root, APPLIED, at)
+            row = _jsonl(now[len(held):]) if now.startswith(held) else []
+            if bad or was != then or len(row) != 1 or (row[0].get("task"), row[0].get("ac"), row[0].get("reason")) \
+                    != (task_id, ac, reason.strip()):
+                faults.append(f"{APPLIED} changed while the verb ran ({bad or 'other rows'})")
+                return {}
+            if held != then:
+                faults.append(f"{APPLIED} already held uncommitted rows of another step; commit them "
+                              f"together with this one")
+                return {}
+            files = {str(APPLIED): now}
+            old = None if dirty else _tree_entry(root, at, rel)
+            want = b""
+            if old:
+                text = old[1].decode("utf-8", "replace")
+                crit = next((c for c in human_criteria(text) if c.index == ac), None)
+                if crit is not None:
+                    want = (_without_annotation(text, crit) if res.get("released")
+                            else _without_escalations(text, crit)[0]).encode("utf-8")
+            if want and want == path.read_bytes():
+                files[rel] = want
+            else:
+                res["task_file_uncommitted"] = rel
+            return files
+
+        sha, err = _commit_exact(root, build, _OPERATOR_IDENTITY,
+                                 f"{task_id}: reviewer verdict {done} by the operator (AC#{ac}, {vids})",
+                                 task=task_id, what=done.replace(" ", "-"))
+    if err or faults:
+        res["commit_error"] = err or faults[0]
     else:
         res["commit"] = sha
     return res
