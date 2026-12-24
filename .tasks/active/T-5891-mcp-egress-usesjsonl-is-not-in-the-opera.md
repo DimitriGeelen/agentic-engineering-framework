@@ -106,7 +106,7 @@ bvp_scores_proposed:
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] `mcp-egress-uses.jsonl` is in all three guard lists beside `mcp-egress-approvals.jsonl`: `LEDGER_NAMES` and the Bash regex in lib/shell_write_scan.py, and the Write/Edit basename list in agents/context/check-human-ac-tick.py
-- [ ] Tests: a Bash write (redirect, sed -i, python -c) and a Write/Edit to the uses ledger are refused; the egress hook's own release/consume still works (existing t5394/T-5885 tests green); `bin/fw test invariants` passes
+- [x] Tests: a Bash write (redirect, sed -i, python -c) and a Write/Edit to the uses ledger are refused; the egress hook's own release/consume still works (existing t5394/T-5885 tests green); `bin/fw test invariants` passes
 - [x] The `--target` loose-match note from the same report is recorded as its own task or dismissed with a reason (filed as T-5893)
 
 ### Human
