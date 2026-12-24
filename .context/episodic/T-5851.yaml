@@ -1,0 +1,85 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5851: t3986_not_evaluated_test.py is not hermetic: 2 panel tests fail in the live repo and pass in a clean clone at the same HEAD
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-24T12:23:34Z
+# ============================================================================
+
+task_id: T-5851
+task_name: "t3986_not_evaluated_test.py is not hermetic: 2 panel tests fail in the live repo and pass in a clean clone at the same HEAD"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-24T11:59:23Z
+completed: 2026-12-24T12:21:23Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-24T12:59:34+01:00
+last_commit: 2026-12-24T13:21:21+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file — t3986 panel tests read live repo state (fail here, pass in a clean clone at the same HEAD); blocks T-5846 close. context and Agent criteria. cause found - T-5819's uncommitted judge_cli edit, not a ledger leak; fixture already hermetic. restate criterion 2 — no hermeticity defect; the 2 reds were T-5819's in-flight judge_cli edit without its test stub (my leak hypothesis was wrong)
+
+# Key outcomes
+outcomes:
+  - 'The exact live file or path that leaks into the test is identified, by experiment (for example moving one uncommitted ledger line aside in a COPY, never editing the real ledgers), and named in this task.'
+  - 'The fixture, or the code path, is made hermetic, or the finding shows that no change is needed. RESTATED 2026-12-24 after the experiment: no change is needed. The fixture already reads only its own ledgers (a system-call trace of all 12 tests opened nothing under this repo''s .context/; a clone with copies of the live ledgers passes 12/12). The 2 failures came from T-5819''s in-flight `lib/reviewer/judge_cli.py` edit without its matching test-stub edit (HEAD plus the judge_cli edit alone: the same 2 failures; both edits together: 12/12). The original hypothesis, "live ledger rows leak in", was the orchestrator''s and was wrong; so was its claim that the judge_cli edit could not matter, because tests compare the printed prompt text.'
+  - '`t3986_not_evaluated_test.py` passes 12/12 in this repo with the live ledgers untouched (their checksums are unchanged before and after); the other seat-health and verdict tests pass (`ls tests/unit | grep -iE "seat|verdict|degraded|panel"`).'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'cause found - T-5819''s uncommitted judge_cli edit, not a ledger leak; fixture already hermetic'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-5851-t3986notevaluatedtestpy-is-not-hermetic-.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T12:59:34'
+    action: 'T-5851: file — t3986 panel tests read live repo state (fail here, pass in a clean clone at the same HEAD); blocks T-5846 close'
+  - time: '2026-12-24T13:07:18'
+    action: 'T-5851: context and Agent criteria'
+  - time: '2026-12-24T13:20:18'
+    action: 'T-5851: cause found - T-5819''s uncommitted judge_cli edit, not a ledger leak; fixture already hermetic'
+  - time: '2026-12-24T13:21:21'
+    action: 'T-5851: restate criterion 2 — no hermeticity defect; the 2 reds were T-5819''s in-flight judge_cli edit without its test stub (my leak hypothesis was wrong)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 4 commit(s), 22 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, test-reliability, reviewer]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 22
+  commits: 5
+  files_changed: 4
+  lines_added: 521
+  lines_removed: 15
+  footprint_refreshed_at: '2026-12-24T12:23:58Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5851-t3986notevaluatedtestpy-is-not-hermetic-.md
+generated_by: context-agent-hybrid

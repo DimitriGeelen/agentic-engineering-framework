@@ -18,10 +18,10 @@ description: >
   file with the live rows present. Blocks closing T-5846, whose Verification runs
   this file.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug, test-reliability, reviewer]
 components: []
 related_tasks: []
@@ -52,8 +52,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T11:59:23Z
-last_update: 2026-12-24T12:06:21Z
-date_finished:
+last_update: 2026-12-24T12:21:23Z
+date_finished: 2026-12-24T12:21:23Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -430,3 +430,16 @@ python3 -m pytest tests/unit/t3852_unavailable_seat_test.py tests/unit/test_t357
 
 ### 2026-12-24T12:06:21Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-24T12:21:23Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-9f57f087
+- **Timestamp:** 2026-12-24T12:23:14Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
