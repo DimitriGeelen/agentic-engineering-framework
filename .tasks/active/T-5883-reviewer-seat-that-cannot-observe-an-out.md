@@ -1,13 +1,27 @@
 ---
 id: T-5883
-name: "Reviewer seat that cannot observe an outcome escalates to the operator instead of answering not-evaluated (codex, rung 5, act-outcome-observable)"
+name: "Reviewer seat that cannot observe an outcome escalates to the operator instead
+  of answering not-evaluated (codex, rung 5, act-outcome-observable)"
 description: >
-  010-termlink report (msg 22518b17, 2026-12-24, their T-1415): rung-5 judge on two act-outcome-observable criteria about production hubs. Claude seat green in three rounds; codex seat 'escalate' in four rounds with the same sentence ('have an authorized human/operator obtain <the outputs>'), including a round where the output came from the operator's own runme run, quoted verbatim in the task with the log path. The close gate applies only the latest verdict ('NOT APPLIED: latest verdict is escalate'), so the criteria fell to the owner twice with no judgement left for the operator. Evidence: their verdicts.jsonl rows for T-1415 on 2026-12-24 (V-20261224-956405b1, -44391f2b and later codex rows). Likely cause: a seat that cannot observe (no remote access, no local log reads) treats 'I cannot see it' as 'a human must check it'. Need: a seat that cannot observe the evidence answers not-evaluated (as the claude seat once did), not escalate; and/or the gate treats a cannot-observe escalate beside another seat's green as not-evaluated rather than routing to the operator. Their operator keeps T-1415 open until this lands.
+  010-termlink report (msg 22518b17, 2026-12-24, their T-1415): rung-5 judge on two
+  act-outcome-observable criteria about production hubs. Claude seat green in three
+  rounds; codex seat 'escalate' in four rounds with the same sentence ('have an authorized
+  human/operator obtain <the outputs>'), including a round where the output came from
+  the operator's own runme run, quoted verbatim in the task with the log path. The
+  close gate applies only the latest verdict ('NOT APPLIED: latest verdict is escalate'),
+  so the criteria fell to the owner twice with no judgement left for the operator.
+  Evidence: their verdicts.jsonl rows for T-1415 on 2026-12-24 (V-20261224-956405b1,
+  -44391f2b and later codex rows). Likely cause: a seat that cannot observe (no remote
+  access, no local log reads) treats 'I cannot see it' as 'a human must check it'.
+  Need: a seat that cannot observe the evidence answers not-evaluated (as the claude
+  seat once did), not escalate; and/or the gate treats a cannot-observe escalate beside
+  another seat's green as not-evaluated rather than routing to the operator. Their
+  operator keeps T-1415 open until this lands.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [reviewer, bug, field-010-termlink]
 components: []
 related_tasks: []
@@ -38,8 +52,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T21:52:42Z
-last_update: 2026-12-24T21:52:42Z
-date_finished: null
+last_update: '2026-12-24T21:54:55Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +64,24 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-24T21:54:55Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 2
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=2 
+      (body:telemetry-or-audit-entry); D3=0 (no-signal); D4=0 (no-signal); 
+      F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 (no-signal); F1=0 
+      (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5883: Reviewer seat that cannot observe an outcome escalates to the operator instead of answering not-evaluated (codex, rung 5, act-outcome-observable)
@@ -57,20 +89,22 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 010-termlink (msg 22518b17, 2026-12-24, their T-1415): on two act-outcome-observable criteria the rung-5 codex seat answered `escalate` in four rounds ("have an authorized human/operator obtain <the outputs>"), once with the operator's own runme output quoted verbatim in the task; the claude seat voted green. The close gate applies the latest verdict, so the criteria went back to the operator twice with no judgement for him to make. Their operator keeps T-1415 open until this is fixed.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The seat brief (lib/reviewer/judge_cli.py ~1936) defines escalate as "needs the human. Say why." and the act-outcome / widened guidance (~1991-2009) says "return red or escalate" when output is missing. Nothing ties escalate to the operator's ruling that a human is needed only for risk (Tier 0, secret/account-bound acts, sovereignty), so a seat that cannot observe the evidence uses escalate for "I cannot see it", and the ledger applies it as an operator escalation.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A seat that cannot observe the evidence answers not-evaluated (or amber naming the missing evidence); escalate is reserved for the operator's risk classes; and an escalate that names no risk class does not route a criterion to the operator.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** 010-termlink re-runs T-1415's review and the criteria close on the panel's verdicts, or come back with a judgement the operator can actually make.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] The seat brief says escalate is ONLY for the operator's risk classes and must name which one; "I cannot observe/run/see it" is not-evaluated; recorded output quoted in the task (a runme log, a Measured block) is evidence to judge, not a reason to escalate; the act-outcome and widened sections say "red, amber or not-evaluated" instead of "red or escalate" where the issue is missing evidence
+- [ ] The verdict format carries the escalate reason class (one of the risk classes); an escalate without one is recorded as not-evaluated (never applied as an operator escalation), with the seat's text kept
+- [ ] When one seat votes green and another escalates citing a risk class, the escalation still stands (risk wins); when the escalation names no risk class, the criterion's panel outcome follows the other seats as with not-evaluated
+- [ ] Tests: a brief snapshot test for the new wording; a ledger/judge test where codex-shaped escalate text without a risk class becomes not-evaluated and the claude green closes the criterion (or the panel rules apply); a risk-class escalate still routes to the operator; existing judge/verdict-ledger tests green with and without PROJECT_ROOT; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -354,3 +388,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5883-reviewer-seat-that-cannot-observe-an-out.md
 - **Context:** Initial task creation
+
+### 2026-12-24T21:54:53Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
