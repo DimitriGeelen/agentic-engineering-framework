@@ -90,9 +90,9 @@ A TermLink worker today gets its configuration from two places: the flags `fw te
   disposition: open
   rationale: ring20 registry fields seen on its /orchestration page (tools, mcp/skills/plugins, credentials none/never, routes rt-claude-sub/rt-codex-sub); T-3580 forbids caller --env/--tools for review seats
 - **IW-2: Take ring20's registry/admission as the pinned module (T-5406 GO) or build the AEF dispatch adapter against its schema now, with the module later?**
-  confidence: 1
-  disposition: open
-  rationale: T-5406 GO separate module; T-5409 waits on ring20 T-2873/T-2874; ring20 asked 2026-12-24
+  confidence: 3
+  disposition: answered
+  rationale: operator decision 2026-12-24 recorded on ring20's side (ring20 T-2874, commit cf5a37819; msg 7368fc96), verbatim: "The current orchestration should move to AF orchestration, but until it's good enough, we will keep our one, until an AF has published it, we still keep ours." So AEF builds it in arc-030 (no ring20 module release; T-2874 parked); ring20's code at c63901260 is the reference; ring20 keeps its own running until AEF publishes and its operator judges it good enough; cutover is a ring20 task. This supersedes T-5406's separate-module GO for this capability.
 - **IW-3: How does a seat stop inheriting the operator's user permissions while keeping what it needs: launch with no user settings source and the profile supplying env/MCP/plugins, or keep the user source and refuse broad rules?**
   confidence: 1
   disposition: open

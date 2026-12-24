@@ -1,8 +1,13 @@
 ---
 id: T-5409
-name: "Pick up ring20's orchestration module (first release): pin it, connect through
-  the shared worker contract"
+name: "Port ring20's orchestration into AEF from its reference commit (c63901260), generic core only, through the shared worker contract"
 description: >
+  2026-12-24 RESCOPED (ring20 msg 7368fc96, operator decision in ring20 T-2874, cf5a37819): no ring20
+  module release will come; the orchestration moves into AEF under arc-030 and ring20 keeps its own
+  until AEF publishes one its operator judges good enough. This task is now the port of the generic
+  core (supervisor state machine, ledger, gates, registry/admission, view) from ring20's reference
+  commit c63901260, leaving ring20 specifics (uids, hosts, logins, entries) as config or adapters.
+  Wait for T-5858 GO. Original text follows.
   Ring20 side (msg 6cbb1a29, 2026-11-25): T-2873 specifics into orchestration-config.yaml,
   T-2874 split + first release; announcement on conversation aef-orchestration-module-2026-11-24.
   SCOPE includes worker-type registration (operator 2026-11-25, http://192.168.10.122:3000/orchestration/register):
