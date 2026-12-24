@@ -7,6 +7,9 @@
 #
 # t1-t8 vendor from small fixture repos; t9 is the end-to-end leg: the announced
 # recipe on an upstream carrying this checkout's code, then the clone's own fw upgrade.
+# t10-t12 are 832's confirmed route (msg 5477b900): a FRESH clone per run whose first
+# sparse phase is /bin/ and /lib/ only. The pin is then not on disk, and --print-includes
+# left both designer files out of its list and exited 0.
 # Everything is local (file://) and under BATS_TEST_TMPDIR, which bats removes itself.
 
 load ../test_helper
@@ -263,4 +266,76 @@ _upgrade_from_src() {
     grep -qF "$REL_H" "$T/last"
     grep -qF "$REL_V" "$T/last"
     [[ "$(tail -1 "$T/out")" == *"cd $PROJ && .agentic-framework/bin/fw designer sync --from-tag"* ]]
+}
+
+# ── 832's sequence: fresh clone, first phase without the pin ─────────────────
+
+_print_to_files() {  # <fw> [args...] — stdout and stderr apart; sets $rc
+    local fw="$1"; shift
+    rc=0
+    env -i PATH=/usr/bin:/bin HOME="$T/home" bash "$fw" vendor --print-includes "$@" >"$T/pi.out" 2>"$T/pi.err" || rc=$?
+}
+
+@test "t10 fresh partial clone, first phase /bin/ /lib/: the list has both designer files and fw upgrade installs them" {
+    _real_upstream
+    git clone -q --filter=blob:none --no-checkout --branch v0.0.1-be.2 "file://$UP" "$SRC" 2>/dev/null
+    git -C "$SRC" sparse-checkout set --no-cone /bin/ /lib/
+    git -C "$SRC" checkout -q 2>/dev/null
+    [ ! -e "$SRC/policy/designer-pin.yaml" ]
+
+    _print_to_files "$SRC/bin/fw" --upgrade
+    cat "$T/pi.out" "$T/pi.err"
+    [ "$rc" -eq 0 ]
+    [ "$(grep -cxF "$REL_H" "$T/pi.out")" -eq 1 ]
+    [ "$(grep -cxF "$REL_V" "$T/pi.out")" -eq 1 ]
+    # the same list, in the same order, as from a tree with the pin on disk
+    bash "$FRAMEWORK_ROOT/bin/fw" vendor --print-includes --upgrade > "$T/pi.full"
+    diff "$T/pi.full" "$T/pi.out"
+    _print_to_files "$SRC/bin/fw"
+    [ "$rc" -eq 0 ]
+    bash "$FRAMEWORK_ROOT/bin/fw" vendor --print-includes | diff - "$T/pi.out"
+
+    # second phase exactly as 832 runs it (no leading slashes), then the upgrade
+    git -C "$SRC" sparse-checkout set --no-cone $(cat "$T/pi.full")
+    git -C "$SRC" checkout -q 2>/dev/null
+    [ -f "$SRC/$REL_H" ]; [ -f "$SRC/$REL_V" ]
+    env -u PROJECT_ROOT -u FRAMEWORK_ROOT "$SRC/bin/fw" vendor --target "$PROJ" --source "$SRC" >/dev/null 2>&1
+    rm -f "$PROJ/.agentic-framework/$REL_H" "$PROJ/.agentic-framework/$REL_V"
+    printf 'project_name: proj\nversion: 0.0.1\nprovider: claude\n' > "$PROJ/.framework.yaml"
+    _upgrade_from_src
+    tail -30 "$T/out"
+    [ "$status" -eq 0 ]
+    ! grep -q "absent at source" "$T/out" || false
+    cmp "$FRAMEWORK_ROOT/$REL_H" "$PROJ/.agentic-framework/$REL_H"
+    cmp "$FRAMEWORK_ROOT/$REL_V" "$PROJ/.agentic-framework/$REL_V"
+}
+
+@test "t11 the pin is neither on disk nor fetchable: --print-includes prints no path and exits non-zero" {
+    _small_upstream
+    git clone -q --filter=blob:none --no-checkout --branch B "file://$UP" "$SRC" 2>/dev/null
+    mkdir -p "$SRC/bin"; cp "$FRAMEWORK_ROOT/bin/fw" "$SRC/bin/fw"
+    mv "$UP" "$T/aside/up"
+    local a
+    for a in "" --upgrade; do
+        _print_to_files "$SRC/bin/fw" $a
+        cat "$T/pi.err"
+        [ "$rc" -ne 0 ]
+        [ ! -s "$T/pi.out" ]
+        grep -qF 'cannot read policy/designer-pin.yaml' "$T/pi.err"
+    done
+    # no git at all: the same
+    mkdir -p "$T/bare/bin"; cp "$FRAMEWORK_ROOT/bin/fw" "$T/bare/bin/fw"
+    _print_to_files "$T/bare/bin/fw" --upgrade
+    [ "$rc" -ne 0 ]
+    [ ! -s "$T/pi.out" ]
+}
+
+@test "t12 a tree without the pin nested in another repo never reads that repo's pin" {
+    _small_upstream
+    git clone -q "$UP" "$T/outer"
+    [ -f "$T/outer/policy/designer-pin.yaml" ]
+    mkdir -p "$T/outer/nested/bin"; cp "$FRAMEWORK_ROOT/bin/fw" "$T/outer/nested/bin/fw"
+    _print_to_files "$T/outer/nested/bin/fw" --upgrade
+    [ "$rc" -ne 0 ]
+    [ ! -s "$T/pi.out" ]
 }

@@ -59,11 +59,17 @@ release_be_next_tag() {
 release_be_upgrade_notice() {
     local tag="$1" fw paths
     fw="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/bin/fw"
-    paths=$(bash "$fw" vendor --print-includes --upgrade 2>/dev/null | sed 's|^|/|' | tr '\n' ' ')
+    # T-5856: a failing printer gives no list; a recipe with an empty one must not go out.
+    if ! paths=$(bash "$fw" vendor --print-includes --upgrade); then
+        echo "ERROR: no field-test notice for $tag: the path list could not be built (above)" >&2
+        return 1
+    fi
+    paths=$(sed 's|^|/|' <<<"$paths" | tr '\n' ' ')
     echo "Field projects: upgrade from a partial clone of $tag (git 2.35+; only the files fw uses are fetched):"
     echo "  git clone --filter=blob:none --no-checkout --branch $tag <framework repo URL> <dir>"
     echo "  git -C <dir> sparse-checkout set --no-cone ${paths% }"
     echo "  git -C <dir> checkout && <dir>/bin/fw upgrade /path/to/project"
+    echo "  Building the list yourself with fw vendor --print-includes? First check out /bin/ and /policy/designer-pin.yaml."
     echo "  No --depth needed: the history is small, and fw upgrade fetches any it lacks."
     # T-5856: the designer files carry their version in the name, so an old pattern list misses them.
     echo "  Reusing a clone from an earlier tag? Check out $tag, then run the sparse-checkout line above again: the list changes between tags."

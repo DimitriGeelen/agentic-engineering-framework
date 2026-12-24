@@ -37,6 +37,22 @@ notice() { ( source "$ROOT/lib/release-tags.sh"; release_be_upgrade_notice "$1" 
     ! grep -qE 'https?://|github\.com|@[a-z0-9.-]+:' <<<"$output" || false
 }
 
+@test "T-5856: the notice names the designer pin for a project that builds the list itself" {
+    run notice v1.8.16-be.200
+    [ "$status" -eq 0 ]
+    grep -qF 'First check out /bin/ and /policy/designer-pin.yaml.' <<<"$output"
+}
+
+@test "T-5856: no notice when the path list cannot be built" {
+    local t="$BATS_TEST_TMPDIR/fwroot"
+    mkdir -p "$t/bin" "$t/lib"
+    cp "$ROOT/bin/fw" "$t/bin/fw"; cp "$ROOT/lib/release-tags.sh" "$t/lib/"
+    run bash -c 'source "$1/lib/release-tags.sh"; release_be_upgrade_notice v1.8.16-be.200' _ "$t"
+    [ "$status" -ne 0 ]
+    grep -qF 'no field-test notice for v1.8.16-be.200' <<<"$output"
+    ! grep -qF 'sparse-checkout set --no-cone' <<<"$output" || false
+}
+
 @test "T-5856: the notice tells a project reusing an earlier tag's clone to re-run the sparse-checkout line" {
     run notice v1.8.16-be.200
     [ "$status" -eq 0 ]

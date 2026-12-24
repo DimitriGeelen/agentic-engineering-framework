@@ -70,11 +70,21 @@ _fw_vendor_includes() {
     printf '%s\n' "${_inc[@]}"
 }
 
-# T-5655: one value from policy/designer-pin.yaml (vendored_path, validator_path).
+# T-5856: the text of policy/designer-pin.yaml. A clone whose first sparse phase left the
+# pin out (832: /bin/ and /lib/ only) has it in HEAD, not on disk, so read it from git; a
+# partial clone fetches that one file. "HEAD:./" is relative to <root>, so a tree nested in
+# another repo never reads that repo's own pin. Non-zero when neither place has it.
+_fw_vendor_pin_text() {
+    local _root="$1" _pin=policy/designer-pin.yaml
+    if [ -f "$_root/$_pin" ]; then cat "$_root/$_pin"; return; fi
+    env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE GIT_TERMINAL_PROMPT=0 \
+        git -C "$_root" show "HEAD:./$_pin" </dev/null
+}
+
+# T-5655: one value (vendored_path, validator_path) from the designer pin's text.
 _fw_vendor_pin_path() {
-    local _pin="$1" _key="$2" _line _rel
-    [ -f "$_pin" ] || return 0
-    _line="$(grep -E "^${_key}:" "$_pin" 2>/dev/null | head -1 || true)"
+    local _text="$1" _key="$2" _line _rel
+    _line="$(grep -E "^${_key}:" <<<"$_text" | head -1 || true)"
     _rel="${_line#"${_key}":}"
     _rel="${_rel%%#*}"
     printf '%s' "$_rel" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//'
@@ -88,12 +98,18 @@ _fw_vendor_pin_path() {
 # (the version fallback when the clone has no tag). fw upgrade checks out exactly
 # this list (lib/upgrade.sh _upgrade_sparse_checkout). A path do_vendor copies
 # that is not printed here fails tests/unit/t5655_upgrade_sparse_clone.bats.
+# T-5856: when the pin cannot be read it prints no path and returns 1. A list without the
+# designer files looks complete, and the upgrade made from it has no designer.
 _fw_vendor_print_includes() {
-    local _root="$1" _upgrade="${2:-}" _k _rel
+    local _root="$1" _upgrade="${2:-}" _k _rel _pin_text
+    if ! _pin_text="$(_fw_vendor_pin_text "$_root")"; then
+        echo "ERROR: fw vendor --print-includes: cannot read policy/designer-pin.yaml in $_root, on disk or from its git HEAD; no list printed, because it would lack the designer files. In a sparse clone, add /policy/designer-pin.yaml to the first sparse-checkout set and check out again." >&2
+        return 1
+    fi
     _fw_vendor_includes
     echo FRAMEWORK.md
     for _k in vendored_path validator_path; do
-        _rel="$(_fw_vendor_pin_path "$_root/policy/designer-pin.yaml" "$_k")"
+        _rel="$(_fw_vendor_pin_path "$_pin_text" "$_k")"
         if [ -n "$_rel" ]; then echo "$_rel"; fi
     done
     if [ "$_upgrade" = --upgrade ]; then
@@ -104,13 +120,14 @@ _fw_vendor_print_includes() {
 }
 
 # T-5655: `fw vendor --print-includes [--upgrade]` answers here, before path
-# resolution or any lib is sourced: it must run from a clone holding only bin/.
+# resolution or any lib is sourced: it must run from a clone holding only bin/ (git
+# supplies the designer pin when it is not on disk, T-5856).
 if [ "${1:-}" = vendor ] && [[ " ${*:2} " == *" --print-includes "* ]]; then
     _fw_pi_root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
     if [[ " ${*:2} " == *" --upgrade "* ]]; then
-        _fw_vendor_print_includes "$_fw_pi_root" --upgrade
+        _fw_vendor_print_includes "$_fw_pi_root" --upgrade || exit 1
     else
-        _fw_vendor_print_includes "$_fw_pi_root"
+        _fw_vendor_print_includes "$_fw_pi_root" || exit 1
     fi
     exit 0
 fi
