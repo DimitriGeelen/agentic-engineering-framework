@@ -1,0 +1,112 @@
+# T-4940: is v1.8.16 ready for master?
+
+Prepared 2026-12-24 for the operator. Nothing was released, tagged or pushed.
+
+## Recommendation: not yet
+
+**Release v1.8.16 from a new tag, be.122, after three things:**
+
+1. A stable Workflow Designer from 832 is pinned. Without it the release command refuses, and there is no bypass.
+2. Three testers report a clean upgrade to be.122, including 832's verdict on T-5839 and T-5845.
+3. The full test suite is compared with v1.8.15 and shows no new failure.
+
+## Proposed cut point
+
+**The content of `v1.8.16-be.121` (6d1e12f08), re-tagged as be.122 with a stable designer.**
+
+| Candidate | Field evidence | Why not release it as it is |
+|---|---|---|
+| be.120 (55dae58c7) | Four clean upgrades: ring20, 150, AEF-ontology-agent, 832 | Contains three defects testers reported (T-5839, T-5845, T-5840). Pins designer 0.55.0-be.2 |
+| **be.121 (6d1e12f08)** | None yet. 832 is upgrading now. The throwaway run passed | Fixes those three defects. Pins designer 0.55.0-be.4 |
+| HEAD | None | be.121 plus T-5849 and T-5850. Pins designer 0.55.0-be.4 |
+
+Every tag since be.98 pins a pre-release designer, so **no recent tag can be released unchanged**.
+
+The release command works on HEAD only; it cannot be pointed at a tag. So the release must happen while HEAD is the
+tested tag. Commits made after be.122 would be released too, untested.
+
+## What the release contains
+
+- 4,891 commits since v1.8.15, up to be.121. About 530 tasks changed files that projects receive.
+- **Security:** closed several ways around the gates; outside data transfer and GitHub writes need your approval.
+- **Upgrades:** local edits survive, the download is about 100 MB, and Watchtower restarts itself.
+- **AI review:** isolated seats, real screenshots, checked votes.
+- **Agent messages:** mail reaches the main session and wakes it when idle.
+- **Watchtower:** faster pages, readable colours, listens on this machine only by default.
+
+Consumer text: `docs/releases/v1.8.16-notes.md` (draft).
+
+## Open failures
+
+**Not fixed. Fix them, or say yes to releasing with them:**
+
+| Item | Effect | Reported by |
+|---|---|---|
+| T-5819 | `fw reviewer judge` never saves a result in some projects | aef-project, be.120 |
+| T-5683 (part) | The judge leaves ledger files and the task file uncommitted | 832, be.115 |
+| T-5732 | A file path can send a review to you by mistake | 832, be.115 |
+
+All three are listed as known issues in the notes. I would fix T-5819 first: it stops AI review completely where it occurs.
+
+**Fixed, but the tester has not confirmed:**
+
+| Item | Fixed in | Who can confirm |
+|---|---|---|
+| T-5839, T-5845 wrong-task check bypassed | be.121 | 832 (running now) |
+| T-5840 `/fabric` page error | be.121 | 010-termlink (not scheduled) |
+| T-5818, T-5820 judge failures | be.121 | aef-project |
+| T-5008 review seat stopped a production service | be.50 | ring20-dashboard, silent since 2026-11-16 |
+| T-5442 one review seat gives no verdict | be.87 | 150 |
+| T-5379 origin of automatic prompts | be.70 to be.74 | 010-termlink |
+| Rung-5 page checks could not close | be.57 | ring20-dashboard (works at 832) |
+
+A fix that failed in the field needs its own new report; clean upgrades do not cover it. T-5008 is the serious one. If
+ring20-dashboard stays silent, ask another project to run the test, or accept it explicitly.
+
+## Fixes without a positive field test
+
+- **27 tasks new in be.121**, listed in the field record. Three clean upgrades to be.122 cover those that have not failed
+  before.
+- **2 tasks after be.121:** T-5849 and T-5850.
+- **3 older fixes:** T-5008, T-5442 and T-5379.
+- Everything else up to be.120 has its own WORKS or is covered by the four clean upgrades.
+
+## Release gates
+
+| Gate | State |
+|---|---|
+| Field record complete | Yes, `docs/reports/field-test-v1.8.16-results.md` |
+| Designer pin stable | **No**, 0.55.0-be.4. The last stable pin was 0.54.0 |
+| Throwaway run | be.121 passed on the third run; the first two failed on the test setup (T-5850). be.122 needs its own |
+| Full suite compared with v1.8.15 | **Not done** |
+| Nightly fast tests, 2026-12-24 | 0 failures in 8,905 tests; 10 test files timed out and have no result |
+| Release notes | Draft committed; final wording after the tag |
+| Release decision | None recorded, and none was made here |
+
+## Dry run
+
+`bin/fw release tag-and-release --dry-run`, 2026-12-24, exit code 0. The exit code does not mean "ready": a dry run
+only prints what a real run would refuse. Key lines:
+
+```
+No valid release decision for v1.8.16: no release decision is recorded for v1.8.16 (an unattended run would refuse)
+Designer pin names a be cut: 0.55.0-be.4 (HEAD), 0.55.0-be.4 (worktree) (a real run would refuse; re-pin to a stable designer release)
+Release notes: docs/releases/v1.8.16-notes.md
+Remote 'origin/master' is an ancestor of HEAD — fast-forward available.
+would tag v1.8.16 (4905 commits since v1.8.15, bump=patch)
+would reconcile VERSION 1.8.15 → 1.8.16 (tag-as-canonical, T-3242)
+would fast-forward master by 4905 commit(s) to v1.8.16
+would push bleeding-edge in the same atomic push (T-3848)
+release v1.8.16: 0 posted, 0 closed, 2 held, 0 failed (dry-run: nothing posted or closed)
+```
+
+A real run would also close ten GitHub issues: #98, #102, #103 and #107 to #113. #104 is already logged. #106 and #68
+stay open because their tasks are.
+
+## Next steps
+
+1. Ask 832 for a stable designer release.
+2. Decide on T-5819, T-5683 and T-5732: fix first, or release with them as known issues.
+3. Wait for 832's be.121 result. Then pin the designer, tag be.122 and run the throwaway test.
+4. Collect three clean upgrades to be.122, and run the full suite against v1.8.15.
+5. Release while HEAD is still be.122.
