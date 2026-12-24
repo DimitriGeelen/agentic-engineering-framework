@@ -2787,12 +2787,16 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
     # Round 8 (codex 2): THE requirement the ledger enforces at registration, record and apply —
     # history-aware (every committed version of the task file, and HEAD, the revision this run
     # will review) — not the current frontmatter alone.
-    revision = vl._head_sha(root)
     try:
+        revision = vl._head_sha(root)
         due, reason = vl.task_required_strength(root, task_id, [c.get("raw_body", c.get("body", "")) for c in judged],
                                                 task_data.get("text") or "", revision)
     except vl.HistoryUnreadable as e:
         res.update(error=str(e), code=1)
+        return res
+    except vl.RUN_ERRORS as e:      # T-5854
+        res.update(error=f"nothing dispatched: git cannot read the reviewed revision "
+                         f"({type(e).__name__}: {e})", code=1)
         return res
     decision = review_policy.ceiling_decision(root, due, reason, now)
     # T-5587 (R-21): plan the rung the ledger will grant — never a step-down for outside work.
@@ -2889,13 +2893,15 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
     if overflow:
         res.update(code=1, error=overflow)
         return res
-    if revision:      # T-5854: what registration would refuse, before anything is spent
-        for kind in dict.fromkeys(s["kind"] for s in plan["dispatch"]):
-            try:
-                vl.seat_launch(root, revision, kind)
-            except ValueError as e:
-                res.update(code=1, error=f"nothing dispatched: {kind}: {e}")
-                return res
+    # T-5854: what registration would refuse, before anything is spent.
+    for kind in dict.fromkeys(s["kind"] for s in plan["dispatch"]):
+        if not revision and not vl.runs_verbs(kind):
+            continue                # a harness seat: refused below, where nothing can be bound
+        try:
+            vl.seat_launch(root, revision, kind)
+        except ValueError as e:
+            res.update(code=1, error=f"nothing dispatched: {kind}: {e}")
+            return res
     run_id = f"run-{task_id.lower()}-{uuid.uuid4().hex[:10]}"
 
     def _brief(s: dict, kind: str) -> str:
@@ -2903,12 +2909,12 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
                             evidence=evidence, seat=s["seat"] if rung >= 5 else "",
                             operator_only=operator, run_id=run_id, degraded=degraded,
                             revision=revision, kind=kind, root=root)
-    briefs = {}
+    briefs, dispatched = {}, {s["seat"] for s in plan["dispatch"]}
     for s in seats:
         try:
             briefs[s["seat"]] = _brief(s, s.get("kind", ""))
-        except ValueError as e:      # T-5854: this project's path cannot go into a command
-            if s in plan["dispatch"]:
+        except vl.LauncherPathError as e:      # T-5854: this project's path cannot go into a command
+            if s["seat"] in dispatched:
                 res.update(code=1, error=f"nothing dispatched: {e}")
                 return res
             # Nothing launches this seat here: it gets the brief that prints no command.
