@@ -16,7 +16,7 @@ description: >
   cannot record. Security-sensitive: the settings file is signed into the review run
   (T-3580); widen only to the exact protocol commands.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -50,7 +50,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-16T12:56:15Z
-last_update: '2026-12-16T13:01:00Z'
+last_update: 2026-12-24T11:35:46Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -99,20 +99,22 @@ bvp_scores_proposed:
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
 
 Possible second consumer, 2026-12-22 (greenfield, relayed by the operator; matched by description only, causes not compared): greenfield's T-388 "reviewer seats cannot execute anything" looks like this defect, and its T-447 "the reviewer seat uses an old login" may relate to T-5820 (worker binary resolution). If the causes match, the seat-permission defect is not aef-project-specific; ask greenfield for T-388's evidence before building.
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** aef-project (msg 631ce242, their T-011 and G-001, vendored be.120): three `fw reviewer judge` seats finished full amber reviews and recorded 0 ledger rows. The v1.8.16 readiness report (T-4940, 2026-12-24) lists it as an open field FAILS. Operator ruling 2026-12-24, verbatim: "1 fix them first, start with T-5819". Greenfield's T-388 ("reviewer seats cannot execute anything") may be the same defect.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** A claude review seat is launched with `--setting-sources user` plus the pinned, signed `policy/review-worker-settings.json`, which today holds only `deny` rules (kill patterns) and no `allow`. Headless (`claude -p`), any tool call that no allow rule covers is auto-denied. The seat's recording protocol needs to run `printenv FW_SIDECAR_AGENT_ID`, `fw reviewer verdict digest` and `fw reviewer verdict record`, and to write under `.context/reviews/evidence/`. Whether it may depends entirely on the USER settings of whoever runs the dispatch. Here, `/root/.claude/settings.json` is `defaultMode: auto` with 929 Bash allow rules, so it works. On a consumer with default user settings it is auto-denied, and the seat ends amber with nothing recorded.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A review seat can record its verdict on any host, independent of the user's own settings, with permission widened to exactly the recording protocol and nothing else.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** With empty user settings, a claude review seat can run the protocol's exact commands and write its evidence, and nothing else beyond what it could before. A dispatch whose seat could not record fails early with a clear reason, instead of finishing amber with 0 rows.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] The exact commands and paths the review protocol makes a claude seat use are listed in the task (from the brief/preamble code, not from memory). The pinned `policy/review-worker-settings.json` gains `allow` rules for exactly those, and nothing broader (no `Bash(*)`, no wildcard on `fw` itself, no write outside the evidence directory). The `deny` rules are unchanged.
+- [ ] The env lookup is removed from the protocol where the dispatcher can pass the literal value: the dispatch id or agent id appears in the brief, so no `$FW_SIDECAR_AGENT_ID` expansion is needed.
+- [ ] A test shows that, with an empty user settings source, the pinned settings allow each protocol command, and still deny the kill patterns plus a representative out-of-scope command (another `fw` verb, a write elsewhere). It checks the settings rules themselves, so no real seat or account is needed. The existing review-dispatch and settings tests pass, including the signed-settings checks of T-3580.
+- [ ] An independent two-vendor review of the settings diff, briefed to find any way the new allow rules let a seat do more than record, finds no widening, or every finding is fixed. Uses are logged with `bin/fw review cost log`.
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -396,3 +398,6 @@ Possible second consumer, 2026-12-22 (greenfield, relayed by the operator; match
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5819-review-seat-cannot-record-its-verdict-in.md
 - **Context:** Initial task creation
+
+### 2026-12-24T11:35:46Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
