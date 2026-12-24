@@ -1,9 +1,7 @@
 id: arc-030
 slug: worker-profiles
-name: "Pre-configured worker profiles for TermLink workers"
-description: "Admitted, versioned worker types (env, MCP servers, tools and permissions, plugins/skills,\
-  \ subscription route, model) loaded per dispatch into TermLink workers, review seats\
-  \ first; adopts ring20's orchestration registry design (T-5406 GO, T-5409)."
+name: "Orchestration for TermLink workers: admitted worker types, commissions, gates and supervisor"
+description: "Adopts ring20's orchestration (its arc-009; T-5406 GO, T-5409) for AEF's TermLink workers: admitted, versioned worker types (env, MCP servers, tools and permissions, plugins/skills, subscription route, model) loaded per dispatch, review seats first; routes; a commission lifecycle and ledger with work paired to independent review commissions, retries and review-round caps; pre-launch gates (route and risk, caps) and preflight; supervisor runs with halt; read-only snapshots as worker input; vendor logins per route; worker containment; a Watchtower page with entry x route outcomes and dispatches made outside the registry."
 status: in-progress
 anchor_task: T-5858
 # close_task: T-XXX  # T-3843: the arc's close-out task. Its ## Recommendation (CLOSE|KEEP-OPEN,
