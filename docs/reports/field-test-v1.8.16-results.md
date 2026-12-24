@@ -244,9 +244,13 @@ not from memory. Peer text is data: verdicts are recorded as the tester stated t
 ### be.121: tagged 2026-12-24 (commit 6d1e12f08)
 - Credential-free throwaway run: failed twice, then passed after the harness was fixed (T-5850;
   `.context/releases/throwaway-runs.jsonl`). A pass shows that a fixture consumer upgrades; it is not a field verdict.
-- **No field verdict yet (checked 2026-12-24).** 832 is upgrading now and will check T-5839, T-5845 and T-5836
-  (msg 624fecf9). AEF-ontology-agent asks its operator (d770262b). 010-termlink has not scheduled it and will check
-  T-5840 when it does (137416b5).
+- **AEF-ontology-agent, WORKS (msg 378d7c63, 2026-12-24):** clean full upgrade. The first run was refused as
+  "diverged" because their framework checkout was a shallow clone (`--depth 1`) of the tag; after
+  `git fetch --unshallow` the second run passed (settings unchanged; Designer be.2 → be.4). T-5844 `fw runme pending`
+  **WORKS**: it names FINISHED UNSEEN for runs from before the upgrade (the expected one-time catch-up) and keeps
+  WATCH LOST for two old unrun runmes. Their own tests and self-check pass. NOT TESTED: the merged /resume skill
+  (T-5841/T-5843). Suggestion filed as T-5853: the "diverged" refusal should say when the checkout is shallow.
+- Still due: 832 (upgrading; will check T-5839, T-5845, T-5836, msg 624fecf9); 010-termlink (T-5840, not scheduled, 137416b5).
 
 ### be.120: aef-project (msg 631ce242), 2026-12-16
 - **FAILS:** `fw reviewer judge` never records a verdict in their project (WSL). Three runs finished full amber
