@@ -13,7 +13,7 @@ description: >
   a seat runs with; a seat cannot change them). Needs its own independent review.
   Blocks closing T-5819.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T12:55:58Z
-last_update: '2026-12-24T13:01:31Z'
+last_update: 2026-12-24T14:41:40Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -94,20 +94,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5819 two-vendor review round 1 (codex and claude-code, both UNSAFE), finding R4: the review seat's allow rules in `policy/review-worker-settings.json` are RELATIVE (`Bash(bin/fw reviewer verdict <verb>:*)`, same under `.agentic-framework/bin/fw`). Claude Code matches them by text, so `cd <subdir> && bin/fw reviewer verdict …` is allowed and would run `<subdir>/bin/fw`. The operator ruled "2" (2026-12-24): narrow it, do not accept it as a known limit. Recorded under T-5819 `## Decisions`.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** A relative launcher path names no particular file. The rule can only name THE project's fw if it carries the project's absolute path, which the committed file cannot know (every consumer lives at a different root). So the settings the worker loads must be derived per dispatch from the committed file, and the derived copy is what the T-3580 chain signs.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A review worker's allow rules name only this project's own fw launcher by absolute path; the derived settings are a pure, checked function of the committed file and the project root, signed at registration and re-checked at start and complete exactly as the copied file is today.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `cd sub && bin/fw reviewer verdict record …` matches no allow rule in a review seat; the seat's brief prints the absolute command, which does match; everything else in the T-3580 chain (accepted set, hashes, start/complete re-check) is unchanged in strength.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Registration writes `<wdir>/settings.json` = derive(committed settings at the reviewed revision, project root): every relative launcher allow rule is replaced by the same rule on the absolute path of that launcher under the root, only for launchers that exist there as executables; no relative allow rule remains; deny rules and `crossSessionInbound` unchanged; its hash is signed as today
+- [ ] Registration refuses (fail closed, clear message) when the project root's absolute path contains a character that is special in a permission rule or a shell word (anything outside `[A-Za-z0-9._/+@-]`)
+- [ ] The committed-file check still accepts exactly WORKER_SETTINGS_ACCEPTED; start and complete reject a `<wdir>/settings.json` that differs from derive(committed, root) by one byte
+- [ ] The seat's brief (`judge_cli._build_brief`) prints the recording commands with the same absolute launcher path the derived settings allow
+- [ ] Tests: a unit test pins derive() (both layouts, a missing launcher, a refused root, a deny-only committed file passes through); a test shows a relative `bin/fw reviewer verdict record` string matches no allow rule of a derived file while the absolute one does; existing T-3580/T-5819 tests stay green (`tests/unit/test_t5819*`, the verdict-ledger and judge suites) and `fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -391,3 +394,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5854-review-seat-allow-rules-on-the-projects-.md
 - **Context:** Initial task creation
+
+### 2026-12-24T14:41:40Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
