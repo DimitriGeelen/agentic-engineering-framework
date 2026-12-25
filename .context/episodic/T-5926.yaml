@@ -1,0 +1,105 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5926: aef-task-lifecycle v7: apply the patterns settled with 832 after v6 (repeated field for match and write; branch-dependent status as an input expect on the following step plus a Rule: line)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-25T22:16:34Z
+# ============================================================================
+
+task_id: T-5926
+task_name: "aef-task-lifecycle v7: apply the patterns settled with 832 after v6 (repeated field for match and write; branch-dependent status as an input expect on the following step plus a Rule: line)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-25T21:19:14Z
+completed: 2026-12-25T22:15:49Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-25T22:37:45+01:00
+last_commit: 2026-12-25T23:14:37+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  scoped to bring the task-lifecycle and both inception maps in line with the patterns settled with 832; T-5912 report records the second set of patterns. map-to-code check reads a branch-dependent result from the step after the branch. field catalog: a question names the inception that holds it (261 to 262 attributes). task lifecycle v7 and both inception maps v4 follow the patterns settled with 832. vendored copy of the check, the catalog and its generator. build report; four criteria ticked, findings for 832 listed for the parent to send
+
+# Key outcomes
+outcomes:
+  - '`aef-task-lifecycle` v7: a field that is both found by and written is listed twice (`role="match"` and `role="write"`); branch-dependent status moved to an input expect on the step after the branch, with a `Rule:` line on the checking step'
+  - 'Inception maps: each io has a distinct name that states its role (e.g. `inception`, `build-task`); IW questions matched on the owning inception AND the question id, with `InceptionQuestion.inception` added to the catalog through `tools/field_catalog.py`; list-wide expects on a `cardinality="many"` io'
+  - 'All three saved through `POST /api/save`; validator with `--field-catalog` clean; `python3 lib/designer_store.py check` clean; census pin updated; the T-5915 map-to-code check still matches'
+  - 'Findings for 832, if any, listed in the build report for the parent to send'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/policy/aef-field-catalog.json'
+  - '.agentic-framework/tools/corpus_conformance.py'
+  - '.agentic-framework/tools/field_catalog.py'
+  - '.context/designer/projects/aef-inception-flow/meta.json'
+  - '.context/designer/projects/aef-inception-flow/v4.bpmn'
+  - '.context/designer/projects/aef-inception-lifecycle/meta.json'
+  - '.context/designer/projects/aef-inception-lifecycle/v4.bpmn'
+  - '.context/designer/projects/aef-task-lifecycle/meta.json'
+  - '.context/designer/projects/aef-task-lifecycle/v7.bpmn'
+  - '.tasks/active/T-5926-aef-task-lifecycle-v7-apply-the-patterns.md'
+  - 'docs/reports/T-5912-workflow-map-data-and-checks.md'
+  - 'docs/reports/T-5926-build-report.md'
+  - 'policy/aef-field-catalog.json'
+  - 'tests/unit/test_corpus_lint.py'
+  - 'tests/unit/test_t5915_map_state_changes.py'
+  - 'tools/corpus_conformance.py'
+  - 'tools/field_catalog.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-25T22:37:45'
+    action: 'T-5926: scoped to bring the task-lifecycle and both inception maps in line with the patterns settled with 832; T-5912 report records the second set of patterns'
+  - time: '2026-12-25T22:56:22'
+    action: 'T-5926: map-to-code check reads a branch-dependent result from the step after the branch'
+  - time: '2026-12-25T22:56:23'
+    action: 'T-5926: field catalog: a question names the inception that holds it (261 to 262 attributes)'
+  - time: '2026-12-25T22:56:30'
+    action: 'T-5926: task lifecycle v7 and both inception maps v4 follow the patterns settled with 832'
+  - time: '2026-12-25T22:56:49'
+    action: 'T-5926: vendored copy of the check, the catalog and its generator'
+  - time: '2026-12-25T23:14:37'
+    action: 'T-5926: build report; four criteria ticked, findings for 832 listed for the parent to send'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 6 commit(s), 56 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 56
+  commits: 7
+  files_changed: 20
+  lines_added: 1880
+  lines_removed: 33
+  footprint_refreshed_at: '2026-12-25T22:16:49Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5926-aef-task-lifecycle-v7-apply-the-patterns.md
+generated_by: context-agent-hybrid
