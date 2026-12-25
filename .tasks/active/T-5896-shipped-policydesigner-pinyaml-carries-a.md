@@ -362,12 +362,12 @@ bin/fw vendor self --check --task T-5896
 ## Recommendation
 
 **Recommendation:** GO
-**Rationale:** The shipped designer pin no longer carries an internal address, and this host behaves exactly as before. The only rendered changes are one new row on /config and the designer's not-synced text naming the setting; a spot check of /config shows the key and no LAN address.
+**Rationale:** The shipped designer pin no longer carries an internal address, and this host behaves exactly as before. The only rendered changes are one new row on http://192.168.10.107:3000/config and the designer's not-synced text naming the setting; a spot check of that config page shows the key and no LAN address.
 **Evidence:**
 - `policy/designer-pin.yaml` has no `source_origin`; the LAN-address lint covers the pin again (`tools/lan-address-lint.py` clean).
 - `fw designer status` and `sync --from-tag --dry-run` output identical before/after on this host; the origin lives in the gitignored `.context/settings.yaml`.
 - 14 new tests (resolution order, unset behaviour per verb) + 145 designer/upgrade/config bats + 79 pytest; invariants 175/175; Watchtower restarted and current.
-- `curl /config` contains `DESIGNER_SOURCE_ORIGIN` once and no internal address.
+- The page http://192.168.10.107:3000/config contains `DESIGNER_SOURCE_ORIGIN` once and no internal address.
 
 <!-- T-2945: same shape as inception.md's block — the gate that reads it
      (audit_inception_recommendation, lib/task-audit.sh:117) is shared, so the
