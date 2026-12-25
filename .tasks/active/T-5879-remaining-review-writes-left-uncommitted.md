@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:25:32Z
-last_update: 2026-12-25T10:46:32Z
+last_update: 2026-12-25T11:47:19Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -137,6 +137,13 @@ bvp_scores_proposed:
 - [x] Q6: without a repository nothing pending in applied.jsonl refuses an operator verb, and the new row is a line of its own
 - [x] Ledger, history check and acknowledgements split lines at a newline byte only; no caller of `_read_strict` is left
 - [x] Round 6 regression: every test file touching verdict_ledger / judge_cli / review_cost / commit_records green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`; ledger audit output and producer sets on this repository identical before and after
+- [x] R1: after its commit, `resolve-escalation` asks the full reader rule, history included, whether the row it wrote counts, and reports exactly that: counts, counts with other content, does not count (with the way out that fits), or unknown
+- [x] R2: a resolution issued again names its verdict ids (`--verdict-id`, printed in every re-issue command); with none named the open ones are listed and nothing is written, and an id that is no open escalation of the criterion is refused
+- [x] R3: a note in the way is reported with its line and the advice for that place; the same id under another criterion does not block when the file itself shows that it is another criterion
+- [x] R4: every reader in `lib/verdict_ledger.py` and `lib/review_cost.py` splits these logs with one function; task text and bytes come from one reading, so CRLF task files work for both verbs; the mode check tests for a regular file first
+- [x] R5: without a repository no history check refuses a re-issue, and the audit says "no repository" without history-repair advice
+- [x] R6: the tests compare the verb's report with the counting result by commit and row, and cover a hook that rewrites only a row's text, the log changed after the commit, re-issue after a foreign row, an id under two criteria, CRLF, and the audit without a repository
+- [x] Round 7 regression: every test file touching verdict_ledger / judge_cli / review_cost / commit_records green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`; ledger audit output and producer sets on this repository identical before and after
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -323,7 +330,7 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
-python3 -m pytest tests/unit/test_t5879_run_end_and_operator_commits.py tests/unit/test_t5879_round5_derived_from_git.py tests/unit/test_t5879_round6_reported_as_counted.py tests/unit/test_t5852_completion_and_apply_commit.py tests/unit/test_t5486_vote_reuse.py -q > /tmp/.t5879 2>&1 && grep -q passed /tmp/.t5879
+python3 -m pytest tests/unit/test_t5879_run_end_and_operator_commits.py tests/unit/test_t5879_round5_derived_from_git.py tests/unit/test_t5879_round6_reported_as_counted.py tests/unit/test_t5879_round7_reported_by_the_reader.py tests/unit/test_t5852_completion_and_apply_commit.py tests/unit/test_t5486_vote_reuse.py -q > /tmp/.t5879 2>&1 && grep -q passed /tmp/.t5879
 bin/fw vendor self --check --task T-5879
 
 ## RCA

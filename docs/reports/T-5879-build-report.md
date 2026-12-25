@@ -287,3 +287,53 @@ No live judge run was made.
 - `26b3305c4`: Q1-Q6 and their tests
 - `4d9ce3b9c`: vendored copy synced
 - the commit that adds this section (`T-5879: round 6 — build report, criteria ticked`)
+
+# Round 7 (R1-R6)
+
+Round 6 applied the per-commit rule after the verb's commit; the readers also require an intact history. Now the verb asks the readers' own function about the very row it wrote, and a resolution issued again resolves only what the operator names. Where this section and the earlier ones differ, this one holds.
+
+## What changed (lib/verdict_ledger.py unless named)
+
+| Item | Property now held | Where |
+|---|---|---|
+| R1 | After its commit, `resolve-escalation` looks for its row, by commit and content, among the resolutions the readers count. It reports one of four states: it counts; it counts although the commit holds other content (`commit_note`, no re-issue advice, and what counts is named); it does not count, with the way out that fits; or unknown. | `_resolutions_by_commit`, `_written_row_fault`, `_after_the_commit`, `_commit_checked` |
+| R2 | Every printed re-issue command names its verdict ids (`--verdict-id`, quoted for the shell). With no note left and no id named, the verb lists the open escalations, one command each, marks those only a resolution row names, and writes nothing. An id that is no open escalation of the criterion is refused, and so is leaving out one whose note would go too. | `_reissue`, `_unresolved`, `_ids_to_resolve`, the CLI |
+| R3 | A note in the way is reported with its place and line, and the advice is for that place. The same id under another criterion no longer blocks when the file itself shows that it is another criterion. | `_note_fault`, `_still_noted` |
+| R4 | One function splits these logs, for every reader in both modules. The verbs and the checks on them read a task file's text through one function. Only a regular file has a mode git would commit. | `lib/review_cost.py` `split_lines`, `_task_text`, `_mode_to_commit` |
+| R5 | Without a repository no history is asked about: a named re-issue works, and the audit gives one "no repository" WARN with advice that fits. | `_unresolved`, `uncounted_resolution_lines` |
+| R6 | The comparison in every operator test is by commit, criterion, ids and reason, not by number. | `_agrees`, `_counted` in the tests |
+
+## Behaviour to know about
+
+- **A resolution row now also holds `ac_digest`**, the digest of its criterion. It is what tells another criterion from the same one renumbered. A row without it is still read, and gets the strict rule of round 6.
+- **Issuing again needs an id.** Running the same command a second time no longer picks up what is open; it prints the commands to choose from.
+- A row another writer added stays in the audit as a WARN, with its own command, until its escalation is resolved. The log is append-only, so the row cannot be taken out.
+- Without a repository no resolution can count, so an escalation stays open there and can be issued again when named.
+
+## Where the spec was not taken literally
+
+- R1 asks for re-issue advice whenever a resolution does not count. When the history is not intact, a re-issue would be refused, so the advice is to restore the log or ask the operator, as in the audit.
+- One review's case for R4 (task files with other line ends) already held in round 6. It is now read through one function and pinned by tests.
+
+## Tests
+
+- New: `tests/unit/test_t5879_round7_reported_by_the_reader.py`, 44 tests in temporary repositories, the counting cases in the checkout and in a fresh clone. Against the round 6 code, with only the lookup helper the tests compare with added, 29 fail; the other 15 are controls or already held. A few of the 29 fail because the new option does not exist there.
+- Changed: three round 5 tests and one round 6 test issue again without naming an id, or expect "nothing to resolve" without a repository. They now follow R2 and R5.
+- Every Python test file naming verdict_ledger, judge_cli, review_cost or commit_records (142 files): 3107 tests in each mode, without and then with `PROJECT_ROOT`, all passed. They ran as 12 processes with the tests split between them; the three files that use `pkill` ran by themselves after the others.
+- Related bats: 23 files, 229 ok, 0 not ok, 0 skipped. `bin/fw test invariants`: 175 ok, 0 not ok. `bin/fw vendor self --check`: in sync.
+- On this repository the ledger audit output (463 rows, 0 failures) and the producer sets of all 98 tasks with verdicts are identical before and after. Its log holds no resolution row yet, so the resolution rules are shown by tests only.
+
+No live judge run was made.
+
+## Not done
+
+1. Item 1 of round 6's list still stands (T-3581): a row of exactly the verb's form, put in the verb's own commit in place of its row, counts. The operator is now told what counts instead.
+2. `lib/human_ac_ticks.py` and `lib/review_policy.py` read these logs too and were outside this round's files. Both still split lines their own way.
+3. The new test file has no component card: this round was limited to the code and its tests.
+4. Item 2 of round 6's list and items 1 to 4 of round 4's list still stand.
+
+## Commits of this round
+
+- `238a67006`: R1-R6 and their tests
+- `61562eec5`: vendored copy synced
+- the commit that adds this section (`T-5879: round 7 — build report, criteria ticked`)
