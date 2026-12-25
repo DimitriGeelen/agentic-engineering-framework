@@ -23,6 +23,9 @@ Read this before LATEST.md's mechanical sections. Everything below is committed 
 - Before be.122: T-5879 and T-5892 reviewed green; ideally T-5854/T-5819 final review.
 - Then: cut be.122 (throwaway run if outside PRs), announce to 832, ontology agent (waits for T-5846/T-5849), 010-termlink (re-run T-1415, T-2815), skills-manager; collect verdicts; full-suite comparison vs v1.8.15; release notes update; dry run; operator decision.
 
+## After be.122 (operator ruling 2026-12-25, verbatim: "yes, take their order after be.122")
+The ontology agent's order, one at a time: T-5763 (per-project fabric vocabulary extension; unblocks their only in-progress arc), T-5610 (core-model kinds into the vocabulary lint), T-5822 (Watchtower serves the picture SVG), T-5706 (concept/store links drift), T-5824 (picture editing; an inception — dialogue, not dispatch). Tell the ontology agent when each starts.
+
 ## Waiting on the operator
 - T-5896 render review: http://192.168.10.107:3000/review/T-5896
 - T-5885 hook wiring runme: `bash /opt/999-Agentic-Engineering-Framework/.context/runme/hook-wiring-add-mcp-egress-post-20261224T224511/runme.sh`
