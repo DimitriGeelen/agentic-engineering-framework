@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:25:32Z
-last_update: 2026-12-25T11:47:19Z
+last_update: 2026-12-25T12:57:55Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -144,6 +144,13 @@ bvp_scores_proposed:
 - [x] R5: without a repository no history check refuses a re-issue, and the audit says "no repository" without history-repair advice
 - [x] R6: the tests compare the verb's report with the counting result by commit and row, and cover a hook that rewrites only a row's text, the log changed after the commit, re-issue after a foreign row, an id under two criteria, CRLF, and the audit without a repository
 - [x] Round 7 regression: every test file touching verdict_ledger / judge_cli / review_cost / commit_records green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`; ledger audit output and producer sets on this repository identical before and after
+- [x] T1: a resolution counts only when its digest is that of the criterion it names in its own commit's task file, and none of its escalations was raised on another criterion there; the verb refuses such a mismatch and names the criterion that matches now; an escalation with no recorded digest is blocked by a note of it anywhere; vote reuse goes by the digest
+- [x] T2: a verdict id that no note and no review shows to be an escalation is refused, and the audit, the pending-rows message and the re-issue advice say so without a command
+- [x] T3: a printed re-issue command names only escalations still open, for the criterion they belong to now, and works as printed
+- [x] T4: a verdict id has the form V- plus letters, digits, - and _; anything else is refused at the verb and malformed in a row, and is never printed raw
+- [x] T5: a failing repository check is one audit WARN; committed log blobs are read as bytes
+- [x] T6: tests for each case, asserting the readers' answer and the verb's report, in the checkout and in a clone
+- [x] Round 8 regression: every test file touching verdict_ledger / judge_cli / review_cost / commit_records green with and without PROJECT_ROOT (two single failures from test order and seat timing, explained in the report, green on re-run), the related bats, `bin/fw test invariants`; ledger audit output and producer sets on this repository identical before and after
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

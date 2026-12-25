@@ -337,3 +337,59 @@ No live judge run was made.
 - `238a67006`: R1-R6 and their tests
 - `61562eec5`: vendored copy synced
 - the commit that adds this section (`T-5879: round 7 — build report, criteria ticked`)
+
+# Round 8 (T1-T6)
+
+Round 7 let the digest on a resolution row decide whose a note is, without checking the digest itself. Now the digest, the criterion number and the escalations are checked against each other. Where this section and the earlier ones differ, this one holds.
+
+## What changed (lib/verdict_ledger.py)
+
+| Item | Property now held | Where |
+|---|---|---|
+| T1 | A row's digest must be that of the criterion it names, in the task file of its own commit. None of its escalations may have been raised on another criterion there, as the verdict ledger in that commit says. The verb refuses such a mismatch before writing, and prints the command for the criterion that matches now. A note under another criterion is let pass only for an escalation shown to belong to the resolved one: by its verdict, or because this very commit removed its note there. Vote reuse goes by the digest, not by the number. | `_binding`, `_in_the_way`, `_note_fault`, `_raised_on`, `_same_criterion`, `_recorded_on`, `reusable_votes` |
+| T2 | An id that no note and no review shows to be an escalation is refused. The audit, the pending-rows message and the re-issue advice say so and print no command for it. | `_ids_to_resolve`, `_way_out` |
+| T3 | A printed command names only escalations still open, for the criterion they belong to now, plus any note there that would go along. For a closed task none is printed. | `_open_ids`, `_way_out` |
+| T4 | A verdict id is `V-` and then letters, digits, `-` and `_`. Any other is refused at the verb and makes a row malformed. Other text from the log is printed escaped. | `_is_verdict_id`, `_plain` |
+| T5 | A repository check that fails is one "unverifiable" WARN. Committed logs are read as bytes; a version that is not UTF-8 is still unverifiable. | `uncounted_resolution_lines`, `_show_bytes`, `_versions` |
+
+`_show_asis` and `_unresolved` are gone.
+
+## Behaviour to know about
+
+- **A review is the verdict row, not the `escalate` row of the applied log.** The recorder always writes both, and only the first says which text was judged.
+- **Rewording the criterion is still a way to answer an escalation.** Its note can be resolved while it stands under that criterion. The vote on the old text is not settled by that; if the old text comes back, it has to be resolved again.
+- An escalation on a text no criterion has any more, with its note gone, has nothing to resolve, and the audit says so.
+- The criterion must be committed as it stands before its escalation is resolved, because the row is checked against the commit.
+- A row written before round 7 has no digest. It is still read, under the strict note rule, and its escalations are checked against their verdicts too.
+
+## Where the spec was not taken literally
+
+- An earlier resolution row binds an escalation only when its verdict has no digest, and only at the verb. The readers do not use it: another writer may have put it there, so it must not let a note pass. Without a verdict digest any remaining note blocks.
+- The readers cannot refuse a row only because no review or note is visible in its commit: a note is normally never committed. The refusal is the verb's. Such an id matches no vote, so it changes no reuse.
+
+## Tests
+
+- New: `tests/unit/test_t5879_round8_bound_to_the_criterion.py`, 58 tests in temporary repositories, the counting cases in the checkout and in a fresh clone, printed commands run as printed. Against the round 7 code 49 fail, a few of them only because a helper or message does not exist there; the other 9 are controls or already held.
+- Changed: seven tests of rounds 5 to 7 resolved an escalation that no review had raised; they now have its verdict row. Three round 7 tests expected a command for an unshown id, quoting of an id that is now malformed, or the digest alone to let a note pass. They now follow T1, T2 and T4.
+- Every Python test file naming verdict_ledger, judge_cli, review_cost or commit_records (141 with tests of their own): 3129 tests in each mode, without and then with `PROJECT_ROOT`, spread over 14 processes, plus 56 tests in the three files that use `pkill`, run by themselves. With `PROJECT_ROOT` all passed. Without it two failed once each, and neither is about this change:
+  - `test_one_reader_per_repo_and_concurrent_threads` expects that no other test file used its process; the first spread mixed files. It passes in its own file (3 of 3), and in the second mode, where files were kept together.
+  - `test_pkill_inside_the_seat_leaves_the_outside_decoy_alive` failed once and then passed in three full runs of the three files. The launcher writes the line it looks for only when it samples the seat's process name before a short stub seat exits. That is timing in `agents/termlink/termlink.sh`, which this round did not touch.
+- Related bats: 19 files naming one of these modules or `reviewer verdict`, 207 ok, 0 not ok, 0 skipped. `bin/fw test invariants`: 175 ok, 0 not ok. `bin/fw vendor self --check`: in sync.
+- On this repository the ledger audit output (463 rows, 0 failures) and the producer sets of all 98 tasks with verdicts are identical under the round 7 and round 8 code at the same commit. Its log holds no resolution row yet, so the resolution rules are shown by tests only.
+
+No live judge run was made.
+
+## Not done
+
+1. The identity limit stands (T-3581), as in item 1 of round 7's list.
+2. The timing in the seat isolation record, above, is not fixed: outside this round's files.
+3. The new test file has no component card.
+4. Item 2 of round 7's list, item 2 of round 6's list and items 1 to 4 of round 4's list still stand.
+
+## Commits of this round
+
+- `a9145262d`: T1-T6 and their tests
+- `bf930d9ea`: vendored copy synced
+- `93281e2d5`: T1 for an escalation whose verdict names no text
+- `e160d85af`: vendored copy synced
+- the commit that adds this section (`T-5879: round 8 — build report, criteria ticked`)
