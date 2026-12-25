@@ -40,7 +40,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T11:55:56Z
-last_update: 2026-12-25T17:51:33Z
+last_update: 2026-12-25T18:59:35Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -97,7 +97,7 @@ bvp_scores_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [x] Rule (a): a post-review commit touching a reviewed path (renames followed) is stale when its author or committer is in the task's producer set, its message mentions the task, or it reverts an owned commit (`This reverts commit <sha>`); otherwise not
+- [ ] Rule (a): a post-review commit touching a reviewed path (renames followed) is stale when its message mentions the task (ownership included) or it reverts an owned commit (`This reverts commit <sha>`); otherwise not — no identity clause (operator ruling 2026-12-25)
 - [x] Rule (b): a reviewed revision that is not an ancestor of HEAD makes the green stale
 - [x] Rule (c): for each merge after the review that touches a reviewed path, the result for that path equals git's clean merge of its parents (`git merge-tree --write-tree`); a conflict or any difference is stale
 - [x] The round-3b line-count rule is removed; failure to answer any of (a)-(c) is "stale" (refusal), never "not stale"
@@ -373,6 +373,13 @@ bin/fw vendor self --check --task T-5904
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-25 — rule (a) without the identity check (operator)
+- **Chose (operator, 2026-12-25, verbatim: "drop the identity check, keep the other rules"):** a post-review commit touching a reviewed path makes the green stale when its message mentions the task (ownership included) or it reverts one of the task's commits; the author/committer-in-producer-set clause is removed. Rules (b) (reviewed revision not an ancestor of HEAD) and (c) (a merge whose result for a reviewed path differs from git's clean merge) stay, as do the typed unreadable fault and `_as_close` passing it on.
+- **Why:** measured on this repository, the identity clause made 129 of 149 reviewed revisions stale (20 before): nearly every commit carries the operator's git identity or the one shared worker name, so identity cannot tell the producer from anyone else. Five active tasks would have needed re-review for edits that were not the producer's.
+- **Rejected:** keeping it as built (option 2); per-task worker identities (option 3) — a larger dispatch change, and existing history stays ambiguous; can be a separate task if wanted.
+- **Accepted cost:** the same person editing a reviewed file under another task id with no mention of this one is not caught; that deliberate case falls under the T-3581 ruling.
+- Criterion 1's wording is updated to match; the follow-up build re-measures stale revisions with this rule before the review.
 
 ## Decision
 
