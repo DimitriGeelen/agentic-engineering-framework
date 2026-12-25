@@ -112,6 +112,7 @@ import subprocess
 import sys
 import secrets
 import shutil
+import stat
 import time
 import uuid
 from collections import Counter
@@ -429,14 +430,17 @@ def _journal_commit_error(root: Path, err: str, identity: str, *, ids: list[str]
 
 #: How the error of a commit that was made, but not of the checked bytes, begins.
 COMMITTED_OTHER = "COMMITTED, BUT NOT AS CHECKED"
+#: How it begins when the commit is of the checked bytes, and its resolution still does not count.
+COMMITTED_VOID = "COMMITTED, BUT THE RESOLUTION DOES NOT COUNT"
 #: How it begins when git cannot say whether, or with what content, the commit was made.
 RUN_UNKNOWN = "commit state unknown; do not re-run"
 
 
 def _commit_differs(root: Path, c: commit_records.Commit, held: dict[str, bytes]) -> str:
-    """'' when commit `c` changed exactly the files of `held`, each to exactly those bytes; or when it
-    is a review record that holds all of them and more whole rows after them, as another writer's append
-    between the check and the commit leaves it. Raises when its content cannot be read."""
+    """'' when commit `c` changed exactly the files of `held`, each to exactly those bytes. A run-end
+    commit may also hold more whole rows after them, as another writer's append between the check and
+    the commit leaves it, while it is a review record; an operator's holds its own row and no other
+    (T-5879 round 6). Raises when its content cannot be read."""
     got = {x.path: x for x in _changes(root, c.sha)}
     odd = sorted(set(got) ^ set(held))
     if odd:
@@ -445,20 +449,22 @@ def _commit_differs(root: Path, c: commit_records.Commit, held: dict[str, bytes]
     if not odd:
         body = _blobs(root, [x.new for x in got.values()])
         odd = sorted(f for f, x in got.items() if body[x.new] != held[f])
-        if all(body[got[f].new].startswith(held[f]) for f in odd) and (
-                not odd or _records_only(root, c, _commit_paths_of(root, c))):
+        if not odd or (_by_the_judge(c) and all(body[got[f].new].startswith(held[f]) for f in odd)
+                       and _records_only(root, c, _commit_paths_of(root, c))):
             return ""
     return f"it holds other content than was checked: {', '.join(odd)}"
 
 
 def _commit_checked(root: Path, held: dict[str, bytes], identity: str, message: str, *, task: str,
-                    what: str) -> tuple[str, str]:
+                    what: str, counts=None) -> tuple[str, str]:
     """`_commit_rows` for files whose content was checked: `held` is {path: those bytes}. git reads the
     files again when it commits, and hooks run in between, so the commit made is read back and compared.
     One that differs (`_commit_differs`) stays, is journalled, and is returned as an error. Whether it
     counts as a review record or a resolution is decided from the commit itself, in every clone alike
-    (`_records_only`, `_not_the_verbs_commit`; T-5879 round 5). When it cannot be read back, the error
-    starts with RUN_UNKNOWN. Raises only before anything is committed."""
+    (`_records_only`, `_not_the_verbs_commit`; T-5879 round 5). `counts(commit)` is that rule, for a
+    commit that must count: its '' or reason is part of the answer, so what is reported here and what a
+    reader later decides are the same (round 6). When the commit cannot be read back, the error starts
+    with RUN_UNKNOWN. Raises only before anything is committed."""
     email = f"{identity}@aef.local"
     before = _head_checked(root)
     try:
@@ -473,13 +479,18 @@ def _commit_checked(root: Path, held: dict[str, bytes], identity: str, message: 
             or [c for c in new if c.sha == sha]
         if sha and not made:
             raise HistoryUnreadable("the commit git reported is not in the history")
-        bad = {c.sha: why for c in made if (why := _commit_differs(root, c, held))}
+        bad = {}
+        for c in made:
+            differs, void = _commit_differs(root, c, held), counts(c) if counts else ""
+            if differs or void:
+                bad[c.sha] = (COMMITTED_OTHER if differs else COMMITTED_VOID,
+                              "; ".join(dict.fromkeys(w for w in (differs, void) if w)))
     except (HistoryUnreadable, *RUN_ERRORS) as e:
         err = f"{RUN_UNKNOWN}: the commit could not be read back ({why_failed(e)})"
         _journal_commit_error(root, err, identity, task=task, what=what)
         return "", err
-    for m, why in bad.items():
-        err = (f"{COMMITTED_OTHER} ({m[:9]}): {why}. What it counts as is decided from what it holds; "
+    for m, (state, why) in bad.items():
+        err = (f"{state} ({m[:9]}): {why}. What it counts as is decided from what it holds; "
                f"the ledger audit names a resolution that does not count")
         if not _journal_commit_error(root, err, identity, task=task, what=what, mismatch=m):
             err += f"; and {COMMIT_ERRORS} could not be written, so nothing else records this"
@@ -3367,6 +3378,10 @@ def _completions_for(root: Path, dispatch_id: str) -> list[dict]:
 _HISTORY_MEMO: dict[tuple, str] = {}
 
 
+#: How a `history_fault` ends when git could not answer. Any other fault is a rewrite git showed.
+_UNVERIFIABLE = "history is unverifiable"
+
+
 def history_fault(root: Path, rel: Path) -> str:
     tok = _git_state_token(root)
     if tok is None:
@@ -3395,10 +3410,9 @@ def _history_fault_walk(root: Path, rel: Path) -> str:
     rc, _ = _git_out(root, "rev-parse", "-q", "--verify", "HEAD")
     if rc == 128:
         # T-4314: an absent or blank file has no history to verify.
-        p = root / rel
-        if not p.is_file() or not _nonblank(p.read_text(encoding="utf-8", errors="replace")):
+        if not _log_lines(root / rel):
             return ""
-        return "git cannot answer (not a repository) — history is unverifiable"
+        return f"git cannot answer (not a repository) — {_UNVERIFIABLE}"
     prev: list[str] = []
     try:
         head = _head_checked(root)
@@ -3410,9 +3424,8 @@ def _history_fault_walk(root: Path, rel: Path) -> str:
         return (f"commit {e.sha[:9]} modified, deleted or replaced committed {rel.name} rows — "
                 f"it is append-only")
     except (HistoryUnreadable, *RUN_ERRORS) as e:
-        return f"{e} — history is unverifiable"
-    cur = _nonblank((root / rel).read_text(encoding="utf-8", errors="replace")) \
-        if (root / rel).is_file() else []
+        return f"{e} — {_UNVERIFIABLE}"
+    cur = _log_lines(root / rel)
     if cur[:len(prev)] != prev:
         return f"the working {rel.name} does not contain its committed rows unchanged"
     return ""
@@ -3996,9 +4009,9 @@ class _CatFileBatch:
         return body if parts[1] == "blob" else None
 
 
-def _catfile_show(root: Path, spec: str, tok: tuple) -> tuple[int, str] | None:
+def _catfile_show(root: Path, spec: str, tok: tuple, asis: bool = False) -> tuple[int, str] | None:
     """(0, text) exactly as `git show <spec>` with text=True would return it, or None: take the
-    per-call path. Never raises."""
+    per-call path. `asis`: every line end as it is stored. Never raises."""
     try:
         key = _catfile_key(root, tok)
         rkey = str(root)
@@ -4040,7 +4053,7 @@ def _catfile_show(root: Path, spec: str, tok: tuple) -> tuple[int, str] | None:
             text = body.decode(enc)           # strict, as subprocess text=True; a failure below
         except UnicodeError:                  # re-runs git so the caller sees git's own outcome
             return None
-        return 0, text.replace("\r\n", "\n").replace("\r", "\n")
+        return 0, text if asis else text.replace("\r\n", "\n").replace("\r", "\n")
     except Exception:
         return None
 
@@ -4084,6 +4097,21 @@ def _git_out(root: Path, *args: str) -> tuple[int, str]:
         if held is None or held[0] != tok or len(held[1]) >= _GIT_MEMO_MAX:
             held = _GIT_MEMO[key] = (tok, {})
         held[1][args] = res
+    return res
+
+
+def _show_asis(root: Path, spec: str) -> tuple[int, str]:
+    """`_git_out(root, "show", spec)` with every line end as it is stored: the logs are split at a
+    newline byte only (`_nonblank`)."""
+    tok = _git_state_token(root) if _SHOW_SPEC.fullmatch(spec) else None
+    res = _catfile_show(root, spec, tok, True) if tok is not None else None
+    if res is None:
+        cp = subprocess.run(["git", "show", spec], cwd=str(root), capture_output=True, timeout=60,
+                            env=commit_records.env())
+        try:
+            res = cp.returncode, cp.stdout.decode("utf-8")
+        except UnicodeDecodeError:
+            raise UndecodableOutput("git show answered with bytes that are not UTF-8")
     return res
 
 
@@ -4139,7 +4167,13 @@ def _commit_paths_of(root: Path, c: commit_records.Commit) -> list[str]:
 
 
 def _nonblank(text: str) -> list[str]:
-    return [ln for ln in text.split("\n") if ln.strip()]
+    """The rows of a log: a line ends at a newline byte and nowhere else (T-5879 round 6). A carriage
+    return before it is the line end of a checkout that writes both, not part of the row."""
+    return [ln for ln in (raw.removesuffix("\r") for raw in text.split("\n")) if ln.strip()]
+
+
+def _log_lines(p: Path) -> list[str]:
+    return _nonblank(p.read_bytes().decode("utf-8", "replace")) if p.is_file() else []
 
 
 class _Version(NamedTuple):
@@ -4191,7 +4225,7 @@ def _versions(root: Path, rel: Path, head: str):
         same = next((held[p] for p in parents if oids[p] == oids[sha]), None)
         if same is not None or not oids[sha]:
             return same or []
-        rc, text = _git_out(root, "show", f"{sha}:{name}")
+        rc, text = _show_asis(root, f"{sha}:{name}")
         if rc:
             raise HistoryUnreadable(f"{name} at {sha[:9]} could not be read")
         return _nonblank(text)
@@ -4241,8 +4275,7 @@ def _origins(versions) -> tuple[list[str], list[str]]:
 
 def load_ledger(root: Path) -> Ledger:
     led = Ledger()
-    cur = _nonblank((root / VERDICTS).read_text(encoding="utf-8", errors="replace")) \
-        if (root / VERDICTS).is_file() else []
+    cur = _log_lines(root / VERDICTS)
     try:
         rc, _ = _git_out(root, "rev-parse", "-q", "--verify", "HEAD")
         if rc == 128:
@@ -5604,26 +5637,52 @@ def _resolution_fault(row: dict) -> str:
     return ""
 
 
-def _still_noted(root: Path, rev: str, task_id: str, ac: int) -> str:
-    """The file of `task_id` that carries, at `rev`, an escalation note under criterion `ac`; '' when
-    none does. Raises when git cannot answer."""
+def _note_fault(body: bytes, ac: int, vids: list[str]) -> str:
+    """'' when a task file demonstrably carries no note of the escalations `vids`, nor any other under
+    criterion `ac`. Else what is in the way; text that cannot be read, or no criterion of that number,
+    is in the way too: it is no proof that the note is gone (T-5879 round 6)."""
+    text, crit = _criterion_in(body, ac)
+    if not text and body:
+        return "is not UTF-8 text, so it cannot be told whether it carries the escalation note"
+    if any((m := _ESCALATION_RE.match(ln)) and m.group(1) in vids for ln in text.split("\n")):
+        return "carries the escalation note"
+    if crit is None:
+        return f"has no criterion #{ac}, so it cannot be told whether it carries the escalation note"
+    return "carries an escalation note under the criterion" if _without_escalations(text, crit)[1] else ""
+
+
+def _still_noted(root: Path, rev: str, row: dict, edited: dict[str, bytes] | None = None) -> str:
+    """'' when no copy of the row's task file at `rev` stands in the way of its resolution
+    (`_note_fault`), else which one and why. `edited` holds the content a copy is about to get. Raises
+    when git cannot answer."""
     out = _git_raw(root, "ls-tree", "-r", "-z", rev, "--", ".tasks/active", ".tasks/completed") if rev else b""
     for name in (os.fsdecode(e.split(b"\t", 1)[1]) for e in out.split(b"\0")[:-1]):
         m = _TASK_FILE_RE.match(name)
-        if m and m.group(1) == task_id:
-            was = _tree_entry(root, rev, name)
-            text, crit = _criterion_in(was[1] if was else b"", ac)
-            if crit is not None and _without_escalations(text, crit)[1]:
-                return name
+        if m and m.group(1) == row["task"]:
+            body = (edited or {}).get(name)
+            if body is None:
+                was = _tree_entry(root, rev, name)
+                body = was[1] if was else b""
+            if why := _note_fault(body, row["ac"], row["verdict_ids"]):
+                return f"{name} {why}"
     return ""
+
+
+def _resolution_edit(then: bytes, now: bytes, row: dict) -> bool:
+    """Whether `now` is the task file `then` with the edit `resolve_escalation` makes for `row`, and the
+    row names every escalation whose note went."""
+    text, crit = _criterion_in(then, row["ac"])
+    return crit is not None and now == _operator_edit(then, row["ac"], False) \
+        and set(_without_escalations(text, crit)[1]) <= set(row["verdict_ids"])
 
 
 def _not_the_verbs_commit(root: Path, c: commit_records.Commit, task_id: str) -> str:
     """'' when commit `c` is one `resolve_escalation` made for `task_id`, else why not. Decided from the
     commit alone, so every clone answers alike (T-5879 round 5): it is by _OPERATOR_IDENTITY and names
     the task; APPLIED is its parent's plus exactly the one row the verb writes; and the task file, the
-    only other file it may change, is its parent's with the verb's own edit and nothing else. A commit
-    that leaves the task file alone counts only when that file carries no note of the escalation."""
+    only other file it may change, is its parent's with the verb's own edit and nothing else, the row
+    naming every note that went (`_resolution_edit`). No copy of the task file may still carry a note of
+    the escalation, and one that cannot be read says nothing (`_still_noted`)."""
     who = (_OPERATOR_IDENTITY, f"{_OPERATOR_IDENTITY}@aef.local")
     at = f"commit {c.sha[:9]}"
     if (c.author, c.author_email) != who or (c.committer, c.committer_email) != who:
@@ -5643,10 +5702,10 @@ def _not_the_verbs_commit(root: Path, c: commit_records.Commit, task_id: str) ->
         return f"the row of {at} is not a resolution of {task_id}"
     for x, _m in other:
         body = _blobs(root, [x.old, x.new]) if x.old_mode == x.mode in _REGULAR else {}
-        if not body or body[x.new] != _operator_edit(body[x.old], rows[0]["ac"], False):
+        if not body or not _resolution_edit(body[x.old], body[x.new], rows[0]):
             return f"{at} changed the task file by more than the verb's own edit"
-    noted = _still_noted(root, c.sha, task_id, rows[0]["ac"])
-    return f"{at} leaves the escalation note in {noted}" if noted else ""
+    noted = _still_noted(root, c.sha, rows[0])
+    return f"{at} does not settle it: {noted}" if noted else ""
 
 
 def _rows_added(root: Path, changes: list[_Change]) -> list[dict]:
@@ -5659,6 +5718,22 @@ def _is_resolution(row: dict) -> bool:
     return row.get("kind") == "escalation-resolved" and not _resolution_fault(row)
 
 
+def _resolutions_checked(root: Path, task_id: str) -> list[dict]:
+    """`operator_resolutions`, for a caller that must tell "none" from "git cannot say": raises
+    HistoryUnreadable when APPLIED was ever rewritten or its history cannot be read."""
+    try:
+        if not any(r.get("kind") == "escalation-resolved" and r.get("task") == task_id
+                   for r in _read(APPLIED, root)):
+            return []
+        if fault := history_fault(root, APPLIED):
+            raise HistoryUnreadable(f"{APPLIED}: {fault}")
+        return [r for c in _commits(root, "--full-history", "HEAD", "--", str(APPLIED))
+                if not _not_the_verbs_commit(root, c, task_id)
+                for r in _rows_added(root, _changes(root, c.sha)) if _is_resolution(r) and r["task"] == task_id]
+    except RUN_ERRORS as e:
+        raise HistoryUnreadable(f"{APPLIED} could not be read: {type(e).__name__}: {why_failed(e)}") from e
+
+
 def operator_resolutions(root: Path, task_id: str) -> list[dict]:
     """The escalation resolutions of `task_id` that may change vote reuse (T-5879 round 3): each is
     the one row a commit of the operator verb added to APPLIED (`_not_the_verbs_commit`). A
@@ -5666,28 +5741,26 @@ def operator_resolutions(root: Path, task_id: str) -> list[dict]:
     none is while APPLIED was ever rewritten or git cannot say. The identity is a name anyone with this
     checkout can commit under (T-3581): this keeps accidents and other writers out, not a determined
     forger."""
-    if not any(r.get("kind") == "escalation-resolved" and r.get("task") == task_id
-               for r in _read(APPLIED, root)) or history_fault(root, APPLIED):
-        return []
     try:
-        return [r for c in _commits(root, "--full-history", "HEAD", "--", str(APPLIED)) if not _not_the_verbs_commit(root, c, task_id)
-                for r in _rows_added(root, _changes(root, c.sha)) if _is_resolution(r) and r["task"] == task_id]
-    except (HistoryUnreadable, *RUN_ERRORS):
+        return _resolutions_checked(root, task_id)
+    except HistoryUnreadable:
         return []
 
 
 def _applied_origins(root: Path) -> dict[int, commit_records.Commit]:
-    """{line number of APPLIED at HEAD: the commit that added it}. Raises when git cannot answer."""
+    """{line number of APPLIED at HEAD: the commit that added it}, by the line's content and occurrence
+    (`_origins`), so rows of merged branches keep their own commits. Raises when git cannot answer."""
     head = _head_checked(root)
     was = _tree_entry(root, head, APPLIED)
     if not was:
         return {}
-    _lines, shas = _origins(_versions(root, APPLIED, head))
+    lines, shas = _origins(_versions(root, APPLIED, head))
     made = {c.sha: c for c in commit_records.read(root, list(dict.fromkeys(shas)))}
-    numbers = [i for i, raw in enumerate(was[1].split(b"\n")) if raw.strip()]
-    if len(numbers) != len(shas):
+    numbered = [(i, ln[0]) for i, raw in enumerate(was[1].decode("utf-8", "replace").split("\n"))
+                if (ln := _nonblank(raw))]
+    if [ln for _i, ln in numbered] != lines:
         raise HistoryUnreadable(f"the rows of {APPLIED} at HEAD could not be numbered")
-    return {i: made[sha] for i, sha in zip(numbers, shas)}
+    return {i: made[sha] for (i, _ln), sha in zip(numbered, shas)}
 
 
 def _reissue(root: Path, task_id: str, ac: int) -> str:
@@ -5701,7 +5774,9 @@ def uncounted_resolution_lines(root: Path) -> list[str]:
     """One WARN per well-formed resolution row that changes nothing, with the reason and what to do
     (T-5879 round 4). A row is judged by the line it stands on, not by its content: an uncommitted copy
     of a row that counts is still uncommitted. A committed row whose escalations have all been resolved
-    by a row that counts is settled, and is not named."""
+    by a row that counts is settled, and is not named. When the history of the log is broken, no row in
+    it counts and issuing one again helps nothing: that is one WARN, which says whether git showed a
+    rewrite or could not answer (round 6)."""
     rows = [(i, r) for i, r in _numbered(APPLIED, root) if _is_resolution(r)]
     if not rows:
         return []
@@ -5709,15 +5784,24 @@ def uncounted_resolution_lines(root: Path) -> list[str]:
     def line(r: dict, why: str, then: str = "") -> str:
         return (f"WARN {APPLIED}: the resolution of {r['task']} AC#{r['ac']} ({', '.join(r['verdict_ids'])}) "
                 f"does not count: {why}{then}")
+
+    def unverifiable(why: str) -> list[str]:
+        return [f"WARN {APPLIED}: unverifiable history ({why}): whether its {len(rows)} resolution(s) count "
+                f"cannot be said. Make the whole history readable (`git fsck`; `git fetch --unshallow` in a "
+                f"shallow clone), then audit again; no resolution needs anything else because of this"]
     try:
         fault = history_fault(root, APPLIED)
+        if fault and not fault.endswith(_UNVERIFIABLE):
+            return [f"WARN {APPLIED}: none of its {len(rows)} resolution(s) counts, because its history was "
+                    f"rewritten: {fault}. Issuing one again does not help while that stands: restore the "
+                    f"committed rows in the working file, or, when a commit rewrote them, ask the operator"]
         if fault:
-            return [line(r, fault) for _i, r in rows]
+            return unverifiable(fault)
         was = _tree_entry(root, _head_checked(root), APPLIED)
         committed = was[1].count(b"\n") if was else 0
         came = _applied_origins(root)
         settled = {(r["task"], r["ac"], v) for t in {r["task"] for _i, r in rows}
-                   for r in operator_resolutions(root, t) for v in r["verdict_ids"]}
+                   for r in _resolutions_checked(root, t) for v in r["verdict_ids"]}
         out = []
         for i, r in rows:
             again = _reissue(root, r["task"], r["ac"])
@@ -5729,8 +5813,7 @@ def uncounted_resolution_lines(root: Path) -> list[str]:
                                 f". Issue it again: {again}"))
         return out
     except (HistoryUnreadable, *RUN_ERRORS) as e:
-        return [f"WARN {APPLIED}: unverifiable history ({why_failed(e)}): whether its {len(rows)} "
-                f"resolution(s) count cannot be said"]
+        return unverifiable(why_failed(e))
 
 
 def resolution_fault_lines(root: Path) -> list[str]:
@@ -6606,9 +6689,11 @@ def provenance_mismatches(root: Path, task_id: str, text: str) -> list[dict]:
     return out
 
 
-def release(task_id: str, ac: int, reason: str, root: Path | None = None) -> dict:
+def release(task_id: str, ac: int, reason: str, root: Path | None = None, before_write=None) -> dict:
     """Operator action: convert a reviewer-derived tick into a manual approval. Removes the
-    annotation and records the release in the applied log. The CLI refuses agents."""
+    annotation and records the release in the applied log. The CLI refuses agents.
+    `before_write(row, text)` gets the complete row and the task text about to be written; it may
+    refuse."""
     root = root or _root()
     ctx = _task_ctx(root, task_id)
     if ctx is None:
@@ -6623,10 +6708,13 @@ def release(task_id: str, ac: int, reason: str, root: Path | None = None) -> dic
     vid = applied_ticks(root, task_id).get(ac) or (ann[1] if ann else "")
     if not vid:
         raise VerdictRefused(f"AC#{ac} of {task_id} is not reviewer-derived — nothing to release")
-    if ann:
-        ctx.path.write_text(_without_annotation(ctx.text, crit), encoding="utf-8")
+    text = _without_annotation(ctx.text, crit)
     row = {"ts": _now(), "task": task_id, "kind": "operator-release", "ac": ac,
            "verdict_id": vid, "reason": reason.strip()}
+    if before_write:
+        before_write(row, text)
+    if ann:
+        ctx.path.write_text(text, encoding="utf-8")
     _append(APPLIED, row, root)
     return {"task": task_id, "ac": ac, "verdict_id": vid, "released": True, "row": row}
 
@@ -6650,16 +6738,17 @@ def _unresolved(root: Path, task_id: str, ac: int) -> list[str]:
     if fault:
         raise VerdictRefused(f"AC#{ac} of {task_id} carries no reviewer escalation, and no resolution of an "
                              f"earlier one can count: {fault}")
-    done = {v for r in operator_resolutions(root, task_id) if r["ac"] == ac for v in r["verdict_ids"]}
+    done = {v for r in _resolutions_checked(root, task_id) if r["ac"] == ac for v in r["verdict_ids"]}
     return [v for v in dict.fromkeys(v for v in vids if isinstance(v, str) and v) if v not in done]
 
 
-def resolve_escalation(task_id: str, ac: int, reason: str, root: Path | None = None) -> dict:
+def resolve_escalation(task_id: str, ac: int, reason: str, root: Path | None = None,
+                       before_write=None) -> dict:
     """Operator action: mark a reviewer escalation resolved (T-3853). Removes every escalation
     note under the criterion and records the resolution in the applied log. Ownership and the
     tick are untouched — resolving the escalation is not answering the criterion. The CLI
     refuses agents. With no note left, it issues again a resolution that does not count
-    (`_unresolved`)."""
+    (`_unresolved`). `before_write` as in `release`."""
     root = root or _root()
     ctx = _task_ctx(root, task_id)
     if ctx is None:
@@ -6673,9 +6762,11 @@ def resolve_escalation(task_id: str, ac: int, reason: str, root: Path | None = N
     vids = vids or _unresolved(root, task_id, ac)
     if not vids:
         raise VerdictRefused(f"AC#{ac} of {task_id} carries no reviewer escalation — nothing to resolve")
-    ctx.path.write_text(text, encoding="utf-8")
     row = {"ts": _now(), "task": task_id, "kind": "escalation-resolved", "ac": ac,
            "verdict_ids": vids, "reason": reason.strip()}
+    if before_write:
+        before_write(row, text)
+    ctx.path.write_text(text, encoding="utf-8")
     _append(APPLIED, row, root)
     return {"task": task_id, "ac": ac, "verdict_ids": vids, "resolved": True, "row": row}
 
@@ -6875,77 +6966,101 @@ def _has_repository(root: Path) -> bool:
     return bool(os.environ.get("GIT_DIR")) or any(os.path.lexists(d / ".git") for d in (here, *here.parents))
 
 
+def _mode_to_commit(root: Path, rel: str) -> str:
+    """The mode git would commit for the tracked file `rel`: the working file's when core.fileMode is on,
+    else the index's. Raises when git cannot answer."""
+    if _git_raw(root, "config", "--type=bool", "--default=true", "core.fileMode").strip() == b"true":
+        st = os.lstat(root / rel).st_mode
+        return "100755" if st & 0o100 else "100644" if stat.S_ISREG(st) else ""
+    return _git_raw(root, "ls-files", "-s", "-z", "--", rel).split(b" ", 1)[0].decode()
+
+
 def operator_verb_and_commit(verb, task_id: str, ac: int, reason: str, root: Path | None = None) -> dict:
     """`release` or `resolve_escalation`, then commit the row it appended to APPLIED and the task
     file it changed (T-5879): `commit` or `commit_error`, and `task_file_uncommitted` for a task
-    file that holds anything uncommitted besides the verb's own edit.
+    file that holds anything uncommitted besides the verb's own edit, a changed file mode included.
 
     Refused before anything is written when its commit could not hold exactly the verb's own row and
-    edit: APPLIED differs from its committed content, a content filter would change what git stores, or
-    the committed task file carries the note while the working one holds other edits. Afterwards nothing
-    is committed unless APPLIED is, byte for byte, its committed content plus the one row this verb
-    wrote; the verb stands either way, and the reason is journalled to COMMIT_ERRORS. Without a
-    repository there is no history to protect: the verb works, and the missing commit is reported."""
+    edit, or could not count: APPLIED differs from its committed content or its history is broken, a
+    content filter would change what git stores, a committed copy of the task file would keep the note,
+    or the task file is not UTF-8 text. These checks read the very row and text the verb then writes.
+    Afterwards nothing is committed unless APPLIED is, byte for byte, its committed content plus that
+    row; the verb stands either way, and the reason is journalled to COMMIT_ERRORS. A resolution is
+    reported as committed only when the rule every reader applies counts it (round 6).
+
+    Without a repository there is no history to protect: nothing in APPLIED refuses the verb, an
+    unfinished last line is ended so that the new row is a line of its own, and the missing commit is
+    reported."""
     root = root or _root()
     with _ledger_lock(root):
         path, _sub = _find_task(root, task_id)
         rel = str(path.relative_to(root)) if path else ""
         before = path.read_bytes() if path else b""
-        released = verb is release
-        edit = _operator_edit(before, ac, released)
-        repo, takes = _has_repository(root), False      # takes: the task file goes into the commit
+        repo = _has_repository(root)
+        files: dict[str, bytes] = {}                    # what the commit is to hold
         if repo:
             head = _head_checked(root)
             then, held, why = _append_state(root, APPLIED, head)
-        else:
-            then = held = (root / APPLIED).read_bytes() if (root / APPLIED).is_file() else b""
-            why = _added_fault(b"", held)
-        if why:
-            raise VerdictRefused(f"{APPLIED}: {why}. Restore its committed rows first; nothing was changed")
-        if repo and held != then:
-            pending = _jsonl(held[len(then):])
-            rows = ", ".join(f"{r.get('kind')} {r.get('task')}" + (f" AC#{r['ac']}" if "ac" in r else "")
-                             for r in pending)
-            again = "".join(f". Committed that way, the resolution of {r['task']} AC#{r['ac']} does not count: "
-                            f"then issue it again with {_reissue(root, r['task'], r['ac'])}"
-                            for r in pending if _is_resolution(r))
-            raise VerdictRefused(f"{APPLIED} holds uncommitted rows of an earlier step ({rows}). Commit that "
-                                 f"file first, then run this again; nothing was changed{again}")
-        if repo and edit is not None:
+            if why:
+                raise VerdictRefused(f"{APPLIED}: {why}. Restore its committed rows first; nothing was changed")
+            if held != then:
+                pending = _jsonl(held[len(then):])
+                rows = ", ".join(f"{r.get('kind')} {r.get('task')}" + (f" AC#{r['ac']}" if "ac" in r else "")
+                                 for r in pending)
+                again = "".join(f". Committed that way, the resolution of {r['task']} AC#{r['ac']} does not "
+                                f"count: then issue it again with {_reissue(root, r['task'], r['ac'])}"
+                                for r in pending if _is_resolution(r))
+                raise VerdictRefused(f"{APPLIED} holds uncommitted rows of an earlier step ({rows}). Commit that "
+                                     f"file first, then run this again; nothing was changed{again}")
+
+        def check(row: dict, text: str) -> None:
+            edit, resolves = text.encode("utf-8"), _is_resolution(row)
+            if edit != _operator_edit(before, ac, not resolves):
+                raise VerdictRefused(f"{rel} is not UTF-8 text, or was changed meanwhile; nothing was changed")
+            if not repo:
+                log = root / APPLIED
+                if log.is_file() and (body := log.read_bytes()) and not body.endswith(b"\n"):
+                    with log.open("ab") as fh:
+                        fh.write(b"\n")
+                return
+            files[str(APPLIED)] = then + _row_line(row).encode("utf-8")
             was = _tree_entry(root, head, rel)
-            takes = edit != before and not _uncommitted(root, rel) \
-                or was is not None and edit != was[1] and edit == _operator_edit(was[1], ac, released)
-            noted = "" if released or takes else _still_noted(root, head, task_id, ac)
-            if noted:
-                raise VerdictRefused(f"{noted} is committed with the escalation note, and the task file holds "
-                                     f"other uncommitted changes, so this resolution would not count. Commit "
-                                     f"the task file first, then run this again; nothing was changed")
-        if repo:
-            likely = held + _row_line({"task": task_id, "reason": reason}).encode("utf-8")
-            for f, body in [(str(APPLIED), likely)] + ([(rel, edit)] if takes else []):
+            if was and edit != was[1] and was[0] == _mode_to_commit(root, rel) and (
+                    _resolution_edit(was[1], edit, row) if resolves else edit == _operator_edit(was[1], ac, True)):
+                files[rel] = edit
+            if resolves:
+                if fault := history_fault(root, APPLIED):
+                    raise VerdictRefused(f"{APPLIED}: {fault}, so no resolution can count; nothing was changed")
+                if noted := _still_noted(root, head, row, files):
+                    raise VerdictRefused(
+                        f"{noted}, as committed, so this resolution would not count. When {rel} holds other "
+                        f"uncommitted changes (a changed file mode is one), commit them first; remove the note "
+                        f"from any other copy and commit that. Then run this again; nothing was changed")
+            for f, body in files.items():
                 if why := _filter_fault(root, f, body):
                     raise VerdictRefused(f"{f}: {why}. Nothing was changed")
-        res = verb(task_id, ac, reason, root)
+
+        res = verb(task_id, ac, reason, root, check)
         row = res.pop("row", None)
         done = "released" if res.get("released") else "escalation resolved"
         vids = ", ".join(res.get("verdict_ids") or [res["verdict_id"]])
         what, sha, err = done.replace(" ", "-"), "", ""
         try:
-            was, now, bad = _append_state(root, APPLIED, _head_checked(root))
-            if bad or was != then or row is None or now != then + _row_line(row).encode("utf-8"):
+            _then, now, bad = _append_state(root, APPLIED, _head_checked(root))
+            if bad or now != files.get(str(APPLIED)):
                 err = f"{APPLIED} changed while the verb ran ({bad or 'it is not this row alone'})"
-            err = err or _filter_fault(root, str(APPLIED), now)
-            if err:
                 _journal_commit_error(root, err, _OPERATOR_IDENTITY, task=task_id, what=what)
             else:
-                files = {str(APPLIED): now}
-                if takes and path.read_bytes() == edit:
-                    files[rel] = edit
-                elif rel and _uncommitted(root, rel):
+                if rel in files and path.read_bytes() != files[rel]:
+                    del files[rel]
+                if rel not in files and _uncommitted(root, rel):
                     res["task_file_uncommitted"] = rel
-                sha, err = _commit_checked(root, files, _OPERATOR_IDENTITY,
-                                           f"{task_id}: reviewer verdict {done} by the operator (AC#{ac}, {vids})",
-                                           task=task_id, what=what)
+                sha, err = _commit_checked(
+                    root, files, _OPERATOR_IDENTITY,
+                    f"{task_id}: reviewer verdict {done} by the operator (AC#{ac}, {vids})", task=task_id, what=what,
+                    counts=None if res.get("released") else lambda c: _not_the_verbs_commit(root, c, task_id))
+                if err.startswith((COMMITTED_OTHER, COMMITTED_VOID)) and not res.get("released"):
+                    err += f". Issue it again: {_reissue(root, task_id, ac)}"
         except (HistoryUnreadable, *RUN_ERRORS) as e:   # the verb is done: a failed commit, not a refusal
             err = f"{type(e).__name__}: {why_failed(e)}"
             _journal_commit_error(root, err, _OPERATOR_IDENTITY, task=task_id, what=what)
@@ -6977,7 +7092,7 @@ def _operator_edit(before: bytes, ac: int, released: bool) -> bytes | None:
 
 def _print_uncommitted(res: dict, task_id: str) -> None:
     """Name on stderr what apply / release / resolve-escalation left for the caller to commit."""
-    if str(res.get("commit_error") or "").startswith((COMMITTED_OTHER, RUN_UNKNOWN)):
+    if str(res.get("commit_error") or "").startswith((COMMITTED_OTHER, COMMITTED_VOID, RUN_UNKNOWN)):
         print(f"{task_id}: {res['commit_error']}", file=sys.stderr)
     elif res.get("commit_error"):
         print(f"NOT COMMITTED: {APPLIED} and the task file of {task_id} — "
@@ -7224,10 +7339,9 @@ def _committed_acks(root: Path) -> tuple[list[dict], list[str]]:
     hist = history_fault(root, ACKS)
     if hist:
         return [], [f"FAIL acknowledgement integrity: {hist}"]
-    rc, blob = _git_out(root, "show", f"HEAD:{ACKS}")
+    rc, blob = _show_asis(root, f"HEAD:{ACKS}")
     committed = _nonblank(blob) if rc == 0 else []
-    cur = _nonblank((root / ACKS).read_text(encoding="utf-8", errors="replace")) \
-        if (root / ACKS).is_file() else []
+    cur = _log_lines(root / ACKS)
     lines, acks = [], []
     if len(cur) > len(committed):
         lines.append(f"WARN {len(cur) - len(committed)} uncommitted acknowledgement(s) in {ACKS} — "
@@ -7296,8 +7410,7 @@ def discard(row_id: str, *, reason: str, root: Path | None = None, i_am_human: b
             raise VerdictRefused(f"no uncommitted row {row_id!r} in {VERDICTS}, and no orphan "
                                  f"receipt for it in {RECORDED}")
         p = root / VERDICTS
-        kept = [ln for ln in p.read_text(encoding="utf-8", errors="replace").splitlines()
-                if ln.strip() and (_parse(ln) or {}).get("id") != row_id]
+        kept = [ln for ln in _log_lines(p) if (_parse(ln) or {}).get("id") != row_id]
         rec = {"ts": _now(), "row": row, "reason": reason.strip(),
                "commit_error": commit_error_for(root, row_id),
                "by": "agent-override" if os.environ.get("CLAUDECODE") == "1" else "operator"}
