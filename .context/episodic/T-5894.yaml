@@ -1,0 +1,88 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5894: Reviewer evidence quotes are refused as not-checkable when the seat drops markdown emphasis or rewraps lines ('quote not found in <task file>')
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-25T00:16:18Z
+# ============================================================================
+
+task_id: T-5894
+task_name: "Reviewer evidence quotes are refused as not-checkable when the seat drops markdown emphasis or rewraps lines ('quote not found in <task file>')"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-24T23:24:16Z
+completed: 2026-12-25T00:14:37Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-25T00:24:25+01:00
+last_commit: 2026-12-25T01:14:31+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file 010-termlink's second reviewer defect (evidence quotes refused when emphasis is stripped). evidence quotes of rendered markdown are found (emphasis removed on both sides; identifiers kept). vendor vote_checker. tests criterion ticked (8 new, 261 vote-checker tests, invariants green)
+
+# Key outcomes
+outcomes:
+  - '`check_quote` records a third level, `plain` (emphasis markers `**`, `__`, and `*`, `_`, backticks used as emphasis removed, then whitespace normalised, on both quote and file text), and `_found` accepts it; verbatim and `normalised` results unchanged'
+  - '`_rule_check`''s quote-in-criterion test uses the same plain comparison'
+  - 'Removal is limited to emphasis markers: word characters, punctuation other than the markers, and line content are never dropped, so a quote with different words is still not found'
+  - 'Tests: 010-termlink''s three examples found; a quote with one word changed not found; underscores inside identifiers (`snake_case_name`) and file paths still match only as written in the file; existing vote_checker tests green; `bin/fw test invariants` passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/vote_checker.py'
+  - '.tasks/active/T-5894-reviewer-evidence-quotes-are-refused-as-.md'
+  - 'lib/vote_checker.py'
+  - 'tests/unit/test_t5894_quote_markdown_emphasis.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-25T00:24:25'
+    action: 'T-5894: file 010-termlink''s second reviewer defect (evidence quotes refused when emphasis is stripped)'
+  - time: '2026-12-25T01:12:27'
+    action: 'T-5894: evidence quotes of rendered markdown are found (emphasis removed on both sides; identifiers kept)'
+  - time: '2026-12-25T01:13:04'
+    action: 'T-5894: vendor vote_checker'
+  - time: '2026-12-25T01:14:31'
+    action: 'T-5894: tests criterion ticked (8 new, 261 vote-checker tests, invariants green)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 4 commit(s), 50 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [reviewer, bug, field-010-termlink]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 50
+  commits: 5
+  files_changed: 7
+  lines_added: 651
+  lines_removed: 21
+  footprint_refreshed_at: '2026-12-25T00:17:18Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5894-reviewer-evidence-quotes-are-refused-as-.md
+generated_by: context-agent-hybrid
