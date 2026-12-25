@@ -1,0 +1,90 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5912: Should our workflow maps declare data (step inputs/outputs, expected values) and gateway conditions, and be checked against the code?
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-25T19:43:31Z
+# ============================================================================
+
+task_id: T-5912
+task_name: "Should our workflow maps declare data (step inputs/outputs, expected values) and gateway conditions, and be checked against the code?"
+workflow_type: inception
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-25T19:22:55Z
+completed: 2026-12-25T19:42:58Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-25T20:24:21+01:00
+last_commit: 2026-12-25T20:43:03+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  inception filed — should our workflow maps declare data and conditions and be checked against the code (operator observation; evidence over 18 maps). operator answers — scope by function across all maps, start now with 832; recommendation GO. candidate direction item 4 superseded by the operator's scope answer. 832's authoring guide for io, expected values, state transitions and gateway conditions. inception decision GO (via Watchtower)
+
+# Key outcomes
+outcomes:
+  - 'Problem statement validated'
+  - 'Assumptions tested'
+  - 'Recommendation written with rationale'
+  - '[REVIEW] Review exploration findings and approve go/no-go decision'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.context/reviews/human-ac-ticks.jsonl'
+  - '.tasks/active/T-5912-should-our-workflow-maps-declare-data-st.md'
+  - '.tasks/completed/T-5912-should-our-workflow-maps-declare-data-st.md'
+  - 'docs/reports/T-5912-workflow-map-data-and-checks.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-25T20:24:21'
+    action: 'T-5912: inception filed — should our workflow maps declare data and conditions and be checked against the code (operator observation; evidence over 18 maps)'
+  - time: '2026-12-25T20:28:05'
+    action: 'T-5912: operator answers — scope by function across all maps, start now with 832; recommendation GO'
+  - time: '2026-12-25T20:28:24'
+    action: 'T-5912: candidate direction item 4 superseded by the operator''s scope answer'
+  - time: '2026-12-25T20:30:20'
+    action: 'T-5912: 832''s authoring guide for io, expected values, state transitions and gateway conditions'
+  - time: '2026-12-25T20:43:03'
+    action: 'T-5912: inception decision GO (via Watchtower)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 5 commit(s), 20 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 20
+  commits: 6
+  files_changed: 6
+  lines_added: 440
+  lines_removed: 21
+  footprint_refreshed_at: '2026-12-25T19:43:43Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5912-should-our-workflow-maps-declare-data-st.md
+generated_by: context-agent-hybrid

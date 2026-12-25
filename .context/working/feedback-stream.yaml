@@ -66180,3 +66180,29 @@ scan_id: R-340c3379
 task_id: T-5879
 payload:
   task_file: .tasks/active/T-5879-remaining-review-writes-left-uncommitted.md
+---
+kind: scan_emitted
+timestamp: '2026-12-25T19:43:01Z'
+scan_id: R-b2b9cc22
+task_id: T-5912
+payload:
+  overall: CONCERN
+  finding_count: 2
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-25T19:43:01Z'
+scan_id: R-b2b9cc22
+task_id: T-5912
+payload:
+  task_file: .tasks/active/T-5912-should-our-workflow-maps-declare-data-st.md
+---
+kind: recommendation_claims_verdict
+timestamp: '2026-12-25T19:43:01Z'
+scan_id: RC-aef05c33
+task_id: T-5912
+payload:
+  overall: UNVERIFIED
+  claim_count: 0
