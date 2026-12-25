@@ -355,7 +355,9 @@ def _ledger_lock(root: Path):
     provenance forever ('introduced by other'). Every writer that commits rows holds this.
 
     T-4966: re-entrant within one thread. `_append` now always takes it, and callers that already
-    hold it (record_for_worker, record_and_commit, discard) must not deadlock on their own flock."""
+    hold it (record_for_worker, record_and_commit, discard) must not deadlock on their own flock.
+
+    T-5879 round 10c: whoever takes it first restores the rows that a killed verdict commit held back."""
     from lib import keylock
     path = str((root / ".context" / "locks" / "verdict-ledger.lock").resolve())
     held = getattr(_LOCK_DEPTH, "held", None)
@@ -371,6 +373,7 @@ def _ledger_lock(root: Path):
     with keylock.exclusive(path, label="verdict ledger (append+commit)"):
         held[path] = 1
         try:
+            _restore_held(root)
             yield
         finally:
             held[path] = 0
@@ -538,12 +541,23 @@ def commit_error_for(root: Path, verdict_id: str) -> str:
 
 
 def _uncommitted_why(root: Path, row: dict) -> str:
-    why = f"row {row['id']} was never committed (no commit introduces it)"
-    err = commit_error_for(root, str(row["id"]))
-    if err:
+    """Why an uncommitted verdict row does not count, and what to do. Whether a commit can still make it
+    count is asked now, by the rule of the commit itself; the journal only tells what happened
+    (T-5879 round 10c)."""
+    why = f"row {_plain(row.get('id'))} was never committed (no commit introduces it)"
+    if err := commit_error_for(root, str(row.get("id"))):
         why += f"; its commit failed: {err}"
-    way = "an" if _OTHER_TEXT in err else "commit it, or an"       # beside another text it is not to be committed
-    return why + f" — {way} operator discards it: fw reviewer verdict discard {row['id']} --reason \"…\""
+    way = "an"
+    try:
+        if not _is_verdict(row):
+            why += "; it is not of the shape the recorder writes"
+        elif row.get("ac_digest") and _not_as_judged(root, row["task"], row["ac"], row["ac_digest"]):
+            why += "; the committed task file does not show the text it was judged on, so it is not to be committed"
+        else:
+            way = "its worker commits it, or an"
+    except (HistoryUnreadable, *RUN_ERRORS) as e:
+        why += f"; {_NO_ANSWER} ({why_failed(e)})"
+    return why + f" — {way} operator discards it: fw reviewer verdict discard {_plain(row.get('id'))} --reason \"…\""
 
 
 def _clip_git_error(text: str, head: int = 900, tail: int = 300) -> str:
@@ -640,13 +654,37 @@ def _brief_criteria(drec: dict) -> set[int]:
 _split_lines = review_cost.split_lines
 
 
+def _held_file(p: Path) -> Path:
+    """Where the rows held back from the working log `p` stand: beside the ledger lock, which no commit takes
+    along, so that they are in no clone."""
+    return p.parent.parent / "locks" / (p.name + ".held")
+
+
+def _bytes_of(p: Path) -> bytes:
+    try:
+        return p.read_bytes() if p.is_file() else b""
+    except FileNotFoundError:       # restored in between
+        return b""
+
+
+def _log_bytes(p: Path) -> bytes:
+    """The working log `p` with the rows that are held back from it at its end (T-5879 round 10c), so that no
+    reader misses a row while a verdict commit is made or after one was killed."""
+    kept = _bytes_of(_held_file(p))
+    while True:
+        body = _bytes_of(p)
+        if (now := _bytes_of(_held_file(p))) == kept:
+            break
+        kept = now
+    there = set(_split_lines(body)) if kept else set()
+    back = b"".join(ln + b"\n" for ln in _split_lines(kept) if ln and ln not in there)
+    return body + (b"\n" if back and body and not body.endswith(b"\n") else b"") + back
+
+
 def _numbered(rel: Path, root: Path) -> list[tuple[int, dict]]:
     """(line number from 0, row) of each JSON object in a log. A torn line, or one that is no object,
     must not take the ledger with it: it is skipped."""
-    p = root / rel
-    if not p.is_file():
-        return []
-    return [(i, row) for i, raw in enumerate(_split_lines(p.read_bytes()))
+    return [(i, row) for i, raw in enumerate(_split_lines(_log_bytes(root / rel)))
             if (row := _parse(raw.decode("utf-8", "replace"))) is not None]
 
 
@@ -3334,46 +3372,44 @@ def _pending_lines(root: Path, rel: Path) -> list[tuple[int, bytes, dict]]:
     return out
 
 
-def _held_file(p: Path) -> Path:
-    return p.with_name(p.name + ".held")
+def _swap(p: Path, body: bytes, like: Path | None = None) -> None:
+    """Give `p` the content `body` in one step, with the mode of `like` (else its own, if it is there)."""
+    tmp = _held_file(p).with_name(p.name + ".tmp")
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    tmp.write_bytes(body)
+    if (like or p).is_file():
+        shutil.copymode(like or p, tmp)
+    os.replace(tmp, p)
 
 
-def _put_back(p: Path) -> None:
-    """End the working log `p` with the rows `_held_back` took out of it, also when that run was killed."""
-    kept = _held_file(p)
-    if not kept.is_file():
-        return
-    body = p.read_bytes() if p.is_file() else b""
-    there = set(_split_lines(body))
-    back = b"".join(ln + b"\n" for ln in _split_lines(kept.read_bytes()) if ln and ln not in there)
-    if back:
-        with p.open("ab") as fh:
-            fh.write((b"\n" if body and not body.endswith(b"\n") else b"") + back)
-    kept.unlink()
+def _restore_held(root: Path) -> None:
+    """End the working logs with the rows `_held_back` took out of them, also when that run was killed. The
+    rows come before their receipts: a receipt without its row says that a verdict was deleted. Call only
+    under _ledger_lock."""
+    for rel in (VERDICTS, RECORDED):
+        p = root / rel
+        if (kept := _held_file(p)).is_file():
+            _swap(p, _log_bytes(p))
+            kept.unlink()
 
 
 @contextlib.contextmanager
-def _held_back(root: Path, ids: set[str]):
-    """The uncommitted verdict rows `ids`, and their uncommitted receipts in RECORDED, are out of the
-    working files while a commit is made, and at the end of them again afterwards (T-5879 round 10b). A
-    receipt goes with its row: committed alone, it would say in every clone that the verdict was deleted.
-    Meanwhile they stand in a file beside the log, from which the next verdict commit puts them back when
-    this run is killed. Call only under _ledger_lock."""
-    logs = [root / VERDICTS, root / RECORDED] if ids else []
+def _held_back(root: Path, rows: dict[Path, dict[int, bytes]]):
+    """The uncommitted `rows` ({log: {index among its lines: line}}, from `_pending_lines`) are out of the
+    working logs while a commit is made, and at the end of them again afterwards (T-5879 round 10b). A
+    receipt goes with its row, and before it: committed alone, it would say in every clone that the verdict
+    was deleted. Meanwhile they stand in a file of their own (`_held_file`), where every reader still sees
+    them, and from which the next holder of the lock restores them when this run is killed (round 10c). git
+    is not asked here. Call only under _ledger_lock."""
     try:
-        for p, rel, key in zip(logs, (VERDICTS, RECORDED), ("id", "verdict_id")):
-            gone = {i: raw for i, raw, r in _pending_lines(root, rel) if r.get(key) in ids}
-            if gone:
-                _held_file(p).write_bytes(b"".join(raw + b"\n" for raw in gone.values()))
-                tmp = p.with_name(p.name + ".held.tmp")
-                tmp.write_bytes(b"\n".join(raw for i, raw in enumerate(_split_lines(p.read_bytes()))
-                                           if i not in gone))
-                shutil.copymode(p, tmp)
-                os.replace(tmp, p)
+        for rel in (RECORDED, VERDICTS):
+            p = root / rel
+            if gone := rows.get(rel):
+                _swap(_held_file(p), b"".join(raw + b"\n" for raw in gone.values()), like=p)
+                _swap(p, b"\n".join(raw for i, raw in enumerate(_split_lines(p.read_bytes())) if i not in gone))
         yield
     finally:
-        for p in logs:
-            _put_back(p)
+        _restore_held(root)
 
 
 def _commit_verdicts(root: Path, evidence: list[str], identity: str, message: str, *, ids: list[str],
@@ -3393,9 +3429,9 @@ def _commit_verdicts(root: Path, evidence: list[str], identity: str, message: st
     refused: dict[str, str] = {}
     held: set[str] = set()
     try:
-        for rel in (VERDICTS, RECORDED):
-            _put_back(root / rel)
-        for _i, _ln, r in _pending_lines(root, VERDICTS):
+        _restore_held(root)
+        pending = {rel: _pending_lines(root, rel) for rel in (VERDICTS, RECORDED)}
+        for _i, _ln, r in pending[VERDICTS]:
             v, mine = r.get("id"), r.get("id") in ids
             if not mine and not _is_verdict(r):
                 continue
@@ -3404,6 +3440,8 @@ def _commit_verdicts(root: Path, evidence: list[str], identity: str, message: st
                 refused[v] = f"{v}: {why}"
             if why or not (mine or r.get("worker") == identity):
                 held.add(v)
+        out = {rel: {i: raw for i, raw, r in pending[rel] if r.get(key) in held}
+               for rel, key in ((VERDICTS, "id"), (RECORDED, "verdict_id"))}
     except (HistoryUnreadable, *RUN_ERRORS) as e:
         why = f"{_NO_ANSWER} ({why_failed(e)})"
         _journal_commit_error(root, why, identity, ids=ids, **named)
@@ -3418,17 +3456,19 @@ def _commit_verdicts(root: Path, evidence: list[str], identity: str, message: st
     def answer(sha: str, err: str) -> tuple[str, str]:
         return sha, "; ".join(filter(None, (err, not_these)))
     try:
-        with _held_back(root, held):
+        with _held_back(root, out):
             return answer(*_commit_rows(root, _ledger_paths(root, evidence), identity, message, ids=good, **kw))
-    except RUN_ERRORS as e:
+    except (HistoryUnreadable, *RUN_ERRORS) as e:
         why = f"{type(e).__name__}: {why_failed(e)}"
-    if not good:
-        return "", f"{COMMIT_UNKNOWN}: {why}"
     try:
-        sha = _commit_holding(root, good)
+        sha = _commit_holding(root, good) if good else ""
+        why = why if good else f"{COMMIT_UNKNOWN}: {why}"
     except (HistoryUnreadable, *RUN_ERRORS):
-        return answer("", f"{COMMIT_UNKNOWN}: {why}")
-    return answer(sha, "" if sha else why)
+        sha, why = "", f"{COMMIT_UNKNOWN}: {why}"
+    if sha:
+        return answer(sha, "")
+    _journal_commit_error(root, why, identity, ids=good, **named)
+    return answer("", why)
 
 
 @_refuses
@@ -4359,7 +4399,7 @@ def _nonblank(body: bytes) -> list[str]:
 
 
 def _log_lines(p: Path) -> list[str]:
-    return _nonblank(p.read_bytes()) if p.is_file() else []
+    return _nonblank(_log_bytes(p))
 
 
 class _Version(NamedTuple):
@@ -8418,8 +8458,7 @@ def acknowledge(row_id: str, *, fixed_by: str, reason: str, root: Path | None = 
         raise VerdictRefused(f"no row {row_id!r} in {VERDICTS}")
     row, intro = hit
     if intro is None:
-        raise VerdictRefused(f"{row_id} is uncommitted — commit it or remove it; only a committed "
-                             f"refusal is acknowledged")
+        raise VerdictRefused(f"only a committed refusal is acknowledged: {_uncommitted_why(root, row)}")
     why = _structural_fault(row)
     task = str(row.get("task", ""))
     if why:

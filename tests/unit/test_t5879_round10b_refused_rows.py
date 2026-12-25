@@ -82,7 +82,7 @@ def test_a_refused_row_is_left_out_of_the_next_commit(prod, tmp_path):
     new = _record(prod, "rv-2")["id"]
     assert _held_in(prod, vl.VERDICTS) == [new] == _held_in(prod, vl.RECORDED, "verdict_id")
     assert _on_disk(prod) == ([new, old], [new, old])               # still there, at the end
-    assert not list((prod / ".context/reviews").glob("*.held*"))
+    assert not list((prod / ".context").rglob("*.held*"))
     here, clone = _everywhere(prod, tmp_path)
     led = vl.load_ledger(here)
     assert (led.faults, led.missing, [r["id"] for r in led.pending]) == ([], [], [old])
@@ -135,7 +135,7 @@ def test_rows_are_put_back_when_the_commit_fails(prod, monkeypatch, how):
     assert "NOT committed" in _record(prod, "rv-2")
     ids, receipts = _on_disk(prod)
     assert sorted(ids) == sorted(receipts) and len(ids) == 2 and old in ids
-    assert _held_in(prod, vl.VERDICTS) == [] and not list((prod / ".context/reviews").glob("*.held*"))
+    assert _held_in(prod, vl.VERDICTS) == [] and not list((prod / ".context").rglob("*.held*"))
 
 
 def test_rows_of_a_killed_run_are_put_back_by_the_next(prod):
@@ -143,8 +143,10 @@ def test_rows_of_a_killed_run_are_put_back_by_the_next(prod):
     old = _refused_once(prod)
     files = [prod / rel for rel in (vl.VERDICTS, vl.RECORDED)]
     files += [vl._held_file(p) for p in files]
-    with vl._held_back(prod, {old}):
-        assert _on_disk(prod) == ([], [])
+    rows = {rel: {i: raw for i, raw, r in vl._pending_lines(prod, rel) if r[key] == old}
+            for rel, key in ((vl.VERDICTS, "id"), (vl.RECORDED, "verdict_id"))}
+    with vl._held_back(prod, rows):
+        assert [p.read_bytes() for p in files[:2]] == [b"", b""] and _on_disk(prod) == ([old], [old])
         left = [p.read_bytes() for p in files]
     for p, body in zip(files, left):
         p.write_bytes(body)
