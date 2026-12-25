@@ -66090,3 +66090,39 @@ scan_id: R-e7ff50b6
 task_id: T-5894
 payload:
   task_file: .tasks/active/T-5894-reviewer-evidence-quotes-are-refused-as-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-25T00:29:43Z'
+scan_id: R-3e8130f0
+task_id: T-5896
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-25T00:29:43Z'
+scan_id: R-3e8130f0
+task_id: T-5896
+payload:
+  task_file: .tasks/active/T-5896-shipped-policydesigner-pinyaml-carries-a.md
+---
+kind: scan_emitted
+timestamp: '2026-12-25T00:44:36Z'
+scan_id: R-44065c31
+task_id: T-5898
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-25T00:44:36Z'
+scan_id: R-44065c31
+task_id: T-5898
+payload:
+  task_file: .tasks/active/T-5898-re-pin-workflow-designer-to-stable-0550-.md

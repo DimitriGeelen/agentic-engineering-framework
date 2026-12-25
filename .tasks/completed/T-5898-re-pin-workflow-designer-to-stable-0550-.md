@@ -4,12 +4,12 @@ name: "Re-pin Workflow Designer to stable 0.55.0 (tag designer-v0.55.0) via pull
 description: >
   Re-pin Workflow Designer to stable 0.55.0 (tag designer-v0.55.0) via pull-at-tag
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [policy/designer-pin.yaml, policy/designer-published-shas.tsv]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -38,8 +38,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T00:36:32Z
-last_update: 2026-12-25T00:36:32Z
-date_finished: null
+last_update: 2026-12-25T00:44:22Z
+date_finished: 2026-12-25T00:44:22Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -367,3 +367,21 @@ The vendored build is 832's released artifact, sha256-verified against the tag's
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5898-re-pin-workflow-designer-to-stable-0550-.md
 - **Context:** Initial task creation
+
+### 2026-12-25T00:44:22Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-44065c31
+- **Timestamp:** 2026-12-25T00:44:36Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#2 (Agent)** — policy/designer-pin.yaml updated to 0.55.0 (version, sha256, bytes, source_artifact, source_tag, vendored_path, validator_source/sums/kit_sha256/sha256/bytes/path, notes) and policy/designer-published
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=policy/designer-pin.yaml in: policy/designer-pin.yaml updated to 0.55.0 (version, sha256, bytes, source_artifact, source_tag, vendored_path, validator_source/sums/kit_sha256/sha25`

@@ -1,0 +1,94 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5898: Re-pin Workflow Designer to stable 0.55.0 (tag designer-v0.55.0) via pull-at-tag
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-25T00:45:18Z
+# ============================================================================
+
+task_id: T-5898
+task_name: "Re-pin Workflow Designer to stable 0.55.0 (tag designer-v0.55.0) via pull-at-tag"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-25T00:36:32Z
+completed: 2026-12-25T00:44:22Z
+duration_days: 0
+updates_count: 2
+first_commit: 2026-12-25T01:40:33+01:00
+last_commit: 2026-12-25T01:44:19+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  re-pin Workflow Designer 0.55.0-be.4 -> 0.55.0 stable via pull-at-tag (832 msg 34c9b508, tag designer-v0.55.0 on 9617601d7): artifact ee5d2687, 1561945 B; kit SHA256SUMS 07791ab6; validator unchanged (ef0409c4); refusal map names 0.55.0. published-shas regenerated (0.55.0 rows); vendored copy synced, be.4 pruned from the vendored tree. vendor published-shas. criteria ticked (designer bats 48 ok, release dry run no longer reports the designer pin)
+
+# Key outcomes
+outcomes:
+  - '`fw designer sync --from-tag designer-v0.55.0 --dry-run` verifies the artifact (sha256 and bytes equal 832''s announcement and the MANIFEST) and the tag''s kit/validator self-consistency, before any pin change'
+  - 'policy/designer-pin.yaml updated to 0.55.0 (version, sha256, bytes, source_artifact, source_tag, vendored_path, validator_source/sums/kit_sha256/sha256/bytes/path, notes) and policy/designer-published-shas.tsv gains the row; `fw designer sync --from-tag` installs build and validator read-only; superseded be.4 files pruned as the sync does'
+  - '`bin/fw designer status` shows 0.55.0 PRESENT with the refusal map naming validator 0.55.0; `bin/fw release tag-and-release --dry-run` no longer reports the designer pin; designer bats green; `bin/fw vendor self --check --task T-5898` clean'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/policy/designer-pin.yaml'
+  - '.agentic-framework/policy/designer-published-shas.tsv'
+  - '.agentic-framework/vendor/designer/aef-workflow-designer-0.55.0.html'
+  - '.agentic-framework/vendor/designer/validate-workflow-0.55.0.py'
+  - '.tasks/active/T-5898-re-pin-workflow-designer-to-stable-0550-.md'
+  - 'docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.md'
+  - 'docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.yaml'
+  - 'policy/designer-pin.yaml'
+  - 'policy/designer-published-shas.tsv'
+  - 'vendor/designer/aef-workflow-designer-0.55.0.html'
+  - 'vendor/designer/validate-workflow-0.55.0.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-25T01:40:33'
+    action: 'T-5898: re-pin Workflow Designer 0.55.0-be.4 -> 0.55.0 stable via pull-at-tag (832 msg 34c9b508, tag designer-v0.55.0 on 9617601d7): artifact ee5d2687, 1561945 B; kit SHA256SUMS 07791ab6; validator unchanged (ef0409c4); refusal map names 0.55.0'
+  - time: '2026-12-25T01:42:01'
+    action: 'T-5898: published-shas regenerated (0.55.0 rows); vendored copy synced, be.4 pruned from the vendored tree'
+  - time: '2026-12-25T01:43:50'
+    action: 'T-5898: vendor published-shas'
+  - time: '2026-12-25T01:44:19'
+    action: 'T-5898: criteria ticked (designer bats 48 ok, release dry run no longer reports the designer pin)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 4 commit(s), 7 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 7
+  commits: 5
+  files_changed: 14
+  lines_added: 22912
+  lines_removed: 35
+  footprint_refreshed_at: '2026-12-25T00:45:35Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5898-re-pin-workflow-designer-to-stable-0550-.md
+generated_by: context-agent-hybrid
