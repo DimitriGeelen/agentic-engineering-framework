@@ -692,7 +692,8 @@ def test_every_path_to_a_cost_ledger_takes_one_lock_and_the_old_one_while_it_exi
 # ── round 4: what was checked is what is committed (N1) ──────────────────────
 
 def _noted(root, vid="V-x"):
-    """An escalation note under criterion 1, committed."""
+    """An escalation raised on criterion 1 (`_escalated`), and its note there, committed."""
+    _escalated(root, vid)
     f = _task_file(root)
     crit = next(c for c in vl.human_criteria(f.read_text()) if c.index == 1)
     lines = f.read_text().split("\n")
@@ -702,14 +703,26 @@ def _noted(root, vid="V-x"):
     return f
 
 
-def _escalated(root, vid="V-x", ac=1, digest=None):
-    """The committed verdict that raised `vid` on criterion `ac` (its present text, unless given)."""
-    crit = next(c for c in vl.human_criteria(_task_file(root).read_text()) if c.index == ac)
+def _verdict_row(vid, ac, digest, **change):
+    """A verdict row of the shape the recorder writes."""
+    row = {"id": vid, "task": TID, "ac": ac, "ac_digest": digest, "outcome": vl.ESCALATE, "rung": "rung-1",
+           "reviewer": "Some Reviewer", "dispatch_id": "rv-x", "evidence": [], "guidance": "look", **change}
+    state = vl._STATE[row["outcome"]]
+    return {**row, "verdict": state, "judgement": {
+        "contract": "judge_verdict/1", "judge": row["reviewer"], "state": state,
+        "judged": f"{row['task']}#AC{row['ac']}"}}
+
+
+def _escalated(root, vid="V-x", ac=1, digest=None, again=False, **change):
+    """The committed verdict that raised `vid` on criterion `ac` (its present text, unless given). One that
+    is there already is not raised twice, unless `again`."""
     p = root / vl.VERDICTS
+    if not again and any(r.get("id") == vid for r in vl._read(vl.VERDICTS, root)):
+        return _git(root, "rev-parse", "HEAD").strip()
+    crit = next(c for c in vl.human_criteria(_task_file(root).read_text()) if c.index == ac)
     p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a") as fh:
-        fh.write(vl._row_line({"id": vid, "task": TID, "ac": ac, "outcome": vl.ESCALATE,
-                               "ac_digest": vl.criterion_digest(crit) if digest is None else digest}))
+        fh.write(vl._row_line(_verdict_row(vid, ac, vl.criterion_digest(crit) if digest is None else digest, **change)))
     return _commit(root, "verdict", str(vl.VERDICTS), who="Some Reviewer")
 
 

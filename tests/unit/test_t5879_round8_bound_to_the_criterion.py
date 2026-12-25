@@ -103,6 +103,7 @@ def test_a_digest_of_another_criterion_does_not_count(three, tmp_path, digest_of
 
 
 def test_the_control_the_criterions_own_digest_counts(three, tmp_path):
+    _escalated(three)
     _by_hand(three, _row(ac_digest=_digests(three)[1]))
     for r in _everywhere(three, tmp_path):
         assert _ids(r) == [(1, ["V-x"])]
@@ -172,23 +173,21 @@ def test_without_a_name_only_the_criterions_own_escalations_are_listed(renumbere
     assert [c[:2] for c in _commands(said)] == [(2, ["V-x"])]
 
 
-@pytest.mark.parametrize("recorded", [True, False])
-def test_a_note_elsewhere_blocks_unless_the_review_shows_whose_it_is(two, tmp_path, recorded):
-    """V-x is resolved on #1, and a note of it stands under #2 as well."""
-    _escalated(two, digest=None if recorded else "")
-    _commit(two, "T-1: a copy", _rel(two, _note_under(two, 2)), who="Op")
-    if recorded:
-        assert _resolve(two, verdict_ids=["V-x"])["commit"]
-    else:
-        _refuses(two, r"escalation note under criterion #2 \(line", verdict_ids=["V-x"])
-        _by_hand(two, _row(ac_digest=_digests(two)[1]))
-    for r in _everywhere(two, tmp_path):
-        assert _ids(r) == ([(1, ["V-x"])] if recorded else [])
-        assert bool(vl.uncounted_resolution_lines(r)) == (not recorded)
+@pytest.mark.parametrize("digest", [None, ""])
+def test_a_note_elsewhere_blocks_until_it_is_removed(two, tmp_path, digest):
+    """V-x was raised on #1, and a note of it stands under #2 (round 9: whatever the review shows)."""
+    _escalated(two, digest=digest)
+    f = _note_under(two, 2)
+    _commit(two, "T-1: a copy", _rel(two, f), who="Op")
+    _refuses(two, r"escalation note under criterion #2 \(line", verdict_ids=["V-x"])
+    _by_hand(two, _row(ac_digest=_digests(two)[1]))
+    _nowhere(two, tmp_path, "escalation note under criterion #2")
+    _write(two, _without_notes(f.read_text()))
+    assert _resolve(two, verdict_ids=["V-x"])["commit"] and _ids(two) == [(1, ["V-x"])]
 
 
-def test_an_earlier_row_binds_an_escalation_whose_verdict_names_no_text(judged):
-    """The verdict row has no digest; an earlier resolution row has one."""
+def test_an_escalation_whose_verdict_names_no_text_is_bound_by_its_commit(judged):
+    """The verdict row has no digest; the task file in its commit has the text (round 9)."""
     _escalated(judged, digest="")
     _log(judged, vl._row_line(_row(ac_digest=_digests(judged)[1])).strip())
     _write(judged, _renumbered(_task_file(judged).read_text()))
@@ -211,27 +210,27 @@ def test_a_note_under_the_wrong_criterion_is_refused_as_a_copy(two, tmp_path):
     _escalated(two)
     f = _note_under(two, 2)
     _commit(two, "T-1: a copy", _rel(two, f), who="Op")
-    said = _refuses(two, "raised on criterion #1 .*, not on #2; its note under #2 is a copy", ac=2)
-    assert [c[:2] for c in _commands(said)] == [(1, ["V-x"])]
+    said = _refuses(two, "raised on criterion #1 .*, not on #2; a note of it under #2 is a copy", ac=2)
+    assert _commands(said) == []                            # round 9: not while the copy stands
     f.write_text(_without_notes(f.read_text()))             # the verb's own edit, made by hand
     _by_hand(two, _row(ac=2, ac_digest=_digests(two)[2]), _rel(two, f))
     _nowhere(two, tmp_path, "V-x was raised on criterion #1, not on #2")
 
 
 @pytest.mark.parametrize("committed_note", [True, False])
-def test_a_reworded_criterion_still_gets_its_note_resolved(judged, tmp_path, committed_note):
-    """The usual answer to an escalation is to reword the criterion. The old text stays unsettled."""
+def test_a_reworded_criterion_has_nothing_to_resolve(judged, committed_note):
+    """Round 9: the note does not show whose it is, and no criterion has the text the escalation is on. The
+    line is removed by hand. When the old text comes back, the escalation is there again."""
     old = _digests(judged)[1]
     _escalated(judged)
     f = _noted(judged) if committed_note else _uncommitted_note(judged)
     noted = f.read_text().replace("The summary paragraph", "The first paragraph")
     _write(judged, noted if committed_note else _without_notes(noted))
     f.write_text(noted)
-    assert _digests(judged)[1] != old and _resolve(judged)["commit"]
-    for r in _everywhere(judged, tmp_path):
-        assert _ids(r) == [(1, ["V-x"])] and vl.uncounted_resolution_lines(r) == []
-    _refuses(judged, "V-x: it is resolved already", verdict_ids=["V-x"])
-    _write(judged, f.read_text().replace("The first paragraph", "The summary paragraph"))
+    assert _digests(judged)[1] != old
+    for named in ([], ["V-x"]):
+        assert _commands(_refuses(judged, "no criterion has the text.*removed by hand", verdict_ids=named)) == []
+    _write(judged, _without_notes(noted).replace("The first paragraph", "The summary paragraph"))
     assert _digests(judged)[1] == old and _resolve(judged, verdict_ids=["V-x"])["commit"]
 
 
@@ -239,9 +238,9 @@ def test_an_escalation_on_a_text_that_is_gone_has_nothing_to_resolve(judged):
     _escalated(judged)
     _log(judged, vl._row_line(_row()).strip())
     _write(judged, _task_file(judged).read_text().replace("The summary paragraph", "The first paragraph"))
-    assert _commands(_refuses(judged, "none has that text any more", verdict_ids=["V-x"])) == []
+    assert _commands(_refuses(judged, "no criterion has the text", verdict_ids=["V-x"])) == []
     line = vl.uncounted_resolution_lines(judged)[0]
-    assert "none has that text any more" in line and _commands(line) == []
+    assert "no criterion has the text" in line and _commands(line) == []
 
 
 def test_criteria_with_the_same_text_are_told_apart_by_number(repo, tmp_path):
@@ -257,9 +256,9 @@ def test_criteria_with_the_same_text_are_told_apart_by_number(repo, tmp_path):
 
 
 @pytest.mark.parametrize("change,ends", [
-    ({}, True), ({"ac_digest": None}, True), ({"ac": 2}, True), ({"ac_digest": "0" * 12}, False),
-    ({"ac": 2, "ac_digest": None}, False)])
-def test_reuse_ends_by_the_text_a_resolution_is_about(four, monkeypatch, change, ends):
+    ({}, True), ({"ac_digest": None}, True), ({"verdict_ids": ["V-other"]}, False)])
+def test_reuse_ends_by_the_vote_a_resolution_names(four, monkeypatch, change, ends):
+    """Round 9: by its id alone, which belongs to one criterion."""
     _run(four, KindWorker(outcomes={"claude": "escalate"}))
     vid = next(r["id"] for r in vl._read(vl.VERDICTS, four) if r["outcome"] == vl.ESCALATE)
     row = _row(verdict_ids=[vid], ac_digest=_digests(four)[1]) | change
@@ -314,10 +313,7 @@ def test_the_message_about_pending_rows_prints_no_command_for_it(judged):
 
 @pytest.mark.parametrize("change", [{"outcome": vl.GREEN}, {"task": "T-2"}])
 def test_another_verdict_is_no_escalation_of_the_task(judged, change):
-    p = judged / vl.VERDICTS
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(vl._row_line({"id": "V-g", "task": TID, "ac": 1, "outcome": vl.ESCALATE,
-                               "ac_digest": _digests(judged)[1], **change}))
+    _escalated(judged, "V-g", **change)
     _refuses(judged, "V-g: no escalation of", verdict_ids=["V-g"])
 
 

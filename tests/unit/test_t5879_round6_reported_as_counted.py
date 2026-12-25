@@ -54,8 +54,8 @@ def _refused(root, match, reason="seen"):
     assert state() == was
 
 
-def _counts_nowhere(root, tmp_path, res, why):
-    assert "commit" not in res and why in res["commit_error"] and RESOLVE in res["commit_error"], res
+def _counts_nowhere(root, tmp_path, res, why, way_out=RESOLVE):
+    assert "commit" not in res and why in res["commit_error"] and way_out in res["commit_error"], res
     assert vl._read(vl.COMMIT_ERRORS, root)[-1]["mismatch"] == _head(root)
     for r in _everywhere(root, tmp_path):
         assert vl.operator_resolutions(r, TID) == []
@@ -101,11 +101,13 @@ def test_an_edit_right_after_the_verb_wrote_is_reported_with_the_way_out(judged,
         res = _resolve(judged)
     assert _files(judged) == {APPLIED} and res["commit_error"].startswith(vl.COMMITTED_VOID)
     assert res["task_file_uncommitted"] == _rel(judged, f)
-    _counts_nowhere(judged, tmp_path, res, "carries the escalation note")
+    # round 9: a command is printed only once the verb would take it
+    _counts_nowhere(judged, tmp_path, res, "carries the escalation note", "commit them first")
+    assert RESOLVE not in res["commit_error"]
     vl._print_uncommitted(res, TID)
     err = capsys.readouterr().err
     assert vl.COMMITTED_VOID in err and "NOT COMMITTED" not in err
-    # the way out: commit the task file, then the command it names
+    # the way out: commit the task file, then issue it again
     _commit(judged, "T-1: edit", _rel(judged, f), who="Op")
     assert _resolve(judged, verdict_ids=["V-x"])["commit"]
     for r in (judged, _clone(judged, tmp_path, "later")):
@@ -227,6 +229,7 @@ def test_a_working_file_that_is_not_text_is_not_written_over(judged, repository)
 
 def test_the_row_names_every_note_its_commit_removed(judged, tmp_path):
     f = _noted(judged, "V-a")
+    _escalated(judged, "V-b")
     text = f.read_text()
     f.write_text(text.replace("(V-a)", "(V-b)"))            # one note removed by hand, one new
     _refused(judged, "escalation note")
@@ -239,6 +242,7 @@ def test_the_row_names_every_note_its_commit_removed(judged, tmp_path):
 
 def test_an_uncommitted_note_resolved_beside_a_committed_one_counts(judged, tmp_path):
     f = _noted(judged, "V-a")
+    _escalated(judged, "V-b")
     f.write_text(f.read_text().replace(f"  {NOTE}a)", f"  {NOTE}b): look\n  {NOTE}a)"))
     assert _resolve(judged)["commit"] and _files(judged) == {APPLIED, _rel(judged, f)}
     for r in _everywhere(judged, tmp_path):
@@ -268,6 +272,8 @@ def test_the_checked_row_is_the_written_one(judged, monkeypatch):
 # ── Q5: unverifiable is not rewritten; origins across a merge ────────────────
 
 def _two_resolutions(root):
+    _escalated(root, "V-1")
+    _escalated(root, "V-2")
     _by_hand(root, _row(verdict_ids=["V-1"]))
     _by_hand(root, _row(verdict_ids=["V-2"]))
     assert vl.uncounted_resolution_lines(root) == []
@@ -326,6 +332,8 @@ def test_merged_logs_keep_the_commit_of_each_row(judged, tmp_path, order):
     (judged / APPLIED).parent.mkdir(parents=True, exist_ok=True)
     (judged / APPLIED).write_text('{"kind":"start"}\n')
     _commit(judged, "start", APPLIED, who="Op")
+    _escalated(judged, "V-main")
+    _escalated(judged, "V-hand")
     main = _git(judged, "symbolic-ref", "--short", "HEAD").strip()
     _git(judged, "branch", "side")
     _by_hand(judged, _row(verdict_ids=["V-main"]))

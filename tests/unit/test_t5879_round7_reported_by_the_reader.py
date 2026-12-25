@@ -72,7 +72,7 @@ def test_a_commit_that_differs_only_in_the_reason_counts_and_says_so(judged, tmp
 def test_a_commit_that_resolves_other_escalations_is_reported_as_that(judged, ids, counts):
     """The verb's row replaced by another of its form: it counts, for what it names."""
     _uncommitted_note(judged)
-    _escalated(judged)
+    _escalated(judged, "V-o")
     old, new = (json.dumps(v, separators=(",", ":")) for v in (["V-x"], ids))
     _hook(judged, f"sed -i 's/{old[1:-1]}/{new[1:-1]}/' {APPLIED}\ngit add -f {APPLIED}\n")
     res = _resolve(judged)
@@ -183,6 +183,7 @@ def test_a_resolved_id_is_not_resolved_twice(judged):
 
 def test_a_note_that_would_go_along_must_be_named_too(judged):
     f = _uncommitted_note(judged)
+    _escalated(judged, "V-y")
     f.write_text(f.read_text().replace(f"  {NOTE}x)", f"  {NOTE}y): look\n  {NOTE}x)"))
     held = f.read_bytes()
     with pytest.raises(vl.VerdictRefused, match="escalation note of V-y.*--verdict-id V-x --verdict-id V-y "):
@@ -192,10 +193,7 @@ def test_a_note_that_would_go_along_must_be_named_too(judged):
 
 
 def test_an_escalation_only_the_verdict_ledger_knows_can_be_named(judged):
-    p = judged / vl.VERDICTS
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(vl._row_line({"id": "V-9", "task": TID, "ac": 1, "outcome": vl.ESCALATE}))
-    _commit(judged, "verdict", str(vl.VERDICTS), who="Some Reviewer")
+    _escalated(judged, "V-9", digest="")
     with pytest.raises(vl.VerdictRefused, match="nothing to resolve"):
         _resolve(judged)                                    # nobody tried to resolve it: not brought up
     assert _resolve(judged, verdict_ids=["V-9"])["commit"] and _ids(judged) == [(1, ["V-9"])]
@@ -234,21 +232,30 @@ def _note_under(root, *acs, vid="V-x"):
 
 
 @pytest.mark.parametrize("committed", [True, False])
-@pytest.mark.parametrize("order", [(1, 2), (2, 1)])
-def test_an_id_under_two_criteria_is_resolved_one_by_one(two, tmp_path, committed, order):
+@pytest.mark.parametrize("raised", [1, 2])
+def test_an_id_under_two_criteria_is_resolved_once_the_copy_is_gone(two, tmp_path, committed, raised):
+    """Round 9: it was raised on one of them, and the note under the other is a copy. Neither is resolved
+    while both stand; before, each was."""
+    _escalated(two, ac=raised)
     f = _note_under(two, 1, 2)
     if committed:
         _commit(two, "T-1: notes", _rel(two, f), who="Op")
-    for ac in order:
-        assert _resolve(two, ac=ac)["commit"]
-    assert NOTE not in f.read_text()
+    for ac in (1, 2):
+        with pytest.raises(vl.VerdictRefused, match=f"criterion #{3 - raised} .*a copy, remove that line by hand" if
+                           ac == raised else f"raised on criterion #{raised} .*, not on #{ac}"):
+            _resolve(two, ac=ac)
+    crit = next(c for c in vl.human_criteria(f.read_text()) if c.index != raised)
+    f.write_text(vl._without_escalations(f.read_text(), crit)[0])
+    if committed:
+        _commit(two, "T-1: no copy", _rel(two, f), who="Op")
+    assert _resolve(two, ac=raised)["commit"] and NOTE not in f.read_text()
     for r in _everywhere(two, tmp_path):
-        assert sorted(_ids(r)) == [(1, ["V-x"]), (2, ["V-x"])] and vl.uncounted_resolution_lines(r) == []
-
+        assert _ids(r) == [(raised, ["V-x"])] and vl.uncounted_resolution_lines(r) == []
 
 
 def test_a_renumbered_criterion_is_not_another_one(two, tmp_path):
     """HEAD has the note under #1; in the working file that criterion is #2 now, and HEAD has a #2 too."""
+    _escalated(two)
     f = _note_under(two, 1)
     _commit(two, "T-1: note", _rel(two, f), who="Op")
     committed = f.read_text()
@@ -262,21 +269,13 @@ def test_a_renumbered_criterion_is_not_another_one(two, tmp_path):
         assert vl.operator_resolutions(r, TID) == []
 
 
-@pytest.mark.parametrize("case", ["no digest", "reworded", "twice"])
-def test_a_note_elsewhere_is_in_the_way_unless_the_file_shows_whose_it_is(two, case):
-    f = _note_under(two, 2)
-    text = f.read_text()
-    row = _row(ac_digest=vl.criterion_digest(vl.human_criteria(text)[0]))
-    shown = frozenset({"V-x"})                              # round 8: it was raised on the first criterion
-    assert vl._note_fault(text.encode(), row, shown=shown) == ""        # the control
+@pytest.mark.parametrize("digest", [True, False])
+def test_a_note_elsewhere_is_in_the_way(two, digest):
+    """Round 9: always. Rounds 7 and 8 let it pass when the row or a review showed whose it was."""
+    text = _note_under(two, 2).read_text()
+    row = _row(ac_digest=vl.criterion_digest(vl.human_criteria(text)[0])) if digest else _row()
     assert "under criterion #2 (line" in vl._note_fault(text.encode(), row)
-    if case == "no digest":
-        del row["ac_digest"]
-    elif case == "reworded":
-        text = text.replace("The summary paragraph", "Another paragraph")
-    else:
-        text = text.replace("## Verification", f"{TASTE}\n## Verification", 1)
-    assert "under criterion #2 (line" in vl._note_fault(text.encode(), row, shown=shown)
+    assert vl._note_fault(text.encode(), {**row, "verdict_ids": ["V-other"]}) == ""       # the control
 
 
 @pytest.mark.parametrize("task_file", ["note committed", "note not committed"])
@@ -295,8 +294,9 @@ def test_a_copied_note_line_is_named_with_its_line(judged, task_file):
         _commit(judged, "T-1: a copy", _rel(judged, f), who="Op")
         f.write_text(noted + copy)
     line = max(i for i, ln in enumerate(shown.split("\n"), 1) if NOTE in ln)
-    want = "copied note line is removed" if task_file == "note committed" else "other uncommitted changes"
-    _refused(judged, rf"outside the Human criteria \(line {line}\).*{want}")
+    if task_file == "note not committed":                   # the working file is named, its note is a line more
+        line += 1
+    _refused(judged, rf"outside the Human criteria \(line {line}\).*a copy, remove that line by hand")
     f.write_text("\n".join(ln for ln in f.read_text().split("\n") if "copied" not in ln))
     _commit(judged, "T-1: no copy", _rel(judged, f), who="Op")
     if task_file == "note committed":
@@ -329,6 +329,8 @@ def test_every_reader_of_the_logs_splits_with_one_function(judged, monkeypatch):
 
 @pytest.mark.parametrize("odd", ['{"x":\r1}', '{"x":\r\r1}\r', "\r", ""])
 def test_the_audit_names_the_right_commit_after_an_odd_line(judged, tmp_path, odd):
+    _escalated(judged, "V-1")
+    _escalated(judged, "V-2")
     _log(judged, odd, '{"kind":"start"}')
     _by_hand(judged, _row(verdict_ids=["V-1"]))
     _add_rows(judged, _row(verdict_ids=["V-2"]))
@@ -409,6 +411,7 @@ def test_the_audit_without_a_repository_says_so(judged):
 def test_the_comparison_is_by_row_not_by_number(judged):
     """One more resolution counts, but it is not the one that is reported."""
     before = []
+    _escalated(judged, "V-other")
     _by_hand(judged, _row(verdict_ids=["V-other"]))
     res = {"resolved": True, "ac": 1, "verdict_ids": ["V-x"], "commit": _head(judged)}
     with pytest.raises(AssertionError):
