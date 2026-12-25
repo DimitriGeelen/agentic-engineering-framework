@@ -244,7 +244,7 @@ def test_owner_stays_human_while_another_criterion_is_open(root):
 
 # ── AC 4: amber / red / escalate keep it open + refusal ledger ───────────────
 
-@pytest.mark.parametrize("outcome", ["amber", "red", "escalate"])
+@pytest.mark.parametrize("outcome", ["amber", "red", "escalate:sovereignty"])
 def test_nongreen_keeps_open_and_lands_on_refusal_ledger(root, outcome):
     f = _task(root, TASTE)
     rec = _rec(root, outcome)
@@ -252,14 +252,14 @@ def test_nongreen_keeps_open_and_lands_on_refusal_ledger(root, outcome):
     assert res["ticked"] == []
     assert not _humans(f)[0].ticked
     rows = _lines(root, vl.REFUSALS)
-    assert rows[-1]["class"] == f"verdict-{outcome}"
+    assert rows[-1]["class"] == f"verdict-{outcome.split(':')[0]}"
     assert rows[-1]["verdict_id"] == rec["id"] and rows[-1]["gate"] == "reviewer-verdict"
     assert rows[-1]["reason"] == "tighten the second sentence"
 
 
 def test_escalate_reroutes_to_operator_with_reason_visible(root):
     f = _task(root, TASTE, owner="agent")
-    _rec(root, "escalate", guidance="needs the operator's eye on the mobile layout")
+    _rec(root, "escalate:sovereignty", guidance="needs the operator's eye on the mobile layout")
     text = f.read_text()
     assert frontmatter(text)["owner"] == "human"
     assert "Reviewer escalation" in text and "mobile layout" in text
@@ -272,7 +272,7 @@ def test_escalation_guidance_does_not_change_digest(root):
     text — a new digest, a stale escalated row, and here even a new checkbox criterion."""
     f = _task(root, TASTE, owner="agent")
     before, n_before = _dg(root), len(_humans(f))
-    rec = _rec(root, "escalate",
+    rec = _rec(root, "escalate:sovereignty",
                guidance="the layout breaks on mobile\nfix the nav first\n\n- [ ] check the 320px width\nthen escalate")
     text = f.read_text()
     assert _dg(root) == before == rec["ac_digest"]

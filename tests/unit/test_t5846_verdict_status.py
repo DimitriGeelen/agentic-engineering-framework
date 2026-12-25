@@ -87,7 +87,7 @@ def test_every_outcome_and_agreement_with_apply(root):
     amber = _rec(root, "amber", ac=2)
     red = _rec(root, "red", ac=3, guidance="the second sentence is wrong")
     stale = _rec(root, "green", ac=6)
-    esc = _rec(root, "escalate", ac=4, guidance="only the operator can choose the tone")
+    esc = _rec(root, "escalate:sovereignty", ac=4, guidance="only the operator can choose the tone")
     # AC 5: a committed row no registered review dispatch stands behind.
     _hand_append(root, green, "V-unprovenanced", 5, dispatch_id="rv-never-registered")
     f.write_text(f.read_text().replace("Summary paragraph 6 reads", "Summary paragraph 6 still reads"))
