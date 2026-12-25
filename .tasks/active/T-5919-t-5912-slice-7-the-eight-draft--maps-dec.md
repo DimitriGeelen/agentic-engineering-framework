@@ -105,6 +105,8 @@ bvp_scores_proposed:
 
 **Depends on:** T-5913, and T-5915 for the pattern.
 
+**Known error to fix (T-5914, 2026-12-25):** `draft-inception-readiness` v2 fails the validator with `E-INCEPTION-NOT-SOVEREIGN` on `agt_3_explore` (an inception step in a lane with `initiative` authority). It keeps the `workflow-maps` audit section out of pre-push until corrected. The fix is a modelling decision (which lane the step belongs in); if it is not obvious from the code, ask the operator.
+
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
