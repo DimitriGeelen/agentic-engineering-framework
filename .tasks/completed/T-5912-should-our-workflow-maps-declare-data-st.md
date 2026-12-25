@@ -6,18 +6,18 @@ description: >
   Inception: Should our workflow maps declare data (step inputs/outputs, expected
   values) and gateway conditions, and be checked against the code?
 
-status: started-work
+status: work-completed
 workflow_type: inception
 owner: human
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
 waiting_on: agent
 revisit_at: 2027-01-01
 created: 2026-12-25T19:22:55Z
-last_update: '2026-12-25T19:30:37Z'
-date_finished:
+last_update: 2026-12-25T19:42:58Z
+date_finished: 2026-12-25T19:42:58Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -119,15 +119,15 @@ Operator observation, 2026-12-25: our workflow maps do not use step inputs and o
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
-- [ ] Recommendation written with rationale
+- [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -184,7 +184,11 @@ None of our 18 maps declares data, expected values or flow conditions, although 
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: GO
+
+**Rationale**: None of our 18 maps declares data, expected values or flow conditions, although the designer and our field catalog support them; nothing asks for them, so absence passes silently. The operator settled scope by function (every map declares them wherever its workflow has data in/out, yes/no conditions or state transitions) and asked to start now, working with 832 and feeding back. Build slices: per map, derive data, conditions and state changes from the code it describes; run the validator with the field catalog automatically; extend the map-to-code comparison from arrows to state changes; report per-map coverage.
+
+**Date**: 2026-12-25T19:42:56Z
 
 ## Updates
 
@@ -193,3 +197,37 @@ None of our 18 maps declares data, expected values or flow conditions, although 
 
 ### 2026-12-25T19:23:48Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-25T19:42:56Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** None of our 18 maps declares data, expected values or flow conditions, although the designer and our field catalog support them; nothing asks for them, so absence passes silently. The operator settled scope by function (every map declares them wherever its workflow has data in/out, yes/no conditions or state transitions) and asked to start now, working with 832 and feeding back. Build slices: per map, derive data, conditions and state changes from the code it describes; run the validator with the field catalog automatically; extend the map-to-code comparison from arrows to state changes; report per-map coverage.
+
+### 2026-12-25T19:42:58Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-b2b9cc22
+- **Timestamp:** 2026-12-25T19:43:01Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 2
+
+**Verification-level findings:**
+
+  1. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-2
+     - evidence: `IW-2 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+  2. **disposition-incomplete** (partial, heuristic) @ ## Open Questions: IW-3
+     - evidence: `IW-3 disposition='answered' but rationale has no evidence citation (T-NNNN, file:line, docs/reports/, G-/L-/D-id, dialogue-log, or commit hash)`
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-aef05c33
+- **Timestamp:** 2026-12-25T19:43:01Z
+- **Overall:** UNVERIFIED
+- **Claims:** 0
+- No verifiable claims found in ## Recommendation
