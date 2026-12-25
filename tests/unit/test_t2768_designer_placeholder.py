@@ -16,17 +16,18 @@ def test_placeholder_names_every_source_and_lan_precondition():
     body = _body({
         "version": "9.9.9",
         "sha256": "a" * 64,
-        "source_origin": "ssh://git@lan-host.example:6611/workflow-designer",
     })
     assert "fw designer install" in body
     assert "fw designer sync --from-tag" in body
-    assert "ssh://git@lan-host.example:6611/workflow-designer" in body
+    assert "DESIGNER_SOURCE_ORIGIN" in body
     assert "LAN" in body
     assert "reachable from this host" in body
     assert "fw designer sync --from &lt;file&gt;" in body
 
 
-def test_placeholder_without_origin_names_the_gap_and_escapes():
-    body = _body({"version": "9.9.9", "sha256": "a" * 64})
-    assert "source_origin unset" in body
-    assert "&lt;source_origin unset" in body
+def test_placeholder_does_not_print_a_legacy_pin_origin():
+    """T-5896: the origin is host-local; the page names the setting, not the address."""
+    body = _body({"version": "9.9.9", "sha256": "a" * 64,
+                  "source_origin": "ssh://git@lan-host.example:6611/workflow-designer"})
+    assert "lan-host.example" not in body
+    assert "DESIGNER_SOURCE_ORIGIN" in body

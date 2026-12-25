@@ -8,7 +8,6 @@ Read-only: this blueprint never writes the vendored artifact. Improvements route
 upstream to 832 per docs/aef-designer-integration-protocol.md (832 side).
 """
 
-import html
 import re
 import subprocess
 import time
@@ -43,8 +42,8 @@ def _placeholder(pin):
     ver = pin.get("version", "?")
     sha = pin.get("sha256", "?")
     # T-2768: name every source and its precondition (keep in step with
-    # agents/designer/designer.sh _not_synced_guidance).
-    origin = html.escape(str(pin.get("source_origin") or "<source_origin unset in policy/designer-pin.yaml>"))
+    # agents/designer/designer.sh _not_synced_guidance). The origin is host-local and
+    # resolved by designer.sh _designer_origin, so this page names the setting (T-5896).
     return Response(
         f"""<!doctype html><html><head><meta charset="utf-8">
 <title>Workflow Designer — not yet synced</title></head>
@@ -57,8 +56,9 @@ AEF instance.</p>
 <li><code>fw designer install</code> — the copy vendored inside the framework
 (offline; refresh it with <code>fw upgrade</code>).</li>
 <li><code>fw designer sync --from-tag</code> — fetches the pinned tag from
-<code>{origin}</code>. <strong>Precondition:</strong> that origin is a LAN repo; it
-must be reachable from this host.</li>
+the designer source origin. <strong>Precondition:</strong> the origin is set on this host
+(<code>DESIGNER_SOURCE_ORIGIN</code>; <code>fw designer status</code> says how when it is
+not) and, being a LAN repo, reachable from this host.</li>
 <li><code>fw designer sync --from &lt;file&gt;</code> — an artifact delivered by
 832-Workflow-designer (e.g. <code>termlink file send</code>).</li>
 </ol>

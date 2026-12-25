@@ -9,10 +9,3 @@ entries:
     reason: "Historical task reports (records). Not rewritten by policy (T-4516)."
   - path: "docs/research/*"
     reason: "Dated research logs and source manifests (records). Not rewritten (T-4516)."
-  # Matched by path alone: naming the address here would ship it a second time.
-  - path: "policy/designer-pin.yaml"
-    reason: >-
-      source_origin is the live pull-at-tag origin `fw designer sync --from-tag`
-      fetches from (agents/designer/designer.sh:211); a placeholder would break
-      the operator's sync. Where the private origin should live instead (DNS
-      name, local config) is an open operator decision recorded in T-4516.

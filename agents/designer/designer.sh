@@ -11,8 +11,8 @@
 #                                      it read-only into the vendored path. Rejects (exit 1) on mismatch.
 #   fw designer sync --from-tag [tag] [--dry-run]
 #                                      Pull-at-tag intake (T-247/D-335, T-2616): fetch artifact +
-#                                      MANIFEST.yaml AT the annotated tag from the pin's read-only
-#                                      `source_origin`, verify the independent sha256 against BOTH the
+#                                      MANIFEST.yaml AT the annotated tag from the read-only
+#                                      DESIGNER_SOURCE_ORIGIN (T-5896), verify the independent sha256 against BOTH the
 #                                      MANIFEST at the same tag AND the pin, install read-only.
 #                                      Tag defaults to the pin's `source_tag`. --dry-run verifies the
 #                                      tag's self-consistency and reports pin-match without installing
@@ -23,8 +23,8 @@
 #                                      and same reject-on-mismatch as `sync --from`.
 #   fw designer url                    Print the served Watchtower URL for the designer
 #   fw designer check-currency         Standalone CURRENCY probe (T-3158): is a newer
-#                                      `designer-v*` tag published at the pin's own
-#                                      `source_origin` than `version:`? Advisory only —
+#                                      `designer-v*` tag published at the
+#                                      designer source origin than `version:`? Advisory only —
 #                                      always exits 0; prints a WARN/OK/SKIP line. This
 #                                      is the same check `fw doctor` runs inline; reach
 #                                      for this verb to run it in isolation (CI, cron,
@@ -36,6 +36,8 @@
 # its sha256 matches the pin — that check is the whole point of the command.
 declare -F _emit_user_command >/dev/null 2>&1 || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/fw-command.sh" 2>/dev/null || true  # printed-command builder (T-5304)
 set -euo pipefail
+# shellcheck source=../../lib/config.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/config.sh"  # fw_config (T-5896)
 
 PROJECT_ROOT="${PROJECT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 # T-2649 (OBS-097): pin is FRAMEWORK-owned (vendored for consumers) —
@@ -60,6 +62,33 @@ _yaml_get() {
 }
 
 _pin_get() { _yaml_get "$PIN_FILE" "$1"; }
+
+# The git origin pull-at-tag intake and the currency probe read (T-5896). It is
+# host-specific, so the shipped pin does not carry it. Order:
+#   1. FW_DESIGNER_SOURCE_ORIGIN (env)          2. DESIGNER_SOURCE_ORIGIN in .framework.yaml
+#   3. designer_source_origin: in .context/settings.yaml (gitignored, host-local)
+#   4. source_origin: in the pin — pins vendored before T-5896 only, with a note on stderr
+# Prints the origin; returns 1 when none is set.
+_designer_origin() {
+    local origin
+    origin="$(fw_config DESIGNER_SOURCE_ORIGIN "")"
+    if [ -z "$origin" ]; then
+        origin="$(_yaml_get "$PROJECT_ROOT/.context/settings.yaml" designer_source_origin || true)"
+        origin="${origin#\'}"; origin="${origin%\'}"
+    fi
+    if [ -z "$origin" ]; then
+        origin="$(_pin_get source_origin || true)"
+        [ -z "$origin" ] || echo "NOTE  source_origin in the designer pin is deprecated (T-5896) — set DESIGNER_SOURCE_ORIGIN instead" >&2
+    fi
+    [ -n "$origin" ] || return 1
+    printf '%s' "$origin"
+}
+
+_origin_setup_hint() {
+    echo "  set it: $(_emit_user_command "config set DESIGNER_SOURCE_ORIGIN <ssh-or-https-url>")"
+    echo "  .framework.yaml is usually committed; to keep the address out of git, put"
+    echo "  designer_source_origin: <ssh-or-https-url>  in .context/settings.yaml (check that it is gitignored)"
+}
 
 _vendored_abs() {
     local rel; rel="$(_pin_get vendored_path)" || return 1
@@ -89,6 +118,10 @@ do_status() {
     else
         echo "  status:       ${_c_yel}NOT SYNCED${_c_off}"
         _not_synced_guidance
+    fi
+    if ! _designer_origin >/dev/null 2>&1; then
+        echo "  origin:       INFO designer source origin not configured (only sync --from-tag and check-currency need it)"
+        _origin_setup_hint | sed 's/^/              /'
     fi
     _refusal_mapping_check "$ver" || return 1
     return 0
@@ -121,8 +154,7 @@ _refusal_mapping_check() {
 # around it (L-399). Keep web/blueprints/designer.py _placeholder() in step.
 _not_synced_guidance() {
     local origin
-    origin="$(_pin_get source_origin 2>/dev/null)" || origin=""
-    [ -n "$origin" ] || origin="<source_origin unset in policy/designer-pin.yaml>"
+    origin="$(_designer_origin 2>/dev/null)" || origin="<designer source origin not configured>"
     echo "  get the build from ONE of:"
     echo "    1. fw designer install              — the copy vendored inside the framework (offline; refresh it with fw upgrade)"
     echo "    2. fw designer sync --from-tag      — fetch the pinned tag from ${origin}"
@@ -368,13 +400,17 @@ _sync_validator_at_tag() {
 }
 
 # Pull-at-tag intake (T-247/D-335, T-2616). Fetch artifact + MANIFEST at the
-# annotated tag from the pin's read-only origin; verify the independently
+# annotated tag from the configured read-only origin; verify the independently
 # computed sha256 against BOTH the MANIFEST at the same tag AND the pin.
-# Exit codes: 0 ok · 1 sha/bytes mismatch · 2 usage · 3 pin incomplete · 4 fetch/extract failure
+# Exit codes: 0 ok · 1 sha/bytes mismatch · 2 usage · 3 origin unset or pin incomplete · 4 fetch/extract failure
 do_sync_from_tag() {
     local tag="$1" dry_run="$2"
     local origin manifest_rel
-    origin="$(_pin_get source_origin)" || { echo "${_c_red}pin has no source_origin — add it to policy/designer-pin.yaml (T-2616)${_c_off}" >&2; return 3; }
+    origin="$(_designer_origin)" || {
+        echo "${_c_red}designer source origin not configured — nothing to fetch from${_c_off}" >&2
+        _origin_setup_hint >&2
+        return 3
+    }
     if [ -z "$tag" ]; then
         tag="$(_pin_get source_tag || true)"
         [ -n "$tag" ] || { echo "${_c_red}no tag given and pin has no source_tag${_c_off}" >&2; return 2; }
@@ -481,7 +517,7 @@ _cut_kind() { if designer_version_is_be "$1"; then echo "be cut"; else echo "sta
 #
 # Sibling of, but distinct from, `do_status`'s EXPOSURE check (does the vendored
 # build's sha256 match the pin). This asks CURRENCY: is `version:` still the newest
-# `designer-v*` tag the pin's own `source_origin:` publishes? Both green is required —
+# `designer-v*` tag the configured source origin publishes? Both green is required —
 # designer-v0.9.0 through v0.11.0 sat unconsumed for three releases with EXPOSURE
 # green throughout, because nothing asked this question (T-3119 origin).
 #
@@ -499,9 +535,13 @@ _cut_kind() { if designer_version_is_be "$1"; then echo "be cut"; else echo "sta
 do_check_currency() {
     local ver origin ls latest="" newest v line
     ver="$(_pin_get version)" || ver=""
-    origin="$(_pin_get source_origin)" || origin=""
-    if [ -z "$ver" ] || [ -z "$origin" ]; then
-        echo -e "${_c_cyn}SKIP${_c_off}  designer pin currency not checkable (pin has no version/source_origin)"
+    if [ -z "$ver" ]; then
+        echo -e "${_c_cyn}SKIP${_c_off}  designer pin currency not checkable (pin has no version)"
+        return 0
+    fi
+    if ! origin="$(_designer_origin)"; then
+        echo -e "${_c_cyn}SKIP${_c_off}  designer pin currency not checkable — designer source origin not configured"
+        _origin_setup_hint | sed 's/^/       /'
         return 0
     fi
     if ls=$(GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5" timeout 10 git ls-remote --tags "$origin" 'designer-v*' 2>/dev/null); then

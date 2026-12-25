@@ -43,9 +43,9 @@ _assert_guidance() {
     _assert_guidance
 }
 
-@test "guidance survives a pin without source_origin (names the gap, not blank)" {
+@test "guidance survives an unset source origin (names the gap, not blank)" {
     sed -i '/^source_origin:/d' "$ROOT/policy/designer-pin.yaml"
     run env PROJECT_ROOT="$ROOT" bash "$SCRIPT" status
     [ "$status" -eq 0 ]
-    [[ "$output" == *"source_origin unset"* ]]
+    [[ "$output" == *"designer source origin not configured"* ]]
 }

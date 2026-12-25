@@ -129,9 +129,9 @@ EOF
     [[ "$output" == *"fetch failed"* ]]
 }
 
-@test "from-tag without source_origin in pin fails with actionable error (exit 3)" {
+@test "from-tag without a configured source origin fails with actionable error (exit 3)" {
     sed -i '/^source_origin:/d' "$ROOT/policy/designer-pin.yaml"
     run env PROJECT_ROOT="$ROOT" bash "$SCRIPT" sync --from-tag
     [ "$status" -eq 3 ]
-    [[ "$output" == *"source_origin"* ]]
+    [[ "$output" == *"config set DESIGNER_SOURCE_ORIGIN"* ]]
 }

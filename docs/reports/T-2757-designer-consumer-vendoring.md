@@ -14,7 +14,7 @@ After `fw upgrade`, a consumer has no vendored Designer build. Guidance printed 
 - **sha256:** cab3c75183979b0e15e23192518f9360ea12fe33b6a4f78641d7e264f6110935
 - **bytes:** 903600 (903.6 KB)
 - **vendored_path:** vendor/designer/aef-workflow-designer-0.8.0.html
-- **source_origin:** ssh://git@192.168.10.201:6611/workflow-designer (read-only LAN repo for pull-at-tag intake)
+- **source_origin:** `<host-local address, removed by T-5896>` (read-only LAN repo for pull-at-tag intake)
 
 This is the single source of truth for the pinned build.
 

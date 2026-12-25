@@ -70,7 +70,7 @@ doctor_check_designer_pin() {
 # Only both-green means "consistent AND up to date" — designer-v0.9.0 through
 # v0.11.0 sat unconsumed for three releases with every instrument reporting OK.
 #
-# The probe itself (newest `designer-v*` tag at `source_origin:` by INTEGER-TUPLE
+# The probe itself (newest `designer-v*` tag at the designer source origin by INTEGER-TUPLE
 # version compare — never lexical — WARN when behind, OK when current, SKIP with its
 # own distinct line when the origin cannot be read) lives in ONE place:
 # `agents/designer/designer.sh do_check_currency` (`fw designer check-currency`).

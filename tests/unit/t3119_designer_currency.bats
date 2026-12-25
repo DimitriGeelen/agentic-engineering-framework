@@ -69,21 +69,23 @@ setup() {
 }
 
 teardown() {
-    unset FW_DESIGNER_PIN_FILE FW_SKIP_DESIGNER_CURRENCY
+    unset FW_DESIGNER_PIN_FILE FW_SKIP_DESIGNER_CURRENCY FW_DESIGNER_SOURCE_ORIGIN
 }
 
 # _pin <version> <origin> — write the temp pin: a verbatim copy of the live pin with
-# only version:/source_origin: overridden, so the sibling drift check still behaves
+# only version: overridden (origin via the environment), so the sibling drift check still behaves
 # normally and this suite tests one variable at a time.
 _pin() {
-    python3 - "$FRAMEWORK_ROOT/policy/designer-pin.yaml" "$PIN_TMP" "$1" "$2" <<'PY'
+    python3 - "$FRAMEWORK_ROOT/policy/designer-pin.yaml" "$PIN_TMP" "$1" <<'PY'
 import sys, yaml
-src, dst, version, origin = sys.argv[1:5]
+src, dst, version = sys.argv[1:4]
 d = yaml.safe_load(open(src))
 d['version'] = version
-d['source_origin'] = origin
 yaml.safe_dump(d, open(dst, 'w'), sort_keys=False)
 PY
+    # T-5896: the origin is a host-local setting, not a pin field; env wins over this
+    # host's own .context/settings.yaml, so the test never reaches the real origin.
+    export FW_DESIGNER_SOURCE_ORIGIN="$2"
 }
 
 # _line <substring> — the ONE doctor line containing <substring>, ANSI stripped.
