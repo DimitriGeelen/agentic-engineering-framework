@@ -1,0 +1,21 @@
+id: lib/workflow_map_check.py
+name: workflow_map_check
+type: script
+subsystem: framework-core
+location: lib/workflow_map_check.py
+tags: []
+
+purpose: "Validate every workflow map and measure what it declares (T-5914, inception T-5912)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-25
+created_by: unknown

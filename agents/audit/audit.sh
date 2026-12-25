@@ -12,7 +12,7 @@
 #
 # Sections: structure, compliance, quality, traceability, enforcement,
 #           learning, episodic, observations, gaps, handover, graduation,
-#           research, oe-research, discovery, discovery-trends, deployment
+#           research, oe-research, discovery, discovery-trends, workflow-maps, deployment
 # Default (no --section): all except deployment, which is opt-in (T-275, T-4410)
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -328,7 +328,7 @@ while [[ $# -gt 0 ]]; do
             echo "Sections: structure, compliance, quality, traceability, enforcement,"
             echo "          learning, episodic, observations, gaps, handover, graduation,"
             echo "          oe-research, oe-fast, oe-hourly, oe-daily, oe-weekly,"
-            echo "          discovery, discovery-trends, deployment"
+            echo "          discovery, discovery-trends, workflow-maps, deployment"
             echo "          (deployment is opt-in: it runs only with --section deployment)"
             echo ""
             echo "Subcommands:"
@@ -6184,6 +6184,90 @@ fi
 
 echo ""
 fi # end tree
+
+# ============================================
+# WORKFLOW MAPS (T-5914, inception T-5912)
+# ============================================
+# Runs 832's pinned validator with the project's field catalog over the newest version of
+# every map, and reports what each map declares. The validator judges what is present, so a
+# map with no data, conditions or state changes passes it; the coverage line is what makes
+# that absence visible. Predicate and counts: lib/workflow_map_check.py.
+#
+# Its own section, not part of `structure`, for one reason: validator errors FAIL here, and
+# `structure` is what pre-push runs, so an error in one draft map would refuse every push of
+# unrelated work. Cost is not the reason (under a second on 18 maps). A full audit runs it;
+# on demand: `fw audit --section workflow-maps`.
+if should_run_section "workflow-maps"; then
+section_mark "workflow-maps"
+echo "=== WORKFLOW MAPS ==="
+
+check_workflow_maps() {
+    local _store="$PROJECT_ROOT/.context/designer/projects"
+    local _mod="$FRAMEWORK_ROOT/lib/workflow_map_check.py"
+    if [ ! -d "$_store" ]; then
+        info "Workflow maps: this project has no map store (.context/designer/projects), nothing to check"
+        return 0
+    fi
+    local _out _rc=0 _err
+    _err=$(mktemp "${TMPDIR:-/tmp}/fw-audit-maps.XXXXXX")
+    _out=$(_audit_bounded -t 120 python3 "$_mod" --root "$PROJECT_ROOT" --framework "$FRAMEWORK_ROOT" \
+           --catalog "$(fw_config DESIGNER_FIELD_CATALOG "" 2>/dev/null)" 2>"$_err") || _rc=$?
+    if [ "$_rc" -ne 0 ]; then
+        fail "Workflow maps NOT CHECKED: the map check could not run (rc=$_rc)" \
+             "$(tail -3 "$_err")" \
+             "The evidence names the cause. A missing or mismatched validator: fw designer install"
+        rm -f "$_err"
+        return 0
+    fi
+    rm -f "$_err"
+
+    local _k _a _b _c _d _e _f _g _validator="" _catalog="no field catalog" _stale="" _errors=0 _warns=0 _gaps=0 _maps=0
+    while IFS=$'\t' read -r _k _a _b _c _d _e _f _g; do
+        case "$_k" in
+            VALIDATOR) _validator="$_a" ;;
+            CATALOG)
+                case "$_a" in
+                    used) _catalog="field catalog $_b" ;;
+                    none)
+                        warn "Workflow maps: no field catalog configured, so data fields and expected values are not checked against one" \
+                             "$_b" "Set one: fw config set DESIGNER_FIELD_CATALOG <path relative to the project root>" ;;
+                    *)
+                        fail "Workflow maps: the configured field catalog cannot be used; maps were validated without it" \
+                             "$_b" "Fix the file or the DESIGNER_FIELD_CATALOG setting (format v1: version 1 and an attributes list)" ;;
+                esac ;;
+            ERROR)
+                _errors=$((_errors + 1))
+                fail "Workflow map $_a: [$_b] $_c" "$_d" \
+                     "Correct map ${_a%@*} in the designer and save a new version" ;;
+            WARN)
+                _warns=$((_warns + 1))
+                warn "Workflow map $_a: [$_b] $_c" "$_d" \
+                     "Correct map ${_a%@*} in the designer and save a new version" ;;
+            STALE) _stale="${_stale:+$_stale, }$_a (meta.json latest: $_b)" ;;
+            COVER)
+                local _line="Workflow map coverage $_b: steps with data $_c/$_d, gateways fully conditioned $_e/$_f, steps with a declared state change $_g"
+                if [ "$_a" = "full" ]; then
+                    pass "$_line"
+                else
+                    _gaps=$((_gaps + 1))
+                    warn "$_line" \
+                         "Full coverage: every step has an aef:io, every deciding gateway has a condition or default on each branch, and at least one step has an aef:expect on a status field" \
+                         "Add what the workflow does to map ${_b%@*}; how to write it: docs/reports/T-5912-workflow-map-data-and-checks.md (authoring guide)"
+                fi ;;
+            MAPS) _maps="$_a" ;;
+        esac
+    done <<< "$_out"
+
+    if [ -n "$_stale" ]; then
+        warn "Workflow maps: meta.json 'latest' is not the newest version on disk; the newest was checked, readers of 'latest' get the other one" \
+             "$_stale" "Set 'latest' in each map's meta.json to its newest version"
+    fi
+    info "Workflow maps: $_maps map(s) checked with $_validator and $_catalog: $_errors error(s), $_warns warning(s), $_gaps below full coverage"
+}
+check_workflow_maps
+
+echo ""
+fi # end workflow-maps
 
 # ============================================
 # SECTION 2: TASK COMPLIANCE CHECKS
