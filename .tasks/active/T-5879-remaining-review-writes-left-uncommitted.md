@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:25:32Z
-last_update: 2026-12-25T02:00:56Z
+last_update: 2026-12-25T10:46:32Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -129,6 +129,14 @@ bvp_scores_proposed:
 - [x] P5: `_read` splits at a newline byte only, an unfinished last line is rejected where rows are validated, a pending copy of a counted row is named, and a history failure in the audit is a WARN
 - [x] P6: a content filter that would change the committed bytes is refused before anything is written; without a repository the pending-row refusal does not apply; each commit's paths are asked for by its id
 - [x] Round 5 regression: every test file touching verdict_ledger / judge_cli / review_cost / commit_records green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`
+- [x] Q1: after its commit, `resolve-escalation` applies the counting rule to that commit; a rejection is returned as `commit_error` with the re-issue command and journalled, and every operator test asserts that the reported result agrees with `operator_resolutions`
+- [x] Q2: only a run-end commit may hold further whole rows, an operator commit holds exactly its own row; before writing, the task file's mode and every other committed copy of it are checked
+- [x] Q3: undecodable text or a missing criterion number refuses; the note is searched by verdict id in the whole committed file, and the row names every note its commit removed
+- [x] Q4: the content-filter check before writing reads the complete row that is then written
+- [x] Q5: unverifiable history is one WARN, distinct from a rewritten history, each with fitting advice; the audit and the re-issue path use readers that raise; rows of merged histories keep their own commit
+- [x] Q6: without a repository nothing pending in applied.jsonl refuses an operator verb, and the new row is a line of its own
+- [x] Ledger, history check and acknowledgements split lines at a newline byte only; no caller of `_read_strict` is left
+- [x] Round 6 regression: every test file touching verdict_ledger / judge_cli / review_cost / commit_records green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`; ledger audit output and producer sets on this repository identical before and after
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -315,7 +323,7 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
-python3 -m pytest tests/unit/test_t5879_run_end_and_operator_commits.py tests/unit/test_t5879_round5_derived_from_git.py tests/unit/test_t5852_completion_and_apply_commit.py tests/unit/test_t5486_vote_reuse.py -q > /tmp/.t5879 2>&1 && grep -q passed /tmp/.t5879
+python3 -m pytest tests/unit/test_t5879_run_end_and_operator_commits.py tests/unit/test_t5879_round5_derived_from_git.py tests/unit/test_t5879_round6_reported_as_counted.py tests/unit/test_t5852_completion_and_apply_commit.py tests/unit/test_t5486_vote_reuse.py -q > /tmp/.t5879 2>&1 && grep -q passed /tmp/.t5879
 bin/fw vendor self --check --task T-5879
 
 ## RCA

@@ -234,3 +234,56 @@ No live judge run was made.
 - `d5a80c78d`: P1-P6 and their tests
 - `e46fe339b`: vendored copy synced
 - the commit that adds this section (`T-5879: round 5 — build report, criteria ticked`)
+
+# Round 6 (Q1-Q6)
+
+Round 5 decided from git whether a resolution counts, but the operator verb did not ask that rule about its own commit, so it could report success for a resolution no reader counts. Now it asks. Where this section and the earlier ones differ, this one holds. T-5892, T-5854 and T-5852 code is kept.
+
+## What changed (lib/verdict_ledger.py)
+
+| Item | Property now held | Where |
+|---|---|---|
+| Q1 | After its commit, `resolve-escalation` applies the counting rule to that commit. A rejection is returned as `commit_error` with the re-issue command, and journalled. | `_commit_checked` (`counts`), `operator_verb_and_commit` |
+| Q2 | Only a run-end commit may hold further whole rows. An operator commit holds exactly its own row. Before anything is written, the task file's mode and every other committed copy of the task file are checked. | `_commit_differs`, `_mode_to_commit`, `_still_noted` |
+| Q3 | Text that is not UTF-8, or a missing criterion number, is no proof that the note is gone, and refuses. The note is searched by verdict id in the whole committed file. The row must name every note its commit removed. | `_note_fault`, `_still_noted`, `_resolution_edit` |
+| Q4 | The verb builds its complete row and hands it to the checks before it writes; the same row is then written. | `release`, `resolve_escalation` (`before_write`) |
+| Q5 | Unverifiable history is one WARN, a rewritten history is another, each with advice that fits; neither suggests issuing again. The audit and the re-issue path use a reader that raises instead of returning nothing. | `uncounted_resolution_lines`, `_resolutions_checked`, `_applied_origins` |
+| Q6 | Without a repository, nothing in `applied.jsonl` refuses the verb (the unconditional contract, not the narrower one). An unfinished last line is ended first, so the new row is a line of its own. | `operator_verb_and_commit` |
+| Also | The verdict ledger, the append-only history check, the acknowledgements and `verdict discard` split lines at a newline byte only. A carriage return directly before the newline is still read as a line end, so a checkout with both bytes is no rewrite. | `_nonblank`, `_show_asis`, `_log_lines` |
+
+`_read_strict` has no callers left. The line-splitting change did not conflict with T-5892 round 3's ledger walk: the walk is the same, only the text it reads keeps its line ends.
+
+## Behaviour to know about
+
+- **More refusals before writing.** `resolve-escalation` now also refuses when the task file's mode changed beside a committed note, when another committed copy still carries the note, when `applied.jsonl`'s history is broken, and when the committed task file lacks that criterion number. Each could not have counted.
+- **A working task file that is not UTF-8 is refused by both verbs.** Before, the verb would have written it back with the unreadable bytes replaced.
+- `verdict release` leaves and names a task file whose mode changed; it does not refuse.
+
+## Where the spec was not taken literally
+
+- Q3 asked for "raise" when it cannot be told whether the note is gone. The rule returns a reason instead, which refuses that one commit. Raising would have made every other resolution of the task uncountable too. A git failure still raises.
+- Q5, origins across merges: T-5892 round 3 already matched rows by content and occurrence. This round adds the test for merged logs and one consistent line numbering.
+
+## Tests
+
+- New: `tests/unit/test_t5879_round6_reported_as_counted.py`, 52 tests in temporary repositories; most cases that judge a commit are evaluated in the checkout and in a fresh clone. Run against the round 5 code, 33 of them fail. The other 19 are controls or properties that already held, the merged logs among them.
+- Every operator verb run through `operator_verb_and_commit` or the CLI helper in the three T-5879 test files now also asserts that its reported result agrees with `operator_resolutions`.
+- The two round 5 clone cases that did not isolate what they were named after now do, and assert that they do.
+- Every Python test file naming verdict_ledger, judge_cli, review_cost or commit_records (140 files): 2992 tests in each mode, without and then with `PROJECT_ROOT`, all passed. The three files that use `pkill` ran by themselves after the others.
+- Related bats: 22 files, 218 ok, 0 not ok, 0 skipped. `bin/fw test invariants`: 175 ok, 0 not ok. `bin/fw vendor self --check --task T-5879`: in sync.
+- On this repository the ledger audit output (463 rows, 0 failures) and the producer sets of all 98 tasks with verdicts are identical before and after. Its log holds no resolution row yet, so the resolution rules are shown by tests only.
+
+No live judge run was made.
+
+## Not done
+
+1. If something replaces the verb's row, inside the verb's own commit, with another row of exactly the verb's form, the operator is told the commit differs, but every clone still counts the other row. This belongs with the identity limit of T-3581.
+2. Row and edit formats are not frozen as versioned schemas: a later change of format could void old resolutions. Recorded as a residual by the round 5 decision.
+3. Only `lib/verdict_ledger.py` was changed. Other modules that read these logs (`lib/human_ac_ticks.py`, `lib/issues.py`, `web/shared.py`) were not checked for how they split lines.
+4. Items 1 to 4 of round 4's list still stand.
+
+## Commits of this round
+
+- `26b3305c4`: Q1-Q6 and their tests
+- `4d9ce3b9c`: vendored copy synced
+- the commit that adds this section (`T-5879: round 6 — build report, criteria ticked`)
