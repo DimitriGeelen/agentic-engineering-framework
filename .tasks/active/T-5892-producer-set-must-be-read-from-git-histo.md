@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:55:34Z
-last_update: 2026-12-25T13:48:07Z
+last_update: 2026-12-25T15:36:10Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -142,6 +142,10 @@ cost_estimate_proposed:
 - [x] U4 (round 5): a HEAD that names no commit is an empty history only without any other ref, worktree HEAD or HEAD log
 - [x] U5 (round 5): "could not be read" is a type of its own from the evidence checks to the close, and the close stops on it before it withdraws a tick (the staleness check still gives plain text: T-5904); the shallow-history message names the remedy
 - [x] U6 (round 5): the state token follows the reftable format; the list of callers sees every import form and alias
+- [x] W1 (round 6): a git call that fails at the object check, the ancestry check or the commit range of a reused vote gives the "could not be read" type; only git's own status for "absent" and "not an ancestor", on a whole history, means that
+- [x] W2 (round 6): the close asks for every answer before its first write and stops when one cannot be read, also when only the second look fails
+- [x] W3 (round 6): only the documented status for "no log" means that HEAD has no log; any other raises
+- [x] W4 (round 6): tests make each of these calls fail, at the first and at the second look, on an open and on a ticked criterion, and no tick is written or withdrawn
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

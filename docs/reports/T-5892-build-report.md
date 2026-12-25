@@ -430,3 +430,53 @@ The ledger audit prints the same 54 lines before and after (exit 3: warnings onl
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check --task T-5892`: in sync.
 
 Left open, in the private folder: `.context/private/security/T-5892/residuals.md`.
+
+# Round 6: W1-W4 (final)
+
+Property: a git call that fails is no answer. It neither makes a verdict invalid nor lets one count, at any point
+where the close asks. On-host manipulation (T-3581) and staleness (T-5904) are out of scope and unchanged.
+Commits: `4eb8e0b77` (code and tests), `6259c41d7` (vendored copy), and the commit that adds this section.
+
+| Item | What holds now |
+|---|---|
+| W1 | `_worker_fault` and `_producer_commits_between` ask `_is_commit` and `_is_ancestor`. "Absent" is what git's object listing says, "not an ancestor" is exit 1 with nothing on stderr, and both only on a whole history. All else is an `Unreadable`. `reusable_votes` raises on one, so a vote is not left out of a panel because it could not be checked. The same holds for the operator's resolutions it reads and for the outside-work question. |
+| W2 | `apply` takes each answer from `_answer`: the decision, the degraded note and the panel sources together. It stops on an `Unreadable`, and all answers are in before the first write to the task file or the applied log. |
+| W3 | `git reflog exists` means "no log" only with exit 1 and nothing on stderr. Any other failure raises. |
+| W4 | Each call is made to fail at the first look and only at the second, on an open and on a ticked criterion. The task file and the applied log stay byte for byte the same. |
+
+## Behaviour changes
+
+1. A tick is no longer withdrawn, and a close refuses, when one of these calls fails. The next close decides as usual.
+2. A reused vote whose range cannot be read used to be dropped without a word. It now stops the decision for that
+   criterion. An earlier revision that is established to be gone still only means "no reuse".
+3. When the judge plans a run and the range cannot be read, it reuses nothing and gives the reason, so it may dispatch
+   seats it could have saved. The ledger asks again when the verdict is applied.
+
+## For the reviewers
+
+One reader outside the files this task may touch still turns a failed git call into "does not count". It is named in
+the private residuals.
+
+## Same answers on this repository
+
+The ledger audit prints the same 54 lines before and after (exit 3: warnings only).
+
+## Tests
+
+- New: `test_t5892_round6_unread.py` (29) and `test_t5892_round6_reuse.py` (13). Against the round-5 code 22 and 11 of
+  them fail; the other 9 pin answers that must not change. For the first file two names the tests use were added to
+  the old code; for the second the old functions were loaded over the new module.
+- No assertion in an existing test was changed. `panel_sources` had no caller left and was removed.
+- Regression, 425 unit and web files that name a changed module or close a task, each run without and then with
+  `PROJECT_ROOT`. 418 were green both times, one more after a fix, and three are helper files without tests:
+  - `test_t5879_run_end_and_operator_commits.py`: one test failed in the first pass because a message had been
+    reworded. The wording is back; that test passed on its own and the file passed in the second pass.
+  - `test_t3843_arc_close_recommendation.py` (5 tests) and `test_audit_cron_drift.bats` (test 1): red here and on the
+    round-5 code, as reported in round 5.
+  - `continuous_task_counter.bats` (3 tests): red in a dispatched worker, whose environment it reads, also on the
+    round-5 code. Green with a clean environment.
+  - `verification_pipe_buffer.bats` (2 tests): red both times under the background runner, green run directly. It uses
+    none of the changed code; that the runner ignores SIGPIPE is the likely cause, not checked.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check --task T-5892`: in sync.
+
+Left open, in the private folder: `.context/private/security/T-5892/residuals.md`.
