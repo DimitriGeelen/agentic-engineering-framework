@@ -856,16 +856,6 @@ def _main(argv: list[str]) -> int:
         acts = json.loads(argv[2])
         return 0 if use(root, acts, argv[1], argv[3] if len(argv) > 3 else "",
                         call_id=argv[4] if len(argv) > 4 else "") else 1
-    if cmd == "log-admitted":
-        # log-admitted <risk> <preview> <command-hash> <mechanism> (T-5930): the
-        # hook's exact-text runs, logged by the same writer under the same lock.
-        with _locked(root):
-            ok = append_bypass(root, {
-                "timestamp": _now_iso(), "tier": 0, "risk": argv[1],
-                "command_preview": argv[2][:120], "command_hash": argv[3],
-                "authorized_by": "human", "mechanism": argv[4],
-                "match_path": "command-hash"})
-        return 0 if ok else 1
     if cmd == "write-pending":
         # write-pending <source> <actions-json> [preview] [hash]
         write_pending(root, json.loads(argv[2]), argv[1],

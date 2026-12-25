@@ -816,14 +816,42 @@ _t0_report_log_failure() {
     printf '%s\n' "$1" >&2
     T0_MSG="$1" python3 -c 'import json, os; print(json.dumps({"systemMessage": os.environ["T0_MSG"]}))' || true
 }
-# _t0_log_admitted MECHANISM — one bypass-log entry for an exact-text run.
+# _t0_log_admitted MECHANISM — one bypass-log entry for an exact-text run, written
+# by the same writer and under the same lock as the action path's entries.
 # Synchronous: a background writer cannot report.
+# Data passed via env vars to avoid shell interpolation into source code (T-595)
 _t0_log_admitted() {
     local err
-    if ! err=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_ACTION_PY" log-admitted \
-            "$DESCRIPTION" "${COMMAND:0:120}" "$COMMAND_HASH" "$1" 2>&1 >/dev/null); then
-        _t0_report_log_failure "${err:-Tier 0: an approved run was admitted but its bypass-log entry could not be written.}"
-    fi
+    err=$(T0_LIB="$FRAMEWORK_ROOT/lib" \
+        T0_ROOT="$PROJECT_ROOT" \
+        T0_DESCRIPTION="$DESCRIPTION" \
+        T0_COMMAND_PREVIEW="${COMMAND:0:120}" \
+        T0_COMMAND_HASH="$COMMAND_HASH" \
+        T0_MECHANISM="$1" \
+        python3 -c "
+import datetime, os, sys
+sys.path.insert(0, os.environ['T0_LIB'])
+import tier0_action
+
+root = os.environ['T0_ROOT']
+entry = {
+    'timestamp': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+    'tier': 0,
+    'risk': os.environ['T0_DESCRIPTION'],
+    'command_preview': os.environ['T0_COMMAND_PREVIEW'],
+    'command_hash': os.environ['T0_COMMAND_HASH'],
+    'authorized_by': 'human',
+    'mechanism': os.environ['T0_MECHANISM'],
+    'match_path': 'command-hash',
+}
+with tier0_action._locked(root):
+    sys.exit(0 if tier0_action.append_bypass(root, entry) else 1)
+" 2>&1 >/dev/null) && return 0
+    case "$err" in
+        "Tier 0: "*) ;;
+        *) err="Tier 0: an approved run was admitted but its bypass-log entry could not be written. ${err##*$'\n'}" ;;
+    esac
+    _t0_report_log_failure "$err"
 }
 _t0_unlock() {
     if [ "$T0_LOCKED" = 1 ]; then exec 8>&-; T0_LOCKED=0; fi

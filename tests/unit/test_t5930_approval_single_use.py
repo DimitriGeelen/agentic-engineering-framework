@@ -219,6 +219,17 @@ def test_unreadable_bypass_log_is_reported_and_kept(proj, hook, decide):
     assert log.read_text() == "bypasses: [unclosed\n"
 
 
+def test_writer_that_cannot_start_is_reported(proj, hook, decide):
+    hook(EXACT)
+    decide()
+    (proj / ".context/working/tier0-action-approvals.json.lock").mkdir()
+    r = hook(EXACT)
+    assert r.returncode == ALLOWED
+    message = json.loads(r.stdout)["systemMessage"]
+    assert "bypass-log entry could not be written" in message and "\n" not in message
+    assert hook(EXACT).returncode == BLOCKED
+
+
 def test_recorded_run_is_quiet(hook, decide):
     hook(EXACT)
     decide()
