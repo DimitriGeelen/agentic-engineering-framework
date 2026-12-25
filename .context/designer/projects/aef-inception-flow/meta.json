@@ -16,9 +16,14 @@
       "v": 3,
       "note": "T-5916: data in and out per step, required and resulting status, recommendation and decision, a condition on every branch",
       "ts": 1798233757
+    },
+    {
+      "v": 4,
+      "note": "T-5926: io names are roles (inception, inception-task, build-task, ...); a question is matched on its inception and its id; list-wide expectations on cardinality=many; ids, uids, flows and layout unchanged",
+      "ts": 1798235764
     }
   ],
-  "latest": 3,
-  "updated": 1798233757,
+  "latest": 4,
+  "updated": 1798235764,
   "uuid": "6178cf0a-400d-4d0c-b1b7-0ca4236ca7ea"
 }

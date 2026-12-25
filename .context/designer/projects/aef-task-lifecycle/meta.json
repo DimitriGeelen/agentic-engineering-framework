@@ -31,9 +31,14 @@
       "v": 6,
       "note": "T-5915: data in and out per step (aef:io, AEF field catalog), required and resulting status (aef:expect), a condition or default on every branch; the operator review step carries work-completed, as update-task.sh sets it; ids, uids, flows and layout unchanged",
       "ts": 1798232174
+    },
+    {
+      "v": 7,
+      "note": "T-5926: io names are roles (task, focus, ...), the same in and out; a field found by and written is listed twice; work-completed stated by the steps after pass, with Rule: lines on the completion checks; ids, uids, flows and layout unchanged",
+      "ts": 1798235764
     }
   ],
-  "latest": 6,
-  "updated": 1798232174,
+  "latest": 7,
+  "updated": 1798235764,
   "uuid": "1f9b5f0c-0be4-4cfe-9158-d9e6f0c1d4c7"
 }
