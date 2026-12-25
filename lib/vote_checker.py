@@ -46,6 +46,22 @@ def _ws(s: str) -> str:
     return re.sub(r"\s+", " ", s or "").strip()
 
 
+#: T-5894: markdown emphasis delimiters — a run of `*` or `_` that opens (no word character
+#: before it, a non-space after) or closes (a non-space before, no word character after).
+#: A `_` or `*` between two word characters (snake_case_name, a*b) is content and is kept.
+_EMPH_OPEN = re.compile(r"(?<!\w)[*_]+(?=\S)")
+_EMPH_CLOSE = re.compile(r"(?<=\S)[*_]+(?!\w)")
+
+
+def _plain(s: str) -> str:
+    """T-5894: `s` as a reader sees it rendered: backticks and markdown emphasis delimiters
+    removed, then whitespace normalised. Seats quote rendered text (`- Chose: A.` for
+    `- **Chose:** A.`); applied to both sides, so different words never match."""
+    s = (s or "").replace("`", "")
+    s = _EMPH_CLOSE.sub("", _EMPH_OPEN.sub("", s))
+    return _ws(s)
+
+
 # ── reading files at the reviewed revision ────────────────────────────────────────────────────
 
 def _git(root: Path, *args: str) -> tuple[int, bytes]:
@@ -191,6 +207,13 @@ def check_quote(quote: str, location: str, root: Path, revision: str,
         res["normalised"] = "found-elsewhere"
     else:
         res["normalised"] = "not-found"
+    pq = _plain(quote)
+    if pq and res["location_exists"] and pq in _plain(at):
+        res["plain"] = "found-at-location"
+    elif pq and pq in _plain(text):
+        res["plain"] = "found-elsewhere"
+    else:
+        res["plain"] = "not-found"
     return res
 
 
@@ -836,7 +859,7 @@ def _rule_check(rule: str, criterion_text: str | None) -> dict:
     if q:
         r["quoted"] = q[0][:200]
         r["quote_in_criterion"] = (None if criterion_text is None
-                                   else _ws(q[0]).lower() in _ws(criterion_text).lower())
+                                   else _plain(q[0]).lower() in _plain(criterion_text).lower())
     return r
 
 
@@ -1003,9 +1026,11 @@ FORMAT = "verdict/1"   # verdict_format.FORMAT (not imported: this module stays 
 
 
 def _found(item: dict) -> bool:
-    """A quote is found when it is in the cited file, verbatim or with whitespace normalised."""
+    """A quote is found when it is in the cited file, verbatim, with whitespace normalised, or
+    as rendered text (markdown emphasis removed on both sides, T-5894)."""
     return (item.get("result") in ("found-at-location", "found-elsewhere")
-            or item.get("normalised") in ("found-at-location", "found-elsewhere"))
+            or item.get("normalised") in ("found-at-location", "found-elsewhere")
+            or item.get("plain") in ("found-at-location", "found-elsewhere"))
 
 
 #: T-5327 (R-040): the reason a render vote in a single-seat run is not checkable.

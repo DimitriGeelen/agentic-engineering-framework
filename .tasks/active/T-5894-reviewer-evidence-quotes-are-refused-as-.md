@@ -15,10 +15,10 @@ description: >
   strict otherwise (no fuzzy matching of words); tests with their three examples and
   a quote that is genuinely absent. Sibling of T-5883 (same reviewer files).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [reviewer, bug, field-010-termlink]
 components: []
 related_tasks: []
@@ -49,7 +49,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T23:24:16Z
-last_update: '2026-12-24T23:31:07Z'
+last_update: 2026-12-25T00:08:34Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -96,20 +96,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 010-termlink (msg 463fffe5, their T-2815 rung 1 and T-2470): every seat's evidence quote was refused ("quote … not found in <task file>", lib/vote_checker.py ~1084) because the seats quote markdown with emphasis stripped: `- Operator, verbatim: "A"` against `- **Operator, verbatim:** "A"`, `- Chose: A. …` against `- **Chose:** A. …`, `4. No planning or task policy. TermLink routes …` against `4. **No planning or task policy.** TermLink routes …`. The criterion then fell to the operator although the evidence was present.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `check_quote` (lib/vote_checker.py ~141) accepts a verbatim match or a whitespace-normalised one (`_ws`), and `_found` (~1005) counts only those. Markdown emphasis markers in the file are not normalised, so a quote of the rendered text never matches. `_rule_check` (~833) compares rule quotes against the criterion with whitespace normalising only, the same gap.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** A quote matches when it equals the file text after removing markdown emphasis markers and normalising whitespace on both sides; nothing looser.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** 010-termlink's three quotes are found; a quote whose words are not in the file is still refused.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [x] `check_quote` records a third level, `plain` (emphasis markers `**`, `__`, and `*`, `_`, backticks used as emphasis removed, then whitespace normalised, on both quote and file text), and `_found` accepts it; verbatim and `normalised` results unchanged
+- [x] `_rule_check`'s quote-in-criterion test uses the same plain comparison
+- [x] Removal is limited to emphasis markers: word characters, punctuation other than the markers, and line content are never dropped, so a quote with different words is still not found
+- [ ] Tests: 010-termlink's three examples found; a quote with one word changed not found; underscores inside identifiers (`snake_case_name`) and file paths still match only as written in the file; existing vote_checker tests green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -296,6 +298,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q tests/unit/test_t5894_quote_markdown_emphasis.py > /tmp/.t5894 2>&1 && grep -q passed /tmp/.t5894 && ! grep -q failed /tmp/.t5894
+bin/fw vendor self --check --task T-5894
 
 ## RCA
 
@@ -312,6 +316,10 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** reviewer seats' evidence quotes were refused as "not found in <task file>" when they quoted rendered markdown (emphasis stripped); the votes became not-checkable and the criteria fell to the operator although the evidence was present (010-termlink T-2815, T-2470).
+**Root cause:** `check_quote` matched verbatim or with whitespace normalised; it never removed markdown emphasis, so `- Chose: A.` could not match `- **Chose:** A.`. Seats read task files as rendered text and quote what they read.
+**Why structurally allowed:** the checker's tests used code and CSS quotes, where emphasis does not occur; task files, the most quoted source, were never a fixture.
+**Prevention:** a third match level (`plain`) applied to both sides, limited to emphasis delimiters (identifier underscores and paths kept), with the field report's three quotes and the negative cases as tests.
 
 ## Evolution
 
@@ -393,3 +401,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5894-reviewer-evidence-quotes-are-refused-as-.md
 - **Context:** Initial task creation
+
+### 2026-12-25T00:08:34Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
