@@ -456,6 +456,15 @@ Details private (T-5578): `.context/private/security/T-5879/round5/results/`. Bo
 - Q6: without a repository, nothing pending refuses the verb (or the narrower contract is stated and tested).
 - Not chosen: freezing row formats as versioned schemas with golden commits (claude-code 4) — real but a separate concern; recorded as a residual.
 
+### 2026-12-25 — independent review round 6 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)
+Details private (T-5578): `.context/private/security/T-5879/round6/results/`. Both: no commit newly counts outside the stated identity limit; Q2-Q4 hold. Remaining: reporting disagreements, one way a re-issue resolves an id the operator did not choose, and over-refusals. Round 7 → FIX (property level):
+- R1: after its commit, the verb asks the full reader rule (history included) whether the row it wrote counts, by commit and row identity, and reports exactly that: counts, counts with other content (no re-issue advice), does not count (re-issue advice), or unknown.
+- R2: a re-issue resolves only the verdict ids the operator named; the re-issue command names them, and ids from rows the operator did not write are refused or listed for explicit confirmation.
+- R3: the note search reports where it found a note (line) and does not deadlock when a verdict id legitimately appears under another identifiable criterion; advice names the right place.
+- R4: one line splitter for every reader of these logs; task-file checks read text and bytes from the same source (CRLF task files work for both verbs); the file-mode check tests for a regular file first.
+- R5: without a repository, re-issue with no note left is not refused by history checks, and the audit says "no repository" instead of history-repair advice.
+- R6: tests compare the verb's report with the counting result by row identity, not by count; cases for a hook that rewrites only a row's text, the log changed after the commit, re-issue after a foreign row, an id under two criteria, CRLF, and the audit without a repository.
+
 ### 2026-12-25 — round 3: places where the spec could not be taken literally
 - **Chose:** (c) the operator's ruling and mention-mark ledgers are on the register list, added rows only, because recording a ruling would otherwise end vote reuse; (a) new evidence files stay review records when they are plain, not executable, and under `.context/reviews/evidence/T-…/` or the image store under a content-hash name; (b) an operator commit that touches applied.jsonl alone also counts as the verb's own commit, not only one that touches the task file too.
 - **Why:** (a) every verdict commit adds its evidence, so counting that as work makes each reviewer a producer and voids its own verdict (measured on this repository: 32 existing verdicts failed the audit when only the image store was missing from the list). (b) The escalation note is no longer committed, so resolving it usually returns the task file to its committed content and leaves nothing in it to commit.
