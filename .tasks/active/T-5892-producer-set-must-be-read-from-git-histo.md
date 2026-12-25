@@ -386,6 +386,16 @@ bin/fw vendor self --check --task T-5892
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-25 — independent review round 1 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)
+Details private (T-5578): `.context/private/security/T-5892/results/`. Both: the new reader's framing holds (no content-driven mis-attribution or forged paths found); most changed readers refuse correctly. Round 2 → FIX (property level):
+- M1: every history-read failure in the `task_commits` CLI is an error exit, not an empty result.
+- M2: checks that need complete history refuse on a shallow repository (or verify every parent is in the walked set).
+- M3: `task_commits.py files` output cannot be split by path content (a NUL-framed mode for callers, or refusal of unsafe paths); non-UTF-8 paths do not crash.
+- M4: one definition of "this commit belongs to the task" across all readers (subject handling and ASCII-only task-id digits in the index, fallbacks and staleness).
+- M5: staleness and component attribution see submodule (gitlink) changes regardless of `.gitmodules` ignore settings, and see content a merge introduces (or an owned merge that differs from its automatic merge counts as work).
+- M6: unreadable dates refuse or count as in scope; every git read in the changed modules (grant provenance and outside-commit helpers included) uses the reader's environment; strict-decode crashes become refusals.
+- Not chosen: rewriting existing callers that already swallow git failures in shell (render surface, update-task); recorded as a residual unless M1 covers them through the CLI exit code.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
