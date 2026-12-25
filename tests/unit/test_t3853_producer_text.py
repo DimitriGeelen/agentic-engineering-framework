@@ -83,7 +83,27 @@ def root(tmp_path, monkeypatch):
     return tmp_path
 
 
+def _raised(root):
+    """The verdict row behind the note V-0001; without one nothing is resolved (T-5879 round 9)."""
+    state = vl._STATE[vl.ESCALATE]
+    p = root / vl.VERDICTS
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(vl._row_line({
+        "id": "V-0001", "task": TASK, "ac": 1, "ac_digest": vl.criterion_digest(_crit(*BODY)),
+        "outcome": vl.ESCALATE, "verdict": state, "reviewer": "rv", "rung": "rung-1", "dispatch_id": "d",
+        "evidence": [], "guidance": "look", "judgement": {
+            "contract": "judge_verdict/1", "judge": "rv", "state": state, "judged": f"{TASK}#AC1"}}))
+
+
+def test_a_note_without_a_verdict_is_not_resolved(root):
+    f = _task(root, *BODY, ESCALATION)
+    with pytest.raises(vl.VerdictRefused, match="no verdict raised it; a note of it is removed by hand"):
+        vl.resolve_escalation(TASK, 1, "why", root=root)
+    assert "Reviewer escalation" in f.read_text()
+
+
 def test_resolve_removes_note_and_logs(root):
+    _raised(root)
     f = _task(root, *BODY, ESCALATION)
     res = vl.resolve_escalation(TASK, 1, "operator answered it in chat", root=root)
     assert res["verdict_ids"] == ["V-0001"]
@@ -111,6 +131,7 @@ def _cli(root, *args, human=False):
 
 
 def test_cli_refuses_agents_and_accepts_operator(root):
+    _raised(root)
     f = _task(root, *BODY, ESCALATION)
     cp = _cli(root)
     assert cp.returncode == 1 and "operator action" in cp.stderr
