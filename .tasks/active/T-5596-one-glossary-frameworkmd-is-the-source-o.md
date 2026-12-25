@@ -17,10 +17,10 @@ description: >
   does not. Also note for T-5558/IW-3 of T-5539: the glossary already defines Free
   Driver as 'a project-level value driver beyond the four constitutional directives'.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -51,7 +51,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-05T19:56:14Z
-last_update: '2026-12-10T22:01:21Z'
+last_update: 2026-12-11T08:08:10Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -125,6 +125,8 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
+> **Input from AEF-ontology-agent (2026-12-25, their T-214; not yet scoped here):** their operator ratified "task" in our CLAUDE.md wording — "A unit of work with one deliverable, a Markdown file with YAML frontmatter under .tasks/; nothing gets done without one." Words to avoid: ticket, issue, job. A different row here would supersede by a later ruling. TermLink's view (input for T-5658): a TermLink session is its own term ("TermLink session"). Still waiting on us: assumption, control, gap, learning, pattern, risk, concern, component, project, session.
+
 **Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
 
 **Problem / hypothesis:** <what we think is wrong and why>
@@ -439,3 +441,7 @@ Their remaining rows are planned in their T-024; the driver rows wait on our T-5
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5596-one-glossary-frameworkmd-is-the-source-o.md
 - **Context:** Initial task creation
+
+### 2026-12-11T08:08:10Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
