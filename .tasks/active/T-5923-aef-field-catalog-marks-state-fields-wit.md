@@ -1,8 +1,10 @@
 ---
 id: T-5923
-name: "AEF field catalog marks state fields with keyRole \"state\"; workflow-maps coverage uses it, then switches to 832's --coverage when it ships"
+name: "AEF field catalog marks state fields with keyRole \"state\"; workflow-maps
+  coverage uses it, then switches to 832's --coverage when it ships"
 description: >
-  Joint addition agreed with 832 on 2026-12-25 (msg 5431be4e): keyRole state in the catalog contract (T-1312) and a validator --coverage summary
+  Joint addition agreed with 832 on 2026-12-25 (msg 5431be4e): keyRole state in the
+  catalog contract (T-1312) and a validator --coverage summary
 
 status: captured
 workflow_type: build
@@ -38,8 +40,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T20:34:46Z
-last_update: 2026-12-25T20:34:46Z
-date_finished: null
+last_update: '2026-12-25T20:45:38Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +52,16 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-25T20:45:38Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 1
+      tier: 2
+      effort: 8
+    rationale: blast_radius=1 (1-fabric-paths, 0-dependents); tier=2 
+      (workflow:build); effort=8 (lines=306,acs=6)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5923: AEF field catalog marks state fields with keyRole "state"; workflow-maps coverage uses it, then switches to 832's --coverage when it ships
