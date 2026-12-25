@@ -9,7 +9,7 @@
 # → rail announce (version, sha256, bytes, tag — stays the trigger + verdict
 # handshake) → update this pin from the announce → `fw designer sync --from-tag`
 # (canonical intake step, T-2616) fetches artifact + MANIFEST AT the tag from
-# `source_origin:` below → independent sha256 must match BOTH the MANIFEST at
+# the source origin (host-local, see below) → independent sha256 must match BOTH the MANIFEST at
 # the SAME tag AND `sha256:` below, rejecting (non-zero exit) on any mismatch,
 # then installs read-only. file_send + `sync --from <file>` remains fallback
 # (pre-T-247 phase-1 flow). The pin is the reproducibility anchor; T-559 ruling:
@@ -24,10 +24,11 @@ source_repo: "832-Workflow-designer"
 source_artifact: "dist/aef-workflow-designer-0.55.0-be.4.html"
 source_tag: "designer-v0.55.0-be.4"
 source_manifest: "dist/MANIFEST.yaml"                 # 832 side
-# Read-only LAN origin for pull-at-tag intake (T-247/D-335, tooling T-2616).
-# `fw designer sync --from-tag` fetches artifact + MANIFEST at the annotated tag
-# from here — frozen published bytes only (T-559), never 832's working tree.
-source_origin: "ssh://git@192.168.10.201:6611/workflow-designer"
+# The read-only git origin for pull-at-tag intake (T-247/D-335, T-2616) is NOT here:
+# this file ships to every consumer and the address is host-specific (T-5896).
+# `fw designer sync --from-tag` resolves it from FW_DESIGNER_SOURCE_ORIGIN, then the
+# DESIGNER_SOURCE_ORIGIN config key, then `designer_source_origin:` in the untracked
+# .context/settings.yaml. Frozen published bytes only (T-559), never 832's working tree.
 protocol: "docs/aef-designer-integration-protocol.md" # 832 side (pull → sha256-verify → pin → serve)
 
 # Where the verified build lands inside AEF (tracked, served by the blueprint).
