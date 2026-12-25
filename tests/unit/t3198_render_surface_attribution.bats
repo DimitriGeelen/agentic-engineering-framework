@@ -167,7 +167,8 @@ EOF
 @test "T-3198: helper is syntactically valid and both consumers share it" {
     bash -n "$FRAMEWORK_ROOT/lib/render_surface.sh"
     # task_touches_render_surface + render_surface_files_in + the definition
-    run grep -c "_render_surface_git_touched_paths" "$FRAMEWORK_ROOT/lib/render_surface.sh"
+    # (T-5892: both read the task's files through this one function)
+    run grep -c "_render_surface_matches" "$FRAMEWORK_ROOT/lib/render_surface.sh"
     [ "$output" -ge 3 ]
 }
 

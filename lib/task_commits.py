@@ -18,15 +18,23 @@ Single definition for every gate that resolves task -> commits/files: the render
 (agents/task-create/update-task.sh), the judge's changed web files (lib/reviewer/judge_cli.py)
 and the review-rung component count (lib/verdict_ledger.py `_owns`).
 
+`mentions()` is the other relation, and just as single: the commit's message names the task
+anywhere. It decides who counts as a producer (lib/verdict_ledger.py), where leaving one out is
+the unsafe error. Task ids are ASCII digits everywhere.
+
 CLI:
-    task_commits.py files <T-XXX> [--root DIR]   one path per line, unique, sorted
-    task_commits.py shas  <T-XXX> [--root DIR]   one sha per line, newest first
-Exit 0 with empty output when nothing belongs to the task or git cannot answer; exit 3 when a
-commit record cannot be read (T-5892).
+    task_commits.py files <T-XXX> [--root DIR] [-z]   the paths, unique, sorted
+    task_commits.py shas  <T-XXX> [--root DIR]        one sha per line, newest first
+`-z` ends each path with NUL and prints its exact bytes; scripts use it. Without it there is one
+path per line, and a path that a line cannot carry (a newline, bytes that are not UTF-8) refuses.
+Exit 0 with empty output when nothing belongs to the task or there is no git repository; exit 3,
+with the reason on stderr and nothing on stdout, whenever the answer could not be determined
+(T-5892). A caller must not read exit 3 as "no files".
 """
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -37,14 +45,26 @@ if str(Path(__file__).resolve().parent.parent) not in sys.path:
 from lib import commit_records  # noqa: E402
 
 #: The subject opens with a task-id list: "T-3580: ...", "T-3598, T-3601: ...", "T-1/T-2: ...".
-OWN_SUBJECT_RE = re.compile(r"^\s*(T-\d+(?:\s*(?:,|&|/|\+|and)\s*T-\d+)*)\s*:")
-_TASK_ID_RE = re.compile(r"^T-\d+$")
+OWN_SUBJECT_RE = re.compile(r"^\s*(T-[0-9]+(?:\s*(?:,|&|/|\+|and)\s*T-[0-9]+)*)\s*:")
+TASK_ID_RE = re.compile(r"T-[0-9]+\Z")
+_ANY_TASK_RE = re.compile(r"T-[0-9]+")
 
 
 def owns(subject: str, task_id: str) -> bool:
-    """True when `subject` opens with a task-id list that names `task_id` exactly."""
+    """True when `subject` opens with a task-id list that names `task_id` exactly. `subject` is the
+    commit's subject as git defines it (`commit_records.Commit.subject`), not its first line."""
     m = OWN_SUBJECT_RE.match(subject or "")
-    return bool(m) and task_id in re.findall(r"T-\d+", m.group(1))
+    return bool(m) and task_id in _ANY_TASK_RE.findall(m.group(1))
+
+
+def mentions(message: str, task_id: str) -> bool:
+    """True when `message` names `task_id` anywhere, and not as part of a longer id."""
+    return re.search(rf"(?<![A-Za-z0-9-]){re.escape(task_id)}(?![0-9])", message) is not None
+
+
+def ids_in(message: str) -> set[str]:
+    """Every task id in `message`: each one that `mentions` or `owns` could name is among them."""
+    return set(_ANY_TASK_RE.findall(message))
 
 
 def owned_commits(root: str | Path, task_id: str, *, all_refs: bool = True,
@@ -55,14 +75,11 @@ def owned_commits(root: str | Path, task_id: str, *, all_refs: bool = True,
     Raises subprocess.CalledProcessError / OSError / TimeoutExpired when git cannot answer, and
     commit_records.HistoryRecordError (a SubprocessError) when a record cannot be read (T-5892);
     callers that must fail closed can tell that apart from "no commits"."""
-    if not _TASK_ID_RE.match(task_id or ""):
+    if not TASK_ID_RE.match(task_id or ""):
         return []
     revs = [rev_range] if rev_range else ["--all"] if all_refs else ["HEAD"]
-    # The non-digit boundary keeps T-318 off T-3186.
-    ref = re.compile(rf"{re.escape(task_id)}([^0-9]|$)", re.M)
-    mine = [c for c in commit_records.commits(root, *revs, timeout=timeout)
-            if ref.search(c.message) and owns(c.subject, task_id)]
-    paths = commit_records.paths(root, [c.sha for c in mine], timeout=timeout)
+    mine = [c for c in commit_records.commits(root, *revs, timeout=timeout) if owns(c.subject, task_id)]
+    paths = commit_records.paths(root, mine, timeout=timeout)
     return [(c.sha, c.subject, p) for c, p in zip(mine, paths)]
 
 
@@ -71,25 +88,40 @@ def owned_files(root: str | Path, task_id: str, **kw) -> list[str]:
     return sorted({p for _, _, paths in owned_commits(root, task_id, **kw) for p in paths})
 
 
+def _refuse(why: object) -> int:
+    print(f"task_commits: {why}", file=sys.stderr)
+    return 3
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Commits that belong to a task (subject prefix).")
     ap.add_argument("what", choices=["files", "shas"])
     ap.add_argument("task_id")
     ap.add_argument("--root", default=".")
+    ap.add_argument("-z", action="store_true", dest="nul", help="end each item with NUL, exact bytes")
     a = ap.parse_args(argv)
     try:
+        if commit_records.no_repository(a.root):
+            return 0
         commits = owned_commits(a.root, a.task_id)
-    except commit_records.HistoryRecordError as e:
-        print(f"task_commits: {e}", file=sys.stderr)
-        return 3
-    except (OSError, subprocess.SubprocessError):
-        return 0
+    except (OSError, subprocess.SubprocessError) as e:
+        err = getattr(e, "stderr", None)
+        return _refuse(f"{e} {err.decode('utf-8', 'replace').strip()[:300] if err else ''}".strip())
     if a.what == "shas":
-        lines = [sha for sha, _, _ in commits]
+        items = [sha.encode() for sha, _, _ in commits]
     else:
-        lines = sorted({p for _, _, paths in commits for p in paths})
-    if lines:
-        print("\n".join(lines))
+        items = [os.fsencode(p) for p in sorted({p for _, _, paths in commits for p in paths})]
+    if not a.nul:
+        for item in items:
+            try:
+                item.decode("utf-8")
+            except UnicodeDecodeError:
+                return _refuse(f"path {item!r} is not UTF-8; use -z")
+            if b"\n" in item:
+                return _refuse(f"path {item!r} holds a newline; use -z")
+    sys.stdout.flush()
+    sys.stdout.buffer.write(b"".join(i + (b"\0" if a.nul else b"\n") for i in items))
+    sys.stdout.buffer.flush()
     return 0
 
 

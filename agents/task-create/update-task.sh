@@ -1666,15 +1666,18 @@ try:
     sys.path.insert(0, os.environ["T4024_FW"])
     from lib import task_commits
     files = []
+    unknown = ""
     for _, _, paths in task_commits.owned_commits(os.environ["T4024_ROOT"], t, all_refs=False, timeout=30):
         for l in paths:
             if l not in files:
                 files.append(l)
-except Exception:
-    files = []
+except Exception as e:
+    files, unknown = [], "%s: %s" % (type(e).__name__, e)
 row = {"task": t, "source": os.environ["T4024_SRC"], "reason": os.environ["T4024_REASON"],
        "workflow_type": os.environ["T4024_WF"], "files": files[:200],
        "ts": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "state": "open"}
+if unknown:
+    row["files_unknown"] = unknown[:300]  # T-5892: git could not say; not the same as no files
 with open(os.environ["T4024_LEDGER"], "a") as f:
     f.write(json.dumps(row) + "\n")
 ' 2>/dev/null || echo -e "  ${YELLOW}WARNING: could not append to verification-servicing.jsonl (close continues).${NC}"
@@ -3358,22 +3361,27 @@ if [ -n "$NEW_STATUS" ] && [ "$NEW_STATUS" = "work-completed" ] && [ "$OLD_STATU
         # let T-318 collect T-3186's commits. lib/task_commits.py is the one
         # definition, shared with the render gate and the review-rung count.
         RESOLVED_COMPONENTS=""
-        ALL_PATHS=$(python3 "$FRAMEWORK_ROOT/lib/task_commits.py" files "$TASK_ID" --root "$PROJECT_ROOT" 2>/dev/null || true)
-        if [ -n "$ALL_PATHS" ]; then
-            for path in $ALL_PATHS; do
+        # T-5892: NUL-ended paths, so no file name reads as two. When git cannot say, the
+        # field is left as it is and the close says so; the review-strength check reads the
+        # components from git itself and refuses there.
+        ALL_PATHS_FILE=$(mktemp)
+        if ! python3 "$FRAMEWORK_ROOT/lib/task_commits.py" files "$TASK_ID" -z --root "$PROJECT_ROOT" > "$ALL_PATHS_FILE"; then
+            echo -e "${YELLOW}WARNING: git could not say which files $TASK_ID changed; components: left unchanged.${NC}" >&2
+        else
+            while IFS= read -r -d '' path; do
                 # Skip metadata paths
                 case "$path" in
                     .context/*|.tasks/*|.fabric/*|docs/*) continue ;;
                 esac
-                # T-1374 (G-054 root cause): `|| true` prevents the pipeline's grep-no-match
-                # exit 1 (under pipefail) from killing the script via set -e, which otherwise
-                # aborted before the Episodic Generation block ran.
-                comp_id=$({ grep "^${path}=" "$LOC_TO_ID_FILE" 2>/dev/null || true; } | head -1 | cut -d= -f2- || true)
+                # T-1374 (G-054 root cause): `|| true` keeps a failed lookup from killing the
+                # script via set -e before the Episodic Generation block runs.
+                comp_id=$(FW_LOC="$path=" awk 'index($0, ENVIRON["FW_LOC"]) == 1 && !hit { print substr($0, length(ENVIRON["FW_LOC"]) + 1); hit = 1 }' "$LOC_TO_ID_FILE" 2>/dev/null || true)
                 if [ -n "$comp_id" ]; then
                     RESOLVED_COMPONENTS="${RESOLVED_COMPONENTS:+$RESOLVED_COMPONENTS, }${comp_id}"
                 fi
-            done
+            done < "$ALL_PATHS_FILE"
         fi
+        rm -f "$ALL_PATHS_FILE"
 
         # Update components field if we found any
         # T-1469: python multi-line replace — sed-based replace left orphan

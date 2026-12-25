@@ -16,8 +16,9 @@ missing object, a count or id mismatch, a header that does not parse) raises His
 no record is ever skipped. HistoryRecordError is a subprocess.SubprocessError, so callers that
 already fail closed when git cannot answer fail closed on it too.
 
-Replacement refs are not honoured (GIT_NO_REPLACE_OBJECTS=1): the bytes read are the bytes the
-id names.
+Nothing local stands in for the objects: replacement refs and grafts are not honoured (`env`) and
+the commit-graph file is not read, so the bytes and the parents are the ones the id names. A
+history cut short (a shallow clone) is refused by `require_complete_history`.
 """
 from __future__ import annotations
 
@@ -27,13 +28,14 @@ import re
 import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Iterable, NamedTuple
+from typing import Iterable, NamedTuple, Sequence
 
 TIMEOUT = 120
 _ID_RE = re.compile(rb"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
 #: git's own ident split: the name ends at the first `<`, the address at the first `>` after it.
 _IDENT_RE = re.compile(rb"([^<]*)<([^>]*)>(.*)\Z", re.DOTALL)
-_DATE_RE = re.compile(rb"\s*(\d+) ([+-])(\d\d)(\d\d)\s*\Z")
+_DATE_RE = re.compile(rb"\s*(\d+)\s*(.*?)\s*\Z", re.DOTALL)
+_ZONE_RE = re.compile(rb"([+-])(\d\d)(\d\d)\Z")
 _STATUS_RE = re.compile(rb":[0-7]{6} [0-7]{6} [0-9a-f]+ [0-9a-f]+ [A-Z]\d*\Z")
 _SPACE = " \t\r\n"          # what git's isspace() accepts
 #: `encoding` headers whose text can be decoded without guessing: supersets of ASCII, so an ASCII
@@ -52,22 +54,50 @@ class Commit(NamedTuple):
     author_email: str
     committer: str
     committer_email: str
-    committer_date: str       # strict ISO 8601, '' when the header carries no readable date
+    committer_date: str | None   # strict ISO 8601; None when the header carries no readable date
     subject: str              # git's %s: the first paragraph, its lines joined by a space
     message: str              # the whole message, CR and CRLF read as newlines
+    parents: tuple[str, ...] = ()
 
 
 def env() -> dict[str, str]:
-    """The environment of every verification read."""
-    return {**os.environ, "GIT_NO_REPLACE_OBJECTS": "1"}
+    """The environment of every verification read. The graft file is a path that cannot exist, so
+    git reads none and prints no advice about it."""
+    return {**os.environ, "GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": f"{os.devnull}/none"}
 
 
 def _git(root: str | Path, args: list[str], data: bytes | None = None, timeout: int = TIMEOUT) -> bytes:
-    cp = subprocess.run(["git", *args], cwd=str(root), input=data, capture_output=True,
-                        timeout=timeout, env=env())
+    cp = subprocess.run(["git", "-c", "core.commitGraph=false", *args], cwd=str(root), input=data,
+                        capture_output=True, timeout=timeout, env=env())
     if cp.returncode:
         raise subprocess.CalledProcessError(cp.returncode, ["git", *args[:3]], cp.stdout, cp.stderr)
     return cp.stdout
+
+
+def no_repository(root: str | Path) -> bool:
+    """True only when `root` is in no git repository at all: git says so AND no `.git` exists there or
+    above. A repository git cannot open is not "no repository"."""
+    cp = subprocess.run(["git", "rev-parse", "--git-dir"], cwd=str(root), capture_output=True,
+                        timeout=TIMEOUT, env=env())
+    if cp.returncode == 0 or os.environ.get("GIT_DIR"):
+        return False
+    here = Path(root).resolve()
+    return not any(os.path.lexists(d / ".git") for d in (here, *here.parents))
+
+
+def require_complete_history(root: str | Path, walked: Iterable[Commit] | None = None) -> None:
+    """Raises HistoryRecordError when the repository does not hold its whole history. `walked` is a walk
+    that should reach every root: each parent of a commit in it must be in it too."""
+    if _git(root, ["rev-parse", "--is-shallow-repository"]).strip() != b"false":
+        raise HistoryRecordError("the repository is shallow: its history is incomplete "
+                                 "(git fetch --unshallow)")
+    if walked is not None:
+        walked = list(walked)
+        have = {c.sha for c in walked}
+        for c in walked:
+            if not have.issuperset(c.parents):
+                raise HistoryRecordError(f"the history is incomplete: a parent of commit {c.sha[:9]} "
+                                         f"was not listed")
 
 
 def parse_ids(out: bytes) -> list[list[str]]:
@@ -101,16 +131,22 @@ def _ident(sha: str, what: str, raw: bytes, enc: str) -> tuple[str, str, bytes]:
             m.group(2).decode(enc, "replace").strip(_SPACE), m.group(3))
 
 
-def _date(raw: bytes) -> str:
+def _date(raw: bytes) -> str | None:
+    """The instant, in the zone the header names when that is a real one, else in UTC. None, never a
+    string that sorts as old, when there is no instant to read."""
     m = _DATE_RE.match(raw)
     if not m:
-        return ""
+        return None
     try:
-        off = timedelta(hours=int(m.group(3)), minutes=int(m.group(4)))
-        return datetime.fromtimestamp(int(m.group(1)),
-                                      timezone(-off if m.group(2) == b"-" else off)).isoformat()
+        when = datetime.fromtimestamp(int(m.group(1)), timezone.utc)
     except (ValueError, OverflowError, OSError):
-        return ""
+        return None
+    zone = _ZONE_RE.match(m.group(2))
+    try:
+        off = timedelta(hours=int(zone.group(2)), minutes=int(zone.group(3))) if zone else timedelta()
+        return when.astimezone(timezone(-off if zone and zone.group(1) == b"-" else off)).isoformat()
+    except (ValueError, OverflowError):
+        return when.isoformat()
 
 
 def _subject(message: str) -> str:
@@ -129,10 +165,15 @@ def parse_commit(sha: str, raw: bytes) -> Commit:
     continuation line starts with a space), so the message cannot reach into them."""
     head, _, body = raw.partition(b"\n\n")
     got: dict[bytes, bytes] = {}
+    parents: list[str] = []
     for line in head.rstrip(b"\n").split(b"\n"):
         if line.startswith(b" "):
             continue
         key, _, value = line.partition(b" ")
+        if key == b"parent":
+            if not _ID_RE.match(value):
+                raise HistoryRecordError(f"commit {sha[:9]} has an unreadable parent header")
+            parents.append(value.decode())
         if key in (b"tree", b"author", b"committer", b"encoding"):
             if key in got:
                 raise HistoryRecordError(f"commit {sha[:9]} has more than one {key.decode()} header")
@@ -151,7 +192,7 @@ def parse_commit(sha: str, raw: bytes) -> Commit:
     cn, ce, when = _ident(sha, "committer", got[b"committer"], enc)
     text = body.decode(enc, "replace")
     return Commit(sha, an, ae, cn, ce, _date(when), _subject(text),
-                  text.replace("\r\n", "\n").replace("\r", "\n"))
+                  text.replace("\r\n", "\n").replace("\r", "\n"), tuple(parents))
 
 
 def parse_batch(shas: list[str], out: bytes) -> list[Commit]:
@@ -209,16 +250,20 @@ def parse_paths(shas: list[str], out: bytes) -> list[list[str]]:
     return got
 
 
-def paths(root: str | Path, shas: list[str], *pathspec: str, diff_filter: str = "",
+def paths(root: str | Path, listed: Sequence[str | Commit], *pathspec: str, diff_filter: str = "",
           timeout: int = TIMEOUT) -> list[list[str]]:
-    """The paths each of `shas` changed against its parent, exactly as git stores them. A merge has
-    none (as in `git log --name-only`); a rename is its old path and its new one."""
-    if not shas:
+    """The paths each commit changed against its first parent, exactly as git stores them: for a merge,
+    everything it brought in or changed itself; for a rename, the old path and the new one."""
+    if not listed:
         return []
+    read_now = iter(read(root, [c for c in listed if isinstance(c, str)], timeout))
+    listed = [next(read_now) if isinstance(c, str) else c for c in listed]
     args = ["diff-tree", "--stdin", "--root", "--always", "-r", "-z", "--raw", "--no-renames",
             "--no-ext-diff", "--no-textconv", "--ignore-submodules=none"]
     if diff_filter:
         args.append(f"--diff-filter={diff_filter}")
     if pathspec:
         args += ["--", *pathspec]
-    return parse_paths(shas, _git(root, args, _stdin(shas), timeout))
+    # "<id> <parent>" makes git compare with that parent, whatever the commit's others are
+    asked = _stdin(" ".join((c.sha, *c.parents[:1])) for c in listed)
+    return parse_paths([c.sha for c in listed], _git(root, args, asked, timeout))

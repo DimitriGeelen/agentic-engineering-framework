@@ -82,10 +82,12 @@ _render_surface_extract_task_id() {
 _RENDER_SURFACE_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 _render_surface_git_touched_paths() {
-    # Echo (one per line) every file touched by a commit that BELONGS to the
-    # given task id. Returns empty when $1 is empty, git cannot answer, or no
-    # commit belongs to the task (brand-new task, first-close case — the
-    # caller then falls back to the task body).
+    # Print, each ended by NUL (a file name may hold a newline, T-5892), every
+    # file touched by a commit that BELONGS to the given task id. Nothing when
+    # $1 is empty, there is no git repository, or no commit belongs to the task
+    # (brand-new task, first-close case; the caller then falls back to the task
+    # body). Non-zero when git could not say, with the reason on stderr: that is
+    # not "no files", and the callers below treat it as touching the surface.
     #
     # Ownership is lib/task_commits.py's single definition (T-3189): the
     # SUBJECT opens with a task-id list naming the task ("T-XXX: ...",
@@ -96,8 +98,34 @@ _render_surface_git_touched_paths() {
     # commit's files, so they are gone rather than narrowed again.
     local task_id="$1"
     [[ -z "$task_id" ]] && return 0
-    python3 "$_RENDER_SURFACE_LIB_DIR/task_commits.py" files "$task_id" \
-        --root "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" 2>/dev/null || true
+    python3 "$_RENDER_SURFACE_LIB_DIR/task_commits.py" files "$task_id" -z \
+        --root "$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+}
+
+_render_surface_matches() {
+    # The render-surface files of a task, one per line (a newline inside a name
+    # shown as \n). Source: git history; the body + components scan only when
+    # git answers that the task has no files. Returns 3 when git could not say.
+    #
+    # Git is the primary signal (T-2061, L-435): the body scan cannot tell
+    # "task modifies X" from "task discusses X", and a task whose entire point
+    # is "X is intentionally untouched" still tripped the gate on prose.
+    local task_file="$1" list p
+    list=$(mktemp) || return 3
+    if ! _render_surface_git_touched_paths "$(_render_surface_extract_task_id "$task_file")" > "$list"; then
+        rm -f "$list"
+        return 3
+    fi
+    if [[ ! -s "$list" ]]; then
+        { _render_surface_body_candidates "$task_file" || true; } | tr '\n' '\0' > "$list"
+    fi
+    while IFS= read -r -d '' p; do
+        [[ -z "$p" ]] && continue
+        if _render_surface_path_matches "$p"; then
+            printf '%s\n' "${p//$'\n'/\\n}"
+        fi
+    done < "$list"
+    rm -f "$list"
 }
 
 _render_surface_body_candidates() {
@@ -140,70 +168,18 @@ PY
 }
 
 task_touches_render_surface() {
-    local task_file="$1"
+    local task_file="$1" found
     [[ -f "$task_file" ]] || return 1
-
-    # Primary signal: git history (T-2061, L-435 fix). The body-text scan
-    # cannot distinguish "task modifies X" from "task discusses X" — a task
-    # whose entire point is "X is intentionally untouched" still trips the
-    # gate because the path token appears in prose. Commits are authoritative:
-    # they reflect what was actually modified, not what was talked about.
-    local task_id
-    task_id=$(_render_surface_extract_task_id "$task_file")
-    local git_files
-    git_files=$(_render_surface_git_touched_paths "$task_id")
-
-    if [[ -n "$git_files" ]]; then
-        local p
-        while IFS= read -r p; do
-            [[ -z "$p" ]] && continue
-            if _render_surface_path_matches "$p"; then
-                return 0
-            fi
-        done <<< "$git_files"
-        return 1
+    if ! found=$(_render_surface_matches "$task_file"); then
+        echo "render surface: git could not say which files this task changed; treated as touching it" >&2
+        return 0
     fi
-
-    # Fallback: body + components scan (legacy behaviour). Fires when git
-    # evidence is empty — brand-new task being closed in the same commit
-    # it's filed, test fixtures with synthetic task ids not in git log.
-    local found
-    found=$(_render_surface_body_candidates "$task_file")
-    [[ -z "$found" ]] && return 1
-
-    local p
-    while IFS= read -r p; do
-        [[ -z "$p" ]] && continue
-        if _render_surface_path_matches "$p"; then
-            return 0
-        fi
-    done <<< "$found"
-    return 1
+    [[ -n "$found" ]]
 }
 
 
 render_surface_files_in() {
     local task_file="$1"
     [[ -f "$task_file" ]] || return 1
-
-    # Mirror task_touches_render_surface's source-selection: git evidence
-    # is primary; body+components is fallback when git has nothing.
-    local task_id git_files
-    task_id=$(_render_surface_extract_task_id "$task_file")
-    git_files=$(_render_surface_git_touched_paths "$task_id")
-
-    local found
-    if [[ -n "$git_files" ]]; then
-        found="$git_files"
-    else
-        found=$(_render_surface_body_candidates "$task_file")
-    fi
-
-    local p
-    while IFS= read -r p; do
-        [[ -z "$p" ]] && continue
-        if _render_surface_path_matches "$p"; then
-            echo "$p"
-        fi
-    done <<< "$found"
+    _render_surface_matches "$task_file" || echo "(git could not say which files this task changed)"
 }

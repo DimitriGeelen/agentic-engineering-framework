@@ -91,7 +91,7 @@ def test_binary_not_utf8_falls_back_and_matches(repo):
     assert served(repo, spec) is None                         # decode fails -> per-call path
     with pytest.raises(UnicodeDecodeError):
         old_show(repo, spec)
-    with pytest.raises(UnicodeDecodeError):
+    with pytest.raises(vl.HistoryUnreadable):                # T-5892: a refusal, not a crash
         vl._git_out(repo, "show", spec)
 
 

@@ -68,6 +68,7 @@ from lib import review_model_preflight  # noqa: E402
 from lib import review_policy  # noqa: E402
 from lib import review_seat_evidence  # noqa: E402
 from lib import review_seat_health  # noqa: E402
+from lib import commit_records  # noqa: E402
 from lib import task_commits  # noqa: E402
 from lib import verdict_ledger as vl  # noqa: E402
 from lib import verdict_format  # noqa: E402
@@ -542,13 +543,17 @@ def _named_text(c: dict) -> str:
 
 
 def _changed_web_files(root: Path, task_id: str, text: str) -> list[str]:
+    """The web files the task changed, by its text and by git. Raises HistoryRecordError when git cannot
+    say (T-5892): the pages they render would be missing from what the reviewers see."""
     files = set(re.findall(r"\b(web/(?:templates|blueprints|static)/[\w./-]+|web/(?:shared|app)\.py)", text))
     try:
+        if commit_records.no_repository(root):
+            return sorted(files)
         # T-3189: only commits that BELONG to the task (subject prefix), not ones that cite it.
         files |= {f for f in task_commits.owned_files(root, task_id, timeout=30)
                   if f.startswith("web/")}
-    except Exception:
-        pass
+    except (OSError, subprocess.SubprocessError) as e:
+        raise commit_records.HistoryRecordError(f"git cannot say which web files {task_id} changed: {e}")
     return sorted(files)
 
 
@@ -2780,9 +2785,13 @@ def judge(task_id: str, root: Path, *, criterion_n: int | None = None, dry_run: 
     skipped = _no_checklist_render(task_data, judged)
     judged = [c for c in judged if c["ac_index"] not in skipped]
     # T-5541: element crops come with the real capturer; a stub capturer (tests) brings its own.
-    evidence = _gather_evidence(root, task_id, task_data, judged, capture or _capture_playwright,
-                                dry_run=dry_run,
-                                crop=crop or (_capture_crops_playwright if capture is None else None))
+    try:
+        evidence = _gather_evidence(root, task_id, task_data, judged, capture or _capture_playwright,
+                                    dry_run=dry_run,
+                                    crop=crop or (_capture_crops_playwright if capture is None else None))
+    except commit_records.HistoryRecordError as e:
+        res.update(error=f"nothing dispatched: {e}", code=1)
+        return res
     unseen = _unseeable(evidence, judged, dry_run=dry_run)
     if unseen:
         skipped.update(unseen)
