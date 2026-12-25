@@ -331,6 +331,9 @@ ENTITIES = {
     "InceptionQuestion": {
         "owners": [],
         "fields": {
+            # the owner is the file the question stands in, not a line of the question itself
+            "inception": task_ref("The inception whose file holds the question; with id it names one question",
+                                  key="foreign", via=(INC_READY, r'oq=\$\(_inception_open_questions_text "\$task_file"\)')),
             "id": f("string", "The question's number within its inception, e.g. IW-1", key="primary",
                     via=(INC_READY, r"IW-\[0-9\]\+")),
             "question": f("string", "The question itself", via=(INC_MD, r"IW-1: <question text>")),
