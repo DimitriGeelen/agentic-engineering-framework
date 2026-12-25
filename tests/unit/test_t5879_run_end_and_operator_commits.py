@@ -702,6 +702,17 @@ def _noted(root, vid="V-x"):
     return f
 
 
+def _escalated(root, vid="V-x", ac=1, digest=None):
+    """The committed verdict that raised `vid` on criterion `ac` (its present text, unless given)."""
+    crit = next(c for c in vl.human_criteria(_task_file(root).read_text()) if c.index == ac)
+    p = root / vl.VERDICTS
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("a") as fh:
+        fh.write(vl._row_line({"id": vid, "task": TID, "ac": ac, "outcome": vl.ESCALATE,
+                               "ac_digest": vl.criterion_digest(crit) if digest is None else digest}))
+    return _commit(root, "verdict", str(vl.VERDICTS), who="Some Reviewer")
+
+
 def _hook(root, script):
     h = root / ".git/hooks/pre-commit"
     h.parent.mkdir(exist_ok=True)

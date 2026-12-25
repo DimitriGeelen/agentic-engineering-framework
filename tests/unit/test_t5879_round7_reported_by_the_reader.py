@@ -18,7 +18,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from test_t5879_run_end_and_operator_commits import (  # noqa: E402,F401
-    NOTE, OP, TASTE, TID, _add_rows, _agrees, _applied, _before_the_commit, _cli, _commit, _commit_as_verb, _files,
+    NOTE, OP, TASTE, TID, _add_rows, _agrees, _applied, _before_the_commit, _cli, _commit, _commit_as_verb, _escalated, _files,
     _git, _hook, _mk_task, _noted, _operator, _produce, _task_file, hermetic_review_env, judged, prod, repo,
     reported_as_counted, review_cost, vl)
 from test_t5879_round5_derived_from_git import RESOLVE, _clone, _head, _resolve, _row, _shell_line  # noqa: E402
@@ -72,6 +72,7 @@ def test_a_commit_that_differs_only_in_the_reason_counts_and_says_so(judged, tmp
 def test_a_commit_that_resolves_other_escalations_is_reported_as_that(judged, ids, counts):
     """The verb's row replaced by another of its form: it counts, for what it names."""
     _uncommitted_note(judged)
+    _escalated(judged)
     old, new = (json.dumps(v, separators=(",", ":")) for v in (["V-x"], ids))
     _hook(judged, f"sed -i 's/{old[1:-1]}/{new[1:-1]}/' {APPLIED}\ngit add -f {APPLIED}\n")
     res = _resolve(judged)
@@ -144,15 +145,15 @@ def test_a_second_commit_a_hook_makes_does_not_hide_the_one_that_counts(judged, 
 
 def test_issuing_again_after_a_foreign_row_resolves_the_named_escalation_only(judged, tmp_path):
     _uncommitted_note(judged)
+    _escalated(judged)
     _hook(judged, _shell_line(vl._row_line(_row(verdict_ids=["V-o"])).strip(), vl.APPLIED))
     res = _resolve(judged)
     assert "--verdict-id V-x " in res["commit_error"] and "V-o" not in res["commit_error"].split("Issue it again")[1]
     (judged / ".git/hooks/pre-commit").unlink()
     with pytest.raises(vl.VerdictRefused) as e:             # not named: listed, each with its own command
         _resolve(judged)
-    for v in ("V-x", "V-o"):
-        assert f"--verdict-id {v} " in str(e.value)
-    assert "--verdict-id V-x --verdict-id" not in str(e.value) and "V-o (only a resolution row names it" in str(e.value)
+    assert "--verdict-id V-x --reason" in str(e.value) and "V-o: only the applied log names it" in str(e.value)
+    assert "--verdict-id V-o" not in str(e.value)           # round 8: no review, so no command
     # the printed command itself, run as printed
     cmd = shlex.split(res["commit_error"].split("Issue it again: `")[1].split("`")[0])
     args = cmd[cmd.index("resolve-escalation"):]
@@ -161,7 +162,7 @@ def test_issuing_again_after_a_foreign_row_resolves_the_named_escalation_only(ju
     for root in _everywhere(judged, tmp_path):
         assert _ids(root) == [(1, ["V-x"])]
         lines = vl.uncounted_resolution_lines(root)
-        assert len(lines) == 1 and "V-o" in lines[0] and "--verdict-id V-o " in lines[0]
+        assert len(lines) == 1 and "V-o: only the applied log names it" in lines[0] and RESOLVE not in lines[0]
 
 
 @pytest.mark.parametrize("named", [["V-z"], ["V-x", "V-z"]])
@@ -200,11 +201,12 @@ def test_an_escalation_only_the_verdict_ledger_knows_can_be_named(judged):
     assert _resolve(judged, verdict_ids=["V-9"])["commit"] and _ids(judged) == [(1, ["V-9"])]
 
 
-def test_ids_from_a_log_are_quoted_in_the_command(judged):
+def test_an_id_for_the_shell_reaches_no_command(judged):
+    """Round 8: it has not the form of a verdict id, so its row is malformed."""
     _log(judged, vl._row_line(_row(verdict_ids=["V-x; echo $(id)"])).strip())
-    line = vl.uncounted_resolution_lines(judged)[0]
-    cmd = shlex.split(line.split("ssue it again: `")[1].rstrip("`"))
-    assert cmd[cmd.index("--verdict-id") + 1] == "V-x; echo $(id)"
+    assert vl.uncounted_resolution_lines(judged) == []
+    line = vl.resolution_fault_lines(judged)[0]
+    assert "verdict ids" in line and "echo" not in line
 
 
 # ── R3: where the note is, and whose it is ───────────────────────────────────
@@ -265,14 +267,16 @@ def test_a_note_elsewhere_is_in_the_way_unless_the_file_shows_whose_it_is(two, c
     f = _note_under(two, 2)
     text = f.read_text()
     row = _row(ac_digest=vl.criterion_digest(vl.human_criteria(text)[0]))
-    assert vl._note_fault(text.encode(), row) == ""         # the control
+    shown = frozenset({"V-x"})                              # round 8: it was raised on the first criterion
+    assert vl._note_fault(text.encode(), row, shown=shown) == ""        # the control
+    assert "under criterion #2 (line" in vl._note_fault(text.encode(), row)
     if case == "no digest":
         del row["ac_digest"]
     elif case == "reworded":
         text = text.replace("The summary paragraph", "Another paragraph")
     else:
         text = text.replace("## Verification", f"{TASTE}\n## Verification", 1)
-    assert "under criterion #2 (line" in vl._note_fault(text.encode(), row)
+    assert "under criterion #2 (line" in vl._note_fault(text.encode(), row, shown=shown)
 
 
 @pytest.mark.parametrize("task_file", ["note committed", "note not committed"])
@@ -376,6 +380,7 @@ def test_a_link_is_no_regular_file_whatever_its_bits(judged, tmp_path, filemode)
 @pytest.mark.parametrize("note", ["present", "absent"])
 def test_without_a_repository_history_refuses_nothing(judged, note):
     f = _uncommitted_note(judged)
+    _escalated(judged)
     (judged / APPLIED).parent.mkdir(parents=True, exist_ok=True)
     _add_rows(judged, _row())
     if note == "absent":

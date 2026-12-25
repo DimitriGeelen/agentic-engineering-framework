@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from test_t5879_run_end_and_operator_commits import (  # noqa: E402,F401
     NOTE, OP, PROBES, TID, _add_rows, _applied, _before_the_commit, _between, _commit, _commit_as_verb,
-    _files, _git, _hook, _noted, _operator, _probe, _task_file, hermetic_review_env, judged, prod, repo,
+    _escalated, _files, _git, _hook, _noted, _operator, _probe, _task_file, hermetic_review_env, judged, prod, repo,
     reported_as_counted, vl)
 from test_t5879_round5_derived_from_git import RESOLVE, _clone, _head, _resolve, _row, _shell_line  # noqa: E402
 
@@ -68,6 +68,7 @@ def _counts_nowhere(root, tmp_path, res, why):
 def test_an_extra_row_beside_the_resolution_is_an_error(judged, tmp_path, monkeypatch, line, how):
     """The commit holds APPLIED only: nothing but the row count tells it from a genuine one."""
     _uncommitted_note(judged)
+    _escalated(judged)
     with monkeypatch.context() as m:
         if how == "a hook":
             _hook(judged, _shell_line(line, vl.APPLIED))
@@ -88,6 +89,7 @@ def test_the_control_the_usual_resolution_counts_everywhere(judged, tmp_path):
 
 def test_an_edit_right_after_the_verb_wrote_is_reported_with_the_way_out(judged, tmp_path, monkeypatch, capsys):
     f = _noted(judged)
+    _escalated(judged)
     real = vl._append
 
     def append(rel, row, root):

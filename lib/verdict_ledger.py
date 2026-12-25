@@ -4052,9 +4052,9 @@ class _CatFileBatch:
         return body if parts[1] == "blob" else None
 
 
-def _catfile_show(root: Path, spec: str, tok: tuple, asis: bool = False) -> tuple[int, str] | None:
+def _catfile_show(root: Path, spec: str, tok: tuple, raw: bool = False) -> tuple[int, str | bytes] | None:
     """(0, text) exactly as `git show <spec>` with text=True would return it, or None: take the
-    per-call path. `asis`: every line end as it is stored. Never raises."""
+    per-call path. `raw`: the stored bytes instead. Never raises."""
     try:
         key = _catfile_key(root, tok)
         rkey = str(root)
@@ -4090,13 +4090,15 @@ def _catfile_show(root: Path, spec: str, tok: tuple, asis: bool = False) -> tupl
                 return None
         if body is None:
             return None
+        if raw:
+            return 0, body
         enc = getattr(subprocess, "_text_encoding", None)
         enc = enc() if enc else __import__("locale").getpreferredencoding(False)
         try:
             text = body.decode(enc)           # strict, as subprocess text=True; a failure below
         except UnicodeError:                  # re-runs git so the caller sees git's own outcome
             return None
-        return 0, text if asis else text.replace("\r\n", "\n").replace("\r", "\n")
+        return 0, text.replace("\r\n", "\n").replace("\r", "\n")
     except Exception:
         return None
 
@@ -4143,18 +4145,15 @@ def _git_out(root: Path, *args: str) -> tuple[int, str]:
     return res
 
 
-def _show_asis(root: Path, spec: str) -> tuple[int, str]:
-    """`_git_out(root, "show", spec)` with every line end as it is stored: the logs are split at a
-    newline byte only (`_nonblank`)."""
+def _show_bytes(root: Path, spec: str) -> tuple[int, bytes]:
+    """(exit code, content) of `git show spec`, the content as it is stored: the logs are split at a
+    newline byte only (`_nonblank`), and no text conversion stands between (T-5879 round 8)."""
     tok = _git_state_token(root) if _SHOW_SPEC.fullmatch(spec) else None
     res = _catfile_show(root, spec, tok, True) if tok is not None else None
     if res is None:
         cp = subprocess.run(["git", "show", spec], cwd=str(root), capture_output=True, timeout=60,
                             env=commit_records.env())
-        try:
-            res = cp.returncode, cp.stdout.decode("utf-8")
-        except UnicodeDecodeError:
-            raise UndecodableOutput("git show answered with bytes that are not UTF-8")
+        res = cp.returncode, cp.stdout
     return res
 
 
@@ -4275,10 +4274,14 @@ def _versions(root: Path, rel: Path, head: str):
         same = next((held[p] for p in parents if oids[p] == oids[sha]), None)
         if same is not None or not oids[sha]:
             return same or []
-        rc, text = _show_asis(root, f"{sha}:{name}")
+        rc, body = _show_bytes(root, f"{sha}:{name}")
         if rc:
             raise HistoryUnreadable(f"{name} at {sha[:9]} could not be read")
-        return _nonblank(text.encode("utf-8"))
+        try:
+            body.decode("utf-8")        # rows are compared as text: two undecodable ones could look alike
+        except UnicodeDecodeError:
+            raise UndecodableOutput(f"{name} at {sha[:9]} holds bytes that are not UTF-8")
+        return _nonblank(body)
 
     for sha, parents in rows:
         if not all(p in held for p in parents):
@@ -5790,12 +5793,55 @@ def _reuse_ineligible(root: Path, task_id: str, ac: int, run: dict, earlier: dic
     return ""
 
 
+#: A verdict id as `record` gives it. Nothing that is printed, or put in a command, comes from a log or
+#: a command line without having this form (T-5879 round 8).
+_VERDICT_ID_RE = re.compile(r"V-[A-Za-z0-9_-]+")
+
+
+def _is_verdict_id(v) -> bool:
+    return isinstance(v, str) and bool(_VERDICT_ID_RE.fullmatch(v))
+
+
+def _plain(v) -> str:
+    """A value from a log as one line of printable text."""
+    return str(v) if str(v).isprintable() else ascii(str(v))
+
+
+def _same_criterion(ac: int, digest, crit, crits: list) -> bool:
+    """Whether what a log recorded for criterion number `ac` with `digest` is about `crit`, one of `crits`.
+    The digest decides: numbers move when a criterion is added above. The number decides when no digest
+    was recorded, or between criteria with the same text."""
+    if not digest:
+        return ac == crit.index
+    same = [c.index for c in crits if criterion_digest(c) == digest]
+    return crit.index in same and (len(same) == 1 or ac == crit.index)
+
+
+def _raised(rows: list[dict], task_id: str) -> dict[str, list[tuple[int, str]]]:
+    """{verdict id: [(criterion number, digest)]} of the escalations of `task_id` in rows of VERDICTS: the
+    criterion each was raised on. The digest is '' when none was recorded."""
+    out: dict[str, list[tuple[int, str]]] = {}
+    for r in rows:
+        if r.get("task") == task_id and r.get("outcome") == ESCALATE and _is_verdict_id(r.get("id")) \
+                and type(r.get("ac")) is int:
+            dg = r.get("ac_digest")
+            out.setdefault(r["id"], []).append((r["ac"], dg if isinstance(dg, str) else ""))
+    return out
+
+
+def _raised_on(raised: list[tuple[int, str]], crits: list):
+    """The one criterion of `crits` an escalation was raised on (`_raised`), or None: its text is no
+    longer there, or it cannot be told which one it is."""
+    hits = [c for c in crits if any(_same_criterion(ac, dg, c, crits) for ac, dg in raised)]
+    return hits[0] if len(hits) == 1 else None
+
+
 def _resolution_fault(row: dict) -> str:
     """'' when an `escalation-resolved` row of APPLIED has the shape `resolve_escalation` writes."""
     vids = row.get("verdict_ids")
     if type(row.get("ac")) is not int:
         return "its criterion number is not a number"
-    if not isinstance(vids, list) or not vids or not all(isinstance(v, str) and v for v in vids):
+    if not isinstance(vids, list) or not vids or not all(map(_is_verdict_id, vids)):
         return "its verdict ids are not a list of ids"
     if not all(isinstance(row.get(k), str) and row[k].strip() for k in ("ts", "task", "reason")):
         return "its time, task or reason is not text"
@@ -5804,7 +5850,7 @@ def _resolution_fault(row: dict) -> str:
     return ""
 
 
-def _note_fault(body: bytes, row: dict, edited: bool = False) -> str:
+def _note_fault(body: bytes, row: dict, edited: bool = False, shown: frozenset = frozenset()) -> str:
     """'' when a task file demonstrably carries no note of the escalations resolution `row` names, nor
     any other under its criterion. Else what is in the way, with its line; text that cannot be read, or
     no criterion of that number, is in the way too: it is no proof that the note is gone (T-5879 round
@@ -5814,7 +5860,9 @@ def _note_fault(body: bytes, row: dict, edited: bool = False) -> str:
     A note of the same escalation under another criterion is that criterion's own, and not in the way,
     only when this file shows that it is another one (round 7): by the digest in the row, exactly one
     criterion here is the resolved one, and the note is not under it. A number alone shows nothing: a
-    criterion added above moves them all."""
+    criterion added above moves them all. Nor does the digest alone: the escalation must be one of
+    `shown`, those shown to be raised on the resolved criterion (round 8). Any other is in the way
+    wherever its note stands."""
     text, crit = _criterion_in(body, row["ac"])
     if not text and body:
         return "is not UTF-8 text, so it cannot be told whether it carries the escalation note"
@@ -5829,7 +5877,8 @@ def _note_fault(body: bytes, row: dict, edited: bool = False) -> str:
             if not edited:
                 the = "the" if m.group(1) in row["verdict_ids"] else "an"
                 return f"carries {the} escalation note under the criterion (line {i + 1})"
-        elif m.group(1) in row["verdict_ids"] and (len(same) != 1 or under is None or under.index == same[0].index):
+        elif m.group(1) in row["verdict_ids"] and (m.group(1) not in shown or len(same) != 1 or under is None
+                                                   or under.index == same[0].index):
             where = f"under criterion #{under.index}" if under else "outside the Human criteria"
             return f"carries the escalation note {where} (line {i + 1})"
     if crit is None:
@@ -5837,22 +5886,68 @@ def _note_fault(body: bytes, row: dict, edited: bool = False) -> str:
     return ""
 
 
-def _still_noted(root: Path, rev: str, row: dict, edited: dict[str, bytes] | None = None) -> tuple[str, str]:
-    """('', '') when no copy of the row's task file at `rev` stands in the way of its resolution
-    (`_note_fault`), else (that copy, why). `edited` holds, for a copy the verb is about to edit, what
-    it edits. Raises when git cannot answer."""
+def _task_copies(root: Path, rev: str, task_id: str) -> list[tuple[str, bytes]]:
+    """(name, content) of each copy of the task file at `rev`, the one the verbs work on (`_find_task`)
+    first. Raises when git cannot answer."""
     out = _git_raw(root, "ls-tree", "-r", "-z", rev, "--", ".tasks/active", ".tasks/completed") if rev else b""
-    for name in (os.fsdecode(e.split(b"\t", 1)[1]) for e in out.split(b"\0")[:-1]):
-        m = _TASK_FILE_RE.match(name)
-        if m and m.group(1) == row["task"]:
-            body = (edited or {}).get(name)
-            mine = body is not None
-            if body is None:
-                was = _tree_entry(root, rev, name)
-                body = was[1] if was else b""
-            if why := _note_fault(body, row, mine):
-                return name, why
+    names = [n for n in (os.fsdecode(e.split(b"\t", 1)[1]) for e in out.split(b"\0")[:-1])
+             if (m := _TASK_FILE_RE.match(n)) and m.group(1) == task_id]
+    names.sort(key=lambda n: (not n.startswith(".tasks/active/"), n.endswith(f"/{task_id}.md"), n))
+    return [(n, was[1] if (was := _tree_entry(root, rev, n)) else b"") for n in names]
+
+
+def _still_noted(copies: list[tuple[str, bytes]], row: dict, edited: dict[str, bytes] | None = None,
+                 shown: frozenset = frozenset()) -> tuple[str, str]:
+    """('', '') when none of the `_task_copies` of a commit stands in the way of the row's resolution
+    (`_note_fault`), else (that copy, why). `edited` holds, for a copy the verb is about to edit, what
+    it edits."""
+    for name, body in copies:
+        mine = (edited or {}).get(name)
+        if why := _note_fault(body if mine is None else mine, row, mine is not None, shown):
+            return name, why
     return "", ""
+
+
+def _binding(root: Path, rev: str, copies: list[tuple[str, bytes]], row: dict) -> tuple[str, frozenset]:
+    """(why the resolution `row` is not one of the criterion it names, in the commit `rev` that holds it,
+    or ''; the escalations the verdict ledger there shows to be raised on that criterion) (T-5879 round
+    8). The digest in the row must be that of the criterion with its number, and no escalation it names
+    may have been raised on another criterion of the file. One whose text no criterion has any more is
+    not at fault: no vote on the present text depends on it. Raises when git cannot answer."""
+    text, crit = _criterion_in(copies[0][1], row["ac"]) if copies else ("", None)
+    if crit is None:
+        if copies or "ac_digest" not in row:
+            return "", frozenset()              # what the file does not show is `_note_fault`'s to report
+        return f"no file of {_plain(row['task'])} is committed, so its criterion cannot be verified", frozenset()
+    crits, own = human_criteria(text), criterion_digest(crit)
+    if row.get("ac_digest", own) != own:
+        now = [f"#{c.index}" for c in crits if criterion_digest(c) == row["ac_digest"]]
+        return (f"the row's digest is not that of criterion #{crit.index} in {copies[0][0]}, but of "
+                f"{' and '.join(now) or 'none there'}"), frozenset()
+    was = _tree_entry(root, rev, VERDICTS)
+    raised = _raised(_jsonl(was[1]) if was else [], row["task"])
+    shown = set()
+    for v in row["verdict_ids"]:
+        if not (at := [x for x in raised.get(v, []) if x[1]]):
+            continue
+        its = _raised_on(at, crits)
+        if its is not None and its.index != crit.index:
+            return f"{v} was raised on criterion #{its.index}, not on #{crit.index}", frozenset()
+        if all(_same_criterion(ac, dg, crit, crits) for ac, dg in at):
+            shown.add(v)
+    return "", frozenset(shown)
+
+
+def _in_the_way(root: Path, rev: str, row: dict, removed: list[str],
+                edited: dict[str, bytes] | None = None) -> tuple[str, str]:
+    """('', '') when, in commit `rev`, the resolution `row` is bound to its criterion (`_binding`) and no
+    note of its escalations is left (`_still_noted`); else (the task file at fault, or '' when it is the
+    binding, why). `removed`: the escalations whose notes this very resolution takes away from under the
+    criterion, which shows whose they are."""
+    copies = _task_copies(root, rev, row["task"])
+    why, shown = _binding(root, rev, copies, row)
+    name, noted = _still_noted(copies, row, edited, shown | set(removed))
+    return (name, noted) if name else ("", why)
 
 
 def _resolution_edit(then: bytes, now: bytes, row: dict) -> bool:
@@ -5868,8 +5963,9 @@ def _not_the_verbs_commit(root: Path, c: commit_records.Commit, task_id: str) ->
     commit alone, so every clone answers alike (T-5879 round 5): it is by _OPERATOR_IDENTITY and names
     the task; APPLIED is its parent's plus exactly the one row the verb writes; and the task file, the
     only other file it may change, is its parent's with the verb's own edit and nothing else, the row
-    naming every note that went (`_resolution_edit`). No copy of the task file may still carry a note of
-    the escalation, and one that cannot be read says nothing (`_still_noted`)."""
+    naming every note that went (`_resolution_edit`). The row is bound to the criterion it names, no copy
+    of the task file may still carry a note of the escalation, and one that cannot be read says nothing
+    (`_in_the_way`)."""
     who = (_OPERATOR_IDENTITY, f"{_OPERATOR_IDENTITY}@aef.local")
     at = f"commit {c.sha[:9]}"
     if (c.author, c.author_email) != who or (c.committer, c.committer_email) != who:
@@ -5887,12 +5983,14 @@ def _not_the_verbs_commit(root: Path, c: commit_records.Commit, task_id: str) ->
         return f"{at} did more than add one row"
     if not _is_resolution(rows[0]) or rows[0]["task"] != task_id:
         return f"the row of {at} is not a resolution of {task_id}"
+    removed: list[str] = []
     for x, _m in other:
         body = _blobs(root, [x.old, x.new]) if x.old_mode == x.mode in _REGULAR else {}
         if not body or not _resolution_edit(body[x.old], body[x.new], rows[0]):
             return f"{at} changed the task file by more than the verb's own edit"
-    name, why = _still_noted(root, c.sha, rows[0])
-    return f"{at} does not settle it: {name} {why}" if name else ""
+        removed = _without_escalations(*_criterion_in(body[x.old], rows[0]["ac"]))[1]
+    name, why = _in_the_way(root, c.sha, rows[0], removed)
+    return f"{at} does not settle it: {f'{name} {why}' if name else why}" if why else ""
 
 
 def _rows_added(root: Path, changes: list[_Change]) -> list[dict]:
@@ -5952,7 +6050,7 @@ def _after_the_commit(root: Path, row: dict, sha: str) -> str:
                            for r in got)
         if _rewritten(root):
             return f". {_REWRITTEN_ADVICE}"
-        return f". Issue it again: {_reissue(root, row['task'], row['ac'], row['verdict_ids'])}"
+        return _way_out(root, row, _resolutions_checked(root, row["task"]))
     except (HistoryUnreadable, *RUN_ERRORS):
         return ""
 
@@ -6013,6 +6111,53 @@ def _reissue(root: Path, task_id: str, ac: int, vids: list[str]) -> str:
     return f"`{fw_command.user_command(verb, root)}`"
 
 
+def _open_ids(root: Path, row: dict, counted: list[dict]) -> list[str]:
+    """The escalations of resolution `row` that none of `counted` resolves on the same criterion: that of
+    the row, by its number or its digest, or the one the escalation was raised on."""
+    raised = _raised(_read(VERDICTS, root), row["task"])
+
+    def settled(v: str) -> bool:
+        texts = {row.get("ac_digest"), *(dg for _ac, dg in raised.get(v, []))} - {None, ""}
+        return any(r["task"] == row["task"] and v in r["verdict_ids"]
+                   and (r["ac"] == row["ac"] or r.get("ac_digest") in texts) for r in counted)
+    return [v for v in dict.fromkeys(row["verdict_ids"]) if not settled(v)]
+
+
+def _way_out(root: Path, row: dict, counted: list[dict]) -> str:
+    """What to do about a resolution that does not count: the command for each criterion, naming only the
+    escalations still open and only where the verb takes them, and for the others why there is nothing to
+    do (T-5879 round 8). An escalation belongs to the criterion the verdict ledger says it was raised on,
+    else to the one its note is under."""
+    task, vids = row["task"], _open_ids(root, row, counted)
+    if not vids:
+        return ""
+    path, sub = _find_task(root, task)
+    if sub != "active":
+        return f". {_plain(task)} is no active task, so there is nothing to resolve"
+    text = _task_text(path.read_bytes(), "replace")
+    crits = human_criteria(text)
+    notes = {c.index: _without_escalations(text, c)[1] for c in crits}
+    raised = _raised(_read(VERDICTS, root), task)
+    todo: dict[int, list[str]] = {}
+    out = ""
+    for v in vids:
+        at = _raised_on([x for x in raised.get(v, []) if x[1]], crits)
+        under = sorted((n for n in notes if v in notes[n]), key=lambda n: n != row["ac"])
+        if at is None and not under:
+            at = _raised_on(raised.get(v, []), crits)
+        if at is not None or under:
+            todo.setdefault(at.index if at is not None else under[0], []).append(v)
+        else:
+            out += f". {v}: {_NO_TEXT if v in raised else _NO_REVIEW}, so there is nothing to resolve"
+    for ac, ids in todo.items():        # a note under the criterion would go along, so it is named too
+        out = f". Issue it again: {_reissue(root, task, ac, list(dict.fromkeys(ids + notes[ac])))}{out}"
+    return out
+
+
+_NO_REVIEW = "only the applied log names it, no review"
+_NO_TEXT = "it cannot be told which criterion it was raised on, or none has that text any more"
+
+
 def uncounted_resolution_lines(root: Path) -> list[str]:
     """One WARN per well-formed resolution row that changes nothing, with the reason and what to do
     (T-5879 round 4). A row is judged by the line it stands on, not by its content: an uncommitted copy
@@ -6024,39 +6169,34 @@ def uncounted_resolution_lines(root: Path) -> list[str]:
     if not rows:
         return []
 
-    def line(r: dict, why: str, then: str = "") -> str:
-        return (f"WARN {APPLIED}: the resolution of {r['task']} AC#{r['ac']} ({', '.join(r['verdict_ids'])}) "
-                f"does not count: {why}{then}")
-
-    def unverifiable(why: str) -> list[str]:
-        return [f"WARN {APPLIED}: unverifiable history ({why}): whether its {len(rows)} resolution(s) count "
-                f"cannot be said. Make the whole history readable (`git fsck`; `git fetch --unshallow` in a "
-                f"shallow clone), then audit again; no resolution needs anything else because of this"]
-    if not _has_repository(root):
-        return [f"WARN {APPLIED}: no repository: a resolution counts through the commit that holds it, so none "
-                f"of its {len(rows)} counts here. Where the project is kept in git, commit this file there, then "
-                f"audit again: it names each one that must be issued again"]
+    def line(r: dict, why: str, then: str) -> str:
+        return (f"WARN {APPLIED}: the resolution of {_plain(r['task'])} AC#{r['ac']} "
+                f"({', '.join(r['verdict_ids'])}) does not count: {why}{then}")
     try:
+        if not _has_repository(root):
+            return [f"WARN {APPLIED}: no repository: a resolution counts through the commit that holds it, so "
+                    f"none of its {len(rows)} counts here. Where the project is kept in git, commit this file "
+                    f"there, then audit again: it names each one that must be issued again"]
         if fault := _rewritten(root):
             return [f"WARN {APPLIED}: none of its {len(rows)} resolution(s) counts, because its history was "
                     f"rewritten: {fault}. {_REWRITTEN_ADVICE}"]
         was = _tree_entry(root, _head_checked(root), APPLIED)
         committed = len(_split_lines(was[1].removesuffix(b"\n"))) if was and was[1] else 0
         came = _applied_origins(root)
-        settled = {(r["task"], r["ac"], v) for t in {r["task"] for _i, r in rows}
-                   for r in _resolutions_checked(root, t) for v in r["verdict_ids"]}
+        counted = [r for t in dict.fromkeys(r["task"] for _i, r in rows) for r in _resolutions_checked(root, t)]
         out = []
         for i, r in rows:
-            again = _reissue(root, r["task"], r["ac"], r["verdict_ids"])
             if i >= committed:
-                out.append(line(r, "it is not committed", f". Commit {APPLIED}, then issue it again: {again}"))
-            elif not all((r["task"], r["ac"], v) in settled for v in r["verdict_ids"]):
+                out.append(line(r, "it is not committed", f". Commit {APPLIED} first{_way_out(root, r, counted)}"))
+            elif _open_ids(root, r, counted):
                 why = _not_the_verbs_commit(root, came[i], r["task"]) if i in came else ""
                 out.append(line(r, why or "the commit that brought it in did more than add rows",
-                                f". Issue it again: {again}"))
+                                _way_out(root, r, counted)))
         return out
     except (HistoryUnreadable, *RUN_ERRORS) as e:
-        return unverifiable(why_failed(e))
+        return [f"WARN {APPLIED}: unverifiable history ({why_failed(e)}): whether its {len(rows)} resolution(s) "
+                f"count cannot be said. Make the whole history readable (`git fsck`; `git fetch --unshallow` in "
+                f"a shallow clone), then audit again; no resolution needs anything else because of this"]
 
 
 def resolution_fault_lines(root: Path) -> list[str]:
@@ -6078,7 +6218,8 @@ def reusable_votes(ctx: _Ctx, crit, run: dict, mine: list[dict] | None = None) -
     refuse a combined panel while any reusable vote is not green.
 
     An escalation the operator resolved (`operator_resolutions`) ends the reuse of its run and of
-    every run before it (T-5879): the next judge run seats a new panel."""
+    every run before it (T-5879): the next judge run seats a new panel. It is one of this criterion by the
+    digest in its row, not by its number (round 8)."""
     if not run.get("seat_kinds"):
         return {}
     root = ctx.root
@@ -6092,8 +6233,9 @@ def reusable_votes(ctx: _Ctx, crit, run: dict, mine: list[dict] | None = None) -
             runs[r["run_id"]] = r
     order = list(runs)
     here = order.index(run["run_id"]) if run.get("run_id") in runs else len(order)
-    resolved = {v for a in operator_resolutions(root, ctx.task_id) if a["ac"] == crit.index
-                for v in a["verdict_ids"]}
+    crits = human_criteria(ctx.text)
+    resolved = {v for a in operator_resolutions(root, ctx.task_id)
+                if _same_criterion(a["ac"], a.get("ac_digest"), crit, crits) for v in a["verdict_ids"]}
     run_of = {r["id"]: str((dispatch_record(root, str(r.get("dispatch_id") or ""))[0] or {}).get("run_id") or "")
               for r in mine if r.get("id") in resolved and r.get("outcome") == ESCALATE}
     settled = max((order.index(x) for x in run_of.values() if x in runs), default=-1)
@@ -6965,51 +7107,75 @@ def release(task_id: str, ac: int, reason: str, root: Path | None = None, before
 _ESCALATION_RE = re.compile(r"^\s*\*\*Reviewer escalation \((V-[\w-]+)", re.IGNORECASE)
 
 
-def _unresolved(root: Path, task_id: str, ac: int, named: list[str]) -> dict[str, bool]:
-    """{verdict id: whether the review itself escalated it} for the escalations of this criterion that no
-    resolution that counts names (T-5879 round 5): a refused commit leaves the note gone and the
-    escalation standing. They are the ones APPLIED speaks of, and those of `named` the verdict ledger
-    holds as an escalation. An id only a resolution row names is not known to be one: another writer may
-    have put that row there. Without a repository no resolution can count, so each one still stands, and
-    no history is asked about. Refuses when the log's history is broken."""
-    def mine(rel: Path) -> list[dict]:
-        return [r for r in _read(rel, root) if r.get("task") == task_id and r.get("ac") == ac]
-    vids = {v: False for r in mine(APPLIED) if _is_resolution(r) for v in r["verdict_ids"]}
-    vids |= {v: True for r in mine(APPLIED) if r.get("kind") == "escalate"
-             and isinstance(v := r.get("verdict_id"), str) and v}
-    vids |= {v: True for r in mine(VERDICTS) if r.get("outcome") == ESCALATE
-             and isinstance(v := r.get("id"), str) and (v in vids or v in named)}
-    if not vids or not _has_repository(root):
-        return vids
+def _applied_ids(root: Path, task_id: str) -> dict[str, set[int]]:
+    """{verdict id: criterion numbers} of the escalations of `task_id` that APPLIED speaks of. What it says
+    proves nothing: another writer may have put the row there."""
+    out: dict[str, set[int]] = {}
+    for r in _read(APPLIED, root):
+        ids = r["verdict_ids"] if _is_resolution(r) else [r.get("verdict_id")] if r.get("kind") == "escalate" else []
+        for v in ids:
+            if r.get("task") == task_id and type(r.get("ac")) is int and _is_verdict_id(v):
+                out.setdefault(v, set()).add(r["ac"])
+    return out
+
+
+def _resolved_ids(root: Path, task_id: str, crit, crits: list) -> set[str]:
+    """The escalations of `crit` that a resolution that counts names. Without a repository none can count,
+    and no history is asked about. Refuses when the log's history is broken."""
+    if not _has_repository(root):
+        return set()
     if fault := history_fault(root, APPLIED):
-        raise VerdictRefused(f"AC#{ac} of {task_id} carries no reviewer escalation, and no resolution of an "
-                             f"earlier one can count: {fault}")
-    done = {v for r in _resolutions_checked(root, task_id) if r["ac"] == ac for v in r["verdict_ids"]}
-    return {v: known for v, known in vids.items() if v not in done}
+        raise VerdictRefused(f"AC#{crit.index} of {task_id}: no resolution of an earlier escalation can count: "
+                             f"{fault}")
+    return {v for r in _resolutions_checked(root, task_id)
+            if _same_criterion(r["ac"], r.get("ac_digest"), crit, crits) for v in r["verdict_ids"]}
 
 
-def _ids_to_resolve(root: Path, task_id: str, ac: int, noted: list[str], named: list[str]) -> list[str]:
+def _ids_to_resolve(root: Path, task_id: str, text: str, crit, noted: list[str], named: list[str]) -> list[str]:
     """The verdict ids a resolution names: those of the notes it removes, or the ones the operator named.
     Never one the operator could not see or did not name (T-5879 round 7): the row settles what it names
-    for good. Refuses, with the command for each id, when the operator has to choose."""
+    for good. Nor one that was raised on another criterion, or that no note and no review shows to be an
+    escalation (round 8). Refuses, with the command for each id, when the operator has to choose."""
+    ac, crits = crit.index, human_criteria(text)
+    if odd := [v for v in noted + named if not _is_verdict_id(v)]:
+        raise VerdictRefused(f"{', '.join(map(ascii, odd))}: not a verdict id (V-…, letters, digits, - and _). "
+                             f"Nothing was changed")
+    raised = _raised(_read(VERDICTS, root), task_id)
+    for v in dict.fromkeys(noted + named):
+        # under a note the number says nothing: the criterion may have moved together with it
+        at = _raised_on([x for x in raised.get(v, []) if x[1] or v not in noted], crits)
+        if at is not None and at.index != ac:
+            copy = f"; its note under #{ac} is a copy, remove that line by hand" if v in noted else ""
+            raise VerdictRefused(f"{v} was raised on criterion #{at.index} of {task_id}, not on #{ac}{copy}. Nothing "
+                                 f"was changed. To resolve it there: {_reissue(root, task_id, at.index, [v])}")
     if other := [v for v in noted if named and v not in named]:
         raise VerdictRefused(f"AC#{ac} of {task_id} also carries the escalation note of {', '.join(other)}, "
                              f"which this would remove too; name every one: "
                              f"{_reissue(root, task_id, ac, list(dict.fromkeys(named + noted)))}")
     if noted and set(named) <= set(noted):
         return noted
-    still = _unresolved(root, task_id, ac, named)
-    if unknown := [v for v in named if v not in still and v not in noted]:
-        raise VerdictRefused(f"{', '.join(unknown)}: no unresolved escalation of AC#{ac} of {task_id} — "
-                             f"nothing to resolve")
+    spoken = _applied_ids(root, task_id)
+    done = _resolved_ids(root, task_id, crit, crits) if spoken or named else set()
+
+    def why_not(v: str) -> str:
+        if v in done:
+            return "it is resolved already"
+        if v in raised:
+            return "" if _raised_on(raised[v], crits) is not None else _NO_TEXT
+        return _NO_REVIEW if v in spoken else f"no escalation of {task_id}"
     if named:
+        if bad := [f"{v}: {why}" for v in dict.fromkeys(named) if v not in noted and (why := why_not(v))]:
+            raise VerdictRefused(f"{'; '.join(bad)} — nothing to resolve on AC#{ac} of {task_id}, and nothing was "
+                                 f"changed")
         return list(dict.fromkeys(named))
-    if not still:
-        raise VerdictRefused(f"AC#{ac} of {task_id} carries no reviewer escalation — nothing to resolve")
-    each = "; ".join(f"{v}{'' if known else ' (only a resolution row names it, no review)'}: "
-                     f"{_reissue(root, task_id, ac, [v])}" for v, known in still.items())
+    known = [v for v in spoken if not why_not(v) and _raised_on(raised[v], crits).index == ac]
+    unknown = [v for v, acs in spoken.items() if ac in acs and v not in raised and v not in done]
+    doubt = f" ({', '.join(unknown)}: {_NO_REVIEW})" if unknown else ""
+    if not known:
+        raise VerdictRefused(f"AC#{ac} of {task_id} carries no reviewer escalation — nothing to resolve{doubt}")
+    each = "; ".join(f"{v}: {_reissue(root, task_id, ac, [v])}" for v in known)
     raise VerdictRefused(f"AC#{ac} of {task_id} carries no escalation note, and no resolution that counts names "
-                         f"these escalations. Name the ones you resolve; nothing was changed. {each}")
+                         f"these escalations. Name the ones you resolve; nothing was changed. {each}{doubt}")
 
 
 def resolve_escalation(task_id: str, ac: int, reason: str, root: Path | None = None,
@@ -7030,7 +7196,7 @@ def resolve_escalation(task_id: str, ac: int, reason: str, root: Path | None = N
     if crit is None:
         raise VerdictRefused(f"{task_id} has no Human criterion #{ac}")
     text, noted = _without_escalations(ctx.text, crit)
-    vids = _ids_to_resolve(root, task_id, ac, noted, list(verdict_ids or []))
+    vids = _ids_to_resolve(root, task_id, ctx.text, crit, noted, list(verdict_ids or []))
     row = {"ts": _now(), "task": task_id, "kind": "escalation-resolved", "ac": ac,
            "ac_digest": criterion_digest(crit), "verdict_ids": vids, "reason": reason.strip()}
     if before_write:
@@ -7308,10 +7474,10 @@ def operator_verb_and_commit(verb, task_id: str, ac: int, reason: str, root: Pat
                 raise VerdictRefused(f"{APPLIED}: {why}. Restore its committed rows first; nothing was changed")
             if held != then:
                 pending = _jsonl(held[len(then):])
-                rows = ", ".join(f"{r.get('kind')} {r.get('task')}" + (f" AC#{r['ac']}" if "ac" in r else "")
+                rows = ", ".join(_plain(f"{r.get('kind')} {r.get('task')}" + (f" AC#{r['ac']}" if "ac" in r else ""))
                                  for r in pending)
-                again = "".join(f". Committed that way, the resolution of {r['task']} AC#{r['ac']} does not "
-                                f"count: then issue it again with {_reissue(root, r['task'], r['ac'], r['verdict_ids'])}"
+                again = "".join(f". Committed that way, the resolution of {_plain(r['task'])} AC#{r['ac']} does "
+                                f"not count{_way_out(root, r, _resolutions_checked(root, r['task']))}"
                                 for r in pending if _is_resolution(r))
                 raise VerdictRefused(f"{APPLIED} holds uncommitted rows of an earlier step ({rows}). Commit that "
                                      f"file first, then run this again; nothing was changed{again}")
@@ -7334,7 +7500,11 @@ def operator_verb_and_commit(verb, task_id: str, ac: int, reason: str, root: Pat
             if resolves:
                 if fault := history_fault(root, APPLIED):
                     raise VerdictRefused(f"{APPLIED}: {fault}, so no resolution can count; nothing was changed")
-                name, noted = _still_noted(root, head, row, {rel: before} if rel in files else None)
+                gone = _without_escalations(*_criterion_in(was[1], ac))[1] if rel in files else []
+                name, noted = _in_the_way(root, head, row, gone, {rel: before} if rel in files else None)
+                if noted and not name:
+                    raise VerdictRefused(f"as committed, {noted}, so this resolution would not count. Commit the "
+                                         f"task file as it is meant to be, then run this again; nothing was changed")
                 if name:
                     advice = (f"{rel} holds other uncommitted changes (a changed file mode is one): commit them first"
                               if name == rel and rel not in files else
@@ -7655,8 +7825,8 @@ def _committed_acks(root: Path) -> tuple[list[dict], list[str]]:
     hist = history_fault(root, ACKS)
     if hist:
         return [], [f"FAIL acknowledgement integrity: {hist}"]
-    rc, blob = _show_asis(root, f"HEAD:{ACKS}")
-    committed = _nonblank(blob.encode("utf-8")) if rc == 0 else []
+    rc, blob = _show_bytes(root, f"HEAD:{ACKS}")
+    committed = _nonblank(blob) if rc == 0 else []
     cur = _log_lines(root / ACKS)
     lines, acks = [], []
     if len(cur) > len(committed):

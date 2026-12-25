@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from test_t5879_run_end_and_operator_commits import (  # noqa: E402,F401
     COSTS, INNER, NOTE, OP, PROBES, TID, _add_rows, _applied, _before_the_commit, _between, _commit,
-    _commit_as_verb, _cost_row, _files, _git, _hook, _new, _noted, _operator, _parent, _probe, _refusing_hook,
+    _commit_as_verb, _cost_row, _escalated, _files, _git, _hook, _new, _noted, _operator, _parent, _probe, _refusing_hook,
     _resolution, _run, _stands, _task_file, below, four, hermetic_review_env, judge_cli, judged, prod, repo,
     reported_as_counted, review_cost, vl)
 from test_t5449_seat_health import KindWorker  # noqa: E402
@@ -221,6 +221,7 @@ def test_a_refused_commit_then_issued_again_counts(four, tmp_path, committed_not
 
 def test_a_voided_commit_is_issued_again(judged):
     f = _noted(judged)
+    _escalated(judged)
     _hook(judged, f"echo x >> {f.relative_to(judged)}\ngit add {f.relative_to(judged)}\n")
     _resolve(judged)
     (judged / ".git/hooks/pre-commit").unlink()
@@ -358,6 +359,7 @@ def test_filters_are_found_in_a_project_below_the_top(below):
 def test_two_verbs_run_without_a_repository(prod):
     _applied(prod)
     _noted(prod)
+    _escalated(prod)
     (prod / ".git").rename(prod.parent / f"{prod.name}-git")
     for verb in ("release", "resolve-escalation"):
         r = _operator(prod, verb)
