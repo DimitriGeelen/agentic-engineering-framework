@@ -1,0 +1,63 @@
+# T-5912 — Should our workflow maps declare data and conditions, and be checked against the code?
+
+Status: EXPLORING (inception). Started 2026-12-25 from an operator observation.
+
+## Evidence (measured 2026-12-25)
+
+Latest version of each map in `.context/designer/projects/`:
+
+| Map | Version | io | input | output | expect | tasks | flows | conditions |
+|---|---|---|---|---|---|---|---|---|
+| aef-audit-cron | v2 | 0 | 0 | 0 | 0 | 4 | 9 | 0 |
+| aef-dispatch-loop | v4 | 0 | 0 | 0 | 0 | 5 | 10 | 0 |
+| aef-existing-project-onboarding | v2 | 0 | 0 | 0 | 0 | 8 | 8 | 0 |
+| aef-github-pr-intake | v3 | 0 | 0 | 0 | 0 | 17 | 31 | 0 |
+| aef-greenfield-onboarding | v3 | 0 | 0 | 0 | 0 | 4 | 6 | 0 |
+| aef-inception-flow | v2 | 0 | 0 | 0 | 0 | 4 | 9 | 0 |
+| aef-inception-lifecycle | v2 | 0 | 0 | 0 | 0 | 8 | 15 | 0 |
+| aef-session-lifecycle | v2 | 0 | 0 | 0 | 0 | 6 | 12 | 0 |
+| aef-task-lifecycle | v5 | 0 | 0 | 0 | 0 | 8 | 20 | 0 |
+| aef-tier0-escalation | v2 | 0 | 0 | 0 | 0 | 9 | 16 | 0 |
+| draft-arc-lifecycle | v4 | 0 | 0 | 0 | 0 | 12 | 22 | 0 |
+| draft-continuous-run-loop | v5 | 0 | 0 | 0 | 0 | 7 | 21 | 0 |
+| draft-exception-handling | v3 | 0 | 0 | 0 | 0 | 9 | 16 | 0 |
+| draft-inception-readiness | v2 | 0 | 0 | 0 | 0 | 10 | 18 | 0 |
+| draft-knowledge-leveling | v8 | 0 | 0 | 0 | 0 | 5 | 13 | 0 |
+| draft-t2584-scratch | v1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| draft-task-creation | v5 | 0 | 0 | 0 | 0 | 9 | 22 | 0 |
+| draft-trigger-handling | v6 | 0 | 0 | 0 | 0 | 8 | 20 | 0 |
+
+(io = `<aef:io`, input = `<aef:input`, output = `<aef:output`, expect = `aef:expect`, tasks = task/serviceTask/userTask/scriptTask elements, flows = sequenceFlow, conditions = `conditionExpression`.)
+
+What exists:
+
+- Field catalog served at `/api/field-catalog` (T-4832), e.g. `aef.task.id` / `Task.id`, `Task.status`.
+- Pinned validator `vendor/designer/validate-workflow-0.55.0.py` knows `aef:io`, `aef:input`, `aef:output`, `aef:expect`, `--field-catalog` (checks each io field and expect against the catalog; e.g. W-XML-IO-UNWRAPPED, E-XML-IO-EXPECT-CONTRADICTS, W-XML-IO-EXPECT-REDUNDANT). `/api/validate` passes AEF's catalog to it (T-5058).
+- Map-to-code check: T-2621, task-lifecycle map edges vs `update-task.sh` transitions (edges only).
+- Executable-workflow contracts: `docs/research/executable-workflow/contracts/v1`, `v2` (instance with `current_node`, attempts, evidence) — assume declared io and expectations.
+
+## Why it happened (hypotheses, to confirm)
+
+1. Maps drawn as pictures of who does what and in what order, mostly derived from code after the fact.
+2. The data features came later (designer 0.30 field catalog, T-4795); nothing went back to retrofit.
+3. Nothing asks for them: no gate, audit or close rule; the validator checks what is present, so an empty map passes (false green).
+4. The one map-to-code check compares edges, not data.
+
+## What it costs
+
+- Branch rules live only in code; a map can disagree with the code unnoticed.
+- State changes per step are implied, not stated: no data-level map-to-code check.
+- Maps cannot feed the executable-workflow work.
+
+## Candidate direction (not decided)
+
+1. Pilot `aef-task-lifecycle`: io per step from the catalog, conditions on gateway flows, `aef:expect` for each state change.
+2. Extend T-2621 from edges to data: expected status changes vs what `update-task.sh` allows.
+3. Validator with `--field-catalog` in `fw audit`, plus a coverage figure per map (WARN), so absence is visible.
+4. Decide per map whether it should carry data (explanatory pictures may not).
+
+## Dialogue Log
+
+- 2026-12-25, operator: "all our workflows don't use the input and the output, also don't use the state change validation or the flow validation. Can you reflect on this please?"
+- Agent measured the 18 maps (table above), checked the validator, catalog endpoint and T-2621, and gave the reflection (hypotheses 1-4, costs, candidate direction).
+- Operator: "yes, file the inception" → T-5912.
