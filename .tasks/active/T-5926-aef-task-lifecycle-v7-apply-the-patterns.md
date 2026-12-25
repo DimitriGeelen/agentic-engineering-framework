@@ -1,8 +1,14 @@
 ---
 id: T-5926
-name: "aef-task-lifecycle v7: apply the patterns settled with 832 after v6 (repeated field for match and write; branch-dependent status as an input expect on the following step plus a Rule: line)"
+name: "aef-task-lifecycle v7: apply the patterns settled with 832 after v6 (repeated
+  field for match and write; branch-dependent status as an input expect on the following
+  step plus a Rule: line)"
 description: >
-  From 832's answers on T-5915 (msg 64ee1600, 2026-12-25), recorded in docs/reports/T-5912-workflow-map-data-and-checks.md section 'Patterns settled after the first map'. v6 states the archiving step's match field but not its write, and states work-completed as an output expect on the checking step although only the pass branch sets it. Save v7 through POST /api/save, validator clean with --field-catalog, map-to-code check still matches.
+  From 832's answers on T-5915 (msg 64ee1600, 2026-12-25), recorded in docs/reports/T-5912-workflow-map-data-and-checks.md
+  section 'Patterns settled after the first map'. v6 states the archiving step's match
+  field but not its write, and states work-completed as an output expect on the checking
+  step although only the pass branch sets it. Save v7 through POST /api/save, validator
+  clean with --field-catalog, map-to-code check still matches.
 
 status: captured
 workflow_type: build
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T21:19:14Z
-last_update: 2026-12-25T21:19:14Z
-date_finished: null
+last_update: '2026-12-25T21:30:31Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-25T21:30:31Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5926: aef-task-lifecycle v7: apply the patterns settled with 832 after v6 (repeated field for match and write; branch-dependent status as an input expect on the following step plus a Rule: line)
