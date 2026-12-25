@@ -104,7 +104,7 @@ cost_estimate_proposed:
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] policy/mcp-egress.yaml classes `*playwright*__browser_drop` as egress, before the catch-all, with `target_fields: [paths, data]`
 - [x] The other Playwright tools under the catch-all were checked against their schemas for local-file or arbitrary-data inputs; none besides browser_drop takes them (listed in the task Updates)
-- [ ] Tests: browser_drop classifies egress; a targeted approval passes a call dropping exactly that path; it refuses a second path and any `data`; an untargeted call is blocked without approval; existing egress suites (t5394, T-5885, T-5891, T-5893) green; `bin/fw test invariants` passes
+- [x] Tests: browser_drop classifies egress; a targeted approval passes a call dropping exactly that path; it refuses a second path and any `data`; an untargeted call is blocked without approval; existing egress suites (t5394, T-5885, T-5891, T-5893) green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
