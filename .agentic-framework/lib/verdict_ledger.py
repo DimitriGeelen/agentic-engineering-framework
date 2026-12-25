@@ -6291,7 +6291,7 @@ def _ids_fault(root: Path, task_id: str, text: str, raised: dict, ac: int, vids:
                    for r in pending):
                 why = f"its row in {VERDICTS} is not committed, or not of the shape the recorder writes"
             elif v not in _applied_ids(root, task_id):
-                why = f"no escalation of {task_id}: no committed verdict raised it"
+                why = f"no escalation of {task_id}: no verdict raised it; a note of it is removed by hand"
         if why:
             return f"{v}: {why}"
         if its != ac:
