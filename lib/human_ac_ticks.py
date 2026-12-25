@@ -784,8 +784,8 @@ def _no_history(root: Path) -> str | None:
         refs = run("for-each-ref", "--count=1")
         if refs.returncode == 0 and not refs.stdout.strip() and not refs.stderr.strip():
             return "git repository has no commits"
-    except OSError:
-        pass  # no git binary: could not run (rc 3), not "no history"
+    except (OSError, subprocess.SubprocessError):
+        pass  # git could not run (rc 3), which is not "no history"
     return None
 
 

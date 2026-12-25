@@ -69,12 +69,12 @@ def test_a_shallow_repository_refuses(shallow, walk):
     assert not access_grants.provenance(str(shallow))["ok"]
 
 
-def test_a_shallow_repository_that_never_had_a_ledger_has_no_fault(repo, tmp_path):
+def test_a_shallow_repository_cannot_say_it_never_had_a_ledger(repo, tmp_path):
     repo.commit("T-2: later\n", {"src/b.py": "1\n"})
     path = tmp_path / "shallow"
     subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{repo.path}", str(path)], check=True,
                    capture_output=True)
-    assert not vl.load_ledger(path).faults and not vl.history_fault(path, vl.VERDICTS)
+    assert vl.load_ledger(path).faults and vl.history_fault(path, vl.VERDICTS)     # round 4, P1
 
 
 def test_grafts_hide_nothing(repo, walk):

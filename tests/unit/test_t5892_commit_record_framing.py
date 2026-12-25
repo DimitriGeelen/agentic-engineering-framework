@@ -249,7 +249,6 @@ def test_grant_change_without_the_trailer_is_named(repo, name):
 UNREADABLE = {
     "no-address": {"ident": "Mallory 1700000001 +0000"},
     "two-authors": {"ident": "M <m@x> 1700000001 +0000\nauthor Other <o@x> 1700000001 +0000"},
-    "unknown-encoding": {"headers": "encoding utf-7\n"},
     "two-encodings": {"headers": "encoding utf-8\nencoding latin-1\n"},
 }
 

@@ -3417,24 +3417,32 @@ def history_fault(root: Path, rel: Path) -> str:
     return hit
 
 
+def _no_history(root: Path, rows: list[str]) -> str:
+    """For a repository git cannot open: '' when there is none at all and no row to verify (T-4314),
+    else why the history cannot be verified. A damaged repository is not "none" (T-5892 round 4)."""
+    if not rows and commit_records.no_repository(root):
+        return ""
+    return "git cannot answer (not a repository, or one it cannot read)"
+
+
 def _history_fault_walk(root: Path, rel: Path) -> str:
     """'' when `rel` is append-only against git history: every version keeps the rows of each of its
     parents (`_versions`), and the working file keeps the lines committed at HEAD as its prefix.
     Uncommitted lines beyond that are allowed (T-3580 round 5 — the same walk `load_ledger` makes
-    for verdicts.jsonl, applied to the completions file)."""
-    rc, _ = _git_out(root, "rev-parse", "-q", "--verify", "HEAD")
-    if rc == 128:
-        # T-4314: an absent or blank file has no history to verify.
-        if not _log_lines(root / rel):
-            return ""
-        return f"git cannot answer (not a repository) — {_UNVERIFIABLE}"
+    for verdicts.jsonl, applied to the completions file). An incomplete history is a fault whether or
+    not the file is there now: it cannot say that the file never was (T-5892 round 4)."""
     prev: list[str] = []
     try:
+        rc, _ = _git_out(root, "rev-parse", "-q", "--verify", "HEAD")
+        if rc == 128:
+            why = _no_history(root, _log_lines(root / rel))
+            return why and f"{why} — {_UNVERIFIABLE}"
         head = _head_checked(root)
-        if head and _was_committed(root, rel, head):
+        if head:
             commit_records.require_complete_history(root)
-            for v in _versions(root, rel, head):
-                prev = v.lines
+            if _was_committed(root, rel, head):
+                for v in _versions(root, rel, head):
+                    prev = v.lines
     except Rewritten as e:
         return (f"commit {e.sha[:9]} modified, deleted or replaced committed {rel.name} rows — "
                 f"it is append-only")
@@ -3902,6 +3910,14 @@ def _git_state_token(root: Path) -> tuple | None:
         # the refs tree is fingerprinted by directory stats; the directory listing is rescanned
         # only when a directory's mtime moved. Cost is one stat per directory, not per ref.
         stack = [gd + "/refs"]
+        # T-5892 round 4: a walk of all refs also reads the other worktrees' HEADs and private refs
+        if os.path.isdir(gd + "/worktrees"):
+            for name in sorted(os.listdir(gd + "/worktrees")):
+                wt = f"{gd}/worktrees/{name}"
+                st = os.stat(wt + "/HEAD") if os.path.exists(wt + "/HEAD") else None
+                parts.append((wt, st.st_mtime_ns, st.st_size, st.st_ino) if st else (wt, 0, 0, 0))
+                if os.path.isdir(wt + "/refs"):
+                    stack.append(wt + "/refs")
         while stack:
             d = stack.pop()
             st = os.stat(d)
@@ -4245,7 +4261,8 @@ def _versions(root: Path, rel: Path, head: str):
     parents first, and last the one at `head`. Both sides of every merge are walked (T-5892 round 3).
     Raises Rewritten at the first commit that does not keep its parents' rows: after one parent they
     are its exact beginning; a merge has every parent's rows, unchanged and in their order, whatever
-    it puts between them. Raises when git cannot answer."""
+    it puts between them. Raises when git cannot answer or the history is incomplete."""
+    commit_records.require_complete_history(root)
     rows = commit_records.ids_with_parents(root, "--full-history", "--topo-order", "--reverse", head,
                                            "--", str(rel))
     name = f"{_prefix(root)}{rel}"
@@ -4312,17 +4329,16 @@ def load_ledger(root: Path) -> Ledger:
     try:
         rc, _ = _git_out(root, "rev-parse", "-q", "--verify", "HEAD")
         if rc == 128:
-            # T-4314: no rows means nothing to verify and nothing that can count as a
-            # verdict; fail closed only when there are rows whose history is unknowable.
-            if cur:
-                led.faults.append("git cannot answer (not a repository) — ledger history is unverifiable")
+            # T-4314: no rows and no repository means nothing to verify and nothing that can count
+            # as a verdict; fail closed when there are rows, or a repository git cannot open.
+            if why := _no_history(root, cur):
+                led.faults.append(f"{why} — ledger history is unverifiable")
             return led
         head = _head_checked(root)
         prev: list[str] = []
         shas: list[str] = []
         if head:
             try:
-                commit_records.require_complete_history(root)
                 prev, shas = _origins(_versions(root, VERDICTS, head))
             except Rewritten as e:
                 led.faults.append(
@@ -4330,15 +4346,13 @@ def load_ledger(root: Path) -> Ledger:
                     f"the ledger is append-only")
                 return led
             except (HistoryUnreadable, *RUN_ERRORS) as e:
-                # T-4314 again: no row here and no ledger at HEAD is nothing that could count.
-                if cur or _git_raw(root, "ls-tree", "-z", head, "--", str(VERDICTS)):
-                    led.faults.append(f"{e} — ledger history is unverifiable")
+                # also when no ledger is here or at HEAD: what cannot be read cannot say there was none
+                led.faults.append(f"{e} — ledger history is unverifiable")
                 return led
         seen: set[str] = set()
         intros = {c.sha: {"sha": c.sha, "names": {c.author.strip(), c.committer.strip()},
-                          "ids": _identities([c.author, c.author_email, c.committer, c.committer_email],
-                                             c.message)}
-                  for c in commit_records.read(root, list(dict.fromkeys(shas)))}
+                          "ids": _commit_identities(c)}
+                  for c in commit_records.read(root, list(dict.fromkeys(shas)), decode=False)}
         for ln, sha in zip(prev, shas):
             obj = _parse(ln)
             if obj is None:
@@ -4570,9 +4584,12 @@ def _worker_fault(base: _Base, row: dict, intro: dict | None) -> tuple[str, str]
         return "revision", (f"at reviewed revision {rev[:9]} the criterion is not the text the "
                             f"worker digested ({row['ac_digest']})")
     for e, h in (row.get("evidence_sha256") or {}).items():
-        shown = subprocess.run(["git", "show", f"{rev}:{e}"], cwd=str(root), capture_output=True,
-                               env=commit_records.env())
-        if shown.returncode == 0 and hashlib.sha256(shown.stdout).hexdigest() != h:
+        try:
+            held = _tree_entry(root, rev, e)
+        except (HistoryUnreadable, *RUN_ERRORS) as x:
+            return "revision", f"evidence {e!r} at reviewed revision {rev[:9]} could not be read ({why_failed(x)})"
+        # None: the tree says it was not there yet, as with a report the review itself wrote
+        if held is not None and hashlib.sha256(held[1]).hexdigest() != h:
             return "revision", f"evidence {e!r} at reviewed revision {rev[:9]} is not what the worker hashed"
     if intro is not None:
         rc, _ = _git_out(root, "merge-base", "--is-ancestor", rev, intro["sha"])
@@ -5971,13 +5988,16 @@ def operator_resolutions(root: Path, task_id: str) -> list[dict]:
 
 def _applied_origins(root: Path) -> dict[int, commit_records.Commit]:
     """{line number of APPLIED at HEAD: the commit that added it}, by the line's content and occurrence
-    (`_origins`), so rows of merged branches keep their own commits. Raises when git cannot answer."""
+    (`_origins`), so rows of merged branches keep their own commits. Raises when git cannot answer or
+    the history is incomplete, whether or not APPLIED is at HEAD."""
     head = _head_checked(root)
+    if head:
+        commit_records.require_complete_history(root)
     was = _tree_entry(root, head, APPLIED)
     if not was:
         return {}
     lines, shas = _origins(_versions(root, APPLIED, head))
-    made = {c.sha: c for c in commit_records.read(root, list(dict.fromkeys(shas)))}
+    made = {c.sha: c for c in commit_records.read(root, list(dict.fromkeys(shas)), decode=False)}
     numbered = [(i, ln) for i, raw in enumerate(_split_lines(was[1])) if (ln := _row_text(raw)).strip()]
     if [ln for _i, ln in numbered] != lines:
         raise HistoryUnreadable(f"the rows of {APPLIED} at HEAD could not be numbered")
@@ -7067,6 +7087,22 @@ def _widened_fields(wide: dict | None, crit) -> dict:
             "criterion": crit.title.strip()[:120]}
 
 
+def _unreadable_history(ctx: _Ctx) -> str:
+    """Why git cannot say whether a verdict counts, when a criterion of the task needs one: open and
+    judged by a reviewer, or ticked by a verdict. '' otherwise. That is no answer, so it neither
+    withdraws a tick nor lets a close go on (T-5892 round 4); a rewrite git does show is an answer."""
+    lines = ctx.text.split("\n")
+    for c in human_criteria(ctx.text):
+        if c.ticked:
+            needs = _annotation(lines, c) is not None
+        else:
+            cl, wide, _why = ctx.judged(c)
+            needs = cl.delegation_class == REVIEWER_JUDGES or wide is not None
+        if needs:
+            return next((f for f in ctx.ledger.faults if f.endswith(_UNVERIFIABLE)), "") or ctx.prod[1]
+    return ""
+
+
 def apply(task_id: str, root: Path | None = None) -> dict:
     """Revalidate every reviewer-derived tick, then tick what a valid green satisfies.
 
@@ -7075,6 +7111,9 @@ def apply(task_id: str, root: Path | None = None) -> dict:
     its verdict no longer validates: a later red, an edited criterion, a producer collision,
     missing evidence, a torn ledger. Ticks are never permanent (T-3581). Hand-ticked
     criteria carry no annotation and are not touched.
+
+    When a criterion needs a verdict and git cannot read the history, nothing is written and
+    `unreadable` says why; the close refuses (T-5892 round 4).
 
     Reads the ledger, writes only the task file and the applied ledger. Idempotent.
     """
@@ -7096,6 +7135,10 @@ def apply(task_id: str, root: Path | None = None) -> dict:
         # The go/no-go gates (T-1259 / decision line) are rewired by their own slice;
         # a verdict must not tick around them.
         result["skipped"] = "inception: decision gates are outside this slice (T-3580)"
+        return result
+
+    if why := _unreadable_history(ctx):
+        result["unreadable"] = why
         return result
 
     lines = text.split("\n")
@@ -8073,6 +8116,10 @@ def _cli(argv: list[str] | None = None) -> int:
         # T-5117: a verdict that exists but does not count is named, never silent.
         for n in res.get("not_applied") or []:
             print(f"NOT APPLIED: {args.task_id} AC{n['ac']} — {n['why']}", file=sys.stderr)
+        if res.get("unreadable"):
+            print(f"REFUSED: {args.task_id} has a criterion a reviewer verdict decides, and the git "
+                  f"history that verdict rests on cannot be read: {res['unreadable']}", file=sys.stderr)
+            return 1
         if res.get("refused"):
             print("REFUSED: reviewer-derived tick(s) no longer match the applied log — restore the "
                   "annotation, or an operator runs `fw reviewer verdict release`", file=sys.stderr)
@@ -8195,4 +8242,8 @@ def _cli(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(_cli())
+    try:
+        sys.exit(_cli())
+    except commit_records.HistoryRecordError as _e:     # a refusal, not a crash (T-5892 round 4)
+        print(f"REFUSED: {_e}", file=sys.stderr)
+        sys.exit(1)
