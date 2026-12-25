@@ -104,6 +104,8 @@ bvp_scores_proposed:
 
 **Depends on:** T-5915 (the comparison pattern), T-5916, T-5917.
 
+**Known false alarm to fix first (T-5916, 2026-12-25):** the T-5915 state-change check, applied to the inception maps, would report a forbidden work-completed → captured change on each, because it pairs the inception's own Task (input, work-completed) with the newly created build Task (output, captured) in the same step. The comparison must pair input and output of the same object only (see 832's answer to T-5916 finding 1 on telling two same-type objects apart).
+
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.

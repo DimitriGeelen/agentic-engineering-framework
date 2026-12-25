@@ -99,7 +99,7 @@ bvp_scores_proposed:
 - [x] New versions of both maps through the store's normal versioning
 - [x] Data in/out on every step whose code reads or writes inception fields; state changes as `aef:expect` (e.g. recommendation EXPLORING → GO/NO-GO/DEFER, decision recorded); every gateway branch conditioned or default
 - [x] Validator with `--field-catalog`: no errors, no io/gateway warnings (remaining listed and explained)
-- [ ] Findings for 832 sent and listed in the build report
+- [x] Findings for 832 sent and listed in the build report (five findings sent 2026-12-25 on consult-832)
 
 **Depends on:** T-5913, and T-5915 for the pattern.
 
