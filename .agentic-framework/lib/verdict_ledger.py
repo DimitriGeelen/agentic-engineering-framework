@@ -130,6 +130,7 @@ from lib import judge_verdict  # noqa: E402
 from lib import review_cost  # noqa: E402
 from lib import review_policy  # noqa: E402
 from lib import commit_records  # noqa: E402
+from lib import criterion_block  # noqa: E402
 from lib import task_commits  # noqa: E402
 from lib import verdict_format  # noqa: E402
 from lib import vote_checker  # noqa: E402
@@ -7476,7 +7477,7 @@ def _route_to_operator(root: Path, path: Path, text: str, crit, rec: dict) -> No
         guidance += f" (verbatim: {VERDICTS} {rec['id']})"
     note = (f"  **Reviewer escalation ({rec['id']}, {rec['reviewer']}, rung {rec['rung']}):** "
             f"risk class {rec['escalate_class']}: {guidance}")
-    lines.insert(crit.end, note)
+    lines.insert(_note_at(lines, crit), note)
     out = "\n".join(lines)
     owner = str(frontmatter(text).get("owner") or "")
     if owner != "human":
@@ -7708,9 +7709,18 @@ def resolve_escalation(task_id: str, ac: int, reason: str, root: Path | None = N
     return {"task": task_id, "ac": ac, "verdict_ids": vids, "resolved": True, "row": row}
 
 
+def _note_at(lines: list[str], crit) -> int:
+    """Where a note the framework writes under `crit` goes: directly after the criterion's own lines,
+    before any `#` template line, where `human_ac_ticks` reads it (T-5908)."""
+    return criterion_block.block_end(lines, crit.start, crit.end)
+
+
 def _annotation(lines: list[str], crit) -> tuple[int, str] | None:
-    """(line index, verdict id) of the reviewer-verdict annotation under `crit`, if any."""
-    for i in range(crit.start + 1, min(crit.end + 1, len(lines))):
+    """(line index, verdict id) of the reviewer-verdict annotation under `crit`, if any. The
+    criterion's own block comes first; the rest of the parsed span is read after it, because notes
+    written before T-5908 can stand behind `#` template lines, and a tick must not lose its note."""
+    own = _note_at(lines, crit)
+    for i in (*range(crit.start + 1, own), *range(own, min(crit.end + 1, len(lines)))):
         m = _ANNOT_RE.match(lines[i])
         if m:
             return i, m.group(1)
@@ -7874,7 +7884,7 @@ def apply(task_id: str, root: Path | None = None) -> dict:
         _note_torn(root, task_id, torn)
     for c, r, deg, wide, src in sorted(hits, key=lambda h: -h[0].start):
         lines[c.start] = re.sub(r"\[ \]", "[x]", lines[c.start], count=1)
-        lines.insert(c.end, _cite(r, root, deg, wide))
+        lines.insert(_note_at(lines, c), _cite(r, root, deg, wide))
         result["ticked"].append({"ac": c.index, "verdict_id": r["id"], "reviewer": r["reviewer"],
                                  **({"green_degraded": deg} if deg else {}),
                                  # T-5486: which run each counted seat came from, when any was reused

@@ -66,6 +66,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from comment_strip import strip_html_comment_lines  # noqa: E402
+from criterion_block import BOX_RE, block_end  # noqa: E402
 import commit_records  # noqa: E402
 
 
@@ -86,7 +87,6 @@ LEDGER = ".context/reviews/human-ac-ticks.jsonl"
 # date is only the fallback for a repo where the detector is not committed.
 CUTOFF = "2026-10-02T00:00:00Z"
 
-BOX_RE = re.compile(r"^\s*-\s*\[([ xX])\]\s*(.*)$")
 VERDICT_RE = re.compile(r"\*\*Reviewer verdict:\*\*\s*green\s+(\S+)")
 DELEGATIONS = ".context/reviews/standing-delegations.jsonl"
 DELEGATED_RE = re.compile(r"\*\*Delegated tick:\*\*\s*(SD-[0-9a-f]+)\s+verdict\s+(\S+)")
@@ -134,9 +134,7 @@ def boxes(section: str) -> list[tuple[str, bool, str]]:
         if not m:
             continue
         ann, body = "", []
-        for nxt in lines[i + 1:]:
-            if BOX_RE.match(nxt) or nxt.startswith("#"):
-                break
+        for nxt in lines[i + 1:block_end(lines, i)]:
             v = VERDICT_RE.search(nxt)
             if v and not ann:
                 ann = v.group(1)
@@ -258,9 +256,7 @@ def delegation_cites(text: str) -> list[tuple[str, str, str]]:
         if not BOX_RE.match(line):
             continue
         n += 1
-        for nxt in lines[i + 1:]:
-            if BOX_RE.match(nxt) or nxt.startswith("#"):
-                break
+        for nxt in lines[i + 1:block_end(lines, i)]:
             d = DELEGATED_RE.search(nxt)
             if d:
                 out.append((keys[n], d.group(1), d.group(2)))
