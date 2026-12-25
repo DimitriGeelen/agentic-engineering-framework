@@ -6,12 +6,12 @@ name: "T-5912 slice 1: AEF's own field catalog — the business objects our work
 description: >
   Build slice of inception T-5912 (GO 2026-12-25)
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [tools/field_catalog.py]
 related_tasks: [T-5912]
 unlocks_inception_decision: [T-5912]
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
@@ -41,8 +41,8 @@ unlocks_inception_decision: [T-5912]
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T19:44:38Z
-last_update: 2026-12-25T19:47:44Z
-date_finished:
+last_update: 2026-12-25T20:04:38Z
+date_finished: 2026-12-25T20:04:38Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -383,3 +383,21 @@ bin/fw vendor self --check --task T-5913
 ### 2026-12-25T19:47:21Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-25T20:04:38Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-f4f38328
+- **Timestamp:** 2026-12-25T20:05:19Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — A catalog file (e.g. `policy/aef-field-catalog.json`) in format v1, with entities at least Task (frontmatter fields incl. status, horizon, owner, workflow_type), Inception decision, Session/handover, 
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=policy/aef-field-catalog.json in: A catalog file (e.g. `policy/aef-field-catalog.json`) in format v1, with entities at least Task (frontmatter fields incl. status, horizon, owner, work`

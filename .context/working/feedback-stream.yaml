@@ -66206,3 +66206,21 @@ task_id: T-5912
 payload:
   overall: UNVERIFIED
   claim_count: 0
+---
+kind: scan_emitted
+timestamp: '2026-12-25T20:05:19Z'
+scan_id: R-f4f38328
+task_id: T-5913
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-25T20:05:19Z'
+scan_id: R-f4f38328
+task_id: T-5913
+payload:
+  task_file: .tasks/active/T-5913-t-5912-slice-1-aefs-own-field-catalog--t.md

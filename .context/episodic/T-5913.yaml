@@ -1,0 +1,94 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5913: T-5912 slice 1: AEF's own field catalog — the business objects our workflows read and change (Task, inception decision, session/handover, dispatch, verdict, Tier 0 approval, arc), derived from code
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-25T20:05:54Z
+# ============================================================================
+
+task_id: T-5913
+task_name: "T-5912 slice 1: AEF's own field catalog — the business objects our workflows read and change (Task, inception decision, session/handover, dispatch, verdict, Tier 0 approval, arc), derived from code"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-25T19:44:38Z
+completed: 2026-12-25T20:04:38Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-25T20:57:28+01:00
+last_commit: 2026-12-25T21:04:06+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  AEF's own field catalog, derived from the code that owns each field; DESIGNER_FIELD_CATALOG points at it. vendored copy synced (field catalog and its generator). build report and task file. format questions sent to 832; last criterion ticked
+
+# Key outcomes
+outcomes:
+  - 'A catalog file (e.g. `policy/aef-field-catalog.json`) in format v1, with entities at least Task (frontmatter fields incl. status, horizon, owner, workflow_type), Inception decision, Session/handover, Dispatch, Verdict, Tier 0 approval, Arc; each attribute''s source (file) recorded'
+  - 'Allowed values come from the code''s own source (e.g. Task.status from the status-transition definitions), not hand-typed lists; a test fails if they drift'
+  - '`DESIGNER_FIELD_CATALOG` points at it; `/api/field-catalog` serves it; the sample stays only as an example'
+  - 'The designer validator accepts the catalog (`--field-catalog`) on the kit exemplar or a fixture; existing designer API tests green'
+  - 'Questions for 832 about the format, if any, sent and recorded (five questions from the build report, sent 2026-12-25 on consult-832; answers to be applied when they arrive)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/policy/aef-field-catalog.json'
+  - '.agentic-framework/tools/field_catalog.py'
+  - '.fabric/components/tools-field_catalog.yaml'
+  - '.framework.yaml'
+  - '.tasks/active/T-5913-t-5912-slice-1-aefs-own-field-catalog--t.md'
+  - 'docs/reports/T-5913-build-report.md'
+  - 'policy/aef-field-catalog.json'
+  - 'tests/unit/test_t5913_field_catalog.py'
+  - 'tools/field_catalog.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-25T20:57:28'
+    action: 'T-5913: AEF''s own field catalog, derived from the code that owns each field; DESIGNER_FIELD_CATALOG points at it'
+  - time: '2026-12-25T20:57:52'
+    action: 'T-5913: vendored copy synced (field catalog and its generator)'
+  - time: '2026-12-25T21:01:33'
+    action: 'T-5913: build report and task file'
+  - time: '2026-12-25T21:04:06'
+    action: 'T-5913: format questions sent to 832; last criterion ticked'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 4 commit(s), 20 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 20
+  commits: 5
+  files_changed: 12
+  lines_added: 2092
+  lines_removed: 16
+  footprint_refreshed_at: '2026-12-25T20:06:23Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5913-t-5912-slice-1-aefs-own-field-catalog--t.md
+generated_by: context-agent-hybrid
