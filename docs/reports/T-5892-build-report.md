@@ -228,7 +228,7 @@ Seconds before / after, side by side, one run: index 4.2 / 4.3, task-file index 
 
 - New: `test_t5892_round3_history.py` (80) and `test_t5892_round3_callers.py` (14). Against the round-2
   code 58 and 12 of them fail.
-- Rounds 1 and 2 and `test_task_commits.py`: 464 pass, less the one source-text test removed (N10).
+- Rounds 1 and 2 and `test_task_commits.py`: 464 pass; the source-text test is no longer among them (N10).
 - Regression, each file run with and without `PROJECT_ROOT`: the 191 unit and web files that name a changed
   module or close a task with components. 189 green, the two re-aimed ones included; the other two are
   helper files without tests. No test was skipped.
