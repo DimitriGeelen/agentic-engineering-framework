@@ -468,7 +468,7 @@ The ledger audit prints the same 54 lines before and after (exit 3: warnings onl
   the old code; for the second the old functions were loaded over the new module.
 - No assertion in an existing test was changed. `panel_sources` had no caller left and was removed.
 - Regression, 425 unit and web files that name a changed module or close a task, each run without and then with
-  `PROJECT_ROOT`. 418 were green both times, one more after a fix, and three are helper files without tests:
+  `PROJECT_ROOT`. 417 were green both times, one more after a fix, and three are helper files without tests. The rest:
   - `test_t5879_run_end_and_operator_commits.py`: one test failed in the first pass because a message had been
     reworded. The wording is back; that test passed on its own and the file passed in the second pass.
   - `test_t3843_arc_close_recommendation.py` (5 tests) and `test_audit_cron_drift.bats` (test 1): red here and on the
