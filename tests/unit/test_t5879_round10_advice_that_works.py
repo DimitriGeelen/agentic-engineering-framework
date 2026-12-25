@@ -188,24 +188,34 @@ def test_when_git_cannot_say_the_verdict_is_not_committed(prod, monkeypatch):
     assert (sha, _git(prod, "rev-parse", "HEAD")) == ("", head) and "could not be read" in err
 
 
-@pytest.mark.parametrize("digest_of", [2, None])
-def test_an_escalation_recorded_beside_another_text_names_the_step(three, tmp_path, digest_of):
-    """Reworded and judged again, as it says, the criterion can be settled."""
-    _escalated(three, digest=_digests(three).get(digest_of, "0" * 12))
-    _commit(three, "T-1: note", _rel(three, _note_under(three, 1)), who="Op")
-    said = _refuses(three, "Reword the criterion, commit the task file and have it judged again; a note of it that "
-                           "is left is removed by hand")
+@pytest.mark.parametrize("held_in", ["note", "row"])
+def test_an_escalation_recorded_beside_another_text_names_the_step(three, tmp_path, held_in):
+    """Followed as it says, the step ends: the criterion is settled and the step is not named again."""
+    _escalated(three, digest=_digests(three)[2])
+    if held_in == "note":
+        _commit(three, "T-1: note", _rel(three, _note_under(three, 1)), who="Op")
+    said = _refuses(three, r"\(now #2\).*Reword the criterion, commit the task file and have it judged again; a note "
+                           "of it that is left is removed by hand", verdict_ids=["V-x"])
     assert _commands(said) == []
     _log(three, vl._row_line(_row()).strip())
     line, = vl.uncounted_resolution_lines(three)
     assert "Reword the criterion" in line and _commands(line) == []
     text = _without_notes(_task_file(three).read_text())
-    _write(three, text.replace("### Human\n- [ ] [REVIEW] ", "### Human\n- [ ] [REVIEW] Now ", 1))
-    _escalated(three, "V-new")
-    _note_under(three, 1, vid="V-new")
-    assert _resolve(three)["commit"]
+    _write(three, text.replace(OTHER.split("\n")[0], OTHER.split("\n")[0] + " now", 1))
+    _escalated(three, "V-new", ac=2)
+    _note_under(three, 2, vid="V-new")
+    assert _resolve(three, ac=2)["commit"]
     for r in _everywhere(three, tmp_path):
-        assert _ids(r) == [(1, ["V-new"])]
+        assert _ids(r) == [(2, ["V-new"])]
+        line, = vl.uncounted_resolution_lines(r)
+        assert "no criterion has the text it was raised on any more, so there is nothing to resolve" in line
+        assert "Reword" not in line and _commands(line) == []
+
+
+def test_an_escalation_whose_text_no_criterion_has_names_no_step(three):
+    _escalated(three, digest="0" * 12)
+    said = _refuses(three, "no criterion has the text it was raised on any more", verdict_ids=["V-x"])
+    assert "Reword" not in said and _commands(said) == []
 
 
 # ── X3: a pending row ────────────────────────────────────────────────────────

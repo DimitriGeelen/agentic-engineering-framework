@@ -102,6 +102,7 @@ consent. `title_digest` is the T-1985 title-only function, kept for its pin test
 from __future__ import annotations
 
 import argparse
+import contextlib
 import functools
 import hashlib
 import hmac
@@ -541,8 +542,8 @@ def _uncommitted_why(root: Path, row: dict) -> str:
     err = commit_error_for(root, str(row["id"]))
     if err:
         why += f"; its commit failed: {err}"
-    return why + (" — commit it, or an operator discards it: fw reviewer verdict discard "
-                  f"{row['id']} --reason \"…\"")
+    way = "an" if _OTHER_TEXT in err else "commit it, or an"       # beside another text it is not to be committed
+    return why + f" — {way} operator discards it: fw reviewer verdict discard {row['id']} --reason \"…\""
 
 
 def _clip_git_error(text: str, head: int = 900, tail: int = 300) -> str:
@@ -3285,10 +3286,9 @@ def _record_for_worker_locked(root: Path, did: str, drec: dict, kind: str, here:
     sha, err = _commit_verdicts(root, touched, identity,
                                 f"{task}: reviewer verdict ({kind} seat {seat}, recorded by the runtime)",
                                 ids=[r["id"] for r in res["recorded"]], task=task, dispatch_id=did)
+    res["commit"] = sha
     if err:
         res["commit_error"] = err
-    else:
-        res["commit"] = sha
     return res
 
 
@@ -3312,34 +3312,123 @@ def _commit_holding(root: Path, ids: list[str]) -> str:
     return _git_raw(root, "log", "-1", "--format=%H", head, "--", str(VERDICTS)).decode().strip()
 
 
+#: Why a verdict is neither recorded nor committed when git does not answer.
+_NO_ANSWER = "whether the committed task file shows the judged criterion could not be read"
+
+
+def _pending_lines(root: Path, rel: Path) -> list[tuple[int, bytes, dict]]:
+    """(index among `_split_lines`, line, row) of each row of the working log `rel` that HEAD does not
+    hold. Raises when git cannot answer."""
+    p = root / rel
+    if not p.is_file():
+        return []
+    was = _tree_entry(root, _head_checked(root), rel)
+    left = Counter(_nonblank(was[1])) if was else Counter()
+    out = []
+    for i, raw in enumerate(_split_lines(p.read_bytes())):
+        ln = _row_text(raw)
+        if left[ln] > 0:
+            left[ln] -= 1
+        elif (row := _parse(ln)) is not None:
+            out.append((i, raw, row))
+    return out
+
+
+def _held_file(p: Path) -> Path:
+    return p.with_name(p.name + ".held")
+
+
+def _put_back(p: Path) -> None:
+    """End the working log `p` with the rows `_held_back` took out of it, also when that run was killed."""
+    kept = _held_file(p)
+    if not kept.is_file():
+        return
+    body = p.read_bytes() if p.is_file() else b""
+    there = set(_split_lines(body))
+    back = b"".join(ln + b"\n" for ln in _split_lines(kept.read_bytes()) if ln and ln not in there)
+    if back:
+        with p.open("ab") as fh:
+            fh.write((b"\n" if body and not body.endswith(b"\n") else b"") + back)
+    kept.unlink()
+
+
+@contextlib.contextmanager
+def _held_back(root: Path, ids: set[str]):
+    """The uncommitted verdict rows `ids`, and their uncommitted receipts in RECORDED, are out of the
+    working files while a commit is made, and at the end of them again afterwards (T-5879 round 10b). A
+    receipt goes with its row: committed alone, it would say in every clone that the verdict was deleted.
+    Meanwhile they stand in a file beside the log, from which the next verdict commit puts them back when
+    this run is killed. Call only under _ledger_lock."""
+    logs = [root / VERDICTS, root / RECORDED] if ids else []
+    try:
+        for p, rel, key in zip(logs, (VERDICTS, RECORDED), ("id", "verdict_id")):
+            gone = {i: raw for i, raw, r in _pending_lines(root, rel) if r.get(key) in ids}
+            if gone:
+                _held_file(p).write_bytes(b"".join(raw + b"\n" for raw in gone.values()))
+                tmp = p.with_name(p.name + ".held.tmp")
+                tmp.write_bytes(b"\n".join(raw for i, raw in enumerate(_split_lines(p.read_bytes()))
+                                           if i not in gone))
+                shutil.copymode(p, tmp)
+                os.replace(tmp, p)
+        yield
+    finally:
+        for p in logs:
+            _put_back(p)
+
+
 def _commit_verdicts(root: Path, evidence: list[str], identity: str, message: str, *, ids: list[str],
                      **kw) -> tuple[str, str]:
-    """`_commit_rows` for verdict rows already appended, under the same lock. Returns (sha, error).
+    """`_commit_rows` for verdict rows already appended, under the same lock. Returns (sha, error); both
+    when only some of `ids` were committed, and the error then names the others.
     When it raises, the commit may still have been made (a slow post-commit hook), and a caller told
     otherwise would record twice: so HEAD is asked (T-5854 round 5). The error starts with
-    COMMIT_UNKNOWN when HEAD cannot answer, or when there is no row to ask about. A row whose criterion
-    the committed task file does not show is not committed (`_not_as_judged`; T-5879 round 10)."""
+    COMMIT_UNKNOWN when HEAD cannot answer, or when there is no row to ask about.
+
+    A row whose criterion the committed task file does not show is not committed (`_not_as_judged`;
+    T-5879 round 10), and each one is journalled with its own reason. No later commit takes it along
+    either: a row of an earlier step goes with this commit only when it passes the same check and is by
+    the same worker, since a row another identity brings in never counts (T-3940). A row held back stays
+    in the working ledger, where it does not count and the operator can discard it (round 10b)."""
+    named = {"task": kw.get("task", ""), "dispatch_id": kw.get("dispatch_id", "")}
+    refused: dict[str, str] = {}
+    held: set[str] = set()
     try:
-        rows = {r.get("id"): r for r in _read(VERDICTS, root)} if ids else {}
-        why = next((f"{i}: {w}" for i in ids if (r := rows.get(i)) and r.get("ac_digest")
-                    and (w := _not_as_judged(root, r["task"], r["ac"], r["ac_digest"]))), "")
+        for rel in (VERDICTS, RECORDED):
+            _put_back(root / rel)
+        for _i, _ln, r in _pending_lines(root, VERDICTS):
+            v, mine = r.get("id"), r.get("id") in ids
+            if not mine and not _is_verdict(r):
+                continue
+            why = _not_as_judged(root, r["task"], r["ac"], r["ac_digest"]) if r.get("ac_digest") else ""
+            if why and mine:
+                refused[v] = f"{v}: {why}"
+            if why or not (mine or r.get("worker") == identity):
+                held.add(v)
     except (HistoryUnreadable, *RUN_ERRORS) as e:
-        why = f"whether the committed task file shows the judged criterion could not be read ({why_failed(e)})"
-    if why:
-        _journal_commit_error(root, why, identity, ids=ids, task=kw.get("task", ""),
-                              dispatch_id=kw.get("dispatch_id", ""))
+        why = f"{_NO_ANSWER} ({why_failed(e)})"
+        _journal_commit_error(root, why, identity, ids=ids, **named)
         return "", why
+    for v, why in refused.items():
+        _journal_commit_error(root, why, identity, ids=[v], **named)
+    not_these = "; ".join(refused.values())
+    good = [v for v in ids if v not in refused]
+    if refused and not good:
+        return "", not_these
+
+    def answer(sha: str, err: str) -> tuple[str, str]:
+        return sha, "; ".join(filter(None, (err, not_these)))
     try:
-        return _commit_rows(root, _ledger_paths(root, evidence), identity, message, ids=ids, **kw)
+        with _held_back(root, held):
+            return answer(*_commit_rows(root, _ledger_paths(root, evidence), identity, message, ids=good, **kw))
     except RUN_ERRORS as e:
         why = f"{type(e).__name__}: {why_failed(e)}"
-    if not ids:
+    if not good:
         return "", f"{COMMIT_UNKNOWN}: {why}"
     try:
-        sha = _commit_holding(root, ids)
+        sha = _commit_holding(root, good)
     except (HistoryUnreadable, *RUN_ERRORS):
-        return "", f"{COMMIT_UNKNOWN}: {why}"
-    return (sha, "") if sha else ("", why)
+        return answer("", f"{COMMIT_UNKNOWN}: {why}")
+    return answer(sha, "" if sha else why)
 
 
 @_refuses
@@ -5981,6 +6070,12 @@ class _Raised(NamedTuple):
     then: tuple[str, ...]       # the digest of every Human criterion of the task file in that commit
 
 
+class _Astray(NamedTuple):
+    """An escalation whose own commit does not show the criterion it was raised on."""
+    digest: str                 # of the text it was raised on; '' when its row has none
+    where: str                  # the task file that does not show it
+
+
 #: Why nothing can be resolved for a verdict id.
 _NO_REVIEW = "only the applied log names it, no review"
 _NO_TEXT = ("no criterion has the text it was raised on any more, so there is nothing to resolve; a note of it "
@@ -6020,6 +6115,10 @@ def _digests_at(root: Path, sha: str, task_id: str) -> tuple[str, ...]:
     return _DIGESTS_AT[key]
 
 
+#: What the committed task file does not show, in `_not_as_judged`.
+_OTHER_TEXT = "the text that was judged"
+
+
 def _not_as_judged(root: Path, task_id: str, ac: int, dg: str) -> str:
     """'' when the task file at HEAD, which is the one a verdict committed now stands beside, shows criterion
     `ac` with the digest `dg` that was judged, else why not and what to do (T-5879 round 10). An escalation
@@ -6028,7 +6127,7 @@ def _not_as_judged(root: Path, task_id: str, ac: int, dg: str) -> str:
     now = _digests_at(root, head, task_id) if head else ()
     if 1 <= ac <= len(now) and now[ac - 1] == dg:
         return ""
-    return (f"the committed task file of {task_id} has no criterion #{ac} with the text that was judged (digest "
+    return (f"the committed task file of {task_id} has no criterion #{ac} with {_OTHER_TEXT} (digest "
             f"{dg}): commit the task file as it is meant to be, then have the criterion judged again")
 
 
@@ -6038,7 +6137,8 @@ def _is_verdict(row: dict) -> bool:
     return _is_verdict_id(row.get("id")) and not _structural_fault({**row, "ac_digest": row.get("ac_digest") or "-"})
 
 
-def _escalations(root: Path, rev: str | None, task_id: str, text: str = "") -> dict[str, list[_Raised] | str]:
+def _escalations(root: Path, rev: str | None, task_id: str, text: str = ""
+                 ) -> dict[str, list[_Raised] | _Astray | str]:
     """{verdict id: where it was raised, or why that is not known} of the escalations of `task_id` that the
     verdict ledger holds in commit `rev`, one that HEAD reaches (T-5879 round 9). Only this binds an
     escalation to a criterion: the row's number and text, as the task file had them in the commit that
@@ -6064,7 +6164,7 @@ def _escalations(root: Path, rev: str | None, task_id: str, text: str = "") -> d
                     held.append((row, sha))
         except RUN_ERRORS as e:
             raise HistoryUnreadable(f"{VERDICTS} could not be read: {type(e).__name__}: {why_failed(e)}") from e
-    out: dict[str, list[_Raised] | str] = {}
+    out: dict[str, list[_Raised] | _Astray | str] = {}
     for r, sha in held:
         v = r.get("id")
         if r.get("task") != task_id or r.get("outcome") != ESCALATE or not _is_verdict(r):
@@ -6072,11 +6172,10 @@ def _escalations(root: Path, rev: str | None, task_id: str, text: str = "") -> d
         then = _digests(text) if rev is None else _digests_at(root, sha, task_id)
         ac, dg = r["ac"], r.get("ac_digest")
         if not 1 <= ac <= len(then) or (dg and then[ac - 1] != dg):
-            out[v] = _CONFLICT if v in out else (
-                f"the task file {f'in commit {sha[:9]}, which recorded it,' if sha else 'as it is now'} has no "
-                f"criterion #{ac} with the text it was raised on, so it cannot be resolved. Reword the criterion, "
-                f"commit the task file and have it judged again; a note of it that is left is removed by hand")
-        elif isinstance(out.get(v), str):
+            out[v] = _CONFLICT if v in out else _Astray(
+                dg or "", f"the task file {f'in commit {sha[:9]}, which recorded it,' if sha else 'as it is now'} "
+                          f"has no criterion #{ac}")
+        elif isinstance(out.get(v), (_Astray, str)):
             out[v] = _CONFLICT
         else:
             out.setdefault(v, []).append(_Raised(ac, then))
@@ -6104,13 +6203,22 @@ def _is_now(at: _Raised, now: tuple[str, ...]) -> tuple[list[int], bool]:
     return ([at.ac], True) if at.then[:last] == now[:last] else (here, False)
 
 
-def _home(v: str, raised: dict[str, list[_Raised] | str], now: tuple[str, ...]) -> tuple[int, str]:
+def _home(v: str, raised: dict[str, list[_Raised] | _Astray | str], now: tuple[str, ...]) -> tuple[int, str]:
     """(the number of the one criterion escalation `v` belongs to in a task file with digests `now`, ''), or
     (0, why there is none, or it cannot be told). The one rule for the verb, the readers and what is
-    printed (T-5879 round 9)."""
+    printed (T-5879 round 9). One raised beside another text needs its criterion reworded only while a
+    criterion has that text: afterwards the step is done, and the text is gone (round 10b)."""
     at = raised.get(v, _NO_REVIEW)
     if isinstance(at, str):
         return 0, at
+    if isinstance(at, _Astray):
+        its = [f"#{i}" for i, d in enumerate(now, 1) if d == at.digest]
+        if at.digest and not its:
+            return 0, _NO_TEXT
+        have = " and ".join(its)
+        return 0, (f"{at.where} with the text it was raised on{f' (now {have})' if its else ''}, so it "
+                   f"cannot be resolved. Reword the criterion, commit the task file and have it judged again; a "
+                   f"note of it that is left is removed by hand")
     found = [_is_now(x, now) for x in at]
     if len({x.then[x.ac - 1] for x in at}) > 1 or len({(tuple(here), sure) for here, sure in found}) > 1:
         return 0, _CONFLICT
@@ -7262,7 +7370,12 @@ def record(task_id: str, ac_index: int, outcome: str, *, reviewer: str, rung: st
                f"at reviewed revision {revision[:9]} AC#{ac_index} is not the text digest {dg} — "
                f"commit the task before dispatching the review, so it is bound to a revision")
 
-    if why := _not_as_judged(root, task_id, ac_index, dg):
+    try:
+        why = _not_as_judged(root, task_id, ac_index, dg)
+    except (HistoryUnreadable, *RUN_ERRORS) as e:       # no answer is not "another text" (T-5879 round 10b)
+        refuse("history-unreadable", f"{_NO_ANSWER} ({why_failed(e)}): nothing was recorded; record again once "
+                                     f"git answers")
+    if why:
         refuse("not-as-committed", why)
 
     # T-5624: a verdict on an outside-PR task (`prs:`) is bound to that pull request at its head,
@@ -7522,13 +7635,20 @@ def _ids_to_resolve(root: Path, task_id: str, text: str, crit, noted: list[str],
     asked = list(dict.fromkeys(noted + named))
     for v in asked:
         if why := _ids_fault(root, task_id, text, raised, ac, [v]):
+            if why.endswith(_RESOLVED):     # say so of each one, and name every other for what it is (round 10b)
+                done = _settled(root, task_id, text, ac, asked)
+                rest = {o: _ids_fault(root, task_id, text, raised, ac, [o]) for o in asked if o not in done}
+                still = [o for o, fault in rest.items() if not fault]
+                raise VerdictRefused(
+                    f"{', '.join(done)}: {_RESOLVED} — "
+                    + ("" if still else f"nothing to resolve on AC#{ac} of {task_id}, and ") + "nothing was changed"
+                    + (f". Still open there: {', '.join(still)}: {_advice(root, task_id, ac, still)}" if still else "")
+                    + "".join(f". {fault}" for fault in rest.values() if fault))
             its = _home(v, raised, now)[0]
             there = ""
             if its not in (0, ac):
                 said = _advice(root, task_id, its, [v])
                 there = f". To resolve it there: {said}" if said.startswith("`") else f". On #{its}: {said}"
-            elif noted and v not in noted and why.endswith(_RESOLVED):
-                there = f". Still open there: {', '.join(noted)}: {_advice(root, task_id, ac, noted)}"
             raise VerdictRefused(f"{why} — nothing to resolve on AC#{ac} of {task_id}, and nothing was changed"
                                  f"{there}")
     if other := [v for v in noted if named and v not in named]:
