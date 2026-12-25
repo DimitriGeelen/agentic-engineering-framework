@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:55:34Z
-last_update: 2026-12-25T01:22:29Z
+last_update: 2026-12-25T10:10:19Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -117,6 +117,16 @@ cost_estimate_proposed:
 - [x] M4 (round 2): one ownership function (git's subject, ASCII task ids) and one mention function, used by the index, the fallbacks, vote reuse and staleness
 - [x] M5 (round 2): staleness, components and task-file versions see submodule changes whatever `.gitmodules` says, and what a merge changed against its first parent; a merge is producer work
 - [x] M6 (round 2): a date that cannot be read is in range; grant and outside-commit reads use the reader's environment; text that is not UTF-8 refuses instead of crashing
+- [x] N1 (round 3): the shared owned-commits reader, the ledger and tick audits and the outside-commit reader refuse incomplete history before they filter; the `task_commits` command exits 3 on a shallow clone (grant audit: T-5901)
+- [x] N2 (round 3): a walk of all refs is complete only when every ref's object exists, every commit tip (tags peeled, worktree HEADs included) is in it, and git gave no warning
+- [x] N3 (round 3): the readers this task changed take the repository from the directory only, whatever git variables are inherited, and all run with the same settings, commit-graph off included; the caller's own configuration entries stay
+- [x] N4 (round 3): the append-only checks read every version on both sides of a merge and hold each one against every parent
+- [x] N5 (round 3): a path the task had changed by the reviewed revision and that differs at HEAD makes the verdict stale; an owned merge counts for the components against each of its parents
+- [x] N6 (round 3): "no repository" only when git says exactly that and no whole or damaged repository, bare ones included, is found at or above the directory; everything else is an error
+- [x] N7 (round 3): whoever made a commit that mentions or belongs to the task is a producer; a branch name counts as a mention, a longer id does not
+- [x] N8 (round 3): a refused read is `files_unknown` in the servicing row and `components_unknown` beside `components:`; tick-ledger digests tell unreadable from absent; messages, identities and judged text decode strictly or refuse
+- [x] N9 (round 3): a commit that descends from one in the date range is in range whatever its own date; a date that is not ISO 8601 refuses
+- [x] N10 (round 3): the close-path test closes a task with the real script while the history cannot be read
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -304,7 +314,7 @@ cost_estimate_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
-python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5892_commit_record_framing.py tests/unit/test_t5892_round2_history.py tests/unit/test_t5892_round2_callers.py tests/unit/test_task_commits.py > /tmp/t5892-verify.out 2>&1 && grep -q passed /tmp/t5892-verify.out
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5892_commit_record_framing.py tests/unit/test_t5892_round2_history.py tests/unit/test_t5892_round2_callers.py tests/unit/test_t5892_round3_history.py tests/unit/test_t5892_round3_callers.py tests/unit/test_task_commits.py > /tmp/t5892-verify.out 2>&1 && grep -q passed /tmp/t5892-verify.out
 bin/fw vendor self --check --task T-5892
 
 ## RCA

@@ -166,3 +166,76 @@ human-tick audit 19.8 / 17.7. Differences this small are within the noise of one
   not a `UnicodeDecodeError`).
 
 Left open, in the private folder: `.context/private/security/T-5892/residuals.md`.
+
+# Round 3: N1-N10
+
+Property: the readers see the whole history of the repository they were asked about, on every side of
+every merge, and refuse when they cannot. Commits: `f156daca7` (code and tests), `534362a9a` (vendored
+copy), `ce5e17806` (two older tests re-aimed), and the commit that adds this section.
+
+| Item | What holds now |
+|---|---|
+| N1 | `owned_commits` checks for complete history before it filters, for all refs, HEAD and ranges; so do the outside-commit reader, the ledger and the tick audit. The `task_commits` command exits 3 on a shallow clone. |
+| N2 | `commit_records.whole_history` is the walk of all refs. It refuses when a ref's object is missing, a tip (tags peeled, worktree HEADs included) is not in the walk, or git printed a warning. The tips are read before the walk, so a commit made meanwhile is not a gap. |
+| N3 | `commit_records.env()` drops the inherited variables that choose a repository, object store, index, namespace, shallow file or pathspec mode, and turns the commit-graph off for every reader that uses it. The caller's own configuration entries stay. |
+| N4 | One walk, `_versions`, for the verdict ledger and every file `history_fault` checks. It reads both sides of each merge. After one parent, that parent's rows are the exact beginning; a merge must hold every parent's rows, unchanged and in order. |
+| N5 | A path the task had changed by the reviewed revision, and that differs at HEAD, makes the verdict stale, whoever changed it. An owned merge counts for the components against each parent. |
+| N6 | "No repository" needs git's own message and no whole or damaged repository, bare included, at or above the directory. |
+| N7 | Producer set and vote reuse use `task_commits.names`: mentions or owns. A branch name counts as a mention. |
+| N8 | Servicing row: `files_unknown`. Close: `components:` stays and `components_unknown:` beside it gives the reason; a later close that can read removes it. Tick-ledger digests raise when unreadable. Messages, identities and judged text decode strictly or refuse. |
+| N9 | A descendant of an in-range commit is in range. `--since` takes ISO 8601 only and starts at the first moment of the day; anything else refuses (audit exit 3). |
+| N10 | The source-text test is gone; a test closes a task with the real script while the history cannot be read. |
+
+**Quarantined objects (N3):** no reader here runs in a receiving hook, and client-side pre-push needs no
+object variables. A caller that does need them adds them itself: `{**env(), "GIT_OBJECT_DIRECTORY": …}`.
+
+**Asked to confirm: `_git_components` on a failed HEAD lookup.** It did not always raise: a damaged
+branch ref read as "no commit yet". Fixed in `_head_checked`, which the ledger walks now use too.
+
+**Also fixed:** the verdict ledger of a project below the top of its repository was looked up at the
+wrong path.
+
+## For the operator and the reviewers
+
+1. **N5 as written makes many more greens stale.** Any later edit of a file the reviewed task had changed
+   counts, by any task. This repository has 149 pairs of a task and a reviewed revision with a green:
+   20 were stale before, 131 are now.
+
+   | | stale before and now | newly stale | not stale |
+   |---|---|---|---|
+   | active tasks (18) | 4 | 11 | 3 |
+   | closed tasks (131) | 16 | 100 | 15 |
+
+   Closed tasks are not affected: the audit does not apply this check, and its output is unchanged. An
+   active task must be reviewed again if another task edits one of its files before it closes. A narrower
+   rule is possible (stale only when a merge dropped the content), but it is not what N5 says.
+2. **Strict decoding (N8) can block a repository for good:** one commit whose message is not valid text in
+   its declared encoding refuses every read of all refs. This repository has none in 19,360 commits.
+3. A few reads outside this task's file list still run with a plain environment; they are listed in the
+   private residuals.
+4. Grant provenance is unchanged here (T-5901).
+
+## Same answers on this repository
+
+Round-2 code against round-3 code: 463 ledger rows with their commits, producer sets and components of 98
+tasks, resolutions, and append-only results are identical, and so is the whole ledger audit. The one
+append-only fault, in the cost ledger (`a5a827fac`), is reported by both.
+
+Seconds before / after, side by side, one run: index 4.2 / 4.3, task-file index 4.8 / 4.7, `load_ledger`
+2.8 / 3.1, `owned_files` 0.9 / 0.9, ledger audit 69 / 72.
+
+## Tests
+
+- New: `test_t5892_round3_history.py` (80) and `test_t5892_round3_callers.py` (14). Against the round-2
+  code 58 and 12 of them fail.
+- Rounds 1 and 2 and `test_task_commits.py`: 464 pass, less the one source-text test removed (N10).
+- Regression, each file run with and without `PROJECT_ROOT`: the 191 unit and web files that name a changed
+  module or close a task with components. 189 green, the two re-aimed ones included; the other two are
+  helper files without tests. No test was skipped.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check --task T-5892`: in sync.
+- Changed: `test_t5892_round2_history.py` (**assertion changed:** a grant commit that is not text now gives
+  the "provenance not checked" warning instead of naming the file), `test_t4824_human_tick_untick.py` and
+  `test_t5879_round5_derived_from_git.py` (the simulated failure is aimed at the read it is about;
+  assertions unchanged).
+
+Left open, in the private folder: `.context/private/security/T-5892/residuals.md`.
