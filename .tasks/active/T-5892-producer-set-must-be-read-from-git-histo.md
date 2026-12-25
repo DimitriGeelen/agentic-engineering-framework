@@ -436,6 +436,9 @@ Details private (T-5578): `.context/private/security/T-5892/round2/results/`. Bo
 - **Why:** with strict decoding everywhere, one malformed message anywhere in history permanently blocks every all-refs read.
 - Filed: the remaining readers outside this task's files that do not use the shared git settings → T-5903.
 
+### 2026-12-25 — independent review round 3 + 3b (codex UNSAFE, claude-code UNSAFE; both independent; uses logged)
+Details private (T-5578): `.context/private/security/T-5892/round3/results/`. Both: N2-N4, N7, N9, N10 hold for the cases shown; S2 (matching on bytes) is sound. The blocking findings are about S1, the staleness rule: judging whether reviewed code still ships by counting lines lets a green survive for code that is moved, neutralised or reverted; a revert or a commit under another task id by the same producer counts as "other work"; a reviewed revision that is no longer in HEAD's history is not stale; renames end the protection. Non-staleness gaps: completeness is checked after filtering in two places; an unreadable evidence blob passes; one undecodable message can still fault the ledger; a heavily damaged bare repository can read as "no repository"; an over-long config count crashes; other worktrees' private refs are not enumerated. Decision on scope pending with the operator.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
