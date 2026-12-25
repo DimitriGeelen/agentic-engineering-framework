@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:25:32Z
-last_update: 2026-12-25T14:19:44Z
+last_update: 2026-12-25T16:20:53Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -158,6 +158,12 @@ bvp_scores_proposed:
 - [x] V5: a note proves nothing about whose it is; notes of one id under several criteria refuse until the copy is removed
 - [x] V6: tests for each case, in the checkout and in a clone, with every printed command run as printed
 - [x] Round 9 regression: every test file touching verdict_ledger / judge_cli / review_cost / commit_records green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`; ledger audit output and producer sets on this repository identical before and after
+- [x] X1: the check the verb and the printed advice share includes "resolved already"; such an id is in no printed command and is said to be that
+- [x] X2: a verdict is neither recorded nor committed while the committed task file does not show the criterion as judged; an escalation that was committed so names its step by hand (reword, commit, judge again)
+- [x] X3: advice for an uncommitted resolution row is only to commit the log and run the ledger audit again
+- [x] X4: one check of a verdict row's shape, before it is used as a verdict or as a conflict
+- [x] X5: tests for each case, in the checkout and in a clone, with every printed command run as printed
+- [x] Round 10 regression: every test file touching verdict_ledger / judge_cli / review_cost / commit_records green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`; ledger audit output and producer sets on this repository identical before and after
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

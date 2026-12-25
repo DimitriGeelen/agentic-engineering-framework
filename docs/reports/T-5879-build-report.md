@@ -442,3 +442,46 @@ No live judge run was made.
 - `667b79d54`: a refused note without a verdict names the step to do by hand
 - `87aaaa5e6`: vendored copy synced
 - the commit that adds this section (`T-5879: round 9 — build report, criteria ticked`)
+
+# Round 10 (X1-X5, final)
+
+Scope: real defects only. What needs rows put into the ledger or the logs by a process on this host is accepted under T-3581 (operator, 2026-12-25). Where this section and the earlier ones differ, this one holds.
+
+## What changed (lib/verdict_ledger.py)
+
+| Item | Property now held | Where |
+|---|---|---|
+| X1 | "Resolved already" is part of the check the verb and the printed advice share. Such an id is in no printed command: it is left out beside open ones, and said to be resolved when it is the only one. | `_settled`, `_ids_fault`, `_advice`, `_ids_to_resolve` |
+| X2 | A verdict of any outcome is refused at recording when the task file at HEAD does not show the criterion with the text that was judged (refusal class `not-as-committed`). The same is asked again right before the commit, for the rows being committed; when git cannot say, nothing is committed. An escalation that was committed beside another text names its step by hand: reword the criterion, commit the task file, have it judged again, and remove a note that is left. | `_not_as_judged`, `record`, `_commit_verdicts`, `_escalations` |
+| X3 | Advice for a resolution row that is not committed, from the audit and from the verb, is only to commit the log and run the ledger audit again. The audit then says whether anything is left to do. | `_PENDING_ADVICE`, `uncounted_resolution_lines`, `operator_verb_and_commit` |
+| X4 | One check of shape decides whether a row is a verdict, before it is used as one or as a conflict. | `_is_verdict`, `_escalations` |
+
+`judge_cli.py` and `review_cost.py` did not need a change.
+
+## Behaviour to know about
+
+- A resolved escalation whose note stands under its criterion again can still be resolved: there is a note to take away, and the advice for it names a command.
+- When the text changes between recording and committing, the row stays in the working ledger, uncommitted, and does not count, as after any failed commit. The operator can discard it (`fw reviewer verdict discard`). If a later writer commits it all the same, the step of X2 is what the operator is told.
+
+## Tests
+
+- New: `tests/unit/test_t5879_round10_advice_that_works.py`, 45 tests. With the round 9 module in place of the present one, 35 fail; the other 10 pass there (controls, and cases that already worked). Printed commands are run as printed; counting is asked in the checkout and in a fresh clone.
+- Changed: one test of round 5 and one of round 8 expected a command beside a pending row; they now expect the one step of X3.
+- Every Python test file naming one of the four modules (146 with tests): 3397 passed, 0 failed, in each mode, first without and then with `PROJECT_ROOT`.
+- Related bats: 19 files, 207 ok, 0 not ok. `bin/fw test invariants`: 175 ok, 0 not ok. `bin/fw vendor self --check`: in sync.
+- On this repository the ledger audit output (463 rows, 0 failures) and the producer sets of all 98 tasks with verdicts are identical under the round 9 and round 10 code on the same repository state. It holds no escalation and no resolution row, so these rules are shown by tests only.
+
+No live judge run was made.
+
+## Not done
+
+1. Another session's commit that lands between the check before the commit and the commit itself is not seen. The escalation then names its step (X2).
+2. The verb refuses to resolve an id a second time without a note; the readers still accept a commit of the verb's form that does. It settles nothing new.
+3. The new test file has no component card.
+4. Items 1 and 2 of round 9's list still stand; item 2 now has a named step.
+
+## Commits of this round
+
+- `00eed9b4d`: X1-X5 and their tests
+- `a7de71d0c`: vendored copy synced
+- the commit that adds this section (`T-5879: round 10 — build report, criteria ticked`)
