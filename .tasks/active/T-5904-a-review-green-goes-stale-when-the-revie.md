@@ -381,6 +381,15 @@ bin/fw vendor self --check --task T-5904
 - **Accepted cost:** the same person editing a reviewed file under another task id with no mention of this one is not caught; that deliberate case falls under the T-3581 ruling.
 - Criterion 1's wording is updated to match; the follow-up build re-measures stale revisions with this rule before the review.
 
+### 2026-12-25 — independent review round 1 (codex UNSAFE, claude-code UNSAFE; both independent; uses logged)
+Details private (T-5578): `.context/private/security/T-5904/round1/results/`. (b) holds; (c) holds as written; the typed fault holds for the tested paths. Real gaps reachable by ordinary git use → round 2 (property level):
+- R1: the task's reviewed paths are followed through renames up to R (not only after R), and a path whose old name was restored is still followed to its successor.
+- R2: a revert of a merge that delivered the task's work (`git revert -m N M`, git's own wording) is recognised: stale when an owned commit is reachable from M but not from the mainline parent; an unresolvable sha is unreadable.
+- R3: a reviewed path with a custom merge driver or `merge=union`/`merge=ours` attribute is not trusted as cleanly merged (stale, or recompute without the driver).
+- R4: over-refusal: a conflict elsewhere in a merge does not condemn a reviewed path that merged cleanly and matches git's result (parse conflicted paths); an owned merge counts only the paths that differ from its clean merge; a merge that matches git's result is judged by (c) alone.
+- R5: rename-chain edges (copy then delete, `git mv -f` onto an existing file, low-similarity moves) are followed, or a reviewed path that disappears is stale.
+- **Accepted, not fixed (limits stated in the build report):** a textually clean merge that changes how the reviewed code is reached (behaviour, not text) cannot be judged by git; an undo by someone else with a non-standard message ("Back out …") that does not name the task is later work of others under the operator's ruling.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
