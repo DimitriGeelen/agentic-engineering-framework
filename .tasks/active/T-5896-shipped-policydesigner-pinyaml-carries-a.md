@@ -113,6 +113,13 @@ cost_estimate_proposed:
 - [x] Tests: resolution order; unset behaviour for each verb; no shipped file under policy/, docs/ or tests/ contains an IPv4 address in source_origin form (a lint-style test); existing designer bats green; `tests/lint/config-registry-parity.bats` green; `bin/fw test invariants` passes
 
 ### Human
+- [ ] [REVIEW] The config page lists the new designer source origin setting, and the designer page names the setting (not an address) when the designer is not synced
+  **Steps:**
+  1. Open http://192.168.10.107:3000/config and find `DESIGNER_SOURCE_ORIGIN`.
+  2. Open http://192.168.10.107:3000/designer (on this host it is synced, so the designer loads; the not-synced text appears only on a host without a synced build).
+  3. Check that neither page shows an internal SSH address.
+  **Expected:** `DESIGNER_SOURCE_ORIGIN` appears on /config with its description and no value from the shipped pin; /designer loads as before; no LAN address is visible on either page.
+  **If not:** note which page shows what, and the task goes back to the agent.
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
      Each criterion MUST include Steps/Expected/If-not so the human can act without guessing.
