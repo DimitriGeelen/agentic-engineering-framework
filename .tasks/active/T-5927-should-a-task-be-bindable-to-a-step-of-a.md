@@ -74,6 +74,11 @@ bvp_scores_proposed:
      FW_SKIP_DISPOSITION_GATE=1 (env-var, T-1890 producer/consumer parity).
 -->
 
+- **IW-1: What would a task-to-step binding record (map id, step aef:uid, map version), where would it live, and who reads it (the ontology agent's step-level rules, our map-to-code checks)?**
+  confidence: 0
+  disposition: open
+  rationale: candidate inception requested by AEF-ontology-agent (msg d9b4a39f); not yet explored with the operator.
+
 ## Exploration Plan
 
 <!-- How will we validate assumptions? Spikes, prototypes, research? Time-box each. -->
