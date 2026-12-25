@@ -142,3 +142,50 @@ No live judge run was made.
 - `c4da2376a`: the reduction itself, its tests, the rewritten criteria and decision
 - `d9f10dd2a`: ruling and mention-mark ledgers on the register list; round 7 test setup
 - the commit that adds this section (`T-5879: round 3 — build report, criteria ticked`)
+
+# Round 4 (N1-N6)
+
+Closes what the third review found in T-5879's own changes. The evidence and register exemption is T-5897 and was not touched. Where this section and the earlier ones differ, this one holds.
+
+## What changed (lib/verdict_ledger.py)
+
+| Item | Property now held | Where |
+|---|---|---|
+| N1 | After the operator verbs' commit and the run-end commit, the commit is read back and compared with the checked files, byte for byte. A commit that differs stays in history, but it is journalled, returned as an error, and counts as producer work. It is never a review record or a valid resolution. | `_commit_checked`, `_mismatched` |
+| N2 | `verdict release` and `resolve-escalation` refuse before writing anything while `applied.jsonl` holds uncommitted rows, and name them. The ledger audit WARNs, with the reason, on each well-formed resolution that does not count. | `operator_verb_and_commit`, `uncounted_resolution_lines` |
+| N3 | A malformed entry inside a valid list is skipped with a WARN. It no longer crashes the audit. | `_applied_entries`, `malformed_entry_lines` |
+| N4 | A log line ends at a newline byte and nowhere else. An added line that is not one JSON object is a fault, never skipped. | `_jsonl`, `_foreign_row`, `_added_fault` |
+| N5 | A commit list and path lists of different length give the error result, so no commit drops out. | `_producer_commits_between` |
+| N6 | In a project below the top of its repository, review records and operator resolutions are recognised, and any path outside the project is work. The append-only history check now reads that project's history too; there it passed without checking. | `_prefix`, `_in_project`, `_history_fault_walk` |
+
+`lib/reviewer/judge_cli.py` changed in one line: a commit that was made but differs is no longer announced as "NOT COMMITTED". `lib/review_cost.py` is unchanged.
+
+## Behaviour to know about
+
+- **Pending rows now stop the operator verbs.** In round 3 the verb took effect without a commit. If an earlier step's commit was refused, commit `applied.jsonl` first, then run the verb again.
+- **The mismatch mark is local.** It is a row in `commit-errors.jsonl`, which the framework does not commit. Until someone commits that file, another clone does not see the mark, and discarding the file removes it.
+- An added line holding a second kind of line separator inside a string can be valid JSON, but it is still refused: the other readers of these logs would split it.
+- A commit that differs because it took someone else's edit is attributed to the framework identity. The person who made the edit is not added to the producer set.
+
+## Tests (final code)
+
+- `test_t5879_run_end_and_operator_commits.py`: 99 tests, 33 more than round 3. They cover writes between check and commit, hooks that change the commit, and projects in a subdirectory.
+- Every Python test file naming verdict_ledger, judge_cli or review_cost (131, the T-5852, T-5854, T-5883 and T-5892 tests included): 2782 tests, all passing with and without `PROJECT_ROOT`. The full run had one failure in each mode, in `test_t3581_round4.py`: its setup released a tick while the apply row was uncommitted, which N2 now refuses. The setup commits that row now, and the file was rerun in both modes, all passed.
+- Related bats: 17 files, 196 ok, 0 not ok, 0 skipped. `bin/fw test invariants`: 175 ok, 0 not ok.
+- `bin/fw vendor self --check --task T-5879`: in sync.
+- Ledger audit on this repository: output identical before and after (463 rows, 0 failures).
+
+No live judge run was made.
+
+## Not done
+
+1. The commits of the seats (verdict, completion) and of `verdict apply` are not read back. The spec named the operator verbs and the run-end logs.
+2. A malformed `verdict_id` in `recorded.jsonl` looks able to crash the audit still (`load_ledger`). N3 covered `applied.jsonl` only. Seen in the code, not tested.
+3. In a project below the top of its repository, `load_ledger` still looks for the verdict ledger's history at the top, so verdict rows there would not count as committed. Seen in the code, not tested; it predates this round.
+4. The escalation note, `proposals.jsonl` and `commit-errors.jsonl` stay uncommitted, as in round 3.
+
+## Commits of this round
+
+- `4f37da762`: N1-N6 and their tests
+- `3ced62363`: vendored copy synced
+- the commit that adds this section (`T-5879: round 4 — build report, criteria ticked`)

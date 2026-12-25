@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:25:32Z
-last_update: 2026-12-24T23:58:35Z
+last_update: 2026-12-25T00:57:22Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -115,6 +115,13 @@ bvp_scores_proposed:
 - [x] Only a resolution row introduced by the operator verb's own commit changes vote reuse, and it seats a new panel; a malformed row is reported by the ledger audit and never crashes a reader
 - [x] On this repository's history the ledger audit reports the same rows and results as before round 3
 - [x] Round 3 regression: every test file touching verdict_ledger / judge_cli / review_cost green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`
+- [x] N1: the operator verbs' and the run-end commit is read back and compared with the checked paths and bytes; a commit that differs is journalled, returned as an error, and never counts as a review record or a valid resolution
+- [x] N2: an operator verb refuses before writing anything while applied.jsonl holds pending rows, and names them; the ledger audit WARNs, with the reason, on a well-formed resolution row that does not count
+- [x] N3: a malformed nested entry in applied.jsonl is skipped with a WARN by `green_degraded_lines` and `widened_lines`, never a crash
+- [x] N4: log rows end at a newline byte only; an added line that is not one JSON object is a fault and is never skipped
+- [x] N5: a commit list and its path lists of different length is an error in `_producer_commits_between`, not a dropped commit
+- [x] N6: in a project below the top of its repository, review records and operator resolutions are recognised, and a path outside the project is work
+- [x] Round 4 regression: every test file touching verdict_ledger / judge_cli / review_cost green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
