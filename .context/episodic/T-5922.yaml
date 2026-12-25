@@ -1,0 +1,116 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5922: Nine aef-* designer maps have a stale 'latest' in meta.json (one behind the newest version file), so corpus lint and the designer API read the older version
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-25T20:55:32Z
+# ============================================================================
+
+task_id: T-5922
+task_name: "Nine aef-* designer maps have a stale 'latest' in meta.json (one behind the newest version file), so corpus lint and the designer API read the older version"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-25T20:27:11Z
+completed: 2026-12-25T20:54:54Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-25T21:27:34+01:00
+last_commit: 2026-12-25T21:50:34+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — stale 'latest' in nine map meta.json files; T-5919 takes the draft-inception-readiness validator error (both found by T-5914). one definition of a map's current version (lib/designer_store.py); designer_scope mark advances latest, /api/save never overwrites a newer version, audit FAILs on an unexplained lag. nine aef-* maps: latest set to their newest version with designer_store.py sync (no BPMN changed). vendor sync. build report, criteria 1-3 and RCA. save path handed to the map slices via the T-5912 report; last criterion ticked
+
+# Key outcomes
+outcomes:
+  - 'Root cause found: which save path writes a version without advancing `latest` (designer UI save, `fw corpus`, a script), with the line; or evidence that `latest` was held back on purpose'
+  - 'That path fixed; the nine maps'' `latest` corrected through the same path (not by hand-editing meta.json), each change listed'
+  - 'A check (lint or audit) fails when `latest` and the newest version disagree without a recorded reason; tests for both'
+  - 'T-5912''s map slices (T-5915 to T-5919) told which save path to use (section "How the map slices save a new version" in `docs/reports/T-5912-workflow-map-data-and-checks.md`, which every slice''s Context points to)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'filed — stale ''latest'' in nine map meta.json files; T-5919 takes the draft-inception-readiness validator error (both found by T-5914)'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.agentic-framework/lib/designer_scope.py'
+  - '.agentic-framework/lib/designer_store.py'
+  - '.agentic-framework/lib/workflow_map_check.py'
+  - '.agentic-framework/web/blueprints/designer_api.py'
+  - '.context/designer/projects/aef-audit-cron/meta.json'
+  - '.context/designer/projects/aef-dispatch-loop/meta.json'
+  - '.context/designer/projects/aef-existing-project-onboarding/meta.json'
+  - '.context/designer/projects/aef-greenfield-onboarding/meta.json'
+  - '.context/designer/projects/aef-inception-flow/meta.json'
+  - '.context/designer/projects/aef-inception-lifecycle/meta.json'
+  - '.context/designer/projects/aef-session-lifecycle/meta.json'
+  - '.context/designer/projects/aef-task-lifecycle/meta.json'
+  - '.context/designer/projects/aef-tier0-escalation/meta.json'
+  - '.fabric/components/lib-designer_store.yaml'
+  - '.tasks/active/T-5919-t-5912-slice-7-the-eight-draft--maps-dec.md'
+  - '.tasks/active/T-5922-nine-aef--designer-maps-have-a-stale-lat.md'
+  - 'agents/audit/audit.sh'
+  - 'docs/reports/T-5912-workflow-map-data-and-checks.md'
+  - 'docs/reports/T-5922-build-report.md'
+  - 'lib/designer_scope.py'
+  - 'lib/designer_store.py'
+  - 'lib/workflow_map_check.py'
+  - 'tests/unit/test_t5227_inception_lifecycle.py'
+  - 'tests/unit/test_t5914_workflow_maps.py'
+  - 'tests/unit/test_t5922_designer_store.py'
+  - 'web/blueprints/designer_api.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-25T21:27:34'
+    action: 'T-5922: filed — stale ''latest'' in nine map meta.json files; T-5919 takes the draft-inception-readiness validator error (both found by T-5914)'
+  - time: '2026-12-25T21:36:17'
+    action: 'T-5922: one definition of a map''s current version (lib/designer_store.py); designer_scope mark advances latest, /api/save never overwrites a newer version, audit FAILs on an unexplained lag'
+  - time: '2026-12-25T21:36:22'
+    action: 'T-5922: nine aef-* maps: latest set to their newest version with designer_store.py sync (no BPMN changed)'
+  - time: '2026-12-25T21:37:13'
+    action: 'T-5922: vendor sync'
+  - time: '2026-12-25T21:49:27'
+    action: 'T-5922: build report, criteria 1-3 and RCA'
+  - time: '2026-12-25T21:50:34'
+    action: 'T-5922: save path handed to the map slices via the T-5912 report; last criterion ticked'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 6 commit(s), 27 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 27
+  commits: 7
+  files_changed: 30
+  lines_added: 1265
+  lines_removed: 111
+  footprint_refreshed_at: '2026-12-25T20:55:58Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5922-nine-aef--designer-maps-have-a-stale-lat.md
+generated_by: context-agent-hybrid
