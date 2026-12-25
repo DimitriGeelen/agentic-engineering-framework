@@ -807,6 +807,24 @@ _t0_mark_consumed() { echo "$COMMAND_HASH $(date +%s) ${T0_CALL_ID:-}" > "$CONSU
 # the block path, so no child can inherit fd 8 and hold it.
 T0_LOCKED=0
 T0_LOCK_FAILED=1
+T0_CONSUME_FAILED=0
+# T-5930: an admitted run whose bypass-log entry could not be written is reported
+# on stderr and, because stderr of an exit-0 hook is shown to nobody, as a hook
+# systemMessage, which the operator sees.
+_t0_report_log_failure() {
+    [ -n "$1" ] || return 0
+    printf '%s\n' "$1" >&2
+    T0_MSG="$1" python3 -c 'import json, os; print(json.dumps({"systemMessage": os.environ["T0_MSG"]}))' || true
+}
+# _t0_log_admitted MECHANISM — one bypass-log entry for an exact-text run.
+# Synchronous: a background writer cannot report.
+_t0_log_admitted() {
+    local err
+    if ! err=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_ACTION_PY" log-admitted \
+            "$DESCRIPTION" "${COMMAND:0:120}" "$COMMAND_HASH" "$1" 2>&1 >/dev/null); then
+        _t0_report_log_failure "${err:-Tier 0: an approved run was admitted but its bypass-log entry could not be written.}"
+    fi
+}
 _t0_unlock() {
     if [ "$T0_LOCKED" = 1 ]; then exec 8>&-; T0_LOCKED=0; fi
     return 0
@@ -843,10 +861,12 @@ fi
 # below still gets its turn (so a Watchtower card approved for this exact text
 # keeps working). Push verbs are ADMITTED here and CONSUMED by git pre-push.
 if [ -n "$ACTIONS_JSON" ] && [ -f "$T0_ACTION_PY" ]; then
-    if PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_ACTION_PY" use text-gate "$ACTIONS_JSON" "${COMMAND:0:120}" "$T0_CALL_ID" 2>/dev/null; then
+    if T0_USE_ERR=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_ACTION_PY" use text-gate "$ACTIONS_JSON" "${COMMAND:0:120}" "$T0_CALL_ID" 2>&1 >/dev/null); then
         _t0_mark_consumed
+        _t0_report_log_failure "$T0_USE_ERR"
         exit 0
     fi
+    [ -z "$T0_USE_ERR" ] || printf '%s\n' "$T0_USE_ERR" >&2
 fi
 
 # ── Check for valid approval token (legacy command-hash path) ──
@@ -859,53 +879,22 @@ if [ "$T0_LOCKED" = 1 ] && [ -f "$APPROVAL_FILE" ]; then
     if [ "$APPROVAL_HASH" = "$COMMAND_HASH" ]; then
         AGE=$((CURRENT_TIME - ${APPROVAL_TIME:-0}))
         if [ "$AGE" -lt "$APPROVAL_TTL" ]; then
-            # Valid approval — consume it and allow
-            rm -f "$APPROVAL_FILE"
-            # T-1508 / round 4: sentinel so the duplicate fire of THIS call passes.
-            _t0_mark_consumed
-            _t0_unlock
-
-            # Log to bypass-log for audit trail (fire-and-forget)
-            # Data passed via env vars to avoid shell interpolation into source code (T-595)
-            T0_LOG_FILE="$PROJECT_ROOT/.context/bypass-log.yaml" \
-            T0_DESCRIPTION="$DESCRIPTION" \
-            T0_COMMAND_PREVIEW="${COMMAND:0:120}" \
-            T0_COMMAND_HASH="$COMMAND_HASH" \
-            python3 -c "
-import yaml, datetime, os
-
-log_file = os.environ['T0_LOG_FILE']
-entry = {
-    'timestamp': datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'),
-    'tier': 0,
-    'risk': os.environ['T0_DESCRIPTION'],
-    'command_preview': os.environ['T0_COMMAND_PREVIEW'],
-    'command_hash': os.environ['T0_COMMAND_HASH'],
-    'authorized_by': 'human',
-    'mechanism': 'fw tier0 approve',
-    'match_path': 'command-hash',
-}
-try:
-    if os.path.exists(log_file):
-        with open(log_file) as f:
-            data = yaml.safe_load(f) or {}
-    else:
-        data = {}
-    data.setdefault('bypasses', []).append(entry)
-    # T-100191: same-dir temp + os.replace — atomic write (L-493 class)
-    tmp_path = log_file + '.tmp'
-    with open(tmp_path, 'w') as f:
-        yaml.dump(data, f, default_flow_style=False, sort_keys=False)
-    os.replace(tmp_path, log_file)
-except:
-    pass
-" 2>/dev/null &
-            exit 0
+            # Valid approval — consume it, then allow. T-5930: allowed only once
+            # the record is really gone; an approval that cannot be used up is
+            # not single-use, so it admits nothing.
+            if rm -f "$APPROVAL_FILE" 2>/dev/null && [ ! -e "$APPROVAL_FILE" ]; then
+                # T-1508 / round 4: sentinel so the duplicate fire of THIS call passes.
+                _t0_mark_consumed
+                _t0_unlock
+                _t0_log_admitted "fw tier0 approve"
+                exit 0
+            fi
+            T0_CONSUME_FAILED=1
         fi
     fi
 
     # Stale or mismatched approval — clean up
-    rm -f "$APPROVAL_FILE"
+    rm -f "$APPROVAL_FILE" 2>/dev/null
 fi
 
 # ── Check for Watchtower approval in .context/approvals/ (T-612) ──
@@ -954,9 +943,10 @@ except:
 " 2>/dev/null)
 
     if [ "$WT_RESULT" = "APPROVED" ]; then
-        # Valid Watchtower approval — consume it and allow
-        # Mark as consumed (single-use, keep file for audit trail)
-        T0_RESOLVED="$RESOLVED_FILE" python3 -c "
+        # Valid Watchtower approval — mark it consumed (single-use, file kept for
+        # the audit trail), then allow. T-5930: this card is the only record of a
+        # Watchtower approval, and it admits the run only once it is marked.
+        if T0_RESOLVED="$RESOLVED_FILE" python3 -c "
 import yaml, os
 from datetime import datetime, timezone
 
@@ -970,45 +960,13 @@ tmp_path = f + '.tmp'
 with open(tmp_path, 'w') as fh:
     yaml.dump(data, fh, default_flow_style=False, sort_keys=False)
 os.replace(tmp_path, f)
-" 2>/dev/null
-        _t0_mark_consumed
-        _t0_unlock
-
-        # Log to bypass-log for audit trail (fire-and-forget)
-        T0_LOG_FILE="$PROJECT_ROOT/.context/bypass-log.yaml" \
-        T0_DESCRIPTION="$DESCRIPTION" \
-        T0_COMMAND_PREVIEW="${COMMAND:0:120}" \
-        T0_COMMAND_HASH="$COMMAND_HASH" \
-        python3 -c "
-import yaml, datetime, os
-
-log_file = os.environ['T0_LOG_FILE']
-entry = {
-    'timestamp': datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'),
-    'tier': 0,
-    'risk': os.environ['T0_DESCRIPTION'],
-    'command_preview': os.environ['T0_COMMAND_PREVIEW'],
-    'command_hash': os.environ['T0_COMMAND_HASH'],
-    'authorized_by': 'human',
-    'mechanism': 'watchtower',
-    'match_path': 'command-hash',
-}
-try:
-    if os.path.exists(log_file):
-        with open(log_file) as f:
-            data = yaml.safe_load(f) or {}
-    else:
-        data = {}
-    data.setdefault('bypasses', []).append(entry)
-    # T-100191: same-dir temp + os.replace — atomic write (L-493 class)
-    tmp_path = log_file + '.tmp'
-    with open(tmp_path, 'w') as f:
-        yaml.dump(data, f, default_flow_style=False, sort_keys=False)
-    os.replace(tmp_path, log_file)
-except:
-    pass
-" 2>/dev/null &
-        exit 0
+" 2>/dev/null; then
+            _t0_mark_consumed
+            _t0_unlock
+            _t0_log_admitted "watchtower"
+            exit 0
+        fi
+        T0_CONSUME_FAILED=1
     fi
 fi
 
@@ -1069,6 +1027,11 @@ if [ "$T0_LOCK_FAILED" = 1 ]; then
 echo "" >&2
 echo "  NOTE: the approval lock could not be taken, so no exact-text approval was" >&2
 echo "  checked or consumed (fail closed). Retry when no other hook holds it." >&2
+fi
+if [ "$T0_CONSUME_FAILED" = 1 ]; then
+echo "" >&2
+echo "  NOTE: an approval exists but could not be marked as used, so it admits" >&2
+echo "  nothing (fail closed). Check that .context/ is writable." >&2
 fi
 echo "" >&2
 echo "  What this gate can and cannot see (T-2742, T-3593):" >&2
