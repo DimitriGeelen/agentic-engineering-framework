@@ -1,0 +1,264 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5879: Remaining review writes left uncommitted: escalate note in the task file, verdict release / resolve-escalation, vision-probes and cost logs, a seat that dies before complete
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-25T18:59:06Z
+# ============================================================================
+
+task_id: T-5879
+task_name: "Remaining review writes left uncommitted: escalate note in the task file, verdict release / resolve-escalation, vision-probes and cost logs, a seat that dies before complete"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-24T20:25:32Z
+completed: 2026-12-25T18:54:10Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-24T21:50:18+01:00
+last_commit: 2026-12-25T19:53:32+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  context and acceptance criteria (escalate note, release/resolve, probe and cost logs, dead seat). commit the escalation note, release/resolve-escalation, cost and probe logs, and a dead seat's start row. build report, criteria ticked, vendor sync. record review round 1 (both SAFE-WITH-FIXES) — J1-J6 for round 2; be-tag blocker until reviewed. round 2 — skipped commits and committed bytes decided by reconstruction, operator verbs refuse a faulted log, cost exemption only for added rows. round 2 — operator verbs still work without a git repository; full regression recorded. record review round 2 (both UNSAFE) — scope reduced: drop _commit_exact and the note exemption; T-5892 filed for the pre-existing producer parsing weakness. round 3 — custom commit routine and note exemption removed; review records by allow-list; only the operator verb's own committed resolution changes vote reuse. round 3 — the operator's ruling and mention-mark ledgers are review registers (added rows only). round 3 — build report, criteria ticked. record review round 3 — round 4 narrowed to what T-5879 introduced (N1-N6); T-5897 filed for the pre-existing location-based review-record exemption. round 4 — a framework commit is compared with what was checked; pending rows refuse; strict rows, pairing and prefixes (N1-N6). round 4 — vendored copy synced. round 4 — build report, criteria ticked. record review round 4 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — P1-P6 for round 5: validity derived from git, not a local mark. round 5 — what a framework commit counts as is decided from git, not from a local mark (P1-P6). round 5 — vendored copy synced. round 5 — build report, criteria ticked. record review round 5 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES) — Q1-Q6 for round 6: the verb reports what the counting rule decides. round 6 — an operator verb reports exactly what the counting rule decides; checks before writing read the row that is written (Q1-Q6). round 6 — vendored copy synced. round 6 — build report, criteria ticked. record review round 6 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES) — R1-R6 for round 7: the verb reports the full reader rule; re-issue names its ids. round 6 merge test gives git merge an identity and requires the merge to start (it passed only on hosts with a global git identity). round 7 — the operator verb reports what the readers count, and resolves only the escalations it was given (R1-R6). round 7 — vendored copy synced. round 7 — build report, criteria ticked. record review round 7 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — T1-T6 for round 8: bind the digest to its criterion, refuse foreign-only ids. round 8 — a resolution is bound to the criterion its escalations were raised on; only shown escalations are resolved (T1-T6). round 8 — vendored copy synced. round 8 — an escalation whose verdict names no text is bound by an earlier row, and a note of it anywhere blocks (T1). round 8 — vendored copy synced after the earlier-row binding. round 8 — build report, criteria ticked. record review round 8 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — V1-V6 for round 9: bind escalations from verified history only, one eligibility function. round 9 — one rule says which criterion an escalation belongs to, for the verb, the readers and the printed advice (V1-V6). round 9 — vendored copy synced. round 9 — a refused note without a verdict names the step to do by hand (V3, V4). round 9 — build report, criteria ticked. record review round 9 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — planted-row findings vs real defects; scope decision pending. review-judge@aef.local listed as an internal author (operator ran the runme); the judge run's own record commits are not outside commits. vendored copy of internal-identities synced. round 10 — printed advice is a step that works, a verdict stands beside the text it judged, one check of shape. vendored copy of round 10 synced. round 10 — build report, criteria ticked. record review round 10 (codex SAFE, claude-code SAFE-WITH-FIXES) — Z1-Z5 for a short round 10b. round 10b — a refused verdict row stays out of later commits, and its step ends. vendored copy synced. round 10b — build report, criteria ticked. record the round-10b confirmation review (both SAFE-WITH-FIXES) — three edges of the new row-holding; next step pending. operator ruling — round 10c (AA1-AA4), then close on the round-10b confirmation review. round 10c — held-back verdict rows are seen, restored and advised on as they stand now. round 10c — build report, criteria ticked
+
+# Key outcomes
+outcomes:
+  - 'The custom commit routine is gone: every framework commit goes through `_commit_rows`, explicit paths, under the ledger lock'
+  - 'The escalation note stays uncommitted and is named on stderr at the end of the judge run; a commit touching the task file is producer work, whoever makes it'
+  - '`verdict release` / `resolve-escalation` refuse a rewritten or torn applied.jsonl, and commit it (with the task file they changed; one that was already dirty is left and named) only when it is its committed content plus the exact row the verb wrote; otherwise the verb stands, nothing is committed, and the reason is printed and journalled'
+  - 'The cost, probe and register logs are committed at the end of the judge run only when each is its committed content plus whole rows of the kind its writer appends; a dead seat''s start row is among them; any other file is left and named'
+  - 'A commit counts as a review record only when it adds whole rows to an allow-listed register or adds new plain evidence files; anything else under .context/reviews/, a merge and a git error are producer work and end vote reuse'
+  - 'Only a resolution row introduced by the operator verb''s own commit changes vote reuse, and it seats a new panel; a malformed row is reported by the ledger audit and never crashes a reader'
+  - 'On this repository''s history the ledger audit reports the same rows and results as before round 3'
+  - 'Round 3 regression: every test file touching verdict_ledger / judge_cli / review_cost green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`'
+  - 'N1: the operator verbs'' and the run-end commit is read back and compared with the checked paths and bytes; a commit that differs is journalled, returned as an error, and never counts as a review record or a valid resolution'
+  - 'N2: an operator verb refuses before writing anything while applied.jsonl holds pending rows, and names them; the ledger audit WARNs, with the reason, on a well-formed resolution row that does not count'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'record the round-10b confirmation review (both SAFE-WITH-FIXES) — three edges of the new row-holding; next step pending'
+    source: git-mined
+  - description: 'record review round 10 (codex SAFE, claude-code SAFE-WITH-FIXES) — Z1-Z5 for a short round 10b'
+    source: git-mined
+  - description: 'record review round 9 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — planted-row findings vs real defects; scope decision pending'
+    source: git-mined
+  - description: 'record review round 8 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — V1-V6 for round 9: bind escalations from verified history only, one eligibility function'
+    source: git-mined
+  - description: 'record review round 7 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — T1-T6 for round 8: bind the digest to its criterion, refuse foreign-only ids'
+    source: git-mined
+  - description: 'record review round 6 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES) — R1-R6 for round 7: the verb reports the full reader rule; re-issue names its ids'
+    source: git-mined
+  - description: 'record review round 5 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES) — Q1-Q6 for round 6: the verb reports what the counting rule decides'
+    source: git-mined
+  - description: 'record review round 4 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — P1-P6 for round 5: validity derived from git, not a local mark'
+    source: git-mined
+  - description: 'round 4 — a framework commit is compared with what was checked; pending rows refuse; strict rows, pairing and prefixes (N1-N6)'
+    source: git-mined
+  - description: 'record review round 1 (both SAFE-WITH-FIXES) — J1-J6 for round 2; be-tag blocker until reviewed'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-24 — who commits an escalation''s note in the task file'
+    chose: 'the judge''s end-of-run commit, as the framework identity `review-judge`, and only when the file differs from HEAD by nothing but escalation notes that applied.jsonl records (plus the owner hand-over that goes with them). Otherwise the file is left and named.'
+    rationale: 'a commit that names the task and touches its file makes its author a producer (T-3581), so it can never be the reviewer. `review-judge` is no reviewer, so the escalate row still verifies and the ledger audit stays clean.'
+    alternatives_rejected: ['moving the note out of the task file. /review renders the criterion body and `resolve-escalation` edits the note there; a move would change web code outside this task.']
+  - decision: '2026-12-24 — the new commits must not void vote reuse (T-5486)'
+    chose: '`_producer_commits_between` skips a commit that, by its content, holds only review records and reviewer annotations in the task''s own file. The review cost ledger counts as a review record, as the commit-msg hook already treats it (T-4469).'
+    rationale: 'otherwise committing the note would read as producer work, and the next judge run would seat a fresh panel although the escalation still stands.'
+    alternatives_rejected: ['skipping by author name (anyone can commit under it); leaving the task id out of the message (the commit-msg hook wants one, and the trail would be lost).']
+  - decision: '2026-12-24 — independent review round 1 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-24 — independent review round 2 (codex UNSAFE, claude-code UNSAFE; both independent; uses logged) → scope reduced'
+    chose: 'reduce T-5879 to what can be made safe simply. Round 3 removes `_commit_exact`, the annotation/escalation-note exemption from `_producer_commits_between`/producer attribution, and the judge''s note commit: the escalation note stays uncommitted and is named (its round-0 behaviour, listed under Not done). Kept: operator verbs and the cost/probe/register logs committed through the normal commit path, each only when its file is committed history plus whole added rows of the kind its writer appends (exact-suffix check for the operator verb''s own row); review-file exemption, if any remains, only for an allow-list of registers whose change is append-only; resolution rows count for vote reuse only when committed by the operator verb''s own commit.'
+    rationale: 'the exemption and the custom commit routine became most of the change''s risk for the smallest benefit (one note line in the task file). Two rounds of review kept finding new ways around them.'
+    alternatives_rejected: ['a round 3 hardening `_commit_exact` and the exemption (more surface, more review rounds); moving the note out of the task file (web rendering, out of scope).']
+  - decision: '2026-12-25 — independent review round 3 (codex UNSAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-25 — independent review round 4 (codex UNSAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-25 — independent review round 5 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-25 — independent review round 6 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-25 — independent review round 7 (codex UNSAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-25 — independent review round 8 (codex UNSAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-25 — independent review round 9 (codex UNSAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-25 — scope: on-host manipulation is the T-3581 limit; final round fixes real defects (operator)'
+    alternatives_rejected: ['fixing every planted-row variant. - Round 10 (final) → FIX (property level): X1 the shared eligibility check includes "already resolved", so printed advice never names a command the verb refuses (drop resolved ids, or say "resolved already"); X2 a verdict whose digest does not match the task file it is committed with is refused at record/commit time, and an existing such escalation gets a named manual step (reword and judge again) instead of becoming silently unresolvable; X3 advice for a pending row says only "commit it, then re-run the audit"; X4 structural validation is applied consistently before a row is used either as a verdict or as a conflict (cheap, removes an accidental block); X5 tests run every printed command as printed.']
+  - decision: '2026-12-25 — independent review round 10 (codex SAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-25 — confirmation review of round 10b (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-25 — finish: one last round 10c, then close without a further review (operator)'
+    alternatives_rejected: ['10c plus another confirmation review (option 2); removing the row holding (option 3). - Round 10c → FIX (property level): AA1 a history read that fails while rows are held back is caught with the other run errors and returned as a named, journalled refusal (best: reuse the pending lines already computed instead of reading again); AA2 advice for a held row is derived from its current eligibility at print time ("its worker commits it" / "discard it"; only "discard" when git cannot answer), not from the journal; AA3 held rows are restored at the start of every verdict commit and whenever the ledger lock is taken, the audit and `discard` see held rows, and the row and its receipt are held and restored together (no window with a receipt and no row); AA4 tests for each, including a run killed while rows are held.']
+  - decision: '2026-12-25 — round 3: places where the spec could not be taken literally'
+    chose: '(c) the operator''s ruling and mention-mark ledgers are on the register list, added rows only, because recording a ruling would otherwise end vote reuse; (a) new evidence files stay review records when they are plain, not executable, and under `.context/reviews/evidence/T-…/` or the image store under a content-hash name; (b) an operator commit that touches applied.jsonl alone also counts as the verb''s own commit, not only one that touches the task file too.'
+    rationale: '(a) every verdict commit adds its evidence, so counting that as work makes each reviewer a producer and voids its own verdict (measured on this repository: 32 existing verdicts failed the audit when only the image store was missing from the list). (b) The escalation note is no longer committed, so resolving it usually returns the task file to its committed content and leaves nothing in it to commit.'
+    alternatives_rejected: ['the literal reading (registers only; exactly two files), for those reasons.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/review_cost.py'
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.agentic-framework/policy/internal-identities.yaml'
+  - '.fabric/components/tests-unit-test_t5879_run_end_and_operator_commits.yaml'
+  - '.tasks/active/T-5879-remaining-review-writes-left-uncommitted.md'
+  - '.tasks/active/T-5897-review-record-exemption-must-be-content-.md'
+  - 'docs/reports/T-5879-build-report.md'
+  - 'lib/review_cost.py'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/verdict_ledger.py'
+  - 'policy/internal-identities.yaml'
+  - 'tests/unit/t3580_round7_test.py'
+  - 'tests/unit/test_t3581_round4.py'
+  - 'tests/unit/test_t3853_producer_text.py'
+  - 'tests/unit/test_t5486_vote_reuse.py'
+  - 'tests/unit/test_t5854_round4_findings.py'
+  - 'tests/unit/test_t5879_round10_advice_that_works.py'
+  - 'tests/unit/test_t5879_round10b_refused_rows.py'
+  - 'tests/unit/test_t5879_round10c_held_rows.py'
+  - 'tests/unit/test_t5879_round5_derived_from_git.py'
+  - 'tests/unit/test_t5879_round6_reported_as_counted.py'
+  - 'tests/unit/test_t5879_round7_reported_by_the_reader.py'
+  - 'tests/unit/test_t5879_round8_bound_to_the_criterion.py'
+  - 'tests/unit/test_t5879_round9_one_rule_for_all.py'
+  - 'tests/unit/test_t5879_run_end_and_operator_commits.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T21:50:18'
+    action: 'T-5879: context and acceptance criteria (escalate note, release/resolve, probe and cost logs, dead seat)'
+  - time: '2026-12-24T21:59:38'
+    action: 'T-5879: commit the escalation note, release/resolve-escalation, cost and probe logs, and a dead seat''s start row'
+  - time: '2026-12-24T22:18:31'
+    action: 'T-5879: build report, criteria ticked, vendor sync'
+  - time: '2026-12-24T22:34:12'
+    action: 'T-5879: record review round 1 (both SAFE-WITH-FIXES) — J1-J6 for round 2; be-tag blocker until reviewed'
+  - time: '2026-12-24T23:25:01'
+    action: 'T-5879: round 2 — skipped commits and committed bytes decided by reconstruction, operator verbs refuse a faulted log, cost exemption only for added rows'
+  - time: '2026-12-24T23:43:18'
+    action: 'T-5879: round 2 — operator verbs still work without a git repository; full regression recorded'
+  - time: '2026-12-24T23:56:16'
+    action: 'T-5879: record review round 2 (both UNSAFE) — scope reduced: drop _commit_exact and the note exemption; T-5892 filed for the pre-existing producer parsing weakness'
+  - time: '2026-12-25T01:16:34'
+    action: 'T-5879: round 3 — custom commit routine and note exemption removed; review records by allow-list; only the operator verb''s own committed resolution changes vote reuse'
+  - time: '2026-12-25T01:28:55'
+    action: 'T-5879: round 3 — the operator''s ruling and mention-mark ledgers are review registers (added rows only)'
+  - time: '2026-12-25T01:29:17'
+    action: 'T-5879: round 3 — build report, criteria ticked'
+  - time: '2026-12-25T01:35:12'
+    action: 'T-5879: record review round 3 — round 4 narrowed to what T-5879 introduced (N1-N6); T-5897 filed for the pre-existing location-based review-record exemption'
+  - time: '2026-12-25T02:08:25'
+    action: 'T-5879: round 4 — a framework commit is compared with what was checked; pending rows refuse; strict rows, pairing and prefixes (N1-N6)'
+  - time: '2026-12-25T02:14:03'
+    action: 'T-5879: round 4 — vendored copy synced'
+  - time: '2026-12-25T02:14:27'
+    action: 'T-5879: round 4 — build report, criteria ticked'
+  - time: '2026-12-25T02:26:01'
+    action: 'T-5879: record review round 4 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — P1-P6 for round 5: validity derived from git, not a local mark'
+  - time: '2026-12-25T03:31:52'
+    action: 'T-5879: round 5 — what a framework commit counts as is decided from git, not from a local mark (P1-P6)'
+  - time: '2026-12-25T03:32:14'
+    action: 'T-5879: round 5 — vendored copy synced'
+  - time: '2026-12-25T03:34:00'
+    action: 'T-5879: round 5 — build report, criteria ticked'
+  - time: '2026-12-25T11:14:57'
+    action: 'T-5879: record review round 5 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES) — Q1-Q6 for round 6: the verb reports what the counting rule decides'
+  - time: '2026-12-25T12:01:30'
+    action: 'T-5879: round 6 — an operator verb reports exactly what the counting rule decides; checks before writing read the row that is written (Q1-Q6)'
+  - time: '2026-12-25T12:01:43'
+    action: 'T-5879: round 6 — vendored copy synced'
+  - time: '2026-12-25T12:13:34'
+    action: 'T-5879: round 6 — build report, criteria ticked'
+  - time: '2026-12-25T12:29:12'
+    action: 'T-5879: record review round 6 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES) — R1-R6 for round 7: the verb reports the full reader rule; re-issue names its ids'
+  - time: '2026-12-25T12:41:34'
+    action: 'T-5879: round 6 merge test gives git merge an identity and requires the merge to start (it passed only on hosts with a global git identity)'
+  - time: '2026-12-25T12:57:41'
+    action: 'T-5879: round 7 — the operator verb reports what the readers count, and resolves only the escalations it was given (R1-R6)'
+  - time: '2026-12-25T12:58:13'
+    action: 'T-5879: round 7 — vendored copy synced'
+  - time: '2026-12-25T13:13:16'
+    action: 'T-5879: round 7 — build report, criteria ticked'
+  - time: '2026-12-25T13:24:15'
+    action: 'T-5879: record review round 7 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — T1-T6 for round 8: bind the digest to its criterion, refuse foreign-only ids'
+  - time: '2026-12-25T14:12:54'
+    action: 'T-5879: round 8 — a resolution is bound to the criterion its escalations were raised on; only shown escalations are resolved (T1-T6)'
+  - time: '2026-12-25T14:13:16'
+    action: 'T-5879: round 8 — vendored copy synced'
+  - time: '2026-12-25T14:18:55'
+    action: 'T-5879: round 8 — an escalation whose verdict names no text is bound by an earlier row, and a note of it anywhere blocks (T1)'
+  - time: '2026-12-25T14:19:06'
+    action: 'T-5879: round 8 — vendored copy synced after the earlier-row binding'
+  - time: '2026-12-25T14:47:17'
+    action: 'T-5879: round 8 — build report, criteria ticked'
+  - time: '2026-12-25T14:57:43'
+    action: 'T-5879: record review round 8 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — V1-V6 for round 9: bind escalations from verified history only, one eligibility function'
+  - time: '2026-12-25T15:32:44'
+    action: 'T-5879: round 9 — one rule says which criterion an escalation belongs to, for the verb, the readers and the printed advice (V1-V6)'
+  - time: '2026-12-25T15:33:09'
+    action: 'T-5879: round 9 — vendored copy synced'
+  - time: '2026-12-25T15:41:21'
+    action: 'T-5879: round 9 — a refused note without a verdict names the step to do by hand (V3, V4)'
+  - time: '2026-12-25T15:41:31'
+    action: 'T-5879: round 9 — vendored copy synced'
+  - time: '2026-12-25T15:54:11'
+    action: 'T-5879: round 9 — build report, criteria ticked'
+  - time: '2026-12-25T15:57:15'
+    action: 'T-5879: record review round 9 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — planted-row findings vs real defects; scope decision pending'
+  - time: '2026-12-25T16:27:44'
+    action: 'T-5879: review-judge@aef.local listed as an internal author (operator ran the runme); the judge run''s own record commits are not outside commits'
+  - time: '2026-12-25T16:28:06'
+    action: 'T-5879: vendored copy of internal-identities synced'
+  - time: '2026-12-25T17:29:57'
+    action: 'T-5879: round 10 — printed advice is a step that works, a verdict stands beside the text it judged, one check of shape'
+  - time: '2026-12-25T17:30:28'
+    action: 'T-5879: vendored copy of round 10 synced'
+  - time: '2026-12-25T17:48:08'
+    action: 'T-5879: round 10 — build report, criteria ticked'
+  - time: '2026-12-25T18:00:16'
+    action: 'T-5879: record review round 10 (codex SAFE, claude-code SAFE-WITH-FIXES) — Z1-Z5 for a short round 10b'
+  - time: '2026-12-25T18:34:51'
+    action: 'T-5879: round 10b — a refused verdict row stays out of later commits, and its step ends'
+  - time: '2026-12-25T18:34:52'
+    action: 'T-5879: vendored copy synced'
+  - time: '2026-12-25T18:47:38'
+    action: 'T-5879: round 10b — build report, criteria ticked'
+  - time: '2026-12-25T18:57:35'
+    action: 'T-5879: record the round-10b confirmation review (both SAFE-WITH-FIXES) — three edges of the new row-holding; next step pending'
+  - time: '2026-12-25T18:59:23'
+    action: 'T-5879: operator ruling — round 10c (AA1-AA4), then close on the round-10b confirmation review'
+  - time: '2026-12-25T19:33:58'
+    action: 'T-5879: round 10c — held-back verdict rows are seen, restored and advised on as they stand now'
+  - time: '2026-12-25T19:34:25'
+    action: 'T-5879: vendored copy synced'
+  - time: '2026-12-25T19:53:32'
+    action: 'T-5879: round 10c — build report, criteria ticked'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 55 commit(s), 1348 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [review-ledger, field-832]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1348
+  commits: 56
+  files_changed: 30
+  lines_added: 11975
+  lines_removed: 3251
+  footprint_refreshed_at: '2026-12-25T18:59:28Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5879-remaining-review-writes-left-uncommitted.md
+generated_by: context-agent-hybrid
