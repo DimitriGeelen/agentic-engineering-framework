@@ -495,12 +495,17 @@ def test_live_corpus_all_versions_census():
     T-5916 baseline move (62 -> 64 versions, flagged held at 14), 2026-12-25.
     Two ADDs: `aef-inception-lifecycle@v3` and `aef-inception-flow@v3` (data in
     and out, required and resulting values, branch conditions). Both lint clean,
-    so the flagged set is the same 14 names."""
+    so the flagged set is the same 14 names.
+
+    T-5917 baseline move (64 -> 67 versions, flagged held at 14), 2026-12-25.
+    Three ADDs: `aef-session-lifecycle@v3`, `aef-dispatch-loop@v5` and
+    `aef-tier0-escalation@v3` (data in and out, required and resulting values,
+    branch conditions). All lint clean, so the flagged set is the same 14 names."""
     store = REPO_ROOT / ".context" / "designer" / "projects"
     idx = corpus_lint.store_index(store)
     ghosts = corpus_lint._registry_ghost_uuids(store)
     targets = corpus_lint.collect_all_versions(store)
-    assert len(targets) == 64, [n for n, _ in targets]
+    assert len(targets) == 67, [n for n, _ in targets]
 
     findings, typed = [], []
     for name, xml_text in targets:
