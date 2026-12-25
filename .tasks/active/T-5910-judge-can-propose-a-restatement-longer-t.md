@@ -5,10 +5,10 @@ name: "Judge can propose a restatement longer than the 400 characters 'restateme
 description: >
   010-termlink report 2026-12-25 (msg 1e607426, their T-1426)
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -39,7 +39,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T18:50:07Z
-last_update: '2026-12-25T19:01:14Z'
+last_update: 2026-12-25T20:00:19Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -96,9 +96,9 @@ bvp_scores_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] The judge brief states the same limit as `restatement_cli.MAX_LEN` (one constant, imported, not copied)
-- [ ] A proposed restatement over the limit is recorded as needing a shorter form (not offered for accept as written), with a clear reason; or the title/Steps split is implemented with a limit per field
-- [ ] Tests: a 1,233-character proposal, a 400-character one, a 401-character one; existing restatement tests green
+- [x] The judge brief states the same limit as `restatement_cli.MAX_LEN` (one constant, imported, not copied)
+- [x] A proposed restatement over the limit is recorded as needing a shorter form (not offered for accept as written), with a clear reason; or the title/Steps split is implemented with a limit per field
+- [x] Tests: a 1,233-character proposal, a 400-character one, a 401-character one; existing restatement tests green
 - [ ] 010-termlink told the task id and the be-tag that carries it
 
 ### Human
@@ -383,3 +383,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5910-judge-can-propose-a-restatement-longer-t.md
 - **Context:** Initial task creation
+
+### 2026-12-25T19:59:47Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
