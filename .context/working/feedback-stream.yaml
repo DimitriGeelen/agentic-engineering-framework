@@ -66054,3 +66054,21 @@ scan_id: R-d530fad8
 task_id: T-5893
 payload:
   task_file: .tasks/active/T-5893-mcp-egress---target-approval-matches-its.md
+---
+kind: scan_emitted
+timestamp: '2026-12-25T00:01:34Z'
+scan_id: R-6c944668
+task_id: T-5895
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-25T00:01:34Z'
+scan_id: R-6c944668
+task_id: T-5895
+payload:
+  task_file: .tasks/active/T-5895-playwright-browserdrop-drops-local-files.md

@@ -10,12 +10,12 @@ description: >
   browser_drop as egress with target_fields [paths] (as browser_file_upload), and
   check the other Playwright tools the catch-all covers for the same shape; tests.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [mcp-egress, security]
-components: []
+components: [policy/mcp-egress.yaml]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -44,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T23:36:12Z
-last_update: '2026-12-24T23:45:38Z'
-date_finished:
+last_update: 2026-12-25T00:01:14Z
+date_finished: 2026-12-25T00:01:14Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -403,3 +403,21 @@ bin/fw vendor self --check --task T-5895
 ### 2026-12-24T23:40:55Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-25T00:01:14Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-6c944668
+- **Timestamp:** 2026-12-25T00:01:34Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — policy/mcp-egress.yaml classes `*playwright*__browser_drop` as egress, before the catch-all, with `target_fields: [paths, data]`
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=policy/mcp-egress.yaml in: policy/mcp-egress.yaml classes `*playwright*__browser_drop` as egress, before the catch-all, with `target_fields: [paths, data]``
