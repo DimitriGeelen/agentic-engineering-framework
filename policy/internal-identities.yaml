@@ -37,6 +37,7 @@ internal_authors:
   # Reviewer dispatch workers (fw reviewer judge seats) and the plain reviewer identity.
   - reviewer@aef.local
   - "reviewer+*@aef.local"
+  - review-judge@aef.local
   # Historic test-fixture identity that leaked into real commits (T-3854).
   - t@t.t
   # GitHub's own identity (committer of web merges and squashes).
