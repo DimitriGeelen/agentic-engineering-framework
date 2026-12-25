@@ -402,6 +402,20 @@ Details private (T-5578): `.context/private/security/T-5892/results/`. Both: the
 - M6: unreadable dates refuse or count as in scope; every git read in the changed modules (grant provenance and outside-commit helpers included) uses the reader's environment; strict-decode crashes become refusals.
 - Not chosen: rewriting existing callers that already swallow git failures in shell (render surface, update-task); recorded as a residual unless M1 covers them through the CLI exit code.
 
+### 2026-12-25 — independent review round 2 (codex UNSAFE, claude-code UNSAFE; both independent; uses logged)
+Details private (T-5578): `.context/private/security/T-5892/round2/results/`. Both: framing (M3) holds; ownership is consistent. Both find ways history can still be incomplete while git exits 0. Round 3 → FIX (property level):
+- N1: every public history API (the shared owned-commits reader included, and the ledger and outside-commit audits) refuses incomplete history before it filters.
+- N2: "complete" covers every ref: each ref's object exists, every commit tip is in the walk, and a ref warning refuses.
+- N3: no inherited environment can point a verification read at another repository; every verification read (not only the shared reader) runs with the same settings, the commit-graph off included.
+- N4: walks of a file's versions (verdict ledger, history-fault walk) see every parent's version, and append-only holds against each parent, not just a linear prefix.
+- N5: staleness compares the paths the task changed between the reviewed revision and HEAD directly, so content a merge throws away is seen.
+- N6: a damaged repository (a bare one included) is never read as "no repository".
+- N7: everyone whose commit the task owns is in the producer set (ownership implies mention).
+- N8: "could not read" stays distinct from "absent" in callers (servicing ledger, close components, tick-ledger digests); policy text decodes strictly.
+- N9: a date window cannot drop a commit by a backdated date, and an unreadable window refuses.
+- N10: the close-path test drives a failing reader instead of searching source text.
+- Split out: grant-provenance completeness (signer history read in full, completeness before any provenance decision, absent vs unreadable) → T-5901; different module, own review.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
