@@ -1,8 +1,17 @@
 ---
 id: T-5925
-name: "fw bvp driver --remove writes invalid YAML when it removes the last free driver (empty sequence merges the next key onto one line)"
+name: "fw bvp driver --remove writes invalid YAML when it removes the last free driver
+  (empty sequence merges the next key onto one line)"
 description: >
-  Field report from AEF-ontology-agent on be.121, 2026-12-25 (msg 15ee96e6, their T-227): after removing all five free drivers, policy/value-drivers.yaml held 'free_drivers:' / blank / '    []' / 'auto_promote: enabled: false' (next mapping key merged onto one line); the next 'fw bvp driver --add' failed with ruamel ScannerError 'mapping values are not allowed here' at line 174 col 22. They repaired it by hand to 'free_drivers: []' plus the original auto_promote block. Likely the round-trip dump of an empty sequence followed by the next mapping key. Fix: write an emptied pool as 'free_drivers: []' with the following keys intact; test removing the last driver, then adding one, then parsing.
+  Field report from AEF-ontology-agent on be.121, 2026-12-25 (msg 15ee96e6, their
+  T-227): after removing all five free drivers, policy/value-drivers.yaml held 'free_drivers:'
+  / blank / '    []' / 'auto_promote: enabled: false' (next mapping key merged onto
+  one line); the next 'fw bvp driver --add' failed with ruamel ScannerError 'mapping
+  values are not allowed here' at line 174 col 22. They repaired it by hand to 'free_drivers:
+  []' plus the original auto_promote block. Likely the round-trip dump of an empty
+  sequence followed by the next mapping key. Fix: write an emptied pool as 'free_drivers:
+  []' with the following keys intact; test removing the last driver, then adding one,
+  then parsing.
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T21:03:26Z
-last_update: 2026-12-25T21:03:26Z
-date_finished: null
+last_update: '2026-12-25T21:15:39Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-25T21:15:39Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5925: fw bvp driver --remove writes invalid YAML when it removes the last free driver (empty sequence merges the next key onto one line)
