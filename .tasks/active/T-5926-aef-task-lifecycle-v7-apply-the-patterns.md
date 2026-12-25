@@ -10,10 +10,10 @@ description: >
   step although only the pass branch sets it. Save v7 through POST /api/save, validator
   clean with --field-catalog, map-to-code check still matches.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T21:19:14Z
-last_update: '2026-12-25T21:31:04Z'
+last_update: 2026-12-25T21:52:54Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -84,6 +84,22 @@ bvp_scores_proposed:
       (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
       (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+  - ts: '2026-12-25T21:52:36Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 2
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=2 (body:lightly-promoted); F-AUTONOMY=0 (no-signal);
+      F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5926: aef-task-lifecycle v7: apply the patterns settled with 832 after v6 (repeated field for match and write; branch-dependent status as an input expect on the following step plus a Rule: line)
@@ -102,10 +118,10 @@ bvp_scores_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] `aef-task-lifecycle` v7: a field that is both found by and written is listed twice (`role="match"` and `role="write"`); branch-dependent status moved to an input expect on the step after the branch, with a `Rule:` line on the checking step
-- [ ] Inception maps: each io has a distinct name that states its role (e.g. `inception`, `build-task`); IW questions matched on the owning inception AND the question id, with `InceptionQuestion.inception` added to the catalog through `tools/field_catalog.py`; list-wide expects on a `cardinality="many"` io
-- [ ] All three saved through `POST /api/save`; validator with `--field-catalog` clean; `python3 lib/designer_store.py check` clean; census pin updated; the T-5915 map-to-code check still matches
-- [ ] Findings for 832, if any, listed in the build report for the parent to send
+- [x] `aef-task-lifecycle` v7: a field that is both found by and written is listed twice (`role="match"` and `role="write"`); branch-dependent status moved to an input expect on the step after the branch, with a `Rule:` line on the checking step
+- [x] Inception maps: each io has a distinct name that states its role (e.g. `inception`, `build-task`); IW questions matched on the owning inception AND the question id, with `InceptionQuestion.inception` added to the catalog through `tools/field_catalog.py`; list-wide expects on a `cardinality="many"` io
+- [x] All three saved through `POST /api/save`; validator with `--field-catalog` clean; `python3 lib/designer_store.py check` clean; census pin updated; the T-5915 map-to-code check still matches
+- [x] Findings for 832, if any, listed in the build report for the parent to send
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +308,13 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 vendor/designer/validate-workflow-0.55.0.py --strict --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-task-lifecycle/v7.bpmn
+python3 vendor/designer/validate-workflow-0.55.0.py --strict --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-inception-lifecycle/v4.bpmn
+python3 vendor/designer/validate-workflow-0.55.0.py --strict --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-inception-flow/v4.bpmn
+python3 lib/designer_store.py check .context/designer/projects
+python3 tools/corpus_conformance.py --state-changes
+python3 -m pytest tests/unit/test_t5915_map_state_changes.py tests/unit/test_corpus_lint.py -q
+bin/fw vendor self --check --task T-5926
 
 ## RCA
 
@@ -389,3 +412,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5926-aef-task-lifecycle-v7-apply-the-patterns.md
 - **Context:** Initial task creation
+
+### 2026-12-25T21:52:34Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
