@@ -5,6 +5,9 @@ Read this before LATEST.md's mechanical sections. Everything below is committed 
 ## Running when the session ended
 - **T-5879 round 5** worker `t5879-round5` (brief `.context/working/T-5879-dispatch-prompt-5.md`): validity derived from git (P1-P6). When it finishes: read `docs/reports/T-5879-build-report.md` "Round 5", then run its two-vendor review (`fw review isolated-run`, bundle of the round's commits, prompt in `.context/private/security/T-5879/round5/`).
 
+## NOT PUSHED
+- The last push (after 497c4e096) was refused by pre-push: "Self-vendor drift: libs class — 3 file(s) out of sync" — most likely the running T-5879 round-5 worker's committed-but-not-yet-vendored source. Origin is at 54962b30b. First thing next session: when t5879-round5 has finished, `bin/fw vendor self`, commit the vendored copies with explicit paths, then `git push origin bleeding-edge`.
+
 ## Unread result
 - **T-5892 round 2 review** finished: `.context/private/security/T-5892/round2/results/{codex,claude-code}.md` (independence.json in the same folder). Read, record under T-5892 `## Decisions` (property level only, T-5578), then round 3 or close (criterion 5 = review green).
 
