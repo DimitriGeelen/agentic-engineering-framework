@@ -99,6 +99,7 @@ bvp_scores_proposed:
 - [ ] Inventory (in the build report) of every git invocation in `lib/` and `agents/` that feeds a review, ruling, mark, grant or provenance decision, and which helper it uses
 - [ ] Each listed reader runs through `commit_records.env()` (or the shared runner) and treats a git failure as an error, not as empty
 - [ ] Tests: an inherited repository-redirecting variable and a failing git call for each changed reader; existing tests green; `bin/fw test invariants` passes
+- [ ] (from T-5892 round 5, accepted there under T-3581 but cheap to tighten) task-id matching for ASCII-compatible multibyte encodings whose trail bytes can be ASCII letters or digits (Shift_JIS, CP932, GBK, GB18030, Big5, CP949, Johab) matches on strictly decoded text and refuses when decoding fails; test an id directly after a two-byte character
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
