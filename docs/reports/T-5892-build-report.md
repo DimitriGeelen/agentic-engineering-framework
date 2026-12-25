@@ -312,3 +312,67 @@ commits, 32,967 commit and task pairs for both relations, and the whole ledger a
 - Regression: the 122 unit and web files that name a changed module or its callers, all of rounds 1-3
   included, first without and then with `PROJECT_ROOT`: 122 of 122 green each time, no test skipped.
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check --task T-5892`: in sync.
+
+# Round 4: P1-P7
+
+Property: whether the history is whole is asked first, "could not be read" is never "not there", and a close
+that rests on a verdict refuses when it cannot be read. Staleness is out of scope and unchanged (T-5904).
+Commits: `c38337103` (code and tests), `f26214f83` (vendored copy), `fbe5ecd34` (a project in no repository),
+`3b1bf2d3f` (vendored copy), and the commit that adds this section.
+
+| Item | What holds now |
+|---|---|
+| P1 | `history_fault` and `load_ledger` ask for complete history before they filter anything. A history that cannot be read is a fault also when the file is absent from HEAD and the working tree. `_versions` and `_applied_origins` ask themselves. |
+| P2 | Evidence at the reviewed revision is looked up in the tree first. Not in the tree: not a fault, as before, since a review writes its own report later. In the tree and unreadable, or a tree that cannot be listed: a fault that says so. |
+| P3 | The ledger and the resolution log read their commits without decoding them. The prose may be anything; names, addresses and co-author trailers must be text, or the ledger refuses. A commit with an unsupported `encoding` header refuses only where its text is needed. |
+| P4 | One remaining piece of a repository is enough to refuse: `.git`, `HEAD`, `packed-refs`, `ORIG_HEAD`, `FETCH_HEAD`, a `config` with a `[core]` section, or `refs` or `objects` holding what git keeps there. |
+| P5 | `env()` raises `HistoryRecordError` for a `GIT_CONFIG_COUNT` git would not accept. The ledger and tick commands turn that into a refusal. |
+| P6 | Enumerated, not documented as a limit: the private refs of every worktree are read from its own git directory, so also when its files are gone, and are part of the all-refs walk. |
+| P7 | `apply` stops when a criterion is open for a reviewer, or was ticked by a verdict, and the history cannot be read. It writes nothing, withdraws nothing and exits 1, so the close refuses and the task keeps its status. |
+
+**P1, the contract.** `ids`, `ids_with_parents`, `read` and `commits` do not ask for completeness themselves; their
+callers do. `test_t5892_round4_completeness.py` holds the list, fails when a new caller appears anywhere in
+`lib/`, `agents/` or `web/`, and runs each history walk on a cut history where filtering first would have answered
+"nothing". `access_grants.py` is on the list as T-5901's.
+
+**P6, the memo.** The ledger's per-repository memo now also notices a moved HEAD or private ref of another worktree.
+
+## Behaviour changes
+
+1. A shallow clone, or a repository git cannot open, now has a ledger fault even if the project never recorded a
+   verdict, so `fw audit` FAILs there. Until now it passed. The message names `git fetch --unshallow`.
+2. In such a clone a task with an open criterion for a reviewer cannot reach partial-complete. A task without one
+   closes as before. A project kept in no repository at all also closes as before.
+3. While the history cannot be read, a tick made by a verdict stays, and the close refuses. It used to be withdrawn.
+
+## For the reviewers
+
+1. P3 as specified has a price: the task id is looked for in the raw bytes. In an encoding that does not keep ASCII
+   as it is, an id git would display can be missing from the bytes, and that commit is then not attributed. Until now
+   such a commit refused every all-refs read. It hides no more than leaving the id out does.
+2. P4 recognises a repository by what git puts there. One damaged until none of the listed pieces is left still
+   reads as "no repository".
+3. A folder that is no repository but holds a file named like one of those pieces, for example `HEAD`, is refused.
+
+## Same answers on this repository
+
+The ledger audit prints the same 54 lines before and after round 4 (463 rows, exit 3: warnings only).
+
+## Tests
+
+- New: `test_t5892_round4_completeness.py` (35) and `test_t5892_round4_records.py` (45). Of the 78 that existed before
+  the no-repository fix, 57 fail against the round-3b code. They cover several pieces of a repository missing at once.
+- **Assertions changed:** `test_t5892_round2_history.py` said that a shallow clone without a ledger has no fault; P1
+  reverses that. In `test_t5892_commit_record_framing.py` the case "unknown encoding makes every reader refuse" is
+  gone; P3 replaces it with tests in the new file.
+- Regression, 247 unit and web files that name a changed module or close a task:
+  - With `PROJECT_ROOT`, on the final code: 247 of 247 green, no test skipped.
+  - Without it: five close-path files failed in the first run and showed that a project in no repository could no
+    longer close; that is the fix in `fbe5ecd34`. They pass now, and so do the 81 close-path files that had run before
+    the fix, rerun on the final code. The other files ran once.
+  - `t4791_close_requires_vendor_sync.bats` failed once without `PROJECT_ROOT`: a close it expects to be refused went
+    through. That run overlapped this worker's own commit and vendor sync. It passed twice since, once in each mode. The
+    cause was not established.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check --task T-5892`: in sync.
+
+Left open, in the private folder: `.context/private/security/T-5892/residuals.md`.

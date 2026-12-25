@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:55:34Z
-last_update: 2026-12-25T11:14:16Z
+last_update: 2026-12-25T12:14:10Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -115,7 +115,7 @@ cost_estimate_proposed:
 - [x] M2 (round 2): the readers that need the whole history refuse on a shallow repository and when a listed commit's parent is missing from a full walk; grafts are not honoured
 - [x] M3 (round 2): `task_commits.py files -z` prints exact paths ended by NUL and the in-repo scripts use it; line mode refuses (exit 3) a path with a newline or bytes that are not UTF-8
 - [x] M4 (round 2): one ownership function (git's subject, ASCII task ids) and one mention function, used by the index, the fallbacks, vote reuse and staleness
-- [x] M5 (round 2): staleness, components and task-file versions see submodule changes whatever `.gitmodules` says, and what a merge changed against its first parent; a merge is producer work
+- [x] M5 (round 2): staleness, components and task-file versions see submodule changes whatever `.gitmodules` says, and what a merge changed against its first parent; a merge is producer work (staleness part moved to T-5904, operator 2026-12-25)
 - [x] M6 (round 2): a date that cannot be read is in range; grant and outside-commit reads use the reader's environment; text that is not UTF-8 refuses instead of crashing
 - [x] N1 (round 3): the shared owned-commits reader, the ledger and tick audits and the outside-commit reader refuse incomplete history before they filter; the `task_commits` command exits 3 on a shallow clone (grant audit: T-5901)
 - [x] N2 (round 3): a walk of all refs is complete only when every ref's object exists, every commit tip (tags peeled, worktree HEADs included) is in it, and git gave no warning
@@ -127,8 +127,15 @@ cost_estimate_proposed:
 - [x] N8 (round 3): a refused read is `files_unknown` in the servicing row and `components_unknown` beside `components:`; tick-ledger digests tell unreadable from absent; messages, identities and judged text decode strictly or refuse
 - [x] N9 (round 3): a commit that descends from one in the date range is in range whatever its own date; a date that is not ISO 8601 refuses
 - [x] N10 (round 3): the close-path test closes a task with the real script while the history cannot be read
-- [x] S1 (round 3b): a green is stale when the task's own later commit changed a reviewed path, or when a merge after the reviewed revision drops what the task had done, judged against every parent, whatever id the merge carries; later non-merge work of others on the same file is not stale; measured on this repository
+- [x] S1 (round 3b): a green is stale when the task's own later commit changed a reviewed path, or when a merge after the reviewed revision drops what the task had done, judged against every parent, whatever id the merge carries; later non-merge work of others on the same file is not stale; measured on this repository (staleness moved to T-5904, operator 2026-12-25; the round-3b code stays until it lands)
 - [x] S2 (round 3b): ownership and mentions match on the raw message bytes, so a commit that is not valid text blocks no other task and is still attributed; text read as policy (names, addresses, co-author trailers) decodes strictly or refuses
+- [x] P1 (round 4): the append-only checks and the ledger ask for complete history before anything is filtered out, and a history that cannot be read is a fault also when the file is absent now; the readers that do not ask themselves have a pinned list of callers, each tested
+- [x] P2 (round 4): evidence at the reviewed revision that cannot be read is a fault; "not there yet" is only what the tree listing says
+- [x] P3 (round 4): a ledger commit's prose need not be text, who made it must be; an unsupported encoding refuses only where that commit's text is needed
+- [x] P4 (round 4): one remaining piece of a git repository makes "no repository" refuse; ordinary directories with ordinary names do not; damage of several pieces at once is tested
+- [x] P5 (round 4): a configuration count git would not accept is a refusal in every reader and command, never a crash
+- [x] P6 (round 4): the refs private to every worktree are enumerated and walked, also when the worktree's files are gone
+- [x] P7 (round 4): a close that needs a reviewer's verdict refuses on history that cannot be read, and withdraws nothing
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -316,7 +323,7 @@ cost_estimate_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
-python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5892_commit_record_framing.py tests/unit/test_t5892_round2_history.py tests/unit/test_t5892_round2_callers.py tests/unit/test_t5892_round3_history.py tests/unit/test_t5892_round3_callers.py tests/unit/test_t5892_round3b.py tests/unit/test_task_commits.py > /tmp/t5892-verify.out 2>&1 && grep -q passed /tmp/t5892-verify.out
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5892_commit_record_framing.py tests/unit/test_t5892_round2_history.py tests/unit/test_t5892_round2_callers.py tests/unit/test_t5892_round3_history.py tests/unit/test_t5892_round3_callers.py tests/unit/test_t5892_round3b.py tests/unit/test_t5892_round4_completeness.py tests/unit/test_t5892_round4_records.py tests/unit/test_task_commits.py > /tmp/t5892-verify.out 2>&1 && grep -q passed /tmp/t5892-verify.out
 bin/fw vendor self --check --task T-5892
 
 ## RCA
