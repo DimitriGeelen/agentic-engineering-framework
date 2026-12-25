@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:25:32Z
-last_update: 2026-12-24T22:06:08Z
+last_update: 2026-12-24T23:58:35Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -100,23 +100,21 @@ bvp_scores_proposed:
 
 **Goal:** Each of these is committed by its writer, under the ledger lock, with an identity that keeps T-3581 provenance (no row introduced by a producer's commit), or is documented in the code as intentionally left with the reason.
 
-**Expected outcome:** After a judge run that escalates, and after release / resolve-escalation, `git status` is clean for the files those steps wrote; the cost and probe logs do not pile up uncommitted.
+**Expected outcome:** After a judge run, and after release / resolve-escalation, `git status` is clean for the files those steps wrote, except an escalation's note in the task file, which is left and named (round 3, `## Decisions`); the cost and probe logs do not pile up uncommitted.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [x] `verdict release` and `verdict resolve-escalation` commit applied.jsonl and the task file they changed (only those paths; an already-dirty task file is left out and named, as T-5852's apply does), as an operator-verb identity the ledger accepts
-- [x] The escalate note in the task file is committed by a step that is not the reviewer's commit (e.g. the judge's end-of-run commit as the framework identity), or the note moves out of the task file; the choice and why are in `## Decisions`
-- [x] vision-probes.jsonl and costs/reviews.jsonl are committed after the judge appends them (end of run, explicit paths, under the lock)
-- [x] A seat's start row left behind by a runtime that died before complete is committed by the next judge run's end-of-run commit or by a sweep; tests cover it
-- [x] Tests for each (git status clean for the touched paths; an unrelated dirty file stays dirty); T-5852 and T-5854 tests stay green with and without PROJECT_ROOT; `bin/fw test invariants` passes
-- [x] J1: a commit touching the task file is skipped by vote reuse only when the file equals, byte for byte, the parent's version plus what verified, committed escalation/resolution records render, and every other changed file only adds review rows
-- [x] J2: `verdict release` / `resolve-escalation` refuse a rewritten or torn applied.jsonl before writing, check it again before committing, and commit only their own row
-- [x] J3: the judge's note commit holds bytes validated against HEAD plus verified records, moves HEAD by compare-and-swap, and is skipped when applied.jsonl is faulted
-- [x] J4: a cost-ledger commit is exempt (vote reuse and producer list) only when it adds whole JSON rows to a terminated, unchanged history
-- [x] J5: git errors refuse, moves and merges are producer work, the cost lock follows the resolved ledger path (old lock too where it exists) and is released before hooks; a resolved escalation seats a new panel
-- [x] Round 2 regression: every test file touching verdict_ledger / judge_cli / review_cost green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`
+<!-- Rewritten for round 3 (scope reduced, see ## Decisions). J1 (note exemption by reconstruction) and J3 (the judge's note commit) are withdrawn together with the code they described. -->
+- [x] The custom commit routine is gone: every framework commit goes through `_commit_rows`, explicit paths, under the ledger lock
+- [x] The escalation note stays uncommitted and is named on stderr at the end of the judge run; a commit touching the task file is producer work, whoever makes it
+- [x] `verdict release` / `resolve-escalation` refuse a rewritten or torn applied.jsonl, and commit it (with the task file they changed; one that was already dirty is left and named) only when it is its committed content plus the exact row the verb wrote; otherwise the verb stands, nothing is committed, and the reason is printed and journalled
+- [x] The cost, probe and register logs are committed at the end of the judge run only when each is its committed content plus whole rows of the kind its writer appends; a dead seat's start row is among them; any other file is left and named
+- [x] A commit counts as a review record only when it adds whole rows to an allow-listed register or adds new plain evidence files; anything else under .context/reviews/, a merge and a git error are producer work and end vote reuse
+- [x] Only a resolution row introduced by the operator verb's own commit changes vote reuse, and it seats a new panel; a malformed row is reported by the ledger audit and never crashes a reader
+- [ ] On this repository's history the ledger audit reports the same rows and results as before round 3
+- [ ] Round 3 regression: every test file touching verdict_ledger / judge_cli / review_cost green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -411,6 +409,11 @@ Details in `.context/private/security/T-5879/round2/results/`. Holds: the byte-f
 - **Chose:** reduce T-5879 to what can be made safe simply. Round 3 removes `_commit_exact`, the annotation/escalation-note exemption from `_producer_commits_between`/producer attribution, and the judge's note commit: the escalation note stays uncommitted and is named (its round-0 behaviour, listed under Not done). Kept: operator verbs and the cost/probe/register logs committed through the normal commit path, each only when its file is committed history plus whole added rows of the kind its writer appends (exact-suffix check for the operator verb's own row); review-file exemption, if any remains, only for an allow-list of registers whose change is append-only; resolution rows count for vote reuse only when committed by the operator verb's own commit.
 - **Why:** the exemption and the custom commit routine became most of the change's risk for the smallest benefit (one note line in the task file). Two rounds of review kept finding new ways around them.
 - **Rejected:** a round 3 hardening `_commit_exact` and the exemption (more surface, more review rounds); moving the note out of the task file (web rendering, out of scope).
+
+### 2026-12-25 — round 3: two places where the spec could not be taken literally
+- **Chose:** (a) new evidence files stay review records when they are plain, not executable, and under `.context/reviews/evidence/T-…/` or the image store under a content-hash name; (b) an operator commit that touches applied.jsonl alone also counts as the verb's own commit, not only one that touches the task file too.
+- **Why:** (a) every verdict commit adds its evidence, so counting that as work makes each reviewer a producer and voids its own verdict (measured on this repository: 32 existing verdicts failed the audit when only the image store was missing from the list). (b) The escalation note is no longer committed, so resolving it usually returns the task file to its committed content and leaves nothing in it to commit.
+- **Rejected:** the literal reading (registers only; exactly two files), for those reasons.
 
 ## Decision
 

@@ -1,8 +1,9 @@
-"""T-5879 — the review writes T-5852 left uncommitted are committed by the framework.
+"""T-5879 — the review writes T-5852 left uncommitted: what the framework commits, and what it leaves.
 
-Four writers: an escalation's note in the task file, the operator verbs `verdict release` and
-`verdict resolve-escalation`, the cost and probe logs, and the start row of a seat whose runtime
-died before `complete`.
+Committed: what the operator verbs `verdict release` and `verdict resolve-escalation` changed, the
+cost and probe logs, and the start row of a seat whose runtime died before `complete`. Left and
+named: an escalation's note in the task file. Round 3 also narrows what counts as a review record
+and which resolutions may end the reuse of a vote.
 """
 import json
 import os
@@ -59,7 +60,7 @@ def _probe(root):
     p = root / PROBES
     p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a") as fh:
-        fh.write('{"kind":"codex","grade":"sees"}\n')
+        fh.write('{"kind":"codex","binary":"codex","grade":"sees","image_sha256":"0","ts":"2026-01-01"}\n')
 
 
 # ── 1. operator verbs ────────────────────────────────────────────────────────
@@ -110,7 +111,8 @@ def test_resolve_escalation_commits_what_it_changed(judged):
     _run(judged, FakeWorker("escalate"))
     r = _operator(judged, "resolve-escalation")
     assert r.returncode == 0 and "NOT COMMITTED" not in r.stderr, r.stderr
-    assert _files(judged) == {str(vl.APPLIED), str(_task_file(judged).relative_to(judged))}
+    # the note was never committed, so removing it leaves the task file as HEAD has it
+    assert _files(judged) == {str(vl.APPLIED)}
     assert "Reviewer escalation" not in _task_file(judged).read_text()
     _only_notes_dirty(judged)
     assert vl.audit(judged)[0] == 0
@@ -118,57 +120,37 @@ def test_resolve_escalation_commits_what_it_changed(judged):
 
 # ── 2. the escalation note ───────────────────────────────────────────────────
 
-def test_an_escalating_judge_run_leaves_git_status_clean(judged):
+def test_an_escalation_note_is_left_uncommitted_and_named(judged, capsys):
+    rel = str(_task_file(judged).relative_to(judged))
     w = FakeWorker("escalate")
     res = _run(judged, w)
-    assert res["outcomes"] == {1: vl.ESCALATE} and not res["run_end"]["errors"]
-    text = _git(judged, "show", f"HEAD:{_task_file(judged).relative_to(judged)}")
-    assert "**Reviewer escalation (V-" in text and "\nowner: human\n" in text
-    _only_notes_dirty(judged)
-    # not the reviewer's commit: the reviewer is no producer, and its row still verifies
-    prods = vl.producers(judged, TID)
-    assert vl._JUDGE_IDENTITY in prods and not any(w.calls[0]["did"] in p for p in prods)
-    code, lines = vl.audit(judged)
-    assert code == 0, lines
-
-
-def test_a_note_beside_someone_elses_edit_is_left_and_named(judged, capsys):
-    f = _task_file(judged)
-    f.write_text(f.read_text() + "\nunfinished note\n")
-    res = _run(judged, FakeWorker("escalate"))
-    rel = str(f.relative_to(judged))
-    assert [x["path"] for x in res["run_end"]["left"]] == [rel]
-    assert _dirty(judged, rel) and not _dirty(judged, ".context")
+    end = res["run_end"]
+    assert res["outcomes"] == {1: vl.ESCALATE} and not end["errors"] and [x["path"] for x in end["left"]] == [rel]
     judge_cli._print_run_end(res)
     assert f"NOT COMMITTED: {rel}" in capsys.readouterr().err
+    assert NOTE in _task_file(judged).read_text() and NOTE not in _git(judged, "show", f"HEAD:{rel}")
+    assert _dirty(judged, ".context") == "" and _git(judged, "diff", "--cached", "--name-only") == ""
+    prods = vl.producers(judged, TID)
+    assert not any(vl._JUDGE_IDENTITY in p or w.calls[0]["did"] in p for p in prods)
+    assert vl.audit(judged)[0] == 0
 
 
-def test_a_run_that_does_not_escalate_never_touches_the_task_file(judged):
+def test_a_run_that_does_not_escalate_never_names_the_task_file(judged):
     f = _task_file(judged)
     f.write_text(f.read_text() + "\nunfinished note\n")
     res = _run(judged, FakeWorker("green"))
     assert res["run_end"]["left"] == [] and _dirty(judged, str(f.relative_to(judged)))
 
 
-def test_committing_the_note_does_not_free_a_standing_escalation(four):
-    """T-5486: a counted vote that is not green stands until the work changes. The note commit
-    names the task and touches its file; read as producer work it would seat a fresh panel."""
+def test_an_escalation_stands_until_the_task_file_is_committed(four):
+    """T-5486: a counted vote that is not green stands until the work changes. The framework's own
+    commits do not change it; a commit of the task file does, the note alone included."""
     _run(four, KindWorker(outcomes={"claude": "escalate"}))
-    assert any(ln.startswith(ME) and "escalation noted" in ln for ln in _log(four))
     w = KindWorker()
-    res = _run(four, w)
-    assert w.calls == [] and "is escalate" in res["reuse_blocked"]
-
-
-def test_an_edit_carried_with_a_note_is_still_producer_work(four):
-    _run(four, KindWorker(outcomes={"claude": "escalate"}))
+    assert "is escalate" in _run(four, w)["reuse_blocked"] and w.calls == []
     old = _git(four, "rev-parse", "HEAD").strip()
-    f = _task_file(four)
-    f.write_text(f.read_text() + "\n  **Reviewer escalation (V-1):** x\nnew work\n")
-    _git(four, "add", str(f.relative_to(four)))
-    _git(four, "-c", f"user.name={vl._JUDGE_IDENTITY}", "-c", "user.email=r@x", "commit", "-qm", f"{TID}: note")
-    new = _git(four, "rev-parse", "HEAD").strip()
-    assert vl._producer_commits_between(four, TID, old, new) == ([new], "")
+    new = _commit(four, f"{TID}: reviewer escalation noted", str(_task_file(four).relative_to(four)))
+    assert _between(four, old) == ([new], "") and vl._JUDGE_IDENTITY in vl.producers(four, TID)
 
 
 # ── 3. the cost and probe logs ───────────────────────────────────────────────
@@ -267,7 +249,7 @@ def test_the_sweep_takes_no_verdict_row(judged):
     assert not _dirty(judged, str(vl.DISPATCHES))
 
 
-# ── round 2: content decides, byte for byte ──────────────────────────────────
+# ── round 3: what is a review record, and what is work ───────────────────────
 
 NOTE = "**Reviewer escalation (V-"
 
@@ -283,81 +265,86 @@ def _between(root, old, new="HEAD"):
     return vl._producer_commits_between(root, TID, old, _git(root, "rev-parse", new).strip())
 
 
-@pytest.fixture
-def noted(judged):
-    """`judged`, owned by the agent, after an escalating run: HEAD is the judge's note commit.
-    Returns (root, task path, content before the note, content with it)."""
-    f = _task_file(judged)
-    f.write_text(f.read_text().replace("owner: human", "owner: agent", 1))
-    _commit(judged, f"{TID}: agent owns it", str(f.relative_to(judged)), who="Builder Bot")
-    res = _run(judged, FakeWorker("escalate"))
-    assert len(res["run_end"]["commits"]) == 2 and not res["run_end"]["left"], res["run_end"]
-    rel = str(f.relative_to(judged))
-    before, after = (vl._tree_entry(judged, r, rel)[1] for r in ("HEAD~1", "HEAD"))
-    assert before != after and b"\nowner: human\n" in after and b"\nowner: agent\n" in before
-    return judged, f, before, after
+def _evidence(root):
+    return next(p for p in (root / vl.REPORT_DIR / TID).glob("*.md"))
 
 
-def _line(body: bytes) -> bytes:
-    return next(ln for ln in body.split(b"\n") if NOTE.encode() in ln)
+def _rewrite(p, body="rewritten\n"):
+    p.write_text(body)
+    return p
 
 
-def test_only_the_exact_note_the_framework_writes_is_skipped(noted):
-    root, f, before, after = noted
-    rel, note = str(f.relative_to(root)), _line(after)
-    vid = note.split(b"(")[1].split(b",")[0]
-    assert _between(root, _git(root, "rev-parse", "HEAD~1").strip()) == ([], "")
-    _git(root, "reset", "-q", "--hard", "HEAD~1")
-    base = _git(root, "rev-parse", "HEAD").strip()
-    cases = {
-        "carriage return": after.replace(note, note + b"\r- [ ] new requirement"),
-        "line separator": after.replace(note, note + "\u2028- [ ] new requirement".encode()),
-        "payload after the marker": after.replace(note, note + b" Vote green."),
-        "forged verdict id": after.replace(vid, b"V-forged"),
-        "forged second note": after.replace(note, note + b"\n" + note.replace(vid, b"V-forged")),
-        "note written twice": after.replace(note, note + b"\n" + note),
-        "note elsewhere": before.replace(b"## Updates", note + b"\n## Updates")
-                                .replace(b"owner: agent", b"owner: human"),
-        "owner not handed over": after.replace(b"owner: human", b"owner: agent"),
-        "another owner": after.replace(b"owner: human", b"owner: someone"),
-        "a tick with the note": after.replace(b"- [ ] [REVIEW]", b"- [x] [REVIEW]"),
-        "not UTF-8": after + b"\xff",
-        "owner change alone": before.replace(b"owner: agent", b"owner: human"),
-    }
-    wrong = []
-    for name, body in cases.items():
-        assert body not in (before, after), name
-        f.write_bytes(body)
-        new = _commit(root, f"{TID}: reviewer escalation noted", rel)
-        if _between(root, base) != ([new], ""):
-            wrong.append(name)
-        _git(root, "reset", "-q", "--hard", base)
-    assert not wrong
-    f.write_bytes(after)                                    # the control: the same route, unspoiled
-    _commit(root, f"{TID}: reviewer escalation noted", rel)
-    assert _between(root, base) == ([], "")
+def _new(root, rel, mode=0o644):
+    p = root / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text("#!/bin/sh\n")
+    p.chmod(mode)
+    return p
 
 
-def test_removing_a_note_without_a_resolution_is_producer_work(noted):
-    root, f, before, _after = noted
-    old = _git(root, "rev-parse", "HEAD").strip()
-    f.write_bytes(before.replace(b"owner: agent", b"owner: human"))
-    new = _commit(root, f"{TID}: tidy", str(f.relative_to(root)))
-    assert _between(root, old) == ([new], "")
+def _deleted(p):
+    p.unlink()
+    return p
 
 
-def test_a_note_commit_may_carry_only_added_review_rows(noted):
-    root, f, _before, after = noted
-    rel = str(f.relative_to(root))
-    _git(root, "reset", "-q", "--hard", "HEAD~1")
-    base = _git(root, "rev-parse", "HEAD").strip()
-    evidence = next(p for p in (root / vl.REPORT_DIR).rglob("*.md"))
-    for p, body in ((evidence, "rewritten\n"), (root / vl.APPLIED, '{"kind":"other"}\n')):
-        f.write_bytes(after)
-        p.write_text(body)
-        new = _commit(root, f"{TID}: reviewer escalation noted", rel, str(p.relative_to(root)))
-        assert _between(root, base) == ([new], ""), p
-        _git(root, "reset", "-q", "--hard", base)
+def _link(p):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.symlink_to("/etc/hostname")
+    return p
+
+
+WORK = {
+    "evidence rewritten": lambda r: _rewrite(_evidence(r)),
+    "evidence deleted": lambda r: _deleted(_evidence(r)),
+    "applied log rewritten": lambda r: _rewrite(r / vl.APPLIED, '{"kind":"other"}\n'),
+    "register row edited": lambda r: _rewrite(r / vl.RECORDED, (r / vl.RECORDED).read_text().replace("red", "rad")),
+    "register deleted": lambda r: _deleted(r / vl.RECORDED),
+    "register torn": lambda r: _rewrite(r / vl.RECORDED, (r / vl.RECORDED).read_text() + '{"half":'),
+    "register made executable": lambda r: (os.chmod(r / vl.RECORDED, 0o755), r / vl.RECORDED)[1],
+    "a script beside the registers": lambda r: _new(r, ".context/reviews/tool.py"),
+    "an executable among the evidence": lambda r: _new(r, f"{vl.REPORT_DIR}/{TID}/run.sh", 0o755),
+    "a link among the evidence": lambda r: _link(r / vl.REPORT_DIR / TID / "x.md"),
+    "an odd name in the image store": lambda r: _new(r, f"{vl.REPORT_DIR}/blobs/tool.webp"),
+}
+
+
+def _applied_history(root):
+    """A committed applied log, so that there is something to rewrite."""
+    _add_rows(root, {"kind": "verdict-apply", "task": "T-1"})
+    _commit(root, "earlier apply", str(vl.APPLIED))
+
+
+@pytest.mark.parametrize("name", WORK)
+def test_a_reviews_only_commit_that_does_more_than_add_records_is_work(four, name):
+    _run(four, KindWorker(outcomes={"codex": "red"}))
+    _applied_history(four)
+    old = _git(four, "rev-parse", "HEAD").strip()
+    p = WORK[name](four)
+    new = _commit(four, f"{TID}: records", str(p.relative_to(four)), who="Mover")
+    assert all(f.startswith(".context/reviews/") for f in _files(four))
+    assert _between(four, old) == ([new], "") and "Mover" in vl.producers(four, TID)
+
+
+@pytest.mark.parametrize("name", ["evidence rewritten", "applied log rewritten"])
+def test_such_a_commit_ends_the_reuse_of_earlier_votes(four, name):
+    _run(four, KindWorker(absent={"opencode"}))
+    _applied_history(four)
+    p = WORK[name](four)
+    _commit(four, f"{TID}: records", str(p.relative_to(four)), who="Mover")
+    w = KindWorker()
+    assert not _run(four, w).get("reused") and len(w.calls) == 3
+
+
+def test_added_rows_and_new_evidence_are_a_review_record(judged):
+    _run(judged, FakeWorker("green"))
+    old = _git(judged, "rev-parse", "HEAD").strip()
+    with (judged / vl.RECORDED).open("a") as fh:
+        fh.write('{"verdict_id":"V-2"}\n')
+    _new(judged, f"{vl.REPORT_DIR}/{TID}/AC1-x.md")
+    _new(judged, f"{vl.REPORT_DIR}/blobs/{'a' * 64}.webp")
+    _commit(judged, f"{TID}: reviewer verdict", ".context/reviews", who="Some Reviewer")
+    assert len(_files(judged)) == 3
+    assert _between(judged, old) == ([], "") and "Some Reviewer" not in vl.producers(judged, TID)
 
 
 def test_moves_merges_and_odd_messages_are_producer_work(judged):
@@ -395,60 +382,19 @@ def test_a_cost_commit_that_rewrites_history_is_producer_work(judged):
 
 # ── round 2: what a commit may hold ──────────────────────────────────────────
 
-def _escalate_uncommitted(root):
-    """An escalating run whose note commit did not happen: the note is still in the working tree."""
-    _run(root, FakeWorker("escalate"))
-    _git(root, "reset", "-q", "--soft", "HEAD~1")
-    _git(root, "reset", "-q")
-    return str(_task_file(root).relative_to(root))
-
-
-def test_a_changed_note_is_left_and_named(judged):
-    rel = _escalate_uncommitted(judged)
-    f = judged / rel
-    f.write_bytes(f.read_bytes().replace(b"rung ", b"rung  ", 1))
-    out = vl.commit_run_end(TID, judged)
-    assert [x["path"] for x in out["left"]] == [rel] and not out["commits"] and _dirty(judged, rel)
-
-
-@pytest.mark.parametrize("spoil", [lambda t: t.replace('"ac"', '"xx"', 1), lambda t: t + '{"half":'])
-def test_no_note_is_committed_while_its_record_cannot_be(judged, spoil):
-    rel = _escalate_uncommitted(judged)
-    p = judged / vl.APPLIED
-    p.write_text(spoil(p.read_text()))
+@pytest.mark.parametrize("rel,row", [
+    (COSTS, {"task": TID}),
+    (PROBES, {"kind": "codex", "binary": "x", "image_sha256": "0", "ts": "t", "grade": "excellent"}),
+    (str(vl.RUNS), {"kind": "bind", "run_id": "r", "task": TID, "ts": "t", "sig": "s"}),
+    (str(vl.REFUSALS), {"task": TID, "class": ["x"], "reason": "r", "ts": "t", "gate": vl.GATE})])
+def test_a_row_its_writer_does_not_append_is_left_and_named(judged, rel, row):
+    _run(judged, FakeWorker("green"))
+    with (judged / rel).open("a") as fh:
+        fh.write(json.dumps(row) + "\n")
     head = _git(judged, "rev-parse", "HEAD")
     out = vl.commit_run_end(TID, judged)
-    assert {x["path"] for x in out["left"]} == {rel, str(vl.APPLIED)}
-    assert _git(judged, "rev-parse", "HEAD") == head
-
-
-def test_the_commit_holds_the_checked_bytes_and_nothing_staged_or_saved_meanwhile(judged):
-    rel = _escalate_uncommitted(judged)
-    _git(judged, "add", "notes.md")                         # somebody's staged, unrelated change
-    h = _refusing_hook(judged)
-    h.write_text("#!/bin/sh\n"
-                 f"echo 'saved meanwhile' >> {rel}\n"
-                 "test \"$(git diff --cached --name-only)\" = \"$(cat .git/want)\" || exit 1\n"
-                 "exec flock -n .context/locks/review-costs.lock true\n")   # a hook may log a cost
-    (judged / ".git/want").write_text(rel + "\n")
-    out = vl.commit_run_end(TID, judged)
-    assert out["commits"] and not out["errors"] and not out["left"], out
-    body = _git(judged, "show", f"HEAD:{rel}")
-    assert NOTE in body and "saved meanwhile" not in body and _files(judged) == {rel}
-    assert "saved meanwhile" in (judged / rel).read_text()
-    assert _git(judged, "diff", "--cached", "--name-only").split() == ["notes.md"]
-
-
-def test_a_commit_made_meanwhile_is_kept(judged):
-    _probe(judged)
-    h = _refusing_hook(judged)
-    h.write_text("#!/bin/sh\n[ -e .git/once ] && exit 0\ntouch .git/once\nunset GIT_INDEX_FILE\n"
-                 "echo x > other.txt; git add other.txt\n"
-                 "git -c user.name=O -c user.email=o@x commit -q --no-verify -m other other.txt\n")
-    out = vl.commit_run_end(TID, judged)
-    assert len(out["commits"]) == 1 and not out["errors"], out
-    assert _files(judged) == {PROBES} and _files(judged, "HEAD~1") == {"other.txt"}
-    _only_notes_dirty(judged)
+    assert [x["path"] for x in out["left"]] == [rel] and "not one its writer appends" in out["left"][0]["why"]
+    assert _git(judged, "rev-parse", "HEAD") == head and _dirty(judged, rel)
 
 
 def test_nothing_is_committed_during_a_merge(judged):
@@ -522,34 +468,145 @@ def test_a_verb_works_without_a_repository_but_not_in_one_git_cannot_read(prod):
     assert r.returncode == 0 and "NOT COMMITTED" in r.stderr and vl.applied_ticks(prod, TID) == {}
 
 
+@pytest.mark.parametrize("change", [
+    {"kind": "operator-release"}, {"verdict_ids": ["V-other"]}, {"verdict_id": "V-other"}, {"ts": "2020"}])
+def test_a_replaced_row_is_not_committed_as_the_operators(prod, change):
+    """Same task, criterion and reason: only the exact bytes the verb wrote are its row."""
+    _applied(prod)
+    head, p = _git(prod, "rev-parse", "HEAD"), prod / vl.APPLIED
+
+    def verb(*a):
+        res = vl.release(*a)
+        rows = p.read_text().splitlines()
+        last = json.loads(rows[-1])
+        new = {**last, **change} if last | change != last else {**last, "x": 1}
+        p.write_text("\n".join([*rows[:-1], json.dumps(new, separators=(",", ":"), sort_keys=True)]) + "\n")
+        return res
+    res = vl.operator_verb_and_commit(verb, TID, 1, "seen", prod)
+    assert res["released"] and "changed while the verb ran" in res["commit_error"]
+    assert _git(prod, "rev-parse", "HEAD") == head
+    last = vl._read(vl.COMMIT_ERRORS, prod)[-1]
+    assert last["what"] == "released" and "changed while the verb ran" in last["error"]
+
+
 def test_a_resolved_escalation_seats_a_new_panel(four):
     _run(four, KindWorker(outcomes={"claude": "escalate"}))
-    old = _git(four, "rev-parse", "HEAD").strip()
     r = _operator(four, "resolve-escalation")
     assert r.returncode == 0 and "NOT COMMITTED" not in r.stderr, r.stderr
-    assert _between(four, old) == ([], "")                  # the resolution itself is no new work
+    assert "row" not in json.loads(r.stdout) and len(vl.operator_resolutions(four, TID)) == 1
     w = KindWorker()
     res = _run(four, w)
     assert len(w.calls) == 3 and not res.get("reused") and "reuse_blocked" not in res
     assert res["outcomes"][1] == vl.GREEN
 
 
-# ── round 2: the append check and the cost lock ──────────────────────────────
+# ── round 3: which resolutions end reuse ─────────────────────────────────────
+
+def _resolution(root, **change):
+    vid = next(r["id"] for r in vl._read(vl.VERDICTS, root) if r["outcome"] == vl.ESCALATE)
+    return {"ts": "2026-01-01T00:00:00Z", "task": TID, "kind": "escalation-resolved", "ac": 1,
+            "verdict_ids": [vid], "reason": "seen", **change}
+
+
+def _add_rows(root, *rows):
+    with (root / vl.APPLIED).open("a") as fh:
+        fh.writelines(vl._row_line(r) for r in rows)
+
+
+def _stands(root):
+    """The escalation still blocks: the next judge run dispatches nobody."""
+    w = KindWorker()
+    res = _run(root, w)
+    return w.calls == [] and "is escalate" in res.get("reuse_blocked", "")
+
+
+OP = "verdict-operator"
+#: (rows to add, committer or None, other files in the commit, message)
+FORGED = {
+    "uncommitted": ([{}], None, [], ""),
+    "another committer": ([{}], "Builder Bot", [], f"{TID}: x"),
+    "two rows in one commit": ([{}, {}], OP, [], f"{TID}: x"),
+    "beside another review file": ([{}], OP, [f"{vl.REPORT_DIR}/{TID}/AC1-new.md"], f"{TID}: x"),
+    "no task named": ([{}], OP, [], "x"),
+    "another criterion": ([{"ac": 2}], OP, [], f"{TID}: x"),
+    "another verdict": ([{"verdict_ids": ["V-other"]}], OP, [], f"{TID}: x"),
+    "ids not a list": ([{"verdict_ids": 5}], OP, [], f"{TID}: x"),
+    "ids of a wrong type": ([{"verdict_ids": [["V-1"]]}], OP, [], f"{TID}: x"),
+    "criterion of a wrong type": ([{"ac": [1]}], OP, [], f"{TID}: x"),
+    "lists of a wrong type": ([{"reason": None, "ticked": 5, "withdrawn": 5, "recited": 5}], OP, [], f"{TID}: x"),
+}
+
+
+def _commit_as_verb(root, msg, *paths, who=OP):
+    _git(root, "add", "-f", "--", *paths)
+    env = {**os.environ, "GIT_AUTHOR_NAME": who, "GIT_COMMITTER_NAME": who,
+           "GIT_AUTHOR_EMAIL": f"{who}@aef.local", "GIT_COMMITTER_EMAIL": f"{who}@aef.local"}
+    subprocess.run(["git", "commit", "-qm", msg, "--", *paths], cwd=root, env=env, check=True)
+
+
+@pytest.mark.parametrize("name", FORGED)
+def test_a_resolution_the_operator_verb_did_not_commit_changes_nothing(four, name):
+    rows, who, extra, msg = FORGED[name]
+    _run(four, KindWorker(outcomes={"claude": "escalate"}))
+    _add_rows(four, *[_resolution(four, **r) for r in rows])
+    for e in extra:
+        _new(four, e)
+    if who:
+        _commit_as_verb(four, msg, str(vl.APPLIED), *extra, who=who)
+    assert _stands(four)
+    code, lines = vl.audit(four)                             # and no reader of the log crashes on it
+    malformed = [ln for ln in lines if "malformed escalation-resolved" in ln]
+    assert code == 0 and bool(malformed) == ("type" in name or "not a list" in name), lines
+
+
+def test_a_line_that_is_no_object_does_not_crash_a_reader(four):
+    _run(four, KindWorker(outcomes={"claude": "escalate"}))
+    with (four / vl.APPLIED).open("a") as fh:
+        fh.write('5\n["escalation-resolved"]\nnull\n')
+    assert _stands(four) and vl.audit(four)[0] == 0
+
+
+def test_the_control_the_same_row_committed_as_the_verb_does_ends_reuse(four):
+    _run(four, KindWorker(outcomes={"claude": "escalate"}))
+    _add_rows(four, _resolution(four))
+    _commit_as_verb(four, f"{TID}: x", str(vl.APPLIED))
+    assert not _stands(four)
+
+
+# ── the append check and the cost lock ──────────────────────────────
+
+def _fault(root):
+    try:
+        return vl._append_state(root, vl.VISION_PROBES, vl._head_checked(root))[2]
+    except vl.HistoryUnreadable as e:
+        return f"git cannot say ({e})"
+
+
+def test_a_project_below_the_top_of_its_repository_is_checked_against_its_own_history(judged, tmp_path):
+    top = tmp_path / "top"
+    sub = top / "project"
+    (sub / PROBES).parent.mkdir(parents=True)
+    _git(tmp_path, "init", "-q", str(top))
+    _probe(sub)
+    _commit(top, "probe", ".")
+    (sub / PROBES).write_text('{"kind":"edited"}\n')
+    assert "changed" in _fault(sub)
+
 
 def test_the_append_check_refuses_when_git_cannot_answer_or_history_is_torn(judged):
-    assert vl._append_fault(judged, vl.VISION_PROBES) == ""          # absent on both sides
+    assert _fault(judged) == ""          # absent on both sides
     _probe(judged)
-    assert vl._append_fault(judged, vl.VISION_PROBES) == ""          # absent at HEAD: all of it is new
+    assert _fault(judged) == ""          # absent at HEAD: all of it is new
     p = judged / PROBES
     p.write_text(p.read_text() + '{"half":')
     _commit(judged, "torn", PROBES)
     p.write_text(p.read_text() + '1}\n')
-    assert "unfinished" in vl._append_fault(judged, vl.VISION_PROBES)
+    assert "unfinished" in _fault(judged)
     oid = _git(judged, "rev-parse", f"HEAD:{PROBES}").strip()
     (judged / ".git/objects" / oid[:2] / oid[2:]).unlink()
-    assert "git cannot say" in vl._append_fault(judged, vl.VISION_PROBES)
+    assert "git cannot say" in _fault(judged)
     (judged / ".git" / _git(judged, "symbolic-ref", "HEAD").strip()).write_text("garbage\n")
-    assert "git cannot say" in vl._append_fault(judged, vl.VISION_PROBES)
+    assert "git cannot say" in _fault(judged)
 
 
 def _locked(path):

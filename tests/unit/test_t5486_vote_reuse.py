@@ -80,8 +80,9 @@ def test_a_new_producer_commit_voids_reuse(four):
 
 def test_a_commit_that_only_touches_review_records_keeps_reuse(four):
     _first_run(four)
-    (four / ".context" / "reviews" / "note.txt").write_text("a review record\n")
-    _git(four, "add", ".context/reviews/note.txt")
+    with (four / vl.RECORDED).open("a") as fh:             # T-5879: a register, rows only added
+        fh.write('{"note":"a review record"}\n')
+    _git(four, "add", str(vl.RECORDED))
     _git(four, "commit", "-q", "-m", f"{TID}: reviewer verdict", env=_ident("Builder Bot"))
     w = KindWorker()
     _judge(four, dispatcher=w)

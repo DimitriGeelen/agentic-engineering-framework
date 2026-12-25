@@ -3184,8 +3184,8 @@ def _recorded(res: dict) -> bool:
 
 def judge_with_reassign(task_id: str, root: Path, **kw) -> dict:
     """One whole judge run (`_judge_with_reassign`), then the commit of what it left uncommitted:
-    the review registers, the cost and probe logs, an escalation's note in the task file (T-5879).
-    A refused commit is reported in `run_end` and on stderr; it never changes the run's result."""
+    the review registers, the cost and probe logs (T-5879). An escalation's note in the task file is
+    named, not committed. A refused commit is reported in `run_end` and on stderr; it never changes the run's result."""
     res = _judge_with_reassign(task_id, root, **kw)
     if kw.get("dry_run") or "criteria" not in res:      # nothing written, or no such task
         return res
