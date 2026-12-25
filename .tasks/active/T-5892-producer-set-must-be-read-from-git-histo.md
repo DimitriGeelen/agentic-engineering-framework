@@ -453,7 +453,15 @@ Details private (T-5578): `.context/private/security/T-5892/round3/results/`. Bo
 - Until T-5904 lands, the round-3b staleness code stays in place (stricter than round 2, weaker than T-5904's rule).
 - Round 4 → FIX (property level): P1 completeness is checked before any filtering, whenever HEAD exists, and the fault is recorded even when the file is absent now; P2 an evidence blob that cannot be read is a fault, distinct from "absent at that revision"; P3 the ledger's commit identities are read without strict decoding of prose, and an unsupported encoding header refuses only reads that need that commit's text; P4 any remaining repository evidence makes "no repository" refuse; P5 an invalid or over-long config count is a refusal, not a crash; P6 refs private to other worktrees are enumerated (or the limit is documented and tested); P7 a close that needs a reviewer verdict refuses on damaged history.
 
-## Decision
+### 2026-12-25 — independent review round 4 (codex UNSAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)
+Details private (T-5578): `.context/private/security/T-5892/round4/results/`. Both: P1, P2 (in the reader), P5, P6 hold; failing the audit on shallow or unreadable history is fail-closed and proportionate. Gaps: the "no repository" exemption added this round can be reached by a project that does have history; a commit encoded so the raw bytes do not contain the ASCII task id drops its author from the producer set; a damaged inner repository is replaced by a healthy outer one; an unborn HEAD skips completeness; an unreadable evidence blob is not treated as unreadable by the close path. Round 5 → FIX (property level):
+- U1: the no-repository exemption applies only when no review log has rows, no criterion carries a verdict annotation, and no repository-selecting variable was discarded; otherwise refuse. The test that allowed rows is changed to expect refusal.
+- U2: a commit whose declared encoding is not ASCII-compatible (UTF-16/32, UTF-7 and similar) makes task-dependent history queries refuse; ASCII-compatible encodings keep byte matching; the audit names every such commit.
+- U3: one shared preflight refuses when a directory between the project and the repository git selected holds repository evidence (a nearer damaged repository is never replaced by an outer one); evidence inspection that is truncated or uncertain is "unverifiable", not "none".
+- U4: an unborn HEAD with any other ref, worktree HEAD or non-empty HEAD log is a completeness fault.
+- U5: "could not read" is a typed fault carried from evidence checks to the close path and evaluated before any withdrawal; the audit's shallow-history message names the remedy (full-depth fetch).
+- U6: the state token covers reftable; the caller-pinning test covers import forms and aliases.
+
 
 <!-- Filled at completion of inception tasks via:
      fw inception decide T-XXX go|no-go|defer --rationale "..."
