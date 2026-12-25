@@ -350,6 +350,13 @@ date_finished: null
 
 ## Updates
 
+### 2026-12-25 — evidence from 010-termlink (msg e3941830), their T-2819 AC#1, rung 5
+1. Run run-t-2819-960906f4a3 (as_of 00:35:34Z, excluded_kinds []): claude-code V-20261225-8ff39185 green; codex V-20261225-805a06d8 not-evaluated; antigravity V-20261225-a08800cd not-evaluated.
+2. Reassigned run run-t-2819-5f649e730a (as_of 00:42:10Z, excluded_kinds [antigravity, codex]): mistral-vibe V-20261225-f2429579 green; opencode wrote NO ledger row (judge: "unknown (no-ledger-row) unavailable: no-verdict: rate limit (exit 0)").
+3. Run run-t-2819-3b32933d46 (as_of 00:47:35Z, excluded_kinds [antigravity, codex, opencode, vibe], "single-vendor panel"): "not-evaluated - OPERATOR: no seat kind could evaluate".
+4. Close gate: "NOT APPLIED … not-evaluated: seat(s) codex, antigravity of run run-t-2819-960906f4a3 did not evaluate …; 1 seat(s) across 1 vendor(s) did" — it judged run 1 alone.
+Confirmed: two greens of distinct vendors in separate runs (1 and 2) are not combined. Two further defects in scope: (a) the reassignment excluded mistral-vibe from run 3 although it had just voted green in run 2 (exclusion should drop only kinds that did not evaluate); (b) a rate-limited exit-0 seat wrote no ledger row, so it is neither UNAVAILABLE nor not-evaluated on the record.
+
 ### 2026-12-25T01:00:36Z — task-created [task-create-agent]
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5899-a-reassigned-seats-green-does-not-count-.md
