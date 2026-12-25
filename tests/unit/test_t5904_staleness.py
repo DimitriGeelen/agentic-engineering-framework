@@ -28,7 +28,8 @@ def no_kept_merges():
 def git(repo: Repo, *args: str, who: str = OTHER, ok: bool = True) -> str:
     env = {**os.environ, "GIT_AUTHOR_NAME": who, "GIT_AUTHOR_EMAIL": f"{who.lower()}@x",
            "GIT_COMMITTER_NAME": who, "GIT_COMMITTER_EMAIL": f"{who.lower()}@x"}
-    cp = subprocess.run(["git", *args], cwd=repo.path, capture_output=True, text=True, env=env)
+    cp = subprocess.run(["git", *args], cwd=repo.path, capture_output=True, text=True, env=env,
+                        errors="surrogateescape")
     assert not ok or cp.returncode == 0, cp.stderr
     return cp.stdout.strip()
 
@@ -293,6 +294,43 @@ def test_the_attributes_are_the_committed_ones_of_the_first_parent(repo, attrs, 
         pytest.skip("git before 2.41 reads the attributes of the working tree")
     (repo.path / ".gitattributes").write_text("" if attrs else f"{F} merge=union\n")
     assert (commit_records.clean_merge(repo.path, one, two) == "") is conflict
+
+
+# ── which paths ──────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("name", [":(top)a.py", "src/*.py", "src/new\nline.py", "src/caf\udce9.py", "-x.py"])
+def test_any_path_is_compared_as_it_is(repo, walk, name):
+    base = commit(repo, "T-1: a", {name: BASE, "src/zz.py": "1\n"})
+    rev = branch(repo, base, f"{TID}: work", {name: WORK}, who=MINE)
+    commit(repo, "T-3: other", {name: THEIRS})
+    commit(repo, "T-3: another file", {"src/zz.py": "2\n"}, who=MINE)
+    merged(repo, rev)
+    assert stale(repo, rev) is None
+    commit(repo, "T-3: move", {name: None, f"{name}2": BOTH})
+    assert stale(repo, rev) is None
+    git(repo, "commit", "-q", "--amend", "-m", "T-3: move", "--reset-author", who=MINE)
+    assert "producer" in why(repo, rev)
+
+
+def test_a_project_below_the_top_of_its_repository(repo, walk):
+    rev = commit(repo, f"{TID}: work", {f"proj/{F}": WORK, F: WORK}, who=MINE)
+
+    def ask():
+        return vl._stale_fault(vl._Base(repo.path / "proj", TID, ""), {"revision": rev})
+    commit(repo, "T-3: x", {f"proj/{F}": BASE})
+    assert ask() is None
+    commit(repo, "T-3: y", {f"proj/{F}": BASE + "#\n"}, who=MINE)
+    assert ask() and f"proj/{F}" in ask()[1]
+
+
+def test_more_paths_than_git_is_given_by_name(repo):
+    many = {f"src/{i}.py": f"{i}\n" for i in range(501)}
+    rev = commit(repo, f"{TID}: work", many, who=MINE)
+    commit(repo, "T-3: x", {f: t + "#\n" for f, t in many.items()})
+    assert stale(repo, rev) is None
+    commit(repo, "T-3: y", {"src/7.py": "y\n"}, who=MINE)
+    assert "src/7.py" in why(repo, rev)
 
 
 # ── no answer is not "not stale", and says so by its type (U5) ───────────────

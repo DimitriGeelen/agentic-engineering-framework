@@ -6,7 +6,7 @@ name: "A review green goes stale when the reviewed work stops shipping: later ch
 description: >
   Split from T-5892 (operator 2026-12-25)
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -40,7 +40,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T11:55:56Z
-last_update: '2026-12-25T12:01:28Z'
+last_update: 2026-12-25T17:51:33Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -97,12 +97,12 @@ bvp_scores_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] Rule (a): a post-review commit touching a reviewed path (renames followed) is stale when its author or committer is in the task's producer set, its message mentions the task, or it reverts an owned commit (`This reverts commit <sha>`); otherwise not
-- [ ] Rule (b): a reviewed revision that is not an ancestor of HEAD makes the green stale
-- [ ] Rule (c): for each merge after the review that touches a reviewed path, the result for that path equals git's clean merge of its parents (`git merge-tree --write-tree`); a conflict or any difference is stale
-- [ ] The round-3b line-count rule is removed; failure to answer any of (a)-(c) is "stale" (refusal), never "not stale"
-- [ ] Behavioural tests: plain revert, fixup and no-colon subjects, a commit under another id by a producer, an edit by a non-producer (not stale), a reset/squash that loses the reviewed revision, a rename then drop, a merge that moves or neutralises the reviewed code, a binary or submodule edited after review then dropped by a merge
-- [ ] Measured on this repository: stale reviewed revisions before, with round 3b, and with this rule (stated in the build report); existing tests green; `bin/fw test invariants` passes
+- [x] Rule (a): a post-review commit touching a reviewed path (renames followed) is stale when its author or committer is in the task's producer set, its message mentions the task, or it reverts an owned commit (`This reverts commit <sha>`); otherwise not
+- [x] Rule (b): a reviewed revision that is not an ancestor of HEAD makes the green stale
+- [x] Rule (c): for each merge after the review that touches a reviewed path, the result for that path equals git's clean merge of its parents (`git merge-tree --write-tree`); a conflict or any difference is stale
+- [x] The round-3b line-count rule is removed; failure to answer any of (a)-(c) is "stale" (refusal), never "not stale"
+- [x] Behavioural tests: plain revert, fixup and no-colon subjects, a commit under another id by a producer, an edit by a non-producer (not stale), a reset/squash that loses the reviewed revision, a rename then drop, a merge that moves or neutralises the reviewed code, a binary or submodule edited after review then dropped by a merge
+- [x] Measured on this repository: stale reviewed revisions before, with round 3b, and with this rule (stated in the build report); existing tests green; `bin/fw test invariants` passes
 - [ ] A two-vendor independent review of the change before close
 
 ### Human
@@ -290,6 +290,9 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q tests/unit/test_t5904_staleness.py > /tmp/t5904-v.out 2>&1 && grep -q passed /tmp/t5904-v.out
+python3 -m pytest -q tests/unit/t4779_stale_review_release_test.py tests/unit/t5116_stale_mention_test.py > /tmp/t5904-w.out 2>&1 && grep -q passed /tmp/t5904-w.out
+bin/fw vendor self --check --task T-5904
 
 ## RCA
 
@@ -387,3 +390,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5904-a-review-green-goes-stale-when-the-revie.md
 - **Context:** Initial task creation
+
+### 2026-12-25T17:51:15Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
