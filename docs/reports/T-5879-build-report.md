@@ -451,8 +451,8 @@ Scope: real defects only. What needs rows put into the ledger or the logs by a p
 
 | Item | Property now held | Where |
 |---|---|---|
-| X1 | "Resolved already" is part of the check the verb and the printed advice share. Such an id is in no printed command: it is left out beside open ones, and said to be resolved when it is the only one. | `_settled`, `_ids_fault`, `_advice`, `_ids_to_resolve` |
-| X2 | A verdict of any outcome is refused at recording when the task file at HEAD does not show the criterion with the text that was judged (refusal class `not-as-committed`). The same is asked again right before the commit, for the rows being committed; when git cannot say, nothing is committed. An escalation that was committed beside another text names its step by hand: reword the criterion, commit the task file, have it judged again, and remove a note that is left. | `_not_as_judged`, `record`, `_commit_verdicts`, `_escalations` |
+| X1 | "Resolved already" is part of the check the verb and the printed advice share. Such an id is in no printed command: it is left out beside open ones, and said to be resolved when it is the only one. One exception: a resolved id whose note stands under its criterion again may be named, to remove that note. | `_settled`, `_ids_fault`, `_advice`, `_ids_to_resolve` |
+| X2 | A verdict of any outcome is refused at recording when the task file at HEAD does not show the criterion with the text that was judged (refusal class `not-as-committed`). These are two guarantees: recording refuses a mismatch it sees, and the commit refuses one that came up afterwards, which leaves the row on disk, uncommitted. When git cannot say, nothing is committed. An escalation that was committed beside another text names its step by hand: reword the criterion, commit the task file, have it judged again, and remove a note that is left. | `_not_as_judged`, `record`, `_commit_verdicts`, `_escalations` |
 | X3 | Advice for a resolution row that is not committed, from the audit and from the verb, is only to commit the log and run the ledger audit again. The audit then says whether anything is left to do. | `_PENDING_ADVICE`, `uncounted_resolution_lines`, `operator_verb_and_commit` |
 | X4 | One check of shape decides whether a row is a verdict, before it is used as one or as a conflict. | `_is_verdict`, `_escalations` |
 
@@ -485,3 +485,54 @@ No live judge run was made.
 - `00eed9b4d`: X1-X5 and their tests
 - `a7de71d0c`: vendored copy synced
 - the commit that adds this section (`T-5879: round 10 — build report, criteria ticked`)
+
+# Round 10b (Z1-Z5)
+
+Short round on advice and recovery after a refusal. Where this section and round 10's differ, this one holds.
+
+## What changed (lib/verdict_ledger.py)
+
+| Item | Property now held | Where |
+|---|---|---|
+| Z1 | The step "reword, commit, have it judged again" is named only while a criterion has the text the escalation was raised on, and says which one has it now. Afterwards the audit says that the text is gone and there is nothing to resolve. | `_Astray`, `_escalations`, `_home` |
+| Z2 | A verdict commit brings in its own rows and no refused one. Every uncommitted row in the ledger is checked; a row goes along only when the committed task file shows its criterion as judged and it is by the worker that commits. Any other is held back with its receipt, and stays in the working ledger, uncommitted and not counting, until the operator discards it. The advice for a refused row is to discard it, no longer to commit it. | `_pending_lines`, `_held_back`, `_put_back`, `_commit_verdicts`, `_uncommitted_why` |
+| Z3 | The valid rows of a batch are committed when another is refused. The result then has both the commit and an error that names the refused rows, and each of those is journalled with its own reason only. | `_commit_verdicts`, `_record_for_worker_locked` |
+| Z4 | When git does not answer at recording, that is a refusal of its own (class `history-unreadable`), logged, with the advice to record again. It is not taken for another text. | `record` |
+| Z5 | For a mix of resolved and open ids the refusal names all resolved ones and every open one, noted or not, with one command for the open ones. An id that is no escalation is said to be that. | `_ids_to_resolve` |
+
+`judge_cli.py` and `review_cost.py` did not need a change.
+
+## X1 and X2 of round 10, stated exactly
+
+- X1: advice never names a resolved id for resolving, unless its note stands under the criterion again; then the command removes that note.
+- X2: recording refuses a mismatch it observes. The commit refuses a mismatch that appeared after recording; the row then exists on disk, uncommitted.
+
+## Behaviour to know about
+
+- **Rows of other workers are held back too, not only refused ones.** Before, a verdict commit took along any row another worker had left uncommitted. Such a row never counts, because its commit is not by its worker, and it then fails the audit for good. Now it stays uncommitted and can be discarded. A worker's own earlier row still goes with its next commit.
+- While the commit is made, held rows are in `verdicts.jsonl.held` and `recorded.jsonl.held` beside the logs. If the run is killed then, the next verdict commit puts them back.
+- A row held back still fails the ledger audit in this checkout until the operator discards it, as any uncommitted verdict does. A clone does not see it.
+
+## Tests
+
+- New: `tests/unit/test_t5879_round10b_refused_rows.py`, 20 tests. In a clone with the round 10 module 17 fail; the other 3 pass there (a control, and rows staying on disk when a commit fails).
+- Changed: the round 10 test of the step for X2 now follows it to the end and asserts the audit output, and a test for a text no criterion has was added. All 3 fail on the round 10 module.
+- Every Python test file naming one of the four modules (148 with tests): 3483 passed, 0 failed, in each mode, first without and then with `PROJECT_ROOT`.
+- Related bats: 21 files, 223 ok, 0 not ok. `bin/fw test invariants`: 175 ok, 0 not ok (one failed before the new test file was committed, because it was untracked). `bin/fw vendor self --check`: in sync.
+- On this repository the ledger audit output (463 rows, 0 failures) and the producer sets of all 98 tasks with verdicts are identical under the round 10 and round 10b code on the same repository state. It holds no escalation and no resolution row, so these rules are shown by tests only.
+
+No live judge run was made.
+
+## Not done
+
+1. Only the framework's own verdict commits hold rows back. A commit made another way that takes the whole ledger file still takes a refused row along; Z1's step is then what the operator is told.
+2. An id without a row, or a row without a digest, is not refused at commit. The recorder writes both always.
+3. After a refused operator `release` with a resolution row pending, the message names the commit and the audit but not to run the release again.
+4. The new test file has no component card.
+5. Items 1 and 2 of round 10's list still stand.
+
+## Commits of this round
+
+- `40e47062c`: Z1-Z5 and their tests
+- `de302b288`: vendored copy synced
+- the commit that adds this section (`T-5879: round 10b — build report, criteria ticked`)

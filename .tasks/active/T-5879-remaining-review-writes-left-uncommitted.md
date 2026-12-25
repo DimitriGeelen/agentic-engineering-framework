@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:25:32Z
-last_update: 2026-12-25T16:20:53Z
+last_update: 2026-12-25T17:22:13Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -164,6 +164,12 @@ bvp_scores_proposed:
 - [x] X4: one check of a verdict row's shape, before it is used as a verdict or as a conflict
 - [x] X5: tests for each case, in the checkout and in a clone, with every printed command run as printed
 - [x] Round 10 regression: every test file touching verdict_ledger / judge_cli / review_cost / commit_records green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`; ledger audit output and producer sets on this repository identical before and after
+- [x] Z1: the step for an escalation recorded beside another text ends once no criterion has that text; the test follows the step and asserts the audit output
+- [x] Z2: a verdict row refused at commit goes with no later verdict commit, and neither does its receipt; it stays uncommitted on disk until the operator discards it (tested: refuse, judge again, commit, discard)
+- [x] Z3: the valid rows of a batch are committed when another is refused; the refused ones are named and journalled each for itself
+- [x] Z4: no answer from git at recording is a named refusal (`history-unreadable`), distinct from `not-as-committed`
+- [x] Z5: the refusal for a mix of resolved and open ids names every open one, with a command that works
+- [x] Round 10b regression: every test file touching verdict_ledger / judge_cli / review_cost / commit_records green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`; ledger audit output and producer sets on this repository identical before and after
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
