@@ -3216,7 +3216,7 @@ def judge_with_reassign(task_id: str, root: Path, **kw) -> dict:
 def _print_run_end(res: dict) -> None:
     end = res.get("run_end") or {}
     for e in end.get("errors") or []:
-        print(f"NOT COMMITTED: {e}", file=sys.stderr)
+        print(e if e.startswith(vl.COMMITTED_OTHER) else f"NOT COMMITTED: {e}", file=sys.stderr)
     for x in end.get("left") or []:
         print(f"NOT COMMITTED: {x['path']} was left for you to commit — {x['why']}", file=sys.stderr)
 
