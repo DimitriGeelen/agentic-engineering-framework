@@ -136,6 +136,19 @@ def test_validator_flags_unknown_field_and_wrong_object(tmp_path):
     assert "W-XML-IO-FIELD-ENTITY" in _io_findings(tmp_path, "started-work", type_ref="Arc")
 
 
+@pytest.mark.parametrize("value,refused", [("0", False), ("3", False), ("4", True)])
+def test_confidence_is_a_closed_range(tmp_path, value, refused):
+    """T-5916: the template's "confidence: 0-3" is the rule, so an expect outside it is refused."""
+    assert ROWS["aef.inception_question.confidence"]["in"] == ["0", "1", "2", "3"]
+    found = _io_findings(tmp_path, value, field="aef.inception_question.confidence", type_ref="InceptionQuestion")
+    assert ("E-XML-IO-EXPECT-CONTRADICTS" in found) is refused
+
+
+def test_a_wider_confidence_range_reaches_the_catalog(tree):
+    cat = fc.build(tree(fc.INC_MD, "confidence: 0-3 ", "confidence: 0-5 "))
+    assert _values(cat, "aef.inception_question.confidence")[-1] == "5"
+
+
 # ── this project serves it ────────────────────────────────────────────────────────────────
 
 

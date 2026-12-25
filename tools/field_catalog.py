@@ -192,6 +192,18 @@ def grep(path, pattern, what, upper=False):
     return f"{path} {what}", read
 
 
+def int_range(path, pattern, what):
+    """A small closed range written "0-3": every number in it. The catalog format has no range key;
+    832's answer for a range this small is the list of its values (T-5912)."""
+    def read(root):
+        found = re.findall(pattern, _text(root, path), re.M)
+        if len(found) != 1:
+            raise CatalogError(f"{path}: {what} found {len(found)} times, expected once")
+        low, high = map(int, found[0])
+        return [str(n) for n in range(low, high + 1)]
+    return f"{path} {what}", read
+
+
 def regex_const(path, name):
     """The pattern text of a module-level ``NAME = re.compile(r"…")``."""
     def read(root):
@@ -211,6 +223,8 @@ INC_MD = ".tasks/templates/inception.md"
 INC_SH = "lib/inception.sh"
 INC_LC = "lib/inception_lifecycle.py"
 INC_READY = "lib/inception-readiness.sh"
+INC_DEC = "lib/inception_decisions.py"
+ASSUME = "lib/assumption.sh"
 LEDGER = "lib/verdict_ledger.py"
 T0_PY = "lib/tier0_action.py"
 T0_SH = "agents/context/check-tier0.sh"
@@ -262,6 +276,8 @@ ENTITIES = {
                                         via=("lib/bvp.sh", r"cost_estimate_proposed")),
             "origin": f("object", "Who asked for it: the operator, an agent, a peer, …",
                         via=("agents/task-create/create-task.sh", r'line = "origin: ')),
+            "unlocks_inception_decision": f("list", "The inception decisions this build task ships, T-XXX:decision-id",
+                                            via=(INC_DEC, r'fm\.get\("unlocks_inception_decision"\)')),
             "github_issue": f("integer", "The GitHub issue it came from", via=("lib/issues.py", r"\^github_issue:")),
             "context": f("string", "Body section Context: background, problem, goal, expected outcome",
                          via=(TASK_MD, r"^## Context$")),
@@ -292,6 +308,11 @@ ENTITIES = {
                                 via=(INC_SH, r"\*\*Recommendation:\*\* \{rec\}")),
             "recommendation_rationale": f("string", "Why the agent recommends it",
                                           via=(INC_SH, r"\*\*Rationale:\*\*")),
+            "evidence": f("string", "What backs the recommendation", via=(INC_SH, r"\*\*Evidence:\*\*")),
+            "go_no_go_criteria": f("string", "Body section Go/No-Go Criteria, written before the recommendation",
+                                   via=(INC_MD, r"^## Go/No-Go Criteria$")),
+            "inception_decisions": f("list", "What a GO promises, each with where it ships; checked when it closes",
+                                     via=(INC_DEC, r'fm\.get\("inception_decisions"\)')),
             "target_blast_radius": f("integer", "Expected number of components a GO would touch, 0-9"),
             "voi_score": f("number", "Value of answering the question, 0-1"),
             "problem_statement": f("string", "Body section Problem Statement", via=(INC_MD, r"^## Problem Statement$")),
@@ -302,8 +323,10 @@ ENTITIES = {
         "fields": {
             "id": f("string", "The question's number within its inception, e.g. IW-1", key="primary",
                     via=(INC_READY, r"IW-\[0-9\]\+")),
+            "question": f("string", "The question itself", via=(INC_MD, r"IW-1: <question text>")),
             "confidence": f("integer", "Confidence in the current answer, 0 (guess) to 3 (verified)",
-                            via=(INC_MD, r"confidence: 0-3")),
+                            [int_range(INC_MD, r"confidence: (\d+)-(\d+)", "confidence")],
+                            via=(INC_MD, r"confidence: \d+-\d+")),
             "disposition": f("string", "How the question was settled; empty while it is open",
                              [grep(INC_READY, r'grep -qE "disposition:\[\[:space:\]\]\*\(([a-z|]+)\)"', "disposition")],
                              via=(INC_READY, r"disposition:")),
@@ -319,8 +342,26 @@ ENTITIES = {
                           via=(INC_SH, r"\*\*Decision\*\*: \{decision\}")),
             "rationale": f("string", "Why", via=(INC_SH, r"\*\*Rationale\*\*: \{rationale\}")),
             "date": f("dateTime", "When it was recorded", via=(INC_SH, r"\*\*Date\*\*: \{timestamp\}")),
+            "diverges_from": f("string", "The agent's recommendation, when the operator decided otherwise",
+                               via=(INC_SH, r"\*\*Diverges from Recommendation\*\*: \{diverges\}")),
             "corrected": f("string", "The verdict it replaced and who corrected it, if it was corrected",
                            via=(INC_SH, r"\*\*Corrected\*\*: from")),
+        },
+    },
+    "Assumption": {
+        "owners": [],
+        "fields": {
+            "id": f("string", "The assumption's id, A-NNN", key="primary", via=(ASSUME, r"^    'id': next_id,")),
+            "statement": f("string", "What is assumed", via=(ASSUME, r"^    'statement': statement,")),
+            "status": f("string", "Whether it was tested, and how that ended",
+                        [grep(ASSUME, r"^    'status': '(\w+)',$", "add"),
+                         grep(ASSUME, r'do_assumption_update "(\w+)"', "validate and invalidate")],
+                        via=(ASSUME, r"^    'status':")),
+            "validation_method": f("string", "How it will be tested", via=(ASSUME, r"^    'validation_method':")),
+            "evidence": f("list", "What proved or disproved it, with dates", via=(ASSUME, r"^    'evidence':")),
+            "linked_task": task_ref("The inception it belongs to", key="foreign", via=(ASSUME, r"^    'linked_task': task,")),
+            "created": f("date", "When it was registered", via=(ASSUME, r"^    'created': timestamp,")),
+            "resolved_date": f("date", "When it was validated or invalidated", via=(ASSUME, r"^    'resolved_date':")),
         },
     },
     "Session": {
