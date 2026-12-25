@@ -19,8 +19,8 @@ Single definition for every gate that resolves task -> commits/files: the render
 and the review-rung component count (lib/verdict_ledger.py `_owns`).
 
 `mentions()` is the other relation, and just as single: the commit's message names the task
-anywhere. It decides who counts as a producer (lib/verdict_ledger.py), where leaving one out is
-the unsafe error. Task ids are ASCII digits everywhere.
+anywhere. `names()`, either relation, decides who counts as a producer (lib/verdict_ledger.py),
+where leaving one out is the unsafe error. Task ids are ASCII digits everywhere.
 
 CLI:
     task_commits.py files <T-XXX> [--root DIR] [-z]   the paths, unique, sorted
@@ -58,8 +58,14 @@ def owns(subject: str, task_id: str) -> bool:
 
 
 def mentions(message: str, task_id: str) -> bool:
-    """True when `message` names `task_id` anywhere, and not as part of a longer id."""
-    return re.search(rf"(?<![A-Za-z0-9-]){re.escape(task_id)}(?![0-9])", message) is not None
+    """True when `message` names `task_id` anywhere, a branch name included, and not as part of a longer
+    id."""
+    return re.search(rf"(?<![A-Za-z0-9]){re.escape(task_id)}(?![0-9])", message) is not None
+
+
+def names(commit: commit_records.Commit, task_id: str) -> bool:
+    """True when `commit` mentions the task or belongs to it. Whoever made it is a producer of the task."""
+    return mentions(commit.message, task_id) or owns(commit.subject, task_id)
 
 
 def ids_in(message: str) -> set[str]:
@@ -74,11 +80,16 @@ def owned_commits(root: str | Path, task_id: str, *, all_refs: bool = True,
 
     Raises subprocess.CalledProcessError / OSError / TimeoutExpired when git cannot answer, and
     commit_records.HistoryRecordError (a SubprocessError) when a record cannot be read (T-5892);
-    callers that must fail closed can tell that apart from "no commits"."""
+    callers that must fail closed can tell that apart from "no commits". So does a repository that
+    does not hold its whole history: it cannot say that nothing belongs to the task."""
     if not TASK_ID_RE.match(task_id or ""):
         return []
-    revs = [rev_range] if rev_range else ["--all"] if all_refs else ["HEAD"]
-    mine = [c for c in commit_records.commits(root, *revs, timeout=timeout) if owns(c.subject, task_id)]
+    if rev_range or not all_refs:
+        commit_records.require_complete_history(root)
+        listed = commit_records.commits(root, rev_range or "HEAD", timeout=timeout)
+    else:
+        listed = commit_records.whole_history(root, timeout=timeout)
+    mine = [c for c in listed if owns(c.subject, task_id)]
     paths = commit_records.paths(root, mine, timeout=timeout)
     return [(c.sha, c.subject, p) for c, p in zip(mine, paths)]
 

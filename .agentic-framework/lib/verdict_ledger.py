@@ -114,6 +114,7 @@ import secrets
 import shutil
 import time
 import uuid
+from collections import Counter
 from typing import NamedTuple, NoReturn
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1095,7 +1096,7 @@ def _launcher_pins(root: Path, revision: str, settings: dict, kind: str) -> dict
             raise ValueError(f"{launcher} is a symlink to {st['path']}, which is not one of this "
                              f"project's fw launchers ({', '.join(_WORKER_LAUNCHERS)})")
         cp = subprocess.run(["git", "cat-file", "blob", f"{rev}:./{st['path']}"], cwd=str(root),
-                            capture_output=True, timeout=60)
+                            capture_output=True, timeout=60, env=commit_records.env())
         if cp.returncode != 0:
             raise ValueError(f"{st['path']} is not tracked at {rev[:9]}: a review seat runs only a "
                              f"launcher the reviewed revision holds. Commit it")
@@ -2313,8 +2314,13 @@ def _head_checked(root: Path) -> str:
     rc_sym, ref = _git_out(root, "symbolic-ref", "-q", "HEAD")
     if rc_dir == 0 and rc_sym == 0 and ref.strip():
         rc_ref, _ = _git_out(root, "show-ref", "--verify", "-q", ref.strip())
-        if rc_ref == 1:                     # the branch HEAD names does not exist: unborn
-            return ""
+        if rc_ref == 1:                     # the branch HEAD names does not exist, or is damaged
+            try:
+                there = commit_records.ref_exists(root, ref.strip())
+            except RUN_ERRORS as e:
+                raise HistoryUnreadable(f"git cannot resolve HEAD: {e}")
+            if not there:                   # unborn
+                return ""
     raise HistoryUnreadable(f"git cannot resolve HEAD (rev-parse rc={rc}) — the task's committed "
                             f"history, and the review strength it requires, cannot be established")
 
@@ -3382,10 +3388,10 @@ def history_fault(root: Path, rel: Path) -> str:
 
 
 def _history_fault_walk(root: Path, rel: Path) -> str:
-    """'' when `rel` is append-only against git history: every commit that touched it keeps the
-    previous committed lines as an exact prefix, and the working file keeps the last committed
-    lines as its prefix. Uncommitted lines beyond that are allowed (T-3580 round 5 — the same
-    walk `load_ledger` makes for verdicts.jsonl, applied to the completions file)."""
+    """'' when `rel` is append-only against git history: every version keeps the rows of each of its
+    parents (`_versions`), and the working file keeps the lines committed at HEAD as its prefix.
+    Uncommitted lines beyond that are allowed (T-3580 round 5 — the same walk `load_ledger` makes
+    for verdicts.jsonl, applied to the completions file)."""
     rc, _ = _git_out(root, "rev-parse", "-q", "--verify", "HEAD")
     if rc == 128:
         # T-4314: an absent or blank file has no history to verify.
@@ -3393,28 +3399,18 @@ def _history_fault_walk(root: Path, rel: Path) -> str:
         if not p.is_file() or not _nonblank(p.read_text(encoding="utf-8", errors="replace")):
             return ""
         return "git cannot answer (not a repository) — history is unverifiable"
-    history = ""
-    if rc == 0:
-        rc, history = _git_out(root, "rev-list", "--reverse", "HEAD", "--", str(rel))
-        if rc != 0:
-            return f"git rev-list failed (rc={rc}) — history is unverifiable"
-        if history or (root / rel).is_file():
-            try:
-                commit_records.require_complete_history(root)
-            except RUN_ERRORS as e:
-                return f"{e} — history is unverifiable"
+    prev: list[str] = []
     try:
-        prefix = _prefix(root) if history else ""
+        head = _head_checked(root)
+        if head and _was_committed(root, rel, head):
+            commit_records.require_complete_history(root)
+            for v in _versions(root, rel, head):
+                prev = v.lines
+    except Rewritten as e:
+        return (f"commit {e.sha[:9]} modified, deleted or replaced committed {rel.name} rows — "
+                f"it is append-only")
     except (HistoryUnreadable, *RUN_ERRORS) as e:
         return f"{e} — history is unverifiable"
-    prev: list[str] = []
-    for sha in history.split():
-        rc, blob = _git_out(root, "show", f"{sha}:{prefix}{rel}")
-        lines = _nonblank(blob) if rc == 0 else []
-        if lines[:len(prev)] != prev:
-            return (f"commit {sha[:9]} modified, deleted or replaced committed {rel.name} rows — "
-                    f"it is append-only")
-        prev = lines
     cur = _nonblank((root / rel).read_text(encoding="utf-8", errors="replace")) \
         if (root / rel).is_file() else []
     if cur[:len(prev)] != prev:
@@ -3744,7 +3740,7 @@ def _identities(parts: list[str], message: str) -> set[str]:
 def producers_checked(root: Path, task_id: str, task_text: str = "") -> tuple[set[str], str]:
     """(identities, error). Derived from git, never self-reported.
 
-    Every commit whose message references the task id contributes its author and
+    Every commit that names the task (`task_commits.names`) contributes its author and
     committer name/email and every Co-Authored-By trailer; a `producer:` /
     `producers:` frontmatter field adds to the set. A commit whose every changed path
     is a review record (`_records_only`) is not work, and is skipped.
@@ -3755,9 +3751,9 @@ def producers_checked(root: Path, task_id: str, task_text: str = "") -> tuple[se
     try:
         idx = _all_commit_index(root) if _TASK_ID_RE.match(task_id) else None
         if idx is not None:
-            commits = [(c, p) for c, p in idx.get(task_id, []) if task_commits.mentions(c.message, task_id)]
+            commits = [(c, p) for c, p in idx.get(task_id, []) if task_commits.names(c, task_id)]
         else:
-            mine = [c for c in _commits(root, "--all") if task_commits.mentions(c.message, task_id)]
+            mine = [c for c in _commits(root, "--all") if task_commits.names(c, task_id)]
             commits = list(zip(mine, _commit_paths(root, mine)))
     except (HistoryUnreadable, *RUN_ERRORS) as e:
         return set(), f"git history cannot be read: {e}"
@@ -3803,12 +3799,13 @@ _ROW_ID_RE = re.compile(r"^T-\d+$")
 class Ledger:
     """verdicts.jsonl as VERIFIED against the accepted history (T-3581 round 3).
 
-    The file is append-only, and git is what proves it. For every commit on HEAD that touched
-    the file, the previous content must be an exact line-prefix of the new content: a row that
+    The file is append-only, and git is what proves it. Every version HEAD's history holds, on
+    either side of a merge, must keep the rows of each of its parents (`_versions`): a row that
     was modified, deleted (a withdrawal included) or replaced breaks the chain and the whole
     ledger refuses. The working file must have the committed content as its exact prefix; the
-    lines beyond it are UNCOMMITTED and never count. A row's introducing commit is the commit
-    whose diff first contains its bytes — established by the walk, not by a text search.
+    lines beyond it are UNCOMMITTED and never count. A row's introducing commit is the first
+    whose version has it and whose parents' versions do not — established by the walk, not by a
+    text search.
 
       committed  [(row, intro)]  intro = {"sha", "ids"}; in ledger order
       pending    [row]           in the working file, not in HEAD
@@ -4103,10 +4100,11 @@ def _commits(root: Path, *rev_args: str) -> list[commit_records.Commit]:
     if tok is not None and held is not None and held[0] == tok and rev_args in held[1]:
         return held[1][rev_args]
     try:
-        commit_records.require_complete_history(root)
-        got = commit_records.commits(root, *rev_args)
         if rev_args == ("--all",):
-            commit_records.require_complete_history(root, got)
+            got = commit_records.whole_history(root)
+        else:
+            commit_records.require_complete_history(root)
+            got = commit_records.commits(root, *rev_args)
     except RUN_ERRORS as e:
         raise HistoryUnreadable(f"could not read the commit history: {e}")
     if tok is not None and len(got) <= 2048 and _git_state_token(root) == tok:
@@ -4116,10 +4114,11 @@ def _commits(root: Path, *rev_args: str) -> list[commit_records.Commit]:
     return got
 
 
-def _commit_paths(root: Path, listed: list[commit_records.Commit], *pathspec: str, diff_filter: str = "") -> list[list[str]]:
-    """The exact paths each commit changed. Raises HistoryUnreadable like `_commits`."""
+def _commit_paths(root: Path, listed: list[commit_records.Commit], *pathspec: str, **how) -> list[list[str]]:
+    """The exact paths each commit changed (`commit_records.paths`). Raises HistoryUnreadable like
+    `_commits`."""
     try:
-        return commit_records.paths(root, listed, *pathspec, diff_filter=diff_filter)
+        return commit_records.paths(root, listed, *pathspec, **how)
     except RUN_ERRORS as e:
         raise HistoryUnreadable(f"could not read the paths the commits changed: {e}")
 
@@ -4143,6 +4142,103 @@ def _nonblank(text: str) -> list[str]:
     return [ln for ln in text.split("\n") if ln.strip()]
 
 
+class _Version(NamedTuple):
+    sha: str
+    lines: list[str]        # the rows of the file there; blank lines are none
+    added: list[str]        # those that no parent's version has
+
+
+def _blob_ids(root: Path, revs: list[str], name: str) -> list[str]:
+    """The blob id of `name`, a path from the top of the repository, at each of `revs`; '' where the
+    tree listing says it is not there. Raises when git cannot say, or it is no file."""
+    out = commit_records._git(root, ["cat-file", "--batch-check"],
+                              b"".join(os.fsencode(f"{r}:{name}\n") for r in revs)).split(b"\n")
+    if len(out) != len(revs) + 1:
+        raise HistoryUnreadable(f"git did not answer for every version of {name}")
+    got = []
+    for rev, row in zip(revs, out):
+        f = row.split(b" ")
+        if len(f) == 3 and f[1] == b"blob":
+            got.append(f[0].decode())
+        elif _git_raw(root, "ls-tree", "-z", "--full-tree", rev, "--", name):
+            raise HistoryUnreadable(f"{name} at {rev[:9]} could not be read")
+        else:
+            got.append("")
+    return got
+
+
+def _was_committed(root: Path, rel: Path, head: str) -> bool:
+    """Whether any commit HEAD reaches ever held `rel`, or the working tree or HEAD does now."""
+    return (root / rel).is_file() or bool(_git_raw(root, "ls-tree", "-z", head, "--", str(rel))) \
+        or bool(commit_records.ids(root, "-1", "--full-history", head, "--", str(rel)))
+
+
+def _versions(root: Path, rel: Path, head: str):
+    """Yields a _Version for each version of the append-only file `rel` in the history of `head`,
+    parents first, and last the one at `head`. Both sides of every merge are walked (T-5892 round 3).
+    Raises Rewritten at the first commit that does not keep its parents' rows: after one parent they
+    are its exact beginning; a merge has every parent's rows, unchanged and in their order, whatever
+    it puts between them. Raises when git cannot answer."""
+    rows = commit_records.ids_with_parents(root, "--full-history", "--topo-order", "--reverse", head,
+                                           "--", str(rel))
+    name = f"{_prefix(root)}{rel}"
+    oids = dict(zip([sha for sha, _ in rows] + [head],
+                    _blob_ids(root, [sha for sha, _ in rows] + [head], name)))
+    waiting = Counter(p for _, parents in rows for p in parents)
+    held: dict[str, list[str]] = {}
+
+    def at(sha: str, parents: list[str]) -> list[str]:
+        same = next((held[p] for p in parents if oids[p] == oids[sha]), None)
+        if same is not None or not oids[sha]:
+            return same or []
+        rc, text = _git_out(root, "show", f"{sha}:{name}")
+        if rc:
+            raise HistoryUnreadable(f"{name} at {sha[:9]} could not be read")
+        return _nonblank(text)
+
+    for sha, parents in rows:
+        if not all(p in held for p in parents):
+            raise HistoryUnreadable(f"git listed commit {sha[:9]} before its parents")
+        lines = at(sha, parents)
+        before = [held[p] for p in parents]
+        for was in before:
+            if lines is not was and lines[:len(was)] != was:
+                rest = iter(lines)
+                if len(parents) < 2 or not all(ln in rest for ln in was):
+                    raise Rewritten(sha)
+        if len(before) < 2:
+            added = lines[len(before[0]):] if before else lines
+        else:
+            had: Counter = Counter()
+            for was in before:
+                had |= Counter(was)
+            added = []
+            for ln in lines:
+                if had[ln] > 0:
+                    had[ln] -= 1
+                else:
+                    added.append(ln)
+        held[sha] = lines
+        yield _Version(sha, lines, added)
+        for p in parents:
+            waiting[p] -= 1
+            if not waiting[p]:
+                del held[p]
+    yield _Version(head, at(head, []), [])
+
+
+def _origins(versions) -> tuple[list[str], list[str]]:
+    """(rows at HEAD, the commit that added each) from `_versions`. Rows with the same text go to the
+    commits that added them in turn."""
+    came: dict[str, list[str]] = {}
+    lines: list[str] = []
+    for v in versions:
+        for ln in v.added:
+            came.setdefault(ln, []).append(v.sha)
+        lines = v.lines
+    return lines, [came[ln].pop(0) if len(came[ln]) > 1 else came[ln][0] for ln in lines]
+
+
 def load_ledger(root: Path) -> Ledger:
     led = Ledger()
     cur = _nonblank((root / VERDICTS).read_text(encoding="utf-8", errors="replace")) \
@@ -4155,41 +4251,40 @@ def load_ledger(root: Path) -> Ledger:
             if cur:
                 led.faults.append("git cannot answer (not a repository) — ledger history is unverifiable")
             return led
-        history = []
-        if rc == 0:
-            try:
-                history = _commits(root, "--reverse", "HEAD", "--", str(VERDICTS))
-            except HistoryUnreadable as e:
-                # T-4314 again: no row here and no ledger at HEAD is nothing that could count.
-                if cur or _git_raw(root, "ls-tree", "-z", "HEAD", "--", str(VERDICTS)):
-                    led.faults.append(f"{e} — ledger history is unverifiable")
-                return led
+        head = _head_checked(root)
         prev: list[str] = []
-        seen: set[str] = set()
-        for c in history:
-            sha = c.sha
-            rc, blob = _git_out(root, "show", f"{sha}:{VERDICTS}")
-            lines = _nonblank(blob) if rc == 0 else []
-            if lines[:len(prev)] != prev:
+        shas: list[str] = []
+        if head:
+            try:
+                commit_records.require_complete_history(root)
+                prev, shas = _origins(_versions(root, VERDICTS, head))
+            except Rewritten as e:
                 led.faults.append(
-                    f"commit {sha[:9]} modified, deleted or replaced committed ledger rows — "
+                    f"commit {e.sha[:9]} modified, deleted or replaced committed ledger rows — "
                     f"the ledger is append-only")
                 return led
-            intro = {"sha": sha, "names": {c.author.strip(), c.committer.strip()},
-                     "ids": _identities([c.author, c.author_email, c.committer, c.committer_email], c.message)}
-            for ln in lines[len(prev):]:
-                obj = _parse(ln)
-                if obj is None:
-                    led.torn.append(ln)
-                    continue
-                rid = obj.get("id")
-                if isinstance(rid, str) and rid in seen:
-                    led.faults.append(f"duplicate row id {rid!r} (again in {sha[:9]})")
-                    return led
-                if isinstance(rid, str):
-                    seen.add(rid)
-                led.committed.append((obj, intro))
-            prev = lines
+            except (HistoryUnreadable, *RUN_ERRORS) as e:
+                # T-4314 again: no row here and no ledger at HEAD is nothing that could count.
+                if cur or _git_raw(root, "ls-tree", "-z", head, "--", str(VERDICTS)):
+                    led.faults.append(f"{e} — ledger history is unverifiable")
+                return led
+        seen: set[str] = set()
+        intros = {c.sha: {"sha": c.sha, "names": {c.author.strip(), c.committer.strip()},
+                          "ids": _identities([c.author, c.author_email, c.committer, c.committer_email],
+                                             c.message)}
+                  for c in commit_records.read(root, list(dict.fromkeys(shas)))}
+        for ln, sha in zip(prev, shas):
+            obj = _parse(ln)
+            if obj is None:
+                led.torn.append(ln)
+                continue
+            rid = obj.get("id")
+            if isinstance(rid, str) and rid in seen:
+                led.faults.append(f"duplicate row id {rid!r} (again in {sha[:9]})")
+                return led
+            if isinstance(rid, str):
+                seen.add(rid)
+            led.committed.append((obj, intros[sha]))
     except (HistoryUnreadable, *RUN_ERRORS) as e:
         led.faults.append(f"git failed: {e} — ledger history is unverifiable")
         return led
@@ -4409,7 +4504,8 @@ def _worker_fault(base: _Base, row: dict, intro: dict | None) -> tuple[str, str]
         return "revision", (f"at reviewed revision {rev[:9]} the criterion is not the text the "
                             f"worker digested ({row['ac_digest']})")
     for e, h in (row.get("evidence_sha256") or {}).items():
-        shown = subprocess.run(["git", "show", f"{rev}:{e}"], cwd=str(root), capture_output=True)
+        shown = subprocess.run(["git", "show", f"{rev}:{e}"], cwd=str(root), capture_output=True,
+                               env=commit_records.env())
         if shown.returncode == 0 and hashlib.sha256(shown.stdout).hexdigest() != h:
             return "revision", f"evidence {e!r} at reviewed revision {rev[:9]} is not what the worker hashed"
     if intro is not None:
@@ -4697,6 +4793,14 @@ class HistoryUnreadable(VerdictRefused):
     Distinct from "there is no history": that is an answer, this is not, and it refuses."""
 
 
+class Rewritten(HistoryUnreadable):
+    """Commit `sha` did not keep the rows an append-only file had in one of its parents."""
+
+    def __init__(self, sha: str):
+        super().__init__(f"commit {sha[:9]} did not keep committed rows")
+        self.sha = sha
+
+
 class UndecodableOutput(HistoryUnreadable, commit_records.HistoryRecordError):
     """git answered, with text that cannot be read. Refused wherever either kind of failure is."""
 
@@ -4902,6 +5006,16 @@ def _cards_at(root: Path, rev: str) -> dict[str, str]:
     return cards
 
 
+def _owned(root: Path, task_id: str) -> list[tuple[commit_records.Commit, list[str]]]:
+    """[(commit, paths)] of the commits on any branch that belong to `task_id`, newest first. Raises
+    HistoryUnreadable when git cannot answer."""
+    idx = _all_commit_index(root) if _TASK_ID_RE.match(task_id) else None
+    if idx is not None:
+        return [(c, p) for c, p in idx.get(task_id, []) if _owns(c.subject, task_id)]
+    mine = [c for c in _commits(root, "--all") if _owns(c.subject, task_id)]
+    return list(zip(mine, _commit_paths(root, mine)))
+
+
 def _git_components(root: Path, task_id: str) -> list[str]:
     """(round 8, Claude N3) The fabric components the task's commits changed, read from git —
     not the frontmatter `components:` that close fills only after the last `apply`. Every commit
@@ -4912,19 +5026,18 @@ def _git_components(root: Path, task_id: str) -> list[str]:
     the cards committed AT THAT COMMIT as well as at HEAD, so a card removed, renamed or
     relocated later — in the working tree or in a commit — does not erase the attribution.
     (Claude R8-2 note): only the task's OWN commits count (`_owns`: the subject opens with a
-    task-id list naming it), not a commit whose message merely mentions the id."""
+    task-id list naming it), not a commit whose message merely mentions the id.
+    T-5892 round 3: an owned merge counts for what differs from any of its parents, so for what it
+    left out as well as for what it brought in."""
     head = _head_checked(root)
     key = (str(root), task_id, head)
     if key in _GIT_COMPONENTS:
         return _GIT_COMPONENTS[key]
     if not head:
         return []
-    idx = _all_commit_index(root) if _TASK_ID_RE.match(task_id) else None
-    if idx is not None:
-        commits = [(c, p) for c, p in idx.get(task_id, []) if _owns(c.subject, task_id)]
-    else:
-        mine = [c for c in _commits(root, "--all") if _owns(c.subject, task_id)]
-        commits = list(zip(mine, _commit_paths(root, mine)))
+    commits = _owned(root, task_id)
+    merges = [c for c, _ in commits if len(c.parents) > 1]
+    commits += zip(merges, _commit_paths(root, merges, every_parent=True))
     at_head = _cards_at(root, head) if commits else {}
     comps: set[str] = set()
     for c, raw in commits:
@@ -5130,7 +5243,11 @@ def _stale_fault(ctx: _Ctx, row: dict) -> tuple[str, str] | None:
 
     A path is work only if its content at HEAD differs from R and it is not a release artifact
     (T-4779): a release commit adding dist/ copies, or a change reverted before close, is not. A merge
-    the task owns is work in every path it changed against its first parent (T-5892)."""
+    the task owns is work in every path it changed against its first parent (T-5892).
+
+    A path the task had changed by R and that is not at HEAD what it was at R is stale whoever's commit
+    did it (T-5892 round 3): the difference is read from the two trees, so work that a merge or a
+    conflict resolution dropped is seen without any commit listing it."""
     rev = str(row.get("revision") or "")
     artifacts = _RELEASE_ARTIFACTS + declared_release_artifacts(ctx.root)[0]  # T-5079
     try:
@@ -5143,6 +5260,9 @@ def _stale_fault(ctx: _Ctx, row: dict) -> tuple[str, str] | None:
         changed = {os.fsdecode(f) for f in _git_raw(
             ctx.root, "diff-tree", "-r", "-z", "--name-only", "--no-renames", "--no-ext-diff", "--no-textconv",
             "--ignore-submodules=none", rev, "HEAD").split(b"\0") if f}
+        owned = _owned(ctx.root, ctx.task_id)
+        # what the task's commits reach beyond R; the ones not among these are in R's history
+        later = set(commit_records.ids(ctx.root, *(c.sha for c, _ in owned), f"^{rev}")) if owned else set()
     except (HistoryUnreadable, *RUN_ERRORS):
         return "stale-review", f"git cannot say what changed since reviewed revision {rev[:9]} — refusing"
     for c, files in zip(mine, touched):
@@ -5151,6 +5271,12 @@ def _stale_fault(ctx: _Ctx, row: dict) -> tuple[str, str] | None:
             return "stale-review", (f"{ctx.task_id} work changed after reviewed revision {rev[:9]} "
                                     f"(commit {c.sha[:9]} touches {_shown(work[0])}) — the verdict is about "
                                     f"code that no longer ships; review again")
+    gone = sorted(f for c, files in owned if c.sha not in later for f in files
+                  if f in changed and not f.startswith(_NOT_WORK + artifacts))
+    if gone:
+        return "stale-review", (f"{_shown(gone[0])}, which {ctx.task_id} had changed by reviewed revision "
+                                f"{rev[:9]}, is different at HEAD — the verdict is about code that no "
+                                f"longer ships; review again")
     return None
 
 
@@ -5424,7 +5550,7 @@ def green_degraded_of(ctx: _Ctx, crit, last: dict) -> str:
 
 def _producer_commits_between(root: Path, task_id: str, old: str, new: str) -> tuple[list[str], str]:
     """(commits, error): commits in old..new that `producers_checked` would count for `task_id` —
-    the message references the task and the commit is not a review record (`_records_only`).
+    it names the task and is not a review record (`_records_only`).
     `error` is non-empty when git cannot say, or `old` is not an ancestor of `new` (no reuse either
     way)."""
     if not old or not new:
@@ -5434,7 +5560,7 @@ def _producer_commits_between(root: Path, task_id: str, old: str, new: str) -> t
         if rc != 0:
             return [], f"revision {old[:9]} is not an ancestor of {new[:9]}"
     try:
-        mine = [c for c in _commits(root, f"{old}..{new}") if task_commits.mentions(c.message, task_id)]
+        mine = [c for c in _commits(root, f"{old}..{new}") if task_commits.names(c, task_id)]
         return [c.sha for c in mine if not _records_only(root, c, _commit_paths_of(root, c))], ""
     except (HistoryUnreadable, *RUN_ERRORS):
         return [], f"git cannot list the commits between {old[:9]} and {new[:9]}"
@@ -5544,24 +5670,24 @@ def operator_resolutions(root: Path, task_id: str) -> list[dict]:
                for r in _read(APPLIED, root)) or history_fault(root, APPLIED):
         return []
     try:
-        return [r for c in _commits(root, "HEAD", "--", str(APPLIED)) if not _not_the_verbs_commit(root, c, task_id)
+        return [r for c in _commits(root, "--full-history", "HEAD", "--", str(APPLIED)) if not _not_the_verbs_commit(root, c, task_id)
                 for r in _rows_added(root, _changes(root, c.sha)) if _is_resolution(r) and r["task"] == task_id]
     except (HistoryUnreadable, *RUN_ERRORS):
         return []
 
 
 def _applied_origins(root: Path) -> dict[int, commit_records.Commit]:
-    """{line number of APPLIED: the commit that appended it}. Lines of a commit that did anything but
-    append are missing. Raises when git cannot answer."""
-    out: dict[int, commit_records.Commit] = {}
-    for c in _commits(root, "--reverse", "HEAD", "--", str(APPLIED)):
-        for x in _changes(root, c.sha):
-            added = _added_rows(root, [x])[0] if x.path == str(APPLIED) else None
-            if added is not None:
-                first = 0 if x.old_mode == _ABSENT else _blobs(root, [x.old])[x.old].count(b"\n")
-                for i in range(added.count(b"\n")):
-                    out.setdefault(first + i, c)
-    return out
+    """{line number of APPLIED at HEAD: the commit that added it}. Raises when git cannot answer."""
+    head = _head_checked(root)
+    was = _tree_entry(root, head, APPLIED)
+    if not was:
+        return {}
+    _lines, shas = _origins(_versions(root, APPLIED, head))
+    made = {c.sha: c for c in commit_records.read(root, list(dict.fromkeys(shas)))}
+    numbers = [i for i, raw in enumerate(was[1].split(b"\n")) if raw.strip()]
+    if len(numbers) != len(shas):
+        raise HistoryUnreadable(f"the rows of {APPLIED} at HEAD could not be numbered")
+    return {i: made[sha] for i, sha in zip(numbers, shas)}
 
 
 def _reissue(root: Path, task_id: str, ac: int) -> str:
