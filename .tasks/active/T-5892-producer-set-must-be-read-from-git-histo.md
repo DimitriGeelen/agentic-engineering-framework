@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:55:34Z
-last_update: 2026-12-25T15:36:10Z
+last_update: 2026-12-25T16:48:59Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -146,6 +146,11 @@ cost_estimate_proposed:
 - [x] W2 (round 6): the close asks for every answer before its first write and stops when one cannot be read, also when only the second look fails
 - [x] W3 (round 6): only the documented status for "no log" means that HEAD has no log; any other raises
 - [x] W4 (round 6): tests make each of these calls fail, at the first and at the second look, on an open and on a ticked criterion, and no tick is written or withdrawn
+- [x] Y1 (round 6b): a note that something could not be read makes the decision and the close unreadable, also when the panel evaluation returns no fault
+- [x] Y2 (round 6b): the close records torn ledger lines only after every criterion is decided, for green and non-green results alike; when a later one cannot be read, no file changes
+- [x] Y3 (round 6b): "missing" from git's object listing means absent only beside a new walk of every ref that does not list the commit; that `dispatch_record` and `_signed_ok` raise when a file cannot be read is tested, and the report names the lines
+- [x] Y4 (round 6b): the tests also raise a timeout, a missing git and a refused permission; a later criterion fails after an earlier decision; a real red vote of an earlier run is not left out
+- [x] Y5 (round 6b): every caller of `reusable_votes` and `operator_resolutions` handles the typed fault, and nothing calls `panel_sources`
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

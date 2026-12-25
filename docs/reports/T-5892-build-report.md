@@ -480,3 +480,59 @@ The ledger audit prints the same 54 lines before and after (exit 3: warnings onl
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check --task T-5892`: in sync.
 
 Left open, in the private folder: `.context/private/security/T-5892/residuals.md`.
+
+# Round 6b: Y1-Y5
+
+Property: whatever the close could not read reaches it as that, however it was noticed, and the close writes nothing
+before its last decision. On-host manipulation (T-3581) and staleness (T-5904) are out of scope and unchanged.
+Commits: `5f8923730` (code and tests), `12f460f87` (vendored copy), and the commit that adds this section.
+
+| Item | What holds now |
+|---|---|
+| Y1 | A note that something could not be read counts also when the panel evaluation returns no fault. `criterion_decision` then gives "invalid, unreadable" in place of a green, so every reader of a decision sees it, and `_answer` looks at the notes before the fault. |
+| Y2 | `_answer` writes nothing. `apply` collects the torn ledger lines of all decisions, green or not, and records them after the last one. If a later criterion cannot be read, no file changes. |
+| Y3 | `_is_commit` takes "missing" for absent only beside a new walk of every ref that does not list the commit. A commit the walk does list, or a walk that fails, is unreadable. The other helpers raise already, see below. |
+| Y4 | The tests also raise `TimeoutExpired`, `FileNotFoundError` and `PermissionError`. A later criterion fails after an earlier one was decided, as a tick and as a withdrawal. A real red vote of run 1 is all that keeps run 2 from closing, and it is never left out. |
+| Y5 | See the callers below. Nothing calls `panel_sources`; the name is left only as a key of the applied log. |
+
+**Y3, what needed no change** (lines of `lib/verdict_ledger.py` at `5f8923730`). `dispatch_record` (2264) and `_signed_ok`
+(2298) read through `_numbered` (648) and `_dispatch_key` (737). Neither catches an error, so a register or key that
+cannot be read raises `OSError`. `criterion_decision` and `_answer` turn that into an `Unreadable`. What the helpers
+return as a reason or as "no" (not registered, no key, bad signature) comes from what was read. Tested with the
+dispatch, run and completion registers and the key.
+
+**Y5, the callers.** `operator_resolutions` has one, `reusable_votes`, which passes `unread` and raises.
+`reusable_votes` has two: `_panel_core`, whose errors `criterion_decision` and `_answer` catch, and `reuse_plan`. The
+judge's `_note_reuse` catches the latter's, reuses nothing and gives the reason. That reason no longer repeats a
+failed command line.
+
+## Behaviour changes
+
+1. A revision that git calls missing costs one walk of every ref before the row is called invalid.
+2. A torn ledger line is recorded after the decisions, so not at all when the close stops on something unreadable. The
+   next close records it.
+
+## For the reviewers
+
+1. No path in today's code leaves a note without a fault, so the tests of Y1 add the note themselves. In the same way a real
+   torn line makes every criterion refuse at once, so the test in which a later criterion fails simulates both decisions.
+2. `satisfying_verdict`, which the judge and the render check use, still records a torn line at once. It decides no tick.
+
+## Same answers on this repository
+
+The ledger audit prints the same output before and after (463 rows, exit 3: warnings only).
+
+## Tests
+
+- New: `test_t5892_round6b_answers.py` (64) and `test_t5892_round6b_reuse.py` (22). Against the round-6 code 15 of the
+  first fail. The other 49 and all 22 of the second pass there: they pin what already held (Y3, Y4, Y5).
+- The answers file and the red-vote tests also pass with an empty home directory and no git identity in the environment.
+- No existing test was changed.
+- Regression, 430 test files that name a changed module or close a task, each run without and then with `PROJECT_ROOT`:
+  423 green both times, three are helper files without tests. Four are red both times, the same tests as in round 6:
+  - `test_t3843_arc_close_recommendation.py` (5 tests) and `test_audit_cron_drift.bats` (test 1), as reported in round 5.
+  - `continuous_task_counter.bats` (3 tests): green with a clean environment.
+  - `verification_pipe_buffer.bats` (2 tests): red under the background runner, green run directly.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check --task T-5892`: in sync.
+
+Left open, in the private folder: `.context/private/security/T-5892/residuals.md`.
