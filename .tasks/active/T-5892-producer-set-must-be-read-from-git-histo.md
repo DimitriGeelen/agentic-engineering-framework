@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:55:34Z
-last_update: 2026-12-25T12:14:10Z
+last_update: 2026-12-25T13:48:07Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -136,6 +136,12 @@ cost_estimate_proposed:
 - [x] P5 (round 4): a configuration count git would not accept is a refusal in every reader and command, never a crash
 - [x] P6 (round 4): the refs private to every worktree are enumerated and walked, also when the worktree's files are gone
 - [x] P7 (round 4): a close that needs a reviewer's verdict refuses on history that cannot be read, and withdraws nothing
+- [x] U1 (round 5): "never was in a repository" holds only when no review log has a row, no criterion of the task carries a verdict and no inherited variable names a repository; otherwise the readers and the close refuse
+- [x] U2 (round 5): while a commit declares an encoding that can hide a task id, the producer, file, component and verdict questions refuse for every task; encodings that keep ASCII are matched on their bytes; the audit names every such commit
+- [x] U3 (round 5): one shared check refuses when a directory nearer than the repository git took holds part of another one; what is left of a repository and cannot be looked at, or not all of it, is not "none"
+- [x] U4 (round 5): a HEAD that names no commit is an empty history only without any other ref, worktree HEAD or HEAD log
+- [x] U5 (round 5): "could not be read" is a type of its own from the evidence checks to the close, and the close stops on it before it withdraws a tick (the staleness check still gives plain text: T-5904); the shallow-history message names the remedy
+- [x] U6 (round 5): the state token follows the reftable format; the list of callers sees every import form and alias
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

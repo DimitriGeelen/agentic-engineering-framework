@@ -376,3 +376,57 @@ The ledger audit prints the same 54 lines before and after round 4 (463 rows, ex
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check --task T-5892`: in sync.
 
 Left open, in the private folder: `.context/private/security/T-5892/residuals.md`.
+
+# Round 5: U1-U6
+
+Property: the repository that was read is the project's own, "never had a history" and "no commit yet" are claimed only
+when nothing says otherwise, a commit that can hide which task it names stops the question, and "could not be read"
+reaches the close as itself. Staleness is out of scope and unchanged (T-5904).
+Commits: `45223a9a8` (code and changed tests), `466321001` (new tests), `f3c8804e7` (vendored copy), and the commit that
+adds this section.
+
+| Item | What holds now |
+|---|---|
+| U1 | `no_repository` is true only when git finds none, no piece of one is left, no inherited variable names one (`GIT_DIR`, `GIT_COMMON_DIR`, `GIT_WORK_TREE`, `GIT_OBJECT_DIRECTORY`) and none of the six review logs has a row. The close adds: no criterion of the task carries a verdict. Every reader shares the first part, so `task_commits files` exits 3 there too. |
+| U2 | `commit_records.require_matchable` is asked before commits are selected by task. One commit in an encoding that can hide a task id refuses producers, files, components, vote reuse and verdicts for every task. Encodings that keep ASCII are matched on their bytes. The ledger audit gives a WARN per commit and repeats the ids in its last line. |
+| U3 | `require_complete_history`, which every reader asks first, walks from the project up to the repository git took and refuses at a nearer directory that holds part of another. More pieces are recognised. A `config` too long to search, a link that points nowhere or a special file raises. |
+| U4 | The same function refuses when HEAD names no commit and there is another ref, a worktree HEAD or a HEAD log. `_head_checked` and the tick audit ask it before they say "no commit yet". |
+| U5 | `verdict_ledger.Unreadable` is the type of a "could not be read" reason. Evidence, the criterion at the reviewed revision, ancestry, the ledgers, the review strength, the producers and the panel's registry give it; `Decision.unreadable` carries it; `apply` stops on it before it withdraws or ticks. The shallow message says to fetch at full depth and how. |
+| U6 | The state token includes the reftable table list, also of linked worktrees. The caller list sees `from ... import`, aliases, star imports, `getattr` and `import_module`. |
+
+## Behaviour changes
+
+1. **One commit in such an encoding on any ref blocks the verdicts of every task**, and only rewriting that commit
+   lifts it. Refused: UTF-16/32, UTF-7, EBCDIC, the ISO-2022 family, HZ, the Arabic Mac sets, and names Python does not
+   know. This repository has none in 19,411 commits.
+2. A project outside git that has review-log rows can no longer close a task that needs a reviewer's verdict.
+3. An orphan checkout, and a repository that was fetched into but has no commit checked out, refuse until HEAD has
+   a commit.
+
+## For the reviewers
+
+1. **U5 does not cover the staleness check.** It still answers a failed read with a plain "stale", and a tick can be
+   withdrawn on that. It is a one-line change that belongs to T-5904; details are in the private residuals.
+2. ISO-2022 and UTF-7 are refused although a plain id does show in their bytes, because it need not.
+3. The reftable part is tested by replacing the table list by hand: git 2.43 here cannot create such a repository.
+
+## Same answers on this repository
+
+The ledger audit prints the same 54 lines before and after (exit 3: warnings only).
+
+## Tests
+
+- New: `test_t5892_round5_encodings.py` (28) and `test_t5892_round5_repository.py` (70). Against the round-4 code 19 and
+  62 of them fail (two names the tests import were added there so that the file loads).
+- **Assertions changed:** `test_t5892_round4_completeness.py`, rows without a repository now refuse (U1), and its caller
+  list was rewritten (U6); `test_t5892_round4_records.py`, the two encoding cases moved to the new file, where they
+  refuse (U2); `test_t5892_round3_history.py`, a repository named by an inherited variable is not "no repository" (U1).
+- `test_t5879_round7_reported_by_the_reader.py`: its simulated fault now has the new type; assertion unchanged.
+- Regression, each file run without and then with `PROJECT_ROOT`: 374 unit and web files that name a changed module or
+  close a task. 370 green each time. Two of the rest are helper files without tests. Two are red, neither from this round:
+  - `tests/web/test_t3843_arc_close_recommendation.py`: the same 5 tests fail on the round-4 code.
+  - `test_audit_cron_drift.bats`, test 1: its fixture has no commit yet, and the review-evidence check
+    (`lib/evidence_gate.py`, not changed here) fails there on listing HEAD.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check --task T-5892`: in sync.
+
+Left open, in the private folder: `.context/private/security/T-5892/residuals.md`.
