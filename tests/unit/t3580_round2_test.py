@@ -281,8 +281,22 @@ RENDER2 = ("- [ ] [REVIEW] The review and list layout reads clearly when rendere
            "  **Steps:**\n  1. Open the pages\n  **Expected:** the layout is tidy\n  **If not:** note it\n")
 
 
+def _seed_framework_files(root):
+    """T-5909: commit the shipped files a review dispatch reads AS COMMITTED (seat registry,
+    dispatcher, worker settings) in the fixture project. Without them the ledger falls back to the
+    git HEAD of the framework running the tests; in a tree without .git (a `git archive` export)
+    that reads nothing, so no worker kind has a vendor or vision and nothing can be dispatched."""
+    for rel in (vl.TERMLINK_SH, vl.WORKER_SETTINGS):
+        dst = root / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes((_HERE / rel).read_bytes())
+        _git(root, "add", str(rel))
+    rt.commit_registry(root, (_HERE / vl.BACKENDS).read_text())
+
+
 @pytest.fixture()
 def rprod(repo):
+    _seed_framework_files(repo)
     (repo / "web/blueprints").mkdir(parents=True)
     (repo / "web/blueprints/review.py").write_text('@bp.route("/review")\ndef r(): pass\n')
     _mk_task(repo, RENDER2, extra_fm="components:\n  - web/blueprints/review.py\n")
