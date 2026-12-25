@@ -5,7 +5,7 @@ name: "verdict_ledger and human_ac_ticks disagree on where a Human criterion end
 description: >
   010-termlink report 2026-12-25 (msg 74685cbf, their T-2837)
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -39,7 +39,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T16:32:15Z
-last_update: '2026-12-25T16:46:14Z'
+last_update: 2026-12-25T19:08:34Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -96,9 +96,9 @@ bvp_scores_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] One shared function decides where a Human criterion block ends; `verdict_ledger` (annotation placement and reading) and `human_ac_ticks.boxes()` (both call sites) use it
-- [ ] `verdict_ledger.apply` places the annotation directly under the criterion's own lines (before any `#` template line), so older readers also see it
-- [ ] Tests: a Human section with `#` template comment lines after the criterion; tick, annotate, then the tick audit passes; the reverse (annotation before `#` lines) still passes; existing tick-audit and verdict tests green
+- [x] One shared function decides where a Human criterion block ends; `verdict_ledger` (annotation placement and reading) and `human_ac_ticks.boxes()` (both call sites) use it
+- [x] `verdict_ledger.apply` places the annotation directly under the criterion's own lines (before any `#` template line), so older readers also see it
+- [x] Tests: a Human section with `#` template comment lines after the criterion; tick, annotate, then the tick audit passes; the reverse (annotation before `#` lines) still passes; existing tick-audit and verdict tests green
 - [ ] 010-termlink told the task id and the be-tag that carries the fix
 
 ### Human
@@ -286,8 +286,16 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q tests/unit/test_t5908_criterion_block.py
+bats tests/unit/t4075_inception_decide_tick_provenance.bats tests/unit/t4768_cli_decide_commits_tick_provenance.bats
+bin/fw vendor self --check
 
 ## RCA
+
+**Symptom:** a reviewer-derived tick FAILed the tick audit as "unprovenanced", although its green verdict and its applied tick were both recorded.
+**Root cause:** `verdict_ledger` inserted the annotation at the end of the parsed span (which includes `# …` template lines); `human_ac_ticks` stops reading at the first line starting with `#`.
+**Why structurally allowed:** each module had its own idea of where a criterion ends, and no test ran the reviewer path into the tick audit on a Human section holding template lines.
+**Prevention:** one rule, `lib/criterion_block.py`, used by both, and `tests/unit/test_t5908_criterion_block.py`, which takes the reported shape through apply, commit and audit, with the old layout as a failing control.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -383,3 +391,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5908-verdictledger-and-humanacticks-disagree-.md
 - **Context:** Initial task creation
+
+### 2026-12-25T19:08:14Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
