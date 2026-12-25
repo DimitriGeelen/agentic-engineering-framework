@@ -272,7 +272,7 @@ def test_a_copy_of_a_counted_row_is_named_while_it_is_pending(judged):
     assert vl.uncounted_resolution_lines(judged) == []
 
 
-@pytest.mark.parametrize("fails", ["_changes", "_tree_entry", "history_fault", "_not_the_verbs_commit"])
+@pytest.mark.parametrize("fails", ["_applied_origins", "_tree_entry", "history_fault", "_not_the_verbs_commit"])
 @pytest.mark.parametrize("error", [OSError("gone"), vl.HistoryUnreadable("no answer")])
 def test_a_history_failure_during_the_audit_is_a_warning(judged, monkeypatch, fails, error):
     (judged / vl.APPLIED).parent.mkdir(parents=True, exist_ok=True)

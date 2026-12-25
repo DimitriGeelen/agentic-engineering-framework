@@ -136,7 +136,7 @@ def test_git_failure_keeps_the_finding(repo, monkeypatch):
     real = hat._git
 
     def broken(root, *args):
-        if args[:1] == ("ls-tree",):
+        if args[:1] == ("ls-tree",) and args[-1] == ".tasks":  # not the tick ledger's (T-5892: rc 3)
             raise subprocess.CalledProcessError(128, ["git", *args])
         return real(root, *args)
 
