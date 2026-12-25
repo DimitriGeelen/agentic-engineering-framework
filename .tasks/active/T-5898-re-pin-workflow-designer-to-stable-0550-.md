@@ -69,9 +69,9 @@ date_finished: null
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `fw designer sync --from-tag designer-v0.55.0 --dry-run` verifies the artifact (sha256 and bytes equal 832's announcement and the MANIFEST) and the tag's kit/validator self-consistency, before any pin change
-- [ ] policy/designer-pin.yaml updated to 0.55.0 (version, sha256, bytes, source_artifact, source_tag, vendored_path, validator_source/sums/kit_sha256/sha256/bytes/path, notes) and policy/designer-published-shas.tsv gains the row; `fw designer sync --from-tag` installs build and validator read-only; superseded be.4 files pruned as the sync does
-- [ ] `bin/fw designer status` shows 0.55.0 PRESENT with the refusal map naming validator 0.55.0; `bin/fw release tag-and-release --dry-run` no longer reports the designer pin; designer bats green; `bin/fw vendor self --check --task T-5898` clean
+- [x] `fw designer sync --from-tag designer-v0.55.0 --dry-run` verifies the artifact (sha256 and bytes equal 832's announcement and the MANIFEST) and the tag's kit/validator self-consistency, before any pin change
+- [x] policy/designer-pin.yaml updated to 0.55.0 (version, sha256, bytes, source_artifact, source_tag, vendored_path, validator_source/sums/kit_sha256/sha256/bytes/path, notes) and policy/designer-published-shas.tsv gains the row; `fw designer sync --from-tag` installs build and validator read-only; superseded be.4 files pruned as the sync does
+- [x] `bin/fw designer status` shows 0.55.0 PRESENT with the refusal map naming validator 0.55.0; `bin/fw release tag-and-release --dry-run` no longer reports the designer pin; designer bats green; `bin/fw vendor self --check --task T-5898` clean
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
