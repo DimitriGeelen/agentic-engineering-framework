@@ -1,0 +1,26 @@
+id: tests/unit/test_t5915_map_state_changes.py
+name: test_t5915_map_state_changes
+type: script
+subsystem: tests
+location: tests/unit/test_t5915_map_state_changes.py
+tags: []
+
+purpose: "T-5915: the status changes a map's steps declare are compared with the code's, both ways."
+purpose_source: docstring
+
+depends_on:
+  - target: tools/corpus_conformance.py
+    type: calls
+  - target: tools/corpus_lint.py
+    type: calls
+  - target: agents/audit/audit.sh
+    type: calls
+  - target: status-transitions.yaml
+    type: reads
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-25
+created_by: unknown
