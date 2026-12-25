@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T23:46:28Z
-last_update: '2026-12-24T23:54:42Z'
+last_update: 2026-12-24T23:56:39Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -96,11 +96,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `source_origin:` is removed from the shipped policy/designer-pin.yaml (and any shipped doc/test fixture that repeats the address); the pin's other fields unchanged
-- [ ] The origin resolves from, in order: `FW_DESIGNER_SOURCE_ORIGIN` env, a per-project config key (`fw config set DESIGNER_SOURCE_ORIGIN …`, registered in lib/config.sh FW_CONFIG_REGISTRY and its web/config surface per L-729/L-726), or the estate overlay `.context/estate/designer-origin` if that pattern fits (T-3773); one resolver function used by sync, status and check-currency
-- [ ] With no origin set: `sync --from-tag` refuses with the exact command to set it; `status` and `check-currency` report it as not configured (SKIP/INFO, not FAIL); install from the vendored copy (`fw designer install`) still works with no origin
-- [ ] This repo is configured so `fw designer status` and `sync --from-tag --dry-run` work as before (the value lives in the untracked/local source, not in git)
-- [ ] Tests: resolution order; unset behaviour for each verb; no shipped file under policy/, docs/ or tests/ contains an IPv4 address in source_origin form (a lint-style test); existing designer bats green; `tests/lint/config-registry-parity.bats` green; `bin/fw test invariants` passes
+- [x] `source_origin:` is removed from the shipped policy/designer-pin.yaml (and any shipped doc/test fixture that repeats the address); the pin's other fields unchanged
+- [x] The origin resolves from, in order: `FW_DESIGNER_SOURCE_ORIGIN` env, a per-project config key (`fw config set DESIGNER_SOURCE_ORIGIN …`, registered in lib/config.sh FW_CONFIG_REGISTRY and its web/config surface per L-729/L-726), or the estate overlay `.context/estate/designer-origin` if that pattern fits (T-3773); one resolver function used by sync, status and check-currency
+- [x] With no origin set: `sync --from-tag` refuses with the exact command to set it; `status` and `check-currency` report it as not configured (SKIP/INFO, not FAIL); install from the vendored copy (`fw designer install`) still works with no origin
+- [x] This repo is configured so `fw designer status` and `sync --from-tag --dry-run` work as before (the value lives in the untracked/local source, not in git)
+- [x] Tests: resolution order; unset behaviour for each verb; no shipped file under policy/, docs/ or tests/ contains an IPv4 address in source_origin form (a lint-style test); existing designer bats green; `tests/lint/config-registry-parity.bats` green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -287,6 +287,12 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bats tests/unit/t5896_designer_source_origin.bats tests/unit/designer_sync_from_tag.bats tests/unit/t2768_designer_not_synced_guidance.bats tests/unit/t3158_designer_currency_check.bats
+bats tests/lint/config-registry-parity.bats
+python3 -m pytest -q tests/unit/test_t2768_designer_placeholder.py tests/unit/test_lan_address_lint.py
+bin/fw designer status
+bin/fw watchtower current
+bin/fw vendor self --check --task T-5896
 
 ## RCA
 
@@ -303,6 +309,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** the shipped `policy/designer-pin.yaml` carried an internal git address, so every consumer that vendored it published that address through its own mirror (reported by 010-termlink).
+
+**Root cause:** one file held two kinds of data: the release pin, which is the same everywhere, and the fetch address, which is only true on this network. There was no host-local setting for the address, so the pin was the only place for it.
+
+**Why structurally allowed:** the LAN-address lint (T-4516) did find it, and an allowlist entry exempted the whole file because removing the address would have broken the sync. The exemption named an open decision but no task that would end it.
+
+**Prevention:** the allowlist entry is gone, so `tools/lan-address-lint.py` (run by `tests/unit/test_lan_address_lint.py`) now fails if a LAN address returns to the pin. `tests/unit/t5896_designer_source_origin.bats` also fails on any tracked file under the shipped directories that holds an `ssh://git@<IPv4>` address, with a control that proves the search works.
 
 ## Evolution
 
@@ -367,6 +381,16 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-25 — where the host-local origin lives
+- **Chose:** the key `designer_source_origin:` in `.context/settings.yaml`, read after the `FW_DESIGNER_SOURCE_ORIGIN` environment variable and the `DESIGNER_SOURCE_ORIGIN` config key.
+- **Why:** that file is already gitignored and already holds this host's `ollama_host`, and the Watchtower settings page keeps keys it does not know when it saves.
+- **Rejected:** the estate overlay `.context/estate/` (it is tracked in git, so the address would be published again); `.framework.yaml` (tracked and pushed); a new file under `.context/working/` (needs a new ignore rule and a second host-local settings file).
+
+### 2026-12-25 — the /designer placeholder page names the setting, not the address
+- **Chose:** the page shown when no build is installed names `DESIGNER_SOURCE_ORIGIN` and points to `fw designer status`.
+- **Why:** it avoids a second copy of the resolver in Python and does not print an internal address on a page.
+- **Rejected:** repeating the resolution order in `web/blueprints/designer.py`.
 
 ## Decision
 
