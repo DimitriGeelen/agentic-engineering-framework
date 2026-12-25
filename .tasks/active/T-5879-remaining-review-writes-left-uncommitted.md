@@ -533,6 +533,13 @@ Details private (T-5578): `.context/private/security/T-5879/round10/results/`. B
 - Z5 the refusal for a mix of resolved and open ids lists the open ones correctly.
 - Wording: the build report states X1 and X2 with the qualifications codex gave (a resolved id whose note remains may be named to remove the note; record refuses an observed mismatch, commit refuses one detected afterwards).
 
+### 2026-12-25 — confirmation review of round 10b (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)
+Details private (T-5578): `.context/private/security/T-5879/round10b/results/`. Both: Z1-Z5 hold; no path by which a criterion closes or a verdict counts when it should not. Round 10b's new holding of refused and foreign pending rows has edges of its own (property level):
+- a history read that fails while rows are held back escapes as an exception instead of a named, journalled refusal (a caller could record the verdict again);
+- advice for a held row is derived from the journal, so it can still say "commit it" for a row that can no longer count;
+- a run killed while rows are held leaves them out of the ledger, unseen by the audit and by discard, and in one window leaves a receipt without its row.
+Next step pending with the operator.
+
 ### 2026-12-25 — round 3: places where the spec could not be taken literally
 - **Chose:** (c) the operator's ruling and mention-mark ledgers are on the register list, added rows only, because recording a ruling would otherwise end vote reuse; (a) new evidence files stay review records when they are plain, not executable, and under `.context/reviews/evidence/T-…/` or the image store under a content-hash name; (b) an operator commit that touches applied.jsonl alone also counts as the verb's own commit, not only one that touches the task file too.
 - **Why:** (a) every verdict commit adds its evidence, so counting that as work makes each reviewer a producer and voids its own verdict (measured on this repository: 32 existing verdicts failed the audit when only the image store was missing from the list). (b) The escalation note is no longer committed, so resolving it usually returns the task file to its committed content and leaves nothing in it to commit.
