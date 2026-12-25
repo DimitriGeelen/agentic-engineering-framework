@@ -5836,6 +5836,18 @@ def _raised_on(raised: list[tuple[int, str]], crits: list):
     return hits[0] if len(hits) == 1 else None
 
 
+def _recorded_on(root: Path, task_id: str) -> dict[str, list[tuple[int, str]]]:
+    """`_raised` of the working ledger. An escalation whose verdict names no text has the texts that
+    earlier resolution rows of it name, else only its number."""
+    out = _raised(_read(VERDICTS, root), task_id)
+    bare = {v for v, at in out.items() if not any(dg for _ac, dg in at)}
+    earlier = [(v, r) for r in _read(APPLIED, root) if bare and _is_resolution(r) and r["task"] == task_id
+               and r.get("ac_digest") for v in r["verdict_ids"] if v in bare]
+    for v in {v for v, _r in earlier}:
+        out[v] = [(r["ac"], r["ac_digest"]) for w, r in earlier if w == v]
+    return out
+
+
 def _resolution_fault(row: dict) -> str:
     """'' when an `escalation-resolved` row of APPLIED has the shape `resolve_escalation` writes."""
     vids = row.get("verdict_ids")
@@ -6137,7 +6149,7 @@ def _way_out(root: Path, row: dict, counted: list[dict]) -> str:
     text = _task_text(path.read_bytes(), "replace")
     crits = human_criteria(text)
     notes = {c.index: _without_escalations(text, c)[1] for c in crits}
-    raised = _raised(_read(VERDICTS, root), task)
+    raised = _recorded_on(root, task)
     todo: dict[int, list[str]] = {}
     out = ""
     for v in vids:
@@ -7140,7 +7152,7 @@ def _ids_to_resolve(root: Path, task_id: str, text: str, crit, noted: list[str],
     if odd := [v for v in noted + named if not _is_verdict_id(v)]:
         raise VerdictRefused(f"{', '.join(map(ascii, odd))}: not a verdict id (V-…, letters, digits, - and _). "
                              f"Nothing was changed")
-    raised = _raised(_read(VERDICTS, root), task_id)
+    raised, sure = _recorded_on(root, task_id), _raised(_read(VERDICTS, root), task_id)
     for v in dict.fromkeys(noted + named):
         # under a note the number says nothing: the criterion may have moved together with it
         at = _raised_on([x for x in raised.get(v, []) if x[1] or v not in noted], crits)
@@ -7161,6 +7173,9 @@ def _ids_to_resolve(root: Path, task_id: str, text: str, crit, noted: list[str],
         if v in done:
             return "it is resolved already"
         if v in raised:
+            if not any(dg for _ac, dg in sure[v]) and (
+                    where := _note_fault(text.encode("utf-8"), {"ac": ac, "verdict_ids": [v]}, True)):
+                return f"its verdict does not say which text it is on, and the task file {where}"
             return "" if _raised_on(raised[v], crits) is not None else _NO_TEXT
         return _NO_REVIEW if v in spoken else f"no escalation of {task_id}"
     if named:

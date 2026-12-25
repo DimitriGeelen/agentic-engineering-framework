@@ -187,6 +187,26 @@ def test_a_note_elsewhere_blocks_unless_the_review_shows_whose_it_is(two, tmp_pa
         assert bool(vl.uncounted_resolution_lines(r)) == (not recorded)
 
 
+def test_an_earlier_row_binds_an_escalation_whose_verdict_names_no_text(judged):
+    """The verdict row has no digest; an earlier resolution row has one."""
+    _escalated(judged, digest="")
+    _log(judged, vl._row_line(_row(ac_digest=_digests(judged)[1])).strip())
+    _write(judged, _renumbered(_task_file(judged).read_text()))
+    said = _refuses(judged, "raised on criterion #2", verdict_ids=["V-x"])
+    assert [c[:2] for c in _commands(said)] == [(2, ["V-x"])] == \
+        [c[:2] for c in _commands(vl.uncounted_resolution_lines(judged)[0])]
+    _run_printed(judged, _commands(said)[0][2])
+    assert _ids(judged) == [(2, ["V-x"])]
+
+
+def test_without_any_recorded_text_an_uncommitted_note_elsewhere_blocks_too(two):
+    _escalated(two, digest="")
+    f = _note_under(two, 2)
+    _refuses(two, r"carries the escalation note under criterion #2 \(line", verdict_ids=["V-x"])
+    f.write_text(_without_notes(f.read_text()))
+    assert _resolve(two, verdict_ids=["V-x"])["commit"]
+
+
 def test_a_note_under_the_wrong_criterion_is_refused_as_a_copy(two, tmp_path):
     _escalated(two)
     f = _note_under(two, 2)
