@@ -6,10 +6,10 @@ name: "T-5912 slice 5: aef-session-lifecycle, aef-dispatch-loop and aef-tier0-es
 description: >
   Build slice of inception T-5912 (GO 2026-12-25)
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -40,7 +40,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T19:44:42Z
-last_update: '2026-12-25T20:01:58Z'
+last_update: 2026-12-25T21:36:12Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -98,9 +98,9 @@ bvp_scores_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] New versions of all three maps through the store's normal versioning
-- [ ] Data in/out on every step whose code reads or writes catalog objects (session/handover, dispatch, Tier 0 approval); state changes as `aef:expect`; every gateway branch conditioned or default
-- [ ] Validator with `--field-catalog`: no errors, no io/gateway warnings (remaining listed and explained)
+- [x] New versions of all three maps through the store's normal versioning
+- [x] Data in/out on every step whose code reads or writes catalog objects (session/handover, dispatch, Tier 0 approval); state changes as `aef:expect`; every gateway branch conditioned or default
+- [x] Validator with `--field-catalog`: no errors, no io/gateway warnings (remaining listed and explained)
 - [ ] Findings for 832 sent and listed in the build report
 
 **Depends on:** T-5913, and T-5915 for the pattern.
@@ -290,6 +290,14 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 tools/field_catalog.py check
+python3 lib/designer_store.py check .context/designer/projects
+python3 vendor/designer/validate-workflow-0.55.0.py --strict --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-session-lifecycle/v3.bpmn
+python3 vendor/designer/validate-workflow-0.55.0.py --strict --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-dispatch-loop/v5.bpmn
+# exit 1 = warnings only; the one warning left is the lane mismatch explained in the build report
+out=$(python3 vendor/designer/validate-workflow-0.55.0.py --strict --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-tier0-escalation/v3.bpmn 2>&1); grep -q "0 error(s), 1 warning(s)" <<<"$out" && grep -q "W-TYPE-LANE-MISMATCH" <<<"$out"
+python3 tools/corpus_conformance.py --all
+bin/fw vendor self --check --task T-5917
 
 ## RCA
 
@@ -387,3 +395,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5917-t-5912-slice-5-aef-session-lifecycle-aef.md
 - **Context:** Initial task creation
+
+### 2026-12-25T21:35:49Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
