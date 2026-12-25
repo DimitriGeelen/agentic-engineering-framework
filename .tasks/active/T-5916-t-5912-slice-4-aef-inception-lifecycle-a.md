@@ -5,10 +5,10 @@ name: "T-5912 slice 4: aef-inception-lifecycle and aef-inception-flow maps decla
 description: >
   Build slice of inception T-5912 (GO 2026-12-25)
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -39,7 +39,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T19:44:41Z
-last_update: '2026-12-25T20:01:58Z'
+last_update: 2026-12-25T21:18:01Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -96,9 +96,9 @@ bvp_scores_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] New versions of both maps through the store's normal versioning
-- [ ] Data in/out on every step whose code reads or writes inception fields; state changes as `aef:expect` (e.g. recommendation EXPLORING → GO/NO-GO/DEFER, decision recorded); every gateway branch conditioned or default
-- [ ] Validator with `--field-catalog`: no errors, no io/gateway warnings (remaining listed and explained)
+- [x] New versions of both maps through the store's normal versioning
+- [x] Data in/out on every step whose code reads or writes inception fields; state changes as `aef:expect` (e.g. recommendation EXPLORING → GO/NO-GO/DEFER, decision recorded); every gateway branch conditioned or default
+- [x] Validator with `--field-catalog`: no errors, no io/gateway warnings (remaining listed and explained)
 - [ ] Findings for 832 sent and listed in the build report
 
 **Depends on:** T-5913, and T-5915 for the pattern.
@@ -290,6 +290,12 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 vendor/designer/validate-workflow-0.55.0.py --strict --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-inception-lifecycle/v3.bpmn > /tmp/.t5916-a 2>&1 && grep -q "no findings" /tmp/.t5916-a
+python3 vendor/designer/validate-workflow-0.55.0.py --strict --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-inception-flow/v3.bpmn > /tmp/.t5916-b 2>&1 && grep -q "no findings" /tmp/.t5916-b
+python3 lib/designer_store.py check .context/designer/projects
+python3 tools/field_catalog.py check
+python3 -m pytest -q tests/unit/test_t5913_field_catalog.py tests/unit/test_t5227_inception_lifecycle.py > /tmp/.t5916-c 2>&1 && grep -q passed /tmp/.t5916-c
+bin/fw vendor self --check --task T-5916
 
 ## RCA
 
@@ -387,3 +393,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5916-t-5912-slice-4-aef-inception-lifecycle-a.md
 - **Context:** Initial task creation
+
+### 2026-12-25T21:17:36Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
