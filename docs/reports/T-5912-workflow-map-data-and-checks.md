@@ -86,3 +86,13 @@ Sources: 832's `docs/authoring-kit/AUTHORING.md` §4 (conditions), §4b (io, `ae
 - Numeric range: no key today. A small closed range works now as `in: "0|1|2|3"`, which the validator checks (an expect outside it is E-XML-IO-EXPECT-CONTRADICTS). 832 offers SHACL `minInclusive`/`maxInclusive` if we want real ranges — not requested yet.
 - Entity extends: not supported. A step that reads the task status carries a Task io besides its Inception io (AUTHORING 4b). Declaring "an Inception is a Task" would be a joint contract change — not requested; the two-io pattern is used.
 - Consequences for the slices: the confidence attribute (0-3) gets `in: "0|1|2|3"` (with T-5916, which uses it); inception steps carry a Task io for status (T-5916, and any slice where one record is two objects).
+
+## How the map slices save a new version (from T-5922, 2026-12-25)
+
+Save every new map version through `POST /api/save` on the running Watchtower (the designer's Save button and `fw corpus generate <spec> --save --url <watchtower>` use the same endpoint). It checks the XML, allocates the version number, sets `latest`, updates the off-page link registry and renders the thumbnail. Exact command: `docs/reports/T-5922-build-report.md`, "Save path for the map slices".
+
+- Never write `vN.bpmn` or `meta.json` yourself; edit a copy outside the store.
+- Read the reply: `created_tasks` or `dangling_links` means an off-page link names a missing map.
+- Afterwards run `python3 lib/designer_store.py check .context/designer/projects`, then commit the new `vN.bpmn` with `meta.json`.
+- `tests/unit/test_corpus_lint.py::test_live_corpus_all_versions_census` pins the number of stored versions; each new version turns it red until the slice updates the pin.
+- `fw corpus prove` deletes and recreates a map; it is not a way to add a version.

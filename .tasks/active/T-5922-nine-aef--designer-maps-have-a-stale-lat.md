@@ -90,7 +90,7 @@ bvp_scores_proposed:
 - [x] Root cause found: which save path writes a version without advancing `latest` (designer UI save, `fw corpus`, a script), with the line; or evidence that `latest` was held back on purpose
 - [x] That path fixed; the nine maps' `latest` corrected through the same path (not by hand-editing meta.json), each change listed
 - [x] A check (lint or audit) fails when `latest` and the newest version disagree without a recorded reason; tests for both
-- [ ] T-5912's map slices (T-5915 to T-5919) told which save path to use
+- [x] T-5912's map slices (T-5915 to T-5919) told which save path to use (section "How the map slices save a new version" in `docs/reports/T-5912-workflow-map-data-and-checks.md`, which every slice's Context points to)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
