@@ -65,8 +65,31 @@ def _probe(root):
 
 # ── 1. operator verbs ────────────────────────────────────────────────────────
 
+def _agrees(root, before, res):
+    """Round 6: a resolution is reported as committed exactly when the rule every reader applies counts
+    one more than `before`. A state reported as unknown claims nothing."""
+    if res.get("resolved") and not res.get("commit_error", "").startswith(vl.RUN_UNKNOWN):
+        assert len(vl.operator_resolutions(root, TID)) - before == bool(res.get("commit")), res
+
+
+@pytest.fixture(autouse=True)
+def reported_as_counted(monkeypatch):
+    real = vl.operator_verb_and_commit
+
+    def verb(v, task, ac, reason, root):
+        before = len(vl.operator_resolutions(root, TID))
+        res = real(v, task, ac, reason, root)
+        _agrees(root, before, res)
+        return res
+    monkeypatch.setattr(vl, "operator_verb_and_commit", verb)
+
+
 def _operator(root, verb):
-    return _cli(root, verb, TID, "--ac", "1", "--reason", "seen", "--i-am-human")
+    before = len(vl.operator_resolutions(root, TID))
+    r = _cli(root, verb, TID, "--ac", "1", "--reason", "seen", "--i-am-human")
+    if r.returncode == 0:
+        _agrees(root, before, json.loads(r.stdout))
+    return r
 
 
 def _applied(root):

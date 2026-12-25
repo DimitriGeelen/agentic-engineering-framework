@@ -17,7 +17,7 @@ from test_t5879_run_end_and_operator_commits import (  # noqa: E402,F401
     COSTS, INNER, NOTE, OP, PROBES, TID, _add_rows, _applied, _before_the_commit, _between, _commit,
     _commit_as_verb, _cost_row, _files, _git, _hook, _new, _noted, _operator, _parent, _probe, _refusing_hook,
     _resolution, _run, _stands, _task_file, below, four, hermetic_review_env, judge_cli, judged, prod, repo,
-    review_cost, vl)
+    reported_as_counted, review_cost, vl)
 from test_t5449_seat_health import KindWorker  # noqa: E402
 
 RESOLVE = "reviewer verdict resolve-escalation"
@@ -54,12 +54,22 @@ def _shell_line(line, rel):
 def test_a_resolution_counts_alike_in_a_clone(judged, tmp_path, where):
     f = _noted(judged)
     rel = f.relative_to(judged)
+    crit = next(c for c in vl.human_criteria(f.read_text()) if c.index == 1)
+    if where == "another note removed":                 # a note outside the criterion, which the verb leaves
+        f.write_text(f.read_text() + f"\n## Notes\n{NOTE}other): look\n")
+        _commit(judged, "T-1: another note", str(rel), who="Op")
     script = {"at the end": f"echo 'an edit' >> {rel}\n",
-              "in the criterion": f"sed -i 's/look/look/;0,/criteria/Is//edited/' {rel}\necho x >> {rel}\n",
-              "another note removed": f"sed -i '1a removed: line' {rel}\n", "nothing": ""}[where]
+              "in the criterion": f"sed -i '{crit.start + 1}s/$/ edited/' {rel}\n",
+              "another note removed": f"sed -i '/{NOTE.strip().replace('*', '[*]')}other/d' {rel}\n",
+              "nothing": ""}[where]
     if script:
         _hook(judged, script + f"git add {rel}\n")
+    before = f.read_text()
     res = _resolve(judged)
+    now = _git(judged, "show", f"HEAD:{rel}")
+    gone = [ln for ln in before.split("\n") if ln not in now.split("\n")]
+    assert len(gone) == {"at the end": 1, "nothing": 1}.get(where, 2), gone     # the case is the one named
+    assert ("an edit" in now) == (where == "at the end")
     clone = _clone(judged, tmp_path)
     want = 0 if script else 1
     for root in (judged, clone):
