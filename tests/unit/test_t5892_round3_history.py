@@ -308,11 +308,11 @@ def test_a_merge_that_keeps_reviewed_work_is_not_stale(repo, walk):
 
 
 def test_other_work_on_a_reviewed_file_is_not_stale(repo, walk):
-    """Operator ruling 2026-12-25; whose work it is follows from who made it (T-5904)."""
+    """Operator ruling 2026-12-25; whose work it is follows from what the commit names (T-5904)."""
     rev = repo.commit(f"{TID}: work\n", {"src/a.py": "new\n"})
     repo.commit("T-3: other\n", {"src/b.py": "1\n"})
     assert stale(repo, rev) is None
-    repo.commit("T-3: same file\n", {"src/a.py": "newer\n"}, who="Olga <olga@x>")
+    repo.commit("T-3: same file\n", {"src/a.py": "newer\n"})
     assert stale(repo, rev) is None
     repo.commit(f"{TID}: same file\n", {"src/a.py": "newest\n"})
     assert "src/a.py" in stale(repo, rev)[1]

@@ -1,5 +1,5 @@
-"""T-5904 — a green is stale when the reviewed work may no longer ship: decided by who made a later
-change, by whether the reviewed revision is still in the history, and by git's own merge.
+"""T-5904 — a green is stale when the reviewed work may no longer ship: decided by what a later
+change says about the task, by whether the reviewed revision is still in the history, and by git's own merge.
 """
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ def branch(repo: Repo, at: str, message: str, files: dict[str, str | None], who:
     return sha
 
 
-# ── who made the later change (a) ────────────────────────────────────────────
+# ── what the later change says (a) ────────────────────────────────────────────
 
 
 @pytest.mark.parametrize("message", ["T-3: rewrite", "tidy up", "T-3: gone"])
@@ -86,31 +86,22 @@ def test_an_edit_by_somebody_else_is_not_stale(repo, walk, message):
     assert stale(repo, rev) is None
 
 
-@pytest.mark.parametrize("message", ["T-3: rewrite", "tidy up"])
-def test_a_producer_under_another_id_or_none_is_stale(repo, walk, message):
+@pytest.mark.parametrize("message", ["T-3: rewrite", "tidy up", "T-90010: longer id"])
+def test_the_producer_under_another_id_is_not_stale(repo, walk, message):
+    """The accepted cost of the operator's ruling of 2026-12-25: identities are shared here, so who made a
+    commit is not asked. Pinned so that it stays visible; a change of this answer is a change of the rule."""
     rev = reviewed(repo)
-    sha = commit(repo, message, {F: BASE}, who=MINE)
-    assert sha[:9] in why(repo, rev) and "producer" in why(repo, rev)
+    commit(repo, message, {F: BASE}, who=MINE)
+    assert MINE.lower() + "@x" in vl.producers_checked(repo.path, TID)[0]
+    assert stale(repo, rev) is None
 
 
-@pytest.mark.parametrize("role", ["AUTHOR", "COMMITTER"])
-@pytest.mark.parametrize("part", ["NAME", "EMAIL"])
-def test_either_identity_and_either_part_of_it_counts(repo, monkeypatch, role, part):
+def test_who_made_it_is_not_asked(repo, monkeypatch):
+    """Neither producers that cannot be read nor an author name that does not decode is in the way."""
     rev = reviewed(repo)
-    repo.write({F: BASE})
-    env = {**os.environ, **{f"GIT_{r}_{p}": "olga" for r in ("AUTHOR", "COMMITTER") for p in ("NAME", "EMAIL")},
-           f"GIT_{role}_{part}": {"NAME": MINE, "EMAIL": "mallory@x"}[part]}
-    subprocess.run(["git", "commit", "-qam", "T-3: x"], cwd=repo.path, check=True, env=env)
-    assert "producer" in why(repo, rev)
-
-
-def test_a_name_without_ascii_letters_is_compared_too(repo):
-    commit(repo, "T-1: a", {F: BASE})
-    rev = commit(repo, f"{TID}: work", {F: WORK}, who="李雷")
-    git(repo, "-c", "user.name=x", "commit", "-q", "--allow-empty", "-m", "T-3: x", who="李雷")
-    repo.write({F: BASE})
-    git(repo, "commit", "-qam", "T-3: y", who="李雷")
-    assert "producer" in why(repo, rev)
+    repo.commit("T-3: x\n", {F: BASE}, who="Caf\udce9 <c@x>")
+    monkeypatch.setattr(vl, "producers_checked", lambda *a: pytest.fail("asked"))
+    assert stale(repo, rev) is None
 
 
 def test_a_plain_revert_is_stale_whoever_makes_it(repo, walk):
@@ -133,10 +124,12 @@ def test_a_revert_of_somebody_elses_commit_is_not_stale(repo, walk):
     assert stale(repo, rev) is None
 
 
-@pytest.mark.parametrize("message", [f"fixup! {TID}: work", f"fix({TID}): x", f"{TID} work", f"T-3: x\n\nafter {TID}"])
-def test_a_commit_that_names_the_task_is_stale_whoever_makes_it(repo, walk, message):
+@pytest.mark.parametrize("message", [f"fixup! {TID}: work", f"fix({TID}): x", f"{TID} work", f"T-3: x\n\nafter {TID}",
+                                     f"T-3, {TID}: x"])
+@pytest.mark.parametrize("who", [MINE, OTHER])
+def test_a_commit_that_names_the_task_is_stale_whoever_makes_it(repo, walk, message, who):
     rev = reviewed(repo)
-    sha = commit(repo, message, {F: BASE})
+    sha = commit(repo, message, {F: BASE}, who=who)
     assert sha[:9] in why(repo, rev)
 
 
@@ -155,8 +148,9 @@ def test_work_of_the_task_on_a_new_path_was_never_reviewed(repo, walk):
 
 def test_a_change_that_was_put_back_is_not_stale(repo, walk):
     rev = reviewed(repo)
-    commit(repo, "T-3: x", {F: BASE}, who=MINE)
-    commit(repo, "T-3: put back", {F: WORK}, who=MINE)
+    commit(repo, f"T-3: x of {TID}", {F: BASE})
+    assert stale(repo, rev)
+    commit(repo, f"T-3: put {TID} back", {F: WORK})
     assert stale(repo, rev) is None
 
 
@@ -185,7 +179,7 @@ def test_a_rename_by_somebody_else_is_followed(repo, walk):
     assert stale(repo, rev) is None
     commit(repo, "T-3: move on", {G: None, "lib/c.py": WORK + "# moved\n"})
     assert stale(repo, rev) is None
-    commit(repo, "T-4: drop it", {"lib/c.py": BASE}, who=MINE)
+    commit(repo, f"T-4: drop it, see {TID}", {"lib/c.py": BASE})
     assert "lib/c.py" in why(repo, rev)
 
 
@@ -280,7 +274,7 @@ def test_what_an_owned_merge_kept_out_is_reviewed_work_too(repo, walk):
     side = branch(repo, base, "T-3: side", {"src/z.py": "1\n"})
     commit(repo, "T-3: adds", {F: WORK})
     rev = merged(repo, side, {"src/z.py": None}, who=MINE, message=f"{TID}: merge, keep main")
-    commit(repo, "T-3: z after all", {"src/z.py": "2\n"}, who=MINE)
+    commit(repo, f"T-3: z after all, unlike {TID}", {"src/z.py": "2\n"})
     assert "src/z.py" in why(repo, rev)
 
 
@@ -309,8 +303,8 @@ def test_any_path_is_compared_as_it_is(repo, walk, name):
     assert stale(repo, rev) is None
     commit(repo, "T-3: move", {name: None, f"{name}2": BOTH})
     assert stale(repo, rev) is None
-    git(repo, "commit", "-q", "--amend", "-m", "T-3: move", "--reset-author", who=MINE)
-    assert "producer" in why(repo, rev)
+    git(repo, "commit", "-q", "--amend", "-m", f"T-3: move for {TID}")
+    assert "names" in why(repo, rev)
 
 
 def test_a_project_below_the_top_of_its_repository(repo, walk):
@@ -320,7 +314,7 @@ def test_a_project_below_the_top_of_its_repository(repo, walk):
         return vl._stale_fault(vl._Base(repo.path / "proj", TID, ""), {"revision": rev})
     commit(repo, "T-3: x", {f"proj/{F}": BASE})
     assert ask() is None
-    commit(repo, "T-3: y", {f"proj/{F}": BASE + "#\n"}, who=MINE)
+    commit(repo, f"T-3: y after {TID}", {f"proj/{F}": BASE + "#\n"})
     assert ask() and f"proj/{F}" in ask()[1]
 
 
@@ -329,7 +323,7 @@ def test_more_paths_than_git_is_given_by_name(repo):
     rev = commit(repo, f"{TID}: work", many, who=MINE)
     commit(repo, "T-3: x", {f: t + "#\n" for f, t in many.items()})
     assert stale(repo, rev) is None
-    commit(repo, "T-3: y", {"src/7.py": "y\n"}, who=MINE)
+    commit(repo, f"T-3: y after {TID}", {"src/7.py": "y\n"})
     assert "src/7.py" in why(repo, rev)
 
 
@@ -359,20 +353,17 @@ def test_a_failed_read_is_unreadable(repo, monkeypatch, sub, error):
     merged(repo, rev)
     commit(repo, "T-3: move", {F: None, G: BOTH})
     assert stale(repo, rev) is None
-    fresh = vl._Base(repo.path, TID, "")
-    assert not fresh.prod[1]
     for memo in (vl._GIT_MEMO, vl._CLEAN_MERGES):
         memo.clear()
     failing(monkeypatch, sub, error)
-    got = vl._stale_fault(fresh, {"revision": rev})
+    got = stale(repo, rev)
     assert got and got[0] == "stale-review" and isinstance(got[1], vl.Unreadable)
 
 
-def test_unreadable_producers_and_names_are_unreadable(repo, monkeypatch):
+def test_a_later_commit_that_could_hide_the_id_is_unreadable(repo):
+    """Its declared encoding need not show a task id in the stored bytes."""
     rev = reviewed(repo)
-    repo.commit("T-3: x\n", {F: BASE}, who="Caf\udce9 <c@x>")
-    assert isinstance(stale(repo, rev)[1], vl.Unreadable)
-    monkeypatch.setattr(vl, "producers_checked", lambda *a: (set(), vl.Unreadable("no")))
+    repo.commit("T-3: x\n", {F: BASE}, headers="encoding UTF-16\n")
     assert isinstance(stale(repo, rev)[1], vl.Unreadable)
 
 

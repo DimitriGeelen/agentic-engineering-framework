@@ -5615,15 +5615,17 @@ def _stale_fault(ctx: _Base, row: dict) -> tuple[str, str] | None:
     operator ruling 2026-12-25, T-5904), which is when
 
       R is not in HEAD's history;
-      a commit after R changed a path the task had changed by R, and its author or committer is one of the
-      task's producers, it names the task, or it reverts one of the task's commits;
+      a commit after R changed a path the task had changed by R, and it names the task or reverts one of the
+      task's commits;
       a merge after R has another version of such a path than git's own merge of its parents, or that merge
       conflicts, or it has more than two parents;
       a commit the task owns (T-5116) changed any other path after R: that work was never reviewed.
 
-    An edit by anyone else is not. Such a path is followed through renames. It is left out when HEAD has
-    R's version of it, and so are release artifacts (T-4779) and framework state. What cannot be read is a
-    refusal of its own type, Unreadable. Limit (T-3581): an identity is a string anyone here can set."""
+    Any other edit is not, whoever made it: people and workers here share identities, so who made a commit
+    does not say whose work it is (operator ruling 2026-12-25; accepted cost: the task's producer editing
+    under another id is not seen, T-3581). Such a path is followed through renames. It is left out when
+    HEAD has R's version of it, and so are release artifacts (T-4779) and framework state. What cannot be
+    read is a refusal of its own type, Unreadable."""
     rev = str(row.get("revision") or "")
     try:
         return _stale_since(ctx, rev)
@@ -5658,19 +5660,13 @@ def _stale_since(ctx: _Base, rev: str) -> tuple[str, str] | None:
     if not names:
         return None
     came = _renamed(root, after, names)
-    makers, err = ctx.prod
-    if err:
-        raise HistoryUnreadable(err)
     for c, hit in _touching(root, after, came):
         what = f"commit {c.sha[:9]}, made after reviewed revision {rev[:9]}, touches {_shown(hit[0])}"
-        if task_commits.mentions(c.body, tid):
+        if task_commits.names(c, tid):
             return "stale-review", f"{what} and names {tid} — {again}"
         for sha in _REVERTS_RE.findall(c.body):
             if any(o.sha.startswith(sha.decode().lower()) for o in owned):
                 return "stale-review", f"{what} and reverts {tid} commit {sha.decode()[:9]} — {again}"
-        if any(who in makers or is_producer(who, makers)
-               for who in (c.author, c.author_email, c.committer, c.committer_email) if who):
-            return "stale-review", f"{what} and is by a producer of {tid} — {again}"
     merges = [c for c in after if len(c.parents) > 1]
     for m, hit in _touching(root, merges, came, every_parent=True):
         what = f"merge {m.sha[:9]}, made after reviewed revision {rev[:9]},"
