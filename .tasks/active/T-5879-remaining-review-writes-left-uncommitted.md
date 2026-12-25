@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:25:32Z
-last_update: 2026-12-25T12:57:55Z
+last_update: 2026-12-25T14:19:44Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -151,6 +151,13 @@ bvp_scores_proposed:
 - [x] T5: a failing repository check is one audit WARN; committed log blobs are read as bytes
 - [x] T6: tests for each case, asserting the readers' answer and the verb's report, in the checkout and in a clone
 - [x] Round 8 regression: every test file touching verdict_ledger / judge_cli / review_cost / commit_records green with and without PROJECT_ROOT (two single failures from test order and seat timing, explained in the report, green on re-run), the related bats, `bin/fw test invariants`; ledger audit output and producer sets on this repository identical before and after
+- [x] V1: an escalation's criterion comes from the task file in the commit that brought its verdict row in, never from a resolution row; one id on verdicts that disagree is an integrity fault
+- [x] V2: "no criterion has the text" and "more than one may be it" are told apart; both refuse, the second naming the candidates
+- [x] V3: the verb, the readers and the printed advice ask one rule; a command is printed only when the verb would take it, otherwise the step to do by hand
+- [x] V4: a resolution counts only when a committed verdict row raised each escalation it names; any other row settles nothing in any reader or the audit
+- [x] V5: a note proves nothing about whose it is; notes of one id under several criteria refuse until the copy is removed
+- [x] V6: tests for each case, in the checkout and in a clone, with every printed command run as printed
+- [x] Round 9 regression: every test file touching verdict_ledger / judge_cli / review_cost / commit_records green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`; ledger audit output and producer sets on this repository identical before and after
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

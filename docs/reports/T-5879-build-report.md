@@ -393,3 +393,52 @@ No live judge run was made.
 - `93281e2d5`: T1 for an escalation whose verdict names no text
 - `e160d85af`: vendored copy synced
 - the commit that adds this section (`T-5879: round 8 — build report, criteria ticked`)
+
+# Round 9 (V1-V6)
+
+Round 8 bound a resolution to a criterion, but still took some evidence that anyone may write, or that is ambiguous, for proof of which criterion an escalation belongs to. Now one source says it and one rule reads it. Where this section and the earlier ones differ, this one holds.
+
+## What changed (lib/verdict_ledger.py)
+
+| Item | Property now held | Where |
+|---|---|---|
+| V1 | Where an escalation was raised is read from history only: its verdict row's number, and the text that number had in the task file of the commit that brought the row in. A row that disagrees with its own commit binds nothing. One id on verdicts that disagree is an integrity fault. No resolution row is evidence. | `_escalations`, `_verdict_rows`, `_digests_at` |
+| V2 | The criterion is found in the present file by its text. Among criteria with one text its number decides, only while everything up to the last of them stands as it did. "No criterion has the text" and "more than one may be it" are different answers; both refuse, the second naming the candidates. | `_is_now`, `_home` |
+| V3 | The verb, the readers and the printed advice ask the same rule. Advice makes the checks the verb makes before it writes, and prints a command only when they pass; otherwise it names the step to do by hand. | `_home`, `_in_the_way`, `_ids_fault`, `_resolution_plan`, `_advice`, `_way_out` |
+| V4 | A resolution counts only when a committed verdict row of the recorder's shape raised every escalation it names. Any other row settles nothing in any reader or in the audit. | `_binding`, `_open_ids`, `_resolved_ids`, `reusable_votes` |
+| V5 | A note of the escalation anywhere but under its criterion is in the way. Taking a note away is no evidence. | `_note_fault` |
+
+Also: a row whose task is no task id no longer disturbs the audit's other warnings. `_same_criterion`, `_raised`, `_raised_on` and `_recorded_on` are gone. `judge_cli.py` and `review_cost.py` did not need a change.
+
+## Behaviour that is stricter than before
+
+- **After a criterion is reworded, its escalation cannot be resolved with the verb.** No criterion has the text any more (V2), so the note line is removed by hand. The vote on the old text is not reused for the new one. Round 8 allowed this.
+- **An id noted under two criteria** is resolved after the copy is removed by hand, and committed if it was. Rounds 7 and 8 resolved each in turn.
+- **A note no verdict raised** is removed by hand; the verb refuses it, without a repository too.
+- **Criteria with the same text that moved** leave their escalation unresolvable. The way out is to give each its own text and have it judged again.
+- Vote reuse goes by the id of the vote alone, which now belongs to one criterion.
+
+## Tests
+
+- New: `tests/unit/test_t5879_round9_one_rule_for_all.py`, 61 tests. Counting is asked in the checkout and in a fresh clone; vote reuse runs end to end with nothing replaced. Against an export of the round 8 code 49 fail: 44 on behaviour or messages, and 5 because the panel run they need did not start in that export, so those 5 show nothing about the old code. The other 12 pass there.
+- Changed: the shared fixtures of rounds 3 to 8 now write a verdict row of the recorder's shape behind each note. Tests of rounds 6 to 8 that expected the looser behaviour above now expect the new one; the round 8 test that let a resolution row bind an escalation now shows the commit doing it. Two T-3853 tests got a verdict row, and one was added for a note without a verdict.
+- Every Python test file naming one of the four modules (144 with tests): 3355 passed, 0 failed, in each mode, without and then with `PROJECT_ROOT`. An earlier full run found the two T-3853 failures; the code and tests were then corrected and both modes run again in full.
+- Related bats: 19 files, 207 ok, 0 not ok. `bin/fw test invariants`: 175 ok, 0 not ok. `bin/fw vendor self --check`: in sync.
+- On this repository the ledger audit output (463 rows, 0 failures) and the producer sets of all 98 tasks with verdicts are identical under the round 8 and round 9 code on the same repository state. It holds no escalation and no resolution row, so these rules are shown by tests only.
+
+No live judge run was made.
+
+## Not done
+
+1. The shape of a verdict row is checked, not its signatures: their key is in no clone, and every clone must answer alike. Someone who can commit here can still add a well-formed row (T-3581).
+2. If the criterion moved between the reviewed revision and the commit of the verdict, the row and its commit disagree and the escalation cannot be resolved. It has to be judged again.
+3. The new test file has no component card.
+4. Item 2 of rounds 6, 7 and 8's lists and items 1 to 4 of round 4's list still stand.
+
+## Commits of this round
+
+- `ed88a036e`: V1-V6 and their tests
+- `e267473ed`: vendored copy synced
+- `667b79d54`: a refused note without a verdict names the step to do by hand
+- `87aaaa5e6`: vendored copy synced
+- the commit that adds this section (`T-5879: round 9 — build report, criteria ticked`)
