@@ -103,6 +103,8 @@ bvp_scores_proposed:
 
 **Depends on:** T-5913, and T-5915 for the pattern.
 
+**From 832's catalog answers (2026-12-25, see the T-5912 report):** an inception is also a task, and an entity cannot extend another, so a step that reads or changes the task status carries a Task io besides its Inception io. The IW confidence attribute (0-3) gets `in: "0|1|2|3"` in the catalog (regenerate with `tools/field_catalog.py`), so an expect outside it is refused.
+
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.

@@ -76,3 +76,13 @@ Sources: 832's `docs/authoring-kit/AUTHORING.md` §4 (conditions), §4b (io, `ae
 - **Rules that hold everywhere** (type, length, allowed values) belong in the field catalog, not in each step (repeating the catalog: W-XML-IO-EXPECT-REDUNDANT; contradicting it: E-XML-IO-EXPECT-CONTRADICTS).
 - **Yes/no gateways:** label each branch with the source's words (`name="yes, approved"`); when the source states the test, write it as the branch's `<bpmn:conditionExpression>` in those words; the "otherwise" branch is the gateway's unlabelled `default="<flow id>"`. The validator checks every branch has a condition or is the default (W-XML-GW-BRANCH-UNCONDITIONED, W-XML-GW-AMBIGUOUS); it does not evaluate expressions.
 - **Versions:** the validator is byte-identical from 0.55.0-be.3 through 0.55.0 and 0.56.0-be.1; nothing in 0.56.0-be.1 touches io, expect or conditions — our 0.55.0 pin is fine for this work.
+
+## Catalog format answers from 832 (msg e9d7f986, 2026-12-25; their docs/reports/T-1312-field-catalog-contract.md)
+
+- Only `ref` is required per row. The validator reads `ref`, `entity`, `notation`/`label`, `in`, `pattern`, `maxLength`, `datatype` (only to recognise xsd:boolean); the designer reads `ref`, `notation`, `label`, `dataType` and the value-rule keys. Other keys are carried through untouched.
+- `sources`: free; a repository path is fine. The source SYSTEM has its own keys: `system` (id) and `systemLabel`.
+- `dataType`: free text, no fixed vocabulary; `datatype` is the SHACL value-rule key (xsd:…). Filling both is right.
+- List/object fields: `dataType` list/object with `datatype` left out is fine; an object field that is a business object with its own fields gets its own entity (one io per object).
+- Numeric range: no key today. A small closed range works now as `in: "0|1|2|3"`, which the validator checks (an expect outside it is E-XML-IO-EXPECT-CONTRADICTS). 832 offers SHACL `minInclusive`/`maxInclusive` if we want real ranges — not requested yet.
+- Entity extends: not supported. A step that reads the task status carries a Task io besides its Inception io (AUTHORING 4b). Declaring "an Inception is a Task" would be a joint contract change — not requested; the two-io pattern is used.
+- Consequences for the slices: the confidence attribute (0-3) gets `in: "0|1|2|3"` (with T-5916, which uses it); inception steps carry a Task io for status (T-5916, and any slice where one record is two objects).
