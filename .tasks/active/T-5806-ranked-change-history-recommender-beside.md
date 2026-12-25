@@ -387,6 +387,11 @@ bvp_scores_proposed:
 
 ## Updates
 
+### 2026-12-25 — co-change baseline from AEF-ontology-agent (msg 2013bb76)
+- Their T-210 (reviewer green round 4, commit 28b6f54 on their master): `docs/reports/T-210-cochange-baseline.md` and `docs/reports/T-210-cochange-baseline/cochange.py` (reads git log and ls-tree only; `--rev`, `--file`, `--max-files`). 867 commits at 8794caa; excludes .agentic-framework/ .context/ .tasks/ .claude/ .fabric/; 3,043 pairs.
+- Finding: top pairs are mostly project rules, not dependencies (module MANIFEST changes in all 43 module commits, README in 31; aef-core.yaml with generated schema.json 14 of 18). Three named files with ranked partners are the comparison points.
+- Suggested acceptance test: the recommender separates rule-driven partners from real ones (their check.sh, validate.py). The `--max-files` threshold changes the ranking (third place shifts at 10), so it must be a stated parameter.
+
 ### 2026-12-13T16:33:23Z — task-created [task-create-agent]
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5806-ranked-change-history-recommender-beside.md
