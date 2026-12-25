@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:55:34Z
-last_update: 2026-12-25T10:10:19Z
+last_update: 2026-12-25T11:14:16Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -127,6 +127,8 @@ cost_estimate_proposed:
 - [x] N8 (round 3): a refused read is `files_unknown` in the servicing row and `components_unknown` beside `components:`; tick-ledger digests tell unreadable from absent; messages, identities and judged text decode strictly or refuse
 - [x] N9 (round 3): a commit that descends from one in the date range is in range whatever its own date; a date that is not ISO 8601 refuses
 - [x] N10 (round 3): the close-path test closes a task with the real script while the history cannot be read
+- [x] S1 (round 3b): a green is stale when the task's own later commit changed a reviewed path, or when a merge after the reviewed revision drops what the task had done, judged against every parent, whatever id the merge carries; later non-merge work of others on the same file is not stale; measured on this repository
+- [x] S2 (round 3b): ownership and mentions match on the raw message bytes, so a commit that is not valid text blocks no other task and is still attributed; text read as policy (names, addresses, co-author trailers) decodes strictly or refuses
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -314,7 +316,7 @@ cost_estimate_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
-python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5892_commit_record_framing.py tests/unit/test_t5892_round2_history.py tests/unit/test_t5892_round2_callers.py tests/unit/test_t5892_round3_history.py tests/unit/test_t5892_round3_callers.py tests/unit/test_task_commits.py > /tmp/t5892-verify.out 2>&1 && grep -q passed /tmp/t5892-verify.out
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5892_commit_record_framing.py tests/unit/test_t5892_round2_history.py tests/unit/test_t5892_round2_callers.py tests/unit/test_t5892_round3_history.py tests/unit/test_t5892_round3_callers.py tests/unit/test_t5892_round3b.py tests/unit/test_task_commits.py > /tmp/t5892-verify.out 2>&1 && grep -q passed /tmp/t5892-verify.out
 bin/fw vendor self --check --task T-5892
 
 ## RCA

@@ -239,3 +239,76 @@ Seconds before / after, side by side, one run: index 4.2 / 4.3, task-file index 
   assertions unchanged).
 
 Left open, in the private folder: `.context/private/security/T-5892/residuals.md`.
+
+# Round 3b: how wide staleness is, and matching on bytes
+
+Commits: `08e375e57` (code and the adjusted round-3 tests), `971ec91c8` (new tests), `4617fc096` (vendored copy), and the commit that adds this section.
+
+**S1, staleness.** A green reviewed at R is stale when
+
+- a commit the task owns changed a path after R and that path differs at HEAD (as in round 2), or
+- a merge after R, whatever task id it names or none, drops what the task had done to a path by R, and
+  that path differs at HEAD. Every parent is asked, also when its file has other edits on top.
+
+What the task did is the lines its commits added or removed. For a binary file, a submodule, a move of
+lines or a change of the last newline it is the whole entry; a deletion and a file mode count too. Later
+non-merge work of others on the same file is not stale. Submodule changes, and an owned merge counting
+against each parent for the components, are as in round 3.
+
+Stale among the 149 pairs of a task and a reviewed revision with a green, all measured at the same HEAD:
+
+| | stale | of them on active tasks |
+|---|---|---|
+| before round 3 | 20 | 4 |
+| round 3 | 131 | 15 |
+| round 3b | 20 (the same pairs as before round 3) | 4 |
+
+All 149 pairs have at least one merge after R, so the merge rule was asked for each.
+
+**One place where the rule is narrower than the spec's wording.** The spec says stale when a parent has the
+task's version and the merge result does not. That also fires when a branch was only behind: it still has
+the reviewed file, while the other side had changed it in an ordinary commit. The operator's ruling says
+such an edit is not stale, so a parent's version counts as dropped only when the other parent had not
+already lost it since the two sides parted. The literal wording gives 21 here; the one extra is T-2240, where
+a daily docs commit had rewritten a generated page.
+
+**S2, matching on bytes.** `owns`, `mentions` and `ids_in` read the message bytes with ASCII patterns, and a
+walk of all refs no longer decodes. Text is decoded strictly, or the reader refuses, in these places:
+
+| Where | What is interpreted |
+|---|---|
+| `verdict_ledger._commit_identities` (producer set) | names, addresses and co-author trailers of the task's own or mentioning commits; the rest of the message may be anything |
+| `verdict_ledger.load_ledger`, `_applied_origins` | the commits that added ledger rows, whole |
+| `verdict_ledger._by_the_judge`, `_not_the_verbs_commit`, `_commit_checked` | names and addresses |
+| tick audit, outside-commit reader, grant audit | every commit they list, whole; these files are unchanged |
+
+`commit_records.read` and `commits` still decode everything unless a caller passes `decode=False`.
+
+## For the reviewers
+
+1. The tick audit and the outside-commit reader still refuse a range that holds a commit that is not text.
+   They do not walk all refs, and their files were outside this round.
+2. A commit that declares an encoding outside the supported list still refuses every all-refs read. This repository has none.
+3. An id straight after a non-ASCII byte and one letter or digit counts as a mention, because in GBK or
+   Shift_JIS those two bytes can be one character. In doubt that adds a producer, never leaves one out.
+
+The known limits of the merge rule are in the private residuals, `.context/private/security/T-5892/residuals.md`.
+
+## Same answers on this repository
+
+Round-3 code against 3b code: producer sets and components of 98 tasks, 463 ledger rows with their
+commits, 32,967 commit and task pairs for both relations, and the whole ledger audit output are identical.
+
+## Tests
+
+- New: `test_t5892_round3b.py` (73). 34 of them fail against the round-3 code. The merge that keeps the
+  first parent whole, and conflict resolutions that drop or change the task's line, are stale under any
+  merge message.
+- Changed in `test_t5892_round3_history.py`, only where the wider rules were asserted:
+  - `test_reviewed_paths_are_compared_whoever_changed_them` is now `test_other_work_on_a_reviewed_file_is_not_stale`.
+  - `test_text_that_does_not_decode_refuses` is now `test_a_producer_whose_name_does_not_decode_refuses`: an
+    unreadable name still refuses and a trailer case is added; the two message cases moved to the new file,
+    where such a commit is attributed.
+- Regression: the 122 unit and web files that name a changed module or its callers, all of rounds 1-3
+  included, first without and then with `PROJECT_ROOT`: 122 of 122 green each time, no test skipped.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check --task T-5892`: in sync.
