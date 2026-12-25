@@ -1,0 +1,106 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5915: T-5912 slice 3: aef-task-lifecycle map declares data in/out, gateway conditions and state changes from update-task.sh, and the map-to-code check compares state changes, not just arrows
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-25T21:16:22Z
+# ============================================================================
+
+task_id: T-5915
+task_name: "T-5912 slice 3: aef-task-lifecycle map declares data in/out, gateway conditions and state changes from update-task.sh, and the map-to-code check compares state changes, not just arrows"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-25T19:44:40Z
+completed: 2026-12-25T21:15:13Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-25T22:03:39+01:00
+last_commit: 2026-12-25T22:14:43+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  declared state changes compared with the code's transitions, both ways; lint reads aef:value. aef-task-lifecycle v6: data in and out, required and resulting status, branch conditions. vendor sync. build report, criteria 1-5, verification. findings sent to 832, last criterion ticked; catalog gaps it found moved to T-5923
+
+# Key outcomes
+outcomes:
+  - 'A new version of `aef-task-lifecycle` saved through the designer store''s normal versioning (meta.json entry with a note), not by editing an old version'
+  - 'Every step whose code reads or writes task fields has `<aef:io>` (typeRef, operation, fields by `fieldRef` from the AEF catalog; update/upsert/delete carry a `role="match"` field)'
+  - 'Every state change is an `aef:expect` on Task.status (input = required, output = resulting); every gateway branch has a `conditionExpression` in the code''s words or is the gateway''s default'
+  - 'The validator with `--field-catalog` reports no errors and no io/gateway warnings on the new version (remaining warnings listed and explained)'
+  - 'The map-to-code check compares declared state changes with `update-task.sh`''s transitions both ways; test with a fixture map that declares a transition the code forbids'
+  - 'Findings about the designer, validator or catalog format sent to 832 and listed in the build report (six findings sent 2026-12-25 on consult-832)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-25 — where the state-change check reports'
+    chose: 'the `workflow-maps` audit section, as FAIL for a forbidden change'
+    rationale: '`structure` runs at pre-push, so a FAIL there would refuse every push of unrelated work (the T-5914 reason)'
+    alternatives_rejected: ['a new exit code on the arrow check in `structure`; it stays a WARN, unchanged']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.agentic-framework/tools/corpus_conformance.py'
+  - '.agentic-framework/tools/corpus_lint.py'
+  - '.context/designer/projects/aef-task-lifecycle/meta.json'
+  - '.context/designer/projects/aef-task-lifecycle/v6.bpmn'
+  - '.fabric/components/tests-unit-test_t5915_map_state_changes.yaml'
+  - '.tasks/active/T-5915-t-5912-slice-3-aef-task-lifecycle-map-de.md'
+  - '.tasks/active/T-5923-aef-field-catalog-marks-state-fields-wit.md'
+  - 'agents/audit/audit.sh'
+  - 'docs/reports/T-5915-build-report.md'
+  - 'tests/unit/test_corpus_lint.py'
+  - 'tests/unit/test_t4677_task_lifecycle_business_names.py'
+  - 'tests/unit/test_t5915_map_state_changes.py'
+  - 'tools/corpus_conformance.py'
+  - 'tools/corpus_lint.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-25T22:03:39'
+    action: 'T-5915: declared state changes compared with the code''s transitions, both ways; lint reads aef:value'
+  - time: '2026-12-25T22:03:40'
+    action: 'T-5915: aef-task-lifecycle v6: data in and out, required and resulting status, branch conditions'
+  - time: '2026-12-25T22:04:02'
+    action: 'T-5915: vendor sync'
+  - time: '2026-12-25T22:13:15'
+    action: 'T-5915: build report, criteria 1-5, verification'
+  - time: '2026-12-25T22:14:43'
+    action: 'T-5915: findings sent to 832, last criterion ticked; catalog gaps it found moved to T-5923'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 5 commit(s), 90 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 90
+  commits: 6
+  files_changed: 18
+  lines_added: 1295
+  lines_removed: 21
+  footprint_refreshed_at: '2026-12-25T21:17:17Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5915-t-5912-slice-3-aef-task-lifecycle-map-de.md
+generated_by: context-agent-hybrid
