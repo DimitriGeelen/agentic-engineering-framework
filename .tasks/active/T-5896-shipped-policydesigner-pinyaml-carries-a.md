@@ -117,8 +117,8 @@ cost_estimate_proposed:
   **Steps:**
   1. Open http://192.168.10.107:3000/config and find `DESIGNER_SOURCE_ORIGIN`.
   2. Open http://192.168.10.107:3000/designer (on this host it is synced, so the designer loads; the not-synced text appears only on a host without a synced build).
-  3. Check that neither page shows an internal SSH address.
-  **Expected:** `DESIGNER_SOURCE_ORIGIN` appears on http://192.168.10.107:3000/config with its description and no value from the shipped pin; http://192.168.10.107:3000/designer loads as before; no LAN address is visible on either page.
+  3. Check that neither page shows the designer's source address (the internal git origin that used to be in the shipped pin).
+  **Expected:** `DESIGNER_SOURCE_ORIGIN` appears on http://192.168.10.107:3000/config with its description and no value from the shipped pin; http://192.168.10.107:3000/designer loads as before; neither page shows the designer's source address. (Other settings on the config page, such as the test host's URL, are out of scope for this task.)
   **If not:** note which page shows what, and the task goes back to the agent.
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
@@ -310,6 +310,15 @@ python3 -m pytest -q tests/unit/test_t2768_designer_placeholder.py tests/unit/te
 bin/fw designer status
 bin/fw watchtower current
 bin/fw vendor self --check --task T-5896
+
+## Visual Verification
+
+Shots: `.context/visual/T-5896/{config,designer}@{1024,1440,1920}.png` (`fw ux shots`, 2026-12-25). The config page is shot at full height at 1440 only; at 1024 and 1920 the top 2,000 px are kept (recorded as cut_short), which does not include the setting's row.
+
+| state | control | 1024 | 1440 | 1920 | note |
+|-------|---------|------|------|------|------|
+| config | DESIGNER_SOURCE_ORIGIN row | hidden | ok | hidden | below the 2,000 px band at 1024/1920; full height at 1440 shows it |
+| designer | Designer loads (v0.55.0) | ok | ok | ok | |
 
 ## RCA
 
