@@ -293,8 +293,10 @@ def _hints(c: dict) -> list[int]:
 
 
 def _read_commits(rev_args: list[str]) -> list[dict]:
-    """Raises CheckError when git cannot answer or a record cannot be read (T-5892)."""
+    """Raises CheckError when git cannot answer, a record cannot be read or the repository does not
+    hold its whole history (T-5892)."""
     try:
+        commit_records.require_complete_history(PROJECT)
         rows = commit_records.ids_with_parents(PROJECT, *rev_args)
         recs = commit_records.read(PROJECT, [sha for sha, _ in rows])
     except (OSError, subprocess.SubprocessError) as e:

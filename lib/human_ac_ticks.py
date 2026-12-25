@@ -452,8 +452,17 @@ def _git(root: Path, *args: str) -> str:
 
 def _blob(root: Path, rev: str, path: str) -> str:
     # check=True: an unreadable blob is an audit that could not run (rc 3), never "no ticks"
-    return subprocess.run(["git", "-C", str(root), "show", f"{rev}:{path}"], capture_output=True,
-                          check=True, encoding="utf-8", errors="replace", env=commit_records.env()).stdout
+    return _strict(subprocess.run(["git", "-C", str(root), "show", f"{rev}:{path}"], capture_output=True,
+                                  check=True, env=commit_records.env()).stdout, rev, path)
+
+
+def _strict(raw: bytes, rev: str, path: str) -> str:
+    """The text of a file that is judged. Bytes that are not UTF-8 refuse: read as a substitute
+    character, two different criteria could look the same (T-5892)."""
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise commit_records.HistoryRecordError(f"{ascii(path)} at {rev[:10]} is not UTF-8")
 
 
 class _BlobReader:
@@ -479,7 +488,7 @@ class _BlobReader:
         if len(parts) != 3 or parts[1] != b"blob":
             raise subprocess.CalledProcessError(128, ["git", "show", spec], header)
         data = self.proc.stdout.read(int(parts[2]) + 1)[:-1]
-        return data.decode("utf-8", errors="replace")
+        return _strict(data, rev, path)
 
     def close(self) -> None:
         try:
@@ -553,16 +562,25 @@ def anchor_commit(root: Path) -> str | None:
     GIT_COMMITTER_DATE would fall outside a date window. Ancestry cannot be backdated.
     """
     out = _git(root, "log", "--diff-filter=A", "--format=%H", "HEAD", "--", *DETECTOR_PATHS).split()
+    if out and not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", out[-1]):
+        raise commit_records.HistoryRecordError("git did not name the commit that added the detector")
     return out[-1] if out else None
 
 
 def committed_ledger_digests(root: Path, rev: str = "HEAD") -> Counter:
     """Digest counts of the ledger as committed at `rev` (T-4769). Only used to NAME a tick
-    whose licence is an uncommitted row; the audit's budget is still the working tree."""
-    p = subprocess.run(["git", "-C", str(root), "show", f"{rev}:{LEDGER}"], capture_output=True,
-                       encoding="utf-8", errors="replace", env=commit_records.env())
+    whose licence is an uncommitted row; the audit's budget is still the working tree. Empty when
+    the tree at `rev` has no ledger; raises when git cannot say, or the ledger is not UTF-8 (T-5892)."""
     out: Counter = Counter()
-    for line in (p.stdout if p.returncode == 0 else "").splitlines():
+    if not _git(root, "ls-tree", "-z", rev, "--", str(LEDGER)):
+        return out
+    raw = subprocess.run(["git", "-C", str(root), "show", f"{rev}:./{LEDGER}"], capture_output=True,
+                         check=True, env=commit_records.env()).stdout
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise commit_records.HistoryRecordError(f"{LEDGER} at {rev} is not UTF-8")
+    for line in text.splitlines():
         try:
             r = json.loads(line)
         except (json.JSONDecodeError, ValueError):
@@ -572,18 +590,27 @@ def committed_ledger_digests(root: Path, rev: str = "HEAD") -> Counter:
     return out
 
 
-def _since_epoch(root: Path, since: str) -> int:
-    """The instant git reads the date `since` as."""
-    out = _git(root, "rev-parse", f"--since={since}").strip()
-    if not re.fullmatch(r"--max-age=[0-9]+", out):
-        raise commit_records.HistoryRecordError(f"git could not read the date {since!r}")
-    return int(out.partition("=")[2])
+def _since_epoch(since: str) -> float:
+    """The instant `since` names: an ISO 8601 date (its first moment, local time) or date and time.
+    Anything else raises: git reads a date it does not understand as now, which is an empty range."""
+    try:
+        if not re.match(r"\d{4}-\d\d-\d\d", since, re.ASCII):
+            raise ValueError(since)
+        return datetime.fromisoformat(re.sub(r"[Zz]\Z", "+00:00", since)).timestamp()
+    except (ValueError, OverflowError, OSError):
+        raise commit_records.HistoryRecordError(f"{since!r} is not a date (use YYYY-MM-DD)")
 
 
-def _on_or_after(committer_date: str | None, epoch: int) -> bool:
-    """Whether a commit is in a date range. Decided per commit, not by `git log --since`, which also
-    drops what lies behind an old one; a commit whose date cannot be read is in range (T-5892)."""
-    return committer_date is None or datetime.fromisoformat(committer_date).timestamp() >= epoch
+def _in_range(listed: list, epoch: float) -> list:
+    """The commits of `listed`, which has parents first, that are in a date range: its own date is in
+    it, or cannot be read, or the commit descends from one in range, whatever date it claims itself.
+    Not `git log --since`, which also drops what lies behind an old commit (T-5892)."""
+    got: dict = {}
+    for c in listed:
+        if c.committer_date is None or datetime.fromisoformat(c.committer_date).timestamp() >= epoch \
+                or any(p in got for p in c.parents):
+            got[c.sha] = c
+    return list(got.values())
 
 
 def scan_commits(root: Path, since: str | None = None, rev: str = "HEAD",
@@ -606,8 +633,7 @@ def scan_commits(root: Path, since: str | None = None, rev: str = "HEAD",
     # T-5892: read record by record; one that cannot be read raises (rc 3), never skipped.
     listed = commit_records.commits(root, "--topo-order", "--reverse", *rng)
     if not anchor:
-        oldest = _since_epoch(root, where)
-        listed = [c for c in listed if _on_or_after(c.committer_date, oldest)]
+        listed = _in_range(listed, _since_epoch(where))
     commits = [(c.sha, " ".join(c.parents), f"{c.author} <{c.author_email}>", c.author_email,
                 c.committer_email, c.committer_date or "", c.message) for c in listed]
     # One ledger row covers ONE tick (review round 1: a single `ack` used to license every
@@ -744,18 +770,19 @@ def _scan(root, commits, diffs, blobs, budget, checkers, findings,
 
 def _no_history(root: Path) -> str | None:
     """Why no commit can exist to audit, or None. Only two states qualify (T-3728):
-    no repository at all (no `.git` at the root AND git agrees), or a repository with an
+    no repository at all (`commit_records.no_repository`), or a repository with an
     unborn HEAD and not a single ref (fresh `git init`; also a fixture dir nested in an
     empty enclosing repo). Anything else that fails to read is a broken repo: rc 3."""
     def run(*args: str) -> subprocess.CompletedProcess:
-        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
+                              env=commit_records.env())
     try:
         if run("rev-parse", "--is-inside-work-tree").returncode != 0:
-            return None if (root / ".git").exists() else "not a git repository"
+            return "not a git repository" if commit_records.no_repository(root) else None
         if run("rev-parse", "--verify", "-q", "HEAD").returncode == 0:
             return None
         refs = run("for-each-ref", "--count=1")
-        if refs.returncode == 0 and not refs.stdout.strip():
+        if refs.returncode == 0 and not refs.stdout.strip() and not refs.stderr.strip():
             return "git repository has no commits"
     except OSError:
         pass  # no git binary: could not run (rc 3), not "no history"

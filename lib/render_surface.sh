@@ -99,7 +99,7 @@ _render_surface_git_touched_paths() {
     local task_id="$1"
     [[ -z "$task_id" ]] && return 0
     python3 "$_RENDER_SURFACE_LIB_DIR/task_commits.py" files "$task_id" -z \
-        --root "$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+        --root "$(env -u GIT_DIR -u GIT_WORK_TREE git rev-parse --show-toplevel 2>/dev/null || pwd)"
 }
 
 _render_surface_matches() {

@@ -3362,11 +3362,14 @@ if [ -n "$NEW_STATUS" ] && [ "$NEW_STATUS" = "work-completed" ] && [ "$OLD_STATU
         # definition, shared with the render gate and the review-rung count.
         RESOLVED_COMPONENTS=""
         # T-5892: NUL-ended paths, so no file name reads as two. When git cannot say, the
-        # field is left as it is and the close says so; the review-strength check reads the
-        # components from git itself and refuses there.
+        # field is left as it is and `components_unknown:` beside it says that it was not
+        # resolved, and why; a later close that can say removes the mark. The review-strength
+        # check reads the components from git itself and refuses there.
         ALL_PATHS_FILE=$(mktemp)
+        COMPONENTS_UNKNOWN=""
         if ! python3 "$FRAMEWORK_ROOT/lib/task_commits.py" files "$TASK_ID" -z --root "$PROJECT_ROOT" > "$ALL_PATHS_FILE"; then
-            echo -e "${YELLOW}WARNING: git could not say which files $TASK_ID changed; components: left unchanged.${NC}" >&2
+            echo -e "${YELLOW}WARNING: git could not say which files $TASK_ID changed; components: left unchanged and marked components_unknown.${NC}" >&2
+            COMPONENTS_UNKNOWN="git could not say which files this task changed (close of $(date -u +%Y-%m-%dT%H:%M:%SZ))"
         else
             while IFS= read -r -d '' path; do
                 # Skip metadata paths
@@ -3382,6 +3385,19 @@ if [ -n "$NEW_STATUS" ] && [ "$NEW_STATUS" = "work-completed" ] && [ "$OLD_STATU
             done < "$ALL_PATHS_FILE"
         fi
         rm -f "$ALL_PATHS_FILE"
+        if [ -n "$COMPONENTS_UNKNOWN" ] || grep -q '^components_unknown:' "$TASK_FILE"; then
+            python3 - "$COMPONENTS_UNKNOWN" "$TASK_FILE" <<'PYMARK'
+import json, re, sys
+why, path = sys.argv[1:]
+with open(path) as f:
+    head, sep, body = f.read().partition("\n---\n")
+head = re.sub(r"\ncomponents_unknown:[^\n]*", "", head)
+if why:
+    head += "\ncomponents_unknown: " + json.dumps(why)
+with open(path, "w") as f:
+    f.write(head + sep + body)
+PYMARK
+        fi
 
         # Update components field if we found any
         # T-1469: python multi-line replace — sed-based replace left orphan

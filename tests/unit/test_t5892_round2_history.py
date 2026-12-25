@@ -221,7 +221,7 @@ def test_grant_text_that_is_not_utf8_grants_nothing(repo):
     repo.commit("T-2: grant\n\nGrants-Change: op\udce9rator\n", {})
     got = access_grants.load(str(repo.path))
     assert got["present"] and got["errors"] and not got["grants"]
-    assert any(access_grants.GRANT_FILE in ln for ln in access_grants.audit(str(repo.path)))
+    assert any(ln.startswith("WARN access grants") for ln in access_grants.audit(str(repo.path)))
 
 
 def test_a_committed_record_that_is_not_utf8_refuses(repo, walk):

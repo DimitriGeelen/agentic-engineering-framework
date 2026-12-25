@@ -16,9 +16,11 @@ missing object, a count or id mismatch, a header that does not parse) raises His
 no record is ever skipped. HistoryRecordError is a subprocess.SubprocessError, so callers that
 already fail closed when git cannot answer fail closed on it too.
 
-Nothing local stands in for the objects: replacement refs and grafts are not honoured (`env`) and
-the commit-graph file is not read, so the bytes and the parents are the ones the id names. A
-history cut short (a shallow clone) is refused by `require_complete_history`.
+Nothing local stands in for the objects: replacement refs and grafts are not honoured and the
+commit-graph file is not read, so the bytes and the parents are the ones the id names; and nothing
+inherited chooses the repository, the caller's directory does (`env`). A history cut short (a
+shallow clone, a ref whose object is gone) is refused by `require_complete_history`; a reader of
+all refs uses `whole_history`, which asks for it.
 """
 from __future__ import annotations
 
@@ -60,34 +62,108 @@ class Commit(NamedTuple):
     parents: tuple[str, ...] = ()
 
 
+#: Inherited variables that point git at another repository, or change which commits, refs or paths a
+#: read names. No reader here needs them. One that must read a receiving hook's quarantined objects
+#: adds the two object variables itself: {**env(), "GIT_OBJECT_DIRECTORY": ...}.
+_REDIRECTS = frozenset(("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_OBJECT_DIRECTORY",
+                        "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_INDEX_FILE", "GIT_NAMESPACE", "GIT_SHALLOW_FILE",
+                        "GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS",
+                        "GIT_ICASE_PATHSPECS"))
+
+
 def env() -> dict[str, str]:
-    """The environment of every verification read. The graft file is a path that cannot exist, so
-    git reads none and prints no advice about it."""
-    return {**os.environ, "GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": f"{os.devnull}/none"}
+    """The environment of every verification read: the repository is the one of the directory git runs
+    in, and every reader has the same settings. The graft file is a path that cannot exist, so git
+    reads none and prints no advice about it. Configuration already in the environment stays."""
+    e = {k: v for k, v in os.environ.items() if k not in _REDIRECTS and not k.startswith("GIT_TRACE")}
+    e |= {"GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": f"{os.devnull}/none", "GIT_REF_PARANOIA": "1"}
+    count = e.get("GIT_CONFIG_COUNT") or "0"
+    if count.isascii() and count.isdigit():     # else git itself refuses to run
+        e |= {f"GIT_CONFIG_KEY_{int(count)}": "core.commitGraph", f"GIT_CONFIG_VALUE_{int(count)}": "false",
+              "GIT_CONFIG_COUNT": str(int(count) + 1)}
+    if e.get("GIT_CONFIG_PARAMETERS"):          # `git -c`, which git reads after the list above
+        e["GIT_CONFIG_PARAMETERS"] += " 'core.commitGraph=false'"
+    return e
 
 
-def _git(root: str | Path, args: list[str], data: bytes | None = None, timeout: int = TIMEOUT) -> bytes:
-    cp = subprocess.run(["git", "-c", "core.commitGraph=false", *args], cwd=str(root), input=data,
-                        capture_output=True, timeout=timeout, env=env())
+def _git(root: str | Path, args: list[str], data: bytes | None = None, timeout: int = TIMEOUT,
+         warnings: bool = True) -> bytes:
+    """git's stdout. `warnings=False` refuses an answer that came with anything on stderr: git can leave
+    something out of a listing, say so there, and still exit 0."""
+    cp = subprocess.run(["git", *args], cwd=str(root), input=data, capture_output=True, timeout=timeout,
+                        env=env())
     if cp.returncode:
         raise subprocess.CalledProcessError(cp.returncode, ["git", *args[:3]], cp.stdout, cp.stderr)
+    if cp.stderr.strip() and not warnings:
+        raise HistoryRecordError(f"git {args[0]} warned: {cp.stderr.decode('utf-8', 'replace').strip()[:300]}")
     return cp.stdout
 
 
+def _present(p: Path) -> bool:
+    """Whether `p` exists. Raises OSError when that cannot be told."""
+    try:
+        os.lstat(p)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return True
+
+
 def no_repository(root: str | Path) -> bool:
-    """True only when `root` is in no git repository at all: git says so AND no `.git` exists there or
-    above. A repository git cannot open is not "no repository"."""
+    """True only when `root` is in no git repository at all: git says exactly that, AND neither `root`
+    nor a directory above it holds a `.git` or looks like a bare repository, whole or damaged. False
+    otherwise; reading from a repository git cannot open then fails, which is not "nothing". Raises
+    when git cannot run or a directory cannot be looked at."""
     cp = subprocess.run(["git", "rev-parse", "--git-dir"], cwd=str(root), capture_output=True,
-                        timeout=TIMEOUT, env=env())
-    if cp.returncode == 0 or os.environ.get("GIT_DIR"):
+                        timeout=TIMEOUT, env={**env(), "LC_ALL": "C", "LANGUAGE": ""})
+    if cp.returncode == 0 or b"not a git repository" not in cp.stderr:
         return False
     here = Path(root).resolve()
-    return not any(os.path.lexists(d / ".git") for d in (here, *here.parents))
+    return not any(_present(d / ".git") or d.name.endswith(".git")
+                   or sum(_present(d / n) for n in ("HEAD", "objects", "refs", "packed-refs")) >= 2
+                   for d in (here, *here.parents))
 
 
-def require_complete_history(root: str | Path, walked: Iterable[Commit] | None = None) -> None:
+def _tips(root: str | Path) -> dict[str, str]:
+    """{commit id: where it stands} of every ref and every worktree's HEAD. Raises when a ref's object,
+    or what a tag names, is missing."""
+    tips: dict[str, str] = {}
+    tags: list[tuple[str, str]] = []
+    listing = _git(root, ["for-each-ref", "--format=%(objectname) %(objecttype) %(refname)"], warnings=False)
+    for line in listing.split(b"\n")[:-1]:
+        oid, kind, name = (line.split(b" ", 2) + [b"", b""])[:3]
+        if not _ID_RE.match(oid) or kind not in (b"commit", b"tag", b"tree", b"blob") or not name:
+            raise HistoryRecordError("git for-each-ref printed something that is not a ref")
+        if kind == b"tag":
+            tags.append((oid.decode(), os.fsdecode(name)))
+        elif kind == b"commit":
+            tips[oid.decode()] = os.fsdecode(name)
+    if tags:
+        out = _git(root, ["cat-file", "--batch-check"], _stdin(f"{o}^{{}}" for o, _ in tags), warnings=False)
+        rows = out.split(b"\n")[:-1]
+        for (_, name), row in zip(tags, rows):
+            f = row.split(b" ")
+            if len(f) != 3 or not _ID_RE.match(f[0]):
+                raise HistoryRecordError(f"what the tag {ascii(name)} names could not be read")
+            if f[1] == b"commit":
+                tips[f[0].decode()] = name
+        if len(rows) != len(tags):
+            raise HistoryRecordError("git cat-file did not answer for every tag")
+    for line in _git(root, ["worktree", "list", "--porcelain"]).split(b"\n"):
+        if line.startswith(b"HEAD ") and _ID_RE.match(line[5:]) and line[5:].strip(b"0"):
+            tips.setdefault(line[5:].decode(), "HEAD")
+    return tips
+
+
+def ref_exists(root: str | Path, ref: str) -> bool:
+    """Whether the ref `ref` exists. Raises when it does and cannot be read."""
+    out = _git(root, ["for-each-ref", "--format=%(refname)", ref], warnings=False)
+    return os.fsencode(ref) in out.split(b"\n")
+
+
+def require_complete_history(root: str | Path, walked: Iterable[Commit] | None = None,
+                             tips: dict[str, str] | None = None) -> None:
     """Raises HistoryRecordError when the repository does not hold its whole history. `walked` is a walk
-    that should reach every root: each parent of a commit in it must be in it too."""
+    of all refs: each parent of a commit in it must be in it too, and so must every tip (`_tips`)."""
     if _git(root, ["rev-parse", "--is-shallow-repository"]).strip() != b"false":
         raise HistoryRecordError("the repository is shallow: its history is incomplete "
                                  "(git fetch --unshallow)")
@@ -98,6 +174,25 @@ def require_complete_history(root: str | Path, walked: Iterable[Commit] | None =
             if not have.issuperset(c.parents):
                 raise HistoryRecordError(f"the history is incomplete: a parent of commit {c.sha[:9]} "
                                          f"was not listed")
+        for sha, name in (_tips(root) if tips is None else tips).items():
+            if sha not in have:
+                raise HistoryRecordError(f"the history is incomplete: commit {sha[:9]}, where "
+                                         f"{ascii(name)} stands, was not listed")
+
+
+def whole_history(root: str | Path, timeout: int = TIMEOUT) -> list[Commit]:
+    """Every commit any ref or worktree HEAD reaches, newest first, or a refusal. The tips are read
+    before the walk, so a commit made meanwhile is no gap; a ref rewritten meanwhile is read again."""
+    for last in (False, False, True):
+        tips = _tips(root)
+        got = commits(root, "--all", timeout=timeout)
+        try:
+            require_complete_history(root, got, tips)
+            return got
+        except HistoryRecordError:
+            if last or _tips(root) == tips:
+                raise
+    raise AssertionError("unreachable")
 
 
 def parse_ids(out: bytes) -> list[list[str]]:
@@ -115,20 +210,27 @@ def parse_ids(out: bytes) -> list[list[str]]:
 
 def ids(root: str | Path, *rev_args: str, timeout: int = TIMEOUT) -> list[str]:
     """The commit ids `git rev-list <rev_args>` lists, in its order."""
-    return [r[0] for r in parse_ids(_git(root, ["rev-list", *rev_args], timeout=timeout))]
+    return [r[0] for r in parse_ids(_git(root, ["rev-list", *rev_args], timeout=timeout, warnings=False))]
 
 
 def ids_with_parents(root: str | Path, *rev_args: str) -> list[tuple[str, list[str]]]:
-    """[(id, parent ids)]. Not for path-limited walks: git rewrites the parents of those."""
-    return [(r[0], r[1:]) for r in parse_ids(_git(root, ["rev-list", "--parents", *rev_args]))]
+    """[(id, parent ids)]. In a path-limited walk git names the nearest listed ancestors as the parents."""
+    return [(r[0], r[1:]) for r in parse_ids(_git(root, ["rev-list", "--parents", *rev_args], warnings=False))]
+
+
+def _text(sha: str, what: str, raw: bytes, enc: str) -> str:
+    try:
+        return raw.decode(enc)
+    except UnicodeDecodeError:
+        raise HistoryRecordError(f"the {what} of commit {sha[:9]} is not {enc} text")
 
 
 def _ident(sha: str, what: str, raw: bytes, enc: str) -> tuple[str, str, bytes]:
     m = _IDENT_RE.match(raw)
     if not m:
         raise HistoryRecordError(f"commit {sha[:9]} has an unreadable {what} header")
-    return (m.group(1).decode(enc, "replace").strip(_SPACE),
-            m.group(2).decode(enc, "replace").strip(_SPACE), m.group(3))
+    return (_text(sha, what, m.group(1), enc).strip(_SPACE), _text(sha, what, m.group(2), enc).strip(_SPACE),
+            m.group(3))
 
 
 def _date(raw: bytes) -> str | None:
@@ -190,7 +292,7 @@ def parse_commit(sha: str, raw: bytes) -> Commit:
             raise HistoryRecordError(f"commit {sha[:9]} declares a text encoding that cannot be read")
     an, ae, _ = _ident(sha, "author", got[b"author"], enc)
     cn, ce, when = _ident(sha, "committer", got[b"committer"], enc)
-    text = body.decode(enc, "replace")
+    text = _text(sha, "message", body, enc)
     return Commit(sha, an, ae, cn, ce, _date(when), _subject(text),
                   text.replace("\r\n", "\n").replace("\r", "\n"), tuple(parents))
 
@@ -251,9 +353,10 @@ def parse_paths(shas: list[str], out: bytes) -> list[list[str]]:
 
 
 def paths(root: str | Path, listed: Sequence[str | Commit], *pathspec: str, diff_filter: str = "",
-          timeout: int = TIMEOUT) -> list[list[str]]:
+          every_parent: bool = False, timeout: int = TIMEOUT) -> list[list[str]]:
     """The paths each commit changed against its first parent, exactly as git stores them: for a merge,
-    everything it brought in or changed itself; for a rename, the old path and the new one."""
+    everything it brought in or changed itself; for a rename, the old path and the new one.
+    `every_parent` compares a merge with each of its parents, so what it left out counts too."""
     if not listed:
         return []
     read_now = iter(read(root, [c for c in listed if isinstance(c, str)], timeout))
@@ -265,5 +368,12 @@ def paths(root: str | Path, listed: Sequence[str | Commit], *pathspec: str, diff
     if pathspec:
         args += ["--", *pathspec]
     # "<id> <parent>" makes git compare with that parent, whatever the commit's others are
-    asked = _stdin(" ".join((c.sha, *c.parents[:1])) for c in listed)
-    return parse_paths([c.sha for c in listed], _git(root, args, asked, timeout))
+    asked = [(c.sha, *p) for c in listed
+             for p in ([(x,) for x in (c.parents if every_parent else c.parents[:1])] or [()])]
+    out = parse_paths([a[0] for a in asked], _git(root, args, _stdin(map(" ".join, asked)), timeout))
+    if not every_parent:
+        return out
+    got: dict[str, dict[str, None]] = {}
+    for a, found in zip(asked, out):
+        got.setdefault(a[0], {}).update(dict.fromkeys(found))
+    return [list(got[c.sha]) for c in listed]

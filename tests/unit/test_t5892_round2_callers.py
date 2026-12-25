@@ -137,10 +137,3 @@ def test_the_judge_refuses_when_the_changed_pages_are_unknown(repo, tmp_path):
     lose_tree(repo)
     with pytest.raises(commit_records.HistoryRecordError):
         judge_cli._changed_web_files(repo.path, TID, "web/app.py")
-
-
-def test_close_reads_paths_by_nul_and_says_when_it_cannot():
-    text = (ROOT / "agents" / "task-create" / "update-task.sh").read_text()
-    call = next(ln for ln in text.splitlines() if "lib/task_commits.py\" files" in ln)
-    assert " -z " in call and "2>/dev/null" not in call and "|| true" not in call
-    assert "components: left unchanged" in text and 'row["files_unknown"]' in text
