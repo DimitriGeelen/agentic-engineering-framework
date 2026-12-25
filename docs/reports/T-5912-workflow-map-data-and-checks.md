@@ -113,3 +113,11 @@ Save every new map version through `POST /api/save` on the running Watchtower (t
 - **"Every item"**: put `cardinality="many"` on the io; an expect on a many-io holds for each instance. `present="true"` is not read by the validator (unchecked prose).
 - **Results that go together** (NO-GO → work-completed, DEFER → captured or started-work): no form yet; either route each outcome to its own first step with its own input expect, or keep one step and pair them in a `Rule:` line. A branch-scoped expect (`whenFlow=`) would be a joint addition — not requested.
 - **Any-of lookups** (find by A, else B, else C): separate reads; name the order in a `Keys:` or `Rule:` line. An any-of form would be a joint addition — not requested.
+
+## Patterns settled after the session, dispatch and Tier 0 maps (832, msg 57a79a1a, 2026-12-25)
+
+- **Alternatives with their own required state** (exactly one of several approvals): put the choice in the map — a gateway naming which alternative holds, each branch to its own step with its own input expect — or keep one step and say "exactly one of" in a `Rule:` line with no contradictory expects. An io-level alternatives group would be a joint addition — not requested.
+- **An entry written only sometimes:** no marker today; a `Rule:` line. (A small `optional="true"` addition is available on request — not requested.)
+- **Data on an event:** not read by the validator or shown by the designer; keep the object on the receiving step.
+- **One record, two statuses in one step** (created running, ends done or failed): one output io (operation create) with the status expect on what the step LEAVES (`<aef:value>done</aef:value><aef:value>failed</aef:value>`); "running" only in a `Rule:` line.
+- **Objects another system owns** (ToolCall, Notification): exempt from W-XML-IO-TYPE-UNKNOWN when the catalog has no rows for that system (by sourceSystem/targetSystem, step meta or prefix map).
