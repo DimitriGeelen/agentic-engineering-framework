@@ -468,6 +468,9 @@ Details private (T-5578): `.context/private/security/T-5892/round4/results/`. Bo
 - U5: "could not read" is a typed fault carried from evidence checks to the close path and evaluated before any withdrawal; the audit's shallow-history message names the remedy (full-depth fetch).
 - U6: the state token covers reftable; the caller-pinning test covers import forms and aliases.
 
+### 2026-12-25 — independent review round 5 (codex UNSAFE, claude-code UNSAFE; both independent; uses logged)
+Details private (T-5578): `.context/private/security/T-5892/round5/results/`. Both: U2 holds for UTF-16/32, UTF-7 and EBCDIC and its blast radius is acceptable as fail-closed; U6 holds. Two groups of findings. (A) Filesystem-level manipulation of the repository by a process on this host: removing or relocating `.git` under an outer repository, a dangling object-store link, deleting refs and logs while leaving review logs or annotations, and multibyte encodings whose trail bytes are ASCII letters next to a task id. (B) Plain defects in the typed "could not read" path: two readers still turn a failed git call into an ordinary "invalid"/"not an ancestor", the close step re-decides without stopping on unreadable, and a reflog probe treats any failure as absence. Scope decision for (A) pending with the operator.
+
 
 <!-- Filled at completion of inception tasks via:
      fw inception decide T-XXX go|no-go|defer --rationale "..."
