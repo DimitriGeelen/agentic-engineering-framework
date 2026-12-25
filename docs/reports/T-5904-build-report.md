@@ -90,3 +90,57 @@ later commits were landing.
   the other two are helper files without tests. `FW_DISPATCHED_WORKER` was unset, since this worker's environment sets it.
   The last 13 new tests were added after that and pass in both modes; no other code changed.
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
+
+## Follow-up: rule (a) without identity
+
+Operator ruling 2026-12-25 (task file, `## Decisions`). This section replaces what is said above about producers in rule (a),
+the "Measured" table's conclusion, and points 1 and 2 of "For the operator and the reviewers".
+
+Commits: `8d926b7d4` (code and tests), `37c465b17` (vendored copy), and the commit that adds this section.
+
+**Rule (a) now:** a commit after R that touches a reviewed path (renames followed) makes the green stale when its message
+names the task, ownership included, or it says `This reverts commit <id>` of one of the task's commits. Who made it is
+not asked, so producers or author names that cannot be read no longer matter to staleness. Rules (b) and (c), the typed
+unreadable reason, `_as_close` and the two kept older behaviours are unchanged.
+
+**Accepted cost:** the same person editing a reviewed file under another task id, without naming this one, is not caught.
+`test_the_producer_under_another_id_is_not_stale` pins it.
+
+### Measured again
+
+All four on the same history (`3ba8e9624`), 149 pairs of a task and a reviewed revision with a green, 18 on active tasks.
+
+| Rule | stale | on active tasks |
+|---|---|---|
+| before round 3 | 20 | 4 |
+| round 3b | 20, the same pairs | 4 |
+| first T-5904 build | 129 | 13 |
+| **this rule** | **32** | **4** |
+
+- **Active tasks newly affected: none.** The 4 are all T-5301, which was stale before.
+- No pair that was stale before is fresh now, and none is unreadable.
+- The 12 new pairs are on completed tasks:
+  - 7 because a later commit names the task: T-4836, T-5172 (3), T-5303 (2), T-5374.
+  - 5 under rule (c), all from one merge that resolved a conflict (`8e9465cfb`): T-3999, T-4000, T-4347, T-4350, T-4467.
+
+### Tests
+
+- Removed from `test_t5904_staleness.py` with the identity clause: `test_a_producer_under_another_id_or_none_is_stale`,
+  `test_either_identity_and_either_part_of_it_counts`, `test_a_name_without_ascii_letters_is_compared_too`,
+  `test_unreadable_producers_and_names_are_unreadable`.
+- Added there: `test_the_producer_under_another_id_is_not_stale`, `test_who_made_it_is_not_asked`,
+  `test_a_later_commit_that_could_hide_the_id_is_unreadable`.
+- Changed there:
+  - `test_a_commit_that_names_the_task_is_stale_whoever_makes_it` (fixup, `fix(T-…)`, no colon, body, id list) runs for
+    the producer and for somebody else.
+  - The later commit now names the task, where it was a producer's, in `test_a_change_that_was_put_back_is_not_stale`,
+    `test_a_rename_by_somebody_else_is_followed`, `test_what_an_owned_merge_kept_out_is_reviewed_work_too`,
+    `test_any_path_is_compared_as_it_is`, `test_a_project_below_the_top_of_its_repository` and
+    `test_more_paths_than_git_is_given_by_name`.
+  - `test_a_failed_read_is_unreadable` no longer prepares the producers first.
+- The plain `git revert` of an owned commit was already covered: `test_a_plain_revert_is_stale_whoever_makes_it`.
+- `test_t5892_round3_history.py`, `test_other_work_on_a_reviewed_file_is_not_stale`: the other edit has the same author again.
+- Regression: the 122 Python files under `tests/` that name `verdict_ledger` or `commit_records` (T-5904, T-5892, T-5879 and
+  T-5908 included; `tests/manual` left out because it starts live reviews), first without and then with `PROJECT_ROOT`:
+  120 green each time, the other two are helper files without tests. `FW_DISPATCHED_WORKER` was unset, as before.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.

@@ -40,7 +40,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T11:55:56Z
-last_update: 2026-12-25T18:59:35Z
+last_update: 2026-12-25T19:30:59Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -97,7 +97,7 @@ bvp_scores_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] Rule (a): a post-review commit touching a reviewed path (renames followed) is stale when its message mentions the task (ownership included) or it reverts an owned commit (`This reverts commit <sha>`); otherwise not — no identity clause (operator ruling 2026-12-25)
+- [x] Rule (a): a post-review commit touching a reviewed path (renames followed) is stale when its message mentions the task (ownership included) or it reverts an owned commit (`This reverts commit <sha>`); otherwise not — no identity clause (operator ruling 2026-12-25)
 - [x] Rule (b): a reviewed revision that is not an ancestor of HEAD makes the green stale
 - [x] Rule (c): for each merge after the review that touches a reviewed path, the result for that path equals git's clean merge of its parents (`git merge-tree --write-tree`); a conflict or any difference is stale
 - [x] The round-3b line-count rule is removed; failure to answer any of (a)-(c) is "stale" (refusal), never "not stale"
