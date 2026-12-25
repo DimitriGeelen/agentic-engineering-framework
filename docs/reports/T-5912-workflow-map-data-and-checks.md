@@ -96,3 +96,12 @@ Save every new map version through `POST /api/save` on the running Watchtower (t
 - Afterwards run `python3 lib/designer_store.py check .context/designer/projects`, then commit the new `vN.bpmn` with `meta.json`.
 - `tests/unit/test_corpus_lint.py::test_live_corpus_all_versions_census` pins the number of stored versions; each new version turns it red until the slice updates the pin.
 - `fw corpus prove` deletes and recreates a map; it is not a way to add a version.
+
+## Patterns settled after the first map (832, msg 64ee1600, 2026-12-25)
+
+- **Clearing a field:** no form yet; use an `aef:expect` with a description only. 832 is filing `<aef:expect fieldRef="…" null="true"/>` (switch to it when pinned).
+- **One field, two roles** (find by it, then write it): list it twice in the same io — `<aef:field fieldRef="x" role="match"/>` and `<aef:field fieldRef="x" role="write"/>`.
+- **Single-record object** (e.g. one focus per session): the session key is the `role="match"` field, even if the step also writes it (then list it twice, as above).
+- **Result that depends on a branch:** do NOT put the branch-dependent status as an output expect on the checking step; put it as an INPUT expect on the step after the branch (what that step requires), and say on the checking step which outcome sets which status (a `Rule:` line in its documentation).
+- **Labels on default branches:** fine when the label is the code's own word ("no", "pass").
+- **Unknown object types:** 832 is filing W-XML-IO-TYPE-UNKNOWN (WARN with a catalog that has entities); until then, check typeRefs against the catalog by hand.
