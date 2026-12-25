@@ -333,7 +333,12 @@ def test_merged_logs_keep_the_commit_of_each_row(judged, tmp_path, order):
     side = _commit(judged, f"{TID}: by hand", APPLIED, who="Someone")
     theirs = (judged / APPLIED).read_text().split("\n")[1]
     _git(judged, "checkout", "-q", main)
-    subprocess.run(["git", "merge", "-q", "side"], cwd=judged, capture_output=True)            # conflicts
+    # conflicts by design; the identity is passed like `_commit` does, because git refuses to start a
+    # merge without one, and the test must not depend on the host's global git identity
+    from test_t5879_run_end_and_operator_commits import _ident
+    subprocess.run(["git", "merge", "-q", "side"], cwd=judged, capture_output=True,
+                   env={**os.environ, **_ident("Op")})
+    assert (judged / ".git" / "MERGE_HEAD").is_file(), "the merge did not start"
     both = [ours, theirs] if order == "ours first" else [theirs, ours]
     (judged / APPLIED).write_text("\n".join(['{"kind":"start"}', *both]) + "\n")
     _commit(judged, "merge", APPLIED, who="Op")
