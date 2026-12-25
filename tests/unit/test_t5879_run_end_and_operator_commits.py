@@ -426,14 +426,22 @@ def test_an_operator_verb_refuses_a_rewritten_or_torn_applied_log(prod, verb):
         assert (p.read_bytes(), f.read_bytes(), _git(prod, "rev-parse", "HEAD")) == (body, task, head)
 
 
-def test_an_operator_verb_commits_no_row_of_another_step(prod):
-    _applied(prod)
+@pytest.mark.parametrize("verb", ["release", "resolve-escalation"])
+def test_an_operator_verb_refuses_while_rows_of_another_step_are_pending(prod, verb):
+    """Round 4: it would write a row that no commit of its own could carry."""
+    f = prod / _applied(prod)
+    if verb == "resolve-escalation":
+        _noted(prod)
     p, head = prod / vl.APPLIED, _git(prod, "rev-parse", "HEAD")
     with p.open("a") as fh:
-        fh.write('{"kind":"verdict-apply","task":"T-1"}\n')
-    r = _operator(prod, "release")
-    assert r.returncode == 0 and "NOT COMMITTED" in r.stderr and "another step" in r.stderr
-    assert _git(prod, "rev-parse", "HEAD") == head and vl.applied_ticks(prod, TID) == {}
+        fh.write('{"kind":"operator-release","task":"T-1","ac":3}\n')
+    held, task = p.read_bytes(), f.read_bytes()
+    r = _operator(prod, verb)
+    assert r.returncode == 1 and "REFUSED" in r.stderr and "operator-release T-1 AC#3" in r.stderr, r.stderr
+    assert (p.read_bytes(), f.read_bytes(), _git(prod, "rev-parse", "HEAD")) == (held, task, head)
+    _commit(prod, "T-1: pending rows", str(vl.APPLIED), who="Op")
+    r = _operator(prod, verb)
+    assert r.returncode == 0 and "NOT COMMITTED" not in r.stderr, r.stderr
 
 
 def test_a_row_written_while_the_verb_runs_is_not_committed(prod):
@@ -636,3 +644,238 @@ def test_every_path_to_a_cost_ledger_takes_one_lock_and_the_old_one_while_it_exi
     with review_cost.append_lock(real / COSTS):             # as the judge takes it
         assert _locked(new) and _locked(old)
     assert not _locked(new) and not _locked(old)
+
+
+# ── round 4: what was checked is what is committed (N1) ──────────────────────
+
+def _noted(root, vid="V-x"):
+    """An escalation note under criterion 1, committed."""
+    f = _task_file(root)
+    crit = next(c for c in vl.human_criteria(f.read_text()) if c.index == 1)
+    lines = f.read_text().split("\n")
+    lines.insert(crit.start + 1, f"  {NOTE}{vid[2:]}): look")
+    f.write_text("\n".join(lines))
+    _commit(root, "T-1: note", str(f.relative_to(root)), who="Op")
+    return f
+
+
+def _hook(root, script):
+    h = root / ".git/hooks/pre-commit"
+    h.parent.mkdir(exist_ok=True)
+    h.write_text("#!/bin/sh\n" + script)
+    h.chmod(0o755)
+
+
+def _parent(root):
+    return _git(root, "rev-parse", "HEAD^").strip()
+
+
+def _before_the_commit(monkeypatch, write):
+    """`write()` runs after every check and before git reads the files."""
+    real = vl._commit_rows_once
+
+    def once(*a, **kw):
+        write()
+        return real(*a, **kw)
+    monkeypatch.setattr(vl, "_commit_rows_once", once)
+
+
+def _cost_row(root):
+    with (root / COSTS).open("a") as fh:
+        fh.write(json.dumps({"task": TID, "backend": "b", "class": "internal", "purpose": "p",
+                             "metering": "m", "ts": "t"}) + "\n")
+
+
+def test_a_cost_row_appended_after_the_check_makes_the_commit_work(judged, monkeypatch, capsys):
+    (judged / COSTS).parent.mkdir(parents=True, exist_ok=True)
+    _cost_row(judged)
+    with monkeypatch.context() as m:
+        _before_the_commit(m, lambda: _cost_row(judged))
+        end = vl.commit_run_end(TID, judged)
+    assert end["commits"] == [] and end["errors"][0].startswith(vl.COMMITTED_OTHER) and COSTS in end["errors"][0]
+    judge_cli._print_run_end({"run_end": end})
+    assert "NOT COMMITTED" not in capsys.readouterr().err
+    head = _git(judged, "rev-parse", "HEAD").strip()
+    last = vl._read(vl.COMMIT_ERRORS, judged)[-1]
+    assert (last["mismatch"], last["what"]) == (head, "run-end")
+    assert _between(judged, _parent(judged)) == ([head], "") and vl._JUDGE_IDENTITY in vl.producers(judged, TID)
+    # the control: the same content, committed as checked, is a review record
+    _cost_row(judged)
+    assert vl.commit_run_end(TID, judged)["commits"] and _between(judged, head) == ([], "")
+
+
+def test_a_file_a_hook_adds_to_the_commit_is_detected(judged):
+    _probe(judged)
+    row = '{"verdict_id":"V-2"}'
+    _hook(judged, f"echo '{row}' >> {vl.RECORDED}\ngit add -f {vl.RECORDED}\n")
+    end = vl.commit_run_end(TID, judged)
+    assert _files(judged) == {PROBES, str(vl.RECORDED)}
+    assert end["commits"] == [] and str(vl.RECORDED) in end["errors"][0]
+    assert _between(judged, _parent(judged))[0] == [_git(judged, "rev-parse", "HEAD").strip()]
+
+
+@pytest.mark.parametrize("how", ["before git reads it", "by a hook"])
+def test_a_task_file_edit_after_the_check_voids_the_resolution(judged, monkeypatch, how):
+    f = _noted(judged)
+    rel = f.relative_to(judged)
+    if how == "by a hook":
+        _hook(judged, f"echo 'an edit' >> {rel}\ngit add {rel}\n")
+    else:
+        _before_the_commit(monkeypatch, lambda: f.write_text(f.read_text() + "an edit\n"))
+    res = vl.operator_verb_and_commit(vl.resolve_escalation, TID, 1, "seen", judged)
+    head = _git(judged, "rev-parse", "HEAD").strip()
+    assert "an edit" in _git(judged, "show", f"HEAD:{rel}") and _files(judged) == {str(rel), str(vl.APPLIED)}
+    assert res["resolved"] and "commit" not in res and str(rel) in res["commit_error"]
+    assert vl._read(vl.COMMIT_ERRORS, judged)[-1]["mismatch"] == head
+    assert vl.operator_resolutions(judged, TID) == []
+    assert ["does not hold what the verb checked" in ln for ln in vl.uncounted_resolution_lines(judged)] == [True]
+
+
+def test_the_control_an_undisturbed_resolution_counts(judged):
+    _noted(judged)
+    res = vl.operator_verb_and_commit(vl.resolve_escalation, TID, 1, "seen", judged)
+    assert res["commit"] == _git(judged, "rev-parse", "HEAD").strip() and len(_files(judged)) == 2
+    assert len(vl.operator_resolutions(judged, TID)) == 1 and vl.uncounted_resolution_lines(judged) == []
+
+
+def test_a_commit_made_although_git_reported_an_error_is_checked_too(judged, monkeypatch):
+    _probe(judged)
+    real = vl._commit_rows_once
+    monkeypatch.setattr(vl, "_commit_rows_once", lambda *a, **kw: (real(*a, **kw), ("", "a late error"))[1])
+    head = _git(judged, "rev-parse", "HEAD")
+    end = vl.commit_run_end(TID, judged)
+    assert _git(judged, "rev-parse", "HEAD") != head and len(end["commits"]) == 1 and not end["errors"]
+    _probe(judged)
+
+    def late(*a, **kw):
+        _probe(judged)
+        real(*a, **kw)
+        raise OSError("gone")
+    monkeypatch.setattr(vl, "_commit_rows_once", late)
+    assert vl.commit_run_end(TID, judged)["errors"][0].startswith(vl.COMMITTED_OTHER)
+
+
+def test_another_writers_commit_on_top_is_not_mistaken_for_ours(judged, monkeypatch):
+    _probe(judged)
+    real = vl._commit_rows_once
+
+    def once(*a, **kw):
+        real(*a, **kw)
+        (judged / "work.txt").write_text("work\n")
+        return _commit(judged, f"{TID}: work", "work.txt", who="Builder Bot"), ""
+    monkeypatch.setattr(vl, "_commit_rows_once", once)
+    end = vl.commit_run_end(TID, judged)
+    assert end["commits"] == [_parent(judged)] and not end["errors"]
+
+
+# ── N2: a resolution that does not count is a WARN ───────────────────────────
+
+@pytest.mark.parametrize("who,rows,why", [
+    (None, 1, "not committed"), ("Builder Bot", 1, "not made by the operator verb"), (OP, 2, "more than add one row")])
+def test_the_audit_warns_about_a_resolution_that_does_not_count(judged, who, rows, why):
+    row = {"ts": "2026-01-01T00:00:00Z", "task": TID, "kind": "escalation-resolved", "ac": 1,
+           "verdict_ids": ["V-x"], "reason": "seen"}
+    (judged / vl.APPLIED).parent.mkdir(parents=True, exist_ok=True)
+    _add_rows(judged, *[{**row, "reason": str(i)} for i in range(rows)])
+    if who:
+        _commit_as_verb(judged, f"{TID}: x", str(vl.APPLIED), who=who)
+    code, lines = vl.audit(judged)
+    hits = [ln for ln in lines if "does not count" in ln]
+    assert code == 0 and len(hits) == rows and all(ln.startswith("WARN") and why in ln for ln in hits), lines
+
+
+# ── N3: malformed nested entries ─────────────────────────────────────────────
+
+@pytest.mark.parametrize("bad", [[], {}, ["x"], None])
+@pytest.mark.parametrize("field", ["task", "ac", "verdict_id"])
+def test_a_malformed_nested_entry_is_skipped_with_a_warning(tmp_path, field, bad):
+    (tmp_path / vl.APPLIED).parent.mkdir(parents=True)
+    entry = {"ac": 1, "verdict_id": "V-x", "green_degraded": "why", "widened_by": "W-1"}
+    good = {"kind": "verdict-apply", "task": TID, "ts": "2026-01-01T00:00:00Z", "ticked": [entry]}
+    broken = {**good, "task": bad} if field == "task" else {**good, "ticked": [{**entry, field: bad}, "x"]}
+    _add_rows(tmp_path, broken, good)
+    assert len(vl.green_degraded_lines(tmp_path)) == 2 and len(vl.widened_lines(tmp_path)) == 1
+    _git(tmp_path, "init", "-q")
+    lines = vl.audit(tmp_path)[1]
+    assert sum("malformed ticked/recited entry" in ln for ln in lines) == (1 if field == "task" else 2), lines
+
+
+# ── N4: a line ends at a newline and nowhere else ────────────────────────────
+
+INNER = json.dumps({"kind": "codex", "binary": "x", "image_sha256": "0", "ts": "t", "grade": "sees"})
+ODD = {"a carriage return": f'{{"x":\r{INNER}\r}}', "a line separator": f'{{"x":\u2028{INNER}\u2028}}',
+       "a separator in a string": INNER.replace('"x"', '"a\u2028b"'),
+       "a next-line in a string": INNER.replace('"x"', '"a\u0085b"'),
+       "a carriage return in a string": INNER.replace('"x"', '"a\rb"'), "a list": f"[{INNER}]"}
+
+
+@pytest.mark.parametrize("name", ODD)
+def test_an_odd_line_is_a_fault_and_never_read_as_its_pieces(judged, name):
+    line = (ODD[name] + "\n").encode()
+    assert vl._jsonl(line) == [r for r in [vl._parse(ODD[name])] if r]      # whole or not at all
+    assert vl._added_fault(b"", line)
+    p = judged / PROBES
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(line)
+    head = _git(judged, "rev-parse", "HEAD")
+    assert [x["path"] for x in vl.commit_run_end(TID, judged)["left"]] == [PROBES]
+    assert _git(judged, "rev-parse", "HEAD") == head
+
+
+def test_the_shape_check_faults_a_line_that_is_no_object():
+    assert vl._foreign_row(vl.VISION_PROBES, (INNER + "\n").encode()) == ""
+    for line in (b"5\n", b"\n", b"not json\n", b"\xff\n", ODD["a line separator"].encode() + b"\n"):
+        assert "not a JSON object" in vl._foreign_row(vl.VISION_PROBES, line)
+
+
+# ── N5: every commit has its paths ───────────────────────────────────────────
+
+def test_a_short_path_list_is_an_error_not_a_dropped_commit(judged, monkeypatch):
+    old = _git(judged, "rev-parse", "HEAD").strip()
+    (judged / "work.txt").write_text("work\n")
+    _commit(judged, f"{TID}: work", "work.txt")
+    monkeypatch.setattr(vl, "_commit_paths", lambda *a, **kw: [])
+    commits, err = _between(judged, old)
+    assert commits == [] and "cannot list the commits" in err
+
+
+# ── N6: a project below the top of its repository ────────────────────────────
+
+@pytest.fixture
+def below(tmp_path):
+    top = tmp_path / "top"
+    sub = top / "a" / "project"
+    sub.mkdir(parents=True)
+    _git(tmp_path, "init", "-q", str(top))
+    _mk_task(sub, TASTE)
+    _commit(top, "start", ".", who="Op")
+    return sub
+
+
+def test_review_records_are_recognised_in_a_project_below_the_top(below):
+    old = _git(below, "rev-parse", "HEAD").strip()
+    _probe(below)
+    _new(below, f"{vl.REPORT_DIR}/{TID}/AC1-x.md")
+    rec = _commit(below, f"{TID}: records", ".context/reviews", who="Some Reviewer")
+    assert _between(below, old) == ([], "") and "Some Reviewer" not in vl.producers(below, TID)
+    _probe(below)
+    (below.parent / "x.txt").write_text("outside the project\n")
+    work = _commit(below, f"{TID}: records", ".", "../x.txt", who="Mover")
+    assert _between(below, rec) == ([work], "") and "Mover" in vl.producers(below, TID)
+    # the same register path at the top of the repository is not this project's register
+    top = below.parent.parent
+    _probe(top)
+    other = _commit(top, f"{TID}: records", PROBES, who="Neighbour")
+    assert _between(below, work) == ([other], "")
+
+
+def test_an_operator_resolution_counts_in_a_project_below_the_top(below):
+    _noted(below)
+    res = vl.operator_verb_and_commit(vl.resolve_escalation, TID, 1, "seen", below)
+    assert res.get("commit") and len(vl.operator_resolutions(below, TID)) == 1
+    _probe(below)
+    assert vl.commit_run_end(TID, below)["commits"]
+    p = below / vl.APPLIED
+    p.write_text(p.read_text().replace("seen", "edited"))
+    _commit(below, "rewrite", str(vl.APPLIED), who="Op")
+    assert "append-only" in vl.history_fault(below, vl.APPLIED) and vl.operator_resolutions(below, TID) == []

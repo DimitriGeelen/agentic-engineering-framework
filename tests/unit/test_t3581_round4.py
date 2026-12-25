@@ -99,6 +99,10 @@ def test_stripped_or_altered_annotation_refuses_close_and_fails_audit(root, edit
 
 def test_release_is_an_operator_action_and_makes_the_tick_manual(root, monkeypatch):
     _ticked_task(root)
+    # T-5879 round 4: a verb refuses while another step's rows are pending, so the apply row is committed
+    subprocess.run(["git", "add", "-f", str(vl.APPLIED)], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=Op", "-c", "user.email=op@x", "commit", "-qm", "apply row",
+                    "--", str(vl.APPLIED)], cwd=root, check=True)
     cli = [sys.executable, str(ROOT / "lib/verdict_ledger.py"), "release", TASK, "--ac", "1",
            "--reason", "operator reviewed"]
     env = {"PATH": "/usr/bin:/bin", "PROJECT_ROOT": str(root), "CLAUDECODE": "1"}
