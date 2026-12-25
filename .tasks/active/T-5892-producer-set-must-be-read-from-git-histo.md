@@ -481,6 +481,14 @@ Details private (T-5578): `.context/private/security/T-5892/round5/results/`. Bo
 - **Rejected:** fixing every on-host variant (option 2).
 - Round 6 (final) → FIX (property level): W1 the remaining readers that turn a failed git call into "invalid" or "not an ancestor" (`_worker_fault`'s object check, `_producer_commits_between`, the vote-reuse caller) return the typed unreadable fault; only the documented "absent"/"not an ancestor" exit statuses mean that; W2 the close step stops on unreadable before any write when it decides again (or reuses the preflight's decisions); W3 the reflog probe accepts only the documented absence status and raises otherwise; W4 tests inject a failure at each of these points and assert no tick is written or withdrawn. The multibyte-encoding note goes to T-5903.
 
+### 2026-12-25 — independent review round 6 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)
+Details private (T-5578): `.context/private/security/T-5892/round6/results/`. Both: W1 and W3 hold; neither found a path that wrongly writes or withdraws a tick outside the accepted residuals. Small remaining items → round 6b (property level), then a narrow confirmation review of that diff only:
+- Y1 an unreadable note during panel evaluation is reported as unreadable even when the evaluation returns no fault.
+- Y2 torn-ledger diagnostics are collected and written only after every decision succeeds, for green and non-green results alike.
+- Y3 the helpers the reuse and object checks lean on (`require_complete_history` on a "missing" object answer, `_signed_ok`, `dispatch_record`) surface read failures as the typed fault; where they already do, the build report says so with the line.
+- Y4 failure injection also raises `TimeoutExpired`, `FileNotFoundError` and `PermissionError`; a multi-criterion close where a later criterion fails after an earlier decision; a real red vote from an earlier run.
+- Y5 callers of `reusable_votes`, `operator_resolutions` and the removed `panel_sources` are checked: decision-making callers pass `unread` and handle the typed fault; no caller of a removed name remains.
+
 
 <!-- Filled at completion of inception tasks via:
      fw inception decide T-XXX go|no-go|defer --rationale "..."
