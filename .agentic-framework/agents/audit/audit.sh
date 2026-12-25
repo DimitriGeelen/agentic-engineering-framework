@@ -6244,6 +6244,7 @@ check_workflow_maps() {
                 warn "Workflow map $_a: [$_b] $_c" "$_d" \
                      "Correct map ${_a%@*} in the designer and save a new version" ;;
             STALE) _stale="${_stale:+$_stale, }$_a (meta.json latest: $_b)" ;;
+            HELD) info "Workflow map ${_a%@*}: current version held at v$_b, newest is ${_a##*@}: $_c" ;;
             COVER)
                 local _line="Workflow map coverage $_b: steps with data $_c/$_d, gateways fully conditioned $_e/$_f, steps with a declared state change $_g"
                 if [ "$_a" = "full" ]; then
@@ -6259,8 +6260,10 @@ check_workflow_maps() {
     done <<< "$_out"
 
     if [ -n "$_stale" ]; then
-        warn "Workflow maps: meta.json 'latest' is not the newest version on disk; the newest was checked, readers of 'latest' get the other one" \
-             "$_stale" "Set 'latest' in each map's meta.json to its newest version"
+        # T-5922: FAIL. Two readers disagree on which version is current, and nothing says why.
+        fail "Workflow maps: meta.json 'latest' is not the newest version on disk and no reason is recorded; the newest was checked, readers of 'latest' get the other one" \
+             "$_stale" \
+             "cd $PROJECT_ROOT && python3 $FRAMEWORK_ROOT/lib/designer_store.py sync .context/designer/projects (or, if it is held back on purpose: designer_store.py hold <projects_dir> <map> <v> --reason '...')"
     fi
     info "Workflow maps: $_maps map(s) checked with $_validator and $_catalog: $_errors error(s), $_warns warning(s), $_gaps below full coverage"
 }

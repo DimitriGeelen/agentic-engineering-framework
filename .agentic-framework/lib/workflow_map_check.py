@@ -17,7 +17,8 @@ Output: one tab-separated record per line, for audit.sh:
   VALIDATOR <path>
   CATALOG   used|none|unusable  <path or reason>
   ERROR|WARN  <map@vN>  <rule>  <location>  <message>
-  STALE     <map@vN>  <meta latest>
+  STALE     <map@vN>  <meta latest>             no reason recorded (lib/designer_store.py)
+  HELD      <map@vN>  <meta latest>  <reason>
   COVER     full|gap  <map@vN>  <io> <steps> <gw full> <gateways> <status>
   MAPS      <count>
 Exit 0 = ran (whatever it found), 3 = could not run (reason on stderr).
@@ -26,11 +27,13 @@ Exit 0 = ran (whatever it found), 3 = could not run (reason on stderr).
 import argparse
 import hashlib
 import importlib.util
-import json
 import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import designer_store  # noqa: E402
 
 BPMN = "{http://www.omg.org/spec/BPMN/20100524/MODEL}"
 AEF = "{http://anchorpoint.framework/aef/extensions}"
@@ -83,9 +86,8 @@ def load_catalog(mod, root, rel):
 
 def newest_version(project):
     """(N, path) of the highest vN.bpmn on disk, or None. Not meta.json `latest`, which can lag."""
-    found = [(int(m[1]), p) for p in project.glob("v*.bpmn")
-             if (m := re.fullmatch(r"v(\d+)\.bpmn", p.name))]
-    return max(found, default=None)
+    n = designer_store.newest_file(project)
+    return None if n is None else (n, project / f"v{n}.bpmn")
 
 
 def _is_status(ref, catalog):
@@ -153,11 +155,12 @@ def run(root, framework, catalog_rel):
         n, path = newest
         name = f"{project.name}@v{n}"
         try:
-            latest = json.loads((project / "meta.json").read_text()).get("latest")
-        except (OSError, ValueError, AttributeError):
-            latest = "unreadable"
-        if latest != n:
-            emit("STALE", name, latest)
+            meta = designer_store.read_meta(project)
+        except (OSError, ValueError):
+            meta = {"latest": "unreadable"}
+        if meta.get("latest") != n:
+            reason = designer_store.held_reason(meta, n)
+            emit(*(("HELD", name, meta["latest"], reason) if reason else ("STALE", name, meta.get("latest"))))
         try:
             text = path.read_text(encoding="utf-8")
             findings = mod.run_xml(text, catalog=catalog)
