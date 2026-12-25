@@ -11,9 +11,14 @@
       "v": 2,
       "note": "T-5415: scope=framework (ships to consumers; designer 0.52.0, 832 T-1528); otherwise identical to the previous version",
       "ts": 1795791871
+    },
+    {
+      "v": 3,
+      "note": "T-5916: data in and out per step, required and resulting status, recommendation and decision, a condition on every branch",
+      "ts": 1798233757
     }
   ],
-  "latest": 2,
-  "updated": 1795791871,
+  "latest": 3,
+  "updated": 1798233757,
   "uuid": "abe367a8-9a0d-4ee9-92b5-bd5e2f62a433"
 }

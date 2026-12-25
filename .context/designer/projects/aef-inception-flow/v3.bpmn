@@ -1,0 +1,387 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:aef="http://anchorpoint.framework/aef/extensions"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_aef-inception-flow"
+                  targetNamespace="https://aef.anchorpoint.dev/workflows">
+
+  <!-- designer-corpus D2 (arc-014, T-2558): the AEF inception flow as actually operated.
+       Sources of truth: CLAUDE.md §Inception Discipline + §Recommendation-completeness gate
+       (T-2204), C-001 artifact-first, lib/inception.sh (agent-blocked decide), T-1984 GO-scope
+       traceability, T-1451 revisit_at. Inception encoded in the ratified G-3 collapsed
+       subProcess form (sovereignty lane, go/no-go implied at boundary). Pair-draft v1.
+       store v3 (T-5916): + data in and out per step (aef:io, fields from policy/aef-field-catalog.json),
+       + required and resulting status, recommendation and decision (aef:expect), + a condition on
+       every branch. Ids, uids, flows and layout unchanged. -->
+
+  <bpmn:collaboration id="Collaboration_aef-inception-flow">
+    <bpmn:participant id="Pool_inception_flow" name="AEF inception flow" processRef="Process_aef-inception-flow"/>
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_aef-inception-flow" isExecutable="true">
+    <bpmn:extensionElements>
+      <aef:workflowMeta id="aef-inception-flow" version="1" schemaVersion="2" title="AEF inception flow (question → explore → go/no-go → build children)" tier_default="1" scope="framework"/>
+    </bpmn:extensionElements>
+    <bpmn:laneSet id="LaneSet_if">
+      <bpmn:lane id="agent" name="Agent · Initiative">
+        <bpmn:extensionElements>
+          <aef:laneMeta abbr="agt" authority="initiative" height="220"/>
+        </bpmn:extensionElements>
+        <bpmn:flowNodeRef>agt_start_question</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_1_file</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_2_create</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_gw_decision</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_4_file</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_link_handoff</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_3_archive</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_end_build</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_end_question</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="human" name="Human · Sovereignty">
+        <bpmn:extensionElements>
+          <aef:laneMeta abbr="hum" authority="sovereignty" height="180"/>
+        </bpmn:extensionElements>
+        <bpmn:flowNodeRef>hum_1_explore</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="agt_start_question" name="question identified">
+      <bpmn:extensionElements>
+        <aef:uid value="if_question"/>
+        <aef:position x="120.0" y="120.0"/>
+        <aef:meta triggeredBy="operator ask, 3+ exchange exploratory conversation (C-002), pickup proposal, or agent discovery"/>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>if_f1</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:serviceTask id="agt_1_file" name="file inception — fw work-on --type inception (T-2204: recommendation + rationale required at filing)">
+      <bpmn:extensionElements>
+        <aef:uid value="if_file"/>
+        <aef:position x="260.0" y="120.0"/>
+        <aef:meta note="one inception = one question (Task Sizing); readiness gate requires &gt;=1 IW-N Open Question before source reads"/>
+        <aef:io>
+          <aef:output name="new task" typeRef="Task" targetSystem="aef" operation="create">
+            <aef:field fieldRef="aef.task.id" role="write"/>
+            <aef:field fieldRef="aef.task.name" role="write"/>
+            <aef:field fieldRef="aef.task.description" role="write"/>
+            <aef:field fieldRef="aef.task.workflow_type" role="write"/>
+            <aef:field fieldRef="aef.task.owner" role="write"/>
+            <aef:field fieldRef="aef.task.horizon" role="write"/>
+            <aef:field fieldRef="aef.task.tags" role="write"/>
+            <aef:field fieldRef="aef.task.related_tasks" role="write"/>
+            <aef:field fieldRef="aef.task.created" role="write"/>
+            <aef:field fieldRef="aef.task.last_update" role="write"/>
+            <aef:field fieldRef="aef.task.status" role="write"/>
+            <aef:expect fieldRef="aef.task.workflow_type" const="inception"/>
+            <aef:expect fieldRef="aef.task.status" const="captured" description="fw inception start never starts it (T-554)"/>
+          </aef:output>
+          <aef:output name="new inception" typeRef="Inception" targetSystem="aef" operation="create">
+            <aef:field fieldRef="aef.inception.id" role="write"/>
+            <aef:field fieldRef="aef.inception.recommendation" role="write"/>
+            <aef:field fieldRef="aef.inception.recommendation_rationale" role="write"/>
+            <aef:field fieldRef="aef.inception.waiting_on" role="write"/>
+            <aef:field fieldRef="aef.inception.revisit_at" role="write"/>
+            <aef:field fieldRef="aef.inception.target_blast_radius" role="write"/>
+            <aef:field fieldRef="aef.inception.voi_score" role="write"/>
+            <aef:expect fieldRef="aef.inception.recommendation" const="EXPLORING" description="an agent files EXPLORING; only the operator may file with a verdict"/>
+          </aef:output>
+          <aef:output name="session focus" typeRef="Focus" targetSystem="aef" operation="upsert">
+            <aef:field fieldRef="aef.focus.focus_session" role="match"/>
+            <aef:field fieldRef="aef.focus.focus_session" role="write"/>
+            <aef:field fieldRef="aef.focus.current_task" role="write"/>
+          </aef:output>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>if_f1</bpmn:incoming>
+      <bpmn:outgoing>if_f2</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="agt_2_create" name="create research artifact FIRST (C-001) — docs/reports/T-XXX, dialogue log, incremental commits">
+      <bpmn:extensionElements>
+        <aef:uid value="if_artifact"/>
+        <aef:position x="440.0" y="120.0"/>
+        <aef:meta note="the thinking trail IS the artifact — conversations are ephemeral, files are permanent (T-194 origin)"/>
+        <aef:io>
+          <aef:input name="its task" typeRef="Task" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.task.id" role="match"/>
+            <aef:field fieldRef="aef.task.status" role="read"/>
+            <aef:expect fieldRef="aef.task.status">
+              <aef:value>captured</aef:value>
+              <aef:value>started-work</aef:value>
+            </aef:expect>
+          </aef:input>
+          <aef:input name="the question" typeRef="Inception" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.inception.id" role="match"/>
+            <aef:field fieldRef="aef.inception.problem_statement" role="read"/>
+            <aef:field fieldRef="aef.inception.recommendation" role="read"/>
+            <aef:expect fieldRef="aef.inception.recommendation" const="EXPLORING"/>
+          </aef:input>
+          <aef:output name="its task" typeRef="Task" targetSystem="aef" operation="update">
+            <aef:field fieldRef="aef.task.id" role="match"/>
+            <aef:field fieldRef="aef.task.status" role="write"/>
+            <aef:field fieldRef="aef.task.horizon" role="write"/>
+            <aef:field fieldRef="aef.task.updates" role="write"/>
+            <aef:field fieldRef="aef.task.last_update" role="write"/>
+            <aef:expect fieldRef="aef.task.status" const="started-work" description="fw work-on starts it; until then check-active-task.sh refuses the report"/>
+            <aef:expect fieldRef="aef.task.horizon" const="now" description="started-work implies now (T-1068)"/>
+          </aef:output>
+          <aef:output name="first open question" typeRef="InceptionQuestion" targetSystem="aef" operation="upsert">
+            <aef:field fieldRef="aef.inception_question.id" role="match"/>
+            <aef:field fieldRef="aef.inception_question.id" role="write"/>
+            <aef:field fieldRef="aef.inception_question.question" role="write"/>
+            <aef:expect fieldRef="aef.inception_question.id" present="true" description="at least one is filed before the report can be written (T-2194)"/>
+          </aef:output>
+          <aef:output name="research report" typeRef="ResearchReport" targetSystem="aef" operation="create"/>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>if_f2</bpmn:incoming>
+      <bpmn:outgoing>if_f3</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:subProcess id="hum_1_explore" name="explore the question — go/no-go">
+      <bpmn:documentation>Rule: GO or NO-GO: the task becomes work-completed and its file moves to completed in the same command (captured passes through started-work first).
+Rule: DEFER: the task goes to horizon later and from started-work back to captured; its file stays in active. It stays at started-work when the recommendation was GO or NO-GO and every agent criterion is checked (T-1589).
+Rule: EXPLORING is refused, and GO or NO-GO is refused while a question is not disposed or an agent criterion is unchecked; nothing is decided then.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <aef:uid value="if_inception"/>
+        <aef:position x="620.0" y="340.0"/>
+        <aef:meta workflowType="inception" tier="1" note="collapsed inception (ratified G-3): go/no-go implied at boundary; owner derives from sovereignty lane; agent explores + recommends, decision is human via Watchtower /inception (fw inception decide agent-blocked under CLAUDECODE=1)"/>
+        <aef:constituents xmlns:aef="http://anchorpoint.framework/aef/extensions">
+          <aef:constituent id="if_c_spikes" name="run spikes / gather evidence (IW-N dispositions)" ref="docs/reports/T-XXX-*.md" />
+          <aef:constituent id="if_c_recommend" name="agent writes Recommendation GO/NO-GO/DEFER with rationale (DEFER only for evidence gaps, T-2144)" />
+          <aef:constituent id="if_c_decide" name="human records decision via Watchtower (sovereignty boundary)" />
+        </aef:constituents>
+        <aef:io>
+          <aef:input name="its task" typeRef="Task" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.task.id" role="match"/>
+            <aef:field fieldRef="aef.task.status" role="read"/>
+            <aef:field fieldRef="aef.task.agent_criteria" role="read"/>
+            <aef:field fieldRef="aef.task.human_criteria" role="read"/>
+            <aef:expect fieldRef="aef.task.status" const="started-work"/>
+          </aef:input>
+          <aef:input name="inception being explored" typeRef="Inception" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.inception.id" role="match"/>
+            <aef:field fieldRef="aef.inception.recommendation" role="read"/>
+            <aef:field fieldRef="aef.inception.go_no_go_criteria" role="read"/>
+            <aef:expect fieldRef="aef.inception.recommendation" const="EXPLORING"/>
+          </aef:input>
+          <aef:input name="open questions" typeRef="InceptionQuestion" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.inception_question.id" role="match"/>
+            <aef:field fieldRef="aef.inception_question.question" role="read"/>
+            <aef:field fieldRef="aef.inception_question.confidence" role="read"/>
+            <aef:field fieldRef="aef.inception_question.disposition" role="read"/>
+          </aef:input>
+          <aef:output name="answered questions" typeRef="InceptionQuestion" targetSystem="aef" operation="update">
+            <aef:field fieldRef="aef.inception_question.id" role="match"/>
+            <aef:field fieldRef="aef.inception_question.confidence" role="write"/>
+            <aef:field fieldRef="aef.inception_question.disposition" role="write"/>
+            <aef:field fieldRef="aef.inception_question.rationale" role="write"/>
+            <aef:expect fieldRef="aef.inception_question.disposition" present="true" description="every question has one before a GO or NO-GO"/>
+            <aef:expect fieldRef="aef.inception_question.rationale" present="true"/>
+          </aef:output>
+          <aef:output name="assumptions" typeRef="Assumption" targetSystem="aef" operation="upsert">
+            <aef:field fieldRef="aef.assumption.id" role="match"/>
+            <aef:field fieldRef="aef.assumption.id" role="write"/>
+            <aef:field fieldRef="aef.assumption.statement" role="write"/>
+            <aef:field fieldRef="aef.assumption.status" role="write"/>
+            <aef:field fieldRef="aef.assumption.validation_method" role="write"/>
+            <aef:field fieldRef="aef.assumption.evidence" role="write"/>
+            <aef:field fieldRef="aef.assumption.linked_task" role="write"/>
+            <aef:field fieldRef="aef.assumption.created" role="write"/>
+            <aef:field fieldRef="aef.assumption.resolved_date" role="write"/>
+          </aef:output>
+          <aef:output name="inception with a recommendation" typeRef="Inception" targetSystem="aef" operation="update">
+            <aef:field fieldRef="aef.inception.id" role="match"/>
+            <aef:field fieldRef="aef.inception.recommendation" role="write"/>
+            <aef:field fieldRef="aef.inception.recommendation_rationale" role="write"/>
+            <aef:field fieldRef="aef.inception.evidence" role="write"/>
+            <aef:expect fieldRef="aef.inception.recommendation" description="the agent writes it; the operator decides on it">
+              <aef:value>GO</aef:value>
+              <aef:value>NO-GO</aef:value>
+              <aef:value>DEFER</aef:value>
+            </aef:expect>
+          </aef:output>
+          <aef:output name="decision" typeRef="InceptionDecision" targetSystem="aef" operation="upsert">
+            <aef:field fieldRef="aef.inception_decision.task_id" role="match"/>
+            <aef:field fieldRef="aef.inception_decision.task_id" role="write"/>
+            <aef:field fieldRef="aef.inception_decision.decision" role="write"/>
+            <aef:field fieldRef="aef.inception_decision.rationale" role="write"/>
+            <aef:field fieldRef="aef.inception_decision.date" role="write"/>
+            <aef:field fieldRef="aef.inception_decision.diverges_from" role="write"/>
+          </aef:output>
+          <aef:output name="its task" typeRef="Task" targetSystem="aef" operation="update">
+            <aef:field fieldRef="aef.task.id" role="match"/>
+            <aef:field fieldRef="aef.task.status" role="write"/>
+            <aef:field fieldRef="aef.task.horizon" role="write"/>
+            <aef:field fieldRef="aef.task.agent_criteria" role="write"/>
+            <aef:field fieldRef="aef.task.human_criteria" role="write"/>
+            <aef:field fieldRef="aef.task.date_finished" role="write"/>
+            <aef:field fieldRef="aef.task.updates" role="write"/>
+            <aef:field fieldRef="aef.task.last_update" role="write"/>
+          </aef:output>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>if_f3</bpmn:incoming>
+      <bpmn:outgoing>if_f4</bpmn:outgoing>
+    </bpmn:subProcess>
+
+    <bpmn:exclusiveGateway id="agt_gw_decision" name="decision?">
+      <bpmn:extensionElements>
+        <aef:uid value="if_gw_outcome"/>
+        <aef:position x="800.0" y="120.0"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>if_f4</bpmn:incoming>
+      <bpmn:outgoing>if_f5</bpmn:outgoing>
+      <bpmn:outgoing>if_f6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="agt_4_file" name="file build children (GO-scope traceability: inception_decisions / unlocks_inception_decision, T-1984)">
+      <bpmn:extensionElements>
+        <aef:uid value="if_children"/>
+        <aef:position x="960.0" y="60.0"/>
+        <aef:meta note="never continue building under the inception ID — separate build tasks per GO'd decision; commit-msg hook blocks after 2 exploration commits without a decision"/>
+        <aef:io>
+          <aef:input name="decision" typeRef="InceptionDecision" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.inception_decision.task_id" role="match"/>
+            <aef:field fieldRef="aef.inception_decision.decision" role="read"/>
+            <aef:expect fieldRef="aef.inception_decision.decision" const="GO"/>
+          </aef:input>
+          <aef:input name="its task" typeRef="Task" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.task.id" role="match"/>
+            <aef:field fieldRef="aef.task.status" role="read"/>
+            <aef:expect fieldRef="aef.task.status" const="work-completed" description="GO completes the inception itself"/>
+          </aef:input>
+          <aef:input name="what the GO promised" typeRef="Inception" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.inception.id" role="match"/>
+            <aef:field fieldRef="aef.inception.inception_decisions" role="read"/>
+          </aef:input>
+          <aef:output name="build tasks" typeRef="Task" targetSystem="aef" operation="create">
+            <aef:field fieldRef="aef.task.id" role="write"/>
+            <aef:field fieldRef="aef.task.name" role="write"/>
+            <aef:field fieldRef="aef.task.description" role="write"/>
+            <aef:field fieldRef="aef.task.workflow_type" role="write"/>
+            <aef:field fieldRef="aef.task.owner" role="write"/>
+            <aef:field fieldRef="aef.task.horizon" role="write"/>
+            <aef:field fieldRef="aef.task.related_tasks" role="write"/>
+            <aef:field fieldRef="aef.task.unlocks_inception_decision" role="write"/>
+            <aef:field fieldRef="aef.task.created" role="write"/>
+            <aef:field fieldRef="aef.task.last_update" role="write"/>
+            <aef:field fieldRef="aef.task.status" role="write"/>
+            <aef:expect fieldRef="aef.task.status" const="captured" description="create-task.sh writes captured; with --start the build task starts in the same write"/>
+          </aef:output>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>if_f5</bpmn:incoming>
+      <bpmn:outgoing>if_f7</bpmn:outgoing>
+      <bpmn:outgoing>if_f9</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:intermediateThrowEvent id="agt_link_handoff" name="Handoff → task lifecycle">
+      <bpmn:extensionElements>
+        <aef:uid value="if_handoff_tl"/>
+        <aef:position x="1260.0" y="140.0"/>
+        <aef:link workflowRef="1f9b5f0c-0be4-4cfe-9158-d9e6f0c1d4c7" name="aef-task-lifecycle" linkId=""/>
+        <aef:meta note="each GO'd build child enters the standard task lifecycle — continues in aef-task-lifecycle (T-2586, T-2571 seam)"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>if_f9</bpmn:incoming>
+    </bpmn:intermediateThrowEvent>
+
+    <bpmn:serviceTask id="agt_3_archive" name="archive: completed/ + episodic; on DEFER set revisit_at + revisit_evidence_needed (T-1451)">
+      <bpmn:documentation>Rule: only a NO-GO is archived with a work history summary; a DEFER stays in active until its revisit date.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <aef:uid value="if_archive"/>
+        <aef:position x="960.0" y="200.0"/>
+        <aef:meta note="G-053 daily revisit scan re-surfaces DEFERs when their evidence condition is met"/>
+        <aef:io>
+          <aef:input name="decision" typeRef="InceptionDecision" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.inception_decision.task_id" role="match"/>
+            <aef:field fieldRef="aef.inception_decision.decision" role="read"/>
+            <aef:expect fieldRef="aef.inception_decision.decision">
+              <aef:value>NO-GO</aef:value>
+              <aef:value>DEFER</aef:value>
+            </aef:expect>
+          </aef:input>
+          <aef:input name="its task" typeRef="Task" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.task.id" role="match"/>
+            <aef:field fieldRef="aef.task.status" role="read"/>
+            <aef:expect fieldRef="aef.task.status" description="work-completed after NO-GO, captured after DEFER; started-work when a GO or NO-GO recommendation was deferred">
+              <aef:value>work-completed</aef:value>
+              <aef:value>captured</aef:value>
+              <aef:value>started-work</aef:value>
+            </aef:expect>
+          </aef:input>
+          <aef:output name="its task" typeRef="Task" targetSystem="aef" operation="update">
+            <aef:field fieldRef="aef.task.id" role="match"/>
+            <aef:field fieldRef="aef.task.horizon" role="write"/>
+            <aef:field fieldRef="aef.task.revisit_evidence_needed" role="write"/>
+            <aef:expect fieldRef="aef.task.horizon" description="NO-GO: set to null when the file moves to completed. DEFER: later, and the file stays in active"/>
+          </aef:output>
+          <aef:output name="revisit date" typeRef="Inception" targetSystem="aef" operation="update">
+            <aef:field fieldRef="aef.inception.id" role="match"/>
+            <aef:field fieldRef="aef.inception.revisit_at" role="write"/>
+            <aef:expect fieldRef="aef.inception.revisit_at" description="the agent sets it after a DEFER; fw inception decide does not"/>
+          </aef:output>
+          <aef:output name="session focus" typeRef="Focus" targetSystem="aef" operation="update">
+            <aef:field fieldRef="aef.focus.current_task" role="match"/>
+            <aef:field fieldRef="aef.focus.current_task" role="write"/>
+            <aef:expect fieldRef="aef.focus.current_task" description="cleared: set to null when it names this inception"/>
+          </aef:output>
+          <aef:output name="work history summary" typeRef="Episodic" targetSystem="aef" operation="create"/>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>if_f6</bpmn:incoming>
+      <bpmn:outgoing>if_f8</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:endEvent id="agt_end_build" name="build slices live">
+      <bpmn:extensionElements>
+        <aef:uid value="if_done_go"/>
+        <aef:position x="1120.0" y="60.0"/>
+        <aef:meta terminalKind="success" state="go"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>if_f7</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:endEvent id="agt_end_question" name="question closed (revisit condition may re-open)">
+      <bpmn:extensionElements>
+        <aef:uid value="if_done_closed"/>
+        <aef:position x="1120.0" y="200.0"/>
+        <aef:meta terminalKind="success" state="closed"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>if_f8</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="if_f1" sourceRef="agt_start_question" targetRef="agt_1_file">
+      <bpmn:extensionElements><aef:uid value="if_e1"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="if_f2" sourceRef="agt_1_file" targetRef="agt_2_create">
+      <bpmn:extensionElements><aef:uid value="if_e2"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="if_f3" sourceRef="agt_2_create" targetRef="hum_1_explore">
+      <bpmn:extensionElements><aef:uid value="if_e3"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="if_f4" sourceRef="hum_1_explore" targetRef="agt_gw_decision">
+      <bpmn:extensionElements><aef:uid value="if_e4"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="if_f5" name="GO" sourceRef="agt_gw_decision" targetRef="agt_4_file">
+      <bpmn:extensionElements><aef:uid value="if_e5"/></bpmn:extensionElements>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">decision = go</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="if_f6" name="NO-GO / DEFER" sourceRef="agt_gw_decision" targetRef="agt_3_archive">
+      <bpmn:extensionElements><aef:uid value="if_e6"/></bpmn:extensionElements>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">decision = no-go | defer</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="if_f7" sourceRef="agt_4_file" targetRef="agt_end_build">
+      <bpmn:extensionElements><aef:uid value="if_e7"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="if_f8" sourceRef="agt_3_archive" targetRef="agt_end_question">
+      <bpmn:extensionElements><aef:uid value="if_e8"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="if_f9" name="build children enter task lifecycle" sourceRef="agt_4_file" targetRef="agt_link_handoff">
+      <bpmn:extensionElements><aef:uid value="if_e9"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+  </bpmn:process>
+</bpmn:definitions>
