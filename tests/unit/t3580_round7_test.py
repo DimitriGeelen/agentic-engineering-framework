@@ -391,10 +391,10 @@ class TestOneBinding:
         rev_a, rev_b = self._mixed(hi, monkeypatch)
         rt.dispatch(hi, "rv-seat-c", TID, worker_kind="opencode", run_id="run-p", seat="seat-c")
         p = hi / vl.DISPATCHES
-        rows = [json.loads(x) for x in p.read_text().splitlines()]
-        rows[-1]["revision"], rows[-1]["vendor"] = rev_b, "zai"
-        rows[-1]["sig"] = vl._sign(vl._dispatch_key(hi), rows[-1])
-        p.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        *committed, last = p.read_text().splitlines(keepends=True)   # T-5879: a commit rewriting those is work
+        row = {**json.loads(last), "revision": rev_b, "vendor": "zai"}
+        row["sig"] = vl._sign(vl._dispatch_key(hi), row)
+        p.write_text("".join(committed) + json.dumps(row) + "\n")
         _record(hi, "rv-seat-c", run_id="run-p", rung="rung-5-panel:seat-c")
         _commit_as(hi, "reviewer-rv-seat-c")
         rt.finish(hi, "rv-seat-c")

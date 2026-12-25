@@ -3488,11 +3488,13 @@ def _identity_keys(identity: str) -> set[str]:
 
 
 _TRAILER_RE = re.compile(r"^\s*Co-Authored-By:\s*(.+?)\s*$", re.IGNORECASE | re.MULTILINE)
-#: The registers this ledger and the cost log append to. A commit is a reviewer's record, not the
-#: task's work, only when it adds whole rows to these or new evidence reports (`_records_only`).
+#: The registers this ledger and the cost log append to, and the operator's rulings and mention marks
+#: (lib/recorded_ruling.py, lib/mention_mark.py). A commit is a review record, not the task's work,
+#: only when it adds whole rows to these or new evidence reports (`_records_only`).
 _REGISTERS = frozenset(str(p) for p in (
     VERDICTS, RECORDED, REFUSALS, APPLIED, DISPATCHES, RUNS, COMPLETIONS, ACKS, COMMIT_ERRORS,
-    DISCARDED, VISION_PROBES, review_policy.COST_LEDGER))
+    DISCARDED, VISION_PROBES, review_policy.COST_LEDGER,
+    ".context/reviews/recorded-rulings.jsonl", ".context/reviews/mention-marks.jsonl"))
 #: Where a verdict commit adds the evidence its row cites: the task's own folder, and the image store
 #: (lib/evidence_store.py), whose files are named by the hash of their content.
 _EVIDENCE_RE = re.compile(rf"{re.escape(REPORT_DIR)}/(?:T-\w+/[^/]+|blobs/[0-9a-f]{{64}}\.webp)")

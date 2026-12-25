@@ -335,6 +335,11 @@ def test_such_a_commit_ends_the_reuse_of_earlier_votes(four, name):
     assert not _run(four, w).get("reused") and len(w.calls) == 3
 
 
+def test_the_operators_rulings_and_marks_are_registers():
+    from lib import mention_mark, recorded_ruling
+    assert {mention_mark.MARKS, recorded_ruling.RULINGS} <= vl._REGISTERS
+
+
 def test_added_rows_and_new_evidence_are_a_review_record(judged):
     _run(judged, FakeWorker("green"))
     old = _git(judged, "rev-parse", "HEAD").strip()
