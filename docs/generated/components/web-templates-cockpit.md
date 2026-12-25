@@ -13,8 +13,8 @@
 | [test_cockpit_density_spacing](/docs/generated/tests-unit-test_cockpit_density_spacing) | called_by | T-2029: cockpit spacing scales with the density axis; exclusions are honoured. |
 | [test_cockpit_inline_tokens](/docs/generated/tests-unit-test_cockpit_inline_tokens) | called_by | T-2024 (arc-007 S3a2): cockpit inline-style hexes use per-palette semantic tokens. |
 | [test_cockpit_status_pills](/docs/generated/tests-unit-test_cockpit_status_pills) | called_by | T-2023 (arc-007 S3a): cockpit status colours use per-palette semantic tokens. |
-| [core](/docs/generated/web-blueprints-core) | rendered_by | Flask blueprint: Core |
 | [cockpit](/docs/generated/web-blueprints-cockpit) | rendered_by | Flask blueprint: Cockpit |
+| [core](/docs/generated/web-blueprints-core) | rendered_by | Flask blueprint: Core |
 
 ## Related
 

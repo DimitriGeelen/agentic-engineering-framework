@@ -44,8 +44,8 @@ The Component Fabric (`.fabric/`) is a structural topology map of every signific
 |-----------|--------------|-------------|
 | [check-fabric-new-file](/docs/generated/agents-context-check-fabric-new-file) | called_by | PostToolUse hook: detect new files created by Write tool — prompts fabric registration for structural tracking. |
 | [post-compact-resume](/docs/generated/agents-context-post-compact-resume) | called_by | Session Resume Hook — Reinject structured context on session recovery |
-| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [fabric](/docs/generated/tests-unit-fabric) | called_by | Unit tests for agents/fabric/fabric.sh (10 tests) |
+| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [fabric](/docs/generated/tests-unit-fabric) | tested_by | Unit tests for agents/fabric/fabric.sh (10 tests) |
 
 ## Documentation

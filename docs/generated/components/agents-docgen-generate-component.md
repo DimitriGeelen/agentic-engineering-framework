@@ -26,8 +26,8 @@ Output: docs/generated/components/{card-name}.md
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [docgen_component](/docs/generated/tests-unit-docgen_component) | called_by | Unit tests for agents/docgen/generate-component.sh (6 tests) |
+| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [docgen_component](/docs/generated/tests-unit-docgen_component) | tested_by | Unit tests for agents/docgen/generate-component.sh (6 tests) |
 
 ---

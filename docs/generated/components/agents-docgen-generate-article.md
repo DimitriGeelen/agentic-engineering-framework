@@ -30,8 +30,8 @@ Article: docs/articles/deep-dives/{NN}-{subsystem}.md
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [docgen_article](/docs/generated/tests-unit-docgen_article) | called_by | Unit tests for agents/docgen/generate-article.sh (5 tests) |
+| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [docgen_article](/docs/generated/tests-unit-docgen_article) | tested_by | Unit tests for agents/docgen/generate-article.sh (5 tests) |
 
 ## Related

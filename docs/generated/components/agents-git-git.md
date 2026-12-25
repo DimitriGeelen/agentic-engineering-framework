@@ -27,7 +27,6 @@ Ensures every commit connects to a task (T-XXX pattern)
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [handover](/docs/generated/agents-handover-handover) | called_by | Handover Agent - Mechanical Operations |
-| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [init](/docs/generated/lib-init) | called_by | fw init - Bootstrap a new project with the Agentic Engineering Framework |
 | [setup](/docs/generated/lib-setup) | called_by | fw setup - Guided onboarding wizard for new projects |
 | [upgrade](/docs/generated/lib-upgrade) | called_by | fw upgrade - Sync framework improvements to a consumer project |
@@ -35,6 +34,7 @@ Ensures every commit connects to a task (T-XXX pattern)
 | [git_log](/docs/generated/tests-unit-git_log) | called_by | Unit tests for git log (14 tests) |
 | [handover_commit_scope](/docs/generated/tests-unit-handover_commit_scope) | called_by | T-3090 — a pathspec-scoped commit must not absorb a concurrent writer's index. |
 | [t2813_install_hooks_write_failure](/docs/generated/tests-unit-t2813_install_hooks_write_failure) | called_by | T-2813: `fw git install-hooks` printed "=== Hooks Installed ===" and exited 0 even when every hook write failed (cat > "$hook" << 'EOF' fails silently at the redirect, before the heredoc body runs; the subsequent chmod failure was likewise… |
+| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [handover_commit_scope](/docs/generated/tests-unit-handover_commit_scope) | tested_by | T-3090 — a pathspec-scoped commit must not absorb a concurrent writer's index. |
 | [hook_version_marker_parity](/docs/generated/tests-unit-hook_version_marker_parity) | tested_by | T-2852 — install-hooks must compare the installed commit-msg hook's `# VERSION=` marker against the TEMPLATE's version, not against the git agent's own version. |
 | [t2813_install_hooks_write_failure](/docs/generated/tests-unit-t2813_install_hooks_write_failure) | tested_by | T-2813: `fw git install-hooks` printed "=== Hooks Installed ===" and exited 0 even when every hook write failed (cat > "$hook" << 'EOF' fails silently at the redirect, before the heredoc body runs; the subsequent chmod failure was likewise… |

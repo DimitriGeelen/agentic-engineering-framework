@@ -21,9 +21,9 @@ OS sandbox's EFFECT governance (T-2433) — defense in depth, no shared failure 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [govd](/docs/generated/agents-govd-govd) | read_by | Privileged state-holder agent (arc-013/T-2430). Agent-safe subcommands emit specs and evaluate who-commits decisions with no side effects (evaluate/propose/emit-install). The cage/daemon INSTALL (aef-gov uid, RO bind-mounts, systemd unit) is Lock-1 human/root — never run by the agent. |
+| [fw](/docs/generated/bin-fw) | read_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [govd_policy](/docs/generated/lib-govd_policy) | read_by | govd_policy — proxy-policy emit / install / drift (arc-013 / T-2432, design §4c). |
 | [govd_relay](/docs/generated/lib-govd_relay) | read_by | govd_relay — the governance mediation relay / proxy brain (arc-013 / T-2431). |
-| [fw](/docs/generated/bin-fw) | read_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 
 ---
 *Auto-generated from Component Fabric. Card: `policy-proxy-policy.yaml`*

@@ -25,8 +25,8 @@ Part of: Agentic Engineering Framework (T-606)
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [lib_version](/docs/generated/tests-unit-lib_version) | called_by | Unit tests for version (16 tests) |
+| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [lib_version](/docs/generated/tests-unit-lib_version) | tested_by | Unit tests for version (16 tests) |
 
 ## Related

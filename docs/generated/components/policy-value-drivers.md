@@ -27,17 +27,17 @@ Distinction that earns a free driver its slot:
 | [resolver](/docs/generated/lib-resolver) | called_by | Resolver — workflow lookup, prompt assembly, variant selection, telemetry. |
 | [bvp](/docs/generated/web-blueprints-bvp) | called_by | BVP scatter blueprint — T-1928 (arc-006, value-prioritisation, T-NEW-12a). |
 | [audit-yaml-validator](/docs/generated/audit-yaml-validator) | read_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
+| [audit-yaml-validator](/docs/generated/audit-yaml-validator) | read_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
 | [estimator](/docs/generated/agents-termlink-bvp-estimator-estimator) | read_by | BVP estimator worker implementation (T-1922, v1-heuristic, deterministic): applies a rubric-based classifier to task bodies and writes bvp_scores_proposed under M3 v2-delta semantics. |
+| [fw](/docs/generated/bin-fw) | read_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
+| [bvp-scorability](/docs/generated/lib-bvp-scorability) | read_by | lib/bvp-scorability.sh — T-3428 (OBS-463 leg 3), arc-006. |
 | [bvp](/docs/generated/lib-bvp) | read_by | lib/bvp.sh — Business Value Points (BVP) read-only CLI |
+| [init](/docs/generated/lib-init) | read_by | fw init - Bootstrap a new project with the Agentic Engineering Framework |
 | [resolver](/docs/generated/lib-resolver) | read_by | Resolver — workflow lookup, prompt assembly, variant selection, telemetry. |
+| [upgrade](/docs/generated/lib-upgrade) | read_by | fw upgrade - Sync framework improvements to a consumer project |
 | [bvp](/docs/generated/web-blueprints-bvp) | read_by | BVP scatter blueprint — T-1928 (arc-006, value-prioritisation, T-NEW-12a). |
 | [init](/docs/generated/lib-init) | written_by | fw init - Bootstrap a new project with the Agentic Engineering Framework |
 | [upgrade](/docs/generated/lib-upgrade) | written_by | fw upgrade - Sync framework improvements to a consumer project |
-| [audit-yaml-validator](/docs/generated/audit-yaml-validator) | read_by | Validate all project YAML files parse correctly. Part of the audit structure section. Added as regression test after T-206 silent corruption. |
-| [fw](/docs/generated/bin-fw) | read_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
-| [bvp-scorability](/docs/generated/lib-bvp-scorability) | read_by | lib/bvp-scorability.sh — T-3428 (OBS-463 leg 3), arc-006. |
-| [init](/docs/generated/lib-init) | read_by | fw init - Bootstrap a new project with the Agentic Engineering Framework |
-| [upgrade](/docs/generated/lib-upgrade) | read_by | fw upgrade - Sync framework improvements to a consumer project |
 
 ---
 *Auto-generated from Component Fabric. Card: `policy-value-drivers.yaml`*

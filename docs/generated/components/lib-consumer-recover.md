@@ -27,9 +27,9 @@ Exit codes:
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [test_consumer_recover](/docs/generated/tests-unit-test_consumer_recover) | called_by | T-2235 — fw consumer-recover wrapper (authorised under T-2233 GO). |
 | [test_url_credentials](/docs/generated/tests-unit-test_url_credentials) | called_by | T-2693 — lib/url-credentials.sh, the single dialect for URL credential handling. |
+| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [test_consumer_recover](/docs/generated/tests-unit-test_consumer_recover) | tested_by | T-2235 — fw consumer-recover wrapper (authorised under T-2233 GO). |
 | [test_url_credentials](/docs/generated/tests-unit-test_url_credentials) | tested_by | T-2693 — lib/url-credentials.sh, the single dialect for URL credential handling. |
 

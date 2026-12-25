@@ -74,7 +74,6 @@ When building a web application:
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
 | [ux-review](/docs/generated/agents-ux-review-ux-review) | called_by | UX-review capture engine (T-2002): drives Watchtower render surfaces in a headless browser across every appearance preset and produces visual review artifacts for human review. |
-| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [watchtower](/docs/generated/bin-watchtower) | called_by | Launcher script for Watchtower web dashboard. Starts Flask app on configured port with optional debug mode. |
 | [review_link_validator](/docs/generated/lib-review_link_validator) | called_by | Validate Watchtower review/inception handoff links at the moment of handoff. |
 | [test_approvals_content_tokens](/docs/generated/tests-unit-test_approvals_content_tokens) | called_by | T-2026 (arc-007 S3c2): _approvals_content.html inline styles use semantic tokens. |
@@ -124,6 +123,7 @@ When building a web application:
 | [test_app](/docs/generated/web-test_app) | called_by | Test suite for the Watchtower web UI. |
 | [test_costs](/docs/generated/web-test_costs) | called_by | 24 pytest tests for costs blueprint — _fmt_tokens, _parse_session, _load_all_sessions, route (T-810) |
 | [wsgi](/docs/generated/web-wsgi) | called_by | WSGI entry point for Watchtower. |
+| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [ux-review](/docs/generated/agents-ux-review-ux-review) | imported_by | UX-review capture engine (T-2002): drives Watchtower render surfaces in a headless browser across every appearance preset and produces visual review artifacts for human review. |
 | [test_approvals_content_tokens](/docs/generated/tests-unit-test_approvals_content_tokens) | imported_by | T-2026 (arc-007 S3c2): _approvals_content.html inline styles use semantic tokens. |
 | [test_approvals_style_tokens](/docs/generated/tests-unit-test_approvals_style_tokens) | imported_by | T-2025 (arc-007 S3c): approvals.html <style> block uses per-palette semantic tokens. |

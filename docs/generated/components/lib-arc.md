@@ -38,7 +38,6 @@ Enforced structurally. `fw arc create` requires `--headline-mechanic "<who> <doe
 |-----------|--------------|-------------|
 | [enrich](/docs/generated/agents-fabric-lib-enrich) | called_by | Fabric enrichment engine — auto-detect dependency edges from source analysis. |
 | [estimator](/docs/generated/agents-termlink-bvp-estimator-estimator) | called_by | BVP estimator worker implementation (T-1922, v1-heuristic, deterministic): applies a rubric-based classifier to task bodies and writes bvp_scores_proposed under M3 v2-delta semantics. |
-| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [write_set](/docs/generated/lib-write_set) | called_by | Disjoint write-set policy validator (T-2337, arc-011 M1 §3). |
 | [test_arcs_detail_arc_id_membership](/docs/generated/tests-playwright-test_arcs_detail_arc_id_membership) | called_by | T-1876 (T-NEW-12): /arcs/<slug> reads arc_id frontmatter for constituents. |
 | [arc_abandon](/docs/generated/tests-unit-arc_abandon) | called_by | T-1854 (T-NEW-6): fw arc abandon CLI verb. |
@@ -55,6 +54,7 @@ Enforced structurally. `fw arc create` requires `--headline-mechanic "<who> <doe
 | [test_arc_system](/docs/generated/tests-unit-test_arc_system) | called_by | Unit tests for fw arc CLI (T-1661 Phase 1 MVP) — pins create/focus/list/show/tag/close/migrate verbs, anchor handling, and handover injection of ## Current Arc section. |
 | [test_bvp_estimator](/docs/generated/tests-unit-test_bvp_estimator) | called_by | Unit tests for the BVP estimator (T-1922, arc-006). |
 | [arcs](/docs/generated/web-blueprints-arcs) | called_by | Watchtower /arcs (index) + /arcs/<id> (detail) blueprint — generic operator-facing arc surface. Reads .context/arcs/*.yaml registry + .context/working/arc-focus.yaml. Detail page shows constituent task table + section Arc Completion Discipline three-question check + fw arc close snippet for in-progress arcs. |
+| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [arc_abandon](/docs/generated/tests-unit-arc_abandon) | tested_by | T-1854 (T-NEW-6): fw arc abandon CLI verb. |
 | [arc_create_no_constituent_tasks](/docs/generated/tests-unit-arc_create_no_constituent_tasks) | tested_by | T-1851 (T-NEW-4): constituent_tasks: field deprecated for new arcs. |
 | [arc_dual_identity_verbs](/docs/generated/tests-unit-arc_dual_identity_verbs) | tested_by | T-1848 sequel — verb-side normalisation coverage. |

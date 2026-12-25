@@ -16,8 +16,8 @@
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [t3046_message_router](/docs/generated/tests-unit-t3046_message_router) | called_by | T-3046 — static msg_type router for recovered hub messages (slice 1 of T-3044). |
+| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [t3046_message_router](/docs/generated/tests-unit-t3046_message_router) | tested_by | T-3046 — static msg_type router for recovered hub messages (slice 1 of T-3044). |
 
 ---

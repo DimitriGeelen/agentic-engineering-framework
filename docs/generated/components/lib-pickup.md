@@ -37,12 +37,12 @@ Before acting on a pickup message:
 
 | Component | Relationship | Description |
 |-----------|--------------|-------------|
-| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [lib_pickup](/docs/generated/tests-unit-lib_pickup) | called_by | Unit tests for lib/pickup.sh |
 | [pickup_send_remote_session](/docs/generated/tests-unit-pickup_send_remote_session) | called_by | T-1494: fw pickup send --remote requires --session Origin: 003-NTB-ATC-Plugin pickup envelope P-006 |
 | [pickup_type_routing](/docs/generated/tests-unit-pickup_type_routing) | called_by | Unit tests for T-1465 — pickup envelope type → task workflow_type routing. Constrained Option A (T-1455 GO): bug-report → build feature-proposal → inception |
 | [t3051_exec_bit_gates](/docs/generated/tests-unit-t3051_exec_bit_gates) | called_by | T-3051 — repo-tracked helper scripts must not be gated on their exec bit. |
 | [t3052_pickup_id_collision](/docs/generated/tests-unit-t3052_pickup_id_collision) | called_by | T-3052 — a pickup id is a filename (lib/pickup.sh:566 builds `${pickup_id}-${type}.yaml`), so reissuing one aims two envelopes at one path. |
+| [fw](/docs/generated/bin-fw) | dispatched_by | Single entry point for all framework operations. Reads .framework.yaml from the project directory to resolve FRAMEWORK_ROOT, then routes commands to the appropriate agent. Supports both in-repo and shared tooling modes. |
 | [fw_pickup](/docs/generated/tests-integration-fw_pickup) | tested_by | Integration tests for fw pickup subcommand |
 | [lib_pickup](/docs/generated/tests-unit-lib_pickup) | tested_by | Unit tests for lib/pickup.sh |
 | [pickup_send_remote_session](/docs/generated/tests-unit-pickup_send_remote_session) | tested_by | T-1494: fw pickup send --remote requires --session Origin: 003-NTB-ATC-Plugin pickup envelope P-006 |
