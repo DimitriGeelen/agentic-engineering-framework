@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:55:34Z
-last_update: 2026-12-24T23:33:10Z
+last_update: 2026-12-25T01:22:29Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -111,6 +111,12 @@ cost_estimate_proposed:
 - [x] `GIT_NO_REPLACE_OBJECTS=1` on these verification reads
 - [x] Adversarial tests for each reader (indexed and fallback paths): messages containing each separator byte, NUL-like and control characters, fake path lists; the author still appears in the producer set and the commit still counts for vote reuse
 - [ ] Existing verdict-ledger, judge and attribution tests green with and without PROJECT_ROOT; `bin/fw test invariants` passes; a two-vendor independent review of the change before close
+- [x] M1 (round 2): every git failure in the `task_commits` command exits 3 with a reason; only "no git repository at all" stays an empty answer; each in-repo caller treats exit 3 as undetermined, in the safe direction (listed in the build report)
+- [x] M2 (round 2): the readers that need the whole history refuse on a shallow repository and when a listed commit's parent is missing from a full walk; grafts are not honoured
+- [x] M3 (round 2): `task_commits.py files -z` prints exact paths ended by NUL and the in-repo scripts use it; line mode refuses (exit 3) a path with a newline or bytes that are not UTF-8
+- [x] M4 (round 2): one ownership function (git's subject, ASCII task ids) and one mention function, used by the index, the fallbacks, vote reuse and staleness
+- [x] M5 (round 2): staleness, components and task-file versions see submodule changes whatever `.gitmodules` says, and what a merge changed against its first parent; a merge is producer work
+- [x] M6 (round 2): a date that cannot be read is in range; grant and outside-commit reads use the reader's environment; text that is not UTF-8 refuses instead of crashing
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -298,7 +304,7 @@ cost_estimate_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
-python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5892_commit_record_framing.py tests/unit/test_task_commits.py > /tmp/t5892-verify.out 2>&1 && grep -q passed /tmp/t5892-verify.out
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5892_commit_record_framing.py tests/unit/test_t5892_round2_history.py tests/unit/test_t5892_round2_callers.py tests/unit/test_task_commits.py > /tmp/t5892-verify.out 2>&1 && grep -q passed /tmp/t5892-verify.out
 bin/fw vendor self --check --task T-5892
 
 ## RCA

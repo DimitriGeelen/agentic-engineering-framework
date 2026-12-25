@@ -99,3 +99,70 @@ Existing tests changed, assertions kept unless noted:
    producer set. These two can now see more paths than before, never fewer.
 2. Notes on scope and callers are in the private folder (T-5578):
    `.context/private/security/T-5892/residuals.md`.
+
+# Round 2: M1-M6
+
+Property: "could not be determined" is never read as "nothing", and what the readers are given is the
+whole history. Commits: `867900ea8` (code and tests), `0aea661fc` (vendored copy), and the commit that
+adds this section.
+
+| Item | What holds now |
+|---|---|
+| M1 | Every git failure in the `task_commits` command (error, timeout, no git, unreadable record) exits 3, reason on stderr, nothing on stdout. Only "no git repository at all" is an empty answer; a repository git cannot open is an error. |
+| M2 | `commit_records.require_complete_history` refuses a shallow repository and, on a walk of all refs, a commit whose parent was not listed. Used by the producer set, vote reuse, ledger and register history, task versions, components, staleness and the human-tick audit. Grafts are not honoured and the commit-graph file is not read. |
+| M3 | `files -z` prints the exact bytes of each path, ended by NUL. Line mode exits 3 on a path with a newline or bytes that are not UTF-8. |
+| M4 | `task_commits.owns` (the subject as git defines it) and `task_commits.mentions` are the only two definitions, with ASCII task ids. |
+| M5 | Staleness compares trees with `diff-tree --ignore-submodules=none`. A merge lists what it changed against its first parent, for staleness, components, task versions and `owned_files`. A merge is always producer work. |
+| M6 | A date that cannot be read is `None` and counts as in range; a strange zone keeps the instant. A date range is decided per commit, so an old commit no longer hides what lies behind it. Grant and outside-commit reads use the reader's environment. Git output that is not UTF-8 refuses instead of crashing. |
+
+**M4, a choice to check:** the producer set and vote reuse keep the wider relation (the id anywhere in
+the message). The subject rule there would drop authors, against the first criterion.
+
+## Callers of `task_commits` on exit 3
+
+| Caller | What it does when git cannot say |
+|---|---|
+| `lib/render_surface.sh` `task_touches_render_surface` | counts the task as touching the render surface, and says so: the close asks for a `[REVIEW]` criterion or the logged bypass |
+| `lib/render_surface.sh` `render_surface_files_in` | prints "(git could not say which files this task changed)" |
+| `agents/task-create/update-task.sh`, components at close | warns and leaves `components:` as it was; the review strength reads components from git itself and refuses |
+| `agents/task-create/update-task.sh`, verification-servicing row | the row carries `files_unknown` with the reason |
+| `lib/reviewer/judge_cli.py` `_changed_web_files` | the judge dispatches nothing and names the reason |
+
+## Other behaviour changes
+
+- A shallow checkout can no longer record or apply verdicts; the message names `git fetch --unshallow`.
+  With no ledger row and no ledger at HEAD there is still no fault (T-4314).
+- Grants: git failing while provenance is read now means "not counted"; it could read as "never signed"
+  before. "The signers list was never committed" needs a complete history.
+
+## Same answers on this repository
+
+Round-1 code against round-2 code: 98 tasks with verdicts and 149 reviewed revisions give identical
+producer sets, ledger rows, components and staleness, and the human-tick audit is identical. The
+differences are the merges, as intended: 100 more task-file versions, and one owned merge now has paths.
+
+One run each, side by side on a loaded host, seconds before / after: index 5.0 / 5.2, producer-set
+fallback 0.9 / 1.2, task-file index 4.9 / 5.4, `load_ledger` 3.6 / 3.8, `owned_files` 0.7 / 1.1,
+human-tick audit 19.8 / 17.7. Differences this small are within the noise of one run.
+
+## Tests
+
+- New: `test_t5892_round2_history.py` (40) and `test_t5892_round2_callers.py` (17). Against the round-1
+  code 28 and 14 of them fail.
+- Regression, each file run with and without `PROJECT_ROOT`: 175 unit files (157 that name the changed
+  modules, 16 more that close a task with components, the 2 new ones) and the 5 `tests/web` files of the
+  round-1 list. All green after the three updates below. Two more names in the list are helper files
+  without tests; `tests/manual/t3582_live_review.py` starts live reviews and was not run.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check --task T-5892`: in sync.
+- A wider sweep of other unit files was stopped part-way (it matched 472 files). In what ran, two files
+  failed only because this worker's environment sets `FW_DISPATCHED_WORKER`, and
+  `t3062_prepush_runtime.bats` was over its budget: 169 s against 150 s on a loaded host. **That budget
+  is not met today, and round 2 is not the cause:** the ledger audit (75.5 s) and the human-tick audit
+  (14.4 s) take the same time with the round-1 code, two paired runs each. The ledger audit's output is
+  identical.
+- Changed: `tests/web/test_t4133_readiness_perf.py` (its process counter skips git's leading `-c`
+  option; the count is still exactly two), `t3198_render_surface_attribution.bats` (the function both render checks share has a new
+  name) and `test_t5196_cat_file_batch.py` (**assertion changed:** undecodable output is now a refusal,
+  not a `UnicodeDecodeError`).
+
+Left open, in the private folder: `.context/private/security/T-5892/residuals.md`.

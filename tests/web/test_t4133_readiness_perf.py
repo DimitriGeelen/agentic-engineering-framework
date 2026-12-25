@@ -85,7 +85,7 @@ def count_git(monkeypatch):
 
     def run(cmd, *a, **k):
         if cmd[:1] == ["git"]:
-            calls.append(cmd[1:])
+            calls.append(cmd[3:] if cmd[1] == "-c" else cmd[1:])      # T-5892: the subcommand first
         return real(cmd, *a, **k)
 
     monkeypatch.setattr(vl.subprocess, "run", run)
