@@ -14,12 +14,12 @@ description: >
   binary path and a login note in policy/review-backends.yaml) was already removed
   from the shipped file by T-3773 and is not in be.121.
 
-status: started-work
+status: work-completed
 workflow_type: build
-owner: agent
+owner: human
 horizon: now
 tags: [designer, privacy, field-010-termlink]
-components: []
+components: [agents/designer/designer.sh, lib/config.sh, lib/doctor-drift.sh, policy/designer-pin.yaml, tests/unit/designer_sync_from_tag.bats, tests/unit/t2768_designer_not_synced_guidance.bats, tests/unit/test_t2768_designer_placeholder.py, web/blueprints/config.py, web/blueprints/designer.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -48,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T23:46:28Z
-last_update: '2026-12-25T00:15:46Z'
-date_finished:
+last_update: 2026-12-25T00:28:09Z
+date_finished: 2026-12-25T00:28:09Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -437,3 +437,21 @@ bin/fw vendor self --check --task T-5896
 ### 2026-12-24T23:54:38Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-25T00:28:09Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-3e8130f0
+- **Timestamp:** 2026-12-25T00:29:43Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — `source_origin:` is removed from the shipped policy/designer-pin.yaml (and any shipped doc/test fixture that repeats the address); the pin's other fields unchanged
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=policy/designer-pin.yaml in: `source_origin:` is removed from the shipped policy/designer-pin.yaml (and any shipped doc/test fixture that repeats the address); the pin's other fie`
