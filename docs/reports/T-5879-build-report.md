@@ -83,3 +83,62 @@ Fixes J1-J6 from the independent review of round 1. Each check now compares cont
 - An earlier full run had three failures. `test_t3853_producer_text.py` found the no-repository regression, now fixed. `t5008_seat_process_isolation_test.py` failed once under heavy host load and passed on every rerun. The invariants run flagged another task's untracked test file, since resolved.
 
 No live judge run was made. The "Not done" list of round 1 still stands.
+
+# Round 3 (scope reduced)
+
+Two parts of rounds 1 and 2 are gone: the custom commit routine and the exemption that let a commit of the escalation note pass as no work. **An escalation's note in the task file now stays uncommitted**; the judge names the file on stderr. The rest is kept, with stricter checks. Where this section and the earlier ones differ, this one holds.
+
+## What changed (lib/verdict_ledger.py)
+
+| Spec item | Property now held | Where |
+|---|---|---|
+| 1 | Every framework commit uses the existing path: explicit files, under the ledger lock. `_commit_exact` and its helpers are removed. | `_commit_rows` |
+| 2 | The judge's run commits logs only. A commit touching the task file is producer work, whoever makes it. | `commit_run_end`, `_producer_commits_between` |
+| 3 | An operator verb commits only when `applied.jsonl` is its committed content plus the exact bytes of the row the verb wrote. Otherwise the verb still takes effect, nothing is committed, and the reason is printed and journalled. | `operator_verb_and_commit` |
+| 3 | A log is committed at run end only when its new lines are whole rows with the fields its writer puts there. | `_RUN_END_ROWS`, `_foreign_row` |
+| 4 | A commit is a review record only when it adds whole rows to a listed register, or adds new plain evidence files. Rewrites, deletions, executables, links, unknown paths, merges and git errors are producer work. | `_REGISTERS`, `_records_only` |
+| 5 | A resolution ends vote reuse only when the operator verb's own commit introduced it. A malformed row never counts, never crashes a reader, and is a WARN in the ledger audit. | `operator_resolutions` |
+
+Also fixed: the append-only check now finds a log's history when the project sits below the top of its repository.
+
+## Where I departed from the spec
+
+1. **New evidence files stay exempt.** The spec's list was registers only. Every verdict commit adds its evidence, so that reading would make each reviewer a producer and void its own verdict. When my first version missed only the image store, 32 existing verdicts failed the audit here.
+2. **An operator commit touching only `applied.jsonl` counts as the verb's own.** The spec named that file and the task file. The note is no longer committed, so resolving it usually leaves nothing in the task file to commit.
+3. **The operator's ruling and mention-mark ledgers are on the register list**, for added rows only. Without them, recording a ruling would end vote reuse.
+
+## Behaviour to know about
+
+- Committing the task file by hand while it carries the note counts as new work: it ends reuse of the escalation, and the committer becomes a producer. This was so before T-5879.
+- If the operator verb's commit is refused or skipped, the resolution does not free the criterion, and a later commit of that row by anyone else does not either. A commit of real work on the task does.
+- The operator's commit is recognised by name and address, which any process with this checkout can use (T-3581). It keeps out accidents and other writers, not a deliberate forger.
+- These commits take the file as it is at commit time. Writers holding the ledger lock cannot get in between; a program that ignores the lock could.
+- `restatements.jsonl` and `human-ac-ticks.jsonl` are not on the register list, so a commit of those that names a task is producer work now.
+
+## Effect on this repository's history
+
+- Ledger audit: the output is the same line for line before and after: 463 rows, 0 failures.
+- Producer sets, 121 tasks with reviews: no reviewer added, nobody removed. The identities added come from the T-5664 evidence migration, which rewrote and deleted evidence, so it counts as work.
+
+## Tests (final code)
+
+- `test_t5879_run_end_and_operator_commits.py`: 66 tests. They cover each kind of reviews-only commit that is work, forged and malformed resolutions, replaced operator rows and foreign log rows.
+- Every Python test file naming verdict_ledger, judge_cli or review_cost (129, T-5852's and all T-5854 rounds included): 2691 passed, 0 failed, both with and without `PROJECT_ROOT`.
+- Related bats: 17 files, 218 ok, 0 not ok, 0 skipped. They ran just before the ruling and mark ledgers joined the list; six that exercise the ledger were rerun after it, all ok.
+- `bin/fw test invariants`: 175 ok, 0 not ok. `bin/fw vendor self --check --task T-5879`: in sync.
+
+One existing test changed its setup: `t3580_round7_test.py` re-serialised committed dispatch rows, which is now caught earlier as a rewrite, so it changes only its own uncommitted row. `test_t5486_vote_reuse.py` used an unknown file under `.context/reviews/` as its review record; it now adds a register row.
+
+No live judge run was made.
+
+## Not done
+
+1. The escalation note stays uncommitted (above). This replaces item 3 of round 1's list; its item 4 no longer applies.
+2. `proposals.jsonl` and `commit-errors.jsonl` stay uncommitted, as before.
+3. The producer-set parsing weakness was T-5892, not touched here.
+
+## Commits of this round
+
+- `c4da2376a`: the reduction itself, its tests, the rewritten criteria and decision
+- `d9f10dd2a`: ruling and mention-mark ledgers on the register list; round 7 test setup
+- the commit that adds this section (`T-5879: round 3 — build report, criteria ticked`)

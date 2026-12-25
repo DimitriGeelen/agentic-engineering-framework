@@ -113,8 +113,8 @@ bvp_scores_proposed:
 - [x] The cost, probe and register logs are committed at the end of the judge run only when each is its committed content plus whole rows of the kind its writer appends; a dead seat's start row is among them; any other file is left and named
 - [x] A commit counts as a review record only when it adds whole rows to an allow-listed register or adds new plain evidence files; anything else under .context/reviews/, a merge and a git error are producer work and end vote reuse
 - [x] Only a resolution row introduced by the operator verb's own commit changes vote reuse, and it seats a new panel; a malformed row is reported by the ledger audit and never crashes a reader
-- [ ] On this repository's history the ledger audit reports the same rows and results as before round 3
-- [ ] Round 3 regression: every test file touching verdict_ledger / judge_cli / review_cost green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`
+- [x] On this repository's history the ledger audit reports the same rows and results as before round 3
+- [x] Round 3 regression: every test file touching verdict_ledger / judge_cli / review_cost green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -410,8 +410,8 @@ Details in `.context/private/security/T-5879/round2/results/`. Holds: the byte-f
 - **Why:** the exemption and the custom commit routine became most of the change's risk for the smallest benefit (one note line in the task file). Two rounds of review kept finding new ways around them.
 - **Rejected:** a round 3 hardening `_commit_exact` and the exemption (more surface, more review rounds); moving the note out of the task file (web rendering, out of scope).
 
-### 2026-12-25 — round 3: two places where the spec could not be taken literally
-- **Chose:** (a) new evidence files stay review records when they are plain, not executable, and under `.context/reviews/evidence/T-…/` or the image store under a content-hash name; (b) an operator commit that touches applied.jsonl alone also counts as the verb's own commit, not only one that touches the task file too.
+### 2026-12-25 — round 3: places where the spec could not be taken literally
+- **Chose:** (c) the operator's ruling and mention-mark ledgers are on the register list, added rows only, because recording a ruling would otherwise end vote reuse; (a) new evidence files stay review records when they are plain, not executable, and under `.context/reviews/evidence/T-…/` or the image store under a content-hash name; (b) an operator commit that touches applied.jsonl alone also counts as the verb's own commit, not only one that touches the task file too.
 - **Why:** (a) every verdict commit adds its evidence, so counting that as work makes each reviewer a producer and voids its own verdict (measured on this repository: 32 existing verdicts failed the audit when only the image store was missing from the list). (b) The escalation note is no longer committed, so resolving it usually returns the task file to its committed content and leaves nothing in it to commit.
 - **Rejected:** the literal reading (registers only; exactly two files), for those reasons.
 
