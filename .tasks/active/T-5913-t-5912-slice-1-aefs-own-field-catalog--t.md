@@ -92,7 +92,7 @@ bvp_scores_proposed:
 - [x] Allowed values come from the code's own source (e.g. Task.status from the status-transition definitions), not hand-typed lists; a test fails if they drift
 - [x] `DESIGNER_FIELD_CATALOG` points at it; `/api/field-catalog` serves it; the sample stays only as an example
 - [x] The designer validator accepts the catalog (`--field-catalog`) on the kit exemplar or a fixture; existing designer API tests green
-- [ ] Questions for 832 about the format, if any, sent and recorded
+- [x] Questions for 832 about the format, if any, sent and recorded (five questions from the build report, sent 2026-12-25 on consult-832; answers to be applied when they arrive)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
