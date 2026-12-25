@@ -35,6 +35,7 @@ import web.blueprints.designer_api as designer_api  # noqa: E402
 from tests.unit import test_t5193_runtime_projection_v2 as v2  # noqa: E402
 
 MAP_DIR = ROOT / ".context/designer/projects" / il.MAP_ID
+CURRENT = f"v{json.loads((MAP_DIR / 'meta.json').read_text())['latest']}.bpmn"  # T-5922: latest advances with every save
 TODAY = datetime.now(timezone.utc).date()  # fixtures are relative, so routing reads live dates
 
 
@@ -297,7 +298,7 @@ def client(monkeypatch, root):
     store.mkdir(parents=True)
     d = store / il.MAP_ID
     d.mkdir()
-    for f in ("meta.json", "v1.bpmn"):
+    for f in ("meta.json", CURRENT):
         (d / f).write_text((MAP_DIR / f).read_text())
     monkeypatch.setattr(designer_api, "_STORE", store)
     monkeypatch.setattr(designer_api, "PROJECT_ROOT", root)
@@ -328,7 +329,7 @@ def test_instances_place_every_node_and_validate(client):
 
 
 def test_instances_stale_when_map_lacks_the_node(client, root):
-    p = root / ".context/designer/projects" / il.MAP_ID / "v1.bpmn"
+    p = root / ".context/designer/projects" / il.MAP_ID / CURRENT
     p.write_text(p.read_text().replace('value="il_wait_peer"', 'value="il_wait_peer_gone"'))
     j = v2._check(client.get(f"/api/instances?template={il.MAP_ID}"), "GET /api/instances")
     assert {i["task"]: i["state"] for i in j["instances"]}["T-102"] == "STALE"

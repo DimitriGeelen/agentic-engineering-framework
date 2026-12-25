@@ -143,8 +143,17 @@ def test_unparseable_map_fails_and_does_not_hide_the_others(project):
 
 def test_newest_file_is_checked_when_meta_latest_lags(project):
     add(project, "m", EMPTY, COMPLETE, latest=1)
-    _, out = audit(project)
+    rc, out = audit(project)
     assert "coverage m@v2: steps with data 2/2" in out and "m@v2 (meta.json latest: 1)" in out
+    assert rc == 2 and "[FAIL] Workflow maps: meta.json 'latest' is not the newest version" in out, out
+
+
+def test_latest_held_for_a_recorded_reason_is_named_not_failed(project):
+    add(project, "m", COMPLETE, COMPLETE)
+    wmc.designer_store.hold(project / ".context/designer/projects/m", 1, "v2 waits for the operator")
+    rc, out = audit(project)
+    assert "current version held at v1, newest is v2: v2 waits for the operator" in out, out
+    assert rc == 0 and "is not the newest version" not in out, out
 
 
 @pytest.mark.parametrize("setting,verdict,words", [

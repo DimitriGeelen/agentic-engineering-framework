@@ -58,6 +58,10 @@ from web.designer_registry import (
 from web import designer_thumb
 from web.shared import FRAMEWORK_ROOT, PROJECT_ROOT
 
+if str(FRAMEWORK_ROOT) not in sys.path:
+    sys.path.insert(0, str(FRAMEWORK_ROOT))
+from lib import designer_store  # noqa: E402  T-5922: the one definition of a map's current version
+
 bp = Blueprint("designer_api", __name__)
 
 _STORE = PROJECT_ROOT / ".context" / "designer" / "projects"
@@ -86,10 +90,7 @@ def _read_meta(i: str):
 def _write_meta(i: str, meta: dict):
     d = _map_dir(i)
     d.mkdir(parents=True, exist_ok=True)
-    # atomic replace (L-493): write temp in same dir, then os.replace via Path.replace
-    tmp = _meta_path(i).with_name("meta.json.tmp")
-    tmp.write_text(json.dumps(meta, indent=2))
-    tmp.replace(_meta_path(i))
+    designer_store.write_meta(d, meta)
 
 
 def _ok(**kw):
@@ -622,8 +623,10 @@ def save():
     # off-page workflowRef connectors pin this, so a changed uuid would orphan
     # every referring diagram (contract v0, rail offsets 108/109).
     meta.setdefault("uuid", str(_uuid.uuid4()))
-    v = int(meta.get("latest") or 0) + 1
     d = _map_dir(i)
+    # T-5922: numbered above every stored version, not `latest` + 1, which overwrote
+    # the newest file of a map whose `latest` lagged.
+    v = designer_store.next_version(d, meta)
     d.mkdir(parents=True, exist_ok=True)
     (d / f"v{v}.bpmn").write_text(bpmn)
     if png:
@@ -632,9 +635,7 @@ def save():
         # T-4607: a save without a client thumbnail (corpus_spec --save, prove harness)
         # gets one rendered headless, off the request thread. Best-effort.
         designer_thumb.write_version_png_async(d, v, bpmn)
-    meta["latest"] = v
-    meta["updated"] = int(time.time())
-    meta.setdefault("versions", []).append({"v": v, "note": note, "ts": meta["updated"]})
+    designer_store.record_version(meta, v, note)
     _write_meta(i, meta)
     # T-2574 (T-2571 S2): rescan this project's off-page refs into the pending-ref
     # registry — capture-at-source, so a dangling workflowRef becomes a ghost the
@@ -839,7 +840,6 @@ def delete():
         return _err("invalid v")
     (_map_dir(i) / f"v{vn}.bpmn").unlink(missing_ok=True)
     (_map_dir(i) / f"v{vn}.png").unlink(missing_ok=True)
-    m["versions"] = [x for x in m.get("versions", []) if x.get("v") != vn]
-    m["latest"] = max((x["v"] for x in m["versions"]), default=0)
+    designer_store.remove_version(_map_dir(i), m, vn)
     _write_meta(i, m)
     return _ok()

@@ -7,24 +7,25 @@ describe AEF's own lifecycles and ship to every vendoring project; `project` map
 Absent or any other value = project: an unmarked map never ships by accident.
 
 A map is a directory under .context/designer/projects/<name>/ with meta.json and
-v<N>.bpmn files; its scope is read from the highest version listed in meta.json.
+v<N>.bpmn files; its scope is read from its current version (lib/designer_store.py).
 
     python3 lib/designer_scope.py scope <projects_dir> <name>     -> framework|project
     python3 lib/designer_scope.py stay-home <projects_dir>        -> one name per line
     python3 lib/designer_scope.py mark <projects_dir> <name> <framework|project> [--note TEXT]
 
 `stay-home` is what fw vendor excludes. `mark` writes a NEW version (copy of the
-latest with the attribute set, thumbnail copied, meta.json entry appended), the
-same shape a designer save produces; it never edits an existing version.
+current one with the attribute set, thumbnail copied) and makes it current through
+designer_store, as a designer save does (T-5922); it never edits an existing version.
 """
 from __future__ import annotations
 
-import json
 import re
 import shutil
 import sys
-import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import designer_store  # noqa: E402
 
 SCOPES = ("framework", "project")
 _META_TAG = re.compile(r"<aef:workflowMeta\b[^>]*?/?>", re.S)
@@ -32,9 +33,10 @@ _SCOPE_ATTR = re.compile(r'\sscope\s*=\s*"([^"]*)"')
 
 
 def latest_version(map_dir: Path) -> int | None:
+    """meta.json `latest`; the highest ledger entry for a meta.json without one."""
     try:
-        meta = json.loads((map_dir / "meta.json").read_text(encoding="utf-8"))
-        return max(int(v["v"]) for v in meta.get("versions") or [])
+        meta = designer_store.read_meta(map_dir)
+        return int(meta.get("latest") or 0) or max(int(v["v"]) for v in meta.get("versions") or [])
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -83,15 +85,14 @@ def mark(map_dir: Path, scope: str, note: str = "") -> int:
         new = old[:end].rstrip() + f' scope="{scope}"' + old[end:]
     if new == old:
         return v
-    nv = v + 1
+    meta = designer_store.read_meta(map_dir)
+    nv = designer_store.next_version(map_dir, meta)
     (map_dir / f"v{nv}.bpmn").write_text(text.replace(old, new, 1), encoding="utf-8")
     png = map_dir / f"v{v}.png"
     if png.exists():
         shutil.copyfile(png, map_dir / f"v{nv}.png")
-    meta_path = map_dir / "meta.json"
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    meta.setdefault("versions", []).append({"v": nv, "note": note, "ts": int(time.time())})
-    meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    designer_store.record_version(meta, nv, note)
+    designer_store.write_meta(map_dir, meta)
     return nv
 
 
