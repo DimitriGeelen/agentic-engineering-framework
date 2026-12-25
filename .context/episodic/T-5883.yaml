@@ -1,0 +1,100 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5883: Reviewer seat that cannot observe an outcome escalates to the operator instead of answering not-evaluated (codex, rung 5, act-outcome-observable)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-25T00:58:44Z
+# ============================================================================
+
+task_id: T-5883
+task_name: "Reviewer seat that cannot observe an outcome escalates to the operator instead of answering not-evaluated (codex, rung 5, act-outcome-observable)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-24T21:52:42Z
+completed: 2026-12-25T00:57:43Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-24T22:53:05+01:00
+last_commit: 2026-12-25T01:56:03+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file 010-termlink's reviewer defect (cannot-observe seat escalates to the operator instead of not-evaluated). context and acceptance criteria (escalate only for risk classes; cannot-observe is not-evaluated). an escalate names one of the operator's risk classes; any other is recorded as not-evaluated. act-outcome instruction accepts recorded command output; a seat without access answers not-evaluated. build report, RCA, agent criteria ticked, vendored copy synced
+
+# Key outcomes
+outcomes:
+  - 'The seat brief says escalate is ONLY for the operator''s risk classes and must name which one; "I cannot observe/run/see it" is not-evaluated; recorded output quoted in the task (a runme log, a Measured block) is evidence to judge, not a reason to escalate; the act-outcome and widened sections say "red, amber or not-evaluated" instead of "red or escalate" where the issue is missing evidence'
+  - 'The verdict format carries the escalate reason class (one of the risk classes); an escalate without one is recorded as not-evaluated (never applied as an operator escalation), with the seat''s text kept'
+  - 'When one seat votes green and another escalates citing a risk class, the escalation still stands (risk wins); when the escalation names no risk class, the criterion''s panel outcome follows the other seats as with not-evaluated'
+  - 'Tests: a brief snapshot test for the new wording; a ledger/judge test where codex-shaped escalate text without a risk class becomes not-evaluated and the claude green closes the criterion (or the panel rules apply); a risk-class escalate still routes to the operator; existing judge/verdict-ledger tests green with and without PROJECT_ROOT; `bin/fw test invariants` passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-25 — escalates recorded before this change'
+    chose: 'They stand where they were cast, but are not reused in a new review run; that seat votes again.'
+    rationale: 'A reused non-green vote blocks the run (T-5486), so 010''s old votes would have blocked the re-run this task exists for.'
+    alternatives_rejected: ['Reading old rows as not-evaluated: an older green could then close a criterion a seat had really escalated.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/verdict_format.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.tasks/active/T-5883-reviewer-seat-that-cannot-observe-an-out.md'
+  - 'docs/reports/T-5883-build-report.md'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/verdict_format.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t3579_verdict_ledger.py'
+  - 'tests/unit/test_t5846_verdict_status.py'
+  - 'tests/unit/test_t5883_escalate_needs_a_risk_class.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T22:53:05'
+    action: 'T-5883: file 010-termlink''s reviewer defect (cannot-observe seat escalates to the operator instead of not-evaluated)'
+  - time: '2026-12-24T22:56:04'
+    action: 'T-5883: context and acceptance criteria (escalate only for risk classes; cannot-observe is not-evaluated)'
+  - time: '2026-12-25T01:47:52'
+    action: 'T-5883: an escalate names one of the operator''s risk classes; any other is recorded as not-evaluated'
+  - time: '2026-12-25T01:54:50'
+    action: 'T-5883: act-outcome instruction accepts recorded command output; a seat without access answers not-evaluated'
+  - time: '2026-12-25T01:56:03'
+    action: 'T-5883: build report, RCA, agent criteria ticked, vendored copy synced'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 5 commit(s), 185 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [reviewer, bug, field-010-termlink]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 185
+  commits: 6
+  files_changed: 14
+  lines_added: 1172
+  lines_removed: 80
+  footprint_refreshed_at: '2026-12-25T00:59:17Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5883-reviewer-seat-that-cannot-observe-an-out.md
+generated_by: context-agent-hybrid
