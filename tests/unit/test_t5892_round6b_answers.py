@@ -94,7 +94,9 @@ def test_every_reader_of_the_decision_sees_it(counted, monkeypatch):  # noqa: F8
     monkeypatch.setattr(vl, "_panel_eval", noting)
     d = vl.criterion_decision(ctx, crit)
     assert d.outcome == vl.INVALID and isinstance(d.unreadable, vl.Unreadable)
-    assert vl.satisfying_verdict(ctx, crit)[0] is None
+    for got in (vl.satisfying_verdict(ctx, crit), vl._as_close(d._replace(stale=True)),
+                vl._as_close(d._replace(outcome=vl.VALID_GREEN))):
+        assert got == (None, "no answer") and isinstance(got[1], vl.Unreadable)
     assert vl.status(TID, root=repo.path)["criteria"][0]["outcome"] == vl.INVALID
 
 

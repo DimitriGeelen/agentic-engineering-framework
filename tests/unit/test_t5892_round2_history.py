@@ -7,7 +7,6 @@ grant provenance reads the objects themselves.
 from __future__ import annotations
 
 import subprocess
-from types import SimpleNamespace
 
 import pytest
 
@@ -22,7 +21,7 @@ TASK_FILE = f".tasks/active/{TID}-x.md"
 
 
 def stale(repo: Repo, rev: str):
-    return vl._stale_fault(SimpleNamespace(root=repo.path, task_id=TID), {"revision": rev})
+    return vl._stale_fault(vl._Base(repo.path, TID, ""), {"revision": rev})
 
 
 def head(repo: Repo) -> str:
@@ -64,7 +63,7 @@ def test_a_shallow_repository_refuses(shallow, walk):
     for read in (vl._git_components, vl._task_history_fms):
         with pytest.raises(vl.HistoryUnreadable):
             read(shallow, TID)
-    assert vl._stale_fault(SimpleNamespace(root=shallow, task_id=TID), {"revision": now})[0] == "stale-review"
+    assert vl._stale_fault(vl._Base(shallow, TID, ""), {"revision": now})[0] == "stale-review"
     assert human_ac_ticks.audit(shallow)[0] == 3
     assert not access_grants.provenance(str(shallow))["ok"]
 

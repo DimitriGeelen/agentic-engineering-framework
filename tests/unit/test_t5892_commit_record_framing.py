@@ -189,7 +189,7 @@ def test_components_come_from_the_commits_own_paths(repo, walk, name):
 def test_later_work_makes_a_green_stale(repo, name):
     rev = repo.git("rev-parse", "HEAD").strip()
     sha = repo.commit(MESSAGES[name], {"src/caf\u00e9.py": "1\n"})
-    fault = vl._stale_fault(SimpleNamespace(root=repo.path, task_id=TID), {"revision": rev})
+    fault = vl._stale_fault(vl._Base(repo.path, TID, ""), {"revision": rev})
     assert fault and fault[0] == "stale-review" and sha[:9] in fault[1]
 
 
@@ -264,7 +264,7 @@ def test_every_reader_refuses_an_unreadable_record(repo, walk, monkeypatch, kind
     assert vl.producers_checked(repo.path, TID)[1]
     assert vl._producer_commits_between(repo.path, TID, old, new)[1]
     assert vl.load_ledger(repo.path).faults
-    assert vl._stale_fault(SimpleNamespace(root=repo.path, task_id=TID), {"revision": old})[0] == "stale-review"
+    assert vl._stale_fault(vl._Base(repo.path, TID, ""), {"revision": old})[0] == "stale-review"
     with pytest.raises(vl.HistoryUnreadable):
         vl._git_components(repo.path, TID)
     with pytest.raises(commit_records.HistoryRecordError):

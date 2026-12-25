@@ -632,3 +632,33 @@ def paths(root: str | Path, listed: Sequence[str | Commit], *pathspec: str, diff
     for a, found in zip(asked, out):
         got.setdefault(a[0], {}).update(dict.fromkeys(found))
     return [list(got[c.sha]) for c in listed]
+
+
+def renames(root: str | Path, commit: Commit) -> list[tuple[str, str]]:
+    """[(old path, new path)] of the files git finds renamed in `commit`, against each of its parents,
+    however many files there are to compare."""
+    got: dict[tuple[str, str], None] = {}
+    for p in commit.parents:
+        out = _git(root, ["diff-tree", "-r", "-z", "--name-status", "-M", "-l0", "--diff-filter=R", "--no-ext-diff",
+                          "--no-textconv", "--ignore-submodules=none", p, commit.sha], warnings=False)
+        tok = out.split(b"\0")
+        if tok.pop() != b"" or len(tok) % 3:
+            raise HistoryRecordError(f"the renames of commit {commit.sha[:9]} could not be read")
+        for how, old, new in zip(tok[::3], tok[1::3], tok[2::3]):
+            if not re.fullmatch(rb"R\d+", how) or not old or not new:
+                raise HistoryRecordError(f"a rename in commit {commit.sha[:9]} could not be read")
+            got[os.fsdecode(old), os.fsdecode(new)] = None
+    return list(got)
+
+
+def clean_merge(root: str | Path, first: str, second: str) -> str:
+    """The id of the tree git makes when it merges commit `second` into `first` with nobody's help; ''
+    when they conflict. Needs git 2.38. The objects it makes stay in the repository, where nothing names
+    them. Attributes come from `first`, where git can be told so (2.41), not from the working tree."""
+    args = ["merge-tree", "--write-tree", "--no-messages", "--allow-unrelated-histories", first, second]
+    cp = subprocess.run(["git", *args], cwd=str(root), capture_output=True, timeout=TIMEOUT,
+                        env={**env(), "GIT_ATTR_SOURCE": first})
+    tree = cp.stdout.split(b"\n", 1)[0]
+    if cp.returncode not in (0, 1) or not _ID_RE.match(tree):
+        raise subprocess.CalledProcessError(cp.returncode, ["git", *args[:2]], cp.stdout, cp.stderr)
+    return tree.decode() if cp.returncode == 0 else ""

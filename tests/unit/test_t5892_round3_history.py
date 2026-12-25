@@ -9,7 +9,6 @@ import json
 import os
 import struct
 import subprocess
-from types import SimpleNamespace
 
 import pytest
 
@@ -31,7 +30,7 @@ def head(repo: Repo) -> str:
 
 
 def stale(repo: Repo, rev: str):
-    return vl._stale_fault(SimpleNamespace(root=repo.path, task_id=TID), {"revision": rev})
+    return vl._stale_fault(vl._Base(repo.path, TID, ""), {"revision": rev})
 
 
 def merge(repo: Repo, other: str, message: str, files: dict[str, str] | None = None) -> str:
@@ -309,11 +308,11 @@ def test_a_merge_that_keeps_reviewed_work_is_not_stale(repo, walk):
 
 
 def test_other_work_on_a_reviewed_file_is_not_stale(repo, walk):
-    """Round 3b, operator ruling: this asserted the opposite in round 3."""
+    """Operator ruling 2026-12-25; whose work it is follows from who made it (T-5904)."""
     rev = repo.commit(f"{TID}: work\n", {"src/a.py": "new\n"})
     repo.commit("T-3: other\n", {"src/b.py": "1\n"})
     assert stale(repo, rev) is None
-    repo.commit("T-3: same file\n", {"src/a.py": "newer\n"})
+    repo.commit("T-3: same file\n", {"src/a.py": "newer\n"}, who="Olga <olga@x>")
     assert stale(repo, rev) is None
     repo.commit(f"{TID}: same file\n", {"src/a.py": "newest\n"})
     assert "src/a.py" in stale(repo, rev)[1]
