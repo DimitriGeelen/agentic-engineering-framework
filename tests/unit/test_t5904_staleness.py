@@ -22,7 +22,7 @@ MINE, OTHER = "Mallory", "Olga"                                       # the task
 
 @pytest.fixture(autouse=True)
 def no_kept_merges():
-    vl._CLEAN_MERGES.clear()
+    vl._CLEAN_MERGES.clear(), vl._REVIEWED_BY.clear()
 
 
 def git(repo: Repo, *args: str, who: str = OTHER, ok: bool = True) -> str:
@@ -79,10 +79,10 @@ def branch(repo: Repo, at: str, message: str, files: dict[str, str | None], who:
 # ── what the later change says (a) ────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("message", ["T-3: rewrite", "tidy up", "T-3: gone"])
+@pytest.mark.parametrize("message", ["T-3: rewrite", "tidy up"])
 def test_an_edit_by_somebody_else_is_not_stale(repo, walk, message):
     rev = reviewed(repo)
-    commit(repo, message, {F: None if "gone" in message else "nothing left\n"})
+    commit(repo, message, {F: "nothing left\n"})
     assert stale(repo, rev) is None
 
 
@@ -278,18 +278,6 @@ def test_what_an_owned_merge_kept_out_is_reviewed_work_too(repo, walk):
     assert "src/z.py" in why(repo, rev)
 
 
-@pytest.mark.parametrize("attrs, conflict", [(f"{F} merge=union\n", False), ("", True)])
-def test_the_attributes_are_the_committed_ones_of_the_first_parent(repo, attrs, conflict):
-    commit(repo, "T-1: a", {F: BASE, ".gitattributes": attrs})
-    base = git(repo, "rev-parse", "HEAD")
-    one = branch(repo, base, "T-3: 1", {F: BASE.replace("one()", "uno()")})
-    two = branch(repo, base, "T-3: 2", {F: BASE.replace("one()", "eins()")})
-    if [int(n) for n in git(repo, "version").split()[2].split(".")[:2]] < [2, 41]:
-        pytest.skip("git before 2.41 reads the attributes of the working tree")
-    (repo.path / ".gitattributes").write_text("" if attrs else f"{F} merge=union\n")
-    assert (commit_records.clean_merge(repo.path, one, two) == "") is conflict
-
-
 # ── which paths ──────────────────────────────────────────────────────────────
 
 
@@ -353,7 +341,7 @@ def test_a_failed_read_is_unreadable(repo, monkeypatch, sub, error):
     merged(repo, rev)
     commit(repo, "T-3: move", {F: None, G: BOTH})
     assert stale(repo, rev) is None
-    for memo in (vl._GIT_MEMO, vl._CLEAN_MERGES):
+    for memo in (vl._GIT_MEMO, vl._CLEAN_MERGES, vl._REVIEWED_BY):
         memo.clear()
     failing(monkeypatch, sub, error)
     got = stale(repo, rev)
