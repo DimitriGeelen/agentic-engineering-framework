@@ -251,15 +251,16 @@ def _append(path: Path, rec: dict) -> None:
 
 
 def read_jsonl(path: Path) -> tuple[list[dict], list[int]]:
-    """Records plus the 1-based line numbers that did not parse as a JSON object."""
+    """Records plus the 1-based line numbers that did not parse as a JSON object. A line ends at a
+    newline byte only, as the checks on a commit of this ledger read it (T-5879 round 5)."""
     recs, bad = [], []
     if not path.is_file():
         return recs, bad
-    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for n, line in enumerate(path.read_bytes().split(b"\n"), 1):
         if not line.strip():
             continue
         try:
-            obj = json.loads(line)
+            obj = json.loads(line.decode("utf-8"))
         except ValueError:
             bad.append(n)
             continue

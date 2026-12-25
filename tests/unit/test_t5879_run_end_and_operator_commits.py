@@ -686,11 +686,11 @@ def _cost_row(root):
                              "metering": "m", "ts": "t"}) + "\n")
 
 
-def test_a_cost_row_appended_after_the_check_makes_the_commit_work(judged, monkeypatch, capsys):
+def test_a_foreign_row_appended_after_the_check_makes_the_commit_work(judged, monkeypatch, capsys):
     (judged / COSTS).parent.mkdir(parents=True, exist_ok=True)
     _cost_row(judged)
     with monkeypatch.context() as m:
-        _before_the_commit(m, lambda: _cost_row(judged))
+        _before_the_commit(m, lambda: (judged / COSTS).open("a").write('{"task":"T-1"}\n'))
         end = vl.commit_run_end(TID, judged)
     assert end["commits"] == [] and end["errors"][0].startswith(vl.COMMITTED_OTHER) and COSTS in end["errors"][0]
     judge_cli._print_run_end({"run_end": end})
@@ -728,7 +728,7 @@ def test_a_task_file_edit_after_the_check_voids_the_resolution(judged, monkeypat
     assert res["resolved"] and "commit" not in res and str(rel) in res["commit_error"]
     assert vl._read(vl.COMMIT_ERRORS, judged)[-1]["mismatch"] == head
     assert vl.operator_resolutions(judged, TID) == []
-    assert ["does not hold what the verb checked" in ln for ln in vl.uncounted_resolution_lines(judged)] == [True]
+    assert ["by more than the verb's own edit" in ln for ln in vl.uncounted_resolution_lines(judged)] == [True]
 
 
 def test_the_control_an_undisturbed_resolution_counts(judged):
@@ -748,7 +748,8 @@ def test_a_commit_made_although_git_reported_an_error_is_checked_too(judged, mon
     _probe(judged)
 
     def late(*a, **kw):
-        _probe(judged)
+        with (judged / PROBES).open("a") as fh:
+            fh.write('{"kind":"other"}\n')
         real(*a, **kw)
         raise OSError("gone")
     monkeypatch.setattr(vl, "_commit_rows_once", late)
