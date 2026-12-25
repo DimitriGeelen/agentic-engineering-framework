@@ -77,17 +77,17 @@ Operator observation, 2026-12-25: our workflow maps do not use step inputs and o
 -->
 
 - **IW-1: Which maps should declare data and conditions: all, the ones the code enacts (task, inception, session lifecycle, tier0 escalation, dispatch loop), or one pilot first?**
-  confidence: 1
-  disposition: open
-  rationale: needs the operator's view; candidate default is a pilot on aef-task-lifecycle.
+  confidence: 3
+  disposition: dissolved
+  rationale: operator 2026-12-25: wrong question — it is driven by functionality, not by map category. Every map declares data in/out, conditions on yes/no branches and state transitions wherever the workflow it describes has them.
 - **IW-2: What should be checked, and where: validator with the field catalog in `fw audit`, a coverage figure (steps with io, gateways with conditions), and/or an extended map-to-code comparison (expected state changes vs update-task.sh)?**
-  confidence: 1
-  disposition: open
-  rationale: T-2621 checks edges only; extending it is the step that makes maps falsifiable.
+  confidence: 2
+  disposition: answered
+  rationale: operator 2026-12-25 did not follow the question (it was too technical); agent default, open to the operator's override: (a) the existing validator checks declared data names against the field catalog, run automatically; (b) the map's declared state changes are compared with what the code allows (today only the task-lifecycle arrows are); (c) a per-map count shows what is declared, so missing data is visible.
 - **IW-3: Should missing data be a warning, a failure, or only a reported number?**
-  confidence: 1
-  disposition: open
-  rationale: absence is currently silent (false-green pattern); the strength is a policy choice.
+  confidence: 3
+  disposition: answered
+  rationale: operator 2026-12-25: "let's just start working it and work together with 832 ... give feedback" — start the work now, together with 832 (the designer's owners), feeding back what we find; strictness follows from that work, not decided up front.
 
 ## Exploration Plan
 
@@ -149,11 +149,11 @@ Operator observation, 2026-12-25: our workflow maps do not use step inputs and o
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO
 
 **Rationale:**
 
-Operator observation 2026-12-25: none of our 18 designer maps use inputs/outputs, expected values or flow conditions; the field catalog and validator support exist (T-4832, T-5058) but nothing asks for them and absence passes silently. Exploring scope, pilot and checks with the operator.
+None of our 18 maps declares data, expected values or flow conditions, although the designer and our field catalog support them; nothing asks for them, so absence passes silently. The operator settled scope by function (every map declares them wherever its workflow has data in/out, yes/no conditions or state transitions) and asked to start now, working with 832 and feeding back. Build slices: per map, derive data, conditions and state changes from the code it describes; run the validator with the field catalog automatically; extend the map-to-code comparison from arrows to state changes; report per-map coverage.
 
 **Evidence:**
 

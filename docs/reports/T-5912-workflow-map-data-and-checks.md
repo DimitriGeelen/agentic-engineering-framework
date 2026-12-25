@@ -61,3 +61,7 @@ What exists:
 - 2026-12-25, operator: "all our workflows don't use the input and the output, also don't use the state change validation or the flow validation. Can you reflect on this please?"
 - Agent measured the 18 maps (table above), checked the validator, catalog endpoint and T-2621, and gave the reflection (hypotheses 1-4, costs, candidate direction).
 - Operator: "yes, file the inception" → T-5912.
+- Agent asked IW-1 (which maps), IW-2 (what is checked, where), IW-3 (warning, failure or number).
+- Operator, 2026-12-25 (paraphrase of the answer, key words verbatim): IW-1 — all of them; "it's driven by functionality, not by some kind of category": if the workflow has data in/out, conditional links (yes/no), or a flow to a next state, it is part of the map. Asking which map was the wrong question. IW-2 — "I have no idea what you talk about" (too technical; agent records a plain default, open to override). IW-3 — "let's just start working it and work together with 832 ... give feedback."
+- Course correction: scope is functional, not per map; start now; collaborate with 832 (the designer's owners) and feed back findings.
+- Outcome: recommendation GO; decision at the operator's review.
