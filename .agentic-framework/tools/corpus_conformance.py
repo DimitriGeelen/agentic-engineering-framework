@@ -22,6 +22,23 @@ Primitives:
     an unimplemented primitive is a load error (exit 2), not a silent skip:
     a registry entry is a claim that a rail exists.
 
+State changes (T-5915):
+  --state-changes   for each transition-table entry, compare what the map's steps
+    DECLARE with the same source, both ways. A step declares a change with an
+    ``aef:expect`` on the status field: on an ``aef:input`` the status it requires,
+    on an ``aef:output`` the status it leaves. Every (required, resulting) pair of
+    one step that differs must be an allowed transition, and every allowed
+    transition must be declared by some step. The arrow check above cannot see
+    this: it reads ``aef:meta state=`` along the flow, not what a step says it does.
+    One tab-separated record per line, for `fw audit --section workflow-maps`:
+      FORBIDDEN <map> <step> <from> <to>   declared, the code refuses it
+      OMITTED   <map> <from> <to>          the code allows it, no step declares it
+      UNCLEAR   <map> <step> <reason>      declared in a form that cannot be compared
+      NONE      <map>                      the map declares no status at all
+      MATCH     <map> <count>              exactly the enforced transitions
+    Exit: 0 match or none declared, 1 omitted or unclear, 3 forbidden, 2 load error
+    (2 wins: a check that could not run is never a verdict).
+
 Modes:
   --map <id>   check one registry entry (default: aef-task-lifecycle,
                preserving the pre-T-2654 CLI contract for audit callers).
@@ -195,6 +212,80 @@ def check_transition_table(root: Path, map_id: str, entry: dict) -> int:
     return 1
 
 
+# ── declared state changes (T-5915) ─────────────────────────────────────────
+
+#: The status field of a transition-table map; a registry entry may name another.
+STATE_FIELD = "aef.task.status"
+
+
+def _declared_values(items: list, kind: str, field: str):
+    """(statuses, problem) that a step's inputs or outputs state for `field`.
+    Statuses is None when nothing is stated. Several expects must all hold (AND)."""
+    values, seen = None, False
+    for item in items:
+        if item.get("kind") != kind:
+            continue
+        for ex in item.get("expects", []):
+            attrs = ex.get("attrs", {})
+            if attrs.get("fieldRef") != field:
+                continue
+            seen = True
+            stated = {attrs["const"]} if "const" in attrs else set(ex.get("values", []))
+            if not stated:
+                continue  # pattern, present, description only: no comparable value
+            values = stated if values is None else values & stated
+    if seen and not values:
+        return None, f"the {kind}'s expected status names no value (use const or aef:value)"
+    return values, None
+
+
+def declared_changes(spec: dict, field: str = STATE_FIELD) -> tuple:
+    """([(step id, from, to)], [(step id, why it cannot be compared)], anything declared)."""
+    changes, unclear, declared = [], [], False
+    for n in spec["nodes"]:
+        items = (n.get("io") or {}).get("items", [])
+        before, bad_in = _declared_values(items, "input", field)
+        after, bad_out = _declared_values(items, "output", field)
+        declared = declared or any((before, after, bad_in, bad_out))
+        unclear += [(n["id"], why) for why in (bad_in, bad_out) if why]
+        if not after or bad_in:
+            continue
+        if before is None:
+            # creating the object is the one way to a status with none before it
+            if not any(i.get("kind") == "output" and i.get("attrs", {}).get("operation") == "create"
+                       and any(e.get("attrs", {}).get("fieldRef") == field for e in i.get("expects", []))
+                       for i in items):
+                unclear.append((n["id"], f"leaves {', '.join(sorted(after))} but no input says which status it requires"))
+            continue
+        changes += [(n["id"], a, b) for a in sorted(before) for b in sorted(after) if a != b]
+    return changes, unclear, declared
+
+
+def check_state_changes(root: Path, map_id: str, entry: dict) -> int:
+    changes, unclear, declared = declared_changes(
+        load_latest_spec(root, map_id), entry.get("state_field", STATE_FIELD))
+    canon = canonical_transitions(root, entry["source"])
+    if not canon:
+        raise LoadError(f"{entry['source']} lists no transitions, nothing to compare with")
+    if not declared:
+        print(f"NONE\t{map_id}")
+        return 0
+    forbidden = [c for c in changes if c[1:] not in canon]
+    omitted = sorted(canon - {c[1:] for c in changes})
+    for step, a, b in forbidden:
+        print(f"FORBIDDEN\t{map_id}\t{step}\t{a}\t{b}")
+    for a, b in omitted:
+        print(f"OMITTED\t{map_id}\t{a}\t{b}")
+    for step, why in unclear:
+        print(f"UNCLEAR\t{map_id}\t{step}\t{why}")
+    if forbidden:
+        return 3
+    if omitted or unclear:
+        return 1
+    print(f"MATCH\t{map_id}\t{len(canon)}")
+    return 0
+
+
 # ── primitive: vocabulary-set (T-2652 slice 2) ──────────────────────────────
 
 def _extract_tokens(text: str, spec: dict) -> set:
@@ -290,6 +381,9 @@ def main() -> int:
                     help="check one registry entry (default: aef-task-lifecycle)")
     ap.add_argument("--all", action="store_true",
                     help="check every registry entry; exit = worst result")
+    ap.add_argument("--state-changes", action="store_true",
+                    help="compare the status changes the steps declare (aef:expect) with the "
+                         "source, for --map or for every transition-table entry (T-5915)")
     ap.add_argument("--root", default=str(REPO_ROOT), type=Path)
     args = ap.parse_args()
 
@@ -298,6 +392,18 @@ def main() -> int:
     except LoadError as e:
         print(f"conformance: load error: {e}", file=sys.stderr)
         return 2
+
+    if args.state_changes:
+        codes = [0]
+        for map_id, entry in registry.items():
+            if args.map_id not in (None, map_id) or entry["primitive"] != "transition-table":
+                continue
+            try:
+                codes.append(check_state_changes(args.root, map_id, entry))
+            except (LoadError, SystemExit) as e:  # parse_map refuses with SystemExit
+                print(f"conformance: load error for {map_id}: {e}", file=sys.stderr)
+                codes.append(2)
+        return 2 if 2 in codes else max(codes)
 
     if args.all:
         worst = 0

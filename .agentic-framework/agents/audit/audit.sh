@@ -6269,6 +6269,44 @@ check_workflow_maps() {
 }
 check_workflow_maps
 
+# T-5915: the status changes a map's steps declare (aef:expect on the status field) against the
+# transitions the code enforces, both ways. The arrow check is check_map_conformance (structure,
+# WARN). This one is here because it FAILs, and `structure` runs at pre-push (see above).
+# Framework repo only: tools/conformance-registry.yaml says which map answers to which source.
+check_map_state_changes() {
+    local _tool="$PROJECT_ROOT/tools/corpus_conformance.py"
+    if [ ! -f "$_tool" ] || [ ! -f "$PROJECT_ROOT/tools/conformance-registry.yaml" ] \
+       || [ ! -d "$PROJECT_ROOT/.context/designer/projects" ]; then
+        return 0
+    fi
+    local _out _rc=0 _err _k _a _b _c _d
+    _err=$(mktemp "${TMPDIR:-/tmp}/fw-audit-mapstate.XXXXXX")
+    _out=$(_audit_bounded -t 60 python3 "$_tool" --state-changes --root "$PROJECT_ROOT" 2>"$_err") || _rc=$?
+    case "$_rc" in
+        0|1|3) ;;
+        *) fail "Workflow map state changes NOT CHECKED: the check could not run (rc=$_rc)" \
+                "$(tail -3 "$_err")" "The evidence names the map or file that could not be read" ;;
+    esac
+    rm -f "$_err"
+    while IFS=$'\t' read -r _k _a _b _c _d; do
+        case "$_k" in
+            FORBIDDEN)
+                fail "Workflow map $_a: step $_b declares a status change the code forbids: $_c to $_d" \
+                     "Allowed transitions: status-transitions.yaml, enforced by agents/task-create/update-task.sh" \
+                     "Correct the step's expected status in map $_a and save a new version, or change the code's transitions if the map is right" ;;
+            OMITTED)
+                warn "Workflow map $_a: no step declares a status change the code allows: $_b to $_c" "" \
+                     "Add the required and resulting status to the step of map $_a that makes this change" ;;
+            UNCLEAR)
+                warn "Workflow map $_a: step $_b declares a status that cannot be compared with the code" "$_c" \
+                     "State the required status on the input and the resulting status on the output" ;;
+            NONE) info "Workflow map $_a: its steps declare no status, so its state changes are not compared with the code" ;;
+            MATCH) pass "Workflow map $_a: declared status changes are exactly the $_b the code allows" ;;
+        esac
+    done <<< "$_out"
+}
+check_map_state_changes
+
 echo ""
 fi # end workflow-maps
 

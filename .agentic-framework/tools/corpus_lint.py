@@ -133,7 +133,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from corpus_spec import (  # noqa: E402
-    BPMN_NS, STORE, UUID_RE, _ext, _KNOWN_EXT, _q, mapping_version, parse_map,
+    AEF_NS, BPMN_NS, STORE, UUID_RE, _ext, _KNOWN_EXT, _q, mapping_version, parse_map,
     prefix_map, store_index,
 )
 
@@ -321,6 +321,9 @@ def unread_node_prose(map_name: str, proc) -> list:
     ``aef:endpoint`` is the deliberate exception: ``corpus_spec`` emits it as a
     text-bearing child (``<aef:endpoint>path</aef:endpoint>``) and the designer
     reads it back the same way, so its text is on a channel that does work.
+    So is ``aef:value`` inside ``aef:io`` (mapping v1.1 §8, the one place it puts
+    text): corpus_spec models it and the designer's io panel shows it (T-5915).
+    Any other text inside ``aef:io`` still fires.
     """
     findings = []
     for el in proc:
@@ -338,6 +341,11 @@ def unread_node_prose(map_name: str, proc) -> list:
             if local in _KNOWN_EXT or local in _TEXT_BEARING_EXT:
                 continue
             text = "".join(child.itertext()).strip()
+            if child.tag == _q("io", AEF_NS):
+                text = "".join(
+                    s for e in child.iter() if isinstance(e.tag, str)
+                    for s in ("" if e.tag == _q("value", AEF_NS) else e.text or "",
+                              "" if e is child else e.tail or "")).strip()
             if not text:
                 continue
             preview = " ".join(text.split())[:60]
