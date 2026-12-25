@@ -484,12 +484,18 @@ def test_live_corpus_all_versions_census():
     aef-session-lifecycle@v2, aef-task-lifecycle@v5, aef-tier0-escalation@v2.
     Checked by construction: `git diff --name-status a4db7c97b HEAD` over the store
     is 9 A (.bpmn) and 9 M (meta.json), tools/corpus_lint.py has no commits since
-    the pin, and none of the nine is in the flagged set."""
+    the pin, and none of the nine is in the flagged set.
+
+    T-5915 baseline move (61 -> 62 versions, flagged held at 14), 2026-12-25.
+    One ADD: `aef-task-lifecycle@v6` (data in and out, required and resulting
+    status, branch conditions). `unread-node-prose` changed in the same task: it no
+    longer reads `aef:value` inside `aef:io` as unread text. No stored version but
+    v6 has an `aef:io`, so no earlier verdict can have moved."""
     store = REPO_ROOT / ".context" / "designer" / "projects"
     idx = corpus_lint.store_index(store)
     ghosts = corpus_lint._registry_ghost_uuids(store)
     targets = corpus_lint.collect_all_versions(store)
-    assert len(targets) == 61, [n for n, _ in targets]
+    assert len(targets) == 62, [n for n, _ in targets]
 
     findings, typed = [], []
     for name, xml_text in targets:

@@ -26,9 +26,14 @@
       "v": 5,
       "note": "T-5415: scope=framework (ships to consumers; designer 0.52.0, 832 T-1528); otherwise identical to the previous version",
       "ts": 1795791871
+    },
+    {
+      "v": 6,
+      "note": "T-5915: data in and out per step (aef:io, AEF field catalog), required and resulting status (aef:expect), a condition or default on every branch; the operator review step carries work-completed, as update-task.sh sets it; ids, uids, flows and layout unchanged",
+      "ts": 1798232174
     }
   ],
-  "latest": 5,
-  "updated": 1795791871,
+  "latest": 6,
+  "updated": 1798232174,
   "uuid": "1f9b5f0c-0be4-4cfe-9158-d9e6f0c1d4c7"
 }

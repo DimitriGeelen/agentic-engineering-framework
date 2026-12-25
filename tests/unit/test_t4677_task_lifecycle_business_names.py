@@ -118,7 +118,12 @@ def test_v3_is_what_the_check_catches():
 
 
 def test_rewording_keeps_ids_uids_carriers_and_topology():
-    assert _structure(_latest_path()) == _structure(MAP_DIR / "v3.bpmn")
+    nodes, flows, lanes = _structure(MAP_DIR / "v3.bpmn")
+    # T-5915: v3 to v5 had the operator review step at started-work. update-task.sh
+    # sets work-completed before the review; the task only stays in active/.
+    nodes = {(t, i, u, "work-completed" if i == "hum_1_partial" else state, pos)
+             for t, i, u, state, pos in nodes}
+    assert _structure(_latest_path()) == (nodes, flows, lanes)
 
 
 def test_technical_detail_moved_not_deleted():
