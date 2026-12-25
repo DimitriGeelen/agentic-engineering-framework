@@ -1,13 +1,15 @@
 ---
 id: T-5913
-name: "T-5912 slice 1: AEF's own field catalog — the business objects our workflows read and change (Task, inception decision, session/handover, dispatch, verdict, Tier 0 approval, arc), derived from code"
+name: "T-5912 slice 1: AEF's own field catalog — the business objects our workflows
+  read and change (Task, inception decision, session/handover, dispatch, verdict,
+  Tier 0 approval, arc), derived from code"
 description: >
   Build slice of inception T-5912 (GO 2026-12-25)
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: [T-5912]
@@ -39,8 +41,8 @@ unlocks_inception_decision: [T-5912]
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T19:44:38Z
-last_update: 2026-12-25T19:44:38Z
-date_finished: null
+last_update: 2026-12-25T19:47:44Z
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +53,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-25T19:47:24Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 2
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=2 (body:lightly-promoted); F-AUTONOMY=0 (no-signal);
+      F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5913: T-5912 slice 1: AEF's own field catalog — the business objects our workflows read and change (Task, inception decision, session/handover, dispatch, verdict, Tier 0 approval, arc), derived from code
@@ -69,10 +88,10 @@ date_finished: null
 ## Acceptance Criteria
 
 ### Agent
-- [ ] A catalog file (e.g. `policy/aef-field-catalog.json`) in format v1, with entities at least Task (frontmatter fields incl. status, horizon, owner, workflow_type), Inception decision, Session/handover, Dispatch, Verdict, Tier 0 approval, Arc; each attribute's source (file) recorded
-- [ ] Allowed values come from the code's own source (e.g. Task.status from the status-transition definitions), not hand-typed lists; a test fails if they drift
-- [ ] `DESIGNER_FIELD_CATALOG` points at it; `/api/field-catalog` serves it; the sample stays only as an example
-- [ ] The designer validator accepts the catalog (`--field-catalog`) on the kit exemplar or a fixture; existing designer API tests green
+- [x] A catalog file (e.g. `policy/aef-field-catalog.json`) in format v1, with entities at least Task (frontmatter fields incl. status, horizon, owner, workflow_type), Inception decision, Session/handover, Dispatch, Verdict, Tier 0 approval, Arc; each attribute's source (file) recorded
+- [x] Allowed values come from the code's own source (e.g. Task.status from the status-transition definitions), not hand-typed lists; a test fails if they drift
+- [x] `DESIGNER_FIELD_CATALOG` points at it; `/api/field-catalog` serves it; the sample stays only as an example
+- [x] The designer validator accepts the catalog (`--field-catalog`) on the kit exemplar or a fixture; existing designer API tests green
 - [ ] Questions for 832 about the format, if any, sent and recorded
 
 ### Human
@@ -260,6 +279,9 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 tools/field_catalog.py check
+python3 -m pytest tests/unit/test_t5913_field_catalog.py tests/web/test_t4832_field_catalog.py tests/web/test_t4830_validate.py -q
+bin/fw vendor self --check --task T-5913
 
 ## RCA
 
@@ -357,3 +379,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5913-t-5912-slice-1-aefs-own-field-catalog--t.md
 - **Context:** Initial task creation
+
+### 2026-12-25T19:47:21Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
