@@ -426,6 +426,14 @@ Details private (T-5578): `.context/private/security/T-5892/round2/results/`. Bo
 - N10: the close-path test drives a failing reader instead of searching source text.
 - Split out: grant-provenance completeness (signer history read in full, completeness before any provenance decision, absent vs unreadable) → T-5901; different module, own review.
 
+### 2026-12-25 — round 3 follow-up: how wide staleness is, and strict decoding (round 3b)
+- **Chose (operator, 2026-12-25, verbatim: "go with the narrower N5 staleness rule"):** a review green is stale when the task's own commits changed a reviewed path after the reviewed revision, or when a merge drops content the task added — judged against every parent of that merge, whichever task's id the merge carries. A later edit to the same file by unrelated work does not make it stale.
+- **Why:** the round-3 rule (any difference in the task's paths between the reviewed revision and HEAD) closed the reviewers' gap but made 131 of 149 reviewed revisions stale (20 before), 11 of them on active tasks, for edits that were not this task's code.
+- **Rejected:** keeping the round-3 rule (option 1) and measuring first (option 3).
+- **Chose (agent, operator informed, no objection):** task-id matching for ownership and mentions works on the raw message bytes (ASCII-only), so a message that is not valid text cannot block history reads; strict decoding stays where message text is interpreted as policy.
+- **Why:** with strict decoding everywhere, one malformed message anywhere in history permanently blocks every all-refs read.
+- Filed: the remaining readers outside this task's files that do not use the shared git settings → T-5903.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
