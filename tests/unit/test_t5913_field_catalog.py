@@ -55,7 +55,9 @@ def test_committed_catalog_is_what_the_code_gives():
 def test_required_objects_and_sources():
     entities = {r["entity"] for r in ROWS.values()}
     assert {"Task", "InceptionDecision", "Session", "Handover", "Dispatch", "Verdict",
-            "Tier0Approval", "Arc"} <= entities
+            "Tier0Approval", "Arc", "RestartSignal", "PushState", "DispatchWorkflow", "BusResult",
+            "Tier0ActionRequest", "Tier0CommandApproval", "BypassEntry", "Learning", "Decision",
+            "Observation"} <= entities
     for ref, r in ROWS.items():
         assert r["sources"] and all((ROOT / s).is_file() for s in r["sources"]), ref
         assert r["description"], ref

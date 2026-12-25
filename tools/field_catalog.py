@@ -231,6 +231,16 @@ T0_SH = "agents/context/check-tier0.sh"
 APPROVALS = "web/blueprints/approvals.py"
 TERMLINK = "agents/termlink/termlink.sh"
 GATE = "agents/context/budget-gate.sh"
+CHECKPOINT = "agents/context/checkpoint.sh"
+HANDOVER = "agents/handover/handover.sh"
+PUSH_STATE = "lib/push-state.sh"
+BUS = "lib/bus.sh"
+RESOLVER = "lib/resolver.py"
+SPAWN = "lib/spawn.py"
+FW = "bin/fw"
+LEARN = "agents/context/lib/learning.sh"
+DECIDE = "agents/context/lib/decision.sh"
+OBSERVE = "agents/observe/observe.sh"
 
 TASK_ID = regex_const("lib/inception_decisions.py", "_TASK_ID_RE")
 
@@ -418,6 +428,9 @@ ENTITIES = {
             "uncommitted_changes": f("integer", "Uncommitted files when it was generated"),
             "owner": f("string", "The agent that wrote it"),
             "session_narrative": f("string", "Free text on the session"),
+            "where_we_are": f("string", "Body section Where We Are", via=(HANDOVER, r"## Where We Are$")),
+            "suggested_first_action": f("string", "Body section Suggested First Action: where the next session starts",
+                                        via=(HANDOVER, r"^## Suggested First Action$")),
         },
     },
     "Budget": {
@@ -431,6 +444,93 @@ ENTITIES = {
             "tokens": f("integer", "Tokens in use", via=(GATE, r'"tokens": %d')),
             "window": f("integer", "The context window the band was computed for", via=(GATE, r'"window": %d')),
             "timestamp": f("integer", "When it was measured, in seconds since 1970", via=(GATE, r'"timestamp": %d')),
+        },
+    },
+    "RestartSignal": {
+        "owners": [],
+        "fields": {
+            "session_id": f("string", "The session that asked to be restarted", key="primary",
+                            via=(CHECKPOINT, r'"session_id":"\$\{session_id')),
+            "timestamp": f("dateTime", "When it was written; claude-fw ignores a signal older than 300 seconds",
+                           via=(CHECKPOINT, r'^\{"timestamp":')),
+            "reason": f("string", "What asked for the restart",
+                        [grep(CHECKPOINT, r'"reason":"(\w+)"', "restart signal"),
+                         grep(GATE, r'"reason":"(\w+)"', "restart signal")], via=(CHECKPOINT, r'"reason":"')),
+            "tokens": f("integer", "Tokens in use at that moment", via=(CHECKPOINT, r'"tokens":\$')),
+            "directive": f("string", "What the next session should do, if one was armed",
+                           via=(CHECKPOINT, r'"directive\\":')),
+        },
+    },
+    "PushState": {
+        "owners": [],
+        "fields": {
+            "branch": f("string", "The branch whose pushes fail; the record is deleted when a push succeeds",
+                        key="primary", via=(PUSH_STATE, r'^state\["branch"\] =')),
+            "consecutive_failures": f("integer", "Failed pushes in a row",
+                                      via=(PUSH_STATE, r'^state\["consecutive_failures"\] =')),
+            "first_failure_ts": f("dateTime", "When the row of failures began",
+                                  via=(PUSH_STATE, r'setdefault\("first_failure_ts"')),
+            "last_failure_ts": f("dateTime", "When the last push failed", via=(PUSH_STATE, r'^state\["last_failure_ts"\] =')),
+            "last_failure_kind": f("string", "killed = no answer in time, refused = a gate or the remote said no",
+                                   via=(PUSH_STATE, r'^state\["last_failure_kind"\] =')),
+            "last_session": f("string", "The session of the last failure", key="foreign",
+                              via=(PUSH_STATE, r'state\["last_session"\] =')),
+        },
+    },
+    "Learning": {
+        "owners": [],
+        "fields": {
+            "id": f("string", "The learning's id, L-NNN (PL-NNN in a consumer project)", key="primary",
+                    via=(LEARN, r'print "- id: " id')),
+            "learning": f("string", "What was learned", via=(LEARN, r'print "  learning: ')),
+            "source": f("string", "Where it came from", via=(LEARN, r'print "  source: ')),
+            "task": f("string", "The task it was learned in", key="foreign", via=(LEARN, r'print "  task: ')),
+            "date": f("date", "When it was recorded", via=(LEARN, r'print "  date: ')),
+        },
+    },
+    "Decision": {
+        "owners": [],
+        "fields": {
+            "id": f("string", "The decision's id, D-NNN (PD-NNN in a consumer project)", key="primary",
+                    via=(DECIDE, r"^  - id: \$id$")),
+            "decision": f("string", "What was decided", via=(DECIDE, r"^    decision: ")),
+            "date": f("date", "When it was recorded", via=(DECIDE, r"^    date: ")),
+            "task": f("string", "The task it was decided in", key="foreign", via=(DECIDE, r"^    task: ")),
+            "rationale": f("string", "Why", via=(DECIDE, r"^    rationale: ")),
+            "alternatives_rejected": f("list", "What was not chosen", via=(DECIDE, r"^    alternatives_rejected:$")),
+        },
+    },
+    "Observation": {
+        "owners": [],
+        "fields": {
+            "id": f("string", "The observation's id, OBS-NNN", key="primary", via=(OBSERVE, r"^\$\{ind\}- id: ")),
+            "text": f("string", "What was noticed", via=(OBSERVE, r"^\$\{ind\}  text: ")),
+            "captured": f("dateTime", "When it was noted", via=(OBSERVE, r"^\$\{ind\}  captured: ")),
+            "context_task": f("string", "The task it was noticed in, if any", key="foreign",
+                              via=(OBSERVE, r"^\$\{ind\}  context_task: ")),
+            "tags": f("list", "Free labels", via=(OBSERVE, r"^\$\{ind\}  tags: ")),
+            "status": f("string", "Whether it still has to be looked at",
+                        [grep(OBSERVE, r"^\$\{ind\}  status: (\w+)$", "new note"),
+                         grep(OBSERVE, r"s/status: pending/status: (\w+)/", "promote"),
+                         grep(OBSERVE, r'fld \+ "status: (\w+)"', "dismiss")],
+                        via=(OBSERVE, r"^\$\{ind\}  status: ")),
+        },
+    },
+    "DispatchWorkflow": {
+        "owners": [],
+        "fields": {
+            "task_type": f("string", "The kind of work it is for; also its file name", key="primary",
+                           via=(RESOLVER, r'"workflow_id": workflow\.get\("task_type"\)')),
+            "inline": f("boolean", "true = the agent does this work itself; a dispatch is refused",
+                        via=(RESOLVER, r'workflow\.get\("inline"\) is True')),
+            "prompt_strategy": f("string", "How the prompt is built",
+                                 [py_const(RESOLVER, "VALID_PROMPT_STRATEGIES")],
+                                 via=(RESOLVER, r'workflow\.get\("prompt_strategy"')),
+            "prompt_template": f("string", "The template file, if any", via=(RESOLVER, r'workflow\.get\("prompt_template"')),
+            "worker_kind": f("string", "What runs the work", [py_const(RESOLVER, "VALID_WORKER_KINDS")],
+                             via=(RESOLVER, r'workflow\.get\("worker_kind"\)')),
+            "model": f("string", "The model to ask for", via=(RESOLVER, r'workflow\.get\("model"\)')),
+            "effort": f("string", "The reasoning effort to ask for", via=(RESOLVER, r'workflow\.get\("effort"\)')),
         },
     },
     "Dispatch": {
@@ -463,6 +563,10 @@ ENTITIES = {
                           py_const("lib/spawn.py", "_VALID_OUTCOME_STATUSES")]),
             "origin": f("string", "What launched it"),
             "task_snapshot": f("object", "The task's status and ticked criteria at dispatch"),
+            "terminal_event": f("object", "The worker's last event: its result, its error, or the question it paused on",
+                                via=(SPAWN, r'extra\["terminal_event"\] =')),
+            "events_count": f("integer", "How many events the worker sent", via=(SPAWN, r'extra = \{"events_count":')),
+            "worker_writes": f("object", "The files that changed while it ran", via=(SPAWN, r'extra\["worker_writes"\] =')),
         },
     },
     "DispatchOutcome": {
@@ -504,6 +608,21 @@ ENTITIES = {
                          grep(TERMLINK, r"NEW_STATUS=\$\(.*\|\| echo (\w+)\)", "meta.json at any other exit")]),
             "exit_code": f("integer", "The worker's exit code", via=(TERMLINK, r"\.exit_code = \$ec")),
             "ended": f("dateTime", "When it ended", via=(TERMLINK, r"\.ended = \$fa")),
+        },
+    },
+    "BusResult": {
+        "owners": [shell_dict(BUS, "\nenvelope = {\n")],
+        "fields": {
+            "task_id": f("string", "The task whose channel it is on; together with id it names the result", key="foreign"),
+            "id": f("string", "The result's number within its task, R-NNN", key="primary"),
+            "agent_type": f("string", "What kind of agent posted it"),
+            "timestamp": f("dateTime", "When it was posted"),
+            "type": f("string", "The kind of result"),
+            "summary": f("string", "One line on the result"),
+            "size_bytes": f("integer", "Size of the payload"),
+            "agent_id": f("string", "The agent that posted it, if it said so", via=(BUS, r"envelope\['agent_id'\] =")),
+            "payload": f("string", "The result itself, when under 2048 bytes", via=(BUS, r"envelope\['payload'\] =")),
+            "payload_ref": f("string", "The file holding a larger result", via=(BUS, r"envelope\['payload_ref'\] =")),
         },
     },
     "Verdict": {
@@ -571,6 +690,46 @@ ENTITIES = {
                              via=(T0_PY, r'r\["admitted_at"\]')),
             "consumed_at": f("number", "When it was used up, in seconds since 1970", via=(T0_PY, r'r\["consumed_at"\]')),
             "consumed_by": f("string", "Which gate used it", via=(T0_PY, r'r\["consumed_by"\]')),
+            "call_id": f("string", "The tool call that used it; a second firing of the same call passes",
+                         via=(T0_PY, r'r\["call_id"\] = call_id')),
+        },
+    },
+    "Tier0ActionRequest": {
+        "owners": [dict_literal(T0_PY, "source", "command_preview", "command_hash", "actions")],
+        "fields": {
+            "command_hash": f("string", "Fingerprint of the command that was stopped; empty from the pre-push gate",
+                              key="primary"),
+            "ts": f("number", "When it was written, in seconds since 1970"),
+            "source": f("string", "Which gate stopped it: text-gate or pre-push"),
+            "command_preview": f("string", "The first 200 characters of the command"),
+            "actions": f("list", "The actions an approval would cover, each a verb with its targets"),
+        },
+    },
+    "Tier0CommandApproval": {
+        "owners": [],
+        "fields": {
+            "command_hash": f("string", "Fingerprint of the one command text approved", key="primary",
+                              via=(FW, r'echo "\$PENDING_HASH \$\(date \+%s\)" > "\$APPROVAL_FILE"')),
+            "approved_at": f("integer", "When it was approved, in seconds since 1970",
+                             via=(FW, r'echo "\$PENDING_HASH \$\(date \+%s\)" > "\$APPROVAL_FILE"')),
+        },
+    },
+    "BypassEntry": {
+        "owners": [dict_literal(T0_PY, "action_key", "authorized_by", "match_path", "layer")],
+        "fields": {
+            "timestamp": f("dateTime", "When the approved command was let through"),
+            "tier": f("integer", "The enforcement tier, 0"),
+            "risk": f("string", "Why the command needed approval"),
+            "action_key": f("string", "The approved action, when the approval was for an action", key="foreign"),
+            "command_hash": f("string", "Fingerprint of the command, when the approval was for its exact text",
+                              key="foreign", via=(T0_SH, r"'command_hash': os\.environ\['T0_COMMAND_HASH'\]")),
+            "command_preview": f("string", "The first 120 characters of the command"),
+            "authorized_by": f("string", "Who approved it"),
+            "mechanism": f("string", "How it was approved"),
+            "match_path": f("string", "Whether the action or the exact text matched",
+                            [grep(T0_PY, r'"match_path": "([a-z-]+)"', "bypass entry"),
+                             grep(T0_SH, r"'match_path': '([a-z-]+)'", "bypass entry")]),
+            "layer": f("string", "Which gate let it through, for an action"),
         },
     },
     "Arc": {
