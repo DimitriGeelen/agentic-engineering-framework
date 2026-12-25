@@ -2330,8 +2330,8 @@ def _head_sha(root: Path) -> str:
 
 def _head_checked(root: Path) -> str:
     """(round 9, codex 1 / Claude R8-4) HEAD's sha, or '' ONLY when git answers that there is no
-    commit yet: a repository whose HEAD names a branch ref that does not exist. Anything else —
-    not a repository, a ref that exists but does not resolve, git failing — raises
+    commit yet: a repository whose HEAD names a branch ref that does not exist, with no other ref,
+    worktree HEAD or HEAD log (T-5892 round 5). Anything else — not a repository, a ref that exists but does not resolve, git failing — raises
     HistoryUnreadable: a HEAD git cannot read is not an empty history."""
     rc, out = _git_out(root, "rev-parse", "-q", "--verify", "HEAD")
     if rc == 0 and out.strip():
@@ -2345,7 +2345,11 @@ def _head_checked(root: Path) -> str:
                 there = commit_records.ref_exists(root, ref.strip())
             except RUN_ERRORS as e:
                 raise HistoryUnreadable(f"git cannot resolve HEAD: {e}")
-            if not there:                   # unborn
+            if not there:                   # unborn: "no commit yet" only when nothing says there were any
+                try:
+                    commit_records.require_complete_history(root)
+                except RUN_ERRORS as e:
+                    raise HistoryUnreadable(str(e))
                 return ""
     raise HistoryUnreadable(f"git cannot resolve HEAD (rev-parse rc={rc}) — the task's committed "
                             f"history, and the review strength it requires, cannot be established")
@@ -3397,6 +3401,26 @@ _HISTORY_MEMO: dict[tuple, str] = {}
 _UNVERIFIABLE = "history is unverifiable"
 
 
+class Unreadable(str):
+    """The reason of a fault that means "could not be read", not "is wrong" (T-5892 round 5). Every
+    reader that cannot read gives its reason as one; `apply` stops on it before it withdraws anything."""
+
+
+def _note_unreadable(base, why) -> None:
+    """Keep `why` on the context when it is an Unreadable: the texts built from it are plain ones."""
+    if isinstance(why, Unreadable) and isinstance(getattr(base, "unreadable", None), list):
+        base.unreadable.append(why)
+
+
+def _note_unreadable_at(base, rev: str, *rels: Path) -> None:
+    """Note each of `rels` that is in the tree of `rev`, or may be, and cannot be read."""
+    for rel in rels:
+        try:
+            _tree_entry(base.root, rev, rel)
+        except (HistoryUnreadable, *RUN_ERRORS) as e:
+            _note_unreadable(base, Unreadable(f"{rel} at {rev[:9]} could not be read ({why_failed(e)})"))
+
+
 def history_fault(root: Path, rel: Path) -> str:
     tok = _git_state_token(root)
     if tok is None:
@@ -3418,8 +3442,9 @@ def history_fault(root: Path, rel: Path) -> str:
 
 
 def _no_history(root: Path, rows: list[str]) -> str:
-    """For a repository git cannot open: '' when there is none at all and no row to verify (T-4314),
-    else why the history cannot be verified. A damaged repository is not "none" (T-5892 round 4)."""
+    """For a repository git cannot open: '' when there never was one and no row to verify (T-4314,
+    `commit_records.no_repository`), else why the history cannot be verified. A damaged repository is
+    not "none" (T-5892 round 4)."""
     if not rows and commit_records.no_repository(root):
         return ""
     return "git cannot answer (not a repository, or one it cannot read)"
@@ -3436,7 +3461,7 @@ def _history_fault_walk(root: Path, rel: Path) -> str:
         rc, _ = _git_out(root, "rev-parse", "-q", "--verify", "HEAD")
         if rc == 128:
             why = _no_history(root, _log_lines(root / rel))
-            return why and f"{why} — {_UNVERIFIABLE}"
+            return why and Unreadable(f"{why} — {_UNVERIFIABLE}")
         head = _head_checked(root)
         if head:
             commit_records.require_complete_history(root)
@@ -3447,7 +3472,7 @@ def _history_fault_walk(root: Path, rel: Path) -> str:
         return (f"commit {e.sha[:9]} modified, deleted or replaced committed {rel.name} rows — "
                 f"it is append-only")
     except (HistoryUnreadable, *RUN_ERRORS) as e:
-        return f"{e} — {_UNVERIFIABLE}"
+        return Unreadable(f"{e} — {_UNVERIFIABLE}")
     cur = _log_lines(root / rel)
     if cur[:len(prev)] != prev:
         return f"the working {rel.name} does not contain its committed rows unchanged"
@@ -3802,13 +3827,13 @@ def producers_checked(root: Path, task_id: str, task_text: str = "") -> tuple[se
         if idx is not None:
             commits = [(c, p) for c, p in idx.get(task_id, []) if task_commits.names(c, task_id)]
         else:
-            mine = [c for c in _commits(root, "--all") if task_commits.names(c, task_id)]
+            mine = [c for c in _every_commit(root) if task_commits.names(c, task_id)]
             commits = list(zip(mine, _commit_paths(root, mine)))
         for c, paths in commits:
             if not _records_only(root, c, paths):
                 found |= _commit_identities(c)
     except (HistoryUnreadable, *RUN_ERRORS) as e:
-        return set(), f"git history cannot be read: {e}"
+        return set(), Unreadable(f"git history cannot be read: {e}")
     fm = frontmatter(task_text) if task_text else {}
     for key in ("producer", "producers"):
         v = fm.get(key)
@@ -3900,7 +3925,8 @@ def _git_state_token(root: Path) -> tuple | None:
         if not os.path.isdir(gd):
             return None
         parts: list = []
-        for rel in ("HEAD", "logs/HEAD", "packed-refs", "shallow", "objects/info/alternates"):
+        for rel in ("HEAD", "logs/HEAD", "packed-refs", "shallow", "objects/info/alternates",
+                    "reftable/tables.list"):    # rewritten by every ref update of that storage format
             try:
                 st = os.stat(gd + "/" + rel)
                 parts.append((rel, st.st_mtime_ns, st.st_size, st.st_ino))
@@ -3914,8 +3940,9 @@ def _git_state_token(root: Path) -> tuple | None:
         if os.path.isdir(gd + "/worktrees"):
             for name in sorted(os.listdir(gd + "/worktrees")):
                 wt = f"{gd}/worktrees/{name}"
-                st = os.stat(wt + "/HEAD") if os.path.exists(wt + "/HEAD") else None
-                parts.append((wt, st.st_mtime_ns, st.st_size, st.st_ino) if st else (wt, 0, 0, 0))
+                for f in (wt + "/HEAD", wt + "/reftable/tables.list"):
+                    st = os.stat(f) if os.path.exists(f) else None
+                    parts.append((f, st.st_mtime_ns, st.st_size, st.st_ino) if st else (f, 0, 0, 0))
                 if os.path.isdir(wt + "/refs"):
                     stack.append(wt + "/refs")
         while stack:
@@ -4185,6 +4212,17 @@ def _commits(root: Path, *rev_args: str) -> list[commit_records.Commit]:
     return got
 
 
+def _every_commit(root: Path) -> list[commit_records.Commit]:
+    """`_commits` of all refs, for a reader that selects by task. Raises HistoryUnreadable also when it
+    cannot be told which tasks one of them names: Unmatchable (T-5892 round 5)."""
+    listed = _commits(root, "--all")
+    try:
+        commit_records.require_matchable(listed)
+    except commit_records.HistoryRecordError as e:
+        raise Unmatchable(str(e))
+    return listed
+
+
 def _commit_paths(root: Path, listed: list[commit_records.Commit], *pathspec: str, **how) -> list[list[str]]:
     """The exact paths each commit changed (`commit_records.paths`). Raises HistoryUnreadable like
     `_commits`."""
@@ -4335,7 +4373,7 @@ def load_ledger(root: Path) -> Ledger:
             # T-4314: no rows and no repository means nothing to verify and nothing that can count
             # as a verdict; fail closed when there are rows, or a repository git cannot open.
             if why := _no_history(root, cur):
-                led.faults.append(f"{why} — ledger history is unverifiable")
+                led.faults.append(Unreadable(f"{why} — ledger {_UNVERIFIABLE}"))
             return led
         head = _head_checked(root)
         prev: list[str] = []
@@ -4350,7 +4388,7 @@ def load_ledger(root: Path) -> Ledger:
                 return led
             except (HistoryUnreadable, *RUN_ERRORS) as e:
                 # also when no ledger is here or at HEAD: what cannot be read cannot say there was none
-                led.faults.append(f"{e} — ledger history is unverifiable")
+                led.faults.append(Unreadable(f"{e} — ledger {_UNVERIFIABLE}"))
                 return led
         seen: set[str] = set()
         intros = {c.sha: {"sha": c.sha, "names": {c.author.strip(), c.committer.strip()},
@@ -4369,7 +4407,7 @@ def load_ledger(root: Path) -> Ledger:
                 seen.add(rid)
             led.committed.append((obj, intros[sha]))
     except (HistoryUnreadable, *RUN_ERRORS) as e:
-        led.faults.append(f"git failed: {e} — ledger history is unverifiable")
+        led.faults.append(Unreadable(f"git failed: {e} — ledger {_UNVERIFIABLE}"))
         return led
     if cur[:len(prev)] != prev:
         led.faults.append("the working ledger does not contain the committed rows unchanged — a "
@@ -4411,6 +4449,7 @@ class _Base:
     def __init__(self, root: Path, task_id: str, text: str):
         self.root, self.task_id, self.text = root, task_id, text
         self._prod: tuple[set[str], str] | None = None
+        self.unreadable: list[Unreadable] = []      # what could not be read while judging one criterion
 
     @property
     def prod(self) -> tuple[set[str], str]:
@@ -4583,19 +4622,28 @@ def _worker_fault(base: _Base, row: dict, intro: dict | None) -> tuple[str, str]
     rc, _ = _git_out(root, "cat-file", "-e", f"{rev}^{{commit}}") if rev else (1, "")
     if rc != 0:
         return "revision", f"reviewed revision {rev!r} is not a commit of this repository"
-    if _criterion_at(root, rev, str(row["task"]), int(row["ac"])) != row["ac_digest"]:
+    try:
+        there = _criterion_at(root, rev, str(row["task"]), int(row["ac"]))
+    except (HistoryUnreadable, *RUN_ERRORS) as x:
+        return "unreadable", Unreadable(f"the criterion at reviewed revision {rev[:9]} could not be read "
+                                        f"({why_failed(x)})")
+    if there != row["ac_digest"]:
         return "revision", (f"at reviewed revision {rev[:9]} the criterion is not the text the "
                             f"worker digested ({row['ac_digest']})")
     for e, h in (row.get("evidence_sha256") or {}).items():
         try:
             held = _tree_entry(root, rev, e)
         except (HistoryUnreadable, *RUN_ERRORS) as x:
-            return "revision", f"evidence {e!r} at reviewed revision {rev[:9]} could not be read ({why_failed(x)})"
+            return "unreadable", Unreadable(f"evidence {e!r} at reviewed revision {rev[:9]} could not be read "
+                                            f"({why_failed(x)})")
         # None: the tree says it was not there yet, as with a report the review itself wrote
         if held is not None and hashlib.sha256(held[1]).hexdigest() != h:
             return "revision", f"evidence {e!r} at reviewed revision {rev[:9]} is not what the worker hashed"
     if intro is not None:
         rc, _ = _git_out(root, "merge-base", "--is-ancestor", rev, intro["sha"])
+        if rc not in (0, 1):
+            return "unreadable", Unreadable(f"whether reviewed revision {rev[:9]} is an ancestor of the commit that "
+                                            f"added the row could not be read (git merge-base rc={rc})")
         if rc != 0:
             return "revision", f"reviewed revision {rev[:9]} is not an ancestor of the commit that added the row"
         # 6. attributed to exactly that worker
@@ -4621,7 +4669,7 @@ def _completion_fault(base: _Base, row: dict) -> tuple[str, str] | None:
                                         f"runtime writes exactly one, so none is trusted")
     hist = history_fault(root, COMPLETIONS)
     if hist:
-        return "completion-history", hist
+        return "unreadable" if isinstance(hist, Unreadable) else "completion-history", hist
     comp = comps[0]
     if not _signed_ok(root, comp):
         return "bad-completion", "the runtime completion has an invalid signature"
@@ -4734,7 +4782,7 @@ def _row_fault(base: _Base, row: dict, intro: dict | None, *, need_commit: bool 
                                      f"(content hash mismatch)")
     prod, err = base.prod
     if err:
-        return "no-producer-provenance", f"{err} — producer provenance unavailable, refusing"
+        return "no-producer-provenance", Unreadable(f"{err} — producer provenance unavailable, refusing")
     if not prod:
         return "no-producer-provenance", (
             f"no commit references {base.task_id}, so who produced it is unknown — a verdict "
@@ -4863,15 +4911,14 @@ def _fault(ctx: _Ctx, row: dict, crit, intro: dict | None, *, need_commit: bool 
         if row["ac_digest"] != criterion_digest(crit):
             return "digest-mismatch", "the criterion changed after the reviewer read it"
     f = _row_fault(ctx, row, intro, need_commit=need_commit, recording=recording)
-    if f:
-        return f
-    if row["outcome"] == GREEN:
+    if not f and row["outcome"] == GREEN:
         cl, wide, why = ctx.judged(crit)
         if cl.delegation_class != REVIEWER_JUDGES and wide is None:
             return "not-reviewer-judged", _not_judged_reason(crit.index, cl, why)
-        return (_strength_fault(ctx, row, crit) or _run_fault(ctx, row, crit, recording=recording)
-                or _stale_fault(ctx, row))
-    return None
+        f = (_strength_fault(ctx, row, crit) or _run_fault(ctx, row, crit, recording=recording)
+             or _stale_fault(ctx, row))
+    _note_unreadable(ctx, f and f[1])
+    return f
 
 
 class HistoryUnreadable(VerdictRefused):
@@ -4885,6 +4932,10 @@ class Rewritten(HistoryUnreadable):
     def __init__(self, sha: str):
         super().__init__(f"commit {sha[:9]} did not keep committed rows")
         self.sha = sha
+
+
+class Unmatchable(HistoryUnreadable):
+    """A commit declares an encoding in which a task id need not show in its bytes."""
 
 
 class UndecodableOutput(HistoryUnreadable, commit_records.HistoryRecordError):
@@ -4950,17 +5001,26 @@ def _all_commit_index(root: Path):
     a commit message mentions -> [(commit, paths)]. Callers apply their own exact message filter to
     these candidates, so the result equals the per-task walk. None when the state cannot be
     fingerprinted - callers then run the per-task walk. Raises HistoryUnreadable when git cannot
-    answer or any record cannot be read (T-5892)."""
+    answer or any record cannot be read, and Unmatchable like `_every_commit` (T-5892): that is a
+    property of the commits, so it is kept for the state as an index is. A failure to read is not."""
     tok = _git_state_token(root)
     if tok is None:
         return None
     key = str(root)
     held = _ALL_COMMITS.get(key)
     if held is not None and held[0] == tok:
+        if isinstance(held[1], str):
+            raise Unmatchable(held[1])
         return held[1]
+    try:
+        every = _every_commit(root)
+    except Unmatchable as e:
+        if _git_state_token(root) == tok:
+            _ALL_COMMITS[key] = (tok, str(e))
+        raise
     # renames count as both paths: a file moved into .context/reviews/ also changed where it came
     # from (T-5879)
-    named = [(c, tids) for c in _commits(root, "--all") if (tids := task_commits.ids_in(c.body))]
+    named = [(c, tids) for c in every if (tids := task_commits.ids_in(c.body))]
     changed = _commit_paths(root, [c for c, _ in named])
     if _git_state_token(root) != tok:
         return None
@@ -5098,7 +5158,7 @@ def _owned(root: Path, task_id: str) -> list[tuple[commit_records.Commit, list[s
     idx = _all_commit_index(root) if _TASK_ID_RE.match(task_id) else None
     if idx is not None:
         return [(c, p) for c, p in idx.get(task_id, []) if _owns(c.subject_bytes, task_id)]
-    mine = [c for c in _commits(root, "--all") if _owns(c.subject_bytes, task_id)]
+    mine = [c for c in _every_commit(root) if _owns(c.subject_bytes, task_id)]
     return list(zip(mine, _commit_paths(root, mine)))
 
 
@@ -5226,7 +5286,7 @@ def _strength_fault(ctx: "_Ctx", row: dict, crit) -> tuple[str, str] | None:
     try:
         need, why = required_strength(ctx, crit, str(row.get("revision") or ""))
     except HistoryUnreadable as e:
-        return "history-unreadable", str(e)
+        return "history-unreadable", Unreadable(e)
     claimed = review_policy.rung_number(row.get("rung"))
     run, _bind, rwhy = run_for_dispatch(root, str(row["dispatch_id"]))
     if rwhy:
@@ -5531,6 +5591,7 @@ class Decision(NamedTuple):
     row: dict | None = None       # the row that decided it, when one did
     torn: tuple = ()              # torn ledger lines that made it refuse
     stale: bool = False           # only verdicts for an earlier criterion text exist
+    unreadable: str = ""          # why it rests on something that could not be read, when it does
 
 
 def satisfying_verdict(ctx: _Ctx, crit) -> tuple[dict | None, str]:
@@ -5545,8 +5606,21 @@ def satisfying_verdict(ctx: _Ctx, crit) -> tuple[dict | None, str]:
 
 
 def criterion_decision(ctx: _Ctx, crit) -> Decision:
-    """What the ledger says about `crit` now. WRITES NOTHING. The single validator behind `apply`,
-    `check-render`, the judge (through `satisfying_verdict`) and `verdict status` (T-5846).
+    """What the ledger says about `crit` now (`_decide`). WRITES NOTHING. The single validator behind
+    `apply`, `check-render`, the judge (through `satisfying_verdict`) and `verdict status` (T-5846).
+    `unreadable` is set when no valid vote decided it and something it needed could not be read: then
+    "does not count" is not known to be the answer (T-5892 round 5)."""
+    ctx.unreadable = []
+    try:
+        d = _decide(ctx, crit)
+    except (HistoryUnreadable, *RUN_ERRORS) as e:
+        d = Decision(INVALID, f"unknown: {why_failed(e)}")
+        ctx.unreadable.append(Unreadable(why_failed(e)))
+    return d._replace(unreadable=ctx.unreadable[0]) if ctx.unreadable and d.outcome in (INVALID, NO_ROW) else d
+
+
+def _decide(ctx: _Ctx, crit) -> Decision:
+    """`criterion_decision` without what could not be read.
 
     Order matters (T-3581 round 3): the ledger's integrity first; then every row that could
     concern this criterion is VALIDATED before anything is selected by digest, so a malformed
@@ -5557,6 +5631,7 @@ def criterion_decision(ctx: _Ctx, crit) -> Decision:
     legible task all fail closed."""
     led = ctx.ledger
     if led.faults:
+        _note_unreadable(ctx, led.faults[0])
         return Decision(INVALID, f"ledger-integrity: {led.faults[0]}")
     gone = [v for v, t in led.missing if t == ctx.task_id]
     if gone:
@@ -5707,6 +5782,7 @@ def _unavailable_seat(ctx: _Ctx, run: dict, seat: str) -> tuple[str, str]:
         return "", f"dispatch {did!r} has no single signed runtime start — it never ran"
     hist = history_fault(root, COMPLETIONS)
     if hist:
+        _note_unreadable(ctx, hist)
         return "", f"completions: {hist}"
     comps = _completions_for(root, did)
     if len(comps) != 1:
@@ -5761,7 +5837,9 @@ def _producer_commits_between(root: Path, task_id: str, old: str, new: str) -> t
         if rc != 0:
             return [], f"revision {old[:9]} is not an ancestor of {new[:9]}"
     try:
-        mine = [c for c in _commits(root, f"{old}..{new}") if task_commits.names(c, task_id)]
+        listed = _commits(root, f"{old}..{new}")
+        commit_records.require_matchable(listed)
+        mine = [c for c in listed if task_commits.names(c, task_id)]
         return [c.sha for c in mine if not _records_only(root, c, _commit_paths_of(root, c))], ""
     except (HistoryUnreadable, *RUN_ERRORS):
         return [], f"git cannot list the commits between {old[:9]} and {new[:9]}"
@@ -6042,7 +6120,7 @@ def _rewritten(root: Path) -> str:
     """Why no resolution counts while APPLIED's history shows a rewrite, or ''. Raises when git cannot
     say whether it was rewritten."""
     fault = history_fault(root, APPLIED)
-    if fault.endswith(_UNVERIFIABLE):
+    if isinstance(fault, Unreadable):
         raise HistoryUnreadable(f"{APPLIED}: {fault}")
     return fault
 
@@ -6538,6 +6616,7 @@ def _panel_core(ctx: _Ctx, crit, last: dict, mine: list[dict], sources: list[dic
     if not run_rev or not pin.get("sha256"):
         return f"panel-unverified-vendor: run {run['run_id']} pins no revision or registry blob", {}
     if registry_pin(root, run_rev).get("sha256") != pin.get("sha256"):
+        _note_unreadable_at(ctx, run_rev, BACKENDS, ESTATE_BACKENDS)
         return (f"panel-unverified-vendor: the registry at run {run['run_id']}'s revision "
                 f"{run_rev[:9]} no longer hashes to the blob the run pinned ({pin.get('where')})"), {}
     table = verified_kind_vendors(root, run_rev)
@@ -6620,6 +6699,7 @@ def _panel_core(ctx: _Ctx, crit, last: dict, mine: list[dict], sources: list[dic
         # kinds the dispatcher can launch as committed there — never the working tree.
         v = table.get(kind, "")
         if not v or str((drec or {}).get("vendor") or "") != v:
+            _note_unreadable_at(ctx, run_rev, BACKENDS, ESTATE_BACKENDS, TERMLINK_SH)
             return (f"panel-unverified-vendor: seat {s['seat']!r} of run {run['run_id']} registered "
                     f"vendor {(drec or {}).get('vendor')!r} for worker kind {kind!r}, but "
                     f"{BACKENDS} as committed (for a launchable kind) maps it to {v or 'nothing'!r} "
@@ -7271,21 +7351,28 @@ def _widened_fields(wide: dict | None, crit) -> dict:
 def _unreadable_history(ctx: _Ctx) -> str:
     """Why git cannot say whether a verdict counts, when a criterion of the task needs one: open and
     judged by a reviewer, or ticked by a verdict. '' otherwise. That is no answer, so it neither
-    withdraws a tick nor lets a close go on (T-5892 round 4). A rewrite git does show is an answer, and
-    a project kept in no repository at all has no history that could be damaged."""
+    withdraws a tick nor lets a close go on (T-5892 round 4). A rewrite git does show is an answer. A
+    project that never was in a repository (`commit_records.no_repository`) and whose task carries no
+    verdict has no history that could be damaged."""
     lines = ctx.text.split("\n")
-    for c in human_criteria(ctx.text):
+    crits = human_criteria(ctx.text)
+    noted = any(_annotation(lines, c) for c in crits)
+    for c in crits:
         if c.ticked:
             needs = _annotation(lines, c) is not None
         else:
             cl, wide, _why = ctx.judged(c)
             needs = cl.delegation_class == REVIEWER_JUDGES or wide is not None
-        if needs:
-            why = next((f for f in ctx.ledger.faults if f.endswith(_UNVERIFIABLE)), "") or ctx.prod[1]
-            try:
-                return "" if why and commit_records.no_repository(ctx.root) else why
-            except RUN_ERRORS:
-                return why
+        if not needs:
+            continue
+        why = next((f for f in ctx.ledger.faults if isinstance(f, Unreadable)), "") or ctx.prod[1]
+        try:
+            if why and not noted and commit_records.no_repository(ctx.root):
+                return ""
+        except RUN_ERRORS:
+            pass
+        if why := why or criterion_decision(ctx, c).unreadable:
+            return why
     return ""
 
 
@@ -7698,6 +7785,24 @@ def widened_lines(root: Path) -> list[str]:
             for (task, ac, vid), what in seen.items()]
 
 
+def _unmatchable_lines(root: Path) -> list[str]:
+    """A WARN for every commit whose declared encoding can hide a task id. While there is one, no
+    verdict counts (`_every_commit`), so each row fails besides. [] when the history cannot be read:
+    the rows, or the ledger's own check, say that."""
+    try:
+        if _all_commit_index(root) is not None:
+            return []
+    except HistoryUnreadable:
+        pass
+    try:
+        odd = commit_records.unmatchable(_commits(root, "--all"))
+    except (HistoryUnreadable, *RUN_ERRORS):
+        return []
+    return [f"WARN commit {c.sha[:9]} declares the text encoding {c.declared!r}: which tasks it names cannot be told "
+            f"from its bytes, so who produced a task, and what it changed, is refused for every task"
+            for c in odd]
+
+
 def audit(root: Path | None = None) -> tuple[int, list[str]]:
     """Cross-check the ledger's history AND every row. (exit code, lines): 0 clean, 2 on failure.
 
@@ -7727,9 +7832,14 @@ def audit(root: Path | None = None) -> tuple[int, list[str]]:
         downs.append(f"INFO release artifacts declared ({_ARTIFACT_KEY}, exempt from verdict "
                      f"staleness): " + " ".join(_arts))
     downs += [f"WARN {_ARTIFACT_KEY} entry {e!r} ignored: {why}" for e, why in _refused]
+    odd = _unmatchable_lines(root)
+    downs += odd
+    # the last line is the one `fw audit` always shows
+    odd_too = f"; {len(odd)} commit(s) in an encoding that can hide a task id: " \
+              + ", ".join(ln.split()[2] for ln in odd) if odd else ""
     if not n and not led.torn and not led.faults and not led.missing \
             and not _read(APPLIED, root) and not comps_exist:
-        return 0, downs + ["verdict ledger: empty or absent (path is off until a review dispatch writes rows)"]
+        return AUDIT_WARN if odd else 0, downs + ["verdict ledger: empty or absent (path is off until a review dispatch writes rows)" + odd_too]
     out, bad, acked, voided, unchecked = [], 0, 0, 0, 0
     acks, ack_lines = _committed_acks(root)
     for ln in ack_lines:
@@ -7810,12 +7920,12 @@ def audit(root: Path | None = None) -> tuple[int, list[str]]:
             out.append(f"WARN {NOT_CHECKABLE}: {rid} ({task}) AC#{r.get('ac')} {r.get('outcome')} "
                        f"never counts — " + "; ".join(nc))
     out += downs
-    code = 2 if bad else AUDIT_WARN if acked or voided or unchecked else 0
+    code = 2 if bad else AUDIT_WARN if acked or voided or unchecked or odd else 0
     # T-4979 (ring20): the exit code is a three-way contract, so the summary names it. Exit 3 is
     # not a failure: test `rc -eq 2` for "a row does not verify".
     out.append(f"verdict ledger: {n} row(s), {bad} failure(s), {acked} acknowledged refusal(s), "
                f"{voided} void/provisional row(s)"
-               + (f", {unchecked} not-checkable vote(s)" if unchecked else "")
+               + (f", {unchecked} not-checkable vote(s)" if unchecked else "") + odd_too
                + f" — exit {code}: {AUDIT_EXIT_MEANING[code]}")
     return code, out
 

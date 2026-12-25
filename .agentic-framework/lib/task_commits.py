@@ -22,13 +22,15 @@ and the review-rung component count (lib/verdict_ledger.py `_owns`).
 anywhere. `names()`, either relation, decides who counts as a producer (lib/verdict_ledger.py),
 where leaving one out is the unsafe error. Task ids are ASCII digits everywhere, and both relations
 read the message as the bytes git stores: one that is not valid text still says which task it names.
+Whoever selects commits with them asks `commit_records.require_matchable` first (T-5892 round 5).
 
 CLI:
     task_commits.py files <T-XXX> [--root DIR] [-z]   the paths, unique, sorted
     task_commits.py shas  <T-XXX> [--root DIR]        one sha per line, newest first
 `-z` ends each path with NUL and prints its exact bytes; scripts use it. Without it there is one
 path per line, and a path that a line cannot carry (a newline, bytes that are not UTF-8) refuses.
-Exit 0 with empty output when nothing belongs to the task or there is no git repository; exit 3,
+Exit 0 with empty output when nothing belongs to the task or the project never was in a git repository
+(`commit_records.no_repository`); exit 3,
 with the reason on stderr and nothing on stdout, whenever the answer could not be determined
 (T-5892). A caller must not read exit 3 as "no files".
 """
@@ -89,7 +91,8 @@ def owned_commits(root: str | Path, task_id: str, *, all_refs: bool = True,
     Raises subprocess.CalledProcessError / OSError / TimeoutExpired when git cannot answer, and
     commit_records.HistoryRecordError (a SubprocessError) when a record cannot be read (T-5892);
     callers that must fail closed can tell that apart from "no commits". So does a repository that
-    does not hold its whole history: it cannot say that nothing belongs to the task."""
+    does not hold its whole history, or a commit in an encoding that can hide a task id
+    (`commit_records.require_matchable`): neither can say that nothing belongs to the task."""
     if not TASK_ID_RE.match(task_id or ""):
         return []
     if rev_range or not all_refs:
@@ -97,6 +100,7 @@ def owned_commits(root: str | Path, task_id: str, *, all_refs: bool = True,
         listed = commit_records.commits(root, rev_range or "HEAD", timeout=timeout, decode=False)
     else:
         listed = commit_records.whole_history(root, timeout=timeout)
+    commit_records.require_matchable(listed)
     mine = [c for c in listed if owns(c.subject_bytes, task_id)]
     paths = commit_records.paths(root, mine, timeout=timeout)
     return [(c.sha, c.shown_subject, p) for c, p in zip(mine, paths)]
