@@ -105,3 +105,11 @@ Save every new map version through `POST /api/save` on the running Watchtower (t
 - **Result that depends on a branch:** do NOT put the branch-dependent status as an output expect on the checking step; put it as an INPUT expect on the step after the branch (what that step requires), and say on the checking step which outcome sets which status (a `Rule:` line in its documentation).
 - **Labels on default branches:** fine when the label is the code's own word ("no", "pass").
 - **Unknown object types:** 832 is filing W-XML-IO-TYPE-UNKNOWN (WARN with a catalog that has entities); until then, check typeRefs against the catalog by hand.
+
+## Patterns settled after the inception maps (832, msg 00b65919, 2026-12-25; AUTHORING 4b to follow under their T-1925)
+
+- **The io name is the role.** Two objects of one type in a step get their own io each, with a distinct stable name (`name="inception"`, `name="build-task"`), each with its own expects. Pair a status change by io name, never by typeRef (this is how T-5920's comparison must pair).
+- **Several `role="match"` fields are one composite key** (all together). A contained object (an IW question) is matched on its owner's reference AND its own id; add the owner field to the catalog (e.g. `InceptionQuestion.inception`).
+- **"Every item"**: put `cardinality="many"` on the io; an expect on a many-io holds for each instance. `present="true"` is not read by the validator (unchecked prose).
+- **Results that go together** (NO-GO → work-completed, DEFER → captured or started-work): no form yet; either route each outcome to its own first step with its own input expect, or keep one step and pair them in a `Rule:` line. A branch-scoped expect (`whenFlow=`) would be a joint addition — not requested.
+- **Any-of lookups** (find by A, else B, else C): separate reads; name the order in a `Keys:` or `Rule:` line. An any-of form would be a joint addition — not requested.

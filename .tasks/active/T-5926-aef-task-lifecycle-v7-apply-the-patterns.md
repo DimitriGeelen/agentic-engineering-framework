@@ -91,20 +91,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** After the first maps (T-5915: `aef-task-lifecycle` v6; T-5916: `aef-inception-lifecycle` v3, `aef-inception-flow` v3), 832 settled patterns for things those maps wrote in an interim way (msgs 64ee1600 and 00b65919, 2026-12-25), recorded in `docs/reports/T-5912-workflow-map-data-and-checks.md` sections "Patterns settled after the first map" and "Patterns settled after the inception maps".
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The three maps predate some of those patterns: a field used both to find and to write is shown only as the match; branch-dependent status sits as an output expect on the checking step (task lifecycle); two Task objects in one step are told apart only by free text, and IW questions are matched on id alone (inception maps).
 
-**Goal:** <what we are trying to achieve>
+**Goal:** All three maps follow the settled patterns, so their declared state changes can be paired and checked without guessing.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** New versions of the three maps, validator clean with the catalog, and T-5920's comparison able to pair status changes by io name.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `aef-task-lifecycle` v7: a field that is both found by and written is listed twice (`role="match"` and `role="write"`); branch-dependent status moved to an input expect on the step after the branch, with a `Rule:` line on the checking step
+- [ ] Inception maps: each io has a distinct name that states its role (e.g. `inception`, `build-task`); IW questions matched on the owning inception AND the question id, with `InceptionQuestion.inception` added to the catalog through `tools/field_catalog.py`; list-wide expects on a `cardinality="many"` io
+- [ ] All three saved through `POST /api/save`; validator with `--field-catalog` clean; `python3 lib/designer_store.py check` clean; census pin updated; the T-5915 map-to-code check still matches
+- [ ] Findings for 832, if any, listed in the build report for the parent to send
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
