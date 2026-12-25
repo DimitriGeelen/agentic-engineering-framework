@@ -1,8 +1,22 @@
 ---
 id: T-5899
-name: "A reassigned seat's green does not count toward the 2-vendor minimum alongside the original run's green (010-termlink T-2819: claude-code green + reassigned mistral-vibe green counted as 1 seat, 1 vendor)"
+name: "A reassigned seat's green does not count toward the 2-vendor minimum alongside
+  the original run's green (010-termlink T-2819: claude-code green + reassigned mistral-vibe
+  green counted as 1 seat, 1 vendor)"
 description: >
-  010-termlink (msg c015064f, their T-2819 rung 5): claude-code green, a reassigned mistral-vibe seat green, codex and antigravity not-evaluated, opencode rate-limited (exit 0, no verdict). The panel refused: 'a panel closes only on at least 2 evaluating seats of distinct vendors' and counted 1 seat, 1 vendor. lib/verdict_ledger.py ~5800-5820 counts evaluating seats and vendors per run; hypothesis: the reassigned vibe seat ran as a separate run, and the original run's claude green and the reassigned green are not combined (vote reuse T-5486 has its own rules), so neither run reaches 2. Also check: is a rate-limited exit-0-no-verdict seat UNAVAILABLE (green-degraded path) or not-evaluated? Need: confirm with their verdict/run rows (asked), then decide whether a reassignment's vote combines with the original run's evaluating votes for the 2-distinct-vendor minimum, without weakening T-3580/T-5486 provenance; tests with a fixture panel. Related: T-5883 (non-observing seats now not-evaluated) may make this more common.
+  010-termlink (msg c015064f, their T-2819 rung 5): claude-code green, a reassigned
+  mistral-vibe seat green, codex and antigravity not-evaluated, opencode rate-limited
+  (exit 0, no verdict). The panel refused: 'a panel closes only on at least 2 evaluating
+  seats of distinct vendors' and counted 1 seat, 1 vendor. lib/verdict_ledger.py ~5800-5820
+  counts evaluating seats and vendors per run; hypothesis: the reassigned vibe seat
+  ran as a separate run, and the original run's claude green and the reassigned green
+  are not combined (vote reuse T-5486 has its own rules), so neither run reaches 2.
+  Also check: is a rate-limited exit-0-no-verdict seat UNAVAILABLE (green-degraded
+  path) or not-evaluated? Need: confirm with their verdict/run rows (asked), then
+  decide whether a reassignment's vote combines with the original run's evaluating
+  votes for the 2-distinct-vendor minimum, without weakening T-3580/T-5486 provenance;
+  tests with a fixture panel. Related: T-5883 (non-observing seats now not-evaluated)
+  may make this more common.
 
 status: captured
 workflow_type: build
@@ -38,8 +52,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T01:00:36Z
-last_update: 2026-12-25T01:00:36Z
-date_finished: null
+last_update: '2026-12-25T01:15:34Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +64,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-25T01:15:34Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=310,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5899: A reassigned seat's green does not count toward the 2-vendor minimum alongside the original run's green (010-termlink T-2819: claude-code green + reassigned mistral-vibe green counted as 1 seat, 1 vendor)
