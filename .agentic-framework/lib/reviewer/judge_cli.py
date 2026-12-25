@@ -3133,7 +3133,7 @@ def _note_reuse(res: dict, root: Path, task_id: str, run: dict, judged: list[dic
     try:
         plan = vl.reuse_plan(root, task_id, run)
     except Exception as e:  # noqa: BLE001 - no reuse is the safe answer; say why
-        res["reuse_error"] = str(e)
+        res["reuse_error"] = vl.why_failed(e)
         return {}
     res["reused"] = []
     blocked = []

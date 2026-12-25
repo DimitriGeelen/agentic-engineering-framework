@@ -4603,16 +4603,19 @@ def _structural_fault(row: dict) -> str:
 
 def _is_commit(root: Path, rev: str) -> bool:
     """Whether `rev` is a commit of this repository. Raises HistoryUnreadable when git cannot say: a failed
-    call, or a history cut short, does not show that there is none (T-5892 round 6)."""
+    call, or a history cut short, does not show that there is none (T-5892 round 6). git also says "missing"
+    of an object it could not open, so a "no" stands only beside a new walk of every ref without `rev`."""
     if rev and _git_out(root, "cat-file", "-e", f"{rev}^{{commit}}")[0] == 0:
         return True
     try:                # that exit code is the same for "none" and for a failure
         if commit_records.is_commit(root, rev):
             return True
-        commit_records.require_complete_history(root)
+        listed = bool(rev) and any(c.sha.startswith(rev) for c in commit_records.whole_history(root))
     except RUN_ERRORS as e:
         raise HistoryUnreadable(f"whether revision {rev[:9]} is in this repository could not be read "
                                 f"({why_failed(e)})") from e
+    if listed:
+        raise HistoryUnreadable(f"revision {rev[:9]} is in the history, but git could not look it up")
     return False
 
 
@@ -5640,48 +5643,55 @@ class Decision(NamedTuple):
 def satisfying_verdict(ctx: _Ctx, crit) -> tuple[dict | None, str]:
     """(green row, '') that satisfies `crit`, else (None, why): `criterion_decision` as the close
     gate reads it, plus the diagnostic refusal row for a torn ledger line."""
-    return _as_close(ctx, criterion_decision(ctx, crit))
-
-
-def _as_close(ctx: _Ctx, d: Decision) -> tuple[dict | None, str]:
+    d = criterion_decision(ctx, crit)
     if d.torn:
         _note_torn(ctx.root, ctx.task_id, list(d.torn))
+    return _as_close(d)
+
+
+def _as_close(d: Decision) -> tuple[dict | None, str]:
     if d.outcome == VALID_GREEN:
         return d.row, ""
     return None, _NO_VERDICT if d.stale else d.reason
 
 
-def _answer(ctx: _Ctx, crit) -> tuple[dict | None, str, str, list[dict]]:
+def _answer(ctx: _Ctx, crit, torn: list[str]) -> tuple[dict | None, str, str, list[dict]]:
     """What `apply` acts on: (green row, '', its green-degraded disclosure, its panel sources), or
     (None, why, '', []). `why` is an Unreadable when anything asked here could not be read. `apply` asks
     again after its first look, and that read can fail where the first did not: it then stops before it
-    writes (T-5892 round 6)."""
+    writes (T-5892 round 6). WRITES NOTHING: the torn ledger lines it met are added to `torn`, for `apply`
+    to record once every criterion is decided (round 6b)."""
     d = criterion_decision(ctx, crit)
+    torn += d.torn
     if d.unreadable:
         return None, d.unreadable, "", []
     if d.outcome != VALID_GREEN:
-        return *_as_close(ctx, d), "", []
+        return *_as_close(d), "", []
     ctx.unreadable = []
     try:
         fault, deg, src = _panel_eval(ctx, crit, d.row, _votes_on(ctx, crit))
     except (HistoryUnreadable, *RUN_ERRORS) as e:
         return None, Unreadable(why_failed(e)), "", []
+    if ctx.unreadable:              # also without a fault: what was left out could have been one
+        return None, ctx.unreadable[0], "", []
     if fault:                       # the same question had the other answer a moment ago
-        return None, ctx.unreadable[0] if ctx.unreadable else Unreadable(f"git answered two ways: {fault}"), "", []
+        return None, Unreadable(f"git answered two ways: {fault}"), "", []
     return d.row, "", _degraded_text(deg), src
 
 
 def criterion_decision(ctx: _Ctx, crit) -> Decision:
     """What the ledger says about `crit` now (`_decide`). WRITES NOTHING. The single validator behind
     `apply`, `check-render`, the judge (through `satisfying_verdict`) and `verdict status` (T-5846).
-    `unreadable` is set when no valid vote decided it and something it needed could not be read: then
-    "does not count" is not known to be the answer (T-5892 round 5)."""
+    `unreadable` is set when something it needed could not be read and no valid vote stands against it: then
+    neither "does not count" (T-5892 round 5) nor "counts" (round 6b) is known to be the answer."""
     ctx.unreadable = []
     try:
         d = _decide(ctx, crit)
     except (HistoryUnreadable, *RUN_ERRORS) as e:
         d = Decision(INVALID, f"unknown: {why_failed(e)}")
         ctx.unreadable.append(Unreadable(why_failed(e)))
+    if ctx.unreadable and d.outcome == VALID_GREEN:
+        d = Decision(INVALID, f"unknown: {ctx.unreadable[0]}", d.row)
     return d._replace(unreadable=ctx.unreadable[0]) if ctx.unreadable and d.outcome in (INVALID, NO_ROW) else d
 
 
@@ -7654,9 +7664,9 @@ def apply(task_id: str, root: Path | None = None) -> dict:
 
     When a criterion needs a verdict and git cannot read the history, nothing is written and
     `unreadable` says why; the close refuses (T-5892 round 4). That holds at every look: each answer
-    below is complete before the first write (round 6).
+    below is complete before the first write (round 6), the record of a torn ledger line included.
 
-    Reads the ledger, writes only the task file and the applied ledger. Idempotent.
+    Reads the ledger, writes only the task file, the applied ledger and that record. Idempotent.
     """
     root = root or _root()
     result = {"task": task_id, "ticked": [], "withdrawn": [], "refused": [], "recited": [], "not_applied": [],
@@ -7684,13 +7694,14 @@ def apply(task_id: str, root: Path | None = None) -> dict:
     if why := _unreadable_history(ctx):
         return undecided(why)
 
+    torn: list[str] = []
     lines = text.split("\n")
     # 1. withdraw stale reviewer-derived ticks (bottom-up: indices stay valid)
     for c in sorted(human_criteria(text), key=lambda c: -c.start):
         ann = _annotation(lines, c)
         if ann is None or not c.ticked:
             continue
-        r, why, deg, _src = _answer(ctx, c)
+        r, why, deg, _src = _answer(ctx, c, torn)
         if isinstance(why, Unreadable):
             return undecided(why)
         if r is not None:
@@ -7720,7 +7731,7 @@ def apply(task_id: str, root: Path | None = None) -> dict:
         cl, wide, _why = ctx.judged(c)
         if cl.delegation_class != REVIEWER_JUDGES and wide is None:
             continue
-        r, why, deg, src = _answer(ctx, c)
+        r, why, deg, src = _answer(ctx, c, torn)
         if isinstance(why, Unreadable):
             return undecided(why)
         if r:
@@ -7729,6 +7740,8 @@ def apply(task_id: str, root: Path | None = None) -> dict:
             # T-5117: a verdict exists for this criterion but does not count (stale, invalid,
             # red, not evaluated). Say why; silence left 055 with an open box and no reason.
             result["not_applied"].append({"ac": c.index, "why": why})
+    if torn:
+        _note_torn(root, task_id, torn)
     for c, r, deg, wide, src in sorted(hits, key=lambda h: -h[0].start):
         lines[c.start] = re.sub(r"\[ \]", "[x]", lines[c.start], count=1)
         lines.insert(c.end, _cite(r, root, deg, wide))
