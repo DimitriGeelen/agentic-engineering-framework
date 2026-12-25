@@ -73,6 +73,8 @@ date_finished: null
 - [ ] When 832's validator ships `--coverage` (and is pinned), the section uses it and our own count is removed; until then this criterion is deferred with the 832 release named
 - [ ] Tests for both; existing tests green
 
+**Agreed definitions (832, msg 8167a51c, 2026-12-25; their T-1929 `--coverage`, T-1930 keyRole "state"; next 832 release, text and --json):** (a) steps that need io = performer-table steps in authority lanes, exactly W-XML-IO-MISSING's scope; (b) decision branches = outgoing flows of diverging exclusive gateways (2+ outgoing); converging gateways are left out; a branch is covered by a `conditionExpression` or by being the gateway's default; (c) steps with an `aef:expect` on a keyRole "state" field — with no catalog, or a catalog without keyRole "state", (c) is "not measurable", never 0/0 = full. Our interim count uses the same definitions.
+
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
