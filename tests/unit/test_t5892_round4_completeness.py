@@ -225,6 +225,15 @@ def test_the_same_close_on_a_whole_history_is_not_refused_for_it(repo, monkeypat
     assert "cannot be read" not in r.stdout + r.stderr and "status: work-completed" in after, r.stdout + r.stderr
 
 
+@pytest.mark.parametrize("ledger", ["", rows("V-1")], ids=["no-rows", "rows"])
+def test_a_project_in_no_repository_is_not_damaged(tmp_path, ledger):
+    for rel, text in {f".tasks/active/{TID}-fixture.md": with_criterion(), LEDGER: ledger}.items():
+        (tmp_path / rel).parent.mkdir(parents=True)
+        (tmp_path / rel).write_text(text)
+    res = vl.apply(TID, tmp_path)
+    assert "unreadable" not in res and not res["ticked"]
+
+
 @pytest.mark.parametrize("damage", [unreadable, shallow])
 def test_a_tick_is_neither_kept_as_valid_nor_withdrawn(repo, damage):
     text = with_criterion()

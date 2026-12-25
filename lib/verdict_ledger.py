@@ -7090,7 +7090,8 @@ def _widened_fields(wide: dict | None, crit) -> dict:
 def _unreadable_history(ctx: _Ctx) -> str:
     """Why git cannot say whether a verdict counts, when a criterion of the task needs one: open and
     judged by a reviewer, or ticked by a verdict. '' otherwise. That is no answer, so it neither
-    withdraws a tick nor lets a close go on (T-5892 round 4); a rewrite git does show is an answer."""
+    withdraws a tick nor lets a close go on (T-5892 round 4). A rewrite git does show is an answer, and
+    a project kept in no repository at all has no history that could be damaged."""
     lines = ctx.text.split("\n")
     for c in human_criteria(ctx.text):
         if c.ticked:
@@ -7099,7 +7100,11 @@ def _unreadable_history(ctx: _Ctx) -> str:
             cl, wide, _why = ctx.judged(c)
             needs = cl.delegation_class == REVIEWER_JUDGES or wide is not None
         if needs:
-            return next((f for f in ctx.ledger.faults if f.endswith(_UNVERIFIABLE)), "") or ctx.prod[1]
+            why = next((f for f in ctx.ledger.faults if f.endswith(_UNVERIFIABLE)), "") or ctx.prod[1]
+            try:
+                return "" if why and commit_records.no_repository(ctx.root) else why
+            except RUN_ERRORS:
+                return why
     return ""
 
 
