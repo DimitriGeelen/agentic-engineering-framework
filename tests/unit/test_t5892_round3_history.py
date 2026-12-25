@@ -178,7 +178,7 @@ def test_an_inherited_repository_is_not_read(repo, walk, tmp_path, monkeypatch, 
     assert [r["id"] for r, _ in vl.load_ledger(repo.path).committed] == ["V-1"]
     assert task_commits.main(["files", TID, "--root", str(repo.path)]) == 0
     assert "src/a.py" in capsys.readouterr().out
-    assert commit_records.no_repository(tmp_path)
+    assert not commit_records.no_repository(tmp_path)       # it was named, not read: no answer (round 5)
 
 
 def test_the_settings_reach_every_reader_and_keep_the_callers_own(repo, monkeypatch):

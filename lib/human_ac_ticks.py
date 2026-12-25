@@ -770,8 +770,8 @@ def _scan(root, commits, diffs, blobs, budget, checkers, findings,
 
 def _no_history(root: Path) -> str | None:
     """Why no commit can exist to audit, or None. Only two states qualify (T-3728):
-    no repository at all (`commit_records.no_repository`), or a repository with an
-    unborn HEAD and not a single ref (fresh `git init`; also a fixture dir nested in an
+    no repository, now or before (`commit_records.no_repository`), or a repository with an
+    unborn HEAD and nothing that says there were commits (fresh `git init`; also a fixture dir nested in an
     empty enclosing repo). Anything else that fails to read is a broken repo: rc 3."""
     def run(*args: str) -> subprocess.CompletedProcess:
         return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
@@ -781,11 +781,10 @@ def _no_history(root: Path) -> str | None:
             return "not a git repository" if commit_records.no_repository(root) else None
         if run("rev-parse", "--verify", "-q", "HEAD").returncode == 0:
             return None
-        refs = run("for-each-ref", "--count=1")
-        if refs.returncode == 0 and not refs.stdout.strip() and not refs.stderr.strip():
-            return "git repository has no commits"
+        commit_records.require_complete_history(root)
+        return "git repository has no commits"
     except (OSError, subprocess.SubprocessError):
-        pass  # git could not run (rc 3), which is not "no history"
+        pass  # git could not run, or there were commits (rc 3), which is not "no history"
     return None
 
 

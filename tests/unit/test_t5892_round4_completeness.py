@@ -85,19 +85,65 @@ CALLERS = {
 GRANTS = "lib/access_grants.py"                 # its own rules and its own task: T-5901
 
 
+WALKS = {"ids", "ids_with_parents", "read", "commits"}
+WHOLE = "the module itself"                     # handed on, starred, or asked for by a computed name
+
+
 def callers(path) -> set[str]:
-    found: set[str] = set()
+    """The top-level functions of `path` ('' outside one) that can reach a walk, however the module or the
+    walk was imported and whatever it is called there."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    modules, walks, found = set(), set(), set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            modules |= {a.asname or a.name for a in node.names if a.name.split(".")[-1] == "commit_records"}
+        elif isinstance(node, ast.ImportFrom):
+            from_it = (node.module or "").split(".")[-1] == "commit_records"
+            modules |= {a.asname or a.name for a in node.names if a.name == "commit_records"}
+            walks |= {a.asname or a.name for a in node.names if from_it and a.name in WALKS}
+            if from_it and any(a.name == "*" for a in node.names):
+                found.add(WHOLE)
+
+    def of_module(node) -> bool:
+        return isinstance(node, (ast.Name, ast.Attribute)) and ast.unparse(node) in modules
 
     def visit(node, inside):
         for child in ast.iter_child_nodes(node):
             name = child.name if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) and not inside else inside
-            if isinstance(child, ast.Attribute) and isinstance(child.value, ast.Name) \
-                    and child.value.id == "commit_records" \
-                    and child.attr in ("ids", "ids_with_parents", "read", "commits"):
+            if isinstance(child, ast.Attribute) and of_module(child.value):
+                if child.attr in WALKS:
+                    found.add(name)
+                continue                                    # any other use of the module by name is seen here
+            if of_module(child) and isinstance(getattr(child, "ctx", None), ast.Load):
+                found.add(WHOLE)
+            if isinstance(child, ast.Name) and child.id in walks and isinstance(child.ctx, ast.Load):
                 found.add(name)
+            if isinstance(child, ast.Call) and any(isinstance(a, ast.Constant) and isinstance(a.value, str)
+                                                   and a.value.split(".")[-1] == "commit_records" for a in child.args):
+                found.add(WHOLE)                            # import_module("lib.commit_records") and the like
             visit(child, name)
-    visit(ast.parse(path.read_text(encoding="utf-8")), "")
+    visit(tree, "")
     return found
+
+
+@pytest.mark.parametrize("source, seen", [
+    ("from lib import commit_records\ndef f(): return commit_records.ids('.')", {"f"}),
+    ("from lib import commit_records as cr\ndef f(): return cr.read('.', [])", {"f"}),
+    ("import lib.commit_records\ndef f(): return lib.commit_records.commits('.')", {"f"}),
+    ("import commit_records as cr\ndef f():\n  def g(): return cr.ids\n  return g", {"f"}),
+    ("from lib.commit_records import read\ndef f(): return read('.', [])", {"f"}),
+    ("from .commit_records import commits as walk\nX = walk('.')", {""}),
+    ("def f():\n  from commit_records import ids as i\n  return i('.')", {"f"}),
+    ("from lib.commit_records import *\n", {WHOLE}),
+    ("from lib import commit_records as cr\ndef f(): return getattr(cr, 'ids')('.')", {WHOLE}),
+    ("from lib import commit_records\nx = commit_records\n", {WHOLE}),
+    ("import importlib\nm = importlib.import_module('lib.commit_records')\n", {WHOLE}),
+    ("from lib import commit_records\ndef f(): return commit_records.whole_history('.')", set()),
+    ("def f(read): return read('.')", set()),
+])
+def test_a_caller_is_seen_however_it_imports(tmp_path, source, seen):
+    (tmp_path / "m.py").write_text(source)
+    assert callers(tmp_path / "m.py") == seen
 
 
 def test_the_callers_are_the_known_ones():
@@ -227,11 +273,12 @@ def test_the_same_close_on_a_whole_history_is_not_refused_for_it(repo, monkeypat
 
 @pytest.mark.parametrize("ledger", ["", rows("V-1")], ids=["no-rows", "rows"])
 def test_a_project_in_no_repository_is_not_damaged(tmp_path, ledger):
+    """Without a row it never had a history; a row says it did (round 5)."""
     for rel, text in {f".tasks/active/{TID}-fixture.md": with_criterion(), LEDGER: ledger}.items():
         (tmp_path / rel).parent.mkdir(parents=True)
         (tmp_path / rel).write_text(text)
     res = vl.apply(TID, tmp_path)
-    assert "unreadable" not in res and not res["ticked"]
+    assert bool(res.get("unreadable")) == bool(ledger) and not res["ticked"]
 
 
 @pytest.mark.parametrize("damage", [unreadable, shallow])

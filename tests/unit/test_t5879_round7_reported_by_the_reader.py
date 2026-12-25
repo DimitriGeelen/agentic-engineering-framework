@@ -125,7 +125,7 @@ def test_history_that_cannot_be_read_after_the_commit_is_unknown(judged, monkeyp
     real, on = vl._commit_rows_once, []
     ask = vl.history_fault
     monkeypatch.setattr(vl, "_commit_rows_once", lambda *a, **kw: (real(*a, **kw), on.append(1))[0])
-    monkeypatch.setattr(vl, "history_fault", lambda *a: f"x — {vl._UNVERIFIABLE}" if on else ask(*a))
+    monkeypatch.setattr(vl, "history_fault", lambda *a: vl.Unreadable(f"x — {vl._UNVERIFIABLE}") if on else ask(*a))
     res = _resolve(judged)
     assert "commit" not in res and res["commit_error"].startswith(vl.RUN_UNKNOWN) and RESOLVE not in res["commit_error"]
 

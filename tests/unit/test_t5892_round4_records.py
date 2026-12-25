@@ -67,9 +67,9 @@ def test_git_failing_is_not_absence(fault, monkeypatch):
 
 # ── the text of one commit (P3) ──────────────────────────────────────────────
 
+#: Encodings that can hide a task id refuse instead: test_t5892_round5_encodings.py.
 ODD = {"utf-8": {"message": "T-7: caf\udce9\n"},
-       "unsupported": {"message": "T-7: x\n", "headers": "encoding utf-7\n"},
-       "unknown": {"message": "T-7: x\n", "headers": "encoding no-such\n"}}
+       "declared": {"message": "T-7: \udc81\n", "headers": "encoding cp1252\n"}}
 
 
 @pytest.mark.parametrize("kind", ODD)

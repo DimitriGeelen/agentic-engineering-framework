@@ -24,17 +24,18 @@ all refs uses `whole_history`, which asks for it. `ids`, `ids_with_parents`, `re
 NOT ask: whoever walks history with them asks first, before anything is filtered out. Those callers
 are pinned, and each one tested, by tests/unit/test_t5892_round4_completeness.py.
 
-A commit keeps its text as bytes. Which task it names is decided on those (lib/task_commits.py); its
-text properties decode strictly and raise, also when the commit declares an encoding that cannot be
-read here. `read` and `commits` decode everything at once, so they
-refuse a commit that is not text; a walk of all refs does not (`decode=False`), so one such commit
-stops only the readers that interpret that commit's text.
+A commit keeps its text as bytes. Which task it names is decided on those (lib/task_commits.py), so
+whoever asks that refuses first when a listed commit declares an encoding in which a task id need not
+show in the bytes (`require_matchable`). The text properties decode strictly and raise. `read` and
+`commits` decode everything at once, so they refuse a commit that is not text; a walk of all refs does
+not (`decode=False`), so bytes that are not text stop only the readers that interpret them.
 """
 from __future__ import annotations
 
 import codecs
 import os
 import re
+import stat
 import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -48,10 +49,14 @@ _DATE_RE = re.compile(rb"\s*(\d+)\s*(.*?)\s*\Z", re.DOTALL)
 _ZONE_RE = re.compile(rb"([+-])(\d\d)(\d\d)\Z")
 _STATUS_RE = re.compile(rb":[0-7]{6} [0-7]{6} [0-9a-f]+ [0-9a-f]+ [A-Z]\d*\Z")
 _SPACE = b" \t\r\n"         # what git's isspace() accepts
-#: `encoding` headers whose text can be decoded without guessing: supersets of ASCII, so an ASCII
-#: task id reads the same in the bytes and in the text. The text of a commit in any other refuses.
-_ENCODINGS = re.compile(r"ascii|utf-8|iso8859-\d+|cp(?:125\d|437|85\d|866|874|932|936|949|950)|koi8-[rut]"
-                        r"|gbk|gb2312|gb18030|big5|euc_(?:jp|kr|jis_2004|jisx0213)|shift_jis|mac-\w+")
+#: `encoding` headers (as Python names the codec) in which the characters of a task id are their ASCII
+#: bytes and nothing else, so an id shows in the text exactly when it shows in the bytes. Left out on
+#: purpose: UTF-16/32, UTF-7 and EBCDIC; the ISO-2022 family and HZ, whose escapes can stand inside an
+#: id; and the Arabic Mac sets, which have a second hyphen. Any other is refused too.
+_ENCODINGS = re.compile(r"ascii|utf-8(?:-sig)?|iso8859-\d+|koi8-[rut]|gbk|gb2312|gb18030|big5(?:hkscs)?|johab"
+                        r"|cp(?:125[0-8]|437|720|737|775|85\d|86[0-35-6]|869|874|932|936|949|950|1006|1125)"
+                        r"|euc_(?:jp|kr|jis_2004|jisx0213)|shift_jis(?:_2004|x0213)?|hp-roman8|kz1048|ptcp154"
+                        r"|tis-620|mac-(?!arabic|farsi)\w+")
 
 
 class HistoryRecordError(subprocess.SubprocessError):
@@ -68,6 +73,7 @@ class Commit(NamedTuple):
     body: bytes                  # the whole message as stored
     encoding: str                # a codec name; '' when the declared one is not in _ENCODINGS
     parents: tuple[str, ...] = ()
+    declared: str = ""           # the `encoding` header as written, printable; '' when there is none
 
     @property
     def author(self) -> str:
@@ -109,6 +115,21 @@ class Commit(NamedTuple):
     def shown_subject(self) -> str:
         """The subject to print: bytes that are not text come out escaped."""
         return self.subject_bytes.decode(self.encoding or "ascii", "backslashreplace")
+
+
+def unmatchable(listed: Iterable[Commit]) -> list[Commit]:
+    """Those of `listed` whose declared encoding does not keep a task id as its ASCII bytes, or cannot be
+    shown to: which task they name cannot be read from the bytes."""
+    return [c for c in listed if not c.encoding]
+
+
+def require_matchable(listed: Iterable[Commit]) -> None:
+    """Raises HistoryRecordError when it cannot be told which tasks one of `listed` names. Asked before
+    commits are selected by task: the one left out could be anybody's work."""
+    if odd := unmatchable(listed):
+        raise HistoryRecordError(f"commit {odd[0].sha[:9]} declares the text encoding {odd[0].declared!r}, in which "
+                                 f"a task id need not show in the stored bytes, so which task it names cannot be "
+                                 f"told" + (f" (and {len(odd) - 1} more)" if len(odd) > 1 else ""))
 
 
 #: Inherited variables that point git at another repository, or change which commits, refs or paths a
@@ -162,36 +183,127 @@ def _present(p: Path) -> bool:
     return True
 
 
-_CORE_RE = re.compile(rb"^[ \t]*\[core\]", re.MULTILINE | re.IGNORECASE)
+#: A section git writes in a repository's own configuration, wherever git accepts a section header.
+_CONFIG_RE = re.compile(rb"(?:^(?:\xef\xbb\xbf)?|\])[ \t]*\[(?:(?:core|extensions)\]|(?:remote|branch|submodule)[ \t]+\")",
+                        re.MULTILINE | re.IGNORECASE)
+_LOOKED_AT = 1 << 20            # how much of a `config` is searched
+#: Names only git gives to something, alone or below an ordinary one.
+_GIT_ONLY = (".git", "HEAD", "packed-refs", "ORIG_HEAD", "FETCH_HEAD", "MERGE_HEAD", "COMMIT_EDITMSG",
+             "refs/heads", "refs/tags", "refs/remotes", "refs/stash", "objects/pack", "objects/info",
+             "logs/HEAD", "logs/refs", "info/exclude", "info/grafts", "info/refs", "reftable/tables.list",
+             "hooks/pre-commit.sample", "hooks/update.sample", "commondir")
 
 
-def _repository_evidence(d: Path) -> bool:
-    """Whether directory `d` holds anything only a git repository has: one piece is enough, however much
-    else is gone. `objects` and `refs` are ordinary names, so those count by what git keeps in them, and
-    `config` by its [core] section. Raises OSError when it cannot be looked at."""
-    if d.name.endswith(".git") or any(_present(d / n) for n in (
-            ".git", "HEAD", "packed-refs", "ORIG_HEAD", "FETCH_HEAD",
-            "refs/heads", "refs/tags", "refs/remotes", "objects/pack", "objects/info")):
-        return True
+def _repository_evidence(d: Path) -> str:
+    """The first thing in directory `d` that only a git repository has, or ''. One piece is enough,
+    however much else is gone. Ordinary names count by what is in them. Raises, an OSError or a
+    HistoryRecordError, when it cannot be looked at or not all of it was: that is not "none"."""
+    if d.name.endswith(".git"):
+        return "its name"
+    for n in _GIT_ONLY:
+        if _present(d / n):
+            return n
     if (d / "objects").is_dir() and any(re.fullmatch("[0-9a-f]{2}", n) for n in os.listdir(d / "objects")):
-        return True
-    if not (d / "config").is_file():
-        return False
-    with open(d / "config", "rb") as fh:
-        return bool(_CORE_RE.search(fh.read(1 << 20)))
+        return "objects"
+    for n, what, limit in (("shallow", re.compile(rb"\A(?:[0-9a-f]{40}|[0-9a-f]{64})$", re.MULTILINE), 65),
+                           ("description", re.compile(rb"\AUnnamed repository"), 65),
+                           ("config", _CONFIG_RE, _LOOKED_AT)):
+        try:
+            mode = os.stat(d / n).st_mode
+        except (FileNotFoundError, NotADirectoryError):
+            if _present(d / n):
+                raise HistoryRecordError(f"{d / n} points nowhere, so whether a git repository was here is unknown")
+            continue
+        if stat.S_ISDIR(mode):
+            continue
+        if not stat.S_ISREG(mode):
+            raise HistoryRecordError(f"{d / n} is no regular file, so whether a git repository was here is unknown")
+        with open(d / n, "rb") as fh:
+            if what.search(fh.read(limit)):
+                return n
+            if n == "config" and fh.read(1):
+                raise HistoryRecordError(f"{d / n} is too long to search, so whether a git repository was here is "
+                                         f"unknown")
+    return ""
+
+
+#: Inherited variables that name a repository. `env` drops them, so what they name is not read.
+_SELECTORS = ("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_OBJECT_DIRECTORY")
+#: The logs a review or its result leaves in a project. Each kind of row names or rests on commits.
+_REVIEW_LOGS = tuple(f".context/reviews/{n}.jsonl" for n in (
+    "verdicts", "recorded", "applied", "review-dispatches", "review-runs", "review-completions"))
+
+
+def _reviewed(root: Path) -> bool:
+    """Whether a review log of the project at `root` has a row. Raises OSError when one cannot be read."""
+    for n in _REVIEW_LOGS:
+        if _present(root / n):
+            with open(root / n, "rb") as fh:
+                if any(line.strip() for line in fh):
+                    return True
+    return False
 
 
 def no_repository(root: str | Path) -> bool:
-    """True only when `root` is in no git repository at all: git says exactly that, AND neither `root`
-    nor a directory above it holds any part of one (`_repository_evidence`). False
-    otherwise; reading from a repository git cannot open then fails, which is not "nothing". Raises
-    when git cannot run or a directory cannot be looked at."""
+    """True only when `root` is in no git repository and nothing says it ever was: git says exactly
+    that, neither `root` nor a directory above it holds any part of one (`_repository_evidence`), no
+    inherited variable names one, and no review log has a row (a review is of a commit). False
+    otherwise; reading then fails, which is not "nothing". Raises when git cannot run or a directory or
+    a log cannot be looked at."""
+    if any(v in os.environ for v in _SELECTORS):
+        return False
     cp = subprocess.run(["git", "rev-parse", "--git-dir"], cwd=str(root), capture_output=True,
                         timeout=TIMEOUT, env={**env(), "LC_ALL": "C", "LANGUAGE": ""})
     if cp.returncode == 0 or b"not a git repository" not in cp.stderr:
         return False
     here = Path(root).resolve()
-    return not any(_repository_evidence(d) for d in (here, *here.parents))
+    return not any(_repository_evidence(d) for d in (here, *here.parents)) and not _reviewed(here)
+
+
+def _leads_to(d: Path, git_dir: str) -> bool:
+    """Whether git, looking in directory `d`, finds the repository `git_dir` there."""
+    if os.path.realpath(d) == git_dir:
+        return True
+    dot = d / ".git"
+    if not dot.is_file():
+        return os.path.realpath(dot) == git_dir
+    with open(dot, "rb") as fh:                 # a linked worktree or a submodule
+        to = os.fsdecode(fh.read(1 << 16).removeprefix(b"gitdir:").strip())
+    return os.path.realpath(d / to) == git_dir
+
+
+def _require_nearest(root: str | Path, git_dir: str) -> None:
+    """Raises when a directory between `root` and the repository git took holds part of another one: git
+    passes over a damaged repository in silence and reads the next one above it."""
+    git_dir = os.path.realpath(git_dir)
+    here = Path(root).resolve()
+    for d in (here, *here.parents):
+        if _leads_to(d, git_dir):
+            return
+        if piece := _repository_evidence(d):
+            raise HistoryRecordError(f"{d} holds part of a git repository ({piece}) that git cannot open; git "
+                                     f"read the one at {git_dir} instead")
+    raise HistoryRecordError(f"the repository git read, {git_dir}, is not found at or above {here}")
+
+
+def _require_nothing_yet(root: str | Path) -> None:
+    """Raises when HEAD names no commit and anything shows that there were commits: a ref, the HEAD of
+    another worktree, or an entry in HEAD's log."""
+    why = ""
+    if _git(root, ["for-each-ref", "--count=1"], warnings=False) or _private_refs(root, "--format=%(refname)"):
+        why = "there are other refs"
+    elif any(ln.startswith(b"HEAD ") and ln[5:].strip(b"0")
+             for ln in _git(root, ["worktree", "list", "--porcelain"]).split(b"\n")):
+        why = "another worktree has one"
+    else:
+        log = Path(root) / os.fsdecode(_git(root, ["rev-parse", "--git-path", "logs/HEAD"]).removesuffix(b"\n"))
+        if _present(log):
+            why = "HEAD's log has entries" if os.stat(log).st_size else ""
+        elif subprocess.run(["git", "reflog", "exists", "HEAD"], cwd=str(root), capture_output=True,
+                            timeout=TIMEOUT, env=env()).returncode == 0:
+            why = "HEAD has a log"              # one that is not kept in a file of its own
+    if why:
+        raise HistoryRecordError(f"the history is incomplete: HEAD names no commit, but {why}")
 
 
 #: Refs each worktree has for itself. git lists only those of the worktree it runs in.
@@ -250,11 +362,18 @@ def ref_exists(root: str | Path, ref: str) -> bool:
 
 def require_complete_history(root: str | Path, walked: Iterable[Commit] | None = None,
                              tips: dict[str, str] | None = None) -> None:
-    """Raises HistoryRecordError when the repository does not hold its whole history. `walked` is a walk
-    of all refs: each parent of a commit in it must be in it too, and so must every tip (`_tips`)."""
-    if _git(root, ["rev-parse", "--is-shallow-repository"]).strip() != b"false":
-        raise HistoryRecordError("the repository is shallow: its history is incomplete "
-                                 "(git fetch --unshallow)")
+    """Raises HistoryRecordError when the repository git reads is not the nearest one, or does not hold
+    its whole history. A repository without any commit yet is whole (`_require_nothing_yet`). `walked`
+    is a walk of all refs: each parent of a commit in it must be in it too, and so must every tip."""
+    git_dir, _, is_shallow = _git(root, ["rev-parse", "--absolute-git-dir", "--is-shallow-repository"]) \
+        .removesuffix(b"\n").rpartition(b"\n")
+    _require_nearest(root, os.fsdecode(git_dir))
+    if is_shallow != b"false":
+        raise HistoryRecordError("the repository is shallow: its history is incomplete. Fetch it at full depth: "
+                                 "git fetch --unshallow (in CI, check out with full depth, e.g. fetch-depth: 0)")
+    if subprocess.run(["git", "rev-parse", "-q", "--verify", "HEAD"], cwd=str(root), capture_output=True,
+                      timeout=TIMEOUT, env=env()).returncode:
+        _require_nothing_yet(root)
     if walked is not None:
         walked = list(walked)
         have = {c.sha for c in walked}
@@ -381,17 +500,18 @@ def parse_commit(sha: str, raw: bytes) -> Commit:
             got[key] = value
     if not {b"tree", b"author", b"committer"} <= set(got):
         raise HistoryRecordError(f"commit {sha[:9]} lacks a tree, author or committer header")
-    enc = "utf-8"
+    enc, declared = "utf-8", ""
     if b"encoding" in got:
+        declared = got[b"encoding"].decode("ascii", "backslashreplace")[:60]
         try:
             enc = codecs.lookup(got[b"encoding"].decode("ascii").strip()).name
         except (LookupError, ValueError):
             enc = ""
         if not _ENCODINGS.fullmatch(enc):
-            enc = ""                # refused when its text is asked for
+            enc = ""                # refused when its text, or which task it names, is asked for
     author, _ = _ident(sha, "author", got[b"author"])
     committer, when = _ident(sha, "committer", got[b"committer"])
-    return Commit(sha, author, committer, _date(when), body, enc, tuple(parents))
+    return Commit(sha, author, committer, _date(when), body, enc, tuple(parents), declared)
 
 
 def parse_batch(shas: list[str], out: bytes) -> list[Commit]:
