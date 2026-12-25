@@ -103,7 +103,7 @@ bvp_scores_proposed:
 - [x] Every state change is an `aef:expect` on Task.status (input = required, output = resulting); every gateway branch has a `conditionExpression` in the code's words or is the gateway's default
 - [x] The validator with `--field-catalog` reports no errors and no io/gateway warnings on the new version (remaining warnings listed and explained)
 - [x] The map-to-code check compares declared state changes with `update-task.sh`'s transitions both ways; test with a fixture map that declares a transition the code forbids
-- [ ] Findings about the designer, validator or catalog format sent to 832 and listed in the build report
+- [x] Findings about the designer, validator or catalog format sent to 832 and listed in the build report (six findings sent 2026-12-25 on consult-832)
 
 **Depends on:** T-5913 (catalog).
 
