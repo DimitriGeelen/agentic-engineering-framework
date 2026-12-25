@@ -1,0 +1,296 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5892: Producer set must be read from git history with unambiguous framing: a commit's message text must never be able to alter or hide another field or record
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-25T17:50:47Z
+# ============================================================================
+
+task_id: T-5892
+task_name: "Producer set must be read from git history with unambiguous framing: a commit's message text must never be able to alter or hide another field or record"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-24T22:55:34Z
+completed: 2026-12-25T17:48:34Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-24T23:55:42+01:00
+last_commit: 2026-12-25T18:48:30+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  file — producer set must be read with unambiguous git-history framing (found by T-5879 round 2 review; details private). context and acceptance criteria (property level; details private). history records are read with unambiguous framing. build report — invariants result after the commit. record review round 1 (both SAFE-WITH-FIXES; framing holds) — M1-M6 for round 2. fabric normalize — depended_by of the new commit_records card (and 55 others) carried as forward edges; vocabulary findings 0. round 2 — "could not be determined" is never "nothing"; complete history, one ownership rule, merges and submodules seen (M1-M6). round 2 — vendored copy synced. round 2 — build report, criteria M1-M6 ticked, process counter in the readiness test. record review round 2 (codex UNSAFE, claude-code UNSAFE) — N1-N10 for round 3; grant provenance split to T-5901. round 3 — every ref and every parent counts, in one repository with one set of settings (N1-N10). round 3 — vendored copy synced. round 3 — two older fault-injection tests aim at the reads that still exist. round 3 — build report, criteria ticked. round 3 — build report, test count worded exactly. operator ruling — narrower staleness rule for round 3b; task-id matching on raw bytes; T-5903 filed for the remaining readers. round 3b — a merge that drops the task's work makes a green stale, later work of others does not; ids matched on raw bytes (S1, S2). round 3b — tests. round 3b — vendored copy synced. round 3b — build report, criteria ticked. record review round 3+3b (codex UNSAFE, claude-code UNSAFE) — blocking findings on the staleness rule; scope decision pending. operator ruling — staleness split to T-5904 (work of others by who made it); round 4 = P1-P7, the non-staleness gaps. round 4 — completeness is asked before filtering, unreadable is never absent, and a close that needs a verdict refuses on history git cannot read (P1-P7). round 4 — vendored copy synced. round 4 — a project in no repository has no damaged history, so its close is not refused for it. round 4 — vendored copy synced after the no-repository fix. round 4 — build report, criteria P1-P7. record review round 4 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — U1-U6 for round 5. round 5 — the nearest repository, an empty history only when nothing says otherwise, unreadable kept apart to the close. round 5 — tests. round 5 — vendored copy synced. round 5 — build report, criteria ticked. record review round 5 (codex UNSAFE, claude-code UNSAFE) — filesystem-manipulation findings vs typed-read defects; scope decision pending. round 6 — a git call that fails is no answer: not at the object and ancestry checks, not for a reused vote, not at the close's second look. vendored copy of round 6 synced. round 6 — build report, criteria ticked. round 6 report — regression count corrected. record review round 6 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES) — Y1-Y5 for a short round 6b. round 6b — a note of something unreadable counts without a fault, torn lines are recorded last, "missing" is checked against the history (Y1-Y5). vendored copy in sync (round 6b). round 6b — build report, criteria ticked. record the round-6b confirmation review (both SAFE-WITH-FIXES; claude-code's SAFE condition verified); remaining non-tick items moved to T-5904/T-5903. criterion 5 ticked — tests green in both modes, invariants pass, two-vendor review done (round 6b confirmation)
+
+# Key outcomes
+outcomes:
+  - 'Every git-history reader that feeds the producer set, vote reuse, ledger provenance or component attribution (all `git log`/`rev-list` parses in lib/verdict_ledger.py, plus any other lib/ module found by grep that frames records with separator bytes) reads structured fields in a way message/author/path content cannot alter (e.g. commit ids first, then per-commit fields read separately or NUL-framed with a validated field count; paths via `diff-tree -z`); listed in the build report'
+  - 'An unparseable or malformed record makes the reader refuse (the caller treats it as an error), never `continue`'
+  - '`GIT_NO_REPLACE_OBJECTS=1` on these verification reads'
+  - 'Adversarial tests for each reader (indexed and fallback paths): messages containing each separator byte, NUL-like and control characters, fake path lists; the author still appears in the producer set and the commit still counts for vote reuse'
+  - 'Existing verdict-ledger, judge and attribution tests green with and without PROJECT_ROOT; `bin/fw test invariants` passes; a two-vendor independent review of the change before close'
+  - 'M1 (round 2): every git failure in the `task_commits` command exits 3 with a reason; only "no git repository at all" stays an empty answer; each in-repo caller treats exit 3 as undetermined, in the safe direction (listed in the build report)'
+  - 'M2 (round 2): the readers that need the whole history refuse on a shallow repository and when a listed commit''s parent is missing from a full walk; grafts are not honoured'
+  - 'M3 (round 2): `task_commits.py files -z` prints exact paths ended by NUL and the in-repo scripts use it; line mode refuses (exit 3) a path with a newline or bytes that are not UTF-8'
+  - 'M4 (round 2): one ownership function (git''s subject, ASCII task ids) and one mention function, used by the index, the fallbacks, vote reuse and staleness'
+  - 'M5 (round 2): staleness, components and task-file versions see submodule changes whatever `.gitmodules` says, and what a merge changed against its first parent; a merge is producer work (staleness part moved to T-5904, operator 2026-12-25)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'record the round-6b confirmation review (both SAFE-WITH-FIXES; claude-code''s SAFE condition verified); remaining non-tick items moved to T-5904/T-5903'
+    source: git-mined
+  - description: 'record review round 6 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES) — Y1-Y5 for a short round 6b'
+    source: git-mined
+  - description: 'record review round 4 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — U1-U6 for round 5'
+    source: git-mined
+  - description: 'round 4 — vendored copy synced after the no-repository fix'
+    source: git-mined
+  - description: 'record review round 1 (both SAFE-WITH-FIXES; framing holds) — M1-M6 for round 2'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-25 — independent review round 1 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-25 — independent review round 2 (codex UNSAFE, claude-code UNSAFE; both independent; uses logged)'
+  - decision: '2026-12-25 — round 3 follow-up: how wide staleness is, and strict decoding (round 3b)'
+    rationale: 'with strict decoding everywhere, one malformed message anywhere in history permanently blocks every all-refs read. - Filed: the remaining readers outside this task''s files that do not use the shared git settings → T-5903.'
+    alternatives_rejected: ['keeping the round-3 rule (option 1) and measuring first (option 3). - **Chose (agent, operator informed, no objection):** task-id matching for ownership and mentions works on the raw message bytes (ASCII-only), so a message that is not valid text cannot block history reads; strict decoding stays where message text is interpreted as policy.']
+  - decision: '2026-12-25 — independent review round 3 + 3b (codex UNSAFE, claude-code UNSAFE; both independent; uses logged)'
+  - decision: '2026-12-25 — scope: staleness split out; "work of others" by who made it (operator)'
+    rationale: 'staleness is a separate property from history framing and completeness, and line counting cannot tell other people''s work from a producer undoing reviewed code.'
+    alternatives_rejected: ['one more combined round; content-based checks for staleness. - Until T-5904 lands, the round-3b staleness code stays in place (stricter than round 2, weaker than T-5904''s rule). - Round 4 → FIX (property level): P1 completeness is checked before any filtering, whenever HEAD exists, and the fault is recorded even when the file is absent now; P2 an evidence blob that cannot be read is a fault, distinct from "absent at that revision"; P3 the ledger''s commit identities are read without strict decoding of prose, and an unsupported encoding header refuses only reads that need that commit''s text; P4 any remaining repository evidence makes "no repository" refuse; P5 an invalid or over-long config count is a refusal, not a crash; P6 refs private to other worktrees are enumerated (or the limit is documented and tested); P7 a close that needs a reviewer verdict refuses on damaged history.']
+  - decision: '2026-12-25 — independent review round 4 (codex UNSAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-25 — independent review round 5 (codex UNSAFE, claude-code UNSAFE; both independent; uses logged)'
+  - decision: '2026-12-25 — scope: on-host manipulation is the T-3581 limit; final round fixes real defects (operator)'
+    rationale: 'five rounds each closed their targets while the reviewers found new variants of the same class, which gives no protection beyond what T-3581 already concedes; the real defects can withdraw a valid tick by accident.'
+    alternatives_rejected: ['fixing every on-host variant (option 2). - Round 6 (final) → FIX (property level): W1 the remaining readers that turn a failed git call into "invalid" or "not an ancestor" (`_worker_fault`''s object check, `_producer_commits_between`, the vote-reuse caller) return the typed unreadable fault; only the documented "absent"/"not an ancestor" exit statuses mean that; W2 the close step stops on unreadable before any write when it decides again (or reuses the preflight''s decisions); W3 the reflog probe accepts only the documented absence status and raises otherwise; W4 tests inject a failure at each of these points and assert no tick is written or withdrawn. The multibyte-encoding note goes to T-5903.']
+  - decision: '2026-12-25 — independent review round 6 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-25 — confirmation review of round 6b (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES → SAFE by its own condition; both independent; uses logged)'
+    chose: 'close T-5892 on this review under the operator''s ruling (only non-tick items remain, each with an owner). **Rejected:** a further round for items that change no tick.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/task-create/update-task.sh'
+  - '.agentic-framework/lib/access_grants.py'
+  - '.agentic-framework/lib/commit_records.py'
+  - '.agentic-framework/lib/human_ac_ticks.py'
+  - '.agentic-framework/lib/outside_commits.py'
+  - '.agentic-framework/lib/render_surface.sh'
+  - '.agentic-framework/lib/reviewer/judge_cli.py'
+  - '.agentic-framework/lib/task_commits.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.fabric/components/agents-docgen-generate-article.yaml'
+  - '.fabric/components/agents-docgen-generate-component.yaml'
+  - '.fabric/components/agents-fabric-fabric.yaml'
+  - '.fabric/components/agents-git-git.yaml'
+  - '.fabric/components/agents-healing-healing.yaml'
+  - '.fabric/components/agents-mcp-manifest.yaml'
+  - '.fabric/components/agents-observe-observe.yaml'
+  - '.fabric/components/agents-resume-resume.yaml'
+  - '.fabric/components/agents-termlink-termlink.yaml'
+  - '.fabric/components/bin-hook-enable.yaml'
+  - '.fabric/components/context-dispatcher.yaml'
+  - '.fabric/components/context-project-concerns.yaml'
+  - '.fabric/components/context-project-metrics-history.yaml'
+  - '.fabric/components/context-project-practices.yaml'
+  - '.fabric/components/hook-config.yaml'
+  - '.fabric/components/learnings-data.yaml'
+  - '.fabric/components/lib-access_grants.yaml'
+  - '.fabric/components/lib-arc.yaml'
+  - '.fabric/components/lib-assumption.yaml'
+  - '.fabric/components/lib-build.yaml'
+  - '.fabric/components/lib-bus.yaml'
+  - '.fabric/components/lib-bvp.yaml'
+  - '.fabric/components/lib-commit_records.yaml'
+  - '.fabric/components/lib-config-file.yaml'
+  - '.fabric/components/lib-consumer-recover.yaml'
+  - '.fabric/components/lib-harvest.yaml'
+  - '.fabric/components/lib-human_ac_ticks.yaml'
+  - '.fabric/components/lib-inception.yaml'
+  - '.fabric/components/lib-integrate.yaml'
+  - '.fabric/components/lib-message_router.yaml'
+  - '.fabric/components/lib-outside_commits.yaml'
+  - '.fabric/components/lib-pickup.yaml'
+  - '.fabric/components/lib-preflight.yaml'
+  - '.fabric/components/lib-promote.yaml'
+  - '.fabric/components/lib-prompt.yaml'
+  - '.fabric/components/lib-rail-identity.yaml'
+  - '.fabric/components/lib-task_commits.yaml'
+  - '.fabric/components/lib-tasks.yaml'
+  - '.fabric/components/lib-update.yaml'
+  - '.fabric/components/lib-validate-init.yaml'
+  - '.fabric/components/lib-verdict_ledger.yaml'
+  - '.fabric/components/lib-verify-acs.yaml'
+  - '.fabric/components/lib-verify_queue.yaml'
+  - '.fabric/components/lib-version.yaml'
+  - '.fabric/components/lib-write_set.yaml'
+  - '.fabric/components/patterns-data.yaml'
+  - '.fabric/components/policy-capability-overlay-tool-set.yaml'
+  - '.fabric/components/policy-designer-pin.yaml'
+  - '.fabric/components/policy-proxy-policy.yaml'
+  - '.fabric/components/policy-sandbox-profile.yaml'
+  - '.fabric/components/policy-value-drivers.yaml'
+  - '.fabric/components/tools-conformance-registry.yaml'
+  - '.fabric/components/tools-corpus_lint.yaml'
+  - '.fabric/components/tools-corpus_spec.yaml'
+  - '.fabric/components/web-app.yaml'
+  - '.fabric/components/web-templates-cockpit.yaml'
+  - '.tasks/active/T-5892-producer-set-must-be-read-from-git-histo.md'
+  - '.tasks/active/T-5901-grant-provenance-must-refuse-incomplete-.md'
+  - '.tasks/active/T-5903-remaining-git-readers-reviewpolicy-recor.md'
+  - '.tasks/active/T-5904-a-review-green-goes-stale-when-the-revie.md'
+  - 'agents/task-create/update-task.sh'
+  - 'docs/reports/T-5892-build-report.md'
+  - 'lib/access_grants.py'
+  - 'lib/commit_records.py'
+  - 'lib/human_ac_ticks.py'
+  - 'lib/outside_commits.py'
+  - 'lib/render_surface.sh'
+  - 'lib/reviewer/judge_cli.py'
+  - 'lib/task_commits.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/t3198_render_surface_attribution.bats'
+  - 'tests/unit/t3580_round8_test.py'
+  - 'tests/unit/t4075_inception_decide_tick_provenance.bats'
+  - 'tests/unit/t4768_cli_decide_commits_tick_provenance.bats'
+  - 'tests/unit/test_t3579_verdict_ledger.py'
+  - 'tests/unit/test_t4824_human_tick_untick.py'
+  - 'tests/unit/test_t5196_cat_file_batch.py'
+  - 'tests/unit/test_t5879_round5_derived_from_git.py'
+  - 'tests/unit/test_t5879_round7_reported_by_the_reader.py'
+  - 'tests/unit/test_t5892_commit_record_framing.py'
+  - 'tests/unit/test_t5892_round2_callers.py'
+  - 'tests/unit/test_t5892_round2_history.py'
+  - 'tests/unit/test_t5892_round3_callers.py'
+  - 'tests/unit/test_t5892_round3_history.py'
+  - 'tests/unit/test_t5892_round3b.py'
+  - 'tests/unit/test_t5892_round4_completeness.py'
+  - 'tests/unit/test_t5892_round4_records.py'
+  - 'tests/unit/test_t5892_round5_encodings.py'
+  - 'tests/unit/test_t5892_round5_repository.py'
+  - 'tests/unit/test_t5892_round6_reuse.py'
+  - 'tests/unit/test_t5892_round6_unread.py'
+  - 'tests/unit/test_t5892_round6b_answers.py'
+  - 'tests/unit/test_t5892_round6b_reuse.py'
+  - 'tests/web/test_t4133_readiness_perf.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-24T23:55:42'
+    action: 'T-5892: file — producer set must be read with unambiguous git-history framing (found by T-5879 round 2 review; details private)'
+  - time: '2026-12-24T23:58:55'
+    action: 'T-5892: context and acceptance criteria (property level; details private)'
+  - time: '2026-12-25T00:55:31'
+    action: 'T-5892: history records are read with unambiguous framing'
+  - time: '2026-12-25T00:57:15'
+    action: 'T-5892: build report — invariants result after the commit'
+  - time: '2026-12-25T01:04:18'
+    action: 'T-5892: record review round 1 (both SAFE-WITH-FIXES; framing holds) — M1-M6 for round 2'
+  - time: '2026-12-25T02:16:56'
+    action: 'T-5892: fabric normalize — depended_by of the new commit_records card (and 55 others) carried as forward edges; vocabulary findings 0'
+  - time: '2026-12-25T02:34:12'
+    action: 'T-5892: round 2 — "could not be determined" is never "nothing"; complete history, one ownership rule, merges and submodules seen (M1-M6)'
+  - time: '2026-12-25T02:34:52'
+    action: 'T-5892: round 2 — vendored copy synced'
+  - time: '2026-12-25T02:59:53'
+    action: 'T-5892: round 2 — build report, criteria M1-M6 ticked, process counter in the readiness test'
+  - time: '2026-12-25T11:09:36'
+    action: 'T-5892: record review round 2 (codex UNSAFE, claude-code UNSAFE) — N1-N10 for round 3; grant provenance split to T-5901'
+  - time: '2026-12-25T11:25:00'
+    action: 'T-5892: round 3 — every ref and every parent counts, in one repository with one set of settings (N1-N10)'
+  - time: '2026-12-25T11:25:27'
+    action: 'T-5892: round 3 — vendored copy synced'
+  - time: '2026-12-25T11:36:03'
+    action: 'T-5892: round 3 — two older fault-injection tests aim at the reads that still exist'
+  - time: '2026-12-25T11:45:29'
+    action: 'T-5892: round 3 — build report, criteria ticked'
+  - time: '2026-12-25T11:45:37'
+    action: 'T-5892: round 3 — build report, test count worded exactly'
+  - time: '2026-12-25T12:05:28'
+    action: 'T-5892: operator ruling — narrower staleness rule for round 3b; task-id matching on raw bytes; T-5903 filed for the remaining readers'
+  - time: '2026-12-25T12:36:41'
+    action: 'T-5892: round 3b — a merge that drops the task''s work makes a green stale, later work of others does not; ids matched on raw bytes (S1, S2)'
+  - time: '2026-12-25T12:36:49'
+    action: 'T-5892: round 3b — tests'
+  - time: '2026-12-25T12:37:07'
+    action: 'T-5892: round 3b — vendored copy synced'
+  - time: '2026-12-25T12:38:27'
+    action: 'T-5892: round 3b — build report, criteria ticked'
+  - time: '2026-12-25T12:52:16'
+    action: 'T-5892: record review round 3+3b (codex UNSAFE, claude-code UNSAFE) — blocking findings on the staleness rule; scope decision pending'
+  - time: '2026-12-25T12:56:22'
+    action: 'T-5892: operator ruling — staleness split to T-5904 (work of others by who made it); round 4 = P1-P7, the non-staleness gaps'
+  - time: '2026-12-25T13:25:58'
+    action: 'T-5892: round 4 — completeness is asked before filtering, unreadable is never absent, and a close that needs a verdict refuses on history git cannot read (P1-P7)'
+  - time: '2026-12-25T13:26:09'
+    action: 'T-5892: round 4 — vendored copy synced'
+  - time: '2026-12-25T13:37:11'
+    action: 'T-5892: round 4 — a project in no repository has no damaged history, so its close is not refused for it'
+  - time: '2026-12-25T13:37:29'
+    action: 'T-5892: round 4 — vendored copy synced after the no-repository fix'
+  - time: '2026-12-25T13:57:02'
+    action: 'T-5892: round 4 — build report, criteria P1-P7'
+  - time: '2026-12-25T14:05:49'
+    action: 'T-5892: record review round 4 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — U1-U6 for round 5'
+  - time: '2026-12-25T15:01:33'
+    action: 'T-5892: round 5 — the nearest repository, an empty history only when nothing says otherwise, unreadable kept apart to the close'
+  - time: '2026-12-25T15:01:42'
+    action: 'T-5892: round 5 — tests'
+  - time: '2026-12-25T15:01:55'
+    action: 'T-5892: round 5 — vendored copy synced'
+  - time: '2026-12-25T15:18:36'
+    action: 'T-5892: round 5 — build report, criteria ticked'
+  - time: '2026-12-25T15:23:28'
+    action: 'T-5892: record review round 5 (codex UNSAFE, claude-code UNSAFE) — filesystem-manipulation findings vs typed-read defects; scope decision pending'
+  - time: '2026-12-25T17:15:21'
+    action: 'T-5892: round 6 — a git call that fails is no answer: not at the object and ancestry checks, not for a reused vote, not at the close''s second look'
+  - time: '2026-12-25T17:15:48'
+    action: 'T-5892: vendored copy of round 6 synced'
+  - time: '2026-12-25T17:19:33'
+    action: 'T-5892: round 6 — build report, criteria ticked'
+  - time: '2026-12-25T17:19:42'
+    action: 'T-5892: round 6 report — regression count corrected'
+  - time: '2026-12-25T17:30:52'
+    action: 'T-5892: record review round 6 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES) — Y1-Y5 for a short round 6b'
+  - time: '2026-12-25T17:59:01'
+    action: 'T-5892: round 6b — a note of something unreadable counts without a fault, torn lines are recorded last, "missing" is checked against the history (Y1-Y5)'
+  - time: '2026-12-25T17:59:25'
+    action: 'T-5892: vendored copy in sync (round 6b)'
+  - time: '2026-12-25T18:21:28'
+    action: 'T-5892: round 6b — build report, criteria ticked'
+  - time: '2026-12-25T18:25:28'
+    action: 'T-5892: record the round-6b confirmation review (both SAFE-WITH-FIXES; claude-code''s SAFE condition verified); remaining non-tick items moved to T-5904/T-5903'
+  - time: '2026-12-25T18:48:30'
+    action: 'T-5892: criterion 5 ticked — tests green in both modes, invariants pass, two-vendor review done (round 6b confirmation)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 43 commit(s), 1133 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [security, review-ledger, provenance]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 1133
+  commits: 44
+  files_changed: 106
+  lines_added: 10225
+  lines_removed: 1956
+  footprint_refreshed_at: '2026-12-25T17:51:00Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5892-producer-set-must-be-read-from-git-histo.md
+generated_by: context-agent-hybrid

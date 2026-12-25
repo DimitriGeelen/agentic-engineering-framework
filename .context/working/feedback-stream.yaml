@@ -66144,3 +66144,21 @@ scan_id: R-ebf5b883
 task_id: T-5883
 payload:
   task_file: .tasks/active/T-5883-reviewer-seat-that-cannot-observe-an-out.md
+---
+kind: scan_emitted
+timestamp: '2026-12-25T17:50:31Z'
+scan_id: R-29f631d1
+task_id: T-5892
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-25T17:50:31Z'
+scan_id: R-29f631d1
+task_id: T-5892
+payload:
+  task_file: .tasks/active/T-5892-producer-set-must-be-read-from-git-histo.md

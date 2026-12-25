@@ -14,12 +14,12 @@ description: >
   an adversarial test per reader and its own independent review. Security-relevant:
   it bears on whether a producer can review their own work.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [security, review-ledger, provenance]
-components: []
+components: [agents/task-create/update-task.sh, lib/access_grants.py, lib/commit_records.py, lib/human_ac_ticks.py, lib/outside_commits.py, lib/render_surface.sh, lib/task_commits.py, lib/verdict_ledger.py, tests/unit/test_t3579_verdict_ledger.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -48,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T22:55:34Z
-last_update: 2026-12-25T16:48:59Z
-date_finished:
+last_update: 2026-12-25T17:48:34Z
+date_finished: 2026-12-25T17:48:34Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -518,3 +518,21 @@ Details private (T-5578): `.context/private/security/T-5892/round6b/results/`. B
 
 ### 2026-12-24T22:57:08Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-25T17:48:34Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-29f631d1
+- **Timestamp:** 2026-12-25T17:50:31Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — Every git-history reader that feeds the producer set, vote reuse, ledger provenance or component attribution (all `git log`/`rev-list` parses in lib/verdict_ledger.py, plus any other lib/ module found
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=lib/verdict_ledger.py in: Every git-history reader that feeds the producer set, vote reuse, ledger provenance or component attribution (all `git log`/`rev-list` parses in lib/v`
