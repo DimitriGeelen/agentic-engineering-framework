@@ -932,6 +932,16 @@ font-family: 'Outfit';
     text-rendering: geometricPrecision; /* T-1256: unhinted, so a label's width does not change with zoom or engine */
     paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
   .edge-hit { fill: none; stroke: transparent; stroke-width: 16; cursor: pointer; }
+  /* T-1911, T-1912: every flow's arrowheads are painted by its .edge-head copy, in one layer after every flow and every
+     flow label (g.edge-heads, the last child of #g-edges), so no label background covers any arrowhead */
+  .edge-path.head-above { marker-start: none; marker-end: none; }
+  /* markerUnits is strokeWidth: the copy carries the line's width, or its arrowheads change size. It does NOT carry the
+     line's opacity (traversed .9, floating .7): a translucent copy over the line lets the line show through the head
+     (reviewer amber on T-1912); a solid head is what be.5 already painted for a labelled flow */
+  .edge-head { stroke-width: 1.5; }
+  .edge-head.selected, .edge-head.dragging { stroke-width: 2.5px; }
+  .edge-head[data-instance="traversed"] { stroke-width: 2px; }
+  .edge-head.floating { stroke-width: 1.5px; }
 
   /* Edge handles — only rendered for the currently selected edge */
   .edge-handle { cursor: grab; }
@@ -6080,6 +6090,7 @@ function renderEdges() {
   renderPhases();   // T-1473: phases (groups + categories), read-only, against the pool as drawn
   gEdges.innerHTML = '';
   gHandles.innerHTML = '';
+  const heads = el('g', { class: 'edge-heads', 'pointer-events': 'none' });   // T-1912: every flow's arrowheads, last
   for (const e of state.edges) {
     const src = findNode(e.source);
     const tgt = findNode(e.target);
@@ -6193,6 +6204,29 @@ function renderEdges() {
       g.appendChild(el('rect', { x: lp.rx, y: lp.ry, width: lp.rw, height: 14, fill: 'var(--bg)', rx: 2, 'data-elr': e.id }));
       g.appendChild(el('text', { x: lp.tx, y: lp.ty, class: 'edge-label', 'text-anchor': lp.anchor, 'data-el': e.id }, [text(e.name)]));
     }
+    // T-1911: a label's opaque background is painted after the flow's line, so a label set next to its target hid half
+    // of its own arrowhead (5 corpus maps at Fit; reviewer on T-1910). T-1912: a NEIGHBOURING flow's label did the same
+    // (verification-gate, the flow into frw_gw_rca under 'RCA/evolution/inception'; reviewer V-20261224-1cbc73fe), since
+    // each flow's group is painted after the ones before it. So every flow's END MARKERS are painted on an unstroked
+    // copy of its line that takes no pointer events, in one layer after every flow and label (heads, appended last to
+    // #g-edges below). The line keeps its marker attributes (label placement reads them, T-1277) but stops painting
+    // them (.head-above, CSS), so an arrowhead is painted once, not twice over itself.
+    // A CLONE of the line carries its markers, so they stay applied in one place (T-598's guard: one source-cue
+    // application, switched with marker-end on selection). The copy carries the group's state classes, which the CSS
+    // reads for the line's width (markerUnits is strokeWidth) and opacity.
+    {
+      const ep = g.querySelector('path.edge-path');
+      if (ep) {
+        const hd = ep.cloneNode(false);
+        hd.setAttribute('class', 'edge-head' + (isSelected ? ' selected' : '') + (isBeingDragged ? ' dragging' : '') + (isFloating ? ' floating' : ''));
+        hd.setAttribute('fill', 'none'); hd.setAttribute('stroke', 'none');
+        hd.setAttribute('pointer-events', 'none');
+        hd.setAttribute('data-head-of', e.id);
+        if (g.getAttribute('data-instance') === 'traversed') hd.setAttribute('data-instance', 'traversed');
+        ep.classList.add('head-above');
+        heads.appendChild(hd);
+      }
+    }
 
     // Handles only when this edge is selected
     if (isSelected) {
@@ -6288,6 +6322,7 @@ function renderEdges() {
     g.addEventListener('click', ev => { ev.stopPropagation(); onEdgeClick(e); });
     gEdges.appendChild(g);
   }
+  gEdges.appendChild(heads);   // T-1912: above every flow line and every flow label background
 
   // When an edge is selected, also render port indicators on its source and target nodes.
   // The indicators are clickable: click one to pin the endpoint to that port. They are
@@ -15981,7 +16016,7 @@ const BPMN_EXPORTER = 'aef-workflow-designer';
 //
 // KEEP IN STEP WITH ./VERSION. Not by remembering — tools/_t808-version-parity.sh is
 // wired into release-designer.sh ahead of every write to dist/.
-const APP_VERSION = '0.55.0-be.4';
+const APP_VERSION = '0.55.0';
 
 // A comment is the document's doc block only if it LEADS the document — appears
 // before any element child — and is not our own trailer. Position is the rule AEF's
