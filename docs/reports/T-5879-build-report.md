@@ -536,3 +536,47 @@ No live judge run was made.
 - `40e47062c`: Z1-Z5 and their tests
 - `de302b288`: vendored copy synced
 - the commit that adds this section (`T-5879: round 10b — build report, criteria ticked`)
+
+# Round 10c (AA1-AA4, last)
+
+The edges of round 10b's holding of rows. Where this section and round 10b's differ, this one holds.
+
+## What changed (lib/verdict_ledger.py)
+
+| Item | Property now held | Where |
+|---|---|---|
+| AA1 | A failure while rows are held back (no answer from git, a file that cannot be written) is returned as a named refusal and journalled; the caller is told that its verdict is on disk. The rows to hold are taken from the check that was already made, so git is not asked for them again. When HEAD cannot be read either, the refusal says that the commit state is unknown, and that is journalled too. | `_commit_verdicts`, `_held_back` |
+| AA2 | The advice for an uncommitted verdict row follows from what a commit of it would do now: "its worker commits it, or an operator discards it" while the committed task file shows the text that was judged; only the discard when it does not, when git does not answer, or when the row has not the recorder's shape. The journal only tells what happened. The refusal to acknowledge an uncommitted row gives the same advice. | `_uncommitted_why`, `acknowledge` |
+| AA3 | Held rows are seen by every reader of the ledger module, the audit and `discard` included. Whoever takes the ledger lock next restores them, and so does the start of a verdict commit. A receipt is held before its row and restored after it, so no moment leaves a receipt without its row. Each file is replaced in one step, so a killed run leaves no part of a line. | `_log_bytes`, `_restore_held`, `_swap`, `_ledger_lock` |
+
+`judge_cli.py` and `review_cost.py` did not need a change.
+
+## Behaviour to know about
+
+- Held rows now stand in `.context/locks/` (`verdicts.jsonl.held`, `recorded.jsonl.held`), which is gitignored, no longer beside the logs, where a commit of the whole directory could have taken them along.
+- A reader restores nothing. It shows a held row at the end of the log, as uncommitted.
+- A lock taken again by the same thread restores nothing either: that is the commit itself writing its journal.
+
+## Tests
+
+- New: `tests/unit/test_t5879_round10c_held_rows.py`, 34 tests. A run is killed for real (its own process) at the commit, before and after each replacement of a file and before each removal, 15 points; after each, the audit, `discard`, the next commit and a fresh clone are asked. All 34 fail with the round 10b module; some of them only because they use names or places that are new in this round.
+- Changed: two round 10b tests look for held files in their new place, and the one on a killed run hands over the rows instead of their ids and expects readers to see the held row.
+- Every Python test file naming one of the four modules (149 with tests, one process per file): 3536 passed, 0 failed, in each mode, first without and then with `PROJECT_ROOT`.
+- Related bats: 16 files, 179 ok, 0 not ok. `bin/fw test invariants`: 175 ok, 0 not ok. `bin/fw vendor self --check`: in sync.
+- On this repository the ledger audit output (463 rows, 0 failures) and the producer sets of all 98 tasks with verdicts are identical under the round 10b and round 10c code on the same repository state. These rules themselves are shown by tests only.
+
+No live judge run was made.
+
+## Not done
+
+1. Readers outside the ledger module (Watchtower, the Human-tick audit) read the log file itself and do not see a held row. They look for committed green verdicts, which are never held.
+2. When a run is killed but its `git commit` lives on, the next holder of the lock may restore the rows before git has read the file. Such a commit takes them along, as one made another way does (round 10b, item 1).
+3. The check of the text and the commit are still two steps (round 10, item 1), and the text is still checked for rows of other workers too, so no answer from git for one of those refuses the commit.
+4. The new test file has no component card.
+5. Items 1 to 3 of round 10b's list still stand.
+
+## Commits of this round
+
+- `c77b9dd96`: AA1-AA4 and their tests
+- `389a0bdc6`: vendored copy synced
+- the commit that adds this section (`T-5879: round 10c — build report, criteria ticked`)

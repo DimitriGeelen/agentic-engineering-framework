@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:25:32Z
-last_update: 2026-12-25T17:22:13Z
+last_update: 2026-12-25T18:27:56Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -170,6 +170,11 @@ bvp_scores_proposed:
 - [x] Z4: no answer from git at recording is a named refusal (`history-unreadable`), distinct from `not-as-committed`
 - [x] Z5: the refusal for a mix of resolved and open ids names every open one, with a command that works
 - [x] Round 10b regression: every test file touching verdict_ledger / judge_cli / review_cost / commit_records green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`; ledger audit output and producer sets on this repository identical before and after
+- [x] AA1: a failure while rows are held back is a named, journalled refusal, and git is not asked for the rows a second time
+- [x] AA2: the advice for an uncommitted row follows from what a commit of it would do now ("its worker commits it, or an operator discards it"; only the discard when the text differs or git does not answer)
+- [x] AA3: the audit and `discard` see held rows; the start of a verdict commit and every new holder of the ledger lock restore them; no moment leaves a receipt without its row
+- [x] AA4: tests for each, including a run killed at its commit and before and after every change of a file, in the checkout and in a clone
+- [x] Round 10c regression: every test file touching verdict_ledger / judge_cli / review_cost / commit_records green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`; ledger audit output and producer sets on this repository identical before and after
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
