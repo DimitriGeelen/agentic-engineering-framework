@@ -651,14 +651,55 @@ def renames(root: str | Path, commit: Commit) -> list[tuple[str, str]]:
     return list(got)
 
 
-def clean_merge(root: str | Path, first: str, second: str) -> str:
-    """The id of the tree git makes when it merges commit `second` into `first` with nobody's help; ''
-    when they conflict. Needs git 2.38. The objects it makes stay in the repository, where nothing names
-    them. Attributes come from `first`, where git can be told so (2.41), not from the working tree."""
-    args = ["merge-tree", "--write-tree", "--no-messages", "--allow-unrelated-histories", first, second]
+def clean_merge(root: str | Path, first: str, second: str) -> tuple[str, frozenset[str]]:
+    """(tree, conflicted paths): what git makes when it merges commit `second` into `first` with nobody's
+    help. In the tree a conflicted path holds conflict markers or one side. No attribute committed in the
+    project or set for the user is honoured, so neither `merge=union` nor a configured driver has a part in
+    it: every text is merged as text (T-5904 round 2). What `$GIT_DIR/info/attributes` says cannot be turned
+    off, nor can the working tree's before git 2.41: `merge_drivers` tells. Needs git 2.38. The objects it
+    makes stay in the repository, where nothing names them."""
+    args = [*_TEXT_MERGE, "merge-tree", "--write-tree", "-z", "--name-only", "--no-messages",
+            "--allow-unrelated-histories", first, second]
     cp = subprocess.run(["git", *args], cwd=str(root), capture_output=True, timeout=TIMEOUT,
-                        env={**env(), "GIT_ATTR_SOURCE": first})
-    tree = cp.stdout.split(b"\n", 1)[0]
-    if cp.returncode not in (0, 1) or not _ID_RE.match(tree):
-        raise subprocess.CalledProcessError(cp.returncode, ["git", *args[:2]], cp.stdout, cp.stderr)
-    return tree.decode() if cp.returncode == 0 else ""
+                        env=_no_attributes(root))
+    tok = cp.stdout.split(b"\0")
+    if cp.returncode not in (0, 1) or not _ID_RE.match(tok[0]):
+        raise subprocess.CalledProcessError(cp.returncode, ["git", "merge-tree"], cp.stdout, cp.stderr)
+    if tok.pop() != b"" or not all(tok) or (len(tok) > 1) != (cp.returncode == 1):
+        raise HistoryRecordError(f"the merge of {first[:9]} and {second[:9]} could not be read")
+    return tok[0].decode(), frozenset(map(os.fsdecode, tok[1:]))
+
+
+_TEXT_MERGE = ("-c", "merge.default=text", "-c", f"core.attributesFile={os.devnull}")
+
+
+def _no_attributes(root: str | Path) -> dict[str, str]:
+    """`env` with the attributes read from an empty tree and none from the system."""
+    empty = _git(root, ["hash-object", "-t", "tree", "--stdin"], b"").strip().decode()
+    return {**env(), "GIT_ATTR_SOURCE": empty, "GIT_ATTR_NOSYSTEM": "1"}
+
+
+def merge_drivers(root: str | Path, names: Sequence[str]) -> dict[str, str]:
+    """{path: driver} of those of `names`, given from the top of the repository, that `clean_merge` does not
+    merge as plain text or binary."""
+    top = _git(root, ["rev-parse", "--show-toplevel"], warnings=False).removesuffix(b"\n")
+    cp = subprocess.run(["git", *_TEXT_MERGE, "check-attr", "-z", "--stdin", "merge"], cwd=os.fsdecode(top),
+                        input=b"".join(os.fsencode(n) + b"\0" for n in names), capture_output=True,
+                        timeout=TIMEOUT, env=_no_attributes(root))
+    if cp.returncode:
+        raise subprocess.CalledProcessError(cp.returncode, ["git", "check-attr"], cp.stdout, cp.stderr)
+    tok = cp.stdout.split(b"\0")
+    if tok.pop() != b"" or [os.fsdecode(t) for t in tok[::3]] != list(names) or len(tok) != 3 * len(names):
+        raise HistoryRecordError("the merge attributes could not be read")
+    return {n: v.decode("utf-8", "backslashreplace") for n, v in zip(names, tok[2::3])
+            if v not in (b"unspecified", b"set", b"unset", b"text", b"binary")}
+
+
+def named_commit(root: str | Path, prefix: str) -> str:
+    """The full id of the one commit whose id begins with `prefix`, reachable from a ref or not. Raises
+    HistoryRecordError when the repository holds none, or more than one."""
+    got = [s for s in _git(root, ["rev-parse", f"--disambiguate={prefix}"], warnings=False).decode("ascii").split()
+           if is_commit(root, s)]
+    if len(got) != 1:
+        raise HistoryRecordError(f"the id {prefix[:12]} names {'more than one' if got else 'no'} commit here")
+    return got[0]
