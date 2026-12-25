@@ -472,6 +472,15 @@ Details private (T-5578): `.context/private/security/T-5879/round6/results/`. Bo
 - R5: without a repository, re-issue with no note left is not refused by history checks, and the audit says "no repository" instead of history-repair advice.
 - R6: tests compare the verb's report with the counting result by row identity, not by count; cases for a hook that rewrites only a row's text, the log changed after the commit, re-issue after a foreign row, an id under two criteria, CRLF, and the audit without a repository.
 
+### 2026-12-25 — independent review round 7 (codex UNSAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)
+Details private (T-5578): `.context/private/security/T-5879/round7/results/`. Both: R1, R4, R5, R6 hold; no commit outside the identity limit newly counts by itself. Both found the same two gaps, one introduced by round 7: the criterion digest on a resolution row is trusted without being bound to the criterion the row names, so after renumbering a resolution can count while the escalation's note still stands; and ids known only from a row the operator did not write are still accepted by `--verdict-id` (the audit even prints that command). Round 8 → FIX (property level):
+- T1: a resolution's digest must equal the digest of the criterion it names, in its own commit's task file; each verdict id is bound to the criterion it was raised on (from the escalating verdict or an earlier row); on a mismatch the verb refuses and names the criterion that now matches; with no recorded digest, a note of that id anywhere blocks.
+- T2: an id supported only by a resolution row (no note, no escalation record) is refused, and the audit, pending-rows message and re-issue advice say so instead of printing a ready command.
+- T3: printed re-issue commands name only the ids still unsettled.
+- T4: verdict ids must match the verdict-id form (no control characters, no leading dash).
+- T5: the audit's repository check runs inside its error handling; committed log blobs are read as bytes (no decode/encode round trip).
+- T6: tests for each case above, asserting both reader rejection and the verb's report, in the checkout and in a clone.
+
 ### 2026-12-25 — round 3: places where the spec could not be taken literally
 - **Chose:** (c) the operator's ruling and mention-mark ledgers are on the register list, added rows only, because recording a ruling would otherwise end vote reuse; (a) new evidence files stay review records when they are plain, not executable, and under `.context/reviews/evidence/T-…/` or the image store under a content-hash name; (b) an operator commit that touches applied.jsonl alone also counts as the verb's own commit, not only one that touches the task file too.
 - **Why:** (a) every verdict commit adds its evidence, so counting that as work makes each reviewer a producer and voids its own verdict (measured on this repository: 32 existing verdicts failed the audit when only the image store was missing from the list). (b) The escalation note is no longer committed, so resolving it usually returns the task file to its committed content and leaves nothing in it to commit.
