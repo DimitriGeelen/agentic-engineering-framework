@@ -47,7 +47,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T20:25:32Z
-last_update: 2026-12-25T00:57:22Z
+last_update: 2026-12-25T02:00:56Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -122,6 +122,13 @@ bvp_scores_proposed:
 - [x] N5: a commit list and its path lists of different length is an error in `_producer_commits_between`, not a dropped commit
 - [x] N6: in a project below the top of its repository, review records and operator resolutions are recognised, and a path outside the project is work
 - [x] Round 4 regression: every test file touching verdict_ledger / judge_cli / review_cost green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`
+- [x] P1 (replaces N1's local mark): whether a run-end commit is a review record, and whether a resolution counts, is decided from the commit's own content; a fresh clone gives the same answer as the checkout that made it
+- [x] P2: a commit that cannot be read back is reported as "commit state unknown; do not re-run", never as "NOT COMMITTED"
+- [x] P3: whole valid rows another writer appends between the check and the commit do not make the framework identity a producer
+- [x] P4: `resolve-escalation` issues again a resolution that does not count, also when the note is gone; the refusal and the audit WARN name the command
+- [x] P5: `_read` splits at a newline byte only, an unfinished last line is rejected where rows are validated, a pending copy of a counted row is named, and a history failure in the audit is a WARN
+- [x] P6: a content filter that would change the committed bytes is refused before anything is written; without a repository the pending-row refusal does not apply; each commit's paths are asked for by its id
+- [x] Round 5 regression: every test file touching verdict_ledger / judge_cli / review_cost / commit_records green with and without PROJECT_ROOT, the related bats, `bin/fw test invariants`
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -308,7 +315,7 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
-python3 -m pytest tests/unit/test_t5879_run_end_and_operator_commits.py tests/unit/test_t5852_completion_and_apply_commit.py tests/unit/test_t5486_vote_reuse.py -q > /tmp/.t5879 2>&1 && grep -q passed /tmp/.t5879
+python3 -m pytest tests/unit/test_t5879_run_end_and_operator_commits.py tests/unit/test_t5879_round5_derived_from_git.py tests/unit/test_t5852_completion_and_apply_commit.py tests/unit/test_t5486_vote_reuse.py -q > /tmp/.t5879 2>&1 && grep -q passed /tmp/.t5879
 bin/fw vendor self --check --task T-5879
 
 ## RCA

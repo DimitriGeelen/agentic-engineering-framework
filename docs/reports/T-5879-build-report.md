@@ -189,3 +189,48 @@ No live judge run was made.
 - `4f37da762`: N1-N6 and their tests
 - `3ced62363`: vendored copy synced
 - the commit that adds this section (`T-5879: round 4 — build report, criteria ticked`)
+
+# Round 5 (P1-P6)
+
+Round 4 marked a commit that differed from what was checked in an uncommitted local file, so another clone could judge the same commit differently. That mark now decides nothing: the answer comes from the commit itself. Where this section and the earlier ones differ, this one holds. T-5897 (evidence and registers) and T-5892 (history records) were not touched.
+
+## What changed (lib/verdict_ledger.py unless named)
+
+| Item | Property now held | Where |
+|---|---|---|
+| P1 | A resolution counts only when its commit adds exactly the one row the verb writes, and the task file is its parent's version plus the verb's own edit. If the commit leaves the task file alone, that file must carry no note of the escalation. | `_not_the_verbs_commit`, `_still_noted` |
+| P1 | A commit by the judge's identity is a review record only when it adds whole rows, of the kind each writer appends, to the run-end logs and changes nothing else. | `_records_only` |
+| P2 | A commit that cannot be read back is reported as "commit state unknown; do not re-run", never as "NOT COMMITTED". | `_commit_checked`; lib/reviewer/judge_cli.py |
+| P3 | Whole valid rows appended between the check and the commit are accepted, and the framework identity does not become a producer. | `_commit_differs` |
+| P4 | `resolve-escalation` issues a resolution again when the earlier one does not count, even if the note is gone. The refusal and the audit WARN print the command. | `_unresolved`, `_reissue` |
+| P5 | Logs are split at a newline byte only. An unfinished last line is no row where rows are validated. The audit judges each resolution by the line it stands on, so a pending copy of a counted row is named. A history failure there is one WARN. | `_numbered`, `_jsonl`, `_foreign_row`, `uncounted_resolution_lines`; `read_jsonl` in lib/review_cost.py |
+| P6 | A content filter that would change the committed bytes is refused before anything is written. Without a repository, pending rows refuse nothing. Each commit's paths are asked for by its id. | `_filter_fault`, `operator_verb_and_commit`, `_commit_paths_of` |
+
+## Behaviour to know about
+
+- **One new refusal.** If the committed task file carries the note and the working file holds other edits, `resolve-escalation` now refuses and asks for the task file to be committed first. The resolution could not have counted.
+- **`verdict release` needs no re-issue.** It takes effect from the log at once, whether or not its commit succeeds.
+- A committed resolution that did not count is no longer named once a later one that counts covers the same escalation.
+- On a task file with CRLF line endings, the verb writes newlines, as before. The check now expects exactly that; before, it did not recognise the criterion in such a file.
+
+## Tests
+
+- New: `tests/unit/test_t5879_round5_derived_from_git.py`, 50 tests. The P1 and P3 hook and append cases are evaluated in the checkout and in a fresh clone. Three tests of round 4 changed with the behaviour.
+- Every Python test file naming verdict_ledger, judge_cli, review_cost or commit_records (134): 2870 tests in each mode, with and without `PROJECT_ROOT`. 2869 passed and one failed in each: a process-isolation test in `t5008_seat_process_isolation_test.py`. Both modes ran at the same time and that test uses `pkill`, so the two copies probably disturbed each other. Run alone, the file passed in both modes.
+- Related bats: 16 files, 179 ok, 0 not ok, 0 skipped.
+- `bin/fw test invariants`: 175 ok, 0 not ok, after the new test file was committed. `bin/fw vendor self --check --task T-5879`: in sync.
+- On this repository the ledger audit output and the producer sets of all 98 tasks with verdicts are identical before and after. Its log holds no resolution row yet, so the resolution rules are shown by tests only.
+
+No live judge run was made.
+
+## Not done
+
+1. If something replaces the verb's row, inside the verb's own commit, with another row of exactly the verb's form, the operator is told the commit differs, but every clone still counts it. This belongs with the identity limit of T-3581.
+2. `load_ledger` and the append-only history check still read a carriage return as a line end. P5 named `_read` only.
+3. Items 1 to 4 of round 4's list still stand.
+
+## Commits of this round
+
+- `d5a80c78d`: P1-P6 and their tests
+- `e46fe339b`: vendored copy synced
+- the commit that adds this section (`T-5879: round 5 — build report, criteria ticked`)
