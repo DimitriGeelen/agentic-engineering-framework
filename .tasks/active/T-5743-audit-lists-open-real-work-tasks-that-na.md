@@ -94,6 +94,8 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
+> **Input, not yet scoped (2026-12-25, via AEF-ontology-agent; their consult record .context/project/consult-arcs-2026-12-12.md):** 100-Video-riper-and-translation-app (msg 2d120051) agrees with option (b) and adds: also list arcs whose tasks are all done — 6 of its draft arcs with finished work were never closed because nothing listed them; 66 arc-less tasks sat started-work for months unnoticed. It also reports its mail went unsurfaced for two weeks (see T-5718, T-5719).
+
 **Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
 
 **Problem / hypothesis:** <what we think is wrong and why>
