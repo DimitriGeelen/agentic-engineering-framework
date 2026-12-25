@@ -1755,8 +1755,12 @@ OUTCOME_EVIDENCE_INSTRUCTION = (
     "Do NOT perform the act, and do not run anything that changes state: you judge only whether "
     "its OUTCOME is already there. Vote green ONLY with read-only command evidence that observes "
     "the outcome: `Location: command: <the read-only command>` and its output quoted verbatim as "
-    "Evidence. When the outcome cannot be observed read-only, or the command shows it absent, "
-    "vote amber and name exactly what is missing. A criterion that turns out to need a login, a "
+    "Evidence. The output of such a command recorded in the task (a runme log quoted verbatim, a "
+    "Measured block naming its command) is command evidence too: judge it, quote it, and cite it "
+    "by the task file's `<path>:<line>` (T-5883). When the outcome cannot be observed read-only, or "
+    "the command shows it absent, vote amber and name exactly what is missing. When only YOUR seat "
+    "cannot observe it (no network, no access, no shell) and the task records no output, return "
+    "not-evaluated and say so; never escalate for that. A criterion that turns out to need a login, a "
     "credential, a payment or an account at another service is not yours: `escalate:secret-account`.")
 
 

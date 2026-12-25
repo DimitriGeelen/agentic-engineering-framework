@@ -80,6 +80,9 @@ def test_the_brief_ties_escalate_to_the_three_risks(kind):
     ({"widened": {"id": "RL-1", "kind": "ruling", "ruling": "yes"}}, "return amber or not-evaluated"),
     ({"widened": {"id": "MM-1", "kind": "mention", "keyword": "tier 0"}}, "escalate, naming its risk class"),
     ({"class": judge_cli.OUTCOME_CLASS}, "is not yours: `escalate:secret-account`"),
+    ({"class": judge_cli.OUTCOME_CLASS}, "recorded in the task (a runme log quoted verbatim, a Measured "
+                                         "block naming its command) is command evidence too"),
+    ({"class": judge_cli.OUTCOME_CLASS}, "return not-evaluated and say so; never escalate for that"),
 ])
 def test_missing_evidence_is_never_red_or_escalate(crit, want):
     b = _brief(**crit)
