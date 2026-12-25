@@ -1,13 +1,15 @@
 ---
 id: T-5914
-name: "T-5912 slice 2: run the designer validator with the field catalog over every map automatically, and report per-map coverage (steps with data, gateways with conditions, state changes declared)"
+name: "T-5912 slice 2: run the designer validator with the field catalog over every
+  map automatically, and report per-map coverage (steps with data, gateways with conditions,
+  state changes declared)"
 description: >
   Build slice of inception T-5912 (GO 2026-12-25)
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -38,8 +40,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T19:44:39Z
-last_update: 2026-12-25T19:44:39Z
-date_finished: null
+last_update: 2026-12-25T19:48:05Z
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +52,24 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-25T19:47:39Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 4
+      D3: 0
+      D4: 0
+      F-RECALL: 2
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=4 (body:fw-audit-or-doctor); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=2 (body:lightly-promoted); 
+      F-AUTONOMY=0 (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 
+      (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5914: T-5912 slice 2: run the designer validator with the field catalog over every map automatically, and report per-map coverage (steps with data, gateways with conditions, state changes declared)
@@ -68,9 +88,9 @@ date_finished: null
 ## Acceptance Criteria
 
 ### Agent
-- [ ] An audit section runs the validator with `--field-catalog` on the latest version of every map; validator errors FAIL, warnings WARN, each naming map and finding
-- [ ] Per-map coverage line: steps with `aef:io` / total steps, gateways fully conditioned / total, steps with a status `aef:expect`; a map below full coverage is a WARN with the numbers
-- [ ] Today's state (0 everywhere) shows as WARN for every map, not as a pass
+- [x] An audit section runs the validator with `--field-catalog` on the latest version of every map; validator errors FAIL, warnings WARN, each naming map and finding
+- [x] Per-map coverage line: steps with `aef:io` / total steps, gateways fully conditioned / total, steps with a status `aef:expect`; a map below full coverage is a WARN with the numbers
+- [x] Today's state (0 everywhere) shows as WARN for every map, not as a pass
 - [ ] Tests with fixture maps (complete, partial, empty); existing audit tests green; `bin/fw test invariants` passes
 
 ### Human
@@ -258,6 +278,9 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n agents/audit/audit.sh
+python3 -m pytest tests/unit/test_t5914_workflow_maps.py -q > /tmp/.t5914-verify 2>&1 && grep -q passed /tmp/.t5914-verify
+bin/fw vendor self --check --task T-5914
 
 ## RCA
 
@@ -339,6 +362,16 @@ date_finished: null
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-25 — own section, not part of `structure` (pre-push)
+- **Chose:** a separate `workflow-maps` section: runs in the full daily audit and on demand, not at pre-push.
+- **Why:** validator errors are FAIL, and `draft-inception-readiness` v2 has one today. In `structure` it would refuse every push from this repository until that map is corrected.
+- **Rejected:** `structure` with FAIL (blocks unrelated pushes); `structure` with errors lowered to WARN (contradicts the criterion).
+
+### 2026-12-25 — what full coverage means for state changes
+- **Chose:** at least one step with an `aef:expect` on a field named `status` or `state`; the count is always printed.
+- **Why:** not every step changes a state, so "all steps" could never be met. Which steps should declare one is T-5920's map-to-code check.
+- **Rejected:** requiring it on every step; leaving it out of the verdict.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -355,3 +388,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5914-t-5912-slice-2-run-the-designer-validato.md
 - **Context:** Initial task creation
+
+### 2026-12-25T19:47:35Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
