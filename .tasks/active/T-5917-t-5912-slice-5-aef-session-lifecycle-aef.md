@@ -101,7 +101,7 @@ bvp_scores_proposed:
 - [x] New versions of all three maps through the store's normal versioning
 - [x] Data in/out on every step whose code reads or writes catalog objects (session/handover, dispatch, Tier 0 approval); state changes as `aef:expect`; every gateway branch conditioned or default
 - [x] Validator with `--field-catalog`: no errors, no io/gateway warnings (remaining listed and explained)
-- [ ] Findings for 832 sent and listed in the build report
+- [x] Findings for 832 sent and listed in the build report (five findings sent 2026-12-25 on consult-832; our own code gaps filed as T-5930 to T-5936)
 
 **Depends on:** T-5913, and T-5915 for the pattern.
 
