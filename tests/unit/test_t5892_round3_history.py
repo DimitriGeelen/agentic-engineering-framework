@@ -308,11 +308,14 @@ def test_a_merge_that_keeps_reviewed_work_is_not_stale(repo, walk):
     assert stale(repo, rev) is None
 
 
-def test_reviewed_paths_are_compared_whoever_changed_them(repo, walk):
+def test_other_work_on_a_reviewed_file_is_not_stale(repo, walk):
+    """Round 3b, operator ruling: this asserted the opposite in round 3."""
     rev = repo.commit(f"{TID}: work\n", {"src/a.py": "new\n"})
     repo.commit("T-3: other\n", {"src/b.py": "1\n"})
     assert stale(repo, rev) is None
     repo.commit("T-3: same file\n", {"src/a.py": "newer\n"})
+    assert stale(repo, rev) is None
+    repo.commit(f"{TID}: same file\n", {"src/a.py": "newest\n"})
     assert "src/a.py" in stale(repo, rev)[1]
     repo.commit("T-3: back\n", {"src/a.py": "new\n"})
     assert stale(repo, rev) is None
@@ -355,11 +358,11 @@ def test_a_longer_id_is_another_task(repo, walk, subject):
 # ── could not read is not absent (N8) ────────────────────────────────────────
 
 
-@pytest.mark.parametrize("raw", [{"message": f"{TID}: caf\udce9\n"},
-                                 {"message": f"{TID}: x\n", "who": "Caf\udce9 <c@x>"},
-                                 {"message": f"{TID}: \udc81\n", "headers": "encoding cp1252\n"}],
-                         ids=["message", "name", "declared-encoding"])
-def test_text_that_does_not_decode_refuses(repo, walk, raw):
+@pytest.mark.parametrize("raw", [{"message": f"{TID}: x\n", "who": "Caf\udce9 <c@x>"},
+                                 {"message": f"{TID}: x\n\nCo-Authored-By: Caf\udce9 <c@x>\n"}],
+                         ids=["name", "trailer"])
+def test_a_producer_whose_name_does_not_decode_refuses(repo, walk, raw):
+    """Round 3b: a message that does not decode refuses only where a name is read from it."""
     repo.commit(files={"src/a.py": "1\n"}, **raw)
     found, err = vl.producers_checked(repo.path, TID)
     assert err and not found

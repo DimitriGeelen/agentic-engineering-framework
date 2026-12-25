@@ -20,7 +20,8 @@ and the review-rung component count (lib/verdict_ledger.py `_owns`).
 
 `mentions()` is the other relation, and just as single: the commit's message names the task
 anywhere. `names()`, either relation, decides who counts as a producer (lib/verdict_ledger.py),
-where leaving one out is the unsafe error. Task ids are ASCII digits everywhere.
+where leaving one out is the unsafe error. Task ids are ASCII digits everywhere, and both relations
+read the message as the bytes git stores: one that is not valid text still says which task it names.
 
 CLI:
     task_commits.py files <T-XXX> [--root DIR] [-z]   the paths, unique, sorted
@@ -45,38 +46,45 @@ if str(Path(__file__).resolve().parent.parent) not in sys.path:
 from lib import commit_records  # noqa: E402
 
 #: The subject opens with a task-id list: "T-3580: ...", "T-3598, T-3601: ...", "T-1/T-2: ...".
-OWN_SUBJECT_RE = re.compile(r"^\s*(T-[0-9]+(?:\s*(?:,|&|/|\+|and)\s*T-[0-9]+)*)\s*:")
+OWN_SUBJECT_RE = re.compile(rb"^\s*(T-[0-9]+(?:\s*(?:,|&|/|\+|and)\s*T-[0-9]+)*)\s*:")
 TASK_ID_RE = re.compile(r"T-[0-9]+\Z")
-_ANY_TASK_RE = re.compile(r"T-[0-9]+")
+_ANY_TASK_RE = re.compile(rb"T-[0-9]+")
 
 
-def owns(subject: str, task_id: str) -> bool:
+def _raw(text: str | bytes) -> bytes:
+    return text if isinstance(text, bytes) else text.encode("utf-8", "surrogateescape")
+
+
+def owns(subject: str | bytes, task_id: str) -> bool:
     """True when `subject` opens with a task-id list that names `task_id` exactly. `subject` is the
-    commit's subject as git defines it (`commit_records.Commit.subject`), not its first line."""
-    m = OWN_SUBJECT_RE.match(subject or "")
-    return bool(m) and task_id in _ANY_TASK_RE.findall(m.group(1))
+    commit's subject as git defines it (`commit_records.Commit.subject_bytes`), not its first line."""
+    m = OWN_SUBJECT_RE.match(_raw(subject or b""))
+    return bool(m) and _raw(task_id) in _ANY_TASK_RE.findall(m.group(1))
 
 
-def mentions(message: str, task_id: str) -> bool:
+def mentions(message: str | bytes, task_id: str) -> bool:
     """True when `message` names `task_id` anywhere, a branch name included, and not as part of a longer
-    id."""
-    return re.search(rf"(?<![A-Za-z0-9]){re.escape(task_id)}(?![0-9])", message) is not None
+    id. A letter or digit straight after a non-ASCII byte may be the second half of a character (GBK,
+    Shift_JIS), so it does not make the id longer: when in doubt the task is named."""
+    return re.search(rb"(?:(?<![A-Za-z0-9])|(?<=[\x80-\xff][A-Za-z0-9]))" + re.escape(_raw(task_id))
+                     + rb"(?![0-9])", _raw(message)) is not None
 
 
 def names(commit: commit_records.Commit, task_id: str) -> bool:
     """True when `commit` mentions the task or belongs to it. Whoever made it is a producer of the task."""
-    return mentions(commit.message, task_id) or owns(commit.subject, task_id)
+    return mentions(commit.body, task_id) or owns(commit.subject_bytes, task_id)
 
 
-def ids_in(message: str) -> set[str]:
+def ids_in(message: str | bytes) -> set[str]:
     """Every task id in `message`: each one that `mentions` or `owns` could name is among them."""
-    return set(_ANY_TASK_RE.findall(message))
+    return {t.decode("ascii") for t in _ANY_TASK_RE.findall(_raw(message))}
 
 
 def owned_commits(root: str | Path, task_id: str, *, all_refs: bool = True,
                   rev_range: str | None = None, timeout: int = 60
                   ) -> list[tuple[str, str, list[str]]]:
-    """[(sha, subject, paths)] of the commits that belong to `task_id`, newest first.
+    """[(sha, subject, paths)] of the commits that belong to `task_id`, newest first; the subject is for
+    printing (`Commit.shown_subject`).
 
     Raises subprocess.CalledProcessError / OSError / TimeoutExpired when git cannot answer, and
     commit_records.HistoryRecordError (a SubprocessError) when a record cannot be read (T-5892);
@@ -86,12 +94,12 @@ def owned_commits(root: str | Path, task_id: str, *, all_refs: bool = True,
         return []
     if rev_range or not all_refs:
         commit_records.require_complete_history(root)
-        listed = commit_records.commits(root, rev_range or "HEAD", timeout=timeout)
+        listed = commit_records.commits(root, rev_range or "HEAD", timeout=timeout, decode=False)
     else:
         listed = commit_records.whole_history(root, timeout=timeout)
-    mine = [c for c in listed if owns(c.subject, task_id)]
+    mine = [c for c in listed if owns(c.subject_bytes, task_id)]
     paths = commit_records.paths(root, mine, timeout=timeout)
-    return [(c.sha, c.subject, p) for c, p in zip(mine, paths)]
+    return [(c.sha, c.shown_subject, p) for c, p in zip(mine, paths)]
 
 
 def owned_files(root: str | Path, task_id: str, **kw) -> list[str]:

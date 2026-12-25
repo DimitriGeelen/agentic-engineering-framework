@@ -3750,6 +3750,19 @@ def _identities(parts: list[str], message: str) -> set[str]:
     return found
 
 
+def _commit_identities(c: commit_records.Commit) -> set[str]:
+    """Who made commit `c`: author, committer and every Co-Authored-By trailer. Raises
+    HistoryRecordError when one of those is not text; the rest of the message need not be."""
+    parts = [c.author, c.author_email, c.committer, c.committer_email]
+    try:
+        text = c.message
+    except commit_records.HistoryRecordError:
+        text = c.marked_message
+        if any("\ufffd" in t for t in _TRAILER_RE.findall(text)):
+            raise
+    return _identities(parts, text)
+
+
 def producers_checked(root: Path, task_id: str, task_text: str = "") -> tuple[set[str], str]:
     """(identities, error). Derived from git, never self-reported.
 
@@ -3768,12 +3781,11 @@ def producers_checked(root: Path, task_id: str, task_text: str = "") -> tuple[se
         else:
             mine = [c for c in _commits(root, "--all") if task_commits.names(c, task_id)]
             commits = list(zip(mine, _commit_paths(root, mine)))
+        for c, paths in commits:
+            if not _records_only(root, c, paths):
+                found |= _commit_identities(c)
     except (HistoryUnreadable, *RUN_ERRORS) as e:
         return set(), f"git history cannot be read: {e}"
-    for c, paths in commits:
-        if _records_only(root, c, paths):
-            continue
-        found |= _identities([c.author, c.author_email, c.committer, c.committer_email], c.message)
     fm = frontmatter(task_text) if task_text else {}
     for key in ("producer", "producers"):
         v = fm.get(key)
@@ -4122,7 +4134,8 @@ def _commits(root: Path, *rev_args: str) -> list[commit_records.Commit]:
     """The commits `git rev-list <rev_args>` lists, in its order, each field read so that no commit
     content can alter another (T-5892, lib/commit_records.py). Raises HistoryUnreadable when git
     cannot answer, any record cannot be read or the repository does not hold its whole history: a
-    commit is never skipped. Memoised like `_git_out`, per repository state."""
+    commit is never skipped. One whose text does not decode is listed; asking for that text raises
+    (`commit_records.Commit`). Memoised like `_git_out`, per repository state."""
     tok, key = _git_state_token(root), str(root)
     held = _COMMITS_MEMO.get(key)
     if tok is not None and held is not None and held[0] == tok and rev_args in held[1]:
@@ -4132,7 +4145,7 @@ def _commits(root: Path, *rev_args: str) -> list[commit_records.Commit]:
             got = commit_records.whole_history(root)
         else:
             commit_records.require_complete_history(root)
-            got = commit_records.commits(root, *rev_args)
+            got = commit_records.commits(root, *rev_args, decode=False)
     except RUN_ERRORS as e:
         raise HistoryUnreadable(f"could not read the commit history: {e}")
     if tok is not None and len(got) <= 2048 and _git_state_token(root) == tok:
@@ -4907,7 +4920,7 @@ def _all_commit_index(root: Path):
         return held[1]
     # renames count as both paths: a file moved into .context/reviews/ also changed where it came
     # from (T-5879)
-    named = [(c, tids) for c in _commits(root, "--all") if (tids := task_commits.ids_in(c.message))]
+    named = [(c, tids) for c in _commits(root, "--all") if (tids := task_commits.ids_in(c.body))]
     changed = _commit_paths(root, [c for c, _ in named])
     if _git_state_token(root) != tok:
         return None
@@ -5044,8 +5057,8 @@ def _owned(root: Path, task_id: str) -> list[tuple[commit_records.Commit, list[s
     HistoryUnreadable when git cannot answer."""
     idx = _all_commit_index(root) if _TASK_ID_RE.match(task_id) else None
     if idx is not None:
-        return [(c, p) for c, p in idx.get(task_id, []) if _owns(c.subject, task_id)]
-    mine = [c for c in _commits(root, "--all") if _owns(c.subject, task_id)]
+        return [(c, p) for c, p in idx.get(task_id, []) if _owns(c.subject_bytes, task_id)]
+    mine = [c for c in _commits(root, "--all") if _owns(c.subject_bytes, task_id)]
     return list(zip(mine, _commit_paths(root, mine)))
 
 
@@ -5270,6 +5283,113 @@ def _shown(path: str) -> str:
     return os.fsencode(path).decode("utf-8", "backslashreplace")
 
 
+_NO_ENTRY = ("", "")
+
+
+def _entries(root: Path, rev: str, paths: list[str]) -> dict[str, tuple[str, str]]:
+    """{path: (mode, object id)} of those of `paths` that exist at `rev`, named from the top of the
+    repository. Raises HistoryUnreadable when git cannot answer."""
+    got = {}
+    for i in range(0, len(paths), 500):
+        out = _git_raw(root, "--literal-pathspecs", "ls-tree", "--full-tree", "-z", rev, "--", *paths[i:i + 500])
+        for rec in out.split(b"\0")[:-1]:
+            meta, _, name = rec.partition(b"\t")
+            mode, _kind, oid = meta.decode("ascii").split(" ")
+            got[os.fsdecode(name)] = (mode, oid)
+    return got
+
+
+class _FileVersions:
+    """The versions of `paths` at any commit, each read once."""
+
+    def __init__(self, root: Path, paths: list[str]):
+        self.root, self.paths = root, paths
+        self._at: dict[str, dict[str, tuple[str, str]]] = {}
+        self._lines: dict[str, Counter | None] = {}
+
+    def entry(self, rev: str, path: str) -> tuple[str, str]:
+        """(mode, object id); _NO_ENTRY when the path is not there."""
+        if rev not in self._at:
+            self._at[rev] = _entries(self.root, rev, self.paths)
+        return self._at[rev].get(path, _NO_ENTRY)
+
+    def lines(self, rev: str, path: str) -> Counter | None:
+        """How often each line is in the file; empty when there is no file, None when it is not text."""
+        mode, oid = self.entry(rev, path)
+        if mode not in _REGULAR:
+            return Counter()
+        if oid not in self._lines:
+            body = _blobs(self.root, [oid])[oid]
+            self._lines[oid] = None if b"\0" in body else Counter(body.removesuffix(b"\n").split(b"\n"))
+        return self._lines[oid]
+
+
+def _task_lines(files: _FileVersions, rev: str, path: str,
+                commits: list[commit_records.Commit]) -> dict[bytes, int] | None:
+    """{line: +1 | -1}: the lines `commits` together added to (+1) or took out of (-1) `path`, as far as
+    `rev` still has it so. None when lines do not tell what they did: the path is no text file at `rev`,
+    or no line was added or removed (a move within the file)."""
+    there = files.lines(rev, path)
+    if files.entry(rev, path)[0] not in _REGULAR or there is None:
+        return None
+    net: Counter = Counter()
+    for c in commits:
+        net.update(files.lines(c.sha, path) or {})
+        if c.parents:
+            net.subtract(files.lines(c.parents[0], path) or {})
+    return {ln: 1 if n > 0 else -1 for ln, n in net.items() if n < 0 or n > 0 and there[ln]} or None
+
+
+def _dropped_by_merge(files: _FileVersions, rev: str, path: str, lines: dict[bytes, int] | None,
+                      merge: commit_records.Commit) -> bool:
+    """Whether `merge` left out what a task had done to `path` by `rev` (`lines`, from `_task_lines`)
+    although one of its parents has it. Every parent is asked. It did not when another parent had lost it
+    since the two sides parted: that was an ordinary commit's edit, which the merge only carried on."""
+    now = files.entry(merge.sha, path)
+    then = files.entry(rev, path)
+    for p in dict.fromkeys(merge.parents):
+        have = files.entry(p, path)
+        if have == now:
+            continue
+        others = [q for q in dict.fromkeys(merge.parents) if q != p]
+        # each other parent with every commit where the two sides parted; None when they never met
+        sides = [(q, _merge_bases(files.root, p, q) or [None]) for q in others] or [(p, [p])]
+
+        def lost(of) -> bool:
+            """Whether `of(entry)`, which `rev` and this parent share, is gone from the merge."""
+            want = of(then)
+            return of(have) == want != of(now) and not any(
+                of(files.entry(q, path)) != want and all(b and of(files.entry(b, path)) == want for b in bases)
+                for q, bases in sides)
+
+        if lost(lambda e: e[0]) or (lines is None and lost(lambda e: e)):
+            return True
+        for ln, sign in (lines or {}).items():
+            def n(at: str | None) -> int:
+                return sign * (files.lines(at, path) or {}).get(ln, 0) if at else 0
+            # a clean merge changes the other side by what this side did since they parted
+            if n(merge.sha) < n(p) and all(any(n(merge.sha) - n(q) < n(p) - n(b) for b in bases)
+                                           for q, bases in sides):
+                return True
+    return False
+
+
+_MERGE_BASES: dict[tuple[str, str, str], list[str]] = {}
+
+
+def _merge_bases(root: Path, a: str, b: str) -> list[str]:
+    """The best common ancestors of two commits; [] when they have none. Raises HistoryUnreadable when
+    git cannot answer."""
+    key = (str(root), a, b)
+    if key not in _MERGE_BASES:
+        cp = subprocess.run(["git", "merge-base", "--all", a, b], cwd=str(root), capture_output=True,
+                            timeout=60, env=commit_records.env())
+        if cp.returncode not in (0, 1) or cp.returncode == 1 and (cp.stdout or cp.stderr.strip()):
+            raise HistoryUnreadable(f"git merge-base failed (rc={cp.returncode})")
+        _MERGE_BASES[key] = [r[0] for r in commit_records.parse_ids(cp.stdout)]
+    return _MERGE_BASES[key]
+
+
 def _stale_fault(ctx: _Ctx, row: dict) -> tuple[str, str] | None:
     """A green reviewed revision R. If work for the task landed after R, the green is about code
     that is no longer what ships: refuse it (T-3580 round 3, reviewed-revision negative control).
@@ -5278,38 +5398,46 @@ def _stale_fault(ctx: _Ctx, row: dict) -> tuple[str, str] | None:
     (T-4779): a release commit adding dist/ copies, or a change reverted before close, is not. A merge
     the task owns is work in every path it changed against its first parent (T-5892).
 
-    A path the task had changed by R and that is not at HEAD what it was at R is stale whoever's commit
-    did it (T-5892 round 3): the difference is read from the two trees, so work that a merge or a
-    conflict resolution dropped is seen without any commit listing it."""
+    A merge after R, whatever task it names, that drops what the task had done to a path by R makes the
+    green stale too (`_dropped_by_merge`). An ordinary commit of other work that edits the same file
+    later does not (operator ruling 2026-12-25, T-5892 round 3b)."""
     rev = str(row.get("revision") or "")
     artifacts = _RELEASE_ARTIFACTS + declared_release_artifacts(ctx.root)[0]  # T-5079
     try:
         # T-5116: the task's work is a commit whose SUBJECT opens with its id (the component
         # count's rule, `_owns`), not any commit that mentions it: 055's green on T-645 went
         # stale because a T-704 commit named T-645 in its body.
-        mine = [c for c in _commits(ctx.root, f"{rev}..HEAD")
-                if _owns(c.subject, ctx.task_id)]
+        after = _commits(ctx.root, f"{rev}..HEAD")
+        mine = [c for c in after if _owns(c.subject_bytes, ctx.task_id)]
         touched = _commit_paths(ctx.root, mine)
-        changed = {os.fsdecode(f) for f in _git_raw(
+        changed = {f for f in map(os.fsdecode, _git_raw(
             ctx.root, "diff-tree", "-r", "-z", "--name-only", "--no-renames", "--no-ext-diff", "--no-textconv",
-            "--ignore-submodules=none", rev, "HEAD").split(b"\0") if f}
-        owned = _owned(ctx.root, ctx.task_id)
+            "--ignore-submodules=none", rev, "HEAD").split(b"\0")) if f and not f.startswith(_NOT_WORK + artifacts)}
+        for c, files in zip(mine, touched):
+            work = [f for f in files if f in changed]
+            if work:
+                return "stale-review", (f"{ctx.task_id} work changed after reviewed revision {rev[:9]} "
+                                        f"(commit {c.sha[:9]} touches {_shown(work[0])}) — the verdict is about "
+                                        f"code that no longer ships; review again")
+        merges = [c for c in after if len(c.parents) > 1]
+        owned = _owned(ctx.root, ctx.task_id) if merges and changed else []
         # what the task's commits reach beyond R; the ones not among these are in R's history
         later = set(commit_records.ids(ctx.root, *(c.sha for c, _ in owned), f"^{rev}")) if owned else set()
+        did: dict[str, list[commit_records.Commit]] = {}
+        for c, files in owned:
+            for f in files if c.sha not in later else ():
+                if f in changed:
+                    did.setdefault(f, []).append(c)
+        versions = _FileVersions(ctx.root, sorted(did))
+        for f in versions.paths:
+            lines = _task_lines(versions, rev, f, did[f])
+            for m in merges:
+                if _dropped_by_merge(versions, rev, f, lines, m):
+                    return "stale-review", (f"merge {m.sha[:9]} dropped what {ctx.task_id} had done to "
+                                            f"{_shown(f)} by reviewed revision {rev[:9]} — the verdict is "
+                                            f"about code that no longer ships; review again")
     except (HistoryUnreadable, *RUN_ERRORS):
         return "stale-review", f"git cannot say what changed since reviewed revision {rev[:9]} — refusing"
-    for c, files in zip(mine, touched):
-        work = [f for f in files if f in changed and not f.startswith(_NOT_WORK + artifacts)]
-        if work:
-            return "stale-review", (f"{ctx.task_id} work changed after reviewed revision {rev[:9]} "
-                                    f"(commit {c.sha[:9]} touches {_shown(work[0])}) — the verdict is about "
-                                    f"code that no longer ships; review again")
-    gone = sorted(f for c, files in owned if c.sha not in later for f in files
-                  if f in changed and not f.startswith(_NOT_WORK + artifacts))
-    if gone:
-        return "stale-review", (f"{_shown(gone[0])}, which {ctx.task_id} had changed by reviewed revision "
-                                f"{rev[:9]}, is different at HEAD — the verdict is about code that no "
-                                f"longer ships; review again")
     return None
 
 
@@ -5687,7 +5815,7 @@ def _not_the_verbs_commit(root: Path, c: commit_records.Commit, task_id: str) ->
     at = f"commit {c.sha[:9]}"
     if (c.author, c.author_email) != who or (c.committer, c.committer_email) != who:
         return f"{at} was not made by the operator verb"
-    if not task_commits.mentions(c.message, task_id):
+    if not task_commits.mentions(c.body, task_id):
         return f"{at} does not name {task_id}"
     changes = _changes(root, c.sha)
     other = [(x, _TASK_FILE_RE.match(x.path)) for x in changes if x.path != str(APPLIED)]

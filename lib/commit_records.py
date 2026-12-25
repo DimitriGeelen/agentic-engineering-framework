@@ -21,6 +21,11 @@ commit-graph file is not read, so the bytes and the parents are the ones the id 
 inherited chooses the repository, the caller's directory does (`env`). A history cut short (a
 shallow clone, a ref whose object is gone) is refused by `require_complete_history`; a reader of
 all refs uses `whole_history`, which asks for it.
+
+A commit keeps its text as bytes. Which task it names is decided on those (lib/task_commits.py); its
+text properties decode strictly and raise. `read` and `commits` decode everything at once, so they
+refuse a commit that is not text; a walk of all refs does not (`decode=False`), so one such commit
+stops only the readers that interpret that commit's text.
 """
 from __future__ import annotations
 
@@ -39,7 +44,7 @@ _IDENT_RE = re.compile(rb"([^<]*)<([^>]*)>(.*)\Z", re.DOTALL)
 _DATE_RE = re.compile(rb"\s*(\d+)\s*(.*?)\s*\Z", re.DOTALL)
 _ZONE_RE = re.compile(rb"([+-])(\d\d)(\d\d)\Z")
 _STATUS_RE = re.compile(rb":[0-7]{6} [0-7]{6} [0-9a-f]+ [0-9a-f]+ [A-Z]\d*\Z")
-_SPACE = " \t\r\n"          # what git's isspace() accepts
+_SPACE = b" \t\r\n"         # what git's isspace() accepts
 #: `encoding` headers whose text can be decoded without guessing: supersets of ASCII, so an ASCII
 #: task id reads the same in the bytes and in the text. Any other encoding refuses.
 _ENCODINGS = re.compile(r"ascii|utf-8|iso8859-\d+|cp(?:125\d|437|85\d|866|874|932|936|949|950)|koi8-[rut]"
@@ -51,15 +56,56 @@ class HistoryRecordError(subprocess.SubprocessError):
 
 
 class Commit(NamedTuple):
+    """One commit. The text properties raise HistoryRecordError when their bytes are not text in the
+    encoding the commit declares (UTF-8 when it declares none)."""
     sha: str
-    author: str
-    author_email: str
-    committer: str
-    committer_email: str
+    author_ident: tuple[bytes, bytes]       # name, address
+    committer_ident: tuple[bytes, bytes]
     committer_date: str | None   # strict ISO 8601; None when the header carries no readable date
-    subject: str              # git's %s: the first paragraph, its lines joined by a space
-    message: str              # the whole message, CR and CRLF read as newlines
+    body: bytes                  # the whole message as stored
+    encoding: str
     parents: tuple[str, ...] = ()
+
+    @property
+    def author(self) -> str:
+        return _text(self.sha, "author", self.author_ident[0], self.encoding)
+
+    @property
+    def author_email(self) -> str:
+        return _text(self.sha, "author", self.author_ident[1], self.encoding)
+
+    @property
+    def committer(self) -> str:
+        return _text(self.sha, "committer", self.committer_ident[0], self.encoding)
+
+    @property
+    def committer_email(self) -> str:
+        return _text(self.sha, "committer", self.committer_ident[1], self.encoding)
+
+    @property
+    def message(self) -> str:
+        """The whole message, CR and CRLF read as newlines."""
+        return _newlines(_text(self.sha, "message", self.body, self.encoding))
+
+    @property
+    def marked_message(self) -> str:
+        """`message`, with U+FFFD where the bytes are not text. To search in; what is found is only
+        usable when it holds no such mark."""
+        return _newlines(self.body.decode(self.encoding, "replace"))
+
+    @property
+    def subject_bytes(self) -> bytes:
+        """git's %s: the first paragraph, its lines joined by a space."""
+        return _subject(self.body)
+
+    @property
+    def subject(self) -> str:
+        return _text(self.sha, "subject", self.subject_bytes, self.encoding)
+
+    @property
+    def shown_subject(self) -> str:
+        """The subject to print: bytes that are not text come out escaped."""
+        return self.subject_bytes.decode(self.encoding, "backslashreplace")
 
 
 #: Inherited variables that point git at another repository, or change which commits, refs or paths a
@@ -185,7 +231,7 @@ def whole_history(root: str | Path, timeout: int = TIMEOUT) -> list[Commit]:
     before the walk, so a commit made meanwhile is no gap; a ref rewritten meanwhile is read again."""
     for last in (False, False, True):
         tips = _tips(root)
-        got = commits(root, "--all", timeout=timeout)
+        got = commits(root, "--all", timeout=timeout, decode=False)
         try:
             require_complete_history(root, got, tips)
             return got
@@ -225,12 +271,15 @@ def _text(sha: str, what: str, raw: bytes, enc: str) -> str:
         raise HistoryRecordError(f"the {what} of commit {sha[:9]} is not {enc} text")
 
 
-def _ident(sha: str, what: str, raw: bytes, enc: str) -> tuple[str, str, bytes]:
+def _newlines(text: str) -> str:
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _ident(sha: str, what: str, raw: bytes) -> tuple[tuple[bytes, bytes], bytes]:
     m = _IDENT_RE.match(raw)
     if not m:
         raise HistoryRecordError(f"commit {sha[:9]} has an unreadable {what} header")
-    return (_text(sha, what, m.group(1), enc).strip(_SPACE), _text(sha, what, m.group(2), enc).strip(_SPACE),
-            m.group(3))
+    return (m.group(1).strip(_SPACE), m.group(2).strip(_SPACE)), m.group(3)
 
 
 def _date(raw: bytes) -> str | None:
@@ -251,15 +300,15 @@ def _date(raw: bytes) -> str | None:
         return when.isoformat()
 
 
-def _subject(message: str) -> str:
-    lines: list[str] = []
-    for ln in message.split("\n"):
+def _subject(message: bytes) -> bytes:
+    lines: list[bytes] = []
+    for ln in message.split(b"\n"):
         ln = ln.rstrip(_SPACE)
         if ln:
             lines.append(ln)
         elif lines:
             break
-    return " ".join(lines)
+    return b" ".join(lines)
 
 
 def parse_commit(sha: str, raw: bytes) -> Commit:
@@ -290,11 +339,9 @@ def parse_commit(sha: str, raw: bytes) -> Commit:
             enc = ""
         if not _ENCODINGS.fullmatch(enc):
             raise HistoryRecordError(f"commit {sha[:9]} declares a text encoding that cannot be read")
-    an, ae, _ = _ident(sha, "author", got[b"author"], enc)
-    cn, ce, when = _ident(sha, "committer", got[b"committer"], enc)
-    text = _text(sha, "message", body, enc)
-    return Commit(sha, an, ae, cn, ce, _date(when), _subject(text),
-                  text.replace("\r\n", "\n").replace("\r", "\n"), tuple(parents))
+    author, _ = _ident(sha, "author", got[b"author"])
+    committer, when = _ident(sha, "committer", got[b"committer"])
+    return Commit(sha, author, committer, _date(when), body, enc, tuple(parents))
 
 
 def parse_batch(shas: list[str], out: bytes) -> list[Commit]:
@@ -319,14 +366,19 @@ def _stdin(shas: Iterable[str]) -> bytes:
     return "".join(f"{s}\n" for s in shas).encode()
 
 
-def read(root: str | Path, shas: list[str], timeout: int = TIMEOUT) -> list[Commit]:
-    """The commits `shas`, in that order."""
-    return parse_batch(shas, _git(root, ["cat-file", "--batch"], _stdin(shas), timeout)) if shas else []
+def read(root: str | Path, shas: list[str], timeout: int = TIMEOUT, decode: bool = True) -> list[Commit]:
+    """The commits `shas`, in that order. Raises when one of them is not text; with `decode=False` that
+    is left to whoever asks for the text."""
+    got = parse_batch(shas, _git(root, ["cat-file", "--batch"], _stdin(shas), timeout)) if shas else []
+    if decode:
+        for c in got:
+            c.author, c.author_email, c.committer, c.committer_email, c.message  # each raises
+    return got
 
 
-def commits(root: str | Path, *rev_args: str, timeout: int = TIMEOUT) -> list[Commit]:
-    """The commits `git rev-list <rev_args>` lists, in its order."""
-    return read(root, ids(root, *rev_args, timeout=timeout), timeout)
+def commits(root: str | Path, *rev_args: str, timeout: int = TIMEOUT, decode: bool = True) -> list[Commit]:
+    """The commits `git rev-list <rev_args>` lists, in its order, read like `read`."""
+    return read(root, ids(root, *rev_args, timeout=timeout), timeout, decode)
 
 
 def parse_paths(shas: list[str], out: bytes) -> list[list[str]]:
@@ -359,7 +411,7 @@ def paths(root: str | Path, listed: Sequence[str | Commit], *pathspec: str, diff
     `every_parent` compares a merge with each of its parents, so what it left out counts too."""
     if not listed:
         return []
-    read_now = iter(read(root, [c for c in listed if isinstance(c, str)], timeout))
+    read_now = iter(read(root, [c for c in listed if isinstance(c, str)], timeout, decode=False))
     listed = [next(read_now) if isinstance(c, str) else c for c in listed]
     args = ["diff-tree", "--stdin", "--root", "--always", "-r", "-z", "--raw", "--no-renames",
             "--no-ext-diff", "--no-textconv", "--ignore-submodules=none"]
