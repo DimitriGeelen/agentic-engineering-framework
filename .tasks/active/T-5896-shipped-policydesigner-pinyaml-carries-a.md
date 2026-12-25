@@ -313,11 +313,11 @@ bin/fw vendor self --check --task T-5896
 
 ## Visual Verification
 
-Shots: `.context/visual/T-5896/{config,designer}@{1024,1440,1920}.png` (`fw ux shots`, 2026-12-25). The config page is shot at full height at 1440 only; at 1024 and 1920 the top 2,000 px are kept (recorded as cut_short), which does not include the setting's row.
+Shots: `.context/visual/T-5896/{config,designer}@{1024,1440,1920}.png` (`fw ux shots`, 2026-12-25). The config page (about 24,000 px tall) is cropped to the setting's table row with a steps file (`.context/visual/T-5896-steps/config.yaml`, crop step); the designer is shot whole.
 
 | state | control | 1024 | 1440 | 1920 | note |
 |-------|---------|------|------|------|------|
-| config | DESIGNER_SOURCE_ORIGIN row | hidden | ok | hidden | below the 2,000 px band at 1024/1920; full height at 1440 shows it |
+| config | DESIGNER_SOURCE_ORIGIN row (name, DEFAULT badge, description, no address) | ok | ok | ok | cropped to the row |
 | designer | Designer loads (v0.55.0) | ok | ok | ok | |
 
 ## RCA
