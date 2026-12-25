@@ -1,8 +1,17 @@
 ---
 id: T-5929
-name: "Inception decide gaps found while mapping: no path reopens a deferred inception, DEFER sets no revisit date, and a DEFER over a GO recommendation may leave the task at started-work"
+name: "Inception decide gaps found while mapping: no path reopens a deferred inception,
+  DEFER sets no revisit date, and a DEFER over a GO recommendation may leave the task
+  at started-work"
 description: >
-  Found by T-5916 on 2026-12-25 while declaring the inception maps' state changes from lib/inception.sh (docs/reports/T-5916-build-report.md, 'For AEF, not fixed here'). Read from the code, not reproduced: (1) nothing in the code reopens a deferred inception; (2) fw inception decide does not set revisit_at on DEFER, although the template documents revisit_at for DEFER decisions (T-1451 G-053 daily revisit scan); (3) a DEFER over a GO recommendation can leave the task at started-work. First step: reproduce each in a temp project; fix the ones that hold, one commit each, with tests.
+  Found by T-5916 on 2026-12-25 while declaring the inception maps' state changes
+  from lib/inception.sh (docs/reports/T-5916-build-report.md, 'For AEF, not fixed
+  here'). Read from the code, not reproduced: (1) nothing in the code reopens a deferred
+  inception; (2) fw inception decide does not set revisit_at on DEFER, although the
+  template documents revisit_at for DEFER decisions (T-1451 G-053 daily revisit scan);
+  (3) a DEFER over a GO recommendation can leave the task at started-work. First step:
+  reproduce each in a temp project; fix the ones that hold, one commit each, with
+  tests.
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T21:32:09Z
-last_update: 2026-12-25T21:32:09Z
-date_finished: null
+last_update: '2026-12-25T21:45:30Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-25T21:45:30Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5929: Inception decide gaps found while mapping: no path reopens a deferred inception, DEFER sets no revisit date, and a DEFER over a GO recommendation may leave the task at started-work
