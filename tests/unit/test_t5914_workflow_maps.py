@@ -81,7 +81,8 @@ def add(project, name, *versions, latest=None):
 def audit(project):
     """(exit code, output without colour codes) of the section on the fixture project."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("FW_") and k != "FRAMEWORK_ROOT"}
-    env.update(PROJECT_ROOT=str(project), CONTEXT_DIR=str(project / ".context"))
+    env["PROJECT_ROOT"] = str(project)
+    env["CONTEXT_DIR"] = str(project / ".context")
     r = subprocess.run(["bash", str(REPO / "agents/audit/audit.sh"), "--section", "workflow-maps"],
                        env=env, capture_output=True, text=True, timeout=120)
     out = r.stdout + r.stderr
