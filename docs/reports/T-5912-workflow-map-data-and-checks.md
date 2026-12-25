@@ -54,7 +54,7 @@ What exists:
 1. Pilot `aef-task-lifecycle`: io per step from the catalog, conditions on gateway flows, `aef:expect` for each state change.
 2. Extend T-2621 from edges to data: expected status changes vs what `update-task.sh` allows.
 3. Validator with `--field-catalog` in `fw audit`, plus a coverage figure per map (WARN), so absence is visible.
-4. Decide per map whether it should carry data (explanatory pictures may not).
+4. ~~Decide per map whether it should carry data.~~ Superseded by the operator (2026-12-25): driven by function across all maps, not by map category.
 
 ## Dialogue Log
 
