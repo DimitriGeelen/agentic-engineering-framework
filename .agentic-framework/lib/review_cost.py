@@ -250,13 +250,20 @@ def _append(path: Path, rec: dict) -> None:
         fh.write(json.dumps(rec, sort_keys=True) + "\n")
 
 
+def split_lines(body: bytes) -> list[bytes]:
+    """The lines of a review log, and what follows its last newline (b"" when the file is whole). Every
+    reader here and in lib/verdict_ledger.py splits with this (T-5879 round 7): a line ends at a newline
+    byte and nowhere else. Split elsewhere, a line one reader takes for one row would be others."""
+    return body.split(b"\n")
+
+
 def read_jsonl(path: Path) -> tuple[list[dict], list[int]]:
     """Records plus the 1-based line numbers that did not parse as a JSON object. A line ends at a
     newline byte only, as the checks on a commit of this ledger read it (T-5879 round 5)."""
     recs, bad = [], []
     if not path.is_file():
         return recs, bad
-    for n, line in enumerate(path.read_bytes().split(b"\n"), 1):
+    for n, line in enumerate(split_lines(path.read_bytes()), 1):
         if not line.strip():
             continue
         try:
