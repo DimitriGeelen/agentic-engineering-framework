@@ -40,7 +40,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T11:55:56Z
-last_update: 2026-12-25T19:30:59Z
+last_update: 2026-12-25T21:22:52Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -103,6 +103,11 @@ bvp_scores_proposed:
 - [x] The round-3b line-count rule is removed; failure to answer any of (a)-(c) is "stale" (refusal), never "not stale"
 - [x] Behavioural tests: plain revert, fixup and no-colon subjects, a commit under another id by a producer, an edit by a non-producer (not stale), a reset/squash that loses the reviewed revision, a rename then drop, a merge that moves or neutralises the reviewed code, a binary or submodule edited after review then dropped by a merge
 - [x] Measured on this repository: stale reviewed revisions before, with round 3b, and with this rule (stated in the build report); existing tests green; `bin/fw test invariants` passes
+- [x] R1: reviewed paths are followed through renames from the task's commits up to the reviewed revision and after it; a path whose old name was restored is still followed to its successor
+- [x] R2: a revert of a merge that brought in the task's work is stale, judged against the parent the revert goes back to; a reverted id that cannot be resolved is unreadable
+- [x] R3: git's clean merge is recomputed without merge attributes or drivers; a path that a driver still governs is stale
+- [x] R4: only a conflict or a difference in a reviewed path of a merge counts; a merge the task owns counts only where it differs from git's own; a merge equal to git's own is judged by (c) alone
+- [x] R5: a reviewed path that disappears after the review without a rename git can name is stale
 - [ ] A two-vendor independent review of the change before close
 
 ### Human
@@ -291,6 +296,7 @@ bvp_scores_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 python3 -m pytest -q tests/unit/test_t5904_staleness.py > /tmp/t5904-v.out 2>&1 && grep -q passed /tmp/t5904-v.out
+python3 -m pytest -q tests/unit/test_t5904_round2_history_of_the_paths.py > /tmp/t5904-r2.out 2>&1 && grep -q passed /tmp/t5904-r2.out
 python3 -m pytest -q tests/unit/t4779_stale_review_release_test.py tests/unit/t5116_stale_mention_test.py > /tmp/t5904-w.out 2>&1 && grep -q passed /tmp/t5904-w.out
 bin/fw vendor self --check --task T-5904
 

@@ -144,3 +144,64 @@ All four on the same history (`3ba8e9624`), 149 pairs of a task and a reviewed r
   T-5908 included; `tests/manual` left out because it starts live reviews), first without and then with `PROJECT_ROOT`:
   120 green each time, the other two are helper files without tests. `FW_DISPATCHED_WORKER` was unset, as before.
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
+
+## Round 2
+
+Spec: R1-R5 in the task file (`## Decisions`, "independent review round 1"). Where this section differs from the text above, this
+section holds.
+
+Commits: `b52343b17` (code and tests), `181f00e46` (vendored copy), and the commit that adds this section.
+
+### What holds now
+
+| | Property | Choice made |
+|---|---|---|
+| R1 | Reviewed paths are followed through renames from the task's commits up to R, and then after R. A path that has R's version again is left out itself, but its successor is still judged. | |
+| R2 | A revert counts when it takes back a commit the task owns, or a merge that brought one in: reachable from the merge, not from the parent the revert names (the first parent if it names none). | An id that names no commit here, or more than one, or a named parent that is not one, is unreadable. A definite reason in another commit is reported first. |
+| R3 | No merge driver has a part in "git's clean merge". | **Recomputed without the attributes**: none committed, set for the user or set for the system is read, and `merge.default` is plain text. `$GIT_DIR/info/attributes` cannot be turned off, so a path it gives a driver is **stale**. |
+| R4 | A merge is judged only at the reviewed paths: a conflict there, or a result other than git's. A merge the task owns adds only the paths where it is not git's own. A merge equal to git's own is judged by (c) alone, also when its message names the task. | A merge of more than two parents that touches a reviewed path is still stale. |
+| R5 | A reviewed path that disappears after R, with no rename git can name, is stale, whoever removed it. | **Stale, not followed**: this covers copy then delete, a move onto an existing file, and a move with a large rewrite. |
+
+If somebody else removed one of the task's paths **before** R and git names no successor, a later commit or merge on any changed
+path is asked the same questions, because the work may be in any of them.
+
+### Accepted limits (operator's task file, not fixed)
+
+1. A merge that is clean as text can still change how the reviewed code is reached. git judges text, not behaviour.
+2. An undo by somebody else that neither uses git's wording ("This reverts commit ...") nor names the task is later work of others.
+
+Also not covered:
+- Renames are git's own (50 % similarity). A path that git pairs with the wrong new file is followed to that file.
+- HEAD is resolved more than once during one evaluation, so a commit that lands in between may be missed until the next one.
+- The declared release-artifact paths are read at HEAD, as before (T-5079).
+
+The last two were LOW points of the round 1 review and are not in R1-R5.
+
+### Measured again
+
+The same 149 pairs of a task and a reviewed revision with a green, 18 on active tasks.
+
+| Rule | stale | on active tasks |
+|---|---|---|
+| before round 2 (at `0a5a9f492`) | 32 | 4 |
+| **round 2** (at `181f00e46`) | **28** | **4** |
+
+- **Active tasks newly affected: none.** The 4 are all T-5301, as before. None of the 149 is unreadable.
+- Fresh again (R4): T-3999, T-4000, T-4347, T-4350, T-4467. The merge they share had a conflict, but not in their paths.
+- Newly stale (R5): T-4838, completed. A versioned file it was reviewed on is gone.
+- By reason: 20 later work of the task itself, 7 a later commit names the task, 1 a path is gone.
+- Cost: the walk before R makes the first question about a revision slower (T-3580: 1.4 s before, 6.3 s now, 1.4 s when asked again). Its result is
+  kept within the process, so further criteria reviewed at the same revision do not pay for it again.
+
+### Tests
+
+- New: `tests/unit/test_t5904_round2_history_of_the_paths.py`, 82 cases. 70 fail against the code before round 2; the other 12
+  are controls that must hold with both.
+- Changed in `test_t5904_staleness.py`: deletion by somebody else is no longer among the edits that are not stale (R5).
+  Removed there: `test_the_attributes_are_the_committed_ones_of_the_first_parent`, since no attribute is honoured now (R3).
+- `test_t5892_round4_completeness.py`: the list of callers names `_reviewed_by` in place of `_stale_since`.
+- Regression: the 125 Python files under `tests/` that name `verdict_ledger` or `commit_records` (T-5904, T-5892, T-5879, T-5908
+  and T-5910 included; `tests/manual` left out because it starts live reviews), first all without and then all with
+  `PROJECT_ROOT`, eight files at a time: 123 green each time, the other two are helper files without tests.
+  `FW_DISPATCHED_WORKER` was unset.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
