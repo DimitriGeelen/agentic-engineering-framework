@@ -13,11 +13,11 @@ The shape (one block per vote):
     task: T-123
     reviewer: <identity>
     round: 1
-    vote: green | amber | red | escalate | not-evaluated      (the overall vote)
+    vote: green | amber | red | escalate:<class> | not-evaluated   (the overall vote)
     failed: [2]                                                (every criterion not voted green)
 
     ## AC<N> <short title>                                     (N = the Human AC number)
-    Vote: green | amber | red | escalate | not-evaluated
+    Vote: green | amber | red | escalate:<class> | not-evaluated   (<class>: ESCALATE_CLASSES)
     Evidence: "<verbatim quote>"            or  image: <file> region x,y,w,h
                                             or  image: <file> selector <css>
                                             or  (no output)   — only with Location command: (T-5447)
@@ -58,6 +58,18 @@ BEGIN, END = "===VERDICT===", "===END==="
 
 OUTCOMES = ("green", "amber", "red", "escalate", "not-evaluated")
 GREEN = "green"
+ESCALATE, NOT_EVALUATED = "escalate", "not-evaluated"
+#: T-5883: the operator's risk classes, the only reasons a criterion goes to the human. An escalate
+#: names exactly one, as `escalate:<class>`; without one it is recorded as not-evaluated.
+ESCALATE_CLASSES = {
+    "tier0": "a Tier 0 / consequential action",
+    "secret-account": "an irreversible act bound to a secret or an account (logging in, "
+                      "credentials, paying, an account at another service)",
+    "sovereignty": "a sovereignty or project-direction call",
+}
+ESCALATE_FORMS = tuple(f"{ESCALATE}:{c}" for c in ESCALATE_CLASSES)
+#: What a seat may write as its vote.
+VOTE_FORMS = ("green", "amber", "red", *ESCALATE_FORMS, NOT_EVALUATED)
 HEADER_KEYS = ("format", "task", "reviewer", "round", "vote", "failed")
 CRITERION_LABELS = ("Vote", "Evidence", "Location", "Rule", "Conclusion", "Guidance")
 REQUIRED_LABELS = ("Vote", "Evidence", "Location", "Rule", "Conclusion")
@@ -91,6 +103,24 @@ _FIELDISH_RE = re.compile(
     r"^(?:(?:vote|evidence|location|rule|conclusion|guidance|searched|found|image|command|"
     r"format|task|reviewer|round|failed)\b|[\"“„'`\[(<])", re.I)
 _FAILED_RE = re.compile(r"^\[\s*((?:AC\s*#?)?\d+(?:\s*,\s*(?:AC\s*#?)?\d+)*)?\s*\]$|^none$", re.I)
+
+
+def split_vote(v: str) -> tuple[str, str]:
+    """(outcome, risk class) of a vote as written: `escalate:tier0` -> ("escalate", "tier0").
+    The class is '' for every other vote and for an escalate that names none of ESCALATE_CLASSES
+    (T-5883). A value that is no vote is returned lower-cased, for the caller to refuse."""
+    v = (v or "").strip().lower()
+    head, _, cls = v.partition(":")
+    if head.strip() != ESCALATE:
+        return v, ""
+    cls = cls.strip()
+    return ESCALATE, cls if cls in ESCALATE_CLASSES else ""
+
+
+def downgrade_reason(cast: str) -> str:
+    """Why an escalate that names no risk class is recorded as not-evaluated (T-5883)."""
+    return (f"vote {cast!r} names no operator risk class ({', '.join(ESCALATE_FORMS)}); "
+            f"recorded as {NOT_EVALUATED}, not as an operator escalation (T-5883)")
 
 
 def brief_format(brief: str) -> str:
@@ -256,9 +286,9 @@ def parse_vote(text: str, *, task: str = "", expected_acs=None) -> tuple[dict, d
         vote_fault(f"header task {h['task']!r} is not the task under review ({task})")
     if h["round"] and not re.fullmatch(r"[1-9]\d*", h["round"]):
         vote_fault(f"header round {h['round']!r} is not a positive whole number")
-    overall = h["vote"].lower()
+    overall, _ = split_vote(h["vote"])
     if h["vote"] and overall not in OUTCOMES:
-        vote_fault(f"overall vote {h['vote']!r} is not one of {', '.join(OUTCOMES)}")
+        vote_fault(f"overall vote {h['vote']!r} is not one of {', '.join(VOTE_FORMS)}")
     failed_ok = bool(_FAILED_RE.match(h["failed"])) if h["failed"] else False
     if h["failed"] and not failed_ok:
         vote_fault(f"header failed {h['failed']!r} is not a list of criterion numbers, e.g. [2, 3] or []")
@@ -289,9 +319,10 @@ def parse_vote(text: str, *, task: str = "", expected_acs=None) -> tuple[dict, d
             for lab in ("Vote", "Rule", "Conclusion", "Guidance"):
                 if len(got.get(lab, [])) > 1:
                     crit_fault(ac, f"label `{lab}` is given {len(got[lab])} times")
-            vote = ((got.get("Vote") or [""])[0]).strip().lower()
+            as_cast = ((got.get("Vote") or [""])[0]).strip()
+            vote, risk = split_vote(as_cast)
             if vote and vote not in OUTCOMES:
-                crit_fault(ac, f"vote {vote!r} is not one of {', '.join(OUTCOMES)}")
+                crit_fault(ac, f"vote {vote!r} is not one of {', '.join(VOTE_FORMS)}")
             ev, loc = got.get("Evidence", []), got.get("Location", [])
             if ev and loc and len(ev) != len(loc):
                 crit_fault(ac, f"{len(ev)} Evidence but {len(loc)} Location: they come in pairs")
@@ -319,6 +350,12 @@ def parse_vote(text: str, *, task: str = "", expected_acs=None) -> tuple[dict, d
                      rule=((got.get("Rule") or [""])[0]).strip(),
                      conclusion=((got.get("Conclusion") or [""])[0]).strip(), guidance=guidance,
                      text="\n".join([f"## {title}"] + body).strip())
+            if vote == ESCALATE and risk:
+                c["escalate_class"] = risk
+            elif vote == ESCALATE:
+                # T-5883: "I cannot see it" is not "a human must decide it". What the seat wrote
+                # stays in `text`, `guidance` and `vote_as_cast`; only what the vote counts as changes.
+                c.update(vote=NOT_EVALUATED, vote_as_cast=as_cast, downgrade=downgrade_reason(as_cast))
             parsed["criteria"][ac] = c
         elif low == "counter-search":
             if seen_counter:
@@ -359,7 +396,8 @@ def parse_vote(text: str, *, task: str = "", expected_acs=None) -> tuple[dict, d
                        f"{', '.join(f'AC{a}' for a in other)}")
 
     # Consistency — only meaningful when every criterion vote could be read.
-    votes = {ac: c["vote"] for ac, c in crits.items()}
+    # Compared as CAST: a downgraded escalate (T-5883) still agrees with an overall escalate.
+    votes = {ac: ESCALATE if "vote_as_cast" in c else c["vote"] for ac, c in crits.items()}
     unreadable = [ac for ac, v in votes.items() if v not in OUTCOMES]
     if unreadable:
         vote_fault("overall vote cannot be checked: no readable vote for "
@@ -417,7 +455,7 @@ def brief_lines(task_id: str, acs: list[int], *, printed: bool) -> list[str]:
         BRIEF_MARKER,
         "",
         f"{where}. It is read strictly: a missing or empty label, a vote outside "
-        f"{' | '.join(OUTCOMES)}, an overall vote or `failed` list that disagrees with the "
+        f"{' | '.join(VOTE_FORMS)}, an overall vote or `failed` list that disagrees with the "
         "criterion votes, or prose without this structure gives NO verdict for that criterion "
         "(the reason is written into its evidence report). Nothing is guessed.",
         "",
@@ -425,6 +463,10 @@ def brief_lines(task_id: str, acs: list[int], *, printed: bool) -> list[str]:
         "- `## AC<N>` uses the Human AC number (the `Human AC#N` in the criterion heading).",
         "- A green needs evidence exactly as much as a red: every criterion section has Vote, "
         "Evidence, Location, Rule and Conclusion. A vote that is not green also has Guidance.",
+        "- An escalate names exactly one risk class: "
+        + "; ".join(f"`{ESCALATE}:{c}` ({d})" for c, d in ESCALATE_CLASSES.items())
+        + f". An escalate without one of these is recorded as `{NOT_EVALUATED}`, never as an "
+        "escalation. The overall `vote` is written the same way.",
         "- Evidence is a verbatim quote in double quotes (copied, not paraphrased), or for an "
         "image `image: <file> region x,y,w,h` (pixels: left, top, width, height) or "
         "`image: <file> selector <css>`. `<file>` is the image's path exactly as this brief "
@@ -494,7 +536,8 @@ def example_vote(task: str, votes: dict, *, reviewer: str = "reviewer", why: str
     stand-in workers; its evidence is a placeholder quote, not a real check. It cites command
     output (`command:`), which the checker reports "not checkable" without failing the vote
     (T-5294): a placeholder citing a file line that does not exist would make every fixture vote
-    not count."""
+    not count. A plain `escalate` is written with a class (`escalate:sovereignty`, T-5883)."""
+    votes = {a: f"{ESCALATE}:sovereignty" if v == ESCALATE else v for a, v in votes.items()}
     nongreen = sorted(int(a) for a, v in votes.items() if v != GREEN)
     overall = votes[nongreen[0]] if nongreen else GREEN
     out = [BEGIN, f"format: {FORMAT}", f"task: {task}", f"reviewer: {reviewer}", "round: 1",

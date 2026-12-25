@@ -2892,7 +2892,7 @@ def parse_harness_verdicts(text: str) -> dict[int, dict]:
             continue
         n = int(m.group(1))
         outcome = fields["VERDICT"].split()[0].strip(".,;:").lower()
-        if outcome not in OUTCOMES or (n in out and out[n]["outcome"] != outcome):
+        if verdict_format.split_vote(outcome)[0] not in OUTCOMES or (n in out and out[n]["outcome"] != outcome):
             bad.add(n)
             continue
         out.setdefault(n, {"outcome": outcome, "why": fields["WHY"],
@@ -2930,6 +2930,22 @@ def _vote_check(root: Path, drec: dict, structured: dict, revision: str, criteri
         return {"checker": vote_checker.CHECKER, "error": f"{type(e).__name__}: {why_failed(e)}"}
 
 
+def _vote_form(c: dict) -> str:
+    """A parsed criterion's vote as the seat wrote it (T-5883: `escalate:<class>`, or an escalate
+    without a class, which counts as not-evaluated)."""
+    return c.get("vote_as_cast") or (f"{ESCALATE}:{c['escalate_class']}" if c.get("escalate_class")
+                                     else str(c.get("vote") or ""))
+
+
+def _same_vote(c: dict, outcome: str) -> bool:
+    """T-5883: is `outcome`, as given to `record`, the vote of parsed criterion `c`? A plain
+    `escalate` matches any escalate (the report carries the class); a class given must be the
+    report's; a downgraded escalate is also the not-evaluated it counts as."""
+    base, risk = verdict_format.split_vote(outcome)
+    cast, cast_risk = verdict_format.split_vote(_vote_form(c))
+    return base == c.get("vote") if base != ESCALATE else cast == ESCALATE and risk in ("", cast_risk)
+
+
 def check_vote_report(path: Path, *, task: str, ac: int, outcome: str) -> tuple[dict | None, str]:
     """T-5292: a self-recording seat's evidence report for Human AC#`ac` must hold one valid
     `verdict/1` vote whose section for that criterion votes `outcome`. Returns (structure, '')
@@ -2945,8 +2961,8 @@ def check_vote_report(path: Path, *, task: str, ac: int, outcome: str) -> tuple[
     if st is None:
         why = (f"the evidence report is not a valid {verdict_format.FORMAT} vote for AC{ac}:\n"
                + verdict_format.problem_text(problems, ac))
-    elif st["criterion"]["vote"] != outcome:
-        why = (f"the report's AC{ac} section votes {st['criterion']['vote']}, but {outcome} is "
+    elif not _same_vote(st["criterion"], outcome):
+        why = (f"the report's AC{ac} section votes {_vote_form(st['criterion'])}, but {outcome} is "
                f"being recorded")
         st = None
     if why:
@@ -4197,6 +4213,13 @@ def _structural_fault(row: dict) -> str:
                 or st.get("ac") != row["ac"]
                 or (st.get("criterion") or {}).get("vote") != row["outcome"]):
             return "row's structured vote does not agree with the row (format, criterion, outcome)"
+    # T-5883: a row that names a risk class, or says it was downgraded, must be what it says. Rows
+    # without either field (every row recorded before T-5883) are unchanged.
+    if "escalate_class" in row and (row["outcome"] != ESCALATE
+                                    or row["escalate_class"] not in list(verdict_format.ESCALATE_CLASSES)):
+        return "row names an escalation risk class that its outcome or the known classes do not allow"
+    if "downgraded_from" in row and (row["outcome"] != NOT_EVALUATED or row["downgraded_from"] != ESCALATE):
+        return "row says it was downgraded, but not from escalate to not-evaluated"
     return ""
 
 
@@ -5395,6 +5418,12 @@ def reusable_votes(ctx: _Ctx, crit, run: dict, mine: list[dict] | None = None) -
             continue
         if not _counts(r, ctx, crit):
             continue
+        if r.get("outcome") == ESCALATE and not r.get("escalate_class"):
+            # T-5883: recorded before an escalate had to name its risk class, so it may only mean
+            # "I could not see it". It stands where it was cast but is never carried into a new
+            # run, and neither is an older vote of that kind: the seat votes again.
+            blocked.add(kind)
+            continue
         out[kind] = {"row": r, "run_id": rid}
     return out
 
@@ -5882,8 +5911,12 @@ def record(task_id: str, ac_index: int, outcome: str, *, reviewer: str, rung: st
                     dispatch_id=dispatch_id)
         raise VerdictRefused(reason)
 
-    if outcome not in OUTCOMES:
-        refuse("bad-outcome", f"outcome {outcome!r} is not one of {', '.join(OUTCOMES)}")
+    # T-5883: an escalate carries its risk class (`escalate:<class>`); settled below, once the
+    # structured vote is read.
+    as_cast = outcome
+    base, risk = verdict_format.split_vote(outcome)
+    if base not in OUTCOMES:
+        refuse("bad-outcome", f"outcome {outcome!r} is not one of {', '.join(verdict_format.VOTE_FORMS)}")
     if not (reviewer or "").strip():
         refuse("no-reviewer", "reviewer identity is required (session/model/vendor)")
     if not (rung or "").strip():
@@ -5935,8 +5968,22 @@ def record(task_id: str, ac_index: int, outcome: str, *, reviewer: str, rung: st
         if structured is None:
             refuse("verdict-format", why)
     elif structured is not None and (structured.get("ac") != ac_index
-                                     or (structured.get("criterion") or {}).get("vote") != outcome):
+                                     or not _same_vote(structured.get("criterion") or {}, outcome)):
         refuse("verdict-format", "the structured vote names another criterion or outcome than the row")
+
+    # T-5883: only an escalate that names one of the operator's risk classes is an escalation. Any
+    # other is recorded as not-evaluated, saying so, with the seat's own words kept after it.
+    outcome, downgrade = base, ""
+    if structured is not None:
+        sc = structured["criterion"]
+        outcome, risk = str(sc.get("vote") or ""), str(sc.get("escalate_class") or "")
+        downgrade, as_cast = str(sc.get("downgrade") or ""), _vote_form(sc)
+        if outcome == ESCALATE and risk not in verdict_format.ESCALATE_CLASSES:
+            refuse("verdict-format", "the structured escalate names no risk class")
+    elif outcome == ESCALATE and not risk:
+        outcome, downgrade = NOT_EVALUATED, verdict_format.downgrade_reason(as_cast)
+    if downgrade and (guidance or "").strip():      # no guidance: refused below, as ever
+        guidance = f"[{downgrade}] {guidance}"
 
     # T-5744: a row may only cite evidence its commit can carry. The commit gate
     # (lib/evidence_gate.py, T-5662) refuses every image under .context/reviews/ that is not a
@@ -6031,6 +6078,10 @@ def record(task_id: str, ac_index: int, outcome: str, *, reviewer: str, rung: st
         "worker": worker,
         "revision": revision,
     }
+    if outcome == ESCALATE:
+        rec["escalate_class"] = risk
+    if downgrade:
+        rec.update(downgraded_from=ESCALATE, vote_as_cast=as_cast, downgrade=downgrade)
     if run_id.strip():
         rec["run_id"] = run_id.strip()
     rec.update(pr_fields)
@@ -6077,7 +6128,7 @@ def _route_to_operator(root: Path, path: Path, text: str, crit, rec: dict) -> No
     if guidance != str(rec["guidance"]).strip():
         guidance += f" (verbatim: {VERDICTS} {rec['id']})"
     note = (f"  **Reviewer escalation ({rec['id']}, {rec['reviewer']}, rung {rec['rung']}):** "
-            f"{guidance}")
+            f"risk class {rec['escalate_class']}: {guidance}")
     lines.insert(crit.end, note)
     out = "\n".join(lines)
     owner = str(frontmatter(text).get("owner") or "")
@@ -6854,6 +6905,13 @@ def acknowledge(row_id: str, *, fixed_by: str, reason: str, root: Path | None = 
 # ── CLI ──────────────────────────────────────────────────────────────────────
 
 
+def _outcome_arg(v: str) -> str:
+    """`--outcome`: an escalate with an unknown class is a plain `escalate`, which `record` settles
+    (T-5883), rather than a usage error that would leave the seat with no row at all."""
+    base, risk = verdict_format.split_vote(v)
+    return f"{base}:{risk}" if risk else base if base == ESCALATE else v
+
+
 def _cli(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="fw reviewer verdict")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -6861,7 +6919,10 @@ def _cli(argv: list[str] | None = None) -> int:
     r = sub.add_parser("record", help="record an independent reviewer's verdict on a Human criterion")
     r.add_argument("task_id")
     r.add_argument("--ac", type=int, required=True, help="Human criterion number")
-    r.add_argument("--outcome", required=True, choices=OUTCOMES)
+    r.add_argument("--outcome", required=True, type=_outcome_arg,
+                   choices=(*OUTCOMES, *verdict_format.ESCALATE_FORMS),
+                   help="an escalate names its risk class; without one it is recorded as "
+                        "not-evaluated (T-5883)")
     r.add_argument("--reviewer", default="", help="identity: session/model/vendor; inside a review "
                    "seat the default comes from its signed environment (T-5819)")
     r.add_argument("--rung", required=True, help="independence rung, e.g. cross-vendor")

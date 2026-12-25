@@ -52,7 +52,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-24T21:52:42Z
-last_update: '2026-12-24T22:00:43Z'
+last_update: 2026-12-25T00:30:34Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -111,10 +111,10 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] The seat brief says escalate is ONLY for the operator's risk classes and must name which one; "I cannot observe/run/see it" is not-evaluated; recorded output quoted in the task (a runme log, a Measured block) is evidence to judge, not a reason to escalate; the act-outcome and widened sections say "red, amber or not-evaluated" instead of "red or escalate" where the issue is missing evidence
-- [ ] The verdict format carries the escalate reason class (one of the risk classes); an escalate without one is recorded as not-evaluated (never applied as an operator escalation), with the seat's text kept
-- [ ] When one seat votes green and another escalates citing a risk class, the escalation still stands (risk wins); when the escalation names no risk class, the criterion's panel outcome follows the other seats as with not-evaluated
-- [ ] Tests: a brief snapshot test for the new wording; a ledger/judge test where codex-shaped escalate text without a risk class becomes not-evaluated and the claude green closes the criterion (or the panel rules apply); a risk-class escalate still routes to the operator; existing judge/verdict-ledger tests green with and without PROJECT_ROOT; `bin/fw test invariants` passes
+- [x] The seat brief says escalate is ONLY for the operator's risk classes and must name which one; "I cannot observe/run/see it" is not-evaluated; recorded output quoted in the task (a runme log, a Measured block) is evidence to judge, not a reason to escalate; the act-outcome and widened sections say "red, amber or not-evaluated" instead of "red or escalate" where the issue is missing evidence
+- [x] The verdict format carries the escalate reason class (one of the risk classes); an escalate without one is recorded as not-evaluated (never applied as an operator escalation), with the seat's text kept
+- [x] When one seat votes green and another escalates citing a risk class, the escalation still stands (risk wins); when the escalation names no risk class, the criterion's panel outcome follows the other seats as with not-evaluated
+- [x] Tests: a brief snapshot test for the new wording; a ledger/judge test where codex-shaped escalate text without a risk class becomes not-evaluated and the claude green closes the criterion (or the panel rules apply); a risk-class escalate still routes to the operator; existing judge/verdict-ledger tests green with and without PROJECT_ROOT; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -301,6 +301,8 @@ cost_estimate_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5883_escalate_needs_a_risk_class.py tests/unit/test_t5292_structured_verdict.py tests/unit/test_t5482_act_outcome_observable.py > /tmp/.t5883.out 2>&1 && grep -q passed /tmp/.t5883.out
+bin/fw vendor self --check --task T-5883
 
 ## RCA
 
@@ -317,6 +319,14 @@ cost_estimate_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** A codex seat that could not see production output answered `escalate` in four rounds. Each time the criterion went to the operator, who had no judgement to make (010-termlink T-1415).
+
+**Root cause:** The operator's ruling limits human review to three risks, but the brief defined escalate only as "needs the human. Say why." and told seats to return "red or escalate" when evidence was missing. The verdict format had no field for the risk, so the ledger could not tell "I cannot see it" from "this needs the operator" and routed both.
+
+**Why structurally allowed:** T-3986 added not-evaluated for seats that cannot see the evidence, but left escalate open-ended, and no test or check tied an escalate to a risk.
+
+**Prevention:** An escalate must name one of three risk classes. `record`, which every recording path goes through, turns any other into not-evaluated and says so in the row. `tests/unit/test_t5883_escalate_needs_a_risk_class.py` pins the brief, the parser, the ledger and the panel outcome.
 
 ## Evolution
 
@@ -381,6 +391,11 @@ cost_estimate_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-25 — escalates recorded before this change
+- **Chose:** They stand where they were cast, but are not reused in a new review run; that seat votes again.
+- **Why:** A reused non-green vote blocks the run (T-5486), so 010's old votes would have blocked the re-run this task exists for.
+- **Rejected:** Reading old rows as not-evaluated: an older green could then close a criterion a seat had really escalated.
 
 ## Decision
 

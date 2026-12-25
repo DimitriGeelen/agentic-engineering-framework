@@ -1755,9 +1755,13 @@ OUTCOME_EVIDENCE_INSTRUCTION = (
     "Do NOT perform the act, and do not run anything that changes state: you judge only whether "
     "its OUTCOME is already there. Vote green ONLY with read-only command evidence that observes "
     "the outcome: `Location: command: <the read-only command>` and its output quoted verbatim as "
-    "Evidence. When the outcome cannot be observed read-only, or the command shows it absent, "
-    "vote amber and name exactly what is missing. A criterion that turns out to need a login, a "
-    "credential, a payment or an account at another service is not yours: escalate.")
+    "Evidence. The output of such a command recorded in the task (a runme log quoted verbatim, a "
+    "Measured block naming its command) is command evidence too: judge it, quote it, and cite it "
+    "by the task file's `<path>:<line>` (T-5883). When the outcome cannot be observed read-only, or "
+    "the command shows it absent, vote amber and name exactly what is missing. When only YOUR seat "
+    "cannot observe it (no network, no access, no shell) and the task records no output, return "
+    "not-evaluated and say so; never escalate for that. A criterion that turns out to need a login, a "
+    "credential, a payment or an account at another service is not yours: `escalate:secret-account`.")
 
 
 def _crop_lines(ev: dict) -> list[str]:
@@ -1933,10 +1937,21 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
         "- **green:** verified it is met. Say how, with evidence.",
         "- **amber:** mostly met. Say exactly what is needed.",
         "- **red:** not met. Say what is needed.",
-        "- **escalate:** needs the human. Say why.",
+        "- **escalate:<class>:** ONLY when the criterion itself needs the human for one of the "
+        "three risks above. Name which one: "
+        + ", ".join(f"`{f}`" for f in verdict_format.ESCALATE_FORMS)
+        + ", in that order, and say why. An escalate that names none of them is recorded as "
+        "`not-evaluated`.",
         "- **not-evaluated:** you could NOT evaluate it (your sandbox could not run what it needs, "
-        "you did not see the page, a tool failed). Say exactly why. This is not a verdict: it "
+        "you did not see the page, you have no access to the system, a tool failed). Say exactly "
+        "why. This is not a verdict: it "
         "neither passes nor fails the criterion, which goes to a reviewer that can evaluate it.",
+        "",
+        "Not being able to observe, run or reach something is never a reason to escalate: a human "
+        "is not needed because YOU cannot see it (T-5883). Output recorded in the task (a runme log "
+        "quoted verbatim, a Measured block) is evidence for you to judge: check that it is "
+        "what the criterion asks for and that it is consistent with the rest of the task. That you "
+        "could not run it yourself is not a reason to escalate.",
         "",
         "Never vote on what you did not see. A seat that could not evaluate and returns amber or "
         "red gives the operator a false judgement of work that may be perfectly good; return "
@@ -1988,7 +2003,8 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
                 "the box records it: that the criterion's question is the one this ruling answers, "
                 "and that what the task records under the criterion matches the ruling. Return "
                 "green only if it does; if the ruling answers a different question, or the task "
-                "records something else, return red or escalate.",
+                "records something else, return red; if the task does not show what was recorded, "
+                "return amber or not-evaluated.",
                 ""]
         elif c.get("widened", {}).get("kind") == "mention":   # T-5480
             lines += [
@@ -1996,7 +2012,7 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
                 f"{c['widened'].get('keyword', '')!r} in this criterion is only mentioned "
                 f"({c['widened'].get('note', '')}); it does not ask anyone to perform or approve "
                 "that act. Judge the criterion as the check it describes. If you find it does ask "
-                "for that act after all, escalate.",
+                "for that act after all, escalate, naming its risk class.",
                 ""]
         elif c.get("widened"):
             lines += [
@@ -2006,7 +2022,8 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
                 "The `**Measured:**` line above names the command that was run and the fenced "
                 "block under it is its recorded output. Judge whether that recorded output proves "
                 "the act happened as the criterion states. Return green only if it does; if the "
-                "output is missing, ambiguous, or does not show the act, return red or escalate.",
+                "output is missing, ambiguous, or does not show the act, return amber, red or not-evaluated, "
+                "naming what is missing.",
                 ""]
 
     imaged = [c for c in criteria if is_image_evidence(c)]
@@ -2140,7 +2157,7 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
             "## Output format (printed — this IS your record)",
             "",
             *verdict_format.brief_lines(task_id, [c["ac_index"] for c in criteria], printed=True),
-            "Each vote is one of: green | amber | red | escalate | not-evaluated (the same five "
+            f"Each vote is one of: {' | '.join(verdict_format.VOTE_FORMS)} (the same five "
             "outcomes as above). After `===END===` you may end with: 'Summary: N green, M amber, "
             "K red, J escalate, I not-evaluated'. A green from a run that fails or times out "
             "does not count.",
