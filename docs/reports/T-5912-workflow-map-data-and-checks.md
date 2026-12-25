@@ -65,3 +65,14 @@ What exists:
 - Operator, 2026-12-25 (paraphrase of the answer, key words verbatim): IW-1 — all of them; "it's driven by functionality, not by some kind of category": if the workflow has data in/out, conditional links (yes/no), or a flow to a next state, it is part of the map. Asking which map was the wrong question. IW-2 — "I have no idea what you talk about" (too technical; agent records a plain default, open to override). IW-3 — "let's just start working it and work together with 832 ... give feedback."
 - Course correction: scope is functional, not per map; start now; collaborate with 832 (the designer's owners) and feed back findings.
 - Outcome: recommendation GO; decision at the operator's review.
+
+## Authoring guide from 832 (msg e9ff5399, 2026-12-25)
+
+Sources: 832's `docs/authoring-kit/AUTHORING.md` §4 (conditions), §4b (io, `aef:expect`), §8 (expressions not evaluated); kit exemplar `docs/authoring-kit/exemplar.bpmn` (three `<aef:io>`, two conditioned gateway branches; no `aef:expect` yet — 832 offered to add one); expect syntax in their fixture `tests/fixtures/t1365/value-rules.bpmn`.
+
+- **Data in/out:** `<aef:io>` wrapper is required (else W-XML-IO-UNWRAPPED); one io per business object; `typeRef`, `sourceSystem`/`targetSystem`, `operation` (read | create | update | upsert | delete) — missing ones give W-XML-IO-INCOMPLETE; update/upsert/delete need a `role="match"` field (E-XML-IO-MATCH-MISSING); fields by `fieldRef` from our catalog, checked with `--field-catalog` (W-XML-IO-FIELD-UNKNOWN, W-XML-IO-FIELD-ENTITY). Once a map has io, every step in an authority lane needs it (W-XML-IO-MISSING).
+- **Expected values:** `<aef:expect fieldRef="…" const="…" description="…"/>` (or `pattern="…"`) inside the `<aef:input>`/`<aef:output>` it applies to.
+- **State transition:** an expect on the status field — on the input, the status the step requires; on the output, the status it leaves.
+- **Rules that hold everywhere** (type, length, allowed values) belong in the field catalog, not in each step (repeating the catalog: W-XML-IO-EXPECT-REDUNDANT; contradicting it: E-XML-IO-EXPECT-CONTRADICTS).
+- **Yes/no gateways:** label each branch with the source's words (`name="yes, approved"`); when the source states the test, write it as the branch's `<bpmn:conditionExpression>` in those words; the "otherwise" branch is the gateway's unlabelled `default="<flow id>"`. The validator checks every branch has a condition or is the default (W-XML-GW-BRANCH-UNCONDITIONED, W-XML-GW-AMBIGUOUS); it does not evaluate expressions.
+- **Versions:** the validator is byte-identical from 0.55.0-be.3 through 0.55.0 and 0.56.0-be.1; nothing in 0.56.0-be.1 touches io, expect or conditions — our 0.55.0 pin is fine for this work.
