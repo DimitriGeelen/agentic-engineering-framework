@@ -1,0 +1,21 @@
+id: tools/field_catalog.py
+name: field_catalog
+type: script
+subsystem: framework-core
+location: tools/field_catalog.py
+tags: []
+
+purpose: "field_catalog — AEF's own field catalog for the workflow designer (T-5913, inception T-5912)."
+purpose_source: docstring
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-25
+created_by: unknown
