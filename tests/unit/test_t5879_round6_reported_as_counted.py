@@ -105,7 +105,7 @@ def test_an_edit_right_after_the_verb_wrote_is_reported_with_the_way_out(judged,
     assert vl.COMMITTED_VOID in err and "NOT COMMITTED" not in err
     # the way out: commit the task file, then the command it names
     _commit(judged, "T-1: edit", _rel(judged, f), who="Op")
-    assert _resolve(judged)["commit"]
+    assert _resolve(judged, verdict_ids=["V-x"])["commit"]
     for r in (judged, _clone(judged, tmp_path, "later")):
         assert len(vl.operator_resolutions(r, TID)) == 1
 

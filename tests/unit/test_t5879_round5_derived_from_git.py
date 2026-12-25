@@ -35,8 +35,8 @@ def _head(root):
     return _git(root, "rev-parse", "HEAD").strip()
 
 
-def _resolve(root, reason="seen"):
-    return vl.operator_verb_and_commit(vl.resolve_escalation, TID, 1, reason, root)
+def _resolve(root, reason="seen", ac=1, **named):
+    return vl.operator_verb_and_commit(vl.resolve_escalation, TID, ac, reason, root, **named)
 
 
 def _row(**change):
@@ -208,7 +208,10 @@ def test_a_refused_commit_then_issued_again_counts(four, tmp_path, committed_not
     line = vl.uncounted_resolution_lines(four)[0]
     assert "not made by the operator verb" in line and RESOLVE in line
     assert vl.operator_resolutions(four, TID) == [] and (committed_note or _stands(four))
-    r = _operator(four, "resolve-escalation")
+    vid = next(r["id"] for r in vl._read(vl.VERDICTS, four) if r["outcome"] == vl.ESCALATE)
+    r = _operator(four, "resolve-escalation")                     # round 7: only what the operator names
+    assert r.returncode == 1 and f"--verdict-id {vid} " in r.stderr and "no review" not in r.stderr
+    r = _operator(four, "resolve-escalation", "--verdict-id", vid)
     assert r.returncode == 0 and "NOT COMMITTED" not in r.stderr, r.stderr
     for root in (four, _clone(four, tmp_path)):
         assert len(vl.operator_resolutions(root, TID)) == 1 and vl.uncounted_resolution_lines(root) == []
@@ -222,7 +225,7 @@ def test_a_voided_commit_is_issued_again(judged):
     _resolve(judged)
     (judged / ".git/hooks/pre-commit").unlink()
     _git(judged, "checkout", "-q", "--", str(f.relative_to(judged)))
-    assert _resolve(judged)["commit"] and len(vl.operator_resolutions(judged, TID)) == 1
+    assert _resolve(judged, verdict_ids=["V-x"])["commit"] and len(vl.operator_resolutions(judged, TID)) == 1
 
 
 def test_nothing_is_issued_again_when_the_log_was_rewritten(judged):
@@ -359,8 +362,8 @@ def test_two_verbs_run_without_a_repository(prod):
     for verb in ("release", "resolve-escalation"):
         r = _operator(prod, verb)
         assert r.returncode == 0 and "NOT COMMITTED" in r.stderr, r.stderr
-    r = _operator(prod, "resolve-escalation")
-    assert r.returncode == 1 and "nothing to resolve" in r.stderr
+    r = _operator(prod, "resolve-escalation")                     # round 7: nothing counts here, so it stands
+    assert r.returncode == 1 and "--verdict-id V-x " in r.stderr
 
 
 def test_paths_belong_to_the_commit_they_are_asked_for(judged, monkeypatch):

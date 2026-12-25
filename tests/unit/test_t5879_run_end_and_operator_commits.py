@@ -65,28 +65,48 @@ def _probe(root):
 
 # ── 1. operator verbs ────────────────────────────────────────────────────────
 
-def _agrees(root, before, res):
-    """Round 6: a resolution is reported as committed exactly when the rule every reader applies counts
-    one more than `before`. A state reported as unknown claims nothing."""
-    if res.get("resolved") and not res.get("commit_error", "").startswith(vl.RUN_UNKNOWN):
-        assert len(vl.operator_resolutions(root, TID)) - before == bool(res.get("commit")), res
+def _counted(root):
+    """(commit, row) of every resolution that counts; [] when the readers take none."""
+    try:
+        got = vl._resolutions_by_commit(root, TID)
+    except vl.HistoryUnreadable:
+        got = []
+    assert [r for _c, r in got] == vl.operator_resolutions(root, TID)
+    return got
+
+
+def _agrees(root, before, res, reason="seen"):
+    """Rounds 6 and 7: a resolution is reported as committed exactly when the readers count its row: the
+    one of the reported commit, for this criterion and these escalations, and with the operator's reason
+    unless the report says that the content differs. Otherwise nothing new counts under the ids asked
+    for. A state reported as unknown claims nothing."""
+    if not res.get("resolved") or res.get("commit_error", "").startswith(vl.RUN_UNKNOWN):
+        return
+    new = [x for x in _counted(root) if x not in before]
+    mine = [(c, r) for c, r in new if r["ac"] == res["ac"] and set(res["verdict_ids"]) <= set(r["verdict_ids"])]
+    if not res.get("commit"):
+        assert mine == [] and res["commit_error"], (res, new)
+        return
+    assert "commit_error" not in res and new == mine and [c for c, _r in new] == [res["commit"]], (res, new)
+    if "commit_note" not in res:
+        assert (new[0][1]["verdict_ids"], new[0][1]["reason"]) == (res["verdict_ids"], reason.strip())
 
 
 @pytest.fixture(autouse=True)
 def reported_as_counted(monkeypatch):
     real = vl.operator_verb_and_commit
 
-    def verb(v, task, ac, reason, root):
-        before = len(vl.operator_resolutions(root, TID))
-        res = real(v, task, ac, reason, root)
-        _agrees(root, before, res)
+    def verb(v, task, ac, reason, root, **named):
+        before = _counted(root)
+        res = real(v, task, ac, reason, root, **named)
+        _agrees(root, before, res, reason)
         return res
     monkeypatch.setattr(vl, "operator_verb_and_commit", verb)
 
 
-def _operator(root, verb):
-    before = len(vl.operator_resolutions(root, TID))
-    r = _cli(root, verb, TID, "--ac", "1", "--reason", "seen", "--i-am-human")
+def _operator(root, verb, *more):
+    before = _counted(root)
+    r = _cli(root, verb, TID, "--ac", "1", "--reason", "seen", "--i-am-human", *more)
     if r.returncode == 0:
         _agrees(root, before, json.loads(r.stdout))
     return r
