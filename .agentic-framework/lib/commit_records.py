@@ -174,6 +174,40 @@ def _git(root: str | Path, args: list[str], data: bytes | None = None, timeout: 
     return cp.stdout
 
 
+def _yes(root: str | Path, args: list[str]) -> bool:
+    """git's answer to a yes-or-no question: exit 0 is yes, and 1 without a word on stderr is no. Anything
+    else is a question git did not answer, and raises (T-5892 round 6)."""
+    cp = subprocess.run(["git", *args], cwd=str(root), capture_output=True, timeout=TIMEOUT, env=env())
+    if cp.returncode not in (0, 1):
+        raise subprocess.CalledProcessError(cp.returncode, ["git", *args[:3]], cp.stdout, cp.stderr)
+    if cp.returncode and cp.stderr.strip():
+        raise HistoryRecordError(f"git {args[0]} warned: {cp.stderr.decode('utf-8', 'replace').strip()[:300]}")
+    return cp.returncode == 0
+
+
+def is_ancestor(root: str | Path, old: str, new: str) -> bool:
+    """Whether commit `old` is `new` or an ancestor of it. Raises when git cannot tell, which includes a
+    commit that is not there. A "no" is only as good as the history is whole."""
+    return _yes(root, ["merge-base", "--is-ancestor", old, new])
+
+
+def is_commit(root: str | Path, rev: str) -> bool:
+    """Whether `rev` names a commit, or a tag of one, that the repository holds. False only when git says
+    that there is no such object or that it is of another kind; raises when it cannot be read."""
+    if not rev or not rev.isprintable():
+        return False
+    for name in (rev, f"{rev}^{{commit}}"):     # only a tag needs the second
+        row = _git(root, ["cat-file", "--batch-check"], _stdin([name]), warnings=False).removesuffix(b"\n")
+        if row == name.encode("utf-8", "surrogateescape") + b" missing":
+            return False
+        f = row.split(b" ")
+        if len(f) != 3 or not _ID_RE.match(f[0]) or f[1] not in (b"commit", b"tag", b"tree", b"blob"):
+            raise HistoryRecordError(f"what {ascii(rev[:40])} names could not be read")
+        if f[1] != b"tag":
+            return f[1] == b"commit"
+    raise HistoryRecordError(f"what the tag {ascii(rev[:40])} names could not be read")
+
+
 def _present(p: Path) -> bool:
     """Whether `p` exists. Raises OSError when that cannot be told."""
     try:
@@ -299,8 +333,7 @@ def _require_nothing_yet(root: str | Path) -> None:
         log = Path(root) / os.fsdecode(_git(root, ["rev-parse", "--git-path", "logs/HEAD"]).removesuffix(b"\n"))
         if _present(log):
             why = "HEAD's log has entries" if os.stat(log).st_size else ""
-        elif subprocess.run(["git", "reflog", "exists", "HEAD"], cwd=str(root), capture_output=True,
-                            timeout=TIMEOUT, env=env()).returncode == 0:
+        elif _yes(root, ["reflog", "exists", "HEAD"]):
             why = "HEAD has a log"              # one that is not kept in a file of its own
     if why:
         raise HistoryRecordError(f"the history is incomplete: HEAD names no commit, but {why}")

@@ -4590,6 +4590,35 @@ def _structural_fault(row: dict) -> str:
     return ""
 
 
+def _is_commit(root: Path, rev: str) -> bool:
+    """Whether `rev` is a commit of this repository. Raises HistoryUnreadable when git cannot say: a failed
+    call, or a history cut short, does not show that there is none (T-5892 round 6)."""
+    if rev and _git_out(root, "cat-file", "-e", f"{rev}^{{commit}}")[0] == 0:
+        return True
+    try:                # that exit code is the same for "none" and for a failure
+        if commit_records.is_commit(root, rev):
+            return True
+        commit_records.require_complete_history(root)
+    except RUN_ERRORS as e:
+        raise HistoryUnreadable(f"whether revision {rev[:9]} is in this repository could not be read "
+                                f"({why_failed(e)})") from e
+    return False
+
+
+def _is_ancestor(root: Path, old: str, new: str) -> bool:
+    """Whether commit `old` is `new` or an ancestor of it. Raises HistoryUnreadable like `_is_commit`."""
+    rc, _ = _git_out(root, "merge-base", "--is-ancestor", old, new)
+    if rc == 0:
+        return True
+    try:                # `_git_out` drops what git said beside its exit code
+        if rc == 1 and not commit_records.is_ancestor(root, old, new):
+            commit_records.require_complete_history(root)
+            return False
+    except RUN_ERRORS as e:
+        raise HistoryUnreadable(f"git could not compare {old[:9]} with {new[:9]} ({why_failed(e)})") from e
+    raise HistoryUnreadable(f"git could not compare {old[:9]} with {new[:9]} (git merge-base rc={rc})")
+
+
 def _worker_fault(base: _Base, row: dict, intro: dict | None) -> tuple[str, str] | None:
     """What the row itself must say about its worker and the revision it reviewed (T-3581
     requirements 1, 2 and 6). Checked at `record` and again at every read."""
@@ -4619,9 +4648,11 @@ def _worker_fault(base: _Base, row: dict, intro: dict | None) -> tuple[str, str]
     if rev != reg:
         return "revision", (f"the row names revision {rev[:9] or '(none)'} but the dispatch was "
                             f"issued to review {reg[:9]}")
-    rc, _ = _git_out(root, "cat-file", "-e", f"{rev}^{{commit}}") if rev else (1, "")
-    if rc != 0:
-        return "revision", f"reviewed revision {rev!r} is not a commit of this repository"
+    try:
+        if not _is_commit(root, rev):
+            return "revision", f"reviewed revision {rev!r} is not a commit of this repository"
+    except (HistoryUnreadable, *RUN_ERRORS) as x:
+        return "unreadable", Unreadable(f"reviewed revision {rev[:9]} could not be looked up ({why_failed(x)})")
     try:
         there = _criterion_at(root, rev, str(row["task"]), int(row["ac"]))
     except (HistoryUnreadable, *RUN_ERRORS) as x:
@@ -4640,12 +4671,12 @@ def _worker_fault(base: _Base, row: dict, intro: dict | None) -> tuple[str, str]
         if held is not None and hashlib.sha256(held[1]).hexdigest() != h:
             return "revision", f"evidence {e!r} at reviewed revision {rev[:9]} is not what the worker hashed"
     if intro is not None:
-        rc, _ = _git_out(root, "merge-base", "--is-ancestor", rev, intro["sha"])
-        if rc not in (0, 1):
+        try:
+            if not _is_ancestor(root, rev, intro["sha"]):
+                return "revision", f"reviewed revision {rev[:9]} is not an ancestor of the commit that added the row"
+        except (HistoryUnreadable, *RUN_ERRORS) as x:
             return "unreadable", Unreadable(f"whether reviewed revision {rev[:9]} is an ancestor of the commit that "
-                                            f"added the row could not be read (git merge-base rc={rc})")
-        if rc != 0:
-            return "revision", f"reviewed revision {rev[:9]} is not an ancestor of the commit that added the row"
+                                            f"added the row could not be read ({why_failed(x)})")
         # 6. attributed to exactly that worker
         if intro.get("names") != {worker}:
             return "introduced-by-other", (
@@ -5258,7 +5289,7 @@ def outside_work_reason(root: Path, task_id: str, current_text: str, revision: s
         seen += [(f"in the task's committed history at {sha[:9]}", fm)
                  for sha, fm in _task_history_fms(root, task_id)]
     except HistoryUnreadable as e:
-        return f"whether {task_id} is outside work cannot be established ({e})"
+        return Unreadable(f"whether {task_id} is outside work cannot be established ({e})")
     for where, fm in seen:
         ok, why = review_policy.outside_status(fm)
         if ok is not False:
@@ -5319,6 +5350,7 @@ def _strength_fault(ctx: "_Ctx", row: dict, crit) -> tuple[str, str] | None:
         bad = review_policy.verify_ceiling_decision(root, dec, str(run.get("ts") or ""),
                                                     outside_why=owhy)
         if bad:
+            _note_unreadable(ctx, owhy)
             return "ceiling-unverified", (f"run {run['run_id']!r} steps rung {dec.get('due')} down to "
                                           f"{granted}, but {bad}")
     if granted >= 5 and (int(run.get("required_vendors") or 0) < review_policy.PANEL_SIZE
@@ -5597,12 +5629,35 @@ class Decision(NamedTuple):
 def satisfying_verdict(ctx: _Ctx, crit) -> tuple[dict | None, str]:
     """(green row, '') that satisfies `crit`, else (None, why): `criterion_decision` as the close
     gate reads it, plus the diagnostic refusal row for a torn ledger line."""
-    d = criterion_decision(ctx, crit)
+    return _as_close(ctx, criterion_decision(ctx, crit))
+
+
+def _as_close(ctx: _Ctx, d: Decision) -> tuple[dict | None, str]:
     if d.torn:
         _note_torn(ctx.root, ctx.task_id, list(d.torn))
     if d.outcome == VALID_GREEN:
         return d.row, ""
     return None, _NO_VERDICT if d.stale else d.reason
+
+
+def _answer(ctx: _Ctx, crit) -> tuple[dict | None, str, str, list[dict]]:
+    """What `apply` acts on: (green row, '', its green-degraded disclosure, its panel sources), or
+    (None, why, '', []). `why` is an Unreadable when anything asked here could not be read. `apply` asks
+    again after its first look, and that read can fail where the first did not: it then stops before it
+    writes (T-5892 round 6)."""
+    d = criterion_decision(ctx, crit)
+    if d.unreadable:
+        return None, d.unreadable, "", []
+    if d.outcome != VALID_GREEN:
+        return *_as_close(ctx, d), "", []
+    ctx.unreadable = []
+    try:
+        fault, deg, src = _panel_eval(ctx, crit, d.row, _votes_on(ctx, crit))
+    except (HistoryUnreadable, *RUN_ERRORS) as e:
+        return None, Unreadable(why_failed(e)), "", []
+    if fault:                       # the same question had the other answer a moment ago
+        return None, ctx.unreadable[0] if ctx.unreadable else Unreadable(f"git answered two ways: {fault}"), "", []
+    return d.row, "", _degraded_text(deg), src
 
 
 def criterion_decision(ctx: _Ctx, crit) -> Decision:
@@ -5807,11 +5862,24 @@ def _unavailable_seat(ctx: _Ctx, run: dict, seat: str) -> tuple[str, str]:
 
 
 def green_degraded_of(ctx: _Ctx, crit, last: dict) -> str:
-    """The GREEN-DEGRADED disclosure for a satisfying green `last` ('' when its panel was whole)."""
-    mine = [r for r, _i in ctx.ledger.entries() if r.get("task") == ctx.task_id
-            and r.get("ac") == crit.index and r.get("ac_digest") == criterion_digest(crit)]
-    fault, deg = _panel_state(ctx, crit, last, mine)
-    if fault or not deg:
+    """The GREEN-DEGRADED disclosure for a satisfying green `last` ('' when its panel was whole, or cannot
+    be read: this is for display, `apply` asks `_answer`)."""
+    try:
+        fault, deg, _src = _panel_eval(ctx, crit, last, _votes_on(ctx, crit))
+    except (HistoryUnreadable, *RUN_ERRORS):
+        return ""
+    return "" if fault else _degraded_text(deg)
+
+
+def _votes_on(ctx: _Ctx, crit) -> list[dict]:
+    """The rows for `crit` at its current text, oldest first."""
+    dg = criterion_digest(crit)
+    return [r for r, _i in ctx.ledger.entries() if r.get("task") == ctx.task_id
+            and r.get("ac") == crit.index and r.get("ac_digest") == dg]
+
+
+def _degraded_text(deg: dict) -> str:
+    if not deg:
         return ""
     return (f"run {deg['run_id']} closed on {len(deg['green'])} green seat(s) of distinct vendors "
             f"({', '.join(f'{s} [{v}]' for s, v in deg['green'])}); unavailable: "
@@ -5828,28 +5896,29 @@ def green_degraded_of(ctx: _Ctx, crit, last: dict) -> str:
 def _producer_commits_between(root: Path, task_id: str, old: str, new: str) -> tuple[list[str], str]:
     """(commits, error): commits in old..new that `producers_checked` would count for `task_id` —
     it names the task and is not a review record (`_records_only`).
-    `error` is non-empty when git cannot say, or `old` is not an ancestor of `new` (no reuse either
-    way)."""
+    `error` is non-empty when there is no such range (a revision that is not here, or `old` not an
+    ancestor of `new`): no reuse. It is an Unreadable when git cannot say, which is no answer."""
     if not old or not new:
         return [], "no revision"
-    if old != new:
-        rc, _ = _git_out(root, "merge-base", "--is-ancestor", old, new)
-        if rc != 0:
-            return [], f"revision {old[:9]} is not an ancestor of {new[:9]}"
     try:
+        for rev in dict.fromkeys((old, new)):
+            if not _is_commit(root, rev):
+                return [], f"revision {rev[:9]} is not a commit of this repository"
+        if old != new and not _is_ancestor(root, old, new):
+            return [], f"revision {old[:9]} is not an ancestor of {new[:9]}"
         listed = _commits(root, f"{old}..{new}")
         commit_records.require_matchable(listed)
         mine = [c for c in listed if task_commits.names(c, task_id)]
         return [c.sha for c in mine if not _records_only(root, c, _commit_paths_of(root, c))], ""
-    except (HistoryUnreadable, *RUN_ERRORS):
-        return [], f"git cannot list the commits between {old[:9]} and {new[:9]}"
+    except (HistoryUnreadable, *RUN_ERRORS) as e:
+        return [], Unreadable(f"git cannot list the commits between {old[:9]} and {new[:9]} ({why_failed(e)})")
 
 
 def _reuse_ineligible(root: Path, task_id: str, ac: int, run: dict, earlier: dict) -> str:
     """'' when a vote cast in run `earlier` may stand in `run`'s panel for criterion `ac`, else why
     not. Same task and criterion, both rung-5 panels with signed seat→kind bindings, the same
     registry blob, the earlier run at the same rung or higher, and no producer commit for the task
-    between the earlier run's pinned revision and this run's."""
+    between the earlier run's pinned revision and this run's. An Unreadable when that cannot be told."""
     if earlier.get("run_id") == run.get("run_id"):
         return "same run"
     if earlier.get("task") != task_id or ac not in (earlier.get("acs") or []):
@@ -6233,16 +6302,23 @@ def _written_row_fault(root: Path, c: commit_records.Commit, row: dict) -> str:
             f"({', '.join(row['verdict_ids'])})")
 
 
-def operator_resolutions(root: Path, task_id: str) -> list[dict]:
+def operator_resolutions(root: Path, task_id: str, unread: list | None = None) -> list[dict]:
     """The escalation resolutions of `task_id` that may change vote reuse (T-5879 round 3): each is
     the one row a commit of the operator verb added to APPLIED (`_not_the_verbs_commit`). A
     working-tree row, a row any other commit introduced and a malformed row are not among them, and
     none is while APPLIED was ever rewritten or git cannot say. The identity is a name anyone with this
     checkout can commit under (T-3581): this keeps accidents and other writers out, not a determined
-    forger."""
+    forger. The reason goes to `unread` when git could not say; a rewrite is an answer."""
     try:
         return _resolutions_checked(root, task_id)
-    except HistoryUnreadable:
+    except HistoryUnreadable as e:
+        if unread is not None:
+            try:
+                rewritten = _rewritten(root)
+            except (HistoryUnreadable, *RUN_ERRORS):
+                rewritten = ""
+            if not rewritten:
+                unread.append(why_failed(e))
         return []
 
 
@@ -6451,7 +6527,10 @@ def reusable_votes(ctx: _Ctx, crit, run: dict, mine: list[dict] | None = None) -
 
     An escalation the operator resolved (`operator_resolutions`) ends the reuse of its run and of
     every run before it (T-5879): the next judge run seats a new panel. The resolution names the very vote,
-    and counts only for the criterion that was raised on (`_home`, round 9)."""
+    and counts only for the criterion that was raised on (`_home`, round 9).
+
+    Raises HistoryUnreadable when git cannot say whether a vote stands: leaving it out could hide a red
+    one, or open a panel that is complete (T-5892 round 6)."""
     if not run.get("seat_kinds"):
         return {}
     root = ctx.root
@@ -6465,7 +6544,10 @@ def reusable_votes(ctx: _Ctx, crit, run: dict, mine: list[dict] | None = None) -
             runs[r["run_id"]] = r
     order = list(runs)
     here = order.index(run["run_id"]) if run.get("run_id") in runs else len(order)
-    resolved = {v for a in operator_resolutions(root, ctx.task_id) for v in a["verdict_ids"]}
+    unread: list[str] = []
+    resolved = {v for a in operator_resolutions(root, ctx.task_id, unread) for v in a["verdict_ids"]}
+    if unread:
+        raise HistoryUnreadable(unread[0])
     run_of = {r["id"]: str((dispatch_record(root, str(r.get("dispatch_id") or ""))[0] or {}).get("run_id") or "")
               for r in mine if r.get("id") in resolved and r.get("outcome") == ESCALATE}
     settled = max((order.index(x) for x in run_of.values() if x in runs), default=-1)
@@ -6484,11 +6566,15 @@ def reusable_votes(ctx: _Ctx, crit, run: dict, mine: list[dict] | None = None) -
             continue
         if rid not in ok_runs:
             er = runs[rid]
-            ok_runs[rid] = (_signed_ok(root, er)
-                            and not _reuse_ineligible(root, ctx.task_id, crit.index, run, er))
+            why = "unsigned" if not _signed_ok(root, er) else _reuse_ineligible(root, ctx.task_id, crit.index, run, er)
+            if isinstance(why, Unreadable):
+                raise HistoryUnreadable(why)
+            ok_runs[rid] = not why
         if not ok_runs[rid]:
             continue
-        if _fault(ctx, r, crit, ctx.ledger.intro(r["id"])):
+        if f := _fault(ctx, r, crit, ctx.ledger.intro(r["id"])):
+            if isinstance(f[1], Unreadable):
+                raise HistoryUnreadable(f[1])
             blocked.add(kind)
             continue
         if not _counts(r, ctx, crit):
@@ -6711,13 +6797,6 @@ def reuse_plan(root: Path, task_id: str, run: dict) -> dict[int, dict[str, dict]
                     for k, v in pool.items() if v["row"]["outcome"] != GREEN}
         plan[ac] = per
     return plan
-
-
-def panel_sources(ctx: _Ctx, crit, last: dict) -> list[dict]:
-    """Which run each counted seat of `last`'s panel came from — [] when nothing was reused."""
-    mine = [r for r, _i in ctx.ledger.entries() if r.get("task") == ctx.task_id
-            and r.get("ac") == crit.index and r.get("ac_digest") == criterion_digest(crit)]
-    return _panel_eval(ctx, crit, last, mine)[2]
 
 
 def _panel_state(ctx: _Ctx, crit, last: dict, mine: list[dict]) -> tuple[str, dict]:
@@ -7514,7 +7593,8 @@ def apply(task_id: str, root: Path | None = None) -> dict:
     criteria carry no annotation and are not touched.
 
     When a criterion needs a verdict and git cannot read the history, nothing is written and
-    `unreadable` says why; the close refuses (T-5892 round 4).
+    `unreadable` says why; the close refuses (T-5892 round 4). That holds at every look: each answer
+    below is complete before the first write (round 6).
 
     Reads the ledger, writes only the task file and the applied ledger. Idempotent.
     """
@@ -7538,9 +7618,11 @@ def apply(task_id: str, root: Path | None = None) -> dict:
         result["skipped"] = "inception: decision gates are outside this slice (T-3580)"
         return result
 
+    def undecided(why: str) -> dict:
+        return {**result, "ticked": [], "withdrawn": [], "recited": [], "not_applied": [], "unreadable": why}
+
     if why := _unreadable_history(ctx):
-        result["unreadable"] = why
-        return result
+        return undecided(why)
 
     lines = text.split("\n")
     # 1. withdraw stale reviewer-derived ticks (bottom-up: indices stay valid)
@@ -7548,9 +7630,10 @@ def apply(task_id: str, root: Path | None = None) -> dict:
         ann = _annotation(lines, c)
         if ann is None or not c.ticked:
             continue
-        r, why = satisfying_verdict(ctx, c)
+        r, why, deg, _src = _answer(ctx, c)
+        if isinstance(why, Unreadable):
+            return undecided(why)
         if r is not None:
-            deg = green_degraded_of(ctx, c, r)
             wide = _widening_of(ctx, c)
             wnote = delegation_widening.widened_note(wide) if wide else ""
             if r["id"] != ann[1] or (f"{GREEN_DEGRADED}:" in lines[ann[0]]) != bool(deg) \
@@ -7577,9 +7660,11 @@ def apply(task_id: str, root: Path | None = None) -> dict:
         cl, wide, _why = ctx.judged(c)
         if cl.delegation_class != REVIEWER_JUDGES and wide is None:
             continue
-        r, why = satisfying_verdict(ctx, c)
+        r, why, deg, src = _answer(ctx, c)
+        if isinstance(why, Unreadable):
+            return undecided(why)
         if r:
-            hits.append((c, r, green_degraded_of(ctx, c, r), wide, panel_sources(ctx, c, r)))
+            hits.append((c, r, deg, wide, src))
         elif why and not why.startswith(_NO_VERDICT):
             # T-5117: a verdict exists for this criterion but does not count (stale, invalid,
             # red, not evaluated). Say why; silence left 055 with an open box and no reason.
