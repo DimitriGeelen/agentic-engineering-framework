@@ -53,7 +53,10 @@ DECISIONS = Path(".context/reviews/restatements.jsonl")
 MARKER_RE = re.compile(r"PROPOSED RESTATEMENT:[ \t]*(.*)")
 _BOX_RE = re.compile(r"^(\s*[-*]\s*\[[ xX]\]\s*)(.*)$")
 _PREFIX_RE = re.compile(r"^(\[[A-Za-z-]+\]\s*)")
+#: The one limit on a restatement's length: `accept` enforces it, the judge brief states it
+#: (judge_cli) and `verdict_ledger.record` marks a longer proposal with it (T-5910).
 MAX_LEN = 400
+NEEDS_SHORTER = "needs-shorter-form"
 
 
 class Refused(ValueError):
@@ -106,6 +109,20 @@ def proposed(row: dict, root: Path | None = None) -> str | None:
     while len(text) >= 2 and text[0] == text[-1] and text[0] in "`\"'":
         text = text[1:-1].strip()
     return text
+
+
+def over_limit(row: dict, root: Path | None = None) -> dict | None:
+    """T-5910: what to record on an amber row whose PROPOSED RESTATEMENT is longer than `accept`
+    writes, else None. Derived from the row, so rows recorded before T-5910 get it too."""
+    if row.get("outcome") != "amber":
+        return None
+    n = len(proposed(row, root) or "")
+    if n <= MAX_LEN:
+        return None
+    return {"status": NEEDS_SHORTER, "length": n, "limit": MAX_LEN,
+            "reason": f"the restatement is {n} characters (limit {MAX_LEN}): it needs a shorter "
+                      f"form and cannot be accepted as written; accept it with your own wording "
+                      f"(--text), or reject it"}
 
 
 def _check_text(text: str) -> None:
@@ -162,7 +179,8 @@ def pending(root: Path, task: str | None = None) -> list[dict]:
             continue
         out.append({"verdict_id": row.get("id"), "task": t, "ac": ac,
                     "current": crit.title.strip(), "proposed": new,
-                    "reviewer": row.get("reviewer", ""), "ts": row.get("ts", "")})
+                    "reviewer": row.get("reviewer", ""), "ts": row.get("ts", ""),
+                    "needs_shorter_form": (over_limit(row, root) or {}).get("reason", "")})
     return out
 
 
@@ -283,6 +301,9 @@ def accept(root: Path, verdict_id: str, *, dry_run: bool = False, i_am_human: bo
     criterion ends, so the operator can set the exact text; the record keeps both."""
     row, proposal, path, crit, text = _resolve(root, verdict_id,
                                                 need_marker=text_override is None)
+    long = over_limit(row, root) if text_override is None else None
+    if long:
+        raise Refused(long["reason"])
     new = proposal if text_override is None else text_override.strip()
     _check_text(new)
     ts = _now()
@@ -353,6 +374,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{it['verdict_id']}  {it['task']} AC {it['ac']}")
                 print(f"  now:      {it['current']}")
                 print(f"  proposed: {it['proposed']}")
+                if it["needs_shorter_form"]:
+                    print(f"  NEEDS A SHORTER FORM: {it['needs_shorter_form']}")
             print(f"\n{len(items)} pending. Decide each: fw reviewer restatement accept <id> "
                   f"[--text \"exact wording\"] | reject <id> --reason \"…\". Check the proposed "
                   f"text first: anything after the criterion on its line (a reviewer's comment) "
