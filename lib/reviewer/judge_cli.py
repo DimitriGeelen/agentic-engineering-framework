@@ -72,6 +72,7 @@ from lib import commit_records  # noqa: E402
 from lib import task_commits  # noqa: E402
 from lib import verdict_ledger as vl  # noqa: E402
 from lib import verdict_format  # noqa: E402
+from lib.reviewer import restatement_cli  # noqa: E402
 from lib.delegation import (  # noqa: E402
     OPERATOR_ONLY,
     REVIEWER_JUDGES,
@@ -1970,8 +1971,10 @@ def _build_brief(task_id: str, criteria: list[dict], *, rung: int = 1, rung_reas
         "a line `PROPOSED RESTATEMENT: <the criterion as it should read now>`. That line holds "
         "the criterion text ONLY: it is written into the operator's criterion as it stands, "
         "so put whether the evidence meets the restatement on the NEXT line, never after it "
-        "on the same line (T-4939). Put the line in your verdict's guidance (`--guidance`, "
-        "or the GUIDANCE you print), not only in your evidence report (T-4942). "
+        "on the same line (T-4939). It replaces the criterion's title only and may be at most "
+        f"{restatement_cli.MAX_LEN} characters, any `[REVIEW]` prefix included: a longer one "
+        "cannot be accepted as written, so shorten it before you record (T-5910). Put the line in "
+        "your verdict's guidance (`--guidance`, or the GUIDANCE you print), not only in your evidence report (T-4942). "
         "The operator accepts or rejects the "
         "restatement once (operator ruling 2026-10-30, T-4916, decision i). A criterion with a "
         "`**Restated:**` line is one the operator already restated (`fw reviewer restatement "

@@ -2360,6 +2360,9 @@ def verdict_hash(row: dict) -> str:
     if "check" in row:
         # T-5293: the mechanical check of a verdict/1 vote is covered too, only when present.
         body["check"] = row.get("check")
+    if "restatement" in row:
+        # T-5910: the mark on an over-limit PROPOSED RESTATEMENT, only when present.
+        body["restatement"] = row.get("restatement")
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -7434,6 +7437,9 @@ def record(task_id: str, ac_index: int, outcome: str, *, reviewer: str, rung: st
         # T-5293: measure what the vote cites and record it. Never changes whether it counts
         # (slice 3, T-5294), and a fault inside the checker never stops the recording.
         rec["check"] = _vote_check(root, drec, structured, revision, crit.title)
+    long = _restatement_over_limit(root, rec)
+    if long:
+        rec["restatement"] = long
     if wide is not None:
         rec["widened_by"], rec["ruling"] = wide["id"], str(wide.get("ruling") or "")
     # Not committed yet, and no completion yet: the runtime signs one when the worker exits.
@@ -7456,6 +7462,13 @@ def record(task_id: str, ac_index: int, outcome: str, *, reviewer: str, rung: st
         raise VerdictRefused(f"verdict {rec['id']} appended, but a step after it failed "
                              f"({type(e).__name__}: {why_failed(e)}); do not re-record") from e
     return rec
+
+
+def _restatement_over_limit(root: Path, row: dict) -> dict | None:
+    """T-5910: the needs-shorter-form mark for an amber whose PROPOSED RESTATEMENT is longer than
+    `fw reviewer restatement accept` writes. Imported here: restatement_cli imports this module."""
+    from lib.reviewer import restatement_cli
+    return restatement_cli.over_limit(row, root)
 
 
 def _route_to_operator(root: Path, path: Path, text: str, crit, rec: dict) -> None:
@@ -8127,6 +8140,9 @@ def status(task_id: str, ac: int | None = None, root: Path | None = None) -> dic
                       + (f"; {GREEN_DEGRADED}: {deg}" if deg else ""))
         elif outcome in _NON_GREEN and row.get("guidance"):
             reason += f": {row['guidance']}"
+            long = _restatement_over_limit(root, row)
+            if long:
+                reason += f" [{long['status']}: {long['reason']}]"
         out.append({"ac": c.index, "outcome": outcome, "reason": reason,
                     "verdict_id": None if vid is None else str(vid),
                     "ac_digest_current": criterion_digest(c)})
@@ -8728,6 +8744,8 @@ def _cli(argv: list[str] | None = None) -> int:
             print(f"REFUSED: {e}", file=sys.stderr)
             return 1
         print(json.dumps({k: rec[k] for k in ("id", "task", "ac", "ac_digest", "outcome")}))
+        if rec.get("restatement"):
+            print(f"NOTE: {rec['restatement']['reason']}", file=sys.stderr)
         return 0
     if args.cmd == "register-dispatch":
         try:
