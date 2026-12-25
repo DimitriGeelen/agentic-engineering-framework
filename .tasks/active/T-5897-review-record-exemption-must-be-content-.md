@@ -1,8 +1,22 @@
 ---
 id: T-5897
-name: "Review-record exemption must be content-bound: evidence files exempt only when cited by a verdict in the same commit and valid; register rows checked per register; a new ruling ends vote reuse"
+name: "Review-record exemption must be content-bound: evidence files exempt only when
+  cited by a verdict in the same commit and valid; register rows checked per register;
+  a new ruling ends vote reuse"
 description: >
-  Found by the independent review of T-5879 round 3 (details private: .context/private/security/T-5879/round3/results/, T-5578). Since T-3581 the producer set and vote reuse skip commits whose paths are review records; before T-5879 that was any commit wholly under .context/reviews/ (location only). T-5879 round 3 narrowed it to an allow-list (whole added rows in listed registers, new plain evidence files), but evidence files are still exempt by location and register rows are exempt by syntax. Property to hold: a commit is a review record only when every added evidence file is cited (path and digest) by a verdict or recorded row added in the same commit for a task the message names, has the writer's name pattern, a valid format and, for the image store, a name equal to its content hash; every added register row matches that register's row shape; a new ruling or mention mark for a task ends vote reuse for votes cast before it. Anything else counts as producer work. Pre-existing class (not introduced by v1.8.16 work). Needs its own two-vendor review.
+  Found by the independent review of T-5879 round 3 (details private: .context/private/security/T-5879/round3/results/,
+  T-5578). Since T-3581 the producer set and vote reuse skip commits whose paths are
+  review records; before T-5879 that was any commit wholly under .context/reviews/
+  (location only). T-5879 round 3 narrowed it to an allow-list (whole added rows in
+  listed registers, new plain evidence files), but evidence files are still exempt
+  by location and register rows are exempt by syntax. Property to hold: a commit is
+  a review record only when every added evidence file is cited (path and digest) by
+  a verdict or recorded row added in the same commit for a task the message names,
+  has the writer's name pattern, a valid format and, for the image store, a name equal
+  to its content hash; every added register row matches that register's row shape;
+  a new ruling or mention mark for a task ends vote reuse for votes cast before it.
+  Anything else counts as producer work. Pre-existing class (not introduced by v1.8.16
+  work). Needs its own two-vendor review.
 
 status: captured
 workflow_type: build
@@ -38,8 +52,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T00:34:42Z
-last_update: 2026-12-25T00:34:42Z
-date_finished: null
+last_update: '2026-12-25T00:45:34Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +64,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-25T00:45:34Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5897: Review-record exemption must be content-bound: evidence files exempt only when cited by a verdict in the same commit and valid; register rows checked per register; a new ruling ends vote reuse
