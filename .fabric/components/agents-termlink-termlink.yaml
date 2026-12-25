@@ -18,8 +18,6 @@ depends_on:
 - target: lib/paths.sh
   type: calls
 depended_by:
-- target: bin/fw
-  type: dispatched_by
 - target: lib/ollama_loop.py
   type: called_by
 - target: tests/unit/t3038_session_scoped_focus.bats
@@ -34,6 +32,8 @@ depended_by:
   type: called_by
 - target: web/blueprints/orchestrator.py
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: tests/unit/t3038_session_scoped_focus.bats
   type: tested_by
 - target: tests/unit/t3422_dispatch_seeds_focus.bats

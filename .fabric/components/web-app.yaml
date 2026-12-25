@@ -103,8 +103,6 @@ last_enriched: '2026-12-13'
 depended_by:
 - target: agents/ux-review/ux-review.py
   type: called_by
-- target: bin/fw
-  type: dispatched_by
 - target: bin/watchtower.sh
   type: called_by
 - target: lib/review_link_validator.py
@@ -203,6 +201,8 @@ depended_by:
   type: called_by
 - target: web/wsgi.py
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: agents/ux-review/ux-review.py
   type: imported_by
 - target: tests/unit/test_approvals_content_tokens.py

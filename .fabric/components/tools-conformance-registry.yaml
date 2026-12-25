@@ -10,9 +10,9 @@ depends_on: []
 depended_by:
 - target: tests/unit/test_corpus_conformance_registry.py
   type: called_by
-- target: agents/audit/audit.sh
-  type: read_by
 - target: C-004
+  type: read_by
+- target: agents/audit/audit.sh
   type: read_by
 last_verified: 2026-07-28
 created_by: unknown

@@ -19,14 +19,14 @@ depended_by:
   type: read_by
 - target: agents/mcp/manifest.py
   type: read_by
+- target: lib/doctor-drift.sh
+  type: read_by
 - target: lib/govd_policy.py
   type: read_by
 - target: lib/upgrade.sh
   type: written_by
 - target: agents/mcp/framework-mcp-manifest.json
   type: triggered_by
-- target: lib/doctor-drift.sh
-  type: read_by
 last_verified: 2026-09-08
 created_by: T-3350
 last_enriched: '2026-12-13'

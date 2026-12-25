@@ -146,25 +146,19 @@ depends_on:
 depended_by:
 - target: web/blueprints/enforcement.py
   type: called_by
-- target: agents/audit/self-audit.sh
+- target: C-004
   type: read_by
-- target: agents/context/audit-task-tools.sh
-  type: read_by
-- target: tests/unit/hook_absolute_paths.bats
-  type: read_by
-- target: tests/unit/hook_producer_site_parity.bats
-  type: read_by
-- target: bin/hook-enable.sh
-  type: written_by
 - target: agents/audit/audit.sh
   type: read_by
 - target: agents/audit/plugin-audit.sh
   type: read_by
+- target: agents/audit/self-audit.sh
+  type: read_by
+- target: agents/context/audit-task-tools.sh
+  type: read_by
 - target: agents/context/post-compact-resume.sh
   type: read_by
 - target: agents/onboarding-test/test-onboarding.sh
-  type: read_by
-- target: C-004
   type: read_by
 - target: bin/fw
   type: read_by
@@ -178,6 +172,12 @@ depended_by:
   type: read_by
 - target: tests/demo/arc015_capture.sh
   type: read_by
+- target: tests/unit/hook_absolute_paths.bats
+  type: read_by
+- target: tests/unit/hook_producer_site_parity.bats
+  type: read_by
+- target: bin/hook-enable.sh
+  type: written_by
 coupling: soft
 coupling_note: Hook format is Claude Code-specific. Hooks snapshot at session start — runtime edits require restart.
 last_verified: 2026-02-20

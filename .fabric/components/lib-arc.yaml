@@ -19,8 +19,6 @@ depended_by:
   type: called_by
 - target: agents/termlink/bvp-estimator/estimator.py
   type: called_by
-- target: bin/fw
-  type: dispatched_by
 - target: lib/write_set.py
   type: called_by
 - target: tests/playwright/test_arcs_detail_arc_id_membership.py
@@ -53,6 +51,8 @@ depended_by:
   type: called_by
 - target: web/blueprints/arcs.py
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: tests/unit/arc_abandon.bats
   type: tested_by
 - target: tests/unit/arc_create_no_constituent_tasks.bats

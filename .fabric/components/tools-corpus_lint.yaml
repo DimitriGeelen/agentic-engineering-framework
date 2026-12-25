@@ -17,10 +17,10 @@ depended_by:
   type: called_by
 - target: agents/audit/audit.sh
   type: called_by
-- target: bin/fw
-  type: dispatched_by
 - target: tests/unit/audit_corpus_lint_findings.bats
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: tests/unit/audit_corpus_lint_findings.bats
   type: tested_by
 last_verified: 2026-07-22

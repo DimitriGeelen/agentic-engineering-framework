@@ -28,8 +28,6 @@ last_enriched: '2026-09-03'
 depended_by:
 - target: agents/handover/handover.sh
   type: called_by
-- target: bin/fw
-  type: dispatched_by
 - target: lib/init.sh
   type: called_by
 - target: lib/setup.sh
@@ -44,6 +42,8 @@ depended_by:
   type: called_by
 - target: tests/unit/t2813_install_hooks_write_failure.bats
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: tests/unit/handover_commit_scope.bats
   type: tested_by
 - target: tests/unit/hook_version_marker_parity.bats

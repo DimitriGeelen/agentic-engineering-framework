@@ -14,10 +14,10 @@ depends_on:
 - target: prompts/
   type: reads
 depended_by:
-- target: bin/fw
-  type: dispatched_by
 - target: web/blueprints/prompts.py
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 last_verified: 2026-04-24
 last_enriched: '2026-07-07'
 created_by: T-1283

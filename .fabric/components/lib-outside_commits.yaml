@@ -9,6 +9,8 @@ purpose_source: docstring
 depends_on:
 - target: policy/internal-identities.yaml
   type: reads
+- target: lib/commit_records.py
+  type: calls
 depended_by:
 - target: agents/audit/audit.sh
   type: called_by

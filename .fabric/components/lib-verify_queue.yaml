@@ -13,10 +13,10 @@ depended_by:
   type: called_by
 - target: agents/audit/audit.sh
   type: called_by
-- target: bin/fw
-  type: dispatched_by
 - target: tests/unit/t2991_verification_preflight.bats
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: tests/unit/t2991_verification_preflight.bats
   type: tested_by
 - target: tests/unit/t3232_verification_extractor_failure.bats

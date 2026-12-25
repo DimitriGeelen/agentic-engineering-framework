@@ -7,9 +7,9 @@ tags: []
 purpose: sandbox-profile.yaml — the OS cage's SOURCE (arc-013 / T-2433, design §7a).
 depends_on: []
 depended_by:
-- target: agents/audit/audit.sh
-  type: read_by
 - target: C-004
+  type: read_by
+- target: agents/audit/audit.sh
   type: read_by
 - target: bin/fw
   type: read_by

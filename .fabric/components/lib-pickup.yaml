@@ -10,8 +10,6 @@ depends_on:
 - target: lib/pickup-channel-bridge.sh
   type: calls
 depended_by:
-- target: bin/fw
-  type: dispatched_by
 - target: tests/unit/lib_pickup.bats
   type: called_by
 - target: tests/unit/pickup_send_remote_session.bats
@@ -22,6 +20,8 @@ depended_by:
   type: called_by
 - target: tests/unit/t3052_pickup_id_collision.bats
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: tests/integration/fw_pickup.bats
   type: tested_by
 - target: tests/unit/lib_pickup.bats

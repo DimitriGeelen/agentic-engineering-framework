@@ -42,13 +42,11 @@ depended_by:
   type: called_by
 - target: tests/playwright/test_api_context_capture.py
   type: called_by
+- target: C-002
+  type: read_by
 - target: C-003
   type: read_by
 - target: C-004
-  type: read_by
-- target: C-002
-  type: written_by
-- target: C-002
   type: read_by
 - target: agents/audit/audit.sh
   type: read_by
@@ -62,4 +60,6 @@ depended_by:
   type: read_by
 - target: lib/init.sh
   type: read_by
+- target: C-002
+  type: written_by
 last_enriched: '2026-12-13'

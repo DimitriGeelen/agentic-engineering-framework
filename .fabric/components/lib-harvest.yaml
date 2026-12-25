@@ -9,12 +9,12 @@ depends_on: []
 last_verified: 2026-02-20
 created_by: unknown
 depended_by:
-- target: bin/fw
-  type: dispatched_by
 - target: tests/unit/harvest_indent_agnostic.bats
   type: called_by
 - target: tests/unit/lib_harvest.bats
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: tests/unit/harvest_indent_agnostic.bats
   type: tested_by
 - target: tests/unit/lib_harvest.bats

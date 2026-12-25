@@ -11,10 +11,10 @@ depends_on:
 - target: lib/branch-hygiene.sh
   type: calls
 depended_by:
-- target: bin/fw
-  type: dispatched_by
 - target: tests/unit/t2473_union_resolve.bats
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: tests/unit/t2399_integrate_check.bats
   type: tested_by
 - target: tests/unit/t2473_union_resolve.bats

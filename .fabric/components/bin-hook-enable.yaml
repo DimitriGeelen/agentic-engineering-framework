@@ -15,12 +15,12 @@ depends_on:
 - target: C-009
   type: reads
 depended_by:
-- target: bin/fw
-  type: dispatched_by
 - target: tests/unit/hook_enable_absolute_path.bats
   type: called_by
 - target: tests/unit/self_vendor_parity.bats
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: tests/unit/hook_enable_absolute_path.bats
   type: tested_by
 - target: tests/unit/hook_producer_site_parity.bats

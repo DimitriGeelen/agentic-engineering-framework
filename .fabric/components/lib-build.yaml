@@ -7,10 +7,10 @@ tags: []
 purpose: 'fw build subcommand: placeholder for future build orchestration. Currently unused.'
 depends_on: []
 depended_by:
-- target: bin/fw
-  type: dispatched_by
 - target: tests/unit/lib_build.bats
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: tests/unit/lib_build.bats
   type: tested_by
 last_verified: 2026-03-27

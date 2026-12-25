@@ -15,8 +15,6 @@ depends_on:
 depended_by:
 - target: agents/termlink/bvp-estimator/estimator.py
   type: called_by
-- target: bin/fw
-  type: dispatched_by
 - target: lib/resolver.py
   type: called_by
 - target: tests/unit/test_t3427_unscored_driver.py
@@ -25,6 +23,8 @@ depended_by:
   type: called_by
 - target: web/blueprints/bvp.py
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: tests/lint/bvp-help-parity.bats
   type: tested_by
 last_verified: 2026-05-19

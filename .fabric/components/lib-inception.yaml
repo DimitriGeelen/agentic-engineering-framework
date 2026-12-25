@@ -31,8 +31,6 @@ depends_on:
 last_verified: 2026-02-20
 created_by: unknown
 depended_by:
-- target: bin/fw
-  type: dispatched_by
 - target: tests/integration/t2922_greenfield_first_inception.bats
   type: called_by
 - target: tests/unit/inception_decide_ac_tick.bats
@@ -47,6 +45,8 @@ depended_by:
   type: called_by
 - target: web/blueprints/inception.py
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: tests/integration/t2922_greenfield_first_inception.bats
   type: tested_by
 - target: tests/lint/inception-decision-exact-match.bats

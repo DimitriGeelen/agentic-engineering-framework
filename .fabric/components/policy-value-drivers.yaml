@@ -17,13 +17,23 @@ depended_by:
   type: called_by
 - target: web/blueprints/bvp.py
   type: called_by
+- target: C-004
+  type: read_by
 - target: agents/audit/audit.sh
   type: read_by
 - target: agents/termlink/bvp-estimator/estimator.py
   type: read_by
+- target: bin/fw
+  type: read_by
+- target: lib/bvp-scorability.sh
+  type: read_by
 - target: lib/bvp.sh
   type: read_by
+- target: lib/init.sh
+  type: read_by
 - target: lib/resolver.py
+  type: read_by
+- target: lib/upgrade.sh
   type: read_by
 - target: web/blueprints/bvp.py
   type: read_by
@@ -31,16 +41,6 @@ depended_by:
   type: written_by
 - target: lib/upgrade.sh
   type: written_by
-- target: C-004
-  type: read_by
-- target: bin/fw
-  type: read_by
-- target: lib/bvp-scorability.sh
-  type: read_by
-- target: lib/init.sh
-  type: read_by
-- target: lib/upgrade.sh
-  type: read_by
 last_verified: 2026-09-08
 created_by: T-3350
 last_enriched: '2026-12-13'

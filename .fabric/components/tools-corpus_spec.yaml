@@ -15,10 +15,10 @@ depends_on:
 depended_by:
 - target: agents/designer/designer.sh
   type: called_by
-- target: bin/fw
-  type: dispatched_by
 - target: tests/unit/test_importer_fidelity.py
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: tools/corpus_conformance.py
   type: imported_by
 - target: tools/corpus_explain.py

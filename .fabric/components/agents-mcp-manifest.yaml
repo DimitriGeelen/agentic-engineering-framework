@@ -20,10 +20,10 @@ depended_by:
   type: called_by
 - target: agents/git/lib/hooks.sh
   type: called_by
-- target: bin/fw
-  type: dispatched_by
 - target: tests/integration/test_framework_mcp_server.bats
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: agents/mcp/framework_mcp_server.py
   type: imported_by
 - target: tests/integration/test_framework_mcp_server.bats

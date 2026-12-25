@@ -14,8 +14,6 @@ last_verified: 2026-02-20
 created_by: unknown
 last_enriched: '2026-08-23'
 depended_by:
-- target: bin/fw
-  type: dispatched_by
 - target: tests/unit/note_capture_guard.bats
   type: called_by
 - target: tests/unit/note_exit_status.bats
@@ -24,6 +22,8 @@ depended_by:
   type: called_by
 - target: tests/unit/t2928_note_dismiss_persists_reason.bats
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: tests/unit/note_capture_guard.bats
   type: tested_by
 - target: tests/unit/note_exit_status.bats

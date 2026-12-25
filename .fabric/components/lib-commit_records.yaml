@@ -4,26 +4,19 @@ type: script
 subsystem: framework-core
 location: lib/commit_records.py
 tags: []
-
-purpose: "lib/commit_records.py — commits read from git so that no content can change the framing (T-5892)."
+purpose: lib/commit_records.py — commits read from git so that no content can change the framing (T-5892).
 purpose_source: docstring
-
-depends_on:
-  # Format: - target: <relative-path>
-  #          type: calls|reads|writes|triggers|renders
-  []
-
+depends_on: []
 depended_by:
-  - target: lib/verdict_ledger.py
-    type: calls
-  - target: lib/task_commits.py
-    type: calls
-  - target: lib/human_ac_ticks.py
-    type: calls
-  - target: lib/outside_commits.py
-    type: calls
-  - target: lib/access_grants.py
-    type: calls
-
+- target: lib/access_grants.py
+  type: called_by
+- target: lib/human_ac_ticks.py
+  type: called_by
+- target: lib/outside_commits.py
+  type: called_by
+- target: lib/task_commits.py
+  type: called_by
+- target: lib/verdict_ledger.py
+  type: called_by
 last_verified: 2026-12-24
 created_by: unknown

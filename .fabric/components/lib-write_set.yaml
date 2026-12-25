@@ -15,12 +15,12 @@ depended_by:
   type: called_by
 - target: agents/termlink/bvp-estimator/estimator.py
   type: called_by
-- target: bin/fw
-  type: dispatched_by
 - target: tests/unit/t3039_write_set_implicit.bats
   type: called_by
 - target: tests/unit/test_bvp_estimator.py
   type: called_by
+- target: bin/fw
+  type: dispatched_by
 - target: tests/unit/t3039_write_set_implicit.bats
   type: tested_by
 last_verified: 2026-06-11
