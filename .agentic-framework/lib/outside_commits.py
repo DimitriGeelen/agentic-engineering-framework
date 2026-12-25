@@ -52,14 +52,22 @@ class CheckError(Exception):
     pass
 
 
+def _text(raw: bytes) -> str:
+    """git's output as text, nothing lost: a byte that is not UTF-8 becomes a surrogate, which turns
+    back into that byte when the text is given to git again (T-5892)."""
+    return raw.decode("utf-8", "surrogateescape")
+
+
 def _git(*args: str, check: bool = True) -> str:
     try:
-        p = subprocess.run(["git", "-C", str(PROJECT), *args], capture_output=True, text=True, timeout=60)
+        p = subprocess.run(["git", "-C", str(PROJECT), *args], capture_output=True, timeout=60,
+                           env=commit_records.env())
     except (OSError, subprocess.SubprocessError) as e:
         raise CheckError(f"git {' '.join(args[:2])} could not run: {e}")
     if check and p.returncode != 0:
-        raise CheckError(f"git {' '.join(args[:3])} failed: {p.stderr.strip()[:200]}")
-    return p.stdout if p.returncode == 0 else ""
+        raise CheckError(f"git {' '.join(args[:3])} failed: "
+                         f"{p.stderr.decode('utf-8', 'replace').strip()[:200]}")
+    return _text(p.stdout) if p.returncode == 0 else ""
 
 
 def policy_path() -> Path:
@@ -392,7 +400,7 @@ def aef_signed(sha: str) -> bool:
         return False
     try:
         p = subprocess.run(["git", "-C", str(PROJECT), "-c", f"gpg.ssh.allowedSignersFile={path}",
-                            "verify-commit", sha], capture_output=True, text=True, timeout=30)
+                            "verify-commit", sha], capture_output=True, timeout=30, env=commit_records.env())
     except (OSError, subprocess.SubprocessError):
         return False
     return p.returncode == 0
@@ -429,15 +437,15 @@ def _remote_tag_commits(remote: str) -> dict[str, str] | None:
     or None when the remote cannot be read."""
     try:
         p = subprocess.run(["git", "-C", str(PROJECT), "ls-remote", "--tags", remote],
-                           capture_output=True, text=True, timeout=30,
-                           env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+                           capture_output=True, timeout=30,
+                           env={**commit_records.env(), "GIT_TERMINAL_PROMPT": "0"})
     except (OSError, subprocess.SubprocessError):
         return None
     if p.returncode != 0:
         return None
     plain: dict[str, str] = {}
     peeled: dict[str, str] = {}
-    for line in p.stdout.splitlines():
+    for line in _text(p.stdout).splitlines():
         parts = line.split("\t")
         if len(parts) != 2 or not parts[1].startswith("refs/tags/"):
             continue

@@ -444,8 +444,10 @@ def _under_agent_control() -> bool:
 # ── audit ────────────────────────────────────────────────────────────────────
 
 def _git(root: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
-                          check=True, env=commit_records.env()).stdout
+    """git's answer; bytes that are not UTF-8 stay in it as surrogates, which go back to git as those
+    bytes (T-5892)."""
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, check=True,
+                          env=commit_records.env()).stdout.decode("utf-8", "surrogateescape")
 
 
 def _blob(root: Path, rev: str, path: str) -> str:
@@ -558,7 +560,7 @@ def committed_ledger_digests(root: Path, rev: str = "HEAD") -> Counter:
     """Digest counts of the ledger as committed at `rev` (T-4769). Only used to NAME a tick
     whose licence is an uncommitted row; the audit's budget is still the working tree."""
     p = subprocess.run(["git", "-C", str(root), "show", f"{rev}:{LEDGER}"], capture_output=True,
-                       encoding="utf-8", errors="replace")
+                       encoding="utf-8", errors="replace", env=commit_records.env())
     out: Counter = Counter()
     for line in (p.stdout if p.returncode == 0 else "").splitlines():
         try:
@@ -570,6 +572,20 @@ def committed_ledger_digests(root: Path, rev: str = "HEAD") -> Counter:
     return out
 
 
+def _since_epoch(root: Path, since: str) -> int:
+    """The instant git reads the date `since` as."""
+    out = _git(root, "rev-parse", f"--since={since}").strip()
+    if not re.fullmatch(r"--max-age=[0-9]+", out):
+        raise commit_records.HistoryRecordError(f"git could not read the date {since!r}")
+    return int(out.partition("=")[2])
+
+
+def _on_or_after(committer_date: str | None, epoch: int) -> bool:
+    """Whether a commit is in a date range. Decided per commit, not by `git log --since`, which also
+    drops what lies behind an old one; a commit whose date cannot be read is in range (T-5892)."""
+    return committer_date is None or datetime.fromisoformat(committer_date).timestamp() >= epoch
+
+
 def scan_commits(root: Path, since: str | None = None, rev: str = "HEAD",
                  pending: list | None = None) -> tuple[list[dict], str]:
     """(every unprovenanced Human tick in non-merge commits in range, range description).
@@ -579,21 +595,21 @@ def scan_commits(root: Path, since: str | None = None, rev: str = "HEAD",
     `pending`, when given, receives each tick licensed only by a ledger row that is in the
     working tree but not committed at `rev` (T-4769) — it passes HERE and FAILs in every
     other checkout."""
-    if since:
-        rng, where = [f"--since={since}", rev], since
+    commit_records.require_complete_history(root)
+    anchor = None if since else anchor_commit(root)
+    if anchor:
+        rng, where = [f"{anchor}..{rev}"], f"detector commit {anchor[:10]}"
     else:
-        anchor = anchor_commit(root)
-        if anchor:
-            rng, where = [f"{anchor}..{rev}"], f"detector commit {anchor[:10]}"
-        else:
-            rng, where = [f"--since={CUTOFF}", rev], CUTOFF
+        rng, where = [rev], since or CUTOFF
     # Oldest first, merges INCLUDED (review round 1: a tick made while resolving a merge
     # appeared in no non-merge commit). Ledger rows are consumed in this order.
     # T-5892: read record by record; one that cannot be read raises (rc 3), never skipped.
-    rows = commit_records.ids_with_parents(root, "--topo-order", "--reverse", *rng)
-    commits = [(c.sha, " ".join(parents), f"{c.author} <{c.author_email}>", c.author_email,
-                c.committer_email, c.committer_date, c.message)
-               for (_, parents), c in zip(rows, commit_records.read(root, [r[0] for r in rows]))]
+    listed = commit_records.commits(root, "--topo-order", "--reverse", *rng)
+    if not anchor:
+        oldest = _since_epoch(root, where)
+        listed = [c for c in listed if _on_or_after(c.committer_date, oldest)]
+    commits = [(c.sha, " ".join(c.parents), f"{c.author} <{c.author_email}>", c.author_email,
+                c.committer_email, c.committer_date or "", c.message) for c in listed]
     # One ledger row covers ONE tick (review round 1: a single `ack` used to license every
     # later re-tick of the same criterion text).
     budget = Counter(r.get("digest") for r in ledger_rows(root))

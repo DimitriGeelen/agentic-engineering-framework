@@ -52,7 +52,13 @@ TRAILER = "Grants-Change: operator"
 
 
 def _git(root: str, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, timeout=30)
+    """git's answer as text. Raises HistoryRecordError when it is not UTF-8 (T-5892)."""
+    r = subprocess.run(["git", "-C", root, *args], capture_output=True, timeout=30, env=commit_records.env())
+    try:
+        out = r.stdout.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    except UnicodeDecodeError:
+        raise commit_records.HistoryRecordError(f"git {args[0]} answered with bytes that are not UTF-8")
+    return subprocess.CompletedProcess(r.args, r.returncode, out, r.stderr.decode("utf-8", "replace"))
 
 
 def _blob(root: str, rev: str, path: str) -> str | None:
@@ -92,13 +98,20 @@ def provenance(root: str) -> dict:
       2. the commit that last changed GRANT_FILE is signed by a key from SIGNERS_FILE as it
          stood BEFORE that commit (or as introduced by it, when both arrive together).
     A commit cannot add its own key and then count, and removing the list voids the grants.
+    When git cannot answer, the grants do not count. "Never committed" needs the whole history, so a
+    shallow repository cannot claim it (T-5892).
     Returns {"mode", "ok", "why", "anchor"}."""
     try:
-        sc = _git(root, "log", "--reverse", "--format=%H", "--", SIGNERS_FILE)
-    except (OSError, subprocess.SubprocessError):
-        return {"mode": "signed", "ok": False, "why": "git log unavailable", "anchor": ""}
-    chain = [c for c in sc.stdout.split() if c]
+        return _provenance(root)
+    except (OSError, subprocess.SubprocessError) as e:
+        return {"mode": "signed", "ok": False, "why": f"git log unavailable ({e})", "anchor": ""}
+
+
+def _provenance(root: str) -> dict:
+    unborn = _git(root, "rev-parse", "-q", "--verify", "HEAD").returncode == 1
+    chain = [] if unborn else commit_records.ids(root, "--reverse", "HEAD", "--", SIGNERS_FILE)
     if not chain:
+        commit_records.require_complete_history(root)
         return {"mode": "legacy", "ok": True, "why": "", "anchor": ""}
     if _blob(root, "HEAD", SIGNERS_FILE) is None:
         return {"mode": "signed", "ok": False, "anchor": "",
@@ -116,7 +129,7 @@ def provenance(root: str) -> dict:
         if prev is None:
             anchor = info
         prev = text
-    g = _git(root, "log", "-1", "--format=%H", "--", GRANT_FILE).stdout.strip()
+    g = next(iter(commit_records.ids(root, "-1", "HEAD", "--", GRANT_FILE)), "")
     if not g:
         return {"mode": "signed", "ok": True, "why": "", "anchor": anchor}
     trust = _blob(root, f"{g}^", SIGNERS_FILE)
@@ -134,9 +147,12 @@ def provenance(root: str) -> dict:
 
 
 def _committed_text(root: str) -> str | None:
-    """The grant file as committed at HEAD, or None when HEAD has no such file (or no git)."""
+    """The grant file as committed at HEAD, or None when HEAD has no such file (or no git). Raises
+    HistoryRecordError when it is there and is not text."""
     try:
         r = _git(root, "show", f"HEAD:{GRANT_FILE}")
+    except commit_records.HistoryRecordError:
+        raise
     except (OSError, subprocess.SubprocessError):
         return None
     return r.stdout if r.returncode == 0 else None
@@ -204,7 +220,10 @@ def validate(data) -> tuple[list[dict], list[str], list[str]]:
 
 def load(root: str) -> dict:
     """{'present', 'grants', 'never_write', 'errors'} from the COMMITTED grant file."""
-    text = _committed_text(root)
+    try:
+        text = _committed_text(root)
+    except commit_records.HistoryRecordError as e:
+        return {"present": True, "grants": [], "never_write": [], "errors": [f"unreadable: {e}"]}
     if text is None:
         return {"present": False, "grants": [], "never_write": [], "errors": []}
     try:
@@ -312,17 +331,18 @@ def doctor(root: str) -> list[str]:
     return out
 
 
-def _grant_trailers(root: str, shas: list[str]) -> list[str]:
-    """The Grants-Change trailer of each commit, as git parses it. NUL-framed and counted: a
-    trailer cannot hold a NUL, and every id must come back in order (T-5892)."""
+def _grant_trailers(root: str, shas: list[str]) -> list[bytes]:
+    """The Grants-Change trailer of each commit, as git parses it, in bytes: one that is not text is
+    simply not the operator's. NUL-framed and counted: a trailer cannot hold a NUL, and every id must
+    come back in order (T-5892)."""
     if not shas:
         return []
     r = subprocess.run(["git", "-C", root, "log", "--no-walk=unsorted", "--stdin", "-z", "--no-show-signature",
-                        "--format=%H%x00%(trailers:key=Grants-Change,valueonly)"],
-                       input="\n".join(shas) + "\n", capture_output=True, text=True, timeout=30,
+                        "--encoding=UTF-8", "--format=%H%x00%(trailers:key=Grants-Change,valueonly)"],
+                       input=("\n".join(shas) + "\n").encode(), capture_output=True, timeout=30,
                        check=True, env=commit_records.env())
-    tok = r.stdout.split("\0")
-    if tok[-1] or tok[:-1:2] != shas or len(tok) != 2 * len(shas) + 1:
+    tok = r.stdout.split(b"\0")
+    if tok[-1] or tok[:-1:2] != [x.encode() for x in shas] or len(tok) != 2 * len(shas) + 1:
         raise commit_records.HistoryRecordError("the grant commits' trailers could not be read")
     return [t.strip() for t in tok[1::2]]
 
@@ -337,7 +357,7 @@ def audit(root: str) -> list[str]:
         return ["WARN access grants: git log unavailable — provenance not checked"]
     out = []
     for c, trailer in zip(commits, trailers):
-        if trailer != "operator":
+        if trailer != b"operator":
             out.append(f"WARN {c.sha[:10]} changed {GRANT_FILE} without '{TRAILER}': {c.subject[:80]}")
     prov = provenance(root)   # T-5031
     if prov["mode"] == "signed" and not prov["ok"]:
