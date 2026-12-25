@@ -110,7 +110,7 @@ cost_estimate_proposed:
 - [x] An unparseable or malformed record makes the reader refuse (the caller treats it as an error), never `continue`
 - [x] `GIT_NO_REPLACE_OBJECTS=1` on these verification reads
 - [x] Adversarial tests for each reader (indexed and fallback paths): messages containing each separator byte, NUL-like and control characters, fake path lists; the author still appears in the producer set and the commit still counts for vote reuse
-- [ ] Existing verdict-ledger, judge and attribution tests green with and without PROJECT_ROOT; `bin/fw test invariants` passes; a two-vendor independent review of the change before close
+- [x] Existing verdict-ledger, judge and attribution tests green with and without PROJECT_ROOT; `bin/fw test invariants` passes; a two-vendor independent review of the change before close
 - [x] M1 (round 2): every git failure in the `task_commits` command exits 3 with a reason; only "no git repository at all" stays an empty answer; each in-repo caller treats exit 3 as undetermined, in the safe direction (listed in the build report)
 - [x] M2 (round 2): the readers that need the whole history refuse on a shallow repository and when a listed commit's parent is missing from a full walk; grafts are not honoured
 - [x] M3 (round 2): `task_commits.py files -z` prints exact paths ended by NUL and the in-repo scripts use it; line mode refuses (exit 3) a path with a newline or bytes that are not UTF-8
