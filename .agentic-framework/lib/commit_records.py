@@ -20,10 +20,13 @@ Nothing local stands in for the objects: replacement refs and grafts are not hon
 commit-graph file is not read, so the bytes and the parents are the ones the id names; and nothing
 inherited chooses the repository, the caller's directory does (`env`). A history cut short (a
 shallow clone, a ref whose object is gone) is refused by `require_complete_history`; a reader of
-all refs uses `whole_history`, which asks for it.
+all refs uses `whole_history`, which asks for it. `ids`, `ids_with_parents`, `read` and `commits` do
+NOT ask: whoever walks history with them asks first, before anything is filtered out. Those callers
+are pinned, and each one tested, by tests/unit/test_t5892_round4_completeness.py.
 
 A commit keeps its text as bytes. Which task it names is decided on those (lib/task_commits.py); its
-text properties decode strictly and raise. `read` and `commits` decode everything at once, so they
+text properties decode strictly and raise, also when the commit declares an encoding that cannot be
+read here. `read` and `commits` decode everything at once, so they
 refuse a commit that is not text; a walk of all refs does not (`decode=False`), so one such commit
 stops only the readers that interpret that commit's text.
 """
@@ -46,7 +49,7 @@ _ZONE_RE = re.compile(rb"([+-])(\d\d)(\d\d)\Z")
 _STATUS_RE = re.compile(rb":[0-7]{6} [0-7]{6} [0-9a-f]+ [0-9a-f]+ [A-Z]\d*\Z")
 _SPACE = b" \t\r\n"         # what git's isspace() accepts
 #: `encoding` headers whose text can be decoded without guessing: supersets of ASCII, so an ASCII
-#: task id reads the same in the bytes and in the text. Any other encoding refuses.
+#: task id reads the same in the bytes and in the text. The text of a commit in any other refuses.
 _ENCODINGS = re.compile(r"ascii|utf-8|iso8859-\d+|cp(?:125\d|437|85\d|866|874|932|936|949|950)|koi8-[rut]"
                         r"|gbk|gb2312|gb18030|big5|euc_(?:jp|kr|jis_2004|jisx0213)|shift_jis|mac-\w+")
 
@@ -63,7 +66,7 @@ class Commit(NamedTuple):
     committer_ident: tuple[bytes, bytes]
     committer_date: str | None   # strict ISO 8601; None when the header carries no readable date
     body: bytes                  # the whole message as stored
-    encoding: str
+    encoding: str                # a codec name; '' when the declared one is not in _ENCODINGS
     parents: tuple[str, ...] = ()
 
     @property
@@ -91,7 +94,7 @@ class Commit(NamedTuple):
     def marked_message(self) -> str:
         """`message`, with U+FFFD where the bytes are not text. To search in; what is found is only
         usable when it holds no such mark."""
-        return _newlines(self.body.decode(self.encoding, "replace"))
+        return _newlines(self.body.decode(_codec(self.sha, self.encoding), "replace"))
 
     @property
     def subject_bytes(self) -> bytes:
@@ -105,7 +108,7 @@ class Commit(NamedTuple):
     @property
     def shown_subject(self) -> str:
         """The subject to print: bytes that are not text come out escaped."""
-        return self.subject_bytes.decode(self.encoding, "backslashreplace")
+        return self.subject_bytes.decode(self.encoding or "ascii", "backslashreplace")
 
 
 #: Inherited variables that point git at another repository, or change which commits, refs or paths a
@@ -117,16 +120,21 @@ _REDIRECTS = frozenset(("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_OBJEC
                         "GIT_ICASE_PATHSPECS"))
 
 
+_INT_MAX = 2**31 - 1        # the most configuration entries git takes from the environment
+
+
 def env() -> dict[str, str]:
     """The environment of every verification read: the repository is the one of the directory git runs
     in, and every reader has the same settings. The graft file is a path that cannot exist, so git
-    reads none and prints no advice about it. Configuration already in the environment stays."""
+    reads none and prints no advice about it. Configuration already in the environment stays; raises
+    HistoryRecordError when its count is not one git accepts."""
     e = {k: v for k, v in os.environ.items() if k not in _REDIRECTS and not k.startswith("GIT_TRACE")}
     e |= {"GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": f"{os.devnull}/none", "GIT_REF_PARANOIA": "1"}
     count = e.get("GIT_CONFIG_COUNT") or "0"
-    if count.isascii() and count.isdigit():     # else git itself refuses to run
-        e |= {f"GIT_CONFIG_KEY_{int(count)}": "core.commitGraph", f"GIT_CONFIG_VALUE_{int(count)}": "false",
-              "GIT_CONFIG_COUNT": str(int(count) + 1)}
+    if not (count.isascii() and count.isdigit() and len(count) <= 10 and int(count) < _INT_MAX):
+        raise HistoryRecordError(f"GIT_CONFIG_COUNT is not a number of entries git can read: {count[:20]!r}")
+    e |= {f"GIT_CONFIG_KEY_{int(count)}": "core.commitGraph", f"GIT_CONFIG_VALUE_{int(count)}": "false",
+          "GIT_CONFIG_COUNT": str(int(count) + 1)}
     if e.get("GIT_CONFIG_PARAMETERS"):          # `git -c`, which git reads after the list above
         e["GIT_CONFIG_PARAMETERS"] += " 'core.commitGraph=false'"
     return e
@@ -154,9 +162,28 @@ def _present(p: Path) -> bool:
     return True
 
 
+_CORE_RE = re.compile(rb"^[ \t]*\[core\]", re.MULTILINE | re.IGNORECASE)
+
+
+def _repository_evidence(d: Path) -> bool:
+    """Whether directory `d` holds anything only a git repository has: one piece is enough, however much
+    else is gone. `objects` and `refs` are ordinary names, so those count by what git keeps in them, and
+    `config` by its [core] section. Raises OSError when it cannot be looked at."""
+    if d.name.endswith(".git") or any(_present(d / n) for n in (
+            ".git", "HEAD", "packed-refs", "ORIG_HEAD", "FETCH_HEAD",
+            "refs/heads", "refs/tags", "refs/remotes", "objects/pack", "objects/info")):
+        return True
+    if (d / "objects").is_dir() and any(re.fullmatch("[0-9a-f]{2}", n) for n in os.listdir(d / "objects")):
+        return True
+    if not (d / "config").is_file():
+        return False
+    with open(d / "config", "rb") as fh:
+        return bool(_CORE_RE.search(fh.read(1 << 20)))
+
+
 def no_repository(root: str | Path) -> bool:
     """True only when `root` is in no git repository at all: git says exactly that, AND neither `root`
-    nor a directory above it holds a `.git` or looks like a bare repository, whole or damaged. False
+    nor a directory above it holds any part of one (`_repository_evidence`). False
     otherwise; reading from a repository git cannot open then fails, which is not "nothing". Raises
     when git cannot run or a directory cannot be looked at."""
     cp = subprocess.run(["git", "rev-parse", "--git-dir"], cwd=str(root), capture_output=True,
@@ -164,17 +191,32 @@ def no_repository(root: str | Path) -> bool:
     if cp.returncode == 0 or b"not a git repository" not in cp.stderr:
         return False
     here = Path(root).resolve()
-    return not any(_present(d / ".git") or d.name.endswith(".git")
-                   or sum(_present(d / n) for n in ("HEAD", "objects", "refs", "packed-refs")) >= 2
-                   for d in (here, *here.parents))
+    return not any(_repository_evidence(d) for d in (here, *here.parents))
+
+
+#: Refs each worktree has for itself. git lists only those of the worktree it runs in.
+_PRIVATE = ("refs/bisect/", "refs/worktree/", "refs/rewritten/")
+
+
+def _private_refs(root: str | Path, how: str) -> bytes:
+    """`for-each-ref` of the private refs of every worktree, the main one included, asked in each one's
+    own git directory: that is there also when the worktree's files are gone."""
+    common = Path(root) / os.fsdecode(_git(root, ["rev-parse", "--git-common-dir"]).removesuffix(b"\n"))
+    if not _present(common / "worktrees"):
+        return b""                  # one worktree: the ordinary listing has them
+    own = [d for d in sorted((common / "worktrees").iterdir()) if _present(d / "refs") or _present(d / "reftable")]
+    return b"".join(_git(root, [f"--git-dir={d.absolute()}", "for-each-ref", how, *_PRIVATE], warnings=False)
+                    for d in (common, *own))
 
 
 def _tips(root: str | Path) -> dict[str, str]:
-    """{commit id: where it stands} of every ref and every worktree's HEAD. Raises when a ref's object,
-    or what a tag names, is missing."""
+    """{commit id: where it stands} of every ref, those private to any worktree included, and every
+    worktree's HEAD. Raises when a ref's object, or what a tag names, is missing."""
     tips: dict[str, str] = {}
     tags: list[tuple[str, str]] = []
-    listing = _git(root, ["for-each-ref", "--format=%(objectname) %(objecttype) %(refname)"], warnings=False)
+    how = "--format=%(objectname) %(objecttype) %(refname)"
+    # the private ones first, so a commit that has a shared ref too stands under that one
+    listing = _private_refs(root, how) + _git(root, ["for-each-ref", how], warnings=False)
     for line in listing.split(b"\n")[:-1]:
         oid, kind, name = (line.split(b" ", 2) + [b"", b""])[:3]
         if not _ID_RE.match(oid) or kind not in (b"commit", b"tag", b"tree", b"blob") or not name:
@@ -231,7 +273,9 @@ def whole_history(root: str | Path, timeout: int = TIMEOUT) -> list[Commit]:
     before the walk, so a commit made meanwhile is no gap; a ref rewritten meanwhile is read again."""
     for last in (False, False, True):
         tips = _tips(root)
-        got = commits(root, "--all", timeout=timeout, decode=False)
+        # `--all` leaves out the refs private to other worktrees
+        got = commits(root, "--all", *(sha for sha, name in tips.items() if name.startswith(_PRIVATE)),
+                      timeout=timeout, decode=False)
         try:
             require_complete_history(root, got, tips)
             return got
@@ -264,9 +308,15 @@ def ids_with_parents(root: str | Path, *rev_args: str) -> list[tuple[str, list[s
     return [(r[0], r[1:]) for r in parse_ids(_git(root, ["rev-list", "--parents", *rev_args], warnings=False))]
 
 
+def _codec(sha: str, enc: str) -> str:
+    if not enc:
+        raise HistoryRecordError(f"commit {sha[:9]} declares a text encoding that cannot be read")
+    return enc
+
+
 def _text(sha: str, what: str, raw: bytes, enc: str) -> str:
     try:
-        return raw.decode(enc)
+        return raw.decode(_codec(sha, enc))
     except UnicodeDecodeError:
         raise HistoryRecordError(f"the {what} of commit {sha[:9]} is not {enc} text")
 
@@ -338,7 +388,7 @@ def parse_commit(sha: str, raw: bytes) -> Commit:
         except (LookupError, ValueError):
             enc = ""
         if not _ENCODINGS.fullmatch(enc):
-            raise HistoryRecordError(f"commit {sha[:9]} declares a text encoding that cannot be read")
+            enc = ""                # refused when its text is asked for
     author, _ = _ident(sha, "author", got[b"author"])
     committer, when = _ident(sha, "committer", got[b"committer"])
     return Commit(sha, author, committer, _date(when), body, enc, tuple(parents))
