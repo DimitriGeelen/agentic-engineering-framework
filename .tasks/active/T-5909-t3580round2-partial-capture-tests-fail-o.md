@@ -1,10 +1,12 @@
 ---
 id: T-5909
-name: "t3580_round2 partial-capture tests fail on this host: the test repository's registry yields no seat backends, so the judge proposes a paid seat and dispatches nothing"
+name: "t3580_round2 partial-capture tests fail on this host: the test repository's
+  registry yields no seat backends, so the judge proposes a paid seat and dispatches
+  nothing"
 description: >
   Blocks the push via the range unit-test check, 2026-12-25
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +40,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T16:58:32Z
-last_update: 2026-12-25T16:58:32Z
-date_finished: null
+last_update: '2026-12-25T16:59:25Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +52,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-25T16:59:25Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5909: t3580_round2 partial-capture tests fail on this host: the test repository's registry yields no seat backends, so the judge proposes a paid seat and dispatches nothing
@@ -69,8 +88,9 @@ date_finished: null
 
 ### Agent
 - [ ] Root cause named (which registry the fixture resolves and which filter empties it), with the line
-- [ ] Fix in the fixture (a committed fixture registry with a seat backend, as the round-5/6 tests do with `rt.commit_registry`) or in the filter if it is wrong; no test assertion weakened
-- [ ] `python3 -m pytest -q tests/unit/t3580_round2_test.py` passes with and without PROJECT_ROOT; other t3580 files still green
+  - Left open: named for the reproductions (all ran in `git archive` exports), not for the single red the push saw. See `docs/reports/T-5909-build-report.md`.
+- [x] Fix in the fixture (a committed fixture registry with a seat backend, as the round-5/6 tests do with `rt.commit_registry`) or in the filter if it is wrong; no test assertion weakened
+- [x] `python3 -m pytest -q tests/unit/t3580_round2_test.py` passes with and without PROJECT_ROOT; other t3580 files still green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,8 +277,19 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q tests/unit/t3580_round2_test.py > /tmp/.t5909-out 2>&1 && grep -q passed /tmp/.t5909-out
 
 ## RCA
+
+**Symptom:** two partial-capture tests fail in a `git archive` export: no seat is dispatched, or `claude` "has no vendor". Separately, one of them was red once in the pre-push range run.
+
+**Root cause (exports):** the fixture project commits no registry, dispatcher or worker settings, so `verdict_ledger._committed_only` (line 1916) falls back to the git HEAD of the framework running the tests. An export has no `.git`, so it reads nothing; `kind_vision` returns `{}` and `judge_cli.py:2865` marks every kind blind.
+
+**Root cause (push red):** not established. The files pass in the live checkout and in a clone, and the runner's failure text was not kept.
+
+**Why structurally allowed:** the fixture's dependence on the surrounding repository was invisible in any tree with a `.git`.
+
+**Prevention:** the fixture commits those files itself, so the render tests now give the same answer in a checkout, a clone and an export. Nothing yet prevents a recurrence of the push red.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -354,3 +385,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5909-t3580round2-partial-capture-tests-fail-o.md
 - **Context:** Initial task creation
+
+### 2026-12-25T16:59:23Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
