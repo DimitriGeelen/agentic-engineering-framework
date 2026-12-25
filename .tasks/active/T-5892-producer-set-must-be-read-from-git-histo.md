@@ -494,6 +494,12 @@ Details private (T-5578): `.context/private/security/T-5892/round6/results/`. Bo
 - Y4 failure injection also raises `TimeoutExpired`, `FileNotFoundError` and `PermissionError`; a multi-criterion close where a later criterion fails after an earlier decision; a real red vote from an earlier run.
 - Y5 callers of `reusable_votes`, `operator_resolutions` and the removed `panel_sources` are checked: decision-making callers pass `unread` and handle the typed fault; no caller of a removed name remains.
 
+### 2026-12-25 — confirmation review of round 6b (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES → SAFE by its own condition; both independent; uses logged)
+Details private (T-5578): `.context/private/security/T-5892/round6b/results/`. Both: Y1, Y2, Y4 hold; neither found a wrongly written or withdrawn tick. claude-code made its SAFE verdict conditional on `whole_history` catching a branch tip the walk skips: verified in `lib/commit_records.py` `whole_history` → `require_complete_history(root, got, tips)`, which refuses when any tip from `_tips` is not in the walk, so that condition holds. Remaining, none changing a tick:
+- `_as_close` returns an ordinary reason where the decision carries the typed unreadable one, so `satisfying_verdict`'s callers see a refusal rather than "could not read" → moved to T-5904 (it edits the same function's neighbours).
+- A torn line in the dispatch register reads as "not registered"; a short or uppercase revision in `_is_commit` → recorded in the private residuals; T-5903 takes read failures of the remaining readers.
+- **Chose:** close T-5892 on this review under the operator's ruling (only non-tick items remain, each with an owner). **Rejected:** a further round for items that change no tick.
+
 
 <!-- Filled at completion of inception tasks via:
      fw inception decide T-XXX go|no-go|defer --rationale "..."
