@@ -3317,7 +3317,18 @@ def _commit_verdicts(root: Path, evidence: list[str], identity: str, message: st
     """`_commit_rows` for verdict rows already appended, under the same lock. Returns (sha, error).
     When it raises, the commit may still have been made (a slow post-commit hook), and a caller told
     otherwise would record twice: so HEAD is asked (T-5854 round 5). The error starts with
-    COMMIT_UNKNOWN when HEAD cannot answer, or when there is no row to ask about."""
+    COMMIT_UNKNOWN when HEAD cannot answer, or when there is no row to ask about. A row whose criterion
+    the committed task file does not show is not committed (`_not_as_judged`; T-5879 round 10)."""
+    try:
+        rows = {r.get("id"): r for r in _read(VERDICTS, root)} if ids else {}
+        why = next((f"{i}: {w}" for i in ids if (r := rows.get(i)) and r.get("ac_digest")
+                    and (w := _not_as_judged(root, r["task"], r["ac"], r["ac_digest"]))), "")
+    except (HistoryUnreadable, *RUN_ERRORS) as e:
+        why = f"whether the committed task file shows the judged criterion could not be read ({why_failed(e)})"
+    if why:
+        _journal_commit_error(root, why, identity, ids=ids, task=kw.get("task", ""),
+                              dispatch_id=kw.get("dispatch_id", ""))
+        return "", why
     try:
         return _commit_rows(root, _ledger_paths(root, evidence), identity, message, ids=ids, **kw)
     except RUN_ERRORS as e:
@@ -5965,6 +5976,8 @@ _NO_REVIEW = "only the applied log names it, no review"
 _NO_TEXT = ("no criterion has the text it was raised on any more, so there is nothing to resolve; a note of it "
             "that is left is removed by hand")
 
+_RESOLVED = "it is resolved already"
+
 _VERDICT_ROWS: dict[tuple[str, str], list[tuple[str, dict, str]]] = {}
 _DIGESTS_AT: dict[tuple[str, str, str], tuple[str, ...]] = {}
 
@@ -5997,6 +6010,24 @@ def _digests_at(root: Path, sha: str, task_id: str) -> tuple[str, ...]:
     return _DIGESTS_AT[key]
 
 
+def _not_as_judged(root: Path, task_id: str, ac: int, dg: str) -> str:
+    """'' when the task file at HEAD, which is the one a verdict committed now stands beside, shows criterion
+    `ac` with the digest `dg` that was judged, else why not and what to do (T-5879 round 10). An escalation
+    recorded beside another text could never be resolved (`_escalations`). Raises when git cannot answer."""
+    head = _head_checked(root)
+    now = _digests_at(root, head, task_id) if head else ()
+    if 1 <= ac <= len(now) and now[ac - 1] == dg:
+        return ""
+    return (f"the committed task file of {task_id} has no criterion #{ac} with the text that was judged (digest "
+            f"{dg}): commit the task file as it is meant to be, then have the criterion judged again")
+
+
+def _is_verdict(row: dict) -> bool:
+    """Whether a row of VERDICTS has the shape the recorder writes. One that has not is no verdict, and says
+    nothing against one either (T-5879 round 10). A missing digest is let pass."""
+    return _is_verdict_id(row.get("id")) and not _structural_fault({**row, "ac_digest": row.get("ac_digest") or "-"})
+
+
 def _escalations(root: Path, rev: str | None, task_id: str, text: str = "") -> dict[str, list[_Raised] | str]:
     """{verdict id: where it was raised, or why that is not known} of the escalations of `task_id` that the
     verdict ledger holds in commit `rev`, one that HEAD reaches (T-5879 round 9). Only this binds an
@@ -6026,21 +6057,22 @@ def _escalations(root: Path, rev: str | None, task_id: str, text: str = "") -> d
     out: dict[str, list[_Raised] | str] = {}
     for r, sha in held:
         v = r.get("id")
-        if r.get("task") != task_id or r.get("outcome") != ESCALATE or not _is_verdict_id(v) \
-                or _structural_fault({**r, "ac_digest": r.get("ac_digest") or "-"}):
+        if r.get("task") != task_id or r.get("outcome") != ESCALATE or not _is_verdict(r):
             continue
         then = _digests(text) if rev is None else _digests_at(root, sha, task_id)
         ac, dg = r["ac"], r.get("ac_digest")
         if not 1 <= ac <= len(then) or (dg and then[ac - 1] != dg):
             out[v] = _CONFLICT if v in out else (
                 f"the task file {f'in commit {sha[:9]}, which recorded it,' if sha else 'as it is now'} has no "
-                f"criterion #{ac} with the text it was raised on")
+                f"criterion #{ac} with the text it was raised on, so it cannot be resolved. Reword the criterion, "
+                f"commit the task file and have it judged again; a note of it that is left is removed by hand")
         elif isinstance(out.get(v), str):
             out[v] = _CONFLICT
         else:
             out.setdefault(v, []).append(_Raised(ac, then))
     for r, _sha in held:
-        if isinstance(v := r.get("id"), str) and v in out and (r.get("task"), r.get("outcome")) != (task_id, ESCALATE):
+        if isinstance(v := r.get("id"), str) and v in out and (r.get("task"), r.get("outcome")) != (task_id, ESCALATE) \
+                and _is_verdict(r):
             out[v] = _CONFLICT
     return out
 
@@ -6271,6 +6303,11 @@ _REWRITTEN_ADVICE = ("Issuing one again does not help while that stands: restore
                      "working file, or, when a commit rewrote them, ask the operator")
 
 
+#: What to do about a resolution row that is not committed. Whether anything is left to issue again shows
+#: only once it is (T-5879 round 10).
+_PENDING_ADVICE = f"Commit {APPLIED}, then run the ledger audit again"
+
+
 def _after_the_commit(root: Path, row: dict, sha: str) -> str:
     """What the operator is told beside a resolution whose commit is not the checked one: what counts,
     when commit `sha` counts, else the way out. '' when git cannot say: the state itself is already known."""
@@ -6356,6 +6393,16 @@ def _open_ids(row: dict, counted: list[dict]) -> list[str]:
     return [v for v in dict.fromkeys(row["verdict_ids"]) if v not in done]
 
 
+def _settled(root: Path, task_id: str, text: str, ac: int, vids: list[str]) -> list[str]:
+    """Those of `vids` with nothing left to resolve: a resolution that counts names them, and no note of them
+    stands under criterion `ac` for the verb to take away (T-5879 round 10). Raises like `_resolved_ids`."""
+    crit = next((c for c in human_criteria(text) if c.index == ac), None)
+    noted = _without_escalations(text, crit)[1] if crit else []
+    loose = [v for v in dict.fromkeys(vids) if v not in noted]
+    done = _resolved_ids(root, task_id) if loose else set()
+    return [v for v in loose if v in done]
+
+
 def _ids_fault(root: Path, task_id: str, text: str, raised: dict, ac: int, vids: list[str]) -> str:
     """'' when each of `vids` may be resolved on criterion `ac` of the present task file `text`, else why
     not and what to do by hand. `raised` as `_escalations` has it."""
@@ -6375,6 +6422,8 @@ def _ids_fault(root: Path, task_id: str, text: str, raised: dict, ac: int, vids:
                     f"copy, remove that line by hand")
     if where := _note_fault(text.encode("utf-8"), {"ac": ac, "verdict_ids": vids}, True):
         return f"the task file {where}; that is a copy, remove that line by hand"
+    if done := _settled(root, task_id, text, ac, vids):
+        return f"{', '.join(done)}: {_RESOLVED}"
     return ""
 
 
@@ -6409,7 +6458,8 @@ def _filters_fault(root: Path, files: dict[str, bytes]) -> str:
 def _advice(root: Path, task_id: str, ac: int, vids: list[str]) -> str:
     """How to resolve `vids` on criterion `ac` now: the command, when the verb would take it and its commit
     would count, else what stands in the way (T-5879 round 9). The notes under the criterion would go along,
-    so the command names them too."""
+    so the command names them too. Those of `vids` that are resolved already are left out, or said to be that
+    when none is left (round 10)."""
     path, sub = _find_task(root, task_id)
     if sub != "active":
         return f"{_plain(task_id)} is no active task, so there is nothing to resolve"
@@ -6421,9 +6471,12 @@ def _advice(root: Path, task_id: str, ac: int, vids: list[str]) -> str:
     crit = next((c for c in human_criteria(text) if c.index == ac), None)
     if crit is None:
         return f"{task_id} has no Human criterion #{ac}"
-    ids = list(dict.fromkeys(vids + _without_escalations(text, crit)[1]))
     repo = _has_repository(root)
     try:
+        done = _settled(root, task_id, text, ac, vids)
+        if not (still := [v for v in vids if v not in done]):
+            return f"{', '.join(done)}: {_RESOLVED}, so there is nothing to resolve"
+        ids = list(dict.fromkeys(still + _without_escalations(text, crit)[1]))
         head = _head_checked(root) if repo else None
         why = _ids_fault(root, task_id, text, _escalations(root, head, task_id, text), ac, ids)
         if not why and repo:
@@ -6433,6 +6486,8 @@ def _advice(root: Path, task_id: str, ac: int, vids: list[str]) -> str:
             why = _resolution_plan(root, head, str(path.relative_to(root)), before, row, was[1] if was else b"")[1]
     except Rewritten as e:
         why = f"{VERDICTS} was rewritten ({e}); ask the operator"
+    except VerdictRefused as e:         # the applied log's history is broken
+        why = str(e)
     return why or _reissue(root, task_id, ac, ids)
 
 
@@ -6495,7 +6550,7 @@ def uncounted_resolution_lines(root: Path) -> list[str]:
         out = []
         for i, r in rows:
             if i >= committed:
-                out.append(line(r, "it is not committed", f". Commit {APPLIED} first{_way_out(root, r, counted)}"))
+                out.append(line(r, "it is not committed", f". {_PENDING_ADVICE}"))
             elif _open_ids(r, counted):
                 why = _not_the_verbs_commit(root, came[i], r["task"]) if i in came else ""
                 out.append(line(r, why or "the commit that brought it in did more than add rows",
@@ -7197,6 +7252,9 @@ def record(task_id: str, ac_index: int, outcome: str, *, reviewer: str, rung: st
                f"at reviewed revision {revision[:9]} AC#{ac_index} is not the text digest {dg} — "
                f"commit the task before dispatching the review, so it is bound to a revision")
 
+    if why := _not_as_judged(root, task_id, ac_index, dg):
+        refuse("not-as-committed", why)
+
     # T-5624: a verdict on an outside-PR task (`prs:`) is bound to that pull request at its head,
     # so the T-5586 process status can count it; a missing or moved head refuses the record.
     rev_text = _task_text_at(root, revision, task_id)
@@ -7455,7 +7513,12 @@ def _ids_to_resolve(root: Path, task_id: str, text: str, crit, noted: list[str],
     for v in asked:
         if why := _ids_fault(root, task_id, text, raised, ac, [v]):
             its = _home(v, raised, now)[0]
-            there = f". To resolve it there: {_advice(root, task_id, its, [v])}" if its not in (0, ac) else ""
+            there = ""
+            if its not in (0, ac):
+                said = _advice(root, task_id, its, [v])
+                there = f". To resolve it there: {said}" if said.startswith("`") else f". On #{its}: {said}"
+            elif noted and v not in noted and why.endswith(_RESOLVED):
+                there = f". Still open there: {', '.join(noted)}: {_advice(root, task_id, ac, noted)}"
             raise VerdictRefused(f"{why} — nothing to resolve on AC#{ac} of {task_id}, and nothing was changed"
                                  f"{there}")
     if other := [v for v in noted if named and v not in named]:
@@ -7464,12 +7527,9 @@ def _ids_to_resolve(root: Path, task_id: str, text: str, crit, noted: list[str],
     if noted and set(named) <= set(noted):
         return noted
     spoken = _applied_ids(root, task_id)
-    done = _resolved_ids(root, task_id) if spoken or named else set()
     if named:
-        if bad := [v for v in dict.fromkeys(named) if v not in noted and v in done]:
-            raise VerdictRefused(f"{', '.join(bad)}: it is resolved already — nothing to resolve on AC#{ac} of "
-                                 f"{task_id}, and nothing was changed")
         return list(dict.fromkeys(named))
+    done = _resolved_ids(root, task_id) if spoken else set()
     known = [v for v in spoken if v not in done and _home(v, raised, now)[0] == ac]
     doubt = "".join(f"; {v}: {why}" for v, acs in spoken.items() if ac in acs and v not in done
                     and (why := _home(v, raised, now)[1]))
@@ -7791,11 +7851,10 @@ def operator_verb_and_commit(verb, task_id: str, ac: int, reason: str, root: Pat
                 pending = _jsonl(held[len(then):])
                 rows = ", ".join(_plain(f"{r.get('kind')} {r.get('task')}" + (f" AC#{r['ac']}" if "ac" in r else ""))
                                  for r in pending)
-                again = "".join(f". Committed that way, the resolution of {_plain(r['task'])} AC#{r['ac']} does "
-                                f"not count{_way_out(root, r, _resolutions_checked(root, r['task']))}"
-                                for r in pending if _is_resolution(r))
-                raise VerdictRefused(f"{APPLIED} holds uncommitted rows of an earlier step ({rows}). Commit that "
-                                     f"file first, then run this again; nothing was changed{again}")
+                step = (f"{_PENDING_ADVICE}: it says what else a resolution among them needs"
+                        if any(map(_is_resolution, pending)) else "Commit that file first, then run this again")
+                raise VerdictRefused(f"{APPLIED} holds uncommitted rows of an earlier step ({rows}). {step}; "
+                                     f"nothing was changed")
 
         def check(row: dict, text: str) -> None:
             edit, resolves = text.encode("utf-8"), _is_resolution(row)

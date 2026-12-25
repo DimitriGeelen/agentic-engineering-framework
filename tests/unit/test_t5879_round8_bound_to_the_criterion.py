@@ -306,9 +306,10 @@ def test_the_message_about_pending_rows_prints_no_command_for_it(judged):
     (judged / APPLIED).parent.mkdir(parents=True, exist_ok=True)
     _add_rows(judged, _row(verdict_ids=["V-o", "V-x"]))
     said = _refuses(judged, "holds uncommitted rows")
-    assert "V-o: only the applied log names it" in said and [c[:2] for c in _commands(said)] == [(1, ["V-x"])]
     line = vl.uncounted_resolution_lines(judged)[0]
-    assert "not committed" in line and [c[:2] for c in _commands(line)] == [(1, ["V-x"])]
+    for text in (said, line):                       # round 10: what is left to do shows once it is committed
+        assert f"Commit {APPLIED}, then run the ledger audit again" in text and _commands(text) == []
+    assert "not committed" in line
 
 
 @pytest.mark.parametrize("change", [{"outcome": vl.GREEN}, {"task": "T-2"}])

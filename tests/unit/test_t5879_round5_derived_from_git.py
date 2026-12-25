@@ -201,9 +201,10 @@ def test_a_refused_commit_then_issued_again_counts(four, tmp_path, committed_not
     assert "NOT COMMITTED" in r.stderr and NOTE not in _task_file(four).read_text()
     h.unlink()
     r = _operator(four, "resolve-escalation")                     # the row is pending: the step is named
-    assert r.returncode == 1 and RESOLVE in r.stderr and f"cd {four}" in r.stderr
+    step = f"Commit {vl.APPLIED}, then run the ledger audit again"          # round 10: that step and no other
+    assert r.returncode == 1 and step in r.stderr and RESOLVE not in r.stderr
     line = vl.uncounted_resolution_lines(four)[0]
-    assert "not committed" in line and RESOLVE in line and str(vl.APPLIED) in line
+    assert "not committed" in line and step in line and RESOLVE not in line
     _commit(four, "T-1: by hand", str(vl.APPLIED), who="Op")
     line = vl.uncounted_resolution_lines(four)[0]
     assert "not made by the operator verb" in line and RESOLVE in line
