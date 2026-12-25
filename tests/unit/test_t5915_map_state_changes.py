@@ -122,6 +122,50 @@ def test_expect_without_a_value_is_unclear(check):
     assert rc == 1 and [r[:3] for r in records] == [["UNCLEAR", "test-map", "odd"]], records
 
 
+# --- a result that depends on a branch is stated on the step after it (T-5926) ---
+
+WRITES = ('<aef:output typeRef="Task" operation="update"><aef:field fieldRef="aef.task.status" role="write"/>'
+          '</aef:output>')
+
+
+def branching(archive=("work-completed",), wired=True):
+    """COMPLETE, but "finish" only writes the status; a gateway leads on to archive or back to work."""
+    steps = [("finish", ["started-work", "issues"], None) if s[0] == "finish"
+             else ("archive", list(archive), None) if s[0] == "archive" else s for s in COMPLETE]
+    xml = bpmn(steps)
+    head, tail = xml.split('<bpmn:serviceTask id="finish"')
+    xml = head + '<bpmn:serviceTask id="finish"' + tail.replace("</aef:io>", WRITES + "</aef:io>", 1)
+    flows = [("finish", "gw"), ("gw", "gw2"), ("gw2", "archive"), ("gw", "work")] if wired else []
+    return xml.replace("</bpmn:process>", '<bpmn:exclusiveGateway id="gw"/><bpmn:exclusiveGateway id="gw2"/>'
+                       + "".join(f'<bpmn:sequenceFlow id="f{i}" sourceRef="{a}" targetRef="{b}"/>'
+                                 for i, (a, b) in enumerate(flows)) + "</bpmn:process>")
+
+
+def test_result_stated_on_the_step_after_the_branch_is_compared(check):
+    """The way back to work accepts the status as it was, so it adds no change of its own."""
+    assert check(branching()) == (0, [["MATCH", "test-map", "6"]], "")
+
+
+def test_the_way_back_does_not_stand_in_for_a_step_that_is_missing(check):
+    xml = branching().replace(expect(["issues"]), expect(["started-work"]))   # "fix" no longer sets issues
+    rc, records, _ = check(xml)
+    assert rc == 1 and records == [["OMITTED", "test-map", "started-work", "issues"]]
+
+
+def test_forbidden_result_after_a_branch_is_named_on_the_step_that_makes_it(check):
+    xml = branching().replace('<bpmn:serviceTask id="finish" name="finish"><bpmn:extensionElements><aef:io><aef:input '
+                              'typeRef="Task" operation="read">' + expect(["started-work", "issues"]),
+                              '<bpmn:serviceTask id="finish" name="finish"><bpmn:extensionElements><aef:io><aef:input '
+                              'typeRef="Task" operation="read">' + expect(["captured", "started-work", "issues"]))
+    rc, records, _ = check(xml)
+    assert rc == 3 and ["FORBIDDEN", "test-map", "finish", "captured", "work-completed"] in records
+
+
+def test_status_written_but_stated_nowhere_is_unclear(check):
+    rc, records, _ = check(branching(wired=False))
+    assert rc == 1 and ["UNCLEAR", "test-map", "finish"] in [r[:3] for r in records]
+
+
 def test_map_that_declares_no_status_says_so(check):
     assert check([("a", None, None)]) == (0, [["NONE", "test-map"]], "")
 
@@ -180,6 +224,9 @@ def test_live_task_lifecycle_declares_exactly_the_enforced_transitions():
     entry = cc.load_registry(REPO)["aef-task-lifecycle"]
     changes, unclear, declared = cc.declared_changes(cc.load_latest_spec(REPO, "aef-task-lifecycle"))
     assert declared and not unclear
+    # T-5926: stated by the steps after "pass", so found only through the gateways
+    assert {c for c in changes if c[0] == "agt_6_completion"} == {
+        ("agt_6_completion", "started-work", "work-completed"), ("agt_6_completion", "issues", "work-completed")}
     assert {c[1:] for c in changes} == cc.canonical_transitions(REPO, entry["source"])
 
 

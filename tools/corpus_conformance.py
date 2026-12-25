@@ -28,7 +28,10 @@ State changes (T-5915):
     ``aef:expect`` on the status field: on an ``aef:input`` the status it requires,
     on an ``aef:output`` the status it leaves. Every (required, resulting) pair of
     one step that differs must be an allowed transition, and every allowed
-    transition must be declared by some step. The arrow check above cannot see
+    transition must be declared by some step. A result that depends on a branch is
+    stated on the step after it (T-5926): a step that writes the status field without
+    an expect leaves, on each branch, what the next step requires, and leaves the
+    status alone where the next step accepts it. The arrow check above cannot see
     this: it reads ``aef:meta state=`` along the flow, not what a step says it does.
     One tab-separated record per line, for `fw audit --section workflow-maps`:
       FORBIDDEN <map> <step> <from> <to>   declared, the code refuses it
@@ -239,6 +242,34 @@ def _declared_values(items: list, kind: str, field: str):
     return values, None
 
 
+def _writes(items: list, field: str) -> bool:
+    """An output changes an existing object's `field` (a create is judged by its own expect)."""
+    return any(i.get("kind") == "output" and i.get("attrs", {}).get("operation") != "create"
+               and any(f.get("attrs", {}).get("fieldRef") == field and f["attrs"].get("role") == "write"
+                       for f in i.get("fields", []))
+               for i in items)
+
+
+def _after_branch(spec: dict, step: str, field: str) -> list:
+    """What the steps that follow `step`, through gateways only, require of `field`:
+    one set of statuses per following step that states it."""
+    nodes = {n["id"]: n for n in spec["nodes"]}
+    required, seen, frontier = [], set(), [step]
+    while frontier:
+        here = frontier.pop()
+        for nid in [f["to"] for f in spec["flows"] if f["from"] == here]:
+            if nid in seen or nid not in nodes:
+                continue
+            seen.add(nid)
+            if nodes[nid].get("type") == "gateway":
+                frontier.append(nid)
+                continue
+            values, _ = _declared_values((nodes[nid].get("io") or {}).get("items", []), "input", field)
+            if values:
+                required.append(values)
+    return required
+
+
 def declared_changes(spec: dict, field: str = STATE_FIELD) -> tuple:
     """([(step id, from, to)], [(step id, why it cannot be compared)], anything declared)."""
     changes, unclear, declared = [], [], False
@@ -248,7 +279,15 @@ def declared_changes(spec: dict, field: str = STATE_FIELD) -> tuple:
         after, bad_out = _declared_values(items, "output", field)
         declared = declared or any((before, after, bad_in, bad_out))
         unclear += [(n["id"], why) for why in (bad_in, bad_out) if why]
-        if not after or bad_in:
+        if bad_in:
+            continue
+        if not after:
+            if before and not bad_out and _writes(items, field):
+                branches = _after_branch(spec, n["id"], field)
+                if not branches:
+                    unclear.append((n["id"], "writes the status, but neither it nor a step after it says to what"))
+                # a branch whose step accepts the status as it was says nothing changed on it
+                changes += sorted({(n["id"], a, b) for a in before for req in branches if a not in req for b in req})
             continue
         if before is None:
             # creating the object is the one way to a status with none before it
