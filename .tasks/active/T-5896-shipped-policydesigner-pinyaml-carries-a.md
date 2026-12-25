@@ -118,7 +118,7 @@ cost_estimate_proposed:
   1. Open http://192.168.10.107:3000/config and find `DESIGNER_SOURCE_ORIGIN`.
   2. Open http://192.168.10.107:3000/designer (on this host it is synced, so the designer loads; the not-synced text appears only on a host without a synced build).
   3. Check that neither page shows an internal SSH address.
-  **Expected:** `DESIGNER_SOURCE_ORIGIN` appears on /config with its description and no value from the shipped pin; /designer loads as before; no LAN address is visible on either page.
+  **Expected:** `DESIGNER_SOURCE_ORIGIN` appears on http://192.168.10.107:3000/config with its description and no value from the shipped pin; http://192.168.10.107:3000/designer loads as before; no LAN address is visible on either page.
   **If not:** note which page shows what, and the task goes back to the agent.
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
      Remove this section if all criteria are agent-verifiable.
