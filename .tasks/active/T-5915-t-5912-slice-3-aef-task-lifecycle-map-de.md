@@ -6,10 +6,10 @@ name: "T-5912 slice 3: aef-task-lifecycle map declares data in/out, gateway cond
 description: >
   Build slice of inception T-5912 (GO 2026-12-25)
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -40,7 +40,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T19:44:40Z
-last_update: '2026-12-25T20:01:57Z'
+last_update: 2026-12-25T20:56:06Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -98,11 +98,11 @@ bvp_scores_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] A new version of `aef-task-lifecycle` saved through the designer store's normal versioning (meta.json entry with a note), not by editing an old version
-- [ ] Every step whose code reads or writes task fields has `<aef:io>` (typeRef, operation, fields by `fieldRef` from the AEF catalog; update/upsert/delete carry a `role="match"` field)
-- [ ] Every state change is an `aef:expect` on Task.status (input = required, output = resulting); every gateway branch has a `conditionExpression` in the code's words or is the gateway's default
-- [ ] The validator with `--field-catalog` reports no errors and no io/gateway warnings on the new version (remaining warnings listed and explained)
-- [ ] The map-to-code check compares declared state changes with `update-task.sh`'s transitions both ways; test with a fixture map that declares a transition the code forbids
+- [x] A new version of `aef-task-lifecycle` saved through the designer store's normal versioning (meta.json entry with a note), not by editing an old version
+- [x] Every step whose code reads or writes task fields has `<aef:io>` (typeRef, operation, fields by `fieldRef` from the AEF catalog; update/upsert/delete carry a `role="match"` field)
+- [x] Every state change is an `aef:expect` on Task.status (input = required, output = resulting); every gateway branch has a `conditionExpression` in the code's words or is the gateway's default
+- [x] The validator with `--field-catalog` reports no errors and no io/gateway warnings on the new version (remaining warnings listed and explained)
+- [x] The map-to-code check compares declared state changes with `update-task.sh`'s transitions both ways; test with a fixture map that declares a transition the code forbids
 - [ ] Findings about the designer, validator or catalog format sent to 832 and listed in the build report
 
 **Depends on:** T-5913 (catalog).
@@ -292,6 +292,12 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 lib/designer_store.py check .context/designer/projects
+python3 vendor/designer/validate-workflow-0.55.0.py --strict --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-task-lifecycle/v6.bpmn
+python3 tools/corpus_conformance.py --map aef-task-lifecycle
+python3 tools/corpus_conformance.py --state-changes --map aef-task-lifecycle
+python3 -m pytest -q tests/unit/test_t5915_map_state_changes.py tests/unit/test_corpus_lint.py tests/unit/test_corpus_conformance.py tests/unit/test_corpus_conformance_registry.py tests/unit/test_t4677_task_lifecycle_business_names.py tests/unit/test_t5914_workflow_maps.py
+bin/fw vendor self --check --task T-5915
 
 ## RCA
 
@@ -372,6 +378,10 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-12-25 — where the state-change check reports
+- **Chose:** the `workflow-maps` audit section, as FAIL for a forbidden change
+- **Why:** `structure` runs at pre-push, so a FAIL there would refuse every push of unrelated work (the T-5914 reason)
+- **Rejected:** a new exit code on the arrow check in `structure`; it stays a WARN, unchanged
 
 ## Decision
 
@@ -389,3 +399,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5915-t-5912-slice-3-aef-task-lifecycle-map-de.md
 - **Context:** Initial task creation
+
+### 2026-12-25T20:51:27Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
