@@ -538,7 +538,11 @@ Details private (T-5578): `.context/private/security/T-5879/round10b/results/`. 
 - a history read that fails while rows are held back escapes as an exception instead of a named, journalled refusal (a caller could record the verdict again);
 - advice for a held row is derived from the journal, so it can still say "commit it" for a row that can no longer count;
 - a run killed while rows are held leaves them out of the ledger, unseen by the audit and by discard, and in one window leaves a receipt without its row.
-Next step pending with the operator.
+
+### 2026-12-25 — finish: one last round 10c, then close without a further review (operator)
+- **Chose (operator, 2026-12-25, option "1"):** round 10c fixes the three edges with tests, and T-5879 closes on the round-10b confirmation review already done; no further two-vendor round.
+- **Rejected:** 10c plus another confirmation review (option 2); removing the row holding (option 3).
+- Round 10c → FIX (property level): AA1 a history read that fails while rows are held back is caught with the other run errors and returned as a named, journalled refusal (best: reuse the pending lines already computed instead of reading again); AA2 advice for a held row is derived from its current eligibility at print time ("its worker commits it" / "discard it"; only "discard" when git cannot answer), not from the journal; AA3 held rows are restored at the start of every verdict commit and whenever the ledger lock is taken, the audit and `discard` see held rows, and the row and its receipt are held and restored together (no window with a receipt and no row); AA4 tests for each, including a run killed while rows are held.
 
 ### 2026-12-25 — round 3: places where the spec could not be taken literally
 - **Chose:** (c) the operator's ruling and mention-mark ledgers are on the register list, added rows only, because recording a ruling would otherwise end vote reuse; (a) new evidence files stay review records when they are plain, not executable, and under `.context/reviews/evidence/T-…/` or the image store under a content-hash name; (b) an operator commit that touches applied.jsonl alone also counts as the verb's own commit, not only one that touches the task file too.
