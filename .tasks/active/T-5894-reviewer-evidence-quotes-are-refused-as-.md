@@ -111,7 +111,7 @@ bvp_scores_proposed:
 - [x] `check_quote` records a third level, `plain` (emphasis markers `**`, `__`, and `*`, `_`, backticks used as emphasis removed, then whitespace normalised, on both quote and file text), and `_found` accepts it; verbatim and `normalised` results unchanged
 - [x] `_rule_check`'s quote-in-criterion test uses the same plain comparison
 - [x] Removal is limited to emphasis markers: word characters, punctuation other than the markers, and line content are never dropped, so a quote with different words is still not found
-- [ ] Tests: 010-termlink's three examples found; a quote with one word changed not found; underscores inside identifiers (`snake_case_name`) and file paths still match only as written in the file; existing vote_checker tests green; `bin/fw test invariants` passes
+- [x] Tests: 010-termlink's three examples found; a quote with one word changed not found; underscores inside identifiers (`snake_case_name`) and file paths still match only as written in the file; existing vote_checker tests green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
