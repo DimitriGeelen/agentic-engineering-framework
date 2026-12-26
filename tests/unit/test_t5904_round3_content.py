@@ -101,10 +101,9 @@ def test_a_rename_cycle_with_a_reused_name(repo):
 def test_copy_then_delete(repo):
     rev = reviewed(repo)
     commit(repo, "T-3: copy", {G: WORK})
-    commit(repo, "T-3: delete", {F: None})
     assert stale(repo, rev) is None
-    commit(repo, "T-3: drop", {G: BASE})
-    assert G in why(repo, rev)
+    commit(repo, "T-3: delete", {F: None})
+    assert f"{F}, reviewed at {rev[:9]}, is gone" in why(repo, rev)
 
 
 def test_a_backup_copy_does_not_stand_for_the_file(repo):
@@ -258,6 +257,8 @@ def test_unnamed_commits_brought_in_by_the_tasks_own_merge_are_its_work(repo):
     theirs = branch(repo, rev, "T-3: theirs", {Z: "1\n"})
     commit(repo, "T-3: main", {H: "1\n"})
     merged(repo, theirs, message=f"{TID}: merge T-3's branch")
+    assert Z in why(repo, rev) or H in why(repo, rev)       # all of an owned merge counts (round 5)
+    git(repo, "commit", "-q", "--amend", "-m", "Merge T-3's branch")
     assert stale(repo, rev) is None
     merged(repo, side, message=f"{TID}: deliver the rest")
     assert G in why(repo, rev)
@@ -374,9 +375,10 @@ def test_what_was_there_before_the_task_is_not_reviewed(repo):
                                         ("color.ui", "always"), ("diff.noprefix", "true"), ("diff.renameLimit", "1")])
 def test_no_setting_changes_the_answer(repo, key, value):
     commit(repo, "T-0: attributes", {".gitattributes": "* -diff\n"})
-    rev = reviewed(repo)
+    reviewed(repo)
     git(repo, "config", key, value)
-    commit(repo, "T-3: move", {F: None, G: FAR})
+    rev = commit(repo, "T-3: move", {F: None, G: WORK})
+    commit(repo, "T-3: far", {G: FAR})
     assert stale(repo, rev) is None
     commit(repo, "T-3: drop", {G: THEIRS})
     assert G in why(repo, rev)
@@ -393,7 +395,7 @@ def test_hunks_count_lines_from_zero(repo):
         commit_records.hunks(repo.path, a, a)           # equal blobs have no answer, and are not asked about
 
 
-@pytest.mark.parametrize("sub", ["-U0", "--batch", "--octopus", "--diff-filter=RC", "--cc", "--show-cdup", "HEAD^{commit}"])
+@pytest.mark.parametrize("sub", ["-U0", "--batch", "--octopus", "--diff-filter=RC", "--batch-check", "--show-cdup", "HEAD^{commit}"])
 @pytest.mark.parametrize("how", ["fails", "says nothing"])
 def test_no_answer_is_unreadable(repo, monkeypatch, sub, how):
     """Every question is asked in this history; one git does not answer is never "not stale"."""
@@ -403,11 +405,11 @@ def test_no_answer_is_unreadable(repo, monkeypatch, sub, how):
     rev = commit(repo, "T-3: far", {G: FAR})
     side = branch(repo, rev, "T-3: side", {"other/z.py": "1\n"})
     commit(repo, "T-3: main", {"other/y.py": "1\n"})
-    merged(repo, side, message=f"{TID}: merge T-3's branch")
-    commit(repo, "T-3: on", {G: None, H: "# x\n" + FAR})
+    merged(repo, side)
+    commit(repo, "T-3: on", {G: "# x\n" + FAR})
     assert stale(repo, rev) is None
-    if how == "says nothing" and sub in ("--cc", "--show-cdup", "--diff-filter=RC"):
-        pytest.skip("an empty list is an answer")
+    if how == "says nothing" and sub in ("--show-cdup", "--diff-filter=RC"):
+        pytest.skip("an answer; an empty one about renames is in test_t5904_round5_unplaced.py")
     for memo in (vl._GIT_MEMO, vl._REVIEWED, vl._MOVES, vl._HOLDS):
         memo.clear()
     real = subprocess.run

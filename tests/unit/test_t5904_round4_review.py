@@ -137,19 +137,14 @@ def test_a_task_that_owns_the_first_commit(repo, by_others):
 @pytest.mark.parametrize("keeps", [True, False])
 @pytest.mark.parametrize("copy", ["attic/a.py", "zz/a.py"])
 def test_every_file_made_from_a_reviewed_one_must_have_the_change(repo, keeps, copy):
-    rev = reviewed(repo)
-    commit(repo, "T-3: rewrite, keep the old one", {F: None, "src/new.py": FAR if keeps else THEIRS, copy: WORK})
+    """Before the review; a file that goes away after it is stale (round 5)."""
+    reviewed(repo)
+    rev = commit(repo, "T-3: move, keep the old one", {F: None, "src/new.py": WORK, copy: WORK})
+    commit(repo, "T-3: rewrite", {"src/new.py": FAR if keeps else THEIRS})
     if keeps:
         assert stale(repo, rev) is None
     else:
         assert "src/new.py no longer has" in why(repo, rev)
-
-
-def test_two_answers_about_what_a_file_became_are_no_answer(repo, monkeypatch):
-    rev = reviewed(repo)
-    commit(repo, "T-3: move", {F: None, G: WORK})
-    monkeypatch.setattr(vl, "_copies", lambda *a: {})
-    assert isinstance(stale(repo, rev)[1], vl.Unreadable)
 
 
 # ── F5: a file that looks like one somebody deleted ──────────────────────────
@@ -194,17 +189,17 @@ def test_a_project_below_the_top_with_relative_paths_set(repo, monkeypatch, how)
     assert ask() is None
     commit(repo, "T-3: drop", {f"proj/{F}": THEIRS})
     assert f"proj/{F} no longer has" in ask()[1]
-    commit(repo, "T-3: back, and drop outside", {f"proj/{F}": None, f"proj/{H}": WORK, G: BASE})
+    commit(repo, "T-3: back, and drop outside", {f"proj/{F}": WORK, G: BASE})
     assert f"{G} no longer has" in ask()[1]
 
 
 def test_every_question_about_paths_is_asked_at_the_top(repo, monkeypatch):
     commit(repo, "T-1: a", {f"proj/{F}": BASE})
-    rev = commit(repo, f"{TID}: work", {f"proj/{F}": WORK}, who=MINE)
+    commit(repo, f"{TID}: work", {f"proj/{F}": WORK}, who=MINE)
+    rev = commit(repo, "T-3: move", {f"proj/{F}": None, f"proj/{G}": WORK})
     side = branch(repo, rev, "T-3: side", {Z: "1\n"})
     commit(repo, "T-3: main", {H: "1\n"})
-    merged(repo, side, message=f"{TID}: merge")
-    commit(repo, "T-3: move", {f"proj/{F}": None, f"proj/{G}": WORK})
+    merged(repo, side)
     asked, real = [], subprocess.run
 
     def run(cmd, *a, **kw):
@@ -213,7 +208,7 @@ def test_every_question_about_paths_is_asked_at_the_top(repo, monkeypatch):
     monkeypatch.setattr(subprocess, "run", run)
     assert vl._stale_fault(vl._Base(repo.path / "proj", TID, ""), {"revision": rev}) is None
     diffs = [(cmd, cwd) for cmd, cwd in asked if "diff-tree" in cmd]
-    assert {"--cc", "--raw", "--name-only", "--name-status"} <= {w for cmd, _ in diffs for w in cmd}
+    assert {"--raw", "--no-abbrev", "--name-status"} <= {w for cmd, _ in diffs for w in cmd}
     assert all("--no-relative" in cmd for cmd, _ in diffs)
     top = str(repo.path.resolve())
     assert all(os.path.realpath(cwd) == top for _, cwd in diffs)
@@ -236,9 +231,9 @@ def silent(monkeypatch, *words: str) -> None:
 def test_an_empty_difference_is_not_believed(repo, monkeypatch):
     rev = reviewed(repo)
     head = commit(repo, "T-3: drop", {F: BASE})
-    silent(monkeypatch, "diff-tree", "--name-only", rev, head)
+    silent(monkeypatch, "diff-tree", "--no-abbrev", rev, head)
     got = stale(repo, rev)
-    assert got and isinstance(got[1], vl.Unreadable) and "names no difference" in got[1]
+    assert got and isinstance(got[1], vl.Unreadable) and "answered two ways" in got[1]
 
 
 def test_a_difference_without_the_reviewed_file_is_not_believed(repo, monkeypatch):
@@ -248,7 +243,7 @@ def test_a_difference_without_the_reviewed_file_is_not_believed(repo, monkeypatc
     real = subprocess.run
 
     def run(cmd, *a, **kw):
-        if "diff-tree" in cmd and "--name-only" in cmd and head in cmd:
+        if "diff-tree" in cmd and "--no-abbrev" in cmd and head in cmd:
             return subprocess.CompletedProcess(cmd, 0, b".context/x\0", b"")
         return real(cmd, *a, **kw)
     monkeypatch.setattr(subprocess, "run", run)
@@ -282,7 +277,7 @@ def test_a_merge_that_names_the_task_counts_against_any_parent(repo, message, fi
     side = branch(repo, rev, "T-3: side", edit if first else other)
     commit(repo, "T-3: main", other if first else edit)
     m = merged(repo, side, message=message)
-    assert f"commit {m[:9]}" in why(repo, rev) and "names" in why(repo, rev)
+    assert f"commit {m[:9]}" in why(repo, rev)
     git(repo, "commit", "-q", "--amend", "-m", "Merge branch 'x'")
     assert stale(repo, rev) is None
 
@@ -311,7 +306,9 @@ def test_groups_of_paths_fit_on_a_command_line():
     got = list(vl._batches(names))
     assert [f for some in got for f in some] == names
     assert all(len(some) <= 400 and sum(map(len, some)) < 200_000 for some in got)
-    assert list(vl._batches(["x" * 300_000, "y"])) == [["x" * 300_000], ["y"]] and list(vl._batches([])) == []
+    assert list(vl._batches([])) == []
+    with pytest.raises(vl.HistoryUnreadable):
+        list(vl._batches(["y", "x" * 300_000]))
 
 
 def test_the_sources_are_given_in_groups_too(repo, monkeypatch):
@@ -325,10 +322,11 @@ def test_the_sources_are_given_in_groups_too(repo, monkeypatch):
     assert sizes == [2] * 4
 
 
-@pytest.mark.parametrize("sub", ["--find-copies-harder", "ls-tree", "--name-only"])
+@pytest.mark.parametrize("sub", ["--find-copies-harder", "ls-tree", "--no-abbrev"])
 def test_too_long_a_command_line_is_unreadable(repo, monkeypatch, sub):
-    rev = reviewed(repo)
-    commit(repo, "T-3: move", {F: None, G: WORK})
+    reviewed(repo)
+    rev = commit(repo, "T-3: move", {F: None, G: WORK})
+    commit(repo, "T-3: far", {G: FAR})
     real = subprocess.run
 
     def run(cmd, *a, **kw):

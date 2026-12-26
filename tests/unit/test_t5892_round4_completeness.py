@@ -85,7 +85,7 @@ CALLERS = {
 GRANTS = "lib/access_grants.py"                 # its own rules and its own task: T-5901
 
 
-WALKS = {"ids", "ids_with_parents", "read", "commits"}
+WALKS = {"ids", "ids_from", "ids_with_parents", "read", "commits"}
 WHOLE = "the module itself"                     # handed on, starred, or asked for by a computed name
 
 

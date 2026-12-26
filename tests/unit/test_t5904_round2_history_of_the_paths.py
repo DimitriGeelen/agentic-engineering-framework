@@ -238,13 +238,13 @@ def test_a_reviewed_file_that_is_gone_is_stale(repo, walk, steps):
     assert "is gone" in why(repo, rev)
 
 
-def test_copied_then_deleted_ships_under_the_new_name(repo, walk):
+def test_copied_then_deleted_is_stale(repo, walk):
+    """Round 5: which file goes on for a reviewed one is not decided."""
     rev = reviewed(repo)
     commit(repo, "T-3: copy", {G: WORK})
-    commit(repo, "T-3: delete", {F: None})
     assert stale(repo, rev) is None
-    commit(repo, "T-3: drop", {G: BASE})
-    assert f"{G} no longer has" in why(repo, rev)
+    commit(repo, "T-3: delete", {F: None})
+    assert f"{F}, reviewed at {rev[:9]}, is gone" in why(repo, rev)
 
 
 def test_a_stub_under_the_old_name_is_stale(repo, walk):

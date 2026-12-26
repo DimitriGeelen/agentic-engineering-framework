@@ -176,18 +176,13 @@ def test_a_reviewed_revision_that_is_not_in_the_history_is_stale(repo, walk, how
 # ── renames ──────────────────────────────────────────────────────────────────
 
 
-def test_a_rename_by_somebody_else_is_followed(repo, walk):
+def test_a_rename_by_somebody_else_is_stale(repo, walk):
+    """The accepted cost of round 5: a reviewed file must be where it was reviewed."""
     rev = reviewed(repo)
     commit(repo, "T-3: move", {F: None, G: WORK})
+    assert f"{F}, reviewed at {rev[:9]}, is gone" in why(repo, rev)
+    commit(repo, "T-3: move back", {G: None, F: FAR})
     assert stale(repo, rev) is None
-    commit(repo, "T-3: move on", {G: None, "lib/c.py": FAR})
-    assert stale(repo, rev) is None
-    commit(repo, f"T-4: see {TID}", {"lib/c.py": FAR + "# x\n"})
-    assert "lib/c.py" in why(repo, rev) and "names" in why(repo, rev)
-    git(repo, "commit", "-q", "--amend", "-m", "T-4: x")
-    assert stale(repo, rev) is None
-    commit(repo, "T-4: drop it", {"lib/c.py": BASE})
-    assert "lib/c.py no longer has" in why(repo, rev)
 
 
 def test_a_rename_then_a_merge_that_drops_the_work_is_stale(repo, walk):
@@ -195,7 +190,7 @@ def test_a_rename_then_a_merge_that_drops_the_work_is_stale(repo, walk):
     old = branch(repo, rev, "T-3: old side", {"src/z.py": "1\n"})
     commit(repo, "T-3: move", {F: None, G: WORK})
     merged(repo, old, {G: BASE})
-    assert f"{G} no longer has" in why(repo, rev)
+    assert f"{F}, reviewed at {rev[:9]}, is gone" in why(repo, rev)
 
 
 # ── merges (c) ───────────────────────────────────────────────────────────────
@@ -291,7 +286,7 @@ def test_any_path_is_compared_as_it_is(repo, walk, name):
     merged(repo, rev)
     assert stale(repo, rev) is None
     commit(repo, "T-3: move", {name: None, f"{name}2": BOTH})
-    assert stale(repo, rev) is None
+    assert "is gone" in why(repo, rev)
     git(repo, "commit", "-q", "--amend", "-m", f"T-3: move for {TID}")
     assert "names" in why(repo, rev)
 
@@ -305,21 +300,21 @@ def test_a_project_below_the_top_of_its_repository(repo, walk):
     commit(repo, "T-3: x", {f"proj/{F}": FAR})
     assert ask() is None
     commit(repo, "T-3: move out of the project", {f"proj/{F}": None, G: FAR})
-    assert ask() is None
-    commit(repo, f"T-3: y after {TID}", {G: FAR + "#\n"})
-    assert ask() and G in ask()[1] and "names" in ask()[1]
+    assert f"proj/{F}, reviewed at {rev[:9]}, is gone" in ask()[1]
+    commit(repo, f"T-3: y after {TID}", {f"proj/{F}": FAR, F: FAR})
+    assert "names" in ask()[1]
 
 
 def test_more_paths_than_git_is_given_by_name(repo):
+    """Moved before the review, so each is looked for by name."""
     many = {f"src/{i}.py": f"{i} a\n{i} b\n{i} c\n{i} d\n" for i in range(401)}
     commit(repo, "T-1: a", many)
-    rev = commit(repo, f"{TID}: work", {f: "work\n" + t for f, t in many.items()}, who=MINE)
-    commit(repo, "T-3: x", {f"lib/{f}": "work\n" + t + "#\n" for f, t in many.items()} | dict.fromkeys(many))
+    commit(repo, f"{TID}: work", {f: "work\n" + t for f, t in many.items()}, who=MINE)
+    rev = commit(repo, "T-3: x", {f"lib/{f}": "work\n" + t for f, t in many.items()} | dict.fromkeys(many))
+    commit(repo, "T-3: far", {f"lib/{f}": "work\n" + t + "#\n" for f, t in many.items()})
     assert stale(repo, rev) is None
-    commit(repo, "T-3: back", {f"lib/{f}": None for f in many} | {f: "work\n" + t + "#\n" for f, t in many.items()})
-    assert stale(repo, rev) is None
-    commit(repo, f"T-3: y after {TID}", {"src/7.py": "y\n"})
-    assert "src/7.py" in why(repo, rev)
+    commit(repo, "T-3: drop one", {"lib/src/7.py": many["src/7.py"]})
+    assert "lib/src/7.py no longer has" in why(repo, rev)
 
 
 # ── no answer is not "not stale", and says so by its type (U5) ───────────────
@@ -342,11 +337,11 @@ def failing(monkeypatch, sub: str, error: Exception | int) -> None:
 @pytest.mark.parametrize("error", [128, 1, subprocess.TimeoutExpired(["git"], 1), PermissionError(13, "no")],
                          ids=["128", "1", "timeout", "permission"])
 @pytest.mark.parametrize("sub", ["merge-base", "merge-base --octopus", "diff-tree --diff-filter=RC", "diff-tree --raw",
-                                 "ls-tree --full-tree", "diff-tree --name-only", "diff -U0", "rev-list", "rev-parse"])
+                                 "ls-tree --full-tree", "diff-tree --no-abbrev", "diff -U0", "rev-list", "rev-parse"])
 def test_a_failed_read_is_unreadable(repo, monkeypatch, sub, error):
-    rev = two_sides(repo, THEIRS)
-    merged(repo, rev)
-    commit(repo, "T-3: move", {F: None, G: BOTH})
+    reviewed(repo)
+    rev = commit(repo, "T-3: move", {F: None, G: WORK})
+    commit(repo, "T-3: far", {G: FAR})
     assert stale(repo, rev) is None
     for memo in (vl._GIT_MEMO, vl._REVIEWED, vl._MOVES, vl._HOLDS):
         memo.clear()
