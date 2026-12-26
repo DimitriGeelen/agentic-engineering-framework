@@ -7,6 +7,7 @@
 # Exit codes: 0 = allow, 2 = block
 
 load ../test_helper
+load ../tier0_seed
 
 TIER0_SCRIPT="$FRAMEWORK_ROOT/agents/context/check-tier0.sh"
 
@@ -199,7 +200,7 @@ print(json.dumps({'tool_name': 'Bash', 'tool_input': {'command': sys.argv[1]}}))
     local now
     now=$(date +%s)
 
-    echo "$cmd_hash $now APPROVED" > "$PROJECT_ROOT/.context/working/.tier0-approval"
+    seed_tier0_grant "$PROJECT_ROOT" "$cmd_hash" "$now"
 
     run_tier0 "$cmd"
     [ "$status" -eq 0 ]
@@ -212,7 +213,7 @@ print(json.dumps({'tool_name': 'Bash', 'tool_input': {'command': sys.argv[1]}}))
     local old_time
     old_time=$(( $(date +%s) - 400 ))
 
-    echo "$cmd_hash $old_time APPROVED" > "$PROJECT_ROOT/.context/working/.tier0-approval"
+    seed_tier0_grant "$PROJECT_ROOT" "$cmd_hash" "$old_time"
 
     run_tier0 "$cmd"
     [ "$status" -eq 2 ]
@@ -224,7 +225,7 @@ print(json.dumps({'tool_name': 'Bash', 'tool_input': {'command': sys.argv[1]}}))
     local now
     now=$(date +%s)
 
-    echo "$wrong_hash $now APPROVED" > "$PROJECT_ROOT/.context/working/.tier0-approval"
+    seed_tier0_grant "$PROJECT_ROOT" "$wrong_hash" "$now"
 
     run_tier0 "$cmd"
     [ "$status" -eq 2 ]
@@ -237,7 +238,7 @@ print(json.dumps({'tool_name': 'Bash', 'tool_input': {'command': sys.argv[1]}}))
     local now
     now=$(date +%s)
 
-    echo "$cmd_hash $now APPROVED" > "$PROJECT_ROOT/.context/working/.tier0-approval"
+    seed_tier0_grant "$PROJECT_ROOT" "$cmd_hash" "$now"
 
     run_tier0 "$cmd"
     [ "$status" -eq 0 ]

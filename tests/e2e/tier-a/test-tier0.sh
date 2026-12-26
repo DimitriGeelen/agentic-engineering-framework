@@ -12,6 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/../lib/setup.sh"
 source "$SCRIPT_DIR/../lib/assert.sh"
 source "$SCRIPT_DIR/../lib/teardown.sh"
+source "$SCRIPT_DIR/../../tier0_seed.bash"
 
 SUITE_NAME="tier-a-tier0"
 
@@ -60,7 +61,7 @@ assert_exit_code \
 # The hash must match the exact command string
 APPROVE_CMD="git push --force origin main"
 APPROVE_HASH=$(echo -n "$APPROVE_CMD" | sha256sum | awk '{print $1}')
-echo "$APPROVE_HASH $(date +%s)" > "$TEST_DIR/.context/working/.tier0-approval"
+seed_tier0_grant "$TEST_DIR" "$APPROVE_HASH" "$(date +%s)"
 
 assert_exit_code \
     "echo '$(make_bash_input "git push --force origin main")' | PROJECT_ROOT='$TEST_DIR' bash '$HOOK_SCRIPT'" \

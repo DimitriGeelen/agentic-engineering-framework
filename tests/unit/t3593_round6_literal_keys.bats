@@ -41,7 +41,7 @@ echo "AUDIT-SCOPE: fails=0 ref=0 worktree=0"
 exit 0
 STUB
     chmod +x agents/audit/audit.sh
-    cp "$FRAMEWORK_ROOT/lib/tier0_action.py" lib/
+    cp "$FRAMEWORK_ROOT/lib/tier0_action.py" "$FRAMEWORK_ROOT/lib/tier0_request.py" lib/
     echo "1.0.0" > VERSION
     printf '.context/\n' > .gitignore
     echo zero > f.txt

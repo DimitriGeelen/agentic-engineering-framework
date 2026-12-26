@@ -9811,7 +9811,6 @@ DEPLOYEOF
         case "$tier0_subcmd" in
             approve)
                 PENDING_FILE="$PROJECT_ROOT/.context/working/.tier0-approval.pending"
-                APPROVAL_FILE="$PROJECT_ROOT/.context/working/.tier0-approval"
                 ACTION_PENDING="$PROJECT_ROOT/.context/working/.tier0-action.pending.json"
                 T0_ACTION_PY="$FRAMEWORK_ROOT/lib/tier0_action.py"
                 # T-3593: human-only, structurally. An agent approving its own
@@ -9839,17 +9838,12 @@ DEPLOYEOF
                     _t0_override=""
                     [ "$_t0_human" = true ] && _t0_override="--i-am-human"
                     # shellcheck disable=SC2086  # empty or one flag, by construction
-                    if ! _t0_hash=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_ACTION_PY" approve-pending "$TIER0_TTL_RESOLVED" $_t0_override 2>&1 >/dev/null); then
-                        echo -e "${RED}Approval failed — nothing was approved:${NC} ${_t0_hash}" >&2
+                    if ! _t0_err=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_ACTION_PY" approve-pending "$TIER0_TTL_RESOLVED" $_t0_override 2>&1 >/dev/null); then
+                        echo -e "${RED}Approval failed — nothing was approved:${NC} ${_t0_err}" >&2
                         exit 1
                     fi
-                    # T-5930: lines above the hash are problems (an event not recorded): show them.
-                    printf '%s\n' "$_t0_hash" | sed '$d' >&2
-                    _t0_hash=$(printf '%s\n' "$_t0_hash" | tail -1)
-                    # The same block's legacy hash request is superseded by the action approval.
-                    if [ -f "$PENDING_FILE" ] && [ -n "$_t0_hash" ] && [ "$(awk '{print $1}' "$PENDING_FILE")" = "$_t0_hash" ]; then
-                        rm -f "$PENDING_FILE"
-                    fi
+                    # T-5930: an event that could not be recorded is shown.
+                    [ -z "$_t0_err" ] || printf '%s\n' "$_t0_err" >&2
                     echo -e "${GREEN}Approved.${NC} Logged to .context/working/tier0-action-events.jsonl. Retry now."
                     exit 0
                 fi
@@ -9866,9 +9860,15 @@ DEPLOYEOF
                 echo -e "  ${YELLOW}This allows a blocked destructive command to execute once.${NC}"
                 echo -e "  The approval expires in ${TIER0_TTL_HUMAN} (${TIER0_TTL_RESOLVED}s) and is logged for audit."
                 echo ""
-                # Write the approval (hash + current timestamp)
-                echo "$PENDING_HASH $(date +%s)" > "$APPROVAL_FILE"
-                rm -f "$PENDING_FILE"
+                # T-5930: given under the approval lock, for the request that was blocked;
+                # refused when that request was already used, rejected or replaced.
+                _t0_override=""
+                [ "$_t0_human" = true ] && _t0_override="--i-am-human"
+                # shellcheck disable=SC2086  # empty or one flag, by construction
+                if ! _t0_err=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_ACTION_PY" approve-exact $_t0_override 2>&1 >/dev/null); then
+                    echo -e "${RED}Approval failed — nothing was approved:${NC} ${_t0_err}" >&2
+                    exit 1
+                fi
                 echo -e "${GREEN}Approved.${NC} Retry the command now."
                 ;;
             status)
@@ -10079,50 +10079,11 @@ print(f'              {risk}')
                     echo "No approvals directory"
                     exit 0
                 fi
-                now=$(date +%s)
-                ttl="${TIER0_WATCHTOWER_TTL:-3600}"
-                expired_count=0
-                for f in "$APPROVAL_DIR"/pending-*.yaml; do
-                    [ -f "$f" ] || continue
-                    is_expired=$(T0_FILE="$f" T0_NOW="$now" T0_TTL="$ttl" python3 -c "
-import yaml, re, os, sys
-from datetime import datetime, timezone
-f = os.environ['T0_FILE']
-now = int(os.environ['T0_NOW'])
-ttl = int(os.environ['T0_TTL'])
-try:
-    with open(f) as fh:
-        data = yaml.safe_load(fh) or {}
-except yaml.YAMLError:
-    with open(f) as fh:
-        raw = fh.read()
-    data = {}
-    for key in ('timestamp', 'status', 'command_hash', 'risk', 'command_preview', 'type'):
-        m = re.search(rf'^{key}:\s*[\"'']?(.+?)[\"'']?\s*$', raw, re.MULTILINE)
-        if m:
-            data[key] = m.group(1)
-ts = data.get('timestamp', '')
-if ts:
-    try:
-        dt = datetime.fromisoformat(str(ts).replace('Z', '+00:00'))
-        age = now - dt.timestamp()
-        if age > ttl:
-            data['status'] = 'expired'
-            chash = str(data.get('command_hash', ''))[:12]
-            resolved = f.replace('pending-', 'resolved-')
-            with open(resolved, 'w') as fh2:
-                yaml.dump(data, fh2, default_flow_style=False, sort_keys=False)
-            os.unlink(f)
-            print('1')
-            sys.exit(0)
-    except:
-        pass
-print('0')
-" 2>/dev/null)
-                    if [ "$is_expired" = "1" ]; then
-                        expired_count=$((expired_count + 1))
-                    fi
-                done
+                # T-5930: read, changed and moved under the approval lock.
+                if ! expired_count=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$FRAMEWORK_ROOT/lib/tier0_request.py" expire "${TIER0_WATCHTOWER_TTL:-3600}"); then
+                    echo "Nothing more was expired; run it again." >&2
+                    exit 1
+                fi
                 echo -e "Expired ${YELLOW}${expired_count}${NC} pending approval(s)"
                 ;;
             ""|help|-h|--help)

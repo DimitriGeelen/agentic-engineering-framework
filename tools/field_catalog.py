@@ -667,7 +667,7 @@ ENTITIES = {
             "status": f("string", "Where the request is",
                         [grep(T0_SH, r"^    'status': '(\w+)',$", "pending card"),
                          grep(APPROVALS, r'decision not in \(([^)]*)\)', "decision"),
-                         grep(T0_SH, r"^data\['status'\] = '(\w+)'$", "after use"),
+                         grep("lib/tier0_request.py", r'^    card\["status"\] = "(consumed)"$', "after use"),
                          py_writes(APPROVALS, "status"),
                          py_writes("lib/approval_withdraw.py", "status")]),
             "timestamp": f("dateTime", "When the command was stopped"),
@@ -678,6 +678,8 @@ ENTITIES = {
     },
     "Tier0Approval": {
         "owners": [dict_literal(T0_PY, "verb", "targets", "scope", "state")],
+        "omit": {k: "links the approval to the stopped request it answers (T-5930); not published yet"
+                 for k in ("request_id", "command_hash")},
         "fields": {
             "id": f("string", "The approval's id, T0A-xxxxxxxxxx", key="primary"),
             "verb": f("string", "The action approved", [py_const(T0_PY, "VERBS")]),
@@ -699,6 +701,7 @@ ENTITIES = {
     },
     "Tier0ActionRequest": {
         "owners": [dict_literal(T0_PY, "source", "command_preview", "command_hash", "actions")],
+        "omit": {"request_id": "the id of the stopped request (T-5930); not published yet"},
         "fields": {
             "command_hash": f("string", "Fingerprint of the command that was stopped; empty from the pre-push gate",
                               key="primary"),
@@ -712,9 +715,9 @@ ENTITIES = {
         "owners": [],
         "fields": {
             "command_hash": f("string", "Fingerprint of the one command text approved", key="primary",
-                              via=(FW, r'echo "\$PENDING_HASH \$\(date \+%s\)" > "\$APPROVAL_FILE"')),
+                              via=(T0_PY, r'\{chash\} \{int\(time\.time\(\)\)\} \{rid\}')),
             "approved_at": f("integer", "When it was approved, in seconds since 1970",
-                             via=(FW, r'echo "\$PENDING_HASH \$\(date \+%s\)" > "\$APPROVAL_FILE"')),
+                             via=(T0_PY, r'\{chash\} \{int\(time\.time\(\)\)\} \{rid\}')),
         },
     },
     "BypassEntry": {

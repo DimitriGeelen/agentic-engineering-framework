@@ -29,7 +29,7 @@ setup() {
     git config commit.gpgsign false
     mkdir -p .tasks/active .context/working agents/audit lib
     _install_audit_stub
-    cp "$FRAMEWORK_ROOT/lib/tier0_action.py" lib/
+    cp "$FRAMEWORK_ROOT/lib/tier0_action.py" "$FRAMEWORK_ROOT/lib/tier0_request.py" lib/
     echo "1.0.0" > VERSION
     printf '.context/\n' > .gitignore
     git add -A
@@ -200,7 +200,7 @@ _events() { cat "$W/.context/working/tier0-action-events.jsonl" 2>/dev/null; }
 
 @test "consumer layout: the module is found under .agentic-framework/lib" {
     mkdir -p .agentic-framework/lib
-    mv lib/tier0_action.py .agentic-framework/lib/
+    mv lib/tier0_action.py lib/tier0_request.py .agentic-framework/lib/
     _diverge
     run git push --force origin main
     [ "$status" -ne 0 ]

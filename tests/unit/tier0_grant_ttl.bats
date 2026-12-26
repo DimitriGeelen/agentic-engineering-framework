@@ -44,6 +44,8 @@ HOOK_BIN="$FRAMEWORK_ROOT/bin/fw"
 DESTRUCTIVE_CMD='git push --force origin master'
 BENIGN_CMD='git status --short'
 
+load ../tier0_seed
+
 setup() {
     SANDBOX="$BATS_TEST_TMPDIR/fw-sandbox"
     mkdir -p "$SANDBOX/.tasks/active" "$SANDBOX/.context/working" "$SANDBOX/.context/approvals"
@@ -69,7 +71,7 @@ _run_hook() {
 _grant_cli() {
     local hash; hash=$(_cmd_hash "$1")
     local ts=$(( $(date +%s) - $2 ))
-    printf '%s %s\n' "$hash" "$ts" > "$SANDBOX/.context/working/.tier0-approval"
+    seed_tier0_grant "$SANDBOX" "$hash" "$ts"
 }
 
 # _grant_watchtower COMMAND AGE_SECONDS — write the Watchtower-leg grant record.

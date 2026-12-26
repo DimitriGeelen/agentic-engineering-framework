@@ -10,6 +10,7 @@
 # (File name kept for history; the suite now pins the opposite rule.)
 
 load ../test_helper
+load ../tier0_seed
 
 setup() {
     TEST_TEMP_DIR="$(mktemp -d)"
@@ -41,7 +42,7 @@ print(json.dumps(d))" "$cmd" "$id" "$TEST_TEMP_DIR")
 _pre_approve_raw() {
     local hash
     hash=$(printf '%s' "$1" | sha256sum | awk '{print $1}')
-    echo "$hash $(date +%s)" > "$APPROVAL_FILE"
+    seed_tier0_grant "$TEST_TEMP_DIR" "$hash" "$(date +%s)"
 }
 
 @test "tier0_hash: the byte-identical command matches its approval" {

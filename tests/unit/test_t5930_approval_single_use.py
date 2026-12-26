@@ -8,7 +8,9 @@ import fcntl
 import json
 import os
 import subprocess
+import sys
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -16,6 +18,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 HOOK = ROOT / "agents" / "context" / "check-tier0.sh"
+sys.path.insert(0, str(ROOT / "lib"))
+import tier0_request as tr  # noqa: E402
+
 ALLOWED, BLOCKED = 0, 2
 EXACT = 'git reset --hard "HEAD~1"'     # quoted: exact-text approval only
 MAPPED = "git reset --hard HEAD"         # plain words only: maps to an action
@@ -190,10 +195,10 @@ def test_endpoint_records_nothing_when_the_lock_stays_busy(proj, hook, decide, a
     assert hook(EXACT).returncode == BLOCKED
 
 
-@pytest.mark.parametrize("ok,after", [(True, BLOCKED), (False, ALLOWED)],
-                         ids=["endpoint-ran-it", "endpoint-run-failed"])
-def test_a_run_done_by_the_endpoint_uses_the_approval(proj, hook, decide, ap, monkeypatch, ok, after):
-    monkeypatch.setattr(ap, "_execute_inception_decide", lambda _p: _ran("ok" if ok else "failed"))
+@pytest.mark.parametrize("outcome,after", [("ok", BLOCKED), ("failed", BLOCKED), ("unknown", BLOCKED),
+                                           ("not-started", ALLOWED)])
+def test_a_run_done_by_the_endpoint_uses_the_approval(proj, hook, decide, ap, monkeypatch, outcome, after):
+    monkeypatch.setattr(ap, "_execute_inception_decide", lambda _p: _ran(outcome))
     assert hook(AUTO).returncode == BLOCKED
     assert decide().status_code == 200
     assert [hook(AUTO).returncode for _ in range(2)] == [after, BLOCKED]
@@ -392,7 +397,7 @@ def test_no_request_is_filed_while_a_decision_holds_the_lock(proj, hook):
 
 # ── S3: a run done by the endpoint updates only its own record ───────────────
 
-@pytest.mark.parametrize("late", ["ok", "failed", "unknown"])
+@pytest.mark.parametrize("late", ["ok", "failed", "unknown", "not-started"])
 @pytest.mark.parametrize("newer", ["approved-and-run", "rejected"])
 def test_a_late_result_never_touches_a_newer_decision(proj, hook, decide, ap, monkeypatch, late, newer):
     runs = []
@@ -428,7 +433,7 @@ def test_a_run_with_unknown_outcome_stays_used(proj, hook, decide, ap, monkeypat
     assert hook(AUTO).returncode == BLOCKED
 
 
-@pytest.mark.parametrize("code,outcome", [(0, "ok"), (1, "failed"), (-9, "unknown")])
+@pytest.mark.parametrize("code,outcome", [(0, "ok"), (1, "failed"), (137, "failed"), (-9, "unknown")])
 def test_exit_status_decides_the_outcome(ap, monkeypatch, code, outcome):
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, code, "", "x"))
     assert ap._execute_inception_decide(AUTO)["outcome"] == outcome
@@ -443,7 +448,7 @@ def test_outcome_that_cannot_be_recorded_keeps_the_approval_used(proj, hook, dec
             raise TimeoutError
         return real()
     monkeypatch.setattr(ap, "_tier0_lock", lock)
-    monkeypatch.setattr(ap, "_execute_inception_decide", lambda _p: _ran("failed"))
+    monkeypatch.setattr(ap, "_execute_inception_decide", lambda _p: _ran("not-started"))
     hook(AUTO)
     r = decide()
     assert r.status_code == 200 and b"was not recorded" in r.data and b"can retry" not in r.data
@@ -557,3 +562,325 @@ def test_other_hooks_keep_their_crash_status(tmp_path):
     codes = [subprocess.run(["bash", "-c", script, "_", mode], env=_env(tmp_path), cwd=tmp_path,
                             capture_output=True).returncode for mode in ("", "block")]
     assert codes[0] not in (0, 2) and codes[1] == 2
+
+
+# ── U1: every grant answers one request, and dies with it ────────────────────
+
+VARIANT = "git  reset   --hard HEAD"              # the same action as MAPPED, another text
+PUSH = "git push --force origin HEAD:refs/heads/x"
+
+
+def _terminal(proj):
+    return subprocess.run([str(ROOT / "bin/fw"), "tier0", *APPROVE], env=_env(proj), cwd=proj,
+                          capture_output=True, text=True, timeout=60)
+
+
+def _prepush(proj):
+    return subprocess.run([sys.executable, str(ROOT / "lib" / "tier0_action.py"), "prepush", "origin",
+                           "force-push", "refs/heads/x"], env=_env(proj), cwd=proj,
+                          capture_output=True, text=True, timeout=60)
+
+
+def _grants(proj):
+    """What the terminal granted and is not used up: exact-text grants and action grants."""
+    store = proj / ".context/working/tier0-action-approvals.json"
+    recs = json.loads(store.read_text())["approvals"] if store.is_file() else []
+    exact = proj / ".context/working/.tier0-approval"
+    return ([exact.read_text()] if exact.is_file() else []) + [r for r in recs if r["state"] == "approved"]
+
+
+def test_a_grant_carries_the_id_of_its_request(proj, hook):
+    for command in (EXACT, MAPPED):
+        hook(command)
+        rid = [yaml.safe_load(f.read_text()) for f in (proj / ".context/approvals").glob("pending-*")]
+        rid = next(c["request_id"] for c in rid if c["command_preview"] == command)
+        _terminal_approve(proj)
+        assert rid in json.dumps(_grants(proj))
+
+
+def test_terminal_grant_and_page_run_of_one_request_are_one_run(proj, hook, decide, ap, monkeypatch):
+    runs = []
+    monkeypatch.setattr(ap, "_execute_inception_decide", lambda _p: runs.append(1) or _ran("ok"))
+    hook(AUTO)
+    _terminal_approve(proj)
+    assert decide().status_code == 200
+    assert runs == [1] and _grants(proj) == []
+    assert hook(AUTO).returncode == BLOCKED
+
+
+@pytest.mark.parametrize("command", [EXACT, MAPPED], ids=["exact-text", "action-mapped"])
+def test_a_rejection_on_the_page_revokes_the_terminal_grant(proj, hook, decide, command):
+    hook(command)
+    _terminal_approve(proj)
+    assert len(_grants(proj)) == 1
+    assert decide(decision="rejected").status_code == 200
+    assert _grants(proj) == []
+    assert hook(command).returncode == BLOCKED
+
+
+@pytest.mark.parametrize("command", [EXACT, MAPPED], ids=["exact-text", "action-mapped"])
+def test_a_grant_that_could_not_be_revoked_is_refused_and_removed(proj, hook, decide, ap, monkeypatch, command):
+    monkeypatch.setattr(ap, "_revoke_grants", lambda _rid: None)
+    hook(command)
+    _terminal_approve(proj)
+    decide(decision="rejected")
+    assert len(_grants(proj)) == 1
+    r = hook(command)
+    assert r.returncode == BLOCKED and "already used" in r.stderr
+    assert _grants(proj) == []
+
+
+@pytest.mark.parametrize("command", [EXACT, MAPPED], ids=["exact-text", "action-mapped"])
+@pytest.mark.parametrize("answer", ["used", "rejected"])
+def test_the_terminal_cannot_answer_a_closed_request(proj, hook, decide, ap, monkeypatch, command, answer):
+    monkeypatch.setattr(ap, "_revoke_grants", lambda _rid: None)   # the question is still there
+    hook(command)
+    decide(decision="approved" if answer == "used" else "rejected")
+    if answer == "used":
+        assert hook(command).returncode == ALLOWED
+    r = _terminal(proj)
+    assert r.returncode != 0 and "nothing was approved" in r.stderr
+    assert _grants(proj) == [] and hook(command).returncode == BLOCKED
+
+
+@pytest.mark.parametrize("command", [EXACT, MAPPED], ids=["exact-text", "action-mapped"])
+def test_the_terminal_rechecks_the_request_after_waiting(proj, hook, command):
+    """It starts while the request is open and gets the lock after that was used."""
+    hook(command)
+    card, out = _card(proj), []
+    t = threading.Thread(target=lambda: out.append(_terminal(proj)))
+    with tr.approval_lock(str(proj)):
+        t.start()
+        time.sleep(2)
+        assert t.is_alive() and _grants(proj) == []
+        tr.close(str(proj), card["command_hash"], card["request_id"], "test")
+    t.join(30)
+    assert out[0].returncode != 0 and _grants(proj) == []
+    assert hook(command).returncode == BLOCKED
+
+
+def test_an_action_grant_used_by_another_text_closes_its_own_request(proj, hook, decide):
+    hook(MAPPED)
+    h, rid = _card_hash(proj), _card(proj)["request_id"]
+    _terminal_approve(proj)
+    assert hook(VARIANT).returncode == ALLOWED
+    assert _card(proj, "resolved")["request_id"] == rid and _card(proj, "resolved")["status"] == "consumed"
+    assert decide(h, request_id=rid).status_code == 409
+    assert [hook(c).returncode for c in (MAPPED, VARIANT)] == [BLOCKED, BLOCKED]
+
+
+def test_a_push_grant_dies_with_its_request_at_pre_push_too(proj, hook, decide):
+    hook(PUSH)
+    _terminal_approve(proj)
+    assert decide(decision="rejected").status_code == 200
+    assert _prepush(proj).returncode != 0
+
+
+def test_a_push_grant_used_at_pre_push_closes_the_page_request(proj, hook, decide):
+    hook(PUSH)
+    h, rid = _card_hash(proj), _card(proj)["request_id"]
+    _terminal_approve(proj)
+    assert _prepush(proj).returncode == 0                  # started from a script: no text gate
+    assert decide(h, request_id=rid).status_code == 409
+    assert hook(PUSH).returncode == BLOCKED
+
+
+def test_a_push_admitted_at_the_text_gate_is_still_consumed_at_pre_push(proj, hook):
+    hook(PUSH)
+    _terminal_approve(proj)
+    assert hook(PUSH).returncode == ALLOWED
+    assert [_prepush(proj).returncode == 0 for _ in range(2)] == [True, False]
+
+
+def test_grants_without_a_request_id_admit_nothing(proj, hook):
+    hook(EXACT)
+    grant = proj / ".context/working/.tier0-approval"
+    grant.write_text(f"{_card_hash(proj)} {int(time.time())}\n")
+    assert hook(EXACT).returncode == BLOCKED and not grant.exists()
+    hook(MAPPED)
+    _terminal_approve(proj)
+    store = proj / ".context/working/tier0-action-approvals.json"
+    data = json.loads(store.read_text())
+    for rec in data["approvals"]:
+        del rec["request_id"]
+    store.write_text(json.dumps(data))
+    assert hook(MAPPED).returncode == BLOCKED and _grants(proj) == []
+
+
+# ── U2: only a run that never started gives the approval back ────────────────
+
+def _fake_fw(proj, ap, monkeypatch, body, mode=0o755):
+    fw = proj / ".agentic-framework/bin/fw"
+    fw.parent.mkdir(parents=True)
+    fw.write_text(body)
+    fw.chmod(mode)
+    monkeypatch.setattr(ap, "PROJECT_ROOT", proj)
+
+
+@pytest.mark.parametrize("code", [1, 124, 137, 143])
+def test_a_started_run_that_fails_leaves_the_approval_used(proj, hook, decide, ap, monkeypatch, code):
+    _fake_fw(proj, ap, monkeypatch, f"#!/bin/sh\necho ran >> '{proj}/ran'\nexit {code}\n")
+    hook(AUTO)
+    r = decide()
+    assert b"can retry" not in r.data and b"This approval is used" in r.data
+    assert (proj / "ran").read_text() == "ran\n"
+    assert _card(proj, "resolved")["status"] == "consumed"
+    assert hook(AUTO).returncode == BLOCKED
+
+
+def test_a_run_that_never_started_gives_one_retry(proj, hook, decide, ap, monkeypatch):
+    _fake_fw(proj, ap, monkeypatch, "#!/nonexistent/interpreter\n")
+    hook(AUTO)
+    assert b"did not start" in decide().data
+    assert [hook(AUTO).returncode for _ in range(2)] == [ALLOWED, BLOCKED]
+
+
+# ── U3: the action path closes the request first, or blocks ──────────────────
+
+def test_action_path_blocks_while_the_approval_lock_is_busy(proj, hook):
+    hook(MAPPED)
+    _terminal_approve(proj)
+    with tr.approval_lock(str(proj)):
+        r = hook(MAPPED, TIER0_LOCK_TIMEOUT="0.2")
+    assert r.returncode == BLOCKED and "approval lock could not be taken" in r.stderr
+    assert len(_grants(proj)) == 1                          # not used, not lost
+    assert [hook(MAPPED).returncode for _ in range(2)] == [ALLOWED, BLOCKED]
+
+
+def test_action_path_blocks_when_the_request_cannot_be_closed(proj, hook):
+    hook(MAPPED)
+    _terminal_approve(proj)
+    obstacle = proj / f".context/approvals/pending-{_card_hash(proj)[:12]}.yaml.tmp"
+    obstacle.mkdir()
+    r = hook(MAPPED)
+    assert r.returncode == BLOCKED and "could not be changed" in r.stderr
+    assert _bypasses(proj) == []
+    obstacle.rmdir()
+    assert [hook(MAPPED).returncode for _ in range(2)] == [ALLOWED, BLOCKED]
+
+
+def test_action_path_stopped_after_closing_the_request_admits_nothing(proj, hook, decide):
+    hook(MAPPED)
+    h, rid = _card_hash(proj), _card(proj)["request_id"]
+    _terminal_approve(proj)
+    obstacle = proj / ".context/working/tier0-action-approvals.json.tmp"
+    obstacle.mkdir()
+    r = hook(MAPPED)
+    assert r.returncode == BLOCKED and "could not be changed" in r.stderr
+    assert _bypasses(proj) == []
+    obstacle.rmdir()
+    assert hook(MAPPED).returncode == BLOCKED and _grants(proj) == []
+    assert decide(h, request_id=rid).status_code == 409
+
+
+# ── U4: one deadline for every wait of the hook ──────────────────────────────
+
+@pytest.mark.parametrize("held", ["approval", "store", "both"])
+def test_contention_ends_in_a_block_at_the_shared_deadline(proj, hook, held):
+    hook(MAPPED)
+    _terminal_approve(proj)
+    work = proj / ".context/working"
+    start = time.monotonic()
+    hook(EXACT)                                             # the hook's own time, nothing held
+    base = time.monotonic() - start
+    names = {"approval": [".tier0-approval.lock"], "store": ["tier0-action-approvals.json.lock"]}
+    files = [open(work / n, "a") for n in names.get(held, sum(names.values(), []))]
+    try:
+        for fh in files:
+            fcntl.flock(fh, fcntl.LOCK_EX)
+        start = time.monotonic()
+        r = hook(MAPPED, TIER0_LOCK_TIMEOUT="2", TIER0_STORE_LOCK_TIMEOUT="30")
+        took = time.monotonic() - start
+    finally:
+        for fh in files:
+            fh.close()
+    assert r.returncode == BLOCKED
+    assert ("is busy" if held == "store" else "lock could not be taken") in r.stderr
+    assert 2 <= took < 2 + 3 * base + 5                     # far below 2 + 30
+
+
+def test_the_shared_deadline_has_an_upper_bound(monkeypatch):
+    waits = {}
+    for value in ("", "3", "0", "9999", "inf", "nan", "-1", "x"):
+        monkeypatch.setenv("TIER0_LOCK_TIMEOUT", value)
+        waits[value] = tr.hook_wait()
+    assert waits == {"": 10, "3": 3, "0": 0, "9999": 20, "inf": 20, "nan": 20, "-1": 20, "x": 10}
+    assert max(waits.values()) <= 60 / 2
+
+
+def test_a_later_wait_gets_only_what_is_left(monkeypatch):
+    monkeypatch.setenv("TIER0_DEADLINE", str(time.monotonic() + 1))
+    assert tr.deadline(30) - time.monotonic() <= 1
+    monkeypatch.setenv("TIER0_DEADLINE", "0")               # passed: a free lock is still taken
+    assert tr.deadline(30) == 0
+
+
+# ── U5: withdraw, expiry and clean-up hold the lock ──────────────────────────
+
+def _maintain(proj, op):
+    if op == "cleanup":
+        argv = [sys.executable, str(ROOT / "lib/tier0_request.py"), "cleanup", "7200", "604800"]
+    elif op == "expire":
+        argv = [str(ROOT / "bin/fw"), "approvals", "expire"]
+    else:
+        argv = [str(ROOT / "bin/fw"), "approvals", "withdraw", _card_hash(proj), "--reason", "test"]
+    return subprocess.Popen(argv, env=_env(proj), cwd=proj, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, text=True)
+
+
+def _age(proj):
+    (f,) = (proj / ".context/approvals").glob("pending-*.yaml")
+    f.write_text(yaml.safe_dump({**yaml.safe_load(f.read_text()), "timestamp": "2026-01-01T00:00:00Z"}))
+    os.utime(f, (time.time() - 9000,) * 2)
+
+
+@pytest.mark.parametrize("op", ["withdraw", "expire", "cleanup"])
+@pytest.mark.parametrize("meanwhile", ["used", "rejected", "approved"])
+def test_maintenance_racing_a_decision_restores_nothing(proj, hook, op, meanwhile):
+    hook(EXACT)
+    _age(proj)
+    card, root = _card(proj), str(proj)
+    paths = [Path(tr.card_path(root, s, card["command_hash"])) for s in ("pending", "resolved")]
+    with tr.approval_lock(root):
+        p = _maintain(proj, op)
+        time.sleep(2)                                       # it has started, and waits
+        assert op == "cleanup" or p.poll() is None
+        assert paths[0].exists()
+        if meanwhile == "used":
+            tr.close(root, card["command_hash"], card["request_id"], "test")
+        else:
+            card.update(status=meanwhile, response={"decision": meanwhile, "responded_at": tr.now_iso()})
+            tr.write_card(str(paths[0]), card)
+            os.replace(*paths)
+    p.communicate(timeout=30)
+    assert not paths[0].exists()
+    assert _card(proj, "resolved")["status"] == ("consumed" if meanwhile == "used" else meanwhile)
+    expected = [ALLOWED, BLOCKED] if meanwhile == "approved" else [BLOCKED, BLOCKED]
+    assert [hook(EXACT).returncode for _ in range(2)] == expected
+
+
+@pytest.mark.parametrize("op", ["withdraw", "expire", "cleanup"])
+@pytest.mark.parametrize("command", [EXACT, MAPPED], ids=["exact-text", "action-mapped"])
+def test_a_grant_does_not_outlive_a_request_that_was_taken_away(proj, hook, op, command):
+    hook(command)
+    _age(proj)
+    grant = proj / ".context/working/.tier0-approval"
+    _terminal_approve(proj)
+    saved = grant.read_bytes() if grant.exists() else None
+    if op == "withdraw" and saved:
+        grant.unlink()                                      # withdraw refuses a granted request
+    p = _maintain(proj, op)
+    assert p.wait(30) == 0, p.communicate()
+    if op == "withdraw" and saved:
+        grant.write_bytes(saved)
+    assert not list((proj / ".context/approvals").glob("pending-*"))
+    assert hook(command).returncode == BLOCKED and _grants(proj) == []
+
+
+def test_the_checkpoint_hook_removes_old_cards(proj, hook):
+    hook(EXACT)
+    _age(proj)
+    for _ in range(3):
+        subprocess.run(["bash", str(ROOT / "agents/context/checkpoint.sh"), "post-tool"], input="{}",
+                       env=_env(proj), cwd=proj, capture_output=True, text=True, timeout=60)
+    assert _records(proj) == []

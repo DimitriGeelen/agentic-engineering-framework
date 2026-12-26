@@ -38,7 +38,7 @@ STUB
     # absent. Cases 2 and 3 are non-fast-forward by construction, so they need
     # the module plus a fixture-only approval to reach the leg under test.
     mkdir -p lib .context/working
-    cp "$FRAMEWORK_ROOT/lib/tier0_action.py" lib/
+    cp "$FRAMEWORK_ROOT/lib/tier0_action.py" "$FRAMEWORK_ROOT/lib/tier0_request.py" lib/
 }
 
 # T-3747: approve one forced update of refs/heads/master on 'origin' — in this

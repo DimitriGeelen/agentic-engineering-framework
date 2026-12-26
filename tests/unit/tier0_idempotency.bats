@@ -12,6 +12,7 @@
 # which let an approved non-idempotent command (git reset --hard HEAD~1) run twice.
 
 load ../test_helper
+load ../tier0_seed
 
 setup() {
     TEST_TEMP_DIR="$(mktemp -d)"
@@ -46,7 +47,7 @@ _pre_approve() {
     local cmd="$1"
     local hash
     hash=$(echo -n "$cmd" | sha256sum | awk '{print $1}')
-    echo "$hash $(date +%s)" > "$APPROVAL_FILE"
+    seed_tier0_grant "$TEST_TEMP_DIR" "$hash" "$(date +%s)"
 }
 
 @test "tier0_idempotency: first call consumes approval and writes sentinel" {
