@@ -14,12 +14,12 @@ description: >
   with output discarded. Related: T-5957 (the escalation that followed was not shown
   to the sender).
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: claude-code
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [agents/context/lib/safe-commands.sh, lib/sidecar/alerts.py, lib/sidecar/seen.py, lib/sidecar_cli.py, tests/unit/t3425_sidecar_read_allowlist.bats, tests/unit/test_sidecar_dm_unacted_t4880.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -48,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-26T15:46:17Z
-last_update: 2026-12-26T16:16:42Z
-date_finished:
+last_update: 2026-12-26T17:26:21Z
+date_finished: 2026-12-26T17:26:21Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -415,3 +415,17 @@ bin/fw vendor self --check --task T-5958
 
 ### 2026-12-26T16:16:42Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-26T17:26:21Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Built and checked: mark-seen marks only named ids, bare call refuses, resume uses the id form, withheld-unread listing works (parent verified)
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-de4389f5
+- **Timestamp:** 2026-12-26T17:26:52Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

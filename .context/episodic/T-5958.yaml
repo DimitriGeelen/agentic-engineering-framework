@@ -1,0 +1,110 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5958: fw sidecar alerts --mark-seen marks every unseen message, including ones that arrived after the agent read its mail, so they are withheld and lost silently
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-26T17:27:14Z
+# ============================================================================
+
+task_id: T-5958
+task_name: "fw sidecar alerts --mark-seen marks every unseen message, including ones that arrived after the agent read its mail, so they are withheld and lost silently"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-26T15:46:17Z
+completed: 2026-12-26T17:26:21Z
+duration_days: 0
+updates_count: 4
+first_commit: 2026-12-26T16:46:25+01:00
+last_commit: 2026-12-26T18:20:11+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — sidecar alerts --mark-seen marks mail that arrived after the read, which is then withheld (root cause found by the ontology agent). scope — mark seen only named ids, list withheld-unread mail, fix the resume instructions (in be.122 by operator decision). alerts --mark-seen marks only named ids; held-unsurfaced --withheld lists mail marked shown but never read. vendored copy and the named mark-seen tests. commit-trail note — its named mark-seen test landed in d0380097e under a T-5959 label. report, criteria ticked, verification commands. report — test results and the red live tests
+
+# Key outcomes
+outcomes:
+  - '`--mark-seen` takes ids (full or the printed prefix) and marks only those; an unknown or ambiguous id is refused with a reason; a bare `--mark-seen` marks nothing and prints how to name ids'
+  - 'Race test: a message stored after the agent''s read and before `--mark-seen <ids>` stays unseen and is listed by the next `alerts`'
+  - 'Messages withheld as "already shown" that were never read can be listed (verb or flag), and this session''s aeebab31 appears in it'
+  - '`/resume` (.claude/commands/resume.md and lib/templates/resume-md.md, kept identical) and any other caller use the id form; the read-only allowlist in agents/context/lib/safe-commands.sh still admits it'
+  - 'Tests pin the above; vendored copy in sync'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'scope — mark seen only named ids, list withheld-unread mail, fix the resume instructions (in be.122 by operator decision)'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-26 — listing withheld mail'
+    chose: '`held-unsurfaced --withheld`; named marks are stored as `alerts-named`, so naming a message removes it from the list.'
+    rationale: 'extends the existing verb and leaves its default output, which doctor and audit read, unchanged.'
+    alternatives_rejected: ['marking only the ids printed by the same call: with the output discarded, nobody has read those either.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/lib/safe-commands.sh'
+  - '.agentic-framework/lib/sidecar/alerts.py'
+  - '.agentic-framework/lib/sidecar/seen.py'
+  - '.agentic-framework/lib/sidecar_cli.py'
+  - '.agentic-framework/lib/templates/resume-md.md'
+  - '.claude/commands/resume.md'
+  - '.tasks/active/T-5958-fw-sidecar-alerts---mark-seen-marks-ever.md'
+  - 'agents/context/lib/safe-commands.sh'
+  - 'docs/reports/T-5958-mark-seen-race.md'
+  - 'lib/sidecar/alerts.py'
+  - 'lib/sidecar/seen.py'
+  - 'lib/sidecar_cli.py'
+  - 'lib/templates/resume-md.md'
+  - 'tests/unit/t3425_sidecar_read_allowlist.bats'
+  - 'tests/unit/test_sidecar_dm_unacted_t4880.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-26T16:46:25'
+    action: 'T-5958: filed — sidecar alerts --mark-seen marks mail that arrived after the read, which is then withheld (root cause found by the ontology agent)'
+  - time: '2026-12-26T17:16:35'
+    action: 'T-5958: scope — mark seen only named ids, list withheld-unread mail, fix the resume instructions (in be.122 by operator decision)'
+  - time: '2026-12-26T17:23:56'
+    action: 'T-5958: alerts --mark-seen marks only named ids; held-unsurfaced --withheld lists mail marked shown but never read'
+  - time: '2026-12-26T17:24:48'
+    action: 'T-5958: vendored copy and the named mark-seen tests'
+  - time: '2026-12-26T17:25:53'
+    action: 'T-5958: commit-trail note — its named mark-seen test landed in d0380097e under a T-5959 label'
+  - time: '2026-12-26T17:58:24'
+    action: 'T-5958: report, criteria ticked, verification commands'
+  - time: '2026-12-26T18:20:11'
+    action: 'T-5958: report — test results and the red live tests'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 7 commit(s), 100 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 100
+  commits: 8
+  files_changed: 18
+  lines_added: 1036
+  lines_removed: 49
+  footprint_refreshed_at: '2026-12-26T17:27:36Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5958-fw-sidecar-alerts---mark-seen-marks-ever.md
+generated_by: context-agent-hybrid
