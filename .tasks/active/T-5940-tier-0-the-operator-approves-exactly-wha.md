@@ -1,8 +1,18 @@
 ---
 id: T-5940
-name: "Tier 0: the operator approves exactly what they saw — approve by request id (or confirm after display) and show the full command"
+name: "Tier 0: the operator approves exactly what they saw — approve by request id
+  (or confirm after display) and show the full command"
 description: >
-  From the T-5930 round-4 confirmation review (2026-12-26; both reviewers, details private in .context/private/security/T-5930/round4/results/). Single use now holds (no path gives two runs from one approval). Remaining, a different property: the terminal approve verb displays the current request and grants it in one step, so a request that replaced the one the operator read in a block message is granted; the display truncates the command at 200 characters. Fix: print the request id in the block message and require the id on the terminal approve verb (or a y/N confirmation on the TTY after display); show the full escaped command from one snapshot, refuse when it cannot be shown. Tests: replacement before the verb starts; a long command. Two-vendor review before close.
+  From the T-5930 round-4 confirmation review (2026-12-26; both reviewers, details
+  private in .context/private/security/T-5930/round4/results/). Single use now holds
+  (no path gives two runs from one approval). Remaining, a different property: the
+  terminal approve verb displays the current request and grants it in one step, so
+  a request that replaced the one the operator read in a block message is granted;
+  the display truncates the command at 200 characters. Fix: print the request id in
+  the block message and require the id on the terminal approve verb (or a y/N confirmation
+  on the TTY after display); show the full escaped command from one snapshot, refuse
+  when it cannot be shown. Tests: replacement before the verb starts; a long command.
+  Two-vendor review before close.
 
 status: captured
 workflow_type: build
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-26T02:10:13Z
-last_update: 2026-12-26T02:10:13Z
-date_finished: null
+last_update: '2026-12-26T02:15:37Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-26T02:15:37Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5940: Tier 0: the operator approves exactly what they saw — approve by request id (or confirm after display) and show the full command
