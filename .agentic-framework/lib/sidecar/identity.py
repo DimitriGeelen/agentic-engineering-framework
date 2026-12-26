@@ -38,6 +38,21 @@ IDENTITY_ENV = ("TERMLINK_IDENTITY_FILE", "TERMLINK_AGENT_ID", "TERMLINK_IDENTIT
 APPLIED_MARKER = "FW_SIDECAR_RAIL_IDENTITY_APPLIED"
 
 
+#: T-5951: `fw termlink dispatch` gives every worker its own key at
+#: <dispatch dir>/<worker name> + this suffix (agents/termlink/termlink.sh).
+WORKER_KEY_SUFFIX = ".worker-identity.key"
+
+
+def leaked_worker_key(env) -> bool:
+    """True when `env` selects a dispatched worker's key but is not that worker's
+    own process (FW_DISPATCHED_WORKER=1): a project process (receiver, watcher,
+    Watchtower, a notice sent as the project) that a worker started. It must sign
+    as the project, and the key vanishes with the worker's directory, after which
+    termlink would mint a stranger in its place."""
+    return (env.get("TERMLINK_IDENTITY_FILE", "").endswith(WORKER_KEY_SUFFIX)
+            and env.get("FW_DISPATCHED_WORKER") != "1")
+
+
 def _framework_yaml_value(key: str) -> str | None:
     """Same parse as watcher._framework_yaml_value (kept local: watcher imports
     this module)."""
@@ -97,6 +112,9 @@ def termlink_env(base=None) -> dict:
     That is no transition we caused, so no APPLIED_MARKER. A missing file is
     never selected with the switch off, so nothing is minted."""
     env = dict(os.environ if base is None else base)
+    if leaked_worker_key(env):
+        for k in (*IDENTITY_ENV, APPLIED_MARKER):
+            env.pop(k, None)
     if any(env.get(k) for k in IDENTITY_ENV):
         # T-5849: claude-fw (T-4454) exports TERMLINK_IDENTITY_FILE = the configured key once
         # it exists, so every claude-fw session arrives here with a selector set. When that
@@ -163,6 +181,9 @@ def apply(environ=None) -> str | None:
         env = termlink_env(environ)
     except Exception:
         return None
+    if leaked_worker_key(environ):
+        for k in (*IDENTITY_ENV, APPLIED_MARKER):
+            environ.pop(k, None)
     path = env.get("TERMLINK_IDENTITY_FILE")
     if not path:
         return None

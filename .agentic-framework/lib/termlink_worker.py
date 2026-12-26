@@ -134,6 +134,15 @@ class TermLinkWorker:
                 return root / self.name
         return roots[0] / self.name
 
+    @property
+    def identity_fingerprint(self) -> Optional[str]:
+        """T-5951: fingerprint of the worker's own TermLink key, as dispatch recorded it."""
+        try:
+            fp = json.loads((self.wdir / "meta.json").read_text()).get("identity_fingerprint")
+        except (OSError, ValueError, AttributeError):
+            return None
+        return fp if isinstance(fp, str) and fp else None
+
     @wdir.setter
     def wdir(self, value: Path) -> None:
         self._wdir = Path(value)

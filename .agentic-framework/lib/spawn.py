@@ -210,6 +210,9 @@ def spawn_dispatch(
     # None (e.g. timeout/crash mid-stream produced no terminal event).
     if outcome.get("terminal_event") is not None:
         extra["terminal_event"] = outcome["terminal_event"]
+    # T-5951: which key this worker signed with (TermLink workers only).
+    if isinstance(outcome.get("worker_identity"), str):
+        extra["worker_identity"] = outcome["worker_identity"]
     update_outcome_row(envelope.get("dispatch_id", ""), outcome["status"],
                        extra=extra)
     return outcome
@@ -508,6 +511,7 @@ def _spawn_termlink(
         "events_count": count,
         "events_path": str(events_path),
         "terminal_event": terminal,
+        "worker_identity": worker.identity_fingerprint,
     }
 
 

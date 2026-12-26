@@ -441,7 +441,7 @@ cmd_check() {
 }
 
 cmd_spawn() {
-    local task="" name="" task_type=""
+    local task="" name="" task_type="" identity_file=""
 
     # T-4730: --help is parsed before ensure_termlink, so usage works without the binary.
     while [[ $# -gt 0 ]]; do
@@ -449,14 +449,16 @@ cmd_spawn() {
             --task) task="$2"; shift 2 ;;
             --name) name="$2"; shift 2 ;;
             --task-type) task_type="$2"; shift 2 ;;
+            --identity-file) identity_file="$2"; shift 2 ;;
             -h|--help)
                 cat <<'USAGE'
-Usage: fw termlink spawn [--task T-XXX] [--name N] [--task-type TYPE]
+Usage: fw termlink spawn [--task T-XXX] [--name N] [--task-type TYPE] [--identity-file KEY]
 
 Open a tagged TermLink terminal session.
   --task T-XXX       task the session works under (tagged task:T-XXX)
   --name N           session name (default worker-<epoch>)
   --task-type TYPE   workflow type tag (default: the task's workflow_type)
+  --identity-file K  TermLink key the session registers and signs with (created if missing)
   -h, --help         this text
 USAGE
                 return 0 ;;
@@ -491,6 +493,9 @@ USAGE
         [ -n "$tags" ] && tags="$tags,task-type:$task_type" || tags="task-type:$task_type"
     fi
     [ -n "$tags" ] && spawn_args+=(--tags "$tags")
+    # T-5951: the session registers under its own key. --env, because the tmux server the session
+    # starts on does not inherit this process's environment (T-4811).
+    [ -n "$identity_file" ] && spawn_args+=(--env "TERMLINK_IDENTITY_FILE=$identity_file")
     spawn_args+=(--shell)
 
     # T-4222: also TASKS_DIR/CONTEXT_DIR (inherited ones steered fw writes into another project).
@@ -1158,6 +1163,34 @@ DISPATCH_WORKER_KINDS="claude ollama-loop codex opencode antigravity vibe"
 # Mirrors REVIEW_ENV_ALLOW in lib/verdict_ledger.py (pinned equal by t3580_round7/8 tests).
 REVIEW_ENV_ALLOW=""
 
+# T-5951 (T-3287 D1): every dispatched worker signs with its OWN key, one per dispatch, never the
+# project key or the host key. It lives in the worker's dispatch dir and is named after the worker:
+# <wdir>/<name>$WORKER_KEY_SUFFIX. That dir is git-ignored, inside the project, unique to the run
+# and removed with it. lib/sidecar/identity.py recognises the suffix (WORKER_KEY_SUFFIX, pinned
+# equal by t5951 bats) to drop a worker key that leaked into a process of the project.
+WORKER_KEY_SUFFIX=".worker-identity.key"
+
+# _mint_worker_identity <key-file> — create the worker's keypair and print its fingerprint; prints
+# nothing when termlink cannot say (termlink then creates the key itself on first use).
+_mint_worker_identity() {
+    # shellcheck source=/dev/null
+    ( umask 077; source "$FRAMEWORK_ROOT/lib/rail-identity.sh" >/dev/null 2>&1 \
+        && rail_identity_fingerprint "$1" < /dev/null 2>/dev/null ) || true
+}
+
+# _record_worker_identity <name> <task> <task-type> <fingerprint> — one line per dispatch in
+# <dispatch root>/identities.jsonl, which outlives the worker dir (prune removes dirs only), so a
+# ledger row naming the dispatch id can be joined to the key that signed. Best-effort.
+_record_worker_identity() {
+    mkdir -p "$DISPATCH_DIR" 2>/dev/null || true
+    python3 -c 'import json,sys,datetime
+print(json.dumps({"ts": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+  "dispatch_id": sys.argv[1], "task": sys.argv[2], "task_type": sys.argv[3],
+  "identity_fingerprint": sys.argv[4] or None}))' "$1" "$2" "$3" "$4" \
+        >> "$DISPATCH_DIR/identities.jsonl" 2>/dev/null \
+        || echo "  WARNING: worker identity of '$1' not recorded in $DISPATCH_DIR/identities.jsonl" >&2
+}
+
 # T-3580 round 5: the VENDOR each worker kind runs comes from ONE mapping — `worker_kind` +
 # `vendor` in policy/review-backends.yaml, read through lib/verdict_ledger.py kind-vendors. The
 # ledger derives every review dispatch's vendor from the same mapping; this is only a printer.
@@ -1350,6 +1383,10 @@ cmd_dispatch() {
                 if [[ ! "$2" =~ ^[A-Z_][A-Z0-9_]*= ]]; then
                     die "--env expects KEY=VALUE with KEY matching [A-Z_][A-Z0-9_]* (got: $2)"
                 fi
+                case "${2%%=*}" in
+                    TERMLINK_IDENTITY_FILE|TERMLINK_AGENT_ID|TERMLINK_IDENTITY_DIR)
+                        die "--env ${2%%=*} refused: every dispatched worker signs with its own TermLink key, set by the dispatcher (T-5951)" ;;
+                esac
                 envs+=("$2"); shift 2 ;;
             --tools)
                 # T-1703: comma-separated tool list passed to claude -p --tools.
@@ -1521,6 +1558,17 @@ cmd_dispatch() {
     fi
     _clear_reused_wdir "$wdir" "$name"
     mkdir -p "$wdir"
+
+    # T-5951: this run's own signing key. A reused name gets a new one (the old run's files were
+    # just moved aside): the identity is the instance's, not the role's (T-3287 D1).
+    local identity_file="$wdir/$name$WORKER_KEY_SUFFIX" identity_fp identity_fp_json="null"
+    identity_fp=$(_mint_worker_identity "$identity_file")
+    if [[ "$identity_fp" =~ ^[0-9a-f]+$ ]]; then
+        identity_fp_json="\"$identity_fp\""
+    else
+        identity_fp=""
+        echo "  WARNING: cannot read the worker's TermLink fingerprint — recorded as unknown; the worker still gets its own key" >&2
+    fi
 
     # T-3580 round 7: a review worker runs the binary resolved HERE, by absolute path (run.sh
     # never looks it up on PATH), and the caller's brief is kept verbatim in brief.md so the
@@ -1782,10 +1830,12 @@ $prompt"
   "strict_mcp": $strict_mcp_json,
   "allowed_tools": $allowed_tools_json,
   "subscription": "$subscription",
+  "identity_fingerprint": $identity_fp_json,
   "started": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "status": "running"
 }
 METAEOF
+    _record_worker_identity "$name" "$task" "$task_type" "$identity_fp"
     # T-5202 (T-5190 S3): run.sh starts from an env allow-list, so the machine quota ledger's
     # path (FW_QUOTA_LEDGER > XDG_STATE_HOME > ~/.local/state) is resolved HERE, in the caller's
     # environment, and handed to the runtime as a file. Best-effort: no file means no row.
@@ -2089,6 +2139,14 @@ else
 [ -f "$WDIR/env.sh" ] && . "$WDIR/env.sh"
 fi
 
+# T-5951 (T-3287 D1): the worker, and this runtime's own termlink calls, sign with the key
+# cmd_dispatch made for this run (suffix: WORKER_KEY_SUFFIX in termlink.sh). Set HERE, after the
+# environment is loaded, so nothing loaded can choose another key; for a review worker it is
+# derived from the registered name and wdir and needs no entry in the signed env.json. A missing
+# file is created by termlink on first use, so this never falls back to the project or host key.
+unset TERMLINK_AGENT_ID TERMLINK_IDENTITY_DIR
+export TERMLINK_IDENTITY_FILE="$WDIR/$WORKER_NAME.worker-identity.key"
+
 # T-1065: Build model flag if specified
 MODEL_FLAG=""
 if [ -n "$MODEL" ]; then
@@ -2245,7 +2303,8 @@ elif [ -n "$HARNESS" ]; then
         if [ "$WORKER_KIND" = "codex" ] && [ -f "$WDIR/attached-images.json" ]; then
             mapfile -d '' CODEX_IMAGE_ARGS < <(python3 "$FRAMEWORK_ROOT/lib/review_seat_evidence.py" --codex-args "$WDIR/attached-images.json" 2>> "$WDIR/stderr.log")
         fi
-        chmod -R a+rX "$WDIR" 2>/dev/null
+        # T-5951: everything but the worker's private key (symlinks skipped, as chmod -R does).
+        find "$WDIR" ! -type l ! -name '*.worker-identity.key' -exec chmod a+rX {} + 2>/dev/null
         # T-3986 (832 T-1082): a seat whose sandbox could not write a temp file could not run a
         # browser harness, and voted on what it never saw. Every harness seat gets a writable
         # per-run temp dir inside its own run dir (sticky + world-writable for the antigravity
@@ -2615,7 +2674,7 @@ RUNEOF
 
     # Spawn terminal session — propagate task_type so the long-lived session
     # carries the task-type:X tag (T-1643/W2).
-    cmd_spawn ${task:+--task "$task"} ${task_type:+--task-type "$task_type"} --name "$name"
+    cmd_spawn ${task:+--task "$task"} ${task_type:+--task-type "$task_type"} --name "$name" --identity-file "$identity_file"
 
     # Inject worker script via pty inject (fire-and-forget, NOT interact — claude takes minutes)
     sleep 1

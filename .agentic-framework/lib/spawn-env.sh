@@ -11,7 +11,8 @@
 # (TERMLINK_RUNTIME_DIR, TERMLINK_RUNTIME_DIR_FALLBACK) and which binary to call (TERMLINK_BIN).
 # Identity, socket and per-session variables (TERMLINK_AGENT_ID, TERMLINK_IDENTITY_*,
 # TERMLINK_SIDECAR_*, TERMLINK_SESSION*) belong to the spawning agent: a worker that inherited
-# them could read its mail and sign as it.
+# them could read its mail and sign as it. A dispatched
+# worker gets its own TERMLINK_IDENTITY_FILE from cmd_dispatch / run.sh instead (T-5951).
 #
 # Allowed: host identity and locale, terminal, tmux/TermLink plumbing, XDG/D-Bus/ssh-agent,
 # proxies and CA bundles, and the model credentials a worker authenticates with. Everything
