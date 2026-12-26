@@ -40,7 +40,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T11:55:56Z
-last_update: 2026-12-25T21:51:45Z
+last_update: 2026-12-26T09:47:41Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -108,6 +108,9 @@ bvp_scores_proposed:
 - [x] R3: git's clean merge is recomputed without merge attributes or drivers; a path that a driver still governs is stale
 - [x] R4: only a conflict or a difference in a reviewed path of a merge counts; a merge the task owns counts only where it differs from git's own; a merge equal to git's own is judged by (c) alone
 - [x] R5: a reviewed path that disappears after the review without a rename git can name is stale
+- [x] Round 3, content check (replaces rules (a) and (c) and R1-R5 above where they differ): the reviewed change, from before the task's first commit to the reviewed revision, is compared with HEAD line by line, a renamed file under its new name; any part that is not there as reviewed makes the green stale, and the reason names the first one
+- [x] Round 3, kept rules: later work of the task, or a later commit that names it on a reviewed file, is stale; a reviewed revision outside HEAD's history is stale; what git cannot answer is the typed unreadable reason
+- [x] Round 3, tests: every scenario of both review rounds gives the right answer, and so do an edit next to the reviewed lines (stale) and one further away (not stale) (`tests/unit/test_t5904_round3_content.py`)
 - [ ] A two-vendor independent review of the change before close
 
 ### Human
@@ -297,6 +300,7 @@ bvp_scores_proposed:
 -->
 python3 -m pytest -q tests/unit/test_t5904_staleness.py > /tmp/t5904-v.out 2>&1 && grep -q passed /tmp/t5904-v.out
 python3 -m pytest -q tests/unit/test_t5904_round2_history_of_the_paths.py > /tmp/t5904-r2.out 2>&1 && grep -q passed /tmp/t5904-r2.out
+python3 -m pytest -q tests/unit/test_t5904_round3_content.py > /tmp/t5904-r3.out 2>&1 && grep -q passed /tmp/t5904-r3.out
 python3 -m pytest -q tests/unit/t4779_stale_review_release_test.py tests/unit/t5116_stale_mention_test.py > /tmp/t5904-w.out 2>&1 && grep -q passed /tmp/t5904-w.out
 bin/fw vendor self --check --task T-5904
 

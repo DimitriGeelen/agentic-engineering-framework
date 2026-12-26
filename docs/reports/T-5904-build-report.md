@@ -205,3 +205,86 @@ The same 149 pairs of a task and a reviewed revision with a green, 18 on active 
   `PROJECT_ROOT`, eight files at a time: 123 green each time, the other two are helper files without tests.
   `FW_DISPATCHED_WORKER` was unset.
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
+
+## Round 3: content check
+
+Operator ruling 2026-12-26 (task file, `## Decisions`). This section replaces what is said above about rules (a) and (c), R1-R5
+and the measured numbers, where they differ.
+
+Commits: `b62b6e3f8` (code and tests), `12426f9ee` (vendored copy), `b7dbc6b5d` (what the task added and took out again before
+the review is no change), `691ad08ce` (its vendored copy), and the commit that adds this section.
+
+**Needs an operator decision before close: 106 of 149 greens are stale under this rule; it was 28.** See "Measured".
+
+### What holds now
+
+`lib/verdict_ledger.py` `_stale_since`, with `_reviewed_change`, `_new_work`, `_not_at` and `_lost`; git reads in
+`lib/commit_records.py` `moves`, `hunks`, `made_by_merge` and `common_ancestor`.
+
+- **Reviewed change:** the diff from before the task's first commit (the best common ancestor of the parents of its commits) to the
+  reviewed revision R, at the paths its commits changed, a merge counted against every parent. A commit that names the task, and
+  no other task in its subject, counts as the task's. A file moved before R is found by comparing the task's commit with R.
+- **Present at HEAD:** no difference between R and HEAD overlaps or directly adjoins a changed line, or the place of a removed one.
+  A file that git finds renamed between R and HEAD (`-M`) is compared under its new name. The reason names the first part that is gone.
+- **No lines to compare:** binary files, links and submodule pointers must have the same entry at HEAD as at R. So must a file
+  the task made: all of it was reviewed. A file mode counts when it was part of the change.
+- **Kept:** later work of the task is stale; so is a later commit that names the task on a reviewed file, and an R outside HEAD's
+  history. Anything git does not answer is the typed unreadable reason, and `_as_close` passes it on.
+- Nothing is stored: the change is made again from git at each check. HEAD is resolved once per check.
+
+**Choice made: a per-hunk check, not `git apply --reverse`.** Without context, `git apply` accepts a line wherever it stands and
+cannot see a removed line come back. This check compares by place. The price is that an edit directly next to a reviewed line is
+stale (accepted in the ruling); one with a single unchanged line in between is not.
+
+**Removed:** the rename graph (`_renamed`, `_reached`, `_touching`, `renames`), recognition of reverts (`_undoes`, `_REVERTS_RE`,
+`named_commit`), recomputation of merges (`_by_hand`, `_task_paths`, `clean_merge`, `merge_drivers`, `_no_attributes`), and
+`_reviewed_by` with `_paths_by`.
+
+### Measured
+
+At `691ad08ce`: 149 pairs of a task and a reviewed revision with a green, 18 of them on active tasks.
+
+| Reading | stale | on active tasks |
+|---|---|---|
+| round 2 | 28 | not measured again |
+| **this rule** | **106** | **13** |
+| for comparison: without "directly next to" | 94 | 13 |
+| for comparison: only lines the task wrote itself | 89 | 9 |
+
+- 27 of the 106 are stale by the kept rules; the other 79 because the reviewed lines are not at HEAD as they were.
+- **Active tasks newly affected:** T-2410, T-2801, T-3078, T-4239, T-5517. T-5301 was stale before. T-2410 and T-2801 are stale only
+  through lines that others wrote in the same files between the task's first commit and R.
+- Most are finished tasks whose files have been developed further since. The rule does what it says: those lines no longer ship as
+  they were reviewed. A narrower reading does not change that much, as the last row shows.
+- None is unreadable. Three revisions, all of T-5301, have no reviewed change: only the kept rules apply to them.
+- **Run time per revision:** median 1.0 s, 90 % within 2.9 s, slowest 18 s, on a busy host with six to eight checks at once.
+
+### For the operator and the reviewers
+
+1. **Decision:** accept that a green goes stale when its lines are developed further, or narrow the rule. Counting only the task's own
+   lines gives 89 and spares T-2410 and T-2801, and T-3078, T-4239 and T-5517 still need a new review.
+2. A merge of main that the task made before R makes main's files part of the reviewed change ("against every parent").
+3. Limits:
+   - Renames are git's own (50 % similarity). After R a move with a larger rewrite, or one that leaves another file under the old
+     name, is stale. **Before R, work moved with a larger rewrite is not found, and then not checked.**
+   - Work that no commit connects to the task has no reviewed change.
+   - A merge or edit elsewhere that changes how the reviewed code is reached is beyond a comparison of text.
+
+### Tests
+
+- New: `tests/unit/test_t5904_round3_content.py` (86 pass; 3 skipped, where an empty list is a valid answer). It covers every
+  scenario of both review rounds, near and far edits, git settings and attributes, and git calls that fail or say nothing.
+- Changed because they asserted that the path was followed, or that an edit which takes the reviewed lines away is not stale:
+  - `test_t5904_staleness.py`: the tests of edits by others, of another id, of who made it, reverts, renames, merges by hand,
+    conflicts, more than two parents, entries without lines, what a merge kept out, a project below the top, many paths and failed
+    reads. Removed: `test_a_merge_away_from_the_reviewed_paths_is_not_asked`.
+  - `test_t5904_round2_history_of_the_paths.py`: the R1-R5 tests ask for the content. Copy then delete is now not stale. The task's
+    own merge of main now counts main's files. Removed: `test_a_revert_that_names_nothing_here_is_unreadable`,
+    `test_a_revert_to_what_is_no_parent_is_unreadable`, `test_a_revert_of_a_commit_no_branch_has_any_more_is_read`,
+    `test_the_conflicted_paths_are_read_as_they_are` and its `test_a_failed_read_is_unreadable`.
+  - `test_t5892_round3_history.py`, `test_other_work_on_a_reviewed_file_is_not_stale`: the other edit leaves the reviewed line alone.
+  - `test_t5892_round4_completeness.py`: the list of callers names `_reviewed_change`.
+- Regression on `691ad08ce`: the 125 Python files under `tests/` that name `verdict_ledger` or `commit_records` (T-5904, T-5892, T-5879,
+  T-5908 and T-5910 included; `tests/manual` left out because it starts live reviews), first without and then with `PROJECT_ROOT`:
+  123 green each time, the other two are helper files without tests. `FW_DISPATCHED_WORKER` was unset, as before.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
