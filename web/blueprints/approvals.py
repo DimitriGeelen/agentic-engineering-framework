@@ -44,6 +44,14 @@ except Exception:  # pragma: no cover - degrade to an honest "unknown", never "y
         return {"kind": "unknown", "source": "", "ref": "", "inferred": False,
                 "label": "origin unknown"}
 
+# T-5930: the bypass-log writer the hook uses. Loaded here, not when a run is logged;
+# if it cannot load, every run this page admits reports that (_log_auto_run).
+_TIER0_WRITER_ERROR = None
+try:
+    import tier0_action
+except Exception as _exc:  # pragma: no cover - broken or partial install
+    tier0_action, _TIER0_WRITER_ERROR = None, _exc
+
 bp = Blueprint("approvals", __name__)
 
 APPROVALS_DIR = PROJECT_ROOT / ".context" / "approvals"
@@ -1272,41 +1280,62 @@ def _write_card(path: Path, data: dict) -> None:
     os.replace(tmp, path)
 
 
+def _read_card(path: Path) -> dict | None:
+    """The card, {} when there is none, None when it cannot be read."""
+    try:
+        with open(path) as fh:
+            data = yaml.safe_load(fh)
+    except FileNotFoundError:
+        return {}
+    except (OSError, yaml.YAMLError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _refuse(message: str, code: int):
+    return f'<p style="color:var(--pico-del-color);">{message}</p>', code
+
+
 @bp.route("/api/approvals/decide", methods=["POST"])
 def decide_approval():
     """Approve or reject a pending Tier 0 request.
 
     This endpoint is the unfakeable surface — only the web UI (human) can POST here.
-    It writes the resolved card that check-tier0.sh reads, and uses up, on retry.
+    It turns the request into the resolved card that check-tier0.sh reads, and uses
+    up, on retry.
+
+    T-5930: a decision names ONE request (request_id, written by the hook) and each
+    request is decided once. The request, the approval and the used approval are the
+    same record: it is rewritten in place and renamed, under the lock the hook uses,
+    so no crash leaves an open request beside an approval.
     """
     command_hash = request.form.get("command_hash", "").strip()
+    request_id = request.form.get("request_id", "").strip()
     decision = request.form.get("decision", "").strip()
     feedback = request.form.get("feedback", "").strip()
 
     if not command_hash:
-        return '<p style="color:var(--pico-del-color);">Missing command hash</p>', 400
+        return _refuse("Missing command hash", 400)
     if decision not in ("approved", "rejected"):
-        return '<p style="color:var(--pico-del-color);">Invalid decision</p>', 400
+        return _refuse("Invalid decision", 400)
 
-    # T-5930: one approval, one record. The resolved card is the ONLY thing this
-    # endpoint writes that check-tier0.sh admits a run on; the terminal's token
-    # file belongs to `fw tier0 approve`. Read, write and removal of the request
-    # happen under the lock the hook consumes approvals under, so a repeated
-    # submit finds no pending request instead of renewing a used approval.
     pending_file = APPROVALS_DIR / f"pending-{command_hash[:12]}.yaml"
     resolved_file = APPROVALS_DIR / f"resolved-{command_hash[:12]}.yaml"
-    exec_result = None
     try:
         with _tier0_lock():
-            if not pending_file.exists():
-                return '<p style="color:var(--pico-del-color);">No pending request found</p>', 404
-            try:
-                with open(pending_file) as fh:
-                    data = yaml.safe_load(fh)
-            except yaml.YAMLError:
-                data = None
-            if not isinstance(data, dict):
-                return '<p style="color:var(--pico-del-color);">Cannot read request</p>', 500
+            data = _read_card(pending_file)
+            decided = _read_card(resolved_file) or {}
+            if request_id and decided.get("request_id") == request_id:
+                return _refuse("This request was already decided. Nothing was changed.", 409)
+            if data is None:
+                return _refuse("Cannot read request", 500)
+            if not data:
+                return _refuse("No pending request found", 404)
+            if (not request_id or data.get("request_id") != request_id
+                    or data.get("command_hash") != command_hash
+                    or data.get("status") != "pending"):
+                return _refuse("This form is not for the current request. Nothing was changed; "
+                               "reload the page. If it stays, run the command again.", 409)
 
             command_preview = data.get("command_preview", "")
             auto_exec = decision == "approved" and _is_inception_decide(command_preview)
@@ -1319,35 +1348,103 @@ def decide_approval():
                 "responded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "mechanism": "watchtower",
             }
-            _write_card(resolved_file, data)
-            pending_file.unlink(missing_ok=True)
-
-        if auto_exec:
-            # Self-consuming execution for idempotent bookkeeping commands that
-            # would otherwise be orphaned if no agent retries (T-1192 structural
-            # fix). Scope: `fw inception decide T-XXX go|no-go --rationale "..."`.
-            # Outside the lock: it can take 30 s.
-            exec_result = _execute_inception_decide(command_preview)
-            data["response"]["auto_executed"] = exec_result
-            if not exec_result.get("ok"):
-                data["status"] = "approved"  # the agent can retry, once
-            with _tier0_lock():
-                _write_card(resolved_file, data)
+            _write_card(pending_file, data)
+            os.replace(pending_file, resolved_file)
     except TimeoutError:
-        return ('<p style="color:var(--pico-del-color);">The approval store is busy; '
-                'try again.</p>'), 503
+        return _refuse("The approval store is busy; nothing was recorded. Try again.", 503)
+    except OSError as exc:
+        return _refuse(f"The decision could not be recorded ({type(exc).__name__}), so nothing "
+                       "is approved. Run the command again to file a new request.", 500)
 
     status_color = "var(--pico-ins-color)" if decision == "approved" else "var(--pico-del-color)"
-    status_icon = "Approved" if decision == "approved" else "Rejected"
-    msg = f'{status_icon}.'
-    if exec_result is not None:
-        if exec_result.get("ok"):
-            msg += f' Auto-executed — {exec_result.get("summary", "decision recorded")}.'
-        else:
-            msg += f' Auto-execute failed: {exec_result.get("error", "unknown")}. Agent can retry.'
+    msg = "Approved." if decision == "approved" else "Rejected."
+    if auto_exec:
+        msg += " " + _auto_run(resolved_file, data)
+    elif decision == "approved":
+        msg += " Agent can retry the command, once."
     else:
-        msg += ' Agent can retry the command.'
+        msg += " The command stays blocked."
     return f'<p style="color:{status_color};">{msg}</p>'
+
+
+def _auto_run(resolved_file: Path, card: dict) -> str:
+    """Run an approved inception decision here and record how it ended.
+
+    Self-consuming execution for idempotent bookkeeping commands that would
+    otherwise be orphaned if no agent retries (T-1192). Outside the lock: it can
+    take 30 s. Returns the sentence shown to the operator.
+    """
+    from markupsafe import escape
+
+    log_problem = _log_auto_run(card)
+    result = _execute_inception_decide(card.get("command_preview", ""))
+    outcome = result.get("outcome", "unknown")
+    recorded = False
+    retry = False
+    try:
+        with _tier0_lock():
+            # Meanwhile the request may have been replaced by a newer one. Only the
+            # record this run belongs to, still as this run left it, is updated.
+            current = _read_card(resolved_file) or {}
+            if (current.get("request_id") == card["request_id"] and current.get("status") == "consumed"
+                    and "auto_executed" not in (current.get("response") or {})):
+                current["response"] = {**(current.get("response") or {}), "auto_executed": result}
+                if outcome == "failed":
+                    current["status"] = "approved"  # the agent can retry, once
+                _write_card(resolved_file, current)
+                recorded, retry = True, outcome == "failed"
+    except OSError:  # TimeoutError included; the approval stays used
+        pass
+
+    if outcome == "ok":
+        msg = f'Auto-executed — {escape(result.get("summary") or "decision recorded")}.'
+    elif outcome == "failed":
+        msg = f'Auto-execute failed: {escape(result.get("error") or "unknown")}.'
+        msg += " Agent can retry, once." if retry else " This approval is used; a retry needs a new one."
+    else:
+        msg = (f'Auto-execute outcome unknown: {escape(result.get("error") or "unknown")}. It may have '
+               "taken effect: check the task before running it again. This approval is used.")
+    if not recorded:
+        msg += " The outcome was not recorded on the request (it changed meanwhile, or the store was busy)."
+    if log_problem:
+        msg += f" {escape(log_problem)}"
+    return msg
+
+
+def _log_auto_run(card: dict) -> str:
+    """Bypass-log entry for a run this endpoint admits, before it starts (T-5930).
+
+    Same writer and lock as the hook. "" when written, else the problem, which has
+    also gone to stderr and to the events log.
+    """
+    import json
+
+    root = APPROVALS_DIR.parent.parent
+    entry = {
+        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "tier": 0,
+        "risk": card.get("risk", ""),
+        "command_preview": card.get("command_preview", "")[:120],
+        "command_hash": card.get("command_hash", ""),
+        "authorized_by": "human",
+        "mechanism": "watchtower (run by Watchtower)",
+        "match_path": "command-hash",
+    }
+    try:
+        if tier0_action is None:
+            raise RuntimeError(f"writer not loaded: {_TIER0_WRITER_ERROR}")
+        return tier0_action.record_admitted(str(root), entry)
+    except Exception as exc:  # the writer itself could not run: report without it
+        why = f"{type(exc).__name__}: {exc}"
+        problem = f"Tier 0: an approved run was admitted but its bypass-log entry could not be written ({why})."
+        try:
+            with open(root / ".context" / "working" / "tier0-action-events.jsonl", "a") as fh:
+                fh.write(json.dumps({"ts": entry["timestamp"], "event": "bypass-log-failed",
+                                     "error": why, "entry": entry}, sort_keys=True) + "\n")
+        except OSError as event_exc:
+            problem += f" The event could not be recorded either ({type(event_exc).__name__})."
+        print(problem, file=sys.stderr)
+        return problem
 
 
 def _is_inception_decide(command_preview: str) -> bool:
@@ -1359,7 +1456,12 @@ def _is_inception_decide(command_preview: str) -> bool:
 
 
 def _execute_inception_decide(command_preview: str) -> dict:
-    """Run the approved `fw inception decide` command and return a status dict."""
+    """Run the approved `fw inception decide` command and return a status dict.
+
+    `outcome` is ok, failed (it did not take effect: it never started, or it ended
+    with an error status) or unknown (T-5930: stopped or lost part-way, so it may
+    have taken effect and must not be offered for a retry).
+    """
     import shlex
     import subprocess
 
@@ -1367,7 +1469,7 @@ def _execute_inception_decide(command_preview: str) -> dict:
     # T-1567 / F1: same dead-code regex bug as _is_inception_decide above.
     m = re.search(r"fw inception decide (T-\d+) (go|no-go)", cmd_str)
     if not m:
-        return {"ok": False, "error": "could not parse command", "summary": "", "stdout_tail": ""}
+        return {"ok": False, "outcome": "failed", "error": "could not parse command", "summary": "", "stdout_tail": ""}
     task_id, verdict = m.group(1), m.group(2)
     rat_m = re.search(r'--rationale\s+"(.*)"(?:\s|$)', cmd_str, re.DOTALL)
     rationale = rat_m.group(1) if rat_m else "Approved via Watchtower (no rationale captured)"
@@ -1390,16 +1492,18 @@ def _execute_inception_decide(command_preview: str) -> dict:
         )
         stdout_tail = (proc.stdout or "")[-400:]
         if proc.returncode == 0:
-            return {"ok": True, "summary": f"{task_id} decided {verdict}", "error": None, "stdout_tail": stdout_tail}
+            return {"ok": True, "outcome": "ok", "summary": f"{task_id} decided {verdict}", "error": None, "stdout_tail": stdout_tail}
         # T-3284: operator-facing translation (G-102 defect B) — this error is
         # rendered on /approvals; raw gate stderr carries agent-audience bypass
         # instructions the operator must not be handed as the remedy.
         from web.shared import operator_facing_stderr
-        return {"ok": False, "error": operator_facing_stderr((proc.stderr or "")[:3000]).strip()[:400] or f"exit {proc.returncode}", "summary": "", "stdout_tail": stdout_tail}
+        return {"ok": False, "outcome": "failed" if proc.returncode > 0 else "unknown", "error": operator_facing_stderr((proc.stderr or "")[:3000]).strip()[:400] or f"exit {proc.returncode}", "summary": "", "stdout_tail": stdout_tail}
     except subprocess.TimeoutExpired:
-        return {"ok": False, "error": "timeout (30s)", "summary": "", "stdout_tail": ""}
+        return {"ok": False, "outcome": "unknown", "error": "timeout (30s)", "summary": "", "stdout_tail": ""}
+    except (FileNotFoundError, PermissionError) as e:  # never started
+        return {"ok": False, "outcome": "failed", "error": f"{type(e).__name__}: {e}", "summary": "", "stdout_tail": ""}
     except Exception as e:
-        return {"ok": False, "error": f"{type(e).__name__}: {e}", "summary": "", "stdout_tail": ""}
+        return {"ok": False, "outcome": "unknown", "error": f"{type(e).__name__}: {e}", "summary": "", "stdout_tail": ""}
 
 
 @bp.route("/api/approvals/complete-batch", methods=["POST"])

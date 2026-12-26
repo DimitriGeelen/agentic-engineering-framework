@@ -126,6 +126,7 @@
     <form hx-post="/api/approvals/decide" hx-target="#result-{{ loop.index }}" hx-swap="innerHTML">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="command_hash" value="{{ item.command_hash }}">
+        <input type="hidden" name="request_id" value="{{ item.request_id or '' }}">
         <textarea name="feedback" class="approval-feedback" placeholder="Optional feedback..."></textarea>
         <div class="approval-actions">
             <button type="submit" name="decision" value="approved" class="btn-approve">Approve</button>

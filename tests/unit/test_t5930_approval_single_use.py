@@ -19,7 +19,12 @@ HOOK = ROOT / "agents" / "context" / "check-tier0.sh"
 ALLOWED, BLOCKED = 0, 2
 EXACT = 'git reset --hard "HEAD~1"'     # quoted: exact-text approval only
 MAPPED = "git reset --hard HEAD"         # plain words only: maps to an action
+AUTO = 'bin/fw inception decide T-1 go --rationale "x"'   # Watchtower runs it itself
 APPROVE = ("approve",)
+
+
+def _ran(outcome):
+    return {"ok": outcome == "ok", "outcome": outcome, "summary": "", "error": "e", "stdout_tail": ""}
 
 
 def _env(proj, **extra):
@@ -68,18 +73,35 @@ def ap(proj, monkeypatch):
 def decide(ap, proj):
     from web.app import app
 
-    def post(command_hash=None, decision="approved"):
+    def post(command_hash=None, decision="approved", request_id=None):
+        if request_id is None:
+            request_id = _card(proj)["request_id"]
         with app.test_client() as c:
             with c.session_transaction() as s:
                 s["_csrf_token"] = "t5930"
             return c.post("/api/approvals/decide", headers={"X-CSRF-Token": "t5930"},
-                          data={"command_hash": command_hash or _card_hash(proj), "decision": decision})
+                          data={"command_hash": command_hash or _card_hash(proj), "decision": decision,
+                                "request_id": request_id})
     return post
 
 
+def _card(proj, state="pending"):
+    (card,) = (proj / ".context/approvals").glob(f"{state}-*.yaml")
+    return yaml.safe_load(card.read_text())
+
+
 def _card_hash(proj):
-    (card,) = (proj / ".context/approvals").glob("pending-*.yaml")
-    return yaml.safe_load(card.read_text())["command_hash"]
+    return _card(proj)["command_hash"]
+
+
+def _records(proj):
+    return sorted(p.name.split("-")[0] for p in (proj / ".context/approvals").glob("*.yaml"))
+
+
+def _events(proj, event):
+    f = proj / ".context/working/tier0-action-events.jsonl"
+    rows = [json.loads(line) for line in f.read_text().splitlines()] if f.is_file() else []
+    return [r for r in rows if r["event"] == event]
 
 
 def _terminal_approve(proj):
@@ -138,19 +160,19 @@ def test_rejection_admits_nothing(hook, decide):
 
 def test_repeated_submit_does_not_renew_a_used_approval(proj, hook, decide):
     hook(EXACT)
-    h = _card_hash(proj)
-    assert decide(h).status_code == 200
+    h, rid = _card_hash(proj), _card(proj)["request_id"]
+    assert decide(h, request_id=rid).status_code == 200
     assert hook(EXACT).returncode == ALLOWED
-    assert decide(h).status_code == 404
+    assert decide(h, request_id=rid).status_code == 409
     assert hook(EXACT).returncode == BLOCKED
 
 
 def test_endpoint_decides_under_the_hooks_lock(proj, hook, decide, ap):
     hook(EXACT)
-    h, out = _card_hash(proj), []
+    h, rid, out = _card_hash(proj), _card(proj)["request_id"], []
     with open(proj / ".context/working/.tier0-approval.lock", "a") as fh:
         fcntl.flock(fh, fcntl.LOCK_EX)
-        t = threading.Thread(target=lambda: out.append(decide(h).status_code))
+        t = threading.Thread(target=lambda: out.append(decide(h, request_id=rid).status_code))
         t.start()
         t.join(1)
         assert t.is_alive() and list((proj / ".context/approvals").glob("pending-*"))
@@ -171,12 +193,10 @@ def test_endpoint_records_nothing_when_the_lock_stays_busy(proj, hook, decide, a
 @pytest.mark.parametrize("ok,after", [(True, BLOCKED), (False, ALLOWED)],
                          ids=["endpoint-ran-it", "endpoint-run-failed"])
 def test_a_run_done_by_the_endpoint_uses_the_approval(proj, hook, decide, ap, monkeypatch, ok, after):
-    cmd = 'bin/fw inception decide T-1 go --rationale "x"'
-    monkeypatch.setattr(ap, "_execute_inception_decide",
-                        lambda _p: {"ok": ok, "summary": "", "error": "e", "stdout_tail": ""})
-    assert hook(cmd).returncode == BLOCKED
+    monkeypatch.setattr(ap, "_execute_inception_decide", lambda _p: _ran("ok" if ok else "failed"))
+    assert hook(AUTO).returncode == BLOCKED
     assert decide().status_code == 200
-    assert [hook(cmd).returncode for _ in range(2)] == [after, BLOCKED]
+    assert [hook(AUTO).returncode for _ in range(2)] == [after, BLOCKED]
 
 
 def test_approval_that_cannot_be_marked_used_admits_nothing(proj, hook, decide):
@@ -227,6 +247,7 @@ def test_writer_that_cannot_start_is_reported(proj, hook, decide):
     assert r.returncode == ALLOWED
     message = json.loads(r.stdout)["systemMessage"]
     assert "bypass-log entry could not be written" in message and "\n" not in message
+    assert len(_events(proj, "bypass-log-failed")) == 1
     assert hook(EXACT).returncode == BLOCKED
 
 
@@ -235,3 +256,304 @@ def test_recorded_run_is_quiet(hook, decide):
     decide()
     r = hook(EXACT)
     assert (r.returncode, r.stdout, r.stderr) == (ALLOWED, "", "")
+
+
+# ── S1: a decision names one request, and each request is decided once ───────
+
+def test_an_old_form_cannot_decide_a_newer_request(proj, hook, decide):
+    hook(EXACT)
+    h, old = _card_hash(proj), _card(proj)["request_id"]
+    assert decide(h, request_id=old).status_code == 200       # first tab
+    assert hook(EXACT).returncode == ALLOWED
+    assert hook(EXACT).returncode == BLOCKED                  # files a new request
+    new = _card(proj)["request_id"]
+    assert new != old
+    for decision in ("approved", "rejected"):                 # second tab, old form
+        assert decide(h, decision, request_id=old).status_code == 409
+    assert _card(proj)["request_id"] == new and _card(proj)["status"] == "pending"
+    assert hook(EXACT).returncode == BLOCKED
+    assert decide(h, request_id=_card(proj)["request_id"]).status_code == 200
+    assert hook(EXACT).returncode == ALLOWED
+
+
+def test_a_form_two_requests_old_is_refused(proj, hook, decide):
+    hook(EXACT)
+    h, first = _card_hash(proj), _card(proj)["request_id"]
+    for _ in range(2):
+        decide()
+        hook(EXACT), hook(EXACT)
+    assert decide(h, request_id=first).status_code == 409
+
+
+@pytest.mark.parametrize("request_id", ["", "T0R-other"])
+def test_a_decision_without_the_current_id_is_refused(proj, hook, decide, request_id):
+    hook(EXACT)
+    assert decide(request_id=request_id).status_code == 409
+    assert _records(proj) == ["pending"] and hook(EXACT).returncode == BLOCKED
+
+
+def test_a_request_without_an_id_cannot_be_decided(proj, hook, decide):
+    hook(EXACT)
+    (f,) = (proj / ".context/approvals").glob("pending-*")
+    card = {k: v for k, v in _card(proj).items() if k != "request_id"}
+    f.write_text(yaml.safe_dump(card))
+    assert decide(request_id="").status_code == 409
+    hook(EXACT)                                               # the retry gives it one
+    assert decide().status_code == 200
+
+
+def test_an_open_request_keeps_its_id_when_the_command_is_retried(proj, hook, decide):
+    hook(EXACT)
+    rid = _card(proj)["request_id"]
+    hook(EXACT)
+    assert _card(proj)["request_id"] == rid
+
+
+@pytest.mark.parametrize("page", ["_approvals_content.html", "review.html"])
+def test_both_forms_post_the_request_id(page):
+    from jinja2 import Environment
+    form = (ROOT / "web/templates" / page).read_text().split('hx-post="/api/approvals/decide"')[1].split("</form>")[0]
+    field = next(line for line in form.splitlines() if 'name="request_id"' in line)
+    render = Environment(autoescape=True).from_string(field).render
+    assert 'value="T0R-1"' in render(item={"request_id": "T0R-1"}) and 'value=""' in render(item={})
+
+
+@pytest.mark.parametrize("command", [EXACT, MAPPED], ids=["exact-text", "action-mapped"])
+def test_a_request_answered_in_the_terminal_is_closed_on_the_page(proj, hook, decide, command):
+    hook(command)
+    h, rid = _card_hash(proj), _card(proj)["request_id"]
+    _terminal_approve(proj)
+    assert hook(command).returncode == ALLOWED
+    assert _records(proj) == ["resolved"] and _card(proj, "resolved")["status"] == "consumed"
+    assert decide(h, request_id=rid).status_code == 409
+    assert hook(command).returncode == BLOCKED
+
+
+def test_one_request_answered_twice_admits_one_run(proj, hook, decide):
+    hook(EXACT)
+    decide()
+    _terminal_approve(proj)
+    assert [hook(EXACT).returncode for _ in range(3)] == [ALLOWED, BLOCKED, BLOCKED]
+
+
+def test_two_calls_at_once_share_one_approval(proj, hook, decide):
+    hook(EXACT)
+    decide()
+    out = []
+    calls = [threading.Thread(target=lambda c=c: out.append(hook(EXACT, call_id=c).returncode)) for c in "ab"]
+    [t.start() for t in calls], [t.join() for t in calls]
+    assert sorted(out) == [ALLOWED, BLOCKED]
+
+
+# ── S2: pending, approved, used: one record ──────────────────────────────────
+
+@pytest.mark.parametrize("fail_at", [1, 2], ids=["rewriting", "renaming"])
+def test_a_decision_that_stops_halfway_leaves_one_record_and_no_approval(
+        proj, hook, decide, ap, monkeypatch, fail_at):
+    hook(EXACT)
+    h, rid = _card_hash(proj), _card(proj)["request_id"]
+    calls, real = [], os.replace
+
+    def flaky(src, dst):
+        calls.append(dst)
+        if len(calls) == fail_at:
+            raise OSError("injected")
+        return real(src, dst)
+    with monkeypatch.context() as m:
+        m.setattr(ap.os, "replace", flaky)
+        assert decide().status_code == 500
+    assert len(calls) == fail_at and _records(proj) == ["pending"]
+    assert hook(EXACT).returncode == BLOCKED
+    if fail_at == 2:                       # it was decided: that id is spent
+        assert _card(proj)["request_id"] != rid
+        assert decide(h, request_id=rid).status_code == 409
+    assert decide().status_code == 200     # the request filed by the retry works
+    assert _records(proj) == ["resolved"]
+    assert [hook(EXACT).returncode for _ in range(2)] == [ALLOWED, BLOCKED]
+
+
+def test_a_used_approval_closes_a_request_filed_since(proj, hook, decide):
+    hook(EXACT)
+    decide()
+    (resolved,) = (proj / ".context/approvals").glob("resolved-*")
+    newer = {**_card(proj, "resolved"), "status": "pending", "request_id": "T0R-newer"}
+    (proj / ".context/approvals" / resolved.name.replace("resolved", "pending")).write_text(yaml.safe_dump(newer))
+    assert hook(EXACT).returncode == ALLOWED
+    assert _records(proj) == ["resolved"]
+
+
+def test_no_request_is_filed_while_a_decision_holds_the_lock(proj, hook):
+    with open(proj / ".context/working/.tier0-approval.lock", "a") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        r = hook(EXACT, TIER0_LOCK_TIMEOUT="0.2")
+    assert r.returncode == BLOCKED and "could not be filed" in r.stderr
+    assert _records(proj) == []
+
+
+# ── S3: a run done by the endpoint updates only its own record ───────────────
+
+@pytest.mark.parametrize("late", ["ok", "failed", "unknown"])
+@pytest.mark.parametrize("newer", ["approved-and-run", "rejected"])
+def test_a_late_result_never_touches_a_newer_decision(proj, hook, decide, ap, monkeypatch, late, newer):
+    runs = []
+
+    def execute(_preview):
+        runs.append(1)
+        if len(runs) == 1:                 # A is running: B is filed and decided
+            assert hook(AUTO).returncode == BLOCKED
+            assert decide(decision="rejected" if newer == "rejected" else "approved").status_code == 200
+            return _ran(late)
+        return _ran("ok")
+    monkeypatch.setattr(ap, "_execute_inception_decide", execute)
+    hook(AUTO)
+    rid = _card(proj)["request_id"]
+    r = decide()
+    assert b"was not recorded" in r.data and b"can retry" not in r.data
+    card = _card(proj, "resolved")
+    assert card["request_id"] != rid
+    assert card["status"] == ("rejected" if newer == "rejected" else "consumed")
+    assert hook(AUTO).returncode == BLOCKED
+
+
+def test_a_run_with_unknown_outcome_stays_used(proj, hook, decide, ap, monkeypatch):
+    def timeout(*a, **k):
+        raise subprocess.TimeoutExpired(a, 30)
+    hook(AUTO)
+    with monkeypatch.context() as m:
+        m.setattr(subprocess, "run", timeout)
+        r = decide()
+    assert r.status_code == 200 and b"outcome unknown" in r.data
+    card = _card(proj, "resolved")
+    assert card["status"] == "consumed" and card["response"]["auto_executed"]["outcome"] == "unknown"
+    assert hook(AUTO).returncode == BLOCKED
+
+
+@pytest.mark.parametrize("code,outcome", [(0, "ok"), (1, "failed"), (-9, "unknown")])
+def test_exit_status_decides_the_outcome(ap, monkeypatch, code, outcome):
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, code, "", "x"))
+    assert ap._execute_inception_decide(AUTO)["outcome"] == outcome
+
+
+def test_outcome_that_cannot_be_recorded_keeps_the_approval_used(proj, hook, decide, ap, monkeypatch):
+    real, taken = ap._tier0_lock, []
+
+    def lock():
+        taken.append(1)
+        if len(taken) == 2:
+            raise TimeoutError
+        return real()
+    monkeypatch.setattr(ap, "_tier0_lock", lock)
+    monkeypatch.setattr(ap, "_execute_inception_decide", lambda _p: _ran("failed"))
+    hook(AUTO)
+    r = decide()
+    assert r.status_code == 200 and b"was not recorded" in r.data and b"can retry" not in r.data
+    assert hook(AUTO).returncode == BLOCKED
+
+
+# ── S4: a run done by the endpoint is logged like any other ──────────────────
+
+@pytest.mark.parametrize("outcome", ["ok", "failed", "unknown"])
+def test_endpoint_run_leaves_an_entry_before_it_starts(proj, hook, decide, ap, monkeypatch, outcome):
+    seen = []
+    monkeypatch.setattr(ap, "_execute_inception_decide",
+                        lambda _p: seen.append(len(_bypasses(proj))) or _ran(outcome))
+    hook(AUTO)
+    h = _card_hash(proj)
+    assert decide().status_code == 200
+    (entry,) = _bypasses(proj)
+    assert seen == [1]
+    assert entry["command_hash"] == h and entry["mechanism"].startswith("watchtower")
+
+
+@pytest.mark.parametrize("how", ["log-unwritable", "writer-unlockable", "writer-missing"])
+def test_endpoint_run_without_an_entry_is_reported(proj, hook, decide, ap, monkeypatch, capsys, how):
+    monkeypatch.setattr(ap, "_execute_inception_decide", lambda _p: _ran("ok"))
+    hook(AUTO)
+    if how == "log-unwritable":
+        (proj / ".context/bypass-log.yaml").mkdir()
+    elif how == "writer-unlockable":
+        (proj / ".context/working/tier0-action-approvals.json.lock").mkdir()
+    else:
+        monkeypatch.setattr(ap, "tier0_action", None)
+    r = decide()
+    assert r.status_code == 200 and b"bypass-log entry could not be written" in r.data
+    assert "bypass-log entry could not be written" in capsys.readouterr().err
+    (event,) = _events(proj, "bypass-log-failed")
+    assert event["entry"]["command_preview"] == AUTO
+
+
+# ── S5: the reporting cannot fail silently, and a crash blocks ───────────────
+
+def _framework_copy(tmp_path, *, edit=lambda s: s, without=()):
+    """The hook in a tree of links, so one file can be changed or left out."""
+    fw = tmp_path / "fw"
+    (fw / "agents/context").mkdir(parents=True)
+    (fw / "lib").mkdir()
+    for f in (ROOT / "lib").iterdir():
+        if f.name not in (*without, "__pycache__"):
+            (fw / "lib" / f.name).symlink_to(f)
+    text = HOOK.read_text()
+    changed = edit(text)
+    assert changed != text or without
+    (fw / "agents/context/check-tier0.sh").write_text(changed)
+    return fw / "agents/context/check-tier0.sh"
+
+
+def test_a_missing_writer_is_reported(proj, hook, decide, tmp_path, monkeypatch):
+    hook(EXACT)
+    decide()
+    monkeypatch.setitem(globals(), "HOOK", _framework_copy(tmp_path, without=("tier0_action.py",)))
+    r = hook(EXACT)
+    assert r.returncode == ALLOWED
+    assert "bypass-log entry could not be written" in json.loads(r.stdout)["systemMessage"]
+    assert len(_events(proj, "bypass-log-failed")) == 1
+
+
+def test_a_writer_that_never_gets_its_lock_is_reported(proj, hook, decide):
+    hook(EXACT)
+    decide()
+    with open(proj / ".context/working/tier0-action-approvals.json.lock", "a") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        r = hook(EXACT, TIER0_STORE_LOCK_TIMEOUT="0.2")
+    assert r.returncode == ALLOWED and "TimeoutError" in json.loads(r.stdout)["systemMessage"]
+    assert len(_events(proj, "bypass-log-failed")) == 1
+
+
+def test_a_log_and_event_failure_together_are_both_reported(proj, hook, decide):
+    hook(EXACT)
+    decide()
+    (proj / ".context/bypass-log.yaml").mkdir()
+    (proj / ".context/working/tier0-action-events.jsonl").mkdir()
+    message = json.loads(hook(EXACT).stdout)["systemMessage"]
+    assert "bypass-log entry could not be written" in message and "could not be recorded" in message
+
+
+def test_an_action_event_that_cannot_be_written_is_reported(proj, hook):
+    hook(MAPPED)
+    _terminal_approve(proj)
+    events = proj / ".context/working/tier0-action-events.jsonl"
+    events.unlink()
+    events.mkdir()
+    r = hook(MAPPED)
+    assert r.returncode == ALLOWED and "could not be recorded" in json.loads(r.stdout)["systemMessage"]
+
+
+@pytest.mark.parametrize("anchor", ['INPUT=$(cat)\n', '# ── Destructive pattern detected ──\n',
+                                    'if _t0_same_call; then\n', '_t0_unlock\n\n# ── Check for prior',
+                                    'SCRIPT_DIR="$(cd'],
+                         ids=["at-start", "after-match", "under-the-lock", "before-the-message", "before-the-trap"])
+def test_an_unexpected_error_blocks(proj, hook, tmp_path, monkeypatch, anchor):
+    def inject(text):
+        assert text.count(anchor) == 1
+        return text.replace(anchor, ': "$T0_INJECTED_UNSET"\n' + anchor)
+    monkeypatch.setitem(globals(), "HOOK", _framework_copy(tmp_path, edit=inject))
+    r = hook(EXACT)
+    assert "T0_INJECTED_UNSET" in r.stderr
+    assert r.returncode == BLOCKED
+
+
+def test_other_hooks_keep_their_crash_status(tmp_path):
+    script = f'source "{ROOT}/lib/config.sh"; fw_hook_crash_trap x "$1"; set -u; : "$NOPE"'
+    codes = [subprocess.run(["bash", "-c", script, "_", mode], env=_env(tmp_path), cwd=tmp_path,
+                            capture_output=True).returncode for mode in ("", "block")]
+    assert codes[0] not in (0, 2) and codes[1] == 2

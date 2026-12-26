@@ -626,6 +626,7 @@
         <div class="tier0-command">{{ item.command_preview }}</div>
         <form hx-post="/api/approvals/decide" hx-target="#tier0-result-{{ loop.index }}" hx-swap="innerHTML">
             <input type="hidden" name="command_hash" value="{{ item.command_hash }}">
+            <input type="hidden" name="request_id" value="{{ item.request_id or '' }}">
             <textarea name="feedback" class="tier0-feedback" placeholder="Optional feedback..."></textarea>
             <div class="tier0-actions">
                 <button type="submit" name="decision" value="approved" class="btn-approve">Approve</button>

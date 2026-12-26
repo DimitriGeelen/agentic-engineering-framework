@@ -61,6 +61,9 @@ LOCAL_REMOTE = "(local)"
 # typed may run". Its pre-push consumption follows within seconds; left for the
 # whole grant TTL it is a second use waiting for any later push (the R1 chain).
 ADMIT_TTL = int(os.environ.get("TIER0_ADMIT_TTL", "60"))
+# T-5930: waits for the store lock are bounded. A hook that hangs is stopped by the
+# harness, and a stopped hook neither blocks nor reports.
+STORE_LOCK_TIMEOUT = float(os.environ.get("TIER0_STORE_LOCK_TIMEOUT", "10"))
 
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
@@ -607,8 +610,16 @@ def classify(command: str, is_flagged, cwd: str | None,
 def _locked(root: str):
     os.makedirs(_working(root), exist_ok=True)
     lock = store_path(root) + ".lock"
+    deadline = time.monotonic() + STORE_LOCK_TIMEOUT
     with open(lock, "a") as fh:
-        fcntl.flock(fh, fcntl.LOCK_EX)
+        while True:
+            try:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(f"{lock} is held by another process") from None
+                time.sleep(0.05)
         try:
             yield
         finally:
@@ -632,23 +643,55 @@ def _save(root: str, recs: list[dict]) -> None:
     os.replace(tmp, path)
 
 
-def log_event(root: str, event: str, **fields) -> None:
+def _append_event(root: str, event: str, **fields) -> str:
+    """Append one event; "" when written, else what went wrong."""
     rec = {"ts": _now_iso(), "event": event, **fields}
     try:
         os.makedirs(_working(root), exist_ok=True)
         with open(events_path(root), "a") as fh:
             fh.write(json.dumps(rec, sort_keys=True) + "\n")
-    except OSError:
-        pass
+        return ""
+    except Exception as exc:
+        return f"Tier 0: the event '{event}' could not be recorded ({type(exc).__name__}: {exc})."
 
 
-def append_bypass(root: str, entry: dict) -> bool:
+def log_event(root: str, event: str, **fields) -> None:
+    """T-5930: an event that cannot be written is said on stderr, never dropped."""
+    problem = _append_event(root, event, **fields)
+    if problem:
+        print(problem, file=sys.stderr)
+
+
+def _report_bypass_failure(root: str, entry: dict, exc: Exception) -> str:
+    """Say that an admitted run has no log entry: stderr, the events log, and the
+    returned one-line message, which the caller shows to the operator."""
+    why = f"{type(exc).__name__}: {exc}"
+    problem = ("Tier 0: an approved run was admitted but its bypass-log entry could not be "
+               f"written to {os.path.join(root, '.context', 'bypass-log.yaml')} ({why}). "
+               f"Run: {entry.get('command_preview', '')}")
+    event_problem = _append_event(root, "bypass-log-failed", error=why, entry=entry)
+    if event_problem:
+        problem += " " + event_problem
+    problem = " ".join(problem.split())
+    print(problem, file=sys.stderr)
+    return problem
+
+
+def record_admitted(root: str, entry: dict) -> str:
+    """append_bypass for a caller that does not hold the store lock."""
+    try:
+        with _locked(root):
+            return append_bypass(root, entry)
+    except Exception as exc:
+        return _report_bypass_failure(root, entry, exc)
+
+
+def append_bypass(root: str, entry: dict) -> str:
     """Append one admitted run to .context/bypass-log.yaml. Caller holds the store lock.
 
-    T-5930: a run that leaves no entry must not pass unseen. On failure the reason
-    goes to stderr (the hook relays it to the operator) and, when that file can be
-    written, to the events log. The run itself is not refused: its approval is
-    already used up.
+    Returns "" when written. T-5930: a run that leaves no entry must not pass unseen,
+    so a failure is reported and its message returned. The run itself is not refused:
+    its approval is already used up.
     """
     log_file = os.path.join(root, ".context", "bypass-log.yaml")
     try:
@@ -662,18 +705,13 @@ def append_bypass(root: str, entry: dict) -> bool:
         with open(tmp, "w") as fh:
             yaml.dump(data, fh, default_flow_style=False, sort_keys=False)
         os.replace(tmp, log_file)
-        return True
+        return ""
     except Exception as exc:
-        why = f"{type(exc).__name__}: {exc}"
-        print(f"Tier 0: an approved run was admitted but its bypass-log entry could not be "
-              f"written to {log_file} ({why}). Run: {entry.get('command_preview', '')}",
-              file=sys.stderr)
-        log_event(root, "bypass-log-failed", error=why, entry=entry)
-        return False
+        return _report_bypass_failure(root, entry, exc)
 
 
 def _bypass_log(root: str, a: dict, layer: str, preview: str = "",
-                approved_by: str = "unknown") -> bool:
+                approved_by: str = "unknown") -> str:
     return append_bypass(root, {
         "timestamp": _now_iso(),
         "tier": 0,
@@ -895,4 +933,8 @@ def _main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(_main(sys.argv[1:]))
+    try:
+        sys.exit(_main(sys.argv[1:]))
+    except TimeoutError as exc:
+        print(f"Tier 0: the approval store is busy, nothing was changed ({exc}).", file=sys.stderr)
+        sys.exit(1)
