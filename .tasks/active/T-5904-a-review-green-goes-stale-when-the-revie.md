@@ -467,6 +467,15 @@ Details private (T-5578): `.context/private/security/T-5904/round2/results/`. Or
 - Nine findings between them, all real (details in `.context/private/security/T-5904/round3/results/`): entry type changes with an unchanged object, a memo keyed without modes, changes by others that the task undid between its commits, an archived copy standing in for a removed file, a created file paired with an unrelated earlier removal, the path namespace under a relative-diff setting, an empty difference trusted, a later merge naming the task not seen against every parent, unbounded argument lists.
 - Round 4 (f290a9b29, d60b43011, 23a023b81) fixes F1-F9; 264 T-5904 tests pass (parent re-ran them). Measured: 108 of 149 greens stale, 15 on active tasks; T-3541 newly affected. Worker names three remaining gaps (private notes); round-4 review asked to judge them.
 
+### 2026-12-26 — reviews rounds 4-9 and fix rounds 5-10 (summary)
+- Reviews 4-8: each found narrower gaps (moves into existing files, displacement before R, mention-only commits after R, incomplete history, displaced whole-file deletions); fix rounds 5-9 closed them. Review 9: both seats SAFE-WITH-FIXES, no fail-open path. Round 10 (b1fe364cb, f487a1a21, a063084a8) did M1-M7. Measured throughout round 7-10: 121 of 149 greens stale, 16 on active tasks. Design exclusions confirmed by the parent from the operator's rulings: a change made and undone before HEAD or before R is not stale (state at HEAD); a later mention touching no reviewed path is not stale (rule (a)).
+
+### 2026-12-26 — release files after R stay exempt (operator)
+- **Chose (operator, 2026-12-26, "1"):** keep the T-4779 / T-5079 exemption: a commit after R that touches only release artifacts (top-level `dist/`, or paths a project declares) does not make a green stale, so a release commit that names the tasks it ships does not withdraw their reviews. Round 10's M2 is narrowed back accordingly; its other changes (framework-state-only bookkeeping exemption, the rest of M1-M7) stay.
+- **Why:** release artifacts are generated from reviewed sources, which stay protected; M2 would bring back the regression two field reports fixed (every release withdrawing every shipped task's review), at a cost on every release of every consumer that ships that way.
+- **Accepted limit:** a hand edit to a declared release artifact in a task commit after R is not caught. A rebuild-comparison check could be a later, separate task.
+- **Rejected:** M2 as built (fresh reviews after each such release, or a separate task id per release commit).
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
