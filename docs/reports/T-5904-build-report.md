@@ -348,4 +348,5 @@ Both versions on the same history (`0bddfae65`), 149 pairs of a task and a revie
 - Regression on `d60b43011`: the 126 Python files under `tests/` that name `verdict_ledger` or `commit_records` (T-5904, T-5892, T-5879,
   T-5908 and T-5910 included; `tests/manual` left out because it starts live reviews), first without and then with `PROJECT_ROOT`:
   124 green each time, the other two are helper files without tests. `FW_DISPATCHED_WORKER` was unset, as before.
-- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync at `d60b43011`. It reports drift since,
+  for `agents/termlink/termlink.sh`, which another session is editing; the two files of this task are the same in both copies.
