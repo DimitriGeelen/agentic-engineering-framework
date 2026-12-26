@@ -20,7 +20,7 @@ Nothing local stands in for the objects: replacement refs and grafts are not hon
 commit-graph file is not read, so the bytes and the parents are the ones the id names; and nothing
 inherited chooses the repository, the caller's directory does (`env`). A history cut short (a
 shallow clone, a ref whose object is gone) is refused by `require_complete_history`; a reader of
-all refs uses `whole_history`, which asks for it. `ids`, `ids_with_parents`, `read` and `commits` do
+all refs uses `whole_history`, which asks for it. `ids`, `ids_from`, `ids_with_parents`, `read` and `commits` do
 NOT ask: whoever walks history with them asks first, before anything is filtered out. Those callers
 are pinned, and each one tested, by tests/unit/test_t5892_round4_completeness.py.
 
@@ -161,11 +161,23 @@ def env() -> dict[str, str]:
     return e
 
 
+#: The most a whole command may take, well below what the system accepts, and one argument of it.
+_COMMAND, _ARGUMENT = 500_000, 131_000
+
+
+def bounded(args: Sequence[str]) -> Sequence[str]:
+    """`args`, the arguments of one git call. Raises HistoryRecordError when they are too long for a command."""
+    sizes = [len(os.fsencode(a)) + 9 for a in args]     # its end, and its place in the list
+    if sum(sizes) > _COMMAND or max(sizes, default=0) > _ARGUMENT:
+        raise HistoryRecordError(f"a git {args[0]} command of {sum(sizes)} bytes is too long to run")
+    return args
+
+
 def _git(root: str | Path, args: list[str], data: bytes | None = None, timeout: int = TIMEOUT,
          warnings: bool = True) -> bytes:
     """git's stdout. `warnings=False` refuses an answer that came with anything on stderr: git can leave
     something out of a listing, say so there, and still exit 0."""
-    cp = subprocess.run(["git", *args], cwd=str(root), input=data, capture_output=True, timeout=timeout,
+    cp = subprocess.run(["git", *bounded(args)], cwd=str(root), input=data, capture_output=True, timeout=timeout,
                         env=env())
     if cp.returncode:
         raise subprocess.CalledProcessError(cp.returncode, ["git", *args[:3]], cp.stdout, cp.stderr)
@@ -191,16 +203,23 @@ def is_ancestor(root: str | Path, old: str, new: str) -> bool:
     return _yes(root, ["merge-base", "--is-ancestor", old, new])
 
 
-def common_ancestor(root: str | Path, shas: Sequence[str]) -> str | None:
-    """A best common ancestor of all of the commits `shas`, None when git says that they have none."""
-    cp = subprocess.run(["git", "merge-base", "--octopus", *shas], cwd=str(root), capture_output=True,
-                        timeout=TIMEOUT, env=env())
-    if cp.returncode not in (0, 1) or cp.returncode and (cp.stderr.strip() or cp.stdout.strip()):
-        raise subprocess.CalledProcessError(cp.returncode, ["git", "merge-base", "--octopus"], cp.stdout, cp.stderr)
-    found = parse_ids(cp.stdout)
-    if bool(found) != (cp.returncode == 0):
-        raise HistoryRecordError("git merge-base --octopus said that there is an ancestor and did not name it")
-    return found[0][0] if found else None
+def common_ancestor(root: str | Path, shas: Sequence[str], most: int = 1000) -> str | None:
+    """A common ancestor of all of the commits `shas`, None when git says that they have none. It is a best one
+    when there are at most `most`; more are asked about in groups, each with the answer for those before it."""
+    got, rest = None, list(shas)
+    while rest:
+        some, rest = [*([got] if got else []), *rest[:most]], rest[most:]
+        cp = subprocess.run(["git", *bounded(["merge-base", "--octopus", *some])], cwd=str(root), capture_output=True,
+                            timeout=TIMEOUT, env=env())
+        if cp.returncode not in (0, 1) or cp.returncode and (cp.stderr.strip() or cp.stdout.strip()):
+            raise subprocess.CalledProcessError(cp.returncode, ["git", "merge-base", "--octopus"], cp.stdout, cp.stderr)
+        found = parse_ids(cp.stdout)
+        if bool(found) != (cp.returncode == 0):
+            raise HistoryRecordError("git merge-base --octopus said that there is an ancestor and did not name it")
+        if not found:
+            return None
+        got = found[0][0]
+    return got
 
 
 def is_commit(root: str | Path, rev: str) -> bool:
@@ -473,6 +492,11 @@ def ids(root: str | Path, *rev_args: str, timeout: int = TIMEOUT) -> list[str]:
     return [r[0] for r in parse_ids(_git(root, ["rev-list", *rev_args], timeout=timeout, warnings=False))]
 
 
+def ids_from(root: str | Path, revs: Sequence[str]) -> list[str]:
+    """`ids` of what `revs`, commit ids and ^ids of any number, select."""
+    return [r[0] for r in parse_ids(_git(root, ["rev-list", "--stdin"], _stdin(revs), warnings=False))]
+
+
 def ids_with_parents(root: str | Path, *rev_args: str) -> list[tuple[str, list[str]]]:
     """[(id, parent ids)]. In a path-limited walk git names the nearest listed ancestors as the parents."""
     return [(r[0], r[1:]) for r in parse_ids(_git(root, ["rev-list", "--parents", *rev_args], warnings=False))]
@@ -587,6 +611,21 @@ def _stdin(shas: Iterable[str]) -> bytes:
     return "".join(f"{s}\n" for s in shas).encode()
 
 
+def sizes(root: str | Path, oids: Iterable[str]) -> dict[str, int]:
+    """{object id: its size}, 0 for one that is not in the repository (what a submodule points at)."""
+    asked = sorted(set(oids))
+    rows = _git(root, ["cat-file", "--batch-check"], _stdin(asked), warnings=False).split(b"\n")
+    if rows.pop() != b"" or len(rows) != len(asked):
+        raise HistoryRecordError("git cat-file did not answer for every object")
+    got = {}
+    for oid, row in zip(asked, rows):
+        f = row.split(b" ")
+        if f[0] != oid.encode() or f[1:] != [b"missing"] and (len(f) != 3 or not f[2].isdigit()):
+            raise HistoryRecordError(f"the size of object {oid[:9]} could not be read")
+        got[oid] = int(f[2]) if len(f) == 3 else 0
+    return got
+
+
 def read(root: str | Path, shas: list[str], timeout: int = TIMEOUT, decode: bool = True) -> list[Commit]:
     """The commits `shas`, in that order. Raises when one of them is not text; with `decode=False` that
     is left to whoever asks for the text."""
@@ -687,19 +726,3 @@ def hunks(root: str | Path, old: str, new: str) -> list[tuple[tuple[int, int], t
     if not got:
         raise HistoryRecordError(f"the difference of blobs {old[:9]} and {new[:9]} could not be read")
     return got
-
-
-def made_by_merge(root: str | Path, merge: Commit) -> list[str]:
-    """The paths at which `merge` has something that none of its parents has: git's dense combined diff, which
-    leaves out whatever was taken from one parent as it was."""
-    at = top(root)
-
-    def ask(*how: str) -> bytes:
-        return _git(at, ["diff-tree", "--cc", "--no-commit-id", "-r", "--no-renames", "--no-relative", "--no-ext-diff",
-                         "--no-textconv", "--no-color", "--ignore-submodules=none", *how], warnings=False)
-
-    out = ask("-z", "--name-only", merge.sha).split(b"\0")
-    if out.pop() != b"":
-        raise HistoryRecordError(f"the paths of merge {merge.sha[:9]} could not be read")
-    names = [os.fsdecode(n) for n in out if n]
-    return [n for n in names if ask("-p", merge.sha, "--", f":(top,literal){n}").strip()]
