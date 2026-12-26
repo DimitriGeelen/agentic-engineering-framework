@@ -100,9 +100,10 @@ OWN = pytest.mark.parametrize("message", [f"{TID}: follow-up", f"fixup! {TID}: w
 @OWN
 @pytest.mark.parametrize("files, counts", [
     ({STATE: "1\n"}, None), ({STATE: "1\n", H: "1\n"}, H), ({STATE: "1\n", F: WORK + "\n\nmore()\n"}, F), ({}, "changes no file"),
-    ({DIST: "1\n"}, DIST), ({KIT: "1\n"}, KIT), ({STATE: "1\n", DIST: "1\n"}, DIST), ({STATE: "1\n", KIT: "1\n"}, KIT)],
-    ids=["state", "state and a file", "state and a reviewed file", "nothing", "dist", "declared", "state and dist",
-         "state and declared"])
+    ({DIST: "1\n"}, None), ({KIT: "1\n"}, None), ({STATE: "1\n", DIST: "1\n", KIT: "1\n"}, None),
+    ({DIST: "1\n", H: "1\n"}, H), ({STATE: "1\n", KIT: "1\n", H: "1\n"}, H), ({"docs/kit/x": "1\n"}, "docs/kit/x")],
+    ids=["state", "state and a file", "state and a reviewed file", "nothing", "dist", "declared",
+         "state, dist and declared", "dist and a file", "state, declared and a file", "beside the declared"])
 def test_a_later_commit_of_the_task_with_an_unrelated_change(repo, message, files, counts):
     rev = declared(repo)
     sha = commit(repo, message, files, who=MINE)
@@ -116,20 +117,34 @@ def test_a_later_commit_of_the_task_with_an_unrelated_change(repo, message, file
 
 @pytest.mark.parametrize("path", [DIST, KIT])
 def test_only_release_artifacts_changed(repo, path):
-    """By another task the green stands, also when it names this one; by this task it does not."""
+    """By another task that names this one, and by this task (operator ruling 2026-12-26, T-4779)."""
     rev = declared(repo)
     commit(repo, f"T-3: release 1\n\nShips {TID}", {path: "1\n"})
     assert stale(repo, rev) is None
     commit(repo, f"{TID}: patch", {path: "2\n"}, who=MINE)
-    assert f"touches {path}" in why(repo, rev)
+    assert stale(repo, rev) is None
 
 
-@pytest.mark.parametrize("message", [f"{TID}, T-3: release 1", f"release 1\n\nShips {TID} and T-3"])
-def test_a_release_counts_as_work_of_a_task_unless_its_subject_is_another_ones(repo, message):
-    """The cost of M2: a release that lists its tasks in the subject, or in the body under a subject without an id."""
-    rev = declared(repo)
-    commit(repo, message, {DIST: "1\n"})
-    assert f"touches {DIST}" in why(repo, rev)
+OTHER = "T-3"
+
+
+@pytest.mark.parametrize("message", [f"{TID}, {OTHER}: release 1", f"release 1\n\nShips {TID} and {OTHER}"])
+@pytest.mark.parametrize("later", [False, True], ids=["last", "and a change after it"])
+def test_a_release_of_two_tasks_leaves_both_greens(repo, message, later):
+    """One release commit that is the work of both; it counts only when it also touches what was reviewed."""
+    declared(repo)
+    rev = commit(repo, f"{OTHER}: work", {H: LONG})     # both are reviewed here
+
+    def of(tid: str):
+        return vl._stale_fault(vl._Base(repo.path, tid, ""), {"revision": rev})
+    commit(repo, message, {DIST: "1\n", KIT: "1\n"})
+    if later:
+        commit(repo, "T-4: unrelated", {Z: "1\n"})
+    assert of(TID) is None and of(OTHER) is None
+    commit(repo, message, {DIST: "2\n", KIT: "2\n", F: WORK + "\n\nmore()\n"})
+    for t in (TID, OTHER):
+        said = of(t)
+        assert said[0] == "stale-review" and f"{t} work changed after" in said[1] and f"touches {F}" in said[1]
 
 
 def test_a_later_merge_of_the_task_that_differs_in_state_only(repo):
