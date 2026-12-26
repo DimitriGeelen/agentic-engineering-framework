@@ -40,7 +40,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T11:55:56Z
-last_update: 2026-12-25T21:34:50Z
+last_update: 2026-12-25T21:51:45Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -397,7 +397,13 @@ Details private (T-5578): `.context/private/security/T-5904/round1/results/`. (b
 - **Accepted, not fixed (limits stated in the build report):** a textually clean merge that changes how the reviewed code is reached (behaviour, not text) cannot be judged by git; an undo by someone else with a non-standard message ("Back out …") that does not name the task is later work of others under the operator's ruling.
 
 ### 2026-12-25 — independent review round 2 (codex UNSAFE, claude-code UNSAFE; both independent; uses logged)
-Details private (T-5578): `.context/private/security/T-5904/round2/results/`. Ordinary git use still lets a green survive: a task delivered by one clean owned merge leaves no reviewed paths at all (a regression from R4: later deletion, mention or revert of that merge goes unnoticed); new task work after R escapes once someone renames it; a revert of a reapply (revert of a revert) is not recognised; a squash or retitled cherry-pick that names the task only in its body is not recognised when reverted; a rename cycle with a reused name hides a deleted file. Also over-refusal when an unrelated file later reuses a reviewed file's old name, and a valid merge-tree output (a conflict with no conflicted file) read as unreadable. Pattern: each round patches one way of following a path through history, and the next round finds another. Next step pending with the operator (design question).
+Details private (T-5578): `.context/private/security/T-5904/round2/results/`. Ordinary git use still lets a green survive: a task delivered by one clean owned merge leaves no reviewed paths at all (a regression from R4: later deletion, mention or revert of that merge goes unnoticed); new task work after R escapes once someone renames it; a revert of a reapply (revert of a revert) is not recognised; a squash or retitled cherry-pick that names the task only in its body is not recognised when reverted; a rename cycle with a reused name hides a deleted file. Also over-refusal when an unrelated file later reuses a reviewed file's old name, and a valid merge-tree output (a conflict with no conflicted file) read as unreadable. Pattern: each round patches one way of following a path through history, and the next round finds another.
+
+### 2026-12-26 — design: the content check replaces path-following (operator)
+- **Chose (operator, 2026-12-26, verbatim: "go with the content check for T-5904"):** a green stands while the exact reviewed change is still present at HEAD. At record time the reviewed change (the diff from just before the task's work to the reviewed revision R) is kept as evidence; at each check it is tested against HEAD (as `git apply --reverse --check` tests whether a patch is still applied, with minimal context to limit over-refusal). Present → the reviewed lines ship unchanged, however history got there; not present → stale. Kept from the earlier rules: a commit after R that names the task (new task work) is stale; R not an ancestor of HEAD is stale; any failure to answer is the typed unreadable fault.
+- **Why:** path-following needs a rule per way git moves code (renames, merges, reverts of reverts, squashes, cherry-picks); two review rounds each found more, and round 2 introduced a fail-open. A content check answers all of them with one question.
+- **Rejected:** a third round of path-following patches (option 2); shipping with the gaps (option 3, carries a fail-open).
+- **Accepted costs:** edits by others right next to the reviewed lines can make a green stale (safe direction); a textually clean merge that changes how the reviewed code is reached is still beyond git (stated limit).
 
 ## Decision
 
