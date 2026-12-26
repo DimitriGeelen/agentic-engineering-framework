@@ -66476,3 +66476,39 @@ scan_id: R-cc27bd87
 task_id: T-5951
 payload:
   task_file: .tasks/active/T-5951-the-projects-main-session-signs-with-its.md
+---
+kind: scan_emitted
+timestamp: '2026-12-26T23:53:34Z'
+scan_id: R-780fe835
+task_id: T-5908
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-26T23:53:34Z'
+scan_id: R-780fe835
+task_id: T-5908
+payload:
+  task_file: .tasks/active/T-5908-verdictledger-and-humanacticks-disagree-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-26T23:54:58Z'
+scan_id: R-e31ca16e
+task_id: T-5910
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-26T23:54:58Z'
+scan_id: R-e31ca16e
+task_id: T-5910
+payload:
+  task_file: .tasks/active/T-5910-judge-can-propose-a-restatement-longer-t.md
