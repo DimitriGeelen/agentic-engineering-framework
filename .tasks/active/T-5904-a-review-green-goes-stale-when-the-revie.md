@@ -151,6 +151,13 @@ bvp_scores_proposed:
 - [x] L1: a file the task took away and that others brought back before the task's next commit on it, or before the review, is work that did not stand: any later change that ships makes the green stale; a file the task itself made again is not (tested)
 - [x] L2: only a removal, or a file that differs between before the task's work and the review, is something to compare with (tested)
 - [x] L3: a commit of the task after the review that changes no file at all makes the green stale, unless everything that ships is as it was reviewed; one that changed only framework state or release artifacts stays exempt as in H2, because the commit that records the verdict is one (counting those too makes 149 of 149 greens stale)
+- [x] M1: a later commit that names the task and makes a file from one the task took away makes the green stale, from any version the file had before one of the task's commits; a file that was there beside the removed one is not made from it (tested)
+- [x] M2: of the task's later commits only those that change nothing but framework state are exempt; one that touches a release artifact counts, also when nothing but release artifacts changed (narrows H2 and L3; reverses the answer of T-4779 and T-5079 for a release commit that is the task's own; measured: 121 of 149 before and after)
+- [x] M3: framework state is a list of named places; every other file under `.context/` and `.tasks/` is compared like any work (tested for each entry; measured: 121 of 149 before and after)
+- [x] M4: a subject that lists the task in any place of its opening list makes the commit the task's own (it already did; tested with an unrelated file and without one)
+- [x] M5: `fw reviewer verdict status` lists, for a green that counts, the task's own commits since the reviewed revision with their paths
+- [x] M6: one answer of git's is read up to 256 MiB and file content is compared up to 64 MiB at a time; more is the typed unreadable reason, and of a file that is not text only the first 8000 bytes are read (tested with small limits)
+- [x] M7: the boundary of the exemption is tested from both sides: state, state with a file, state with a reviewed file, no file, `dist/`, a declared artifact, and a tree that ships as reviewed; a listing of paths that came with a warning is refused
 - [ ] A two-vendor independent review of the change before close
 
 ### Human
@@ -342,6 +349,7 @@ python3 -m pytest -q tests/unit/test_t5904_staleness.py > /tmp/t5904-v.out 2>&1 
 python3 -m pytest -q tests/unit/test_t5904_round2_history_of_the_paths.py > /tmp/t5904-r2.out 2>&1 && grep -q passed /tmp/t5904-r2.out
 python3 -m pytest -q tests/unit/test_t5904_round3_content.py > /tmp/t5904-r3.out 2>&1 && grep -q passed /tmp/t5904-r3.out
 python3 -m pytest -q tests/unit/test_t5904_round6_displacement.py tests/unit/test_t5904_round6_answers.py > /tmp/t5904-r6.out 2>&1 && grep -q passed /tmp/t5904-r6.out
+python3 -m pytest -q tests/unit/test_t5904_round10_history.py tests/unit/test_t5904_round10_answers.py tests/unit/test_t5904_round10_status.py > /tmp/t5904-r10.out 2>&1 && grep -q passed /tmp/t5904-r10.out
 python3 -m pytest -q tests/unit/t4779_stale_review_release_test.py tests/unit/t5116_stale_mention_test.py > /tmp/t5904-w.out 2>&1 && grep -q passed /tmp/t5904-w.out
 bin/fw vendor self --check --task T-5904
 

@@ -640,3 +640,79 @@ The same 149 pairs of a task and a reviewed revision with a green, 18 on active 
 - Regression: the 142 Python files selected as in round 8, first without, then with `PROJECT_ROOT`; `FW_DISPATCHED_WORKER` unset. 4022 passed in each run, no failures.
   Two of the files are helpers without tests.
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
+
+## Round 10: files that come back elsewhere, release artifacts, authored files, limits
+
+Fixes for the findings of both independent reviews of round 9. Where this section differs from the text above, this section holds.
+
+Commits: `b1fe364cb` (code, tests), `f487a1a21` (vendored copy), and the commit that adds this section and the criteria M1-M7.
+
+### For the operator: M2 turns around the answer of T-4779 and T-5079
+
+T-4779 (a field report of project 832) said that a release commit which only adds `dist/` files must not make the greens of the shipped tasks stale. T-5079 extended
+that to declared artifacts. Under M2 it does, whenever that commit counts as work of the task:
+
+| Release commit that touches only artifacts | Greens of the tasks it names |
+|---|---|
+| subject lists them: `T-1, T-2: release 1.0` | **stale** (stood before) |
+| subject without a task id, body lists them: `release 1.0` … `Ships T-1` | **stale** (stood before) |
+| subject is another task's: `T-9: release 1.0` … `Ships T-1` | stand, as before |
+
+In this repository that costs nothing (measured below), because it has no `dist/`. **A project that releases as in the first two rows needs a new review of every shipped
+task that is still open, at each release.** To avoid that, it has to give the release commit its own task id. The two tests that pinned the old answer now pin both answers.
+Whether the narrow rule stays is the operator's decision.
+
+### What holds now
+
+| | Property |
+|---|---|
+| M1 | A later commit that names the task and makes a file from one the task took away makes the green stale. Every version the file had just before one of the task's commits counts as the source. A file that was already there beside the removed one is not made from it. |
+| M2 | Of the task's later commits only those that change nothing but framework state are exempt. One that touches a release artifact counts, also when nothing but artifacts changed. |
+| M3 | Framework state is a list of places (below). Every other file in the two trees is compared like any work. |
+| M4 | A subject that lists the task in any place of its opening list (`T-2, T-1: …`) makes the commit the task's own. It already did; it is now tested. |
+| M5 | `fw reviewer verdict status` names, for a green that counts, all commits of the task since the reviewed revision, with up to 5 paths of each. It is part of the reason text: the documented JSON keys are unchanged. |
+| M6 | One answer of git's is read up to 256 MiB; file content is compared up to 64 MiB at a time. More is the typed unreadable reason. Of a file that is not text only the first 8000 bytes are read. The largest answer in the measurement was 20 MiB. |
+| M7 | The boundary of the exemption is tested from both sides. |
+| | A listing of changed paths that came with a warning is refused. |
+
+**Kept as framework state (M3)**, everything else is compared:
+
+- `.tasks/`: `active/`, `completed/`, `.id-highwater`, `.id-ledger.jsonl`, `.writing`
+- `.context/`, directories: `reviews`, `audits`, `costs`, `approvals`, `working`, `handovers`, `episodic`, `sessions`, `scans`, `arcs`, `inbox`, `pickup`, `issues`, `bus`,
+  `sidecar`, `message-archive`, `qa`, `dispatch`, `dispatch-blobs`, `dispatch-results`, `cron` (generated), `monitors`, `telemetry`, `locks`, `circuits`, `releases`, `bvp`
+- `.context/`, files: `bypass-log.yaml`, `concerns.yaml`, `inbox.yaml`, `dispatches.jsonl`, `dispatch-outcomes.jsonl`, `triage-dispositions.jsonl`,
+  `bvp-auto-promote-log.yaml`, `bvp-driver-proposals.jsonl`, `bvp-weight-history.yaml`
+- `.context/project/`, files: `assumptions.yaml`, `concerns.yaml`, `decisions.yaml`, `learnings.yaml`, `patterns.yaml`, `practices.yaml`, `metrics-history.yaml`,
+  `enforcement-baseline.sha256`
+
+Compared now, for example: task templates, `.context/project/workflows/`, `governance.yaml`, `cron-registry.yaml`, the process maps in `.context/designer/`, and any place
+the list does not know.
+
+### Measured
+
+The same 149 pairs of a task and a reviewed revision with a green, 18 on active tasks, all at `0ca63f7d2`:
+
+| | stale | on active tasks | unreadable |
+|---|---|---|---|
+| round 9 | 121 | 16 | 0 |
+| M2 without M3 | 121 | 16 | 0 |
+| M3 without M2 | 121 | 16 | 0 |
+| **round 10** | **121** | **16** | 0 |
+
+- **No pair changed, no task is newly affected**, and no reason text changed. The active tasks with a stale green are still T-2410, T-2801, T-3078, T-3541, T-4239, T-4458,
+  T-5301, T-5517.
+- M3 finds more work that did not stand before the review in T-3580 and T-4706; their greens were stale already.
+- Measured again with the final code, HEAD moving on to `dea555a75`: the same counts, twice for each version.
+- Run time per revision (median, 90 % within, slowest), two runs each on a busy host: round 9 took 1.6 / 2.5 / 8.3 s and 1.5 / 3.0 / 10.7 s, round 10 took 1.5 / 2.5 /
+  17.9 s and 1.1 / 2.1 / 11.0 s.
+
+### Tests
+
+- New: `tests/unit/test_t5904_round10_history.py`, `_answers.py` and `_status.py`, 141 cases. 67 of the 94 that exist under the code of round 9 fail there (the others are
+  one case for each entry of the list of state, which has 2 entries there); the rest are controls or pin what already held.
+- Changed: the tests of T-4779 and T-5079 as said above; six files of earlier rounds used a made-up state path that is not on the list; one helper and one parameter follow
+  the new way of reading.
+- Regression: 145 Python files (those of round 9 and the new ones), first without, then with `PROJECT_ROOT`; `FW_DISPATCHED_WORKER` unset. 4165 passed in each run, no
+  failures. Two of the files are helpers without tests.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync. `bin/fw vendor self` also refreshed the copies of ten files that other tasks had
+  changed; those are not part of these commits.
