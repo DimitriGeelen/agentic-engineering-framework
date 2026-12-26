@@ -41,6 +41,9 @@ from pathlib import Path
 #: shows the model never got it). See hooks.prompt and T-3840 ## Decisions.
 MAX_SURFACINGS = 2
 SHOWN_CAP = 5000
+#: T-5958: the `by` value for a message the agent named in `alerts --mark-seen
+#: <id>`. Plain "alerts" is the older bulk mark, which proves nothing was read.
+NAMED = "alerts-named"
 
 
 def _root() -> Path:

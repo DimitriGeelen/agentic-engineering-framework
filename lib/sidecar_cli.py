@@ -29,6 +29,7 @@ import argparse
 import json
 import os
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -508,6 +509,12 @@ def _meta(value, default: str = "-") -> str:
     return hooks.safe_meta(value, default)
 
 
+def _fw_line(args: str) -> str:
+    """A printed fw command (T-5302)."""
+    from lib import fw_command
+    return fw_command.user_command(args)
+
+
 def _who(label) -> str:
     """T-4145: a sender label — the fixed UNATTRIBUTED text passes, anything a peer wrote is token-reduced."""
     return inbox.UNATTRIBUTED if label in (None, "", inbox.UNATTRIBUTED) else _meta(label)
@@ -693,8 +700,21 @@ def cmd_alerts(args) -> int:
     orphans = addressing.orphan_inboxes() if shutil.which("termlink") else []
     lock = alerts.inbox_lock()  # T-5281: a bind cuts our unsigned reads off
     lock_json = {"state": lock["state"], "detail": lock["detail"]}
+    # T-5958: None = flag absent, [] = bare flag (marks nothing), else the named ids.
+    named = args.mark_seen if isinstance(args.mark_seen, list) else None
+    marked: list[dict] = []
+    refused: list[tuple[str, str]] = []
     try:
+        if named:
+            # The whole unseen set, not the --limit page: an id is valid wherever it sits.
+            # Marked before listing, so the listing below is what is STILL unseen.
+            unseen = alerts.collect(limit=0)
+            marked, refused = alerts.resolve(
+                named, unseen + alerts.withheld_unread(), alerts.known_ids(unseen))
+            alerts.mark_seen(marked)
         rows = alerts.collect(limit=args.limit)
+        known = alerts.known_ids(rows)
+        n_withheld = sum(1 for r in alerts.withheld_unread() if not r["answered"])
     except Exception as e:
         reason = str(e) or type(e).__name__
         if args.json:
@@ -712,7 +732,9 @@ def cmd_alerts(args) -> int:
         print(json.dumps({"checked": True, "mail": [
             {k: v for k, v in r.items() if not k.startswith("_")} for r in rows],
             "orphan_inboxes": orphans, "host_shared": shared,
-            "inbox_lock": lock_json}, indent=2))
+            "inbox_lock": lock_json, "withheld_unread": n_withheld,
+            "marked_seen": [r["id"] for r in marked],
+            "refused": [{"id": i, "reason": why} for i, why in refused]}, indent=2))
     elif not rows:
         for line in shared:
             print(line)
@@ -733,7 +755,7 @@ def cmd_alerts(args) -> int:
                       f"{_meta(r['id'])} (dm, unanswered {_meta(r.get('age_hours'))}h):")
             else:
                 print(f"  - {flag}{_who(r['from'])} [{_meta(r['conversation_id'])}] "
-                      f"{_meta(r['id'][:12])} ({_meta(r['route'])}):")
+                      f"{alerts.printed_id(r['id'], known)} ({_meta(r['route'])}):")
             print(_framed(r["first_line"]))
     if not args.json and any(r["route"] == "dm" for r in rows):
         print(f"  dm mail stays listed until this project posts on that rail; if it was "
@@ -746,9 +768,20 @@ def cmd_alerts(args) -> int:
             print(line)
         for line in _issue_reply_lines():
             print(line)
-    if args.mark_seen and rows:
-        alerts.mark_seen(rows)
-    return 0
+        if n_withheld:
+            print(f"withheld, maybe never read: {n_withheld} message(s) were marked seen without "
+                  f"being named and will not be shown again. List them: "
+                  f"{_fw_line('sidecar held-unsurfaced --withheld')}")
+        for r in marked:
+            print(f"marked seen: {_meta(r['id'])} from {_who(r['from'])}")
+    # stderr, so discarding the listing does not discard the refusal.
+    for want, why in refused:
+        print(f"NOT marked seen: {_meta(want)}: {why}", file=sys.stderr)
+    if named == []:
+        print("NOTHING marked seen: name the ids you have read, as printed in the listing you "
+              f"read them in: {_fw_line('sidecar alerts --mark-seen <id> [<id> ...]')} (T-5958)",
+              file=sys.stderr)
+    return 2 if refused or named == [] else 0
 
 
 #: T-3966 (010's question): DM rails are keyed by `termlink whoami`, which is the
@@ -1109,13 +1142,52 @@ def cmd_held_unsurfaced(args) -> int:
     """T-4207: receiver mail held past --threshold-hours that no session was
     ever shown. Exit 0 always (a backlog is a finding); the fact function is
     local, so there is no rc 2 path here."""
-    rows = inject.held_unsurfaced(threshold_hours=args.threshold_hours)
+    if getattr(args, "withheld", False):
+        return _withheld_unread(args)
+    threshold = 24.0 if args.threshold_hours is None else args.threshold_hours
+    rows = inject.held_unsurfaced(threshold_hours=threshold)
     if args.json:
         print(json.dumps(rows, indent=2))
         return 0
     for row in rows:
         age = "unknown" if row["age_hours"] is None else row["age_hours"]
         print(f"{_meta(row['msg_id'])}\t{age}\t{_who(row['from'])}")
+    return 0
+
+
+def _withheld_unread(args) -> int:
+    """T-5958: `held-unsurfaced --withheld` — mail marked shown that nothing shows was read."""
+    from lib.sidecar import alerts
+    now = datetime.now(timezone.utc)
+    rows = []
+    for r in alerts.withheld_unread():
+        try:
+            stored = datetime.fromisoformat(r["stored_at"])
+            if stored.tzinfo is None:
+                stored = stored.replace(tzinfo=timezone.utc)
+            age = round((now - stored).total_seconds() / 3600, 1)
+        except ValueError:
+            age = None
+        if age is not None and age < (args.threshold_hours or 0):
+            continue
+        rows.append({k: v for k, v in r.items() if not k.startswith("_")} | {"age_hours": age})
+    if args.json:
+        print(json.dumps(rows, indent=2))
+        return 0
+    if not rows:
+        print("withheld without evidence of being read: none")
+        return 0
+    n_ans = sum(1 for r in rows if r["answered"])
+    print(f"withheld without evidence of being read: {len(rows) - n_ans} unanswered, "
+          f"{n_ans} answered since")
+    for r in rows:
+        age = "unknown age" if r["age_hours"] is None else f"{r['age_hours']}h"
+        state = "answered since" if r["answered"] else "unanswered"
+        print(f"  - {_who(r['from'])} {_meta(r['id'])} ({age}, {state}, marked by "
+              f"{_meta(r['marked_by'])}):")
+        print(_framed(r["first_line"]))
+    print(f"  Read one: {_fw_line('sidecar inbox --show <id>')}")
+    print(f"  When read, take it off this list: {_fw_line('sidecar alerts --mark-seen <id>')}")
     return 0
 
 
@@ -1879,8 +1951,10 @@ def build_parser() -> argparse.ArgumentParser:
                         "routes, read-only; prints NOT CHECKED (exit 3) when it cannot read")
     al.add_argument("--limit", type=int, default=10)
     al.add_argument("--json", action="store_true")
-    al.add_argument("--mark-seen", action="store_true",
-                    help="record the listed messages as shown (prompt hook will not repeat them)")
+    al.add_argument("--mark-seen", nargs="*", metavar="ID", default=None,
+                    help="record the NAMED messages (id or printed prefix) as read, so they are "
+                    "not shown again; without ids it marks nothing (exit 2, also when an id is "
+                    "refused) (T-5958)")
     al.set_defaults(func=cmd_alerts)
 
     oi = sub.add_parser("orphan-inboxes", help="unread project-level inboxes on this hub that "
@@ -1965,7 +2039,11 @@ def build_parser() -> argparse.ArgumentParser:
     hu = sub.add_parser("held-unsurfaced", help="peer mail held longer than "
                         "--threshold-hours that no session was ever shown (T-4207, "
                         "fw doctor / fw audit fact source)")
-    hu.add_argument("--threshold-hours", type=float, default=24.0)
+    hu.add_argument("--threshold-hours", type=float, default=None,
+                    help="default 24; with --withheld, 0")
+    hu.add_argument("--withheld", action="store_true",
+                    help="instead: mail marked shown (and so withheld) with no evidence that "
+                    "the agent read it (T-5958)")
     hu.add_argument("--json", action="store_true")
     hu.set_defaults(func=cmd_held_unsurfaced)
 

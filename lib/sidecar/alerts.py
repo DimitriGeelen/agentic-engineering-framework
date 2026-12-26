@@ -19,6 +19,11 @@ because nothing here read DM rails. Unlike the two routes above these are not
 "unseen" but "unacted": they stay listed until we post on that rail, or the
 post is marked handled in `dm.HANDLED_FILE`; --mark-seen does not hide them.
 
+T-5958: `--mark-seen` marks only ids the agent NAMES. It used to mark every row
+the same call listed, so a message that arrived after the agent last read its
+mail was marked shown without being read (output discarded or cut) and the
+receiver withheld it for good. See `resolve` and `withheld_unread`.
+
 Any failure to read raises `Unreadable`; the CLI turns it into
 `NOT CHECKED: <reason>` (exit 3). Never an empty answer for a failed read.
 """
@@ -142,7 +147,100 @@ def lock_lines(state: str, detail: str) -> list[str]:
 
 
 def mark_seen(rows: list[dict]) -> None:
-    """Record the listed messages as shown, so the prompt hook and a later
-    `alerts` call do not repeat them."""
+    """Record messages the agent NAMED as shown, so the prompt hook and a later
+    `alerts` call do not repeat them. Pass only rows from `resolve`."""
     seen.mark_shown([(r["id"], r.get("_msg")) for r in rows if not r.get("_unacted")],
-                    by="alerts")
+                    by=seen.NAMED)
+
+
+#: Characters of an id the listing prints, and the fewest a prefix may have.
+PRINTED_ID = 12
+MIN_PREFIX = 8
+
+
+def known_ids(rows: list[dict]) -> set[str]:
+    """Every message id this project knows: listed, in the shown ledger, or in
+    the receiver store. A prefix must be unique among ALL of them: if the
+    message the agent read has left the listing, its prefix must not fall
+    through to a newer message that happens to share it."""
+    return ({str(r["id"]) for r in rows} | set(seen.shown())
+            | set(receiver.list_pending_messages()))
+
+
+def printed_id(mid: str, known: set[str]) -> str:
+    """The form of an id the listing prints: a short prefix when it names one
+    message, else the whole id."""
+    from .hooks import safe_meta
+    short = mid[:PRINTED_ID]
+    if (len(mid) <= PRINTED_ID or safe_meta(short, "-") != short
+            or len({seen.base(k) for k in known if k.startswith(short)}) > 1):
+        return safe_meta(mid, "-")
+    return short
+
+
+def resolve(wanted: list[str], rows: list[dict],
+            known: set[str]) -> tuple[list[dict], list[tuple[str, str]]]:
+    """Match the ids an agent named against `rows` (unseen mail plus
+    `withheld_unread`). Returns (rows to mark, [(id, why refused)]). Nothing
+    is ever matched that was not named."""
+    from .hooks import safe_meta
+    picked: dict[str, dict] = {}
+    refused: list[tuple[str, str]] = []
+    for want in wanted:
+        hits = [r for r in rows if want in (r["id"], safe_meta(r["id"], "-"))]
+        if not hits and want not in known:
+            if len(want) < MIN_PREFIX:
+                refused.append((want, f"too short: give the id as printed (at least "
+                                      f"{MIN_PREFIX} characters)"))
+                continue
+            if len({seen.base(k) for k in known if k.startswith(want)}) > 1:
+                refused.append((want, "ambiguous: more than one message starts with it; "
+                                      "give the full id"))
+                continue
+            hits = [r for r in rows if str(r["id"]).startswith(want)]
+        if not hits:
+            refused.append((want, "no unseen message has this id (already seen, answered, "
+                                  "or mistyped)"))
+        elif hits[0].get("_unacted"):
+            refused.append((want, "a dm stays listed until this project answers on that rail"))
+        else:
+            for r in hits:
+                picked[r["id"]] = r
+    return list(picked.values()), refused
+
+
+def withheld_unread() -> list[dict]:
+    """T-5958: stored mail marked shown with no evidence the agent read it:
+    never confirmed handed over, and neither named in `--mark-seen` nor printed
+    in full by `fw sidecar inbox`. The receiver withholds these for good.
+
+    `answered` is True when we have replied since; such a message is listed only
+    if a bulk `alerts --mark-seen` marked it, because the reply may have come
+    after the loss. Unanswered first, newest first. Local and read-only."""
+    waiting = receiver.awaiting_handover()
+    reasons = seen.withheld(waiting)
+    table = seen.shown()
+    out: list[dict] = []
+    for mid in waiting:
+        reason = reasons.get(mid)
+        if reason is None:
+            continue
+        msg = receiver.read_message(mid) or {}
+        by = {(table.get(k) or {}).get("by") for k in seen.keys_for(mid, msg) if k in table}
+        if by & {seen.NAMED, "inbox-cli"}:
+            continue
+        if reason == "answered" and "alerts" not in by:
+            continue
+        out.append({
+            "id": mid,
+            "from": inbox.sender_label(msg),
+            "conversation_id": msg.get("conversation_id"),
+            "stored_at": str(msg.get("_stored_at") or ""),
+            "marked_by": ",".join(sorted(b for b in by if b)) or "unknown",
+            "answered": reason == "answered",
+            "first_line": _first_line(msg.get("body")),
+            "_msg": msg,
+        })
+    out.sort(key=lambda r: r["stored_at"], reverse=True)
+    out.sort(key=lambda r: r["answered"])
+    return out

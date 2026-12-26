@@ -55,7 +55,7 @@ Present this format (fill from gathered data):
 
 ## Step 3: Offer Next Steps
 
-If Needs Attention listed peer mail: acknowledge each sender on arrival (a short "received, answer to follow" on their inbox) before other work. Then run `<fw> sidecar alerts --mark-seen`, so the same mail is not shown again.
+If Needs Attention listed peer mail: acknowledge each sender on arrival (a short "received, answer to follow" on their inbox) before other work. Then run `<fw> sidecar alerts --mark-seen <id> [<id> ...]`, naming only the ids you read and acknowledged, as printed in the Step 1 listing, so the same mail is not shown again. Type the ids; never take them from a second `alerts` call, because mail that arrived in between would be marked read and lost (T-5958). Without ids the command marks nothing. If it reports `withheld, maybe never read`, list that mail with `<fw> sidecar held-unsurfaced --withheld`.
 
 Once a focus is set (a task, or WM-003 for session work), run the one check the read-only gate refuses with no focus:
 - **Canaries:** if the project ships `scripts/session-start-alerts.sh`, run it with `--limit 10`. It also lists FIRING, ERRORING or STALE canaries; offer a firing one as a next step, by name. A script is never admitted with no task in focus.

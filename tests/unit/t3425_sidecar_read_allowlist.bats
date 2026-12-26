@@ -42,6 +42,26 @@ setup() {
     run has_bash_write_pattern "bin/fw sidecar alerts"; [ "$status" -ne 0 ]
 }
 
+@test "t5958: alerts --mark-seen takes typed ids with no focus; a computed id list is refused" {
+    local c
+    for c in "bin/fw sidecar alerts --mark-seen aeebab31-f7e" \
+             ".agentic-framework/bin/fw sidecar alerts --mark-seen aeebab31-f7e 8a76d835-111" \
+             "bin/fw sidecar alerts --mark-seen aeebab31-f7e 2>&1 | tail -1" \
+             "bin/fw sidecar alerts --mark-seen aeebab31-f7e >/dev/null" \
+             "bin/fw sidecar held-unsurfaced --withheld"; do
+        is_bash_safe_command "$c" || { echo "refused: $c"; return 1; }
+        ! has_bash_write_pattern "$c" || { echo "read as a write: $c"; return 1; }
+    done
+    for c in 'bin/fw sidecar alerts --mark-seen $(bin/fw sidecar alerts --json)' \
+             'bin/fw sidecar alerts --mark-seen $IDS' \
+             'bin/fw sidecar alerts --mark-seen `cat ids`' \
+             'bin/fw sidecar alerts --mark-seen *' \
+             'bin/fw sidecar alerts --mark-seen {a,b}' \
+             'bin/fw sidecar alerts --mark-seen "aeebab31-f7e"'; do
+        ! is_bash_safe_command "$c" || { echo "admitted: $c"; return 1; }
+    done
+}
+
 @test "t3425: fw sidecar status is a read (reads our own files, never the hub)" {
     run is_bash_safe_command "bin/fw sidecar status"; [ "$status" -eq 0 ]
     run is_bash_safe_command "bin/fw sidecar status --json"; [ "$status" -eq 0 ]

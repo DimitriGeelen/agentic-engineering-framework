@@ -192,9 +192,10 @@ def test_alerts_lists_unacted_dm_by_sender_and_age_and_never_hides_it(monkeypatc
 
     out = io.StringIO()
     with redirect_stdout(out):
-        rc = cli.cmd_alerts(SimpleNamespace(limit=10, json=False, mark_seen=True))
+        rc = cli.cmd_alerts(SimpleNamespace(limit=10, json=False,
+                                            mark_seen=[f"{AGENT_RAIL}@136"]))
     text = out.getvalue()
-    assert rc == 0, text
+    assert rc == 2, text   # T-5958: a dm id is refused, with a reason on stderr
     assert "055-agentic-fleet-cockpit" in text and "unanswered 198.0h" in text
     assert f"{AGENT_RAIL}@136" in text
     # --mark-seen does not make unacted mail disappear: it is listed again
