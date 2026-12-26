@@ -642,14 +642,39 @@ def log_event(root: str, event: str, **fields) -> None:
         pass
 
 
-def _bypass_log(root: str, a: dict, layer: str, preview: str = "",
-                approved_by: str = "unknown") -> None:
+def append_bypass(root: str, entry: dict) -> bool:
+    """Append one admitted run to .context/bypass-log.yaml. Caller holds the store lock.
+
+    T-5930: a run that leaves no entry must not pass unseen. On failure the reason
+    goes to stderr (the hook relays it to the operator) and, when that file can be
+    written, to the events log. The run itself is not refused: its approval is
+    already used up.
+    """
+    log_file = os.path.join(root, ".context", "bypass-log.yaml")
     try:
         import yaml
-    except Exception:
-        return
-    log_file = os.path.join(root, ".context", "bypass-log.yaml")
-    entry = {
+        data = {}
+        if os.path.exists(log_file):
+            with open(log_file) as fh:
+                data = yaml.safe_load(fh) or {}
+        data.setdefault("bypasses", []).append(entry)
+        tmp = log_file + ".tmp"
+        with open(tmp, "w") as fh:
+            yaml.dump(data, fh, default_flow_style=False, sort_keys=False)
+        os.replace(tmp, log_file)
+        return True
+    except Exception as exc:
+        why = f"{type(exc).__name__}: {exc}"
+        print(f"Tier 0: an approved run was admitted but its bypass-log entry could not be "
+              f"written to {log_file} ({why}). Run: {entry.get('command_preview', '')}",
+              file=sys.stderr)
+        log_event(root, "bypass-log-failed", error=why, entry=entry)
+        return False
+
+
+def _bypass_log(root: str, a: dict, layer: str, preview: str = "",
+                approved_by: str = "unknown") -> bool:
+    return append_bypass(root, {
         "timestamp": _now_iso(),
         "tier": 0,
         "risk": describe(a),
@@ -660,19 +685,7 @@ def _bypass_log(root: str, a: dict, layer: str, preview: str = "",
         "mechanism": "fw tier0 approve (action)",
         "match_path": "action",
         "layer": layer,
-    }
-    try:
-        data = {}
-        if os.path.exists(log_file):
-            with open(log_file) as fh:
-                data = yaml.safe_load(fh) or {}
-        data.setdefault("bypasses", []).append(entry)
-        tmp = log_file + ".tmp"
-        with open(tmp, "w") as fh:
-            yaml.dump(data, fh, default_flow_style=False, sort_keys=False)
-        os.replace(tmp, log_file)
-    except Exception:
-        pass
+    })
 
 
 def _expire(root: str, recs: list[dict], now: float) -> bool:

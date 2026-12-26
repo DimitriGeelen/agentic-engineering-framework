@@ -1,10 +1,17 @@
 ---
 id: T-5930
-name: "A Tier 0 approval given in Watchtower must be single-use, and every approved run must leave a bypass-log entry"
+name: "A Tier 0 approval given in Watchtower must be single-use, and every approved
+  run must leave a bypass-log entry"
 description: >
-  Found and reproduced by T-5917 on 2026-12-25 while mapping the Tier 0 escalation. Property that fails: a Tier 0 approval given on the Watchtower approvals page is not reliably single-use within the grant time. Also: an approved run can leave no bypass-log entry without anyone being told. Details and reproduction are private until fixed (T-5578): .context/private/security/T-5917/watchtower-approval-single-use.md and single_use.py. Fix, test with the real endpoint and the hook, and a two-vendor review before close. Target: before be.122.
+  Found and reproduced by T-5917 on 2026-12-25 while mapping the Tier 0 escalation.
+  Property that fails: a Tier 0 approval given on the Watchtower approvals page is
+  not reliably single-use within the grant time. Also: an approved run can leave no
+  bypass-log entry without anyone being told. Details and reproduction are private
+  until fixed (T-5578): .context/private/security/T-5917/watchtower-approval-single-use.md
+  and single_use.py. Fix, test with the real endpoint and the hook, and a two-vendor
+  review before close. Target: before be.122.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T21:50:02Z
-last_update: 2026-12-25T21:50:02Z
-date_finished: null
+last_update: 2026-12-25T22:16:52Z
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,24 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-25T21:52:06Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 3
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=3 
+      (body:component-discoverability); D4=0 (no-signal); F-RECALL=0 
+      (no-signal); F-AUTONOMY=0 (no-signal); F3=0 (no-signal); F1=0 (no-signal);
+      F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5930: A Tier 0 approval given in Watchtower must be single-use, and every approved run must leave a bypass-log entry
@@ -68,10 +93,10 @@ date_finished: null
 ## Acceptance Criteria
 
 ### Agent
-- [ ] One approval from the Watchtower page admits exactly one run of the approved command; a test drives the real endpoint and then the hook three times (blocked, allowed, blocked)
-- [ ] Terminal approvals and action-mapped approvals keep their single-use behaviour (tests for each path)
-- [ ] An admitted run whose bypass-log entry cannot be written is reported (not swallowed); test with the log unwritable
-- [ ] Public text (commits, task, report) states the property only; the private analysis is updated with the fix and stays under `.context/private/` until the operator releases it
+- [x] One approval from the Watchtower page admits exactly one run of the approved command; a test drives the real endpoint and then the hook three times (blocked, allowed, blocked)
+- [x] Terminal approvals and action-mapped approvals keep their single-use behaviour (tests for each path)
+- [x] An admitted run whose bypass-log entry cannot be written is reported (not swallowed); test with the log unwritable
+- [x] Public text (commits, task, report) states the property only; the private analysis is updated with the fix and stays under `.context/private/` until the operator releases it
 - [ ] A two-vendor independent review of the change before close; existing Tier 0 and approvals tests green; `bin/fw test invariants` passes
 
 ### Human
@@ -356,3 +381,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5930-a-tier-0-approval-given-in-watchtower-mu.md
 - **Context:** Initial task creation
+
+### 2026-12-25T21:52:03Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

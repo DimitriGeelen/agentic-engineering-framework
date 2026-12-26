@@ -7,6 +7,8 @@ Shows four urgency-ordered sections:
   D. Tasks with unchecked Human ACs
 """
 
+import contextlib
+import fcntl
 import os
 import re
 import sys
@@ -1241,12 +1243,41 @@ def approvals_content():
     return render_template("_approvals_content.html", **ctx)
 
 
+@contextlib.contextmanager
+def _tier0_lock(timeout: float = 10.0):
+    """The lock check-tier0.sh checks and consumes exact-text approvals under.
+
+    Raises TimeoutError when it cannot be taken: nothing is recorded unlocked.
+    """
+    lock = APPROVAL_FILE.with_name(APPROVAL_FILE.name + ".lock")
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + timeout
+    with open(lock, "a") as fh:
+        while True:
+            try:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("approval lock busy") from None
+                time.sleep(0.05)
+        yield  # released when fh closes
+
+
+def _write_card(path: Path, data: dict) -> None:
+    """Atomic: a reader never sees a half-written card."""
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w") as fh:
+        yaml.dump(data, fh, default_flow_style=False, sort_keys=False)
+    os.replace(tmp, path)
+
+
 @bp.route("/api/approvals/decide", methods=["POST"])
 def decide_approval():
     """Approve or reject a pending Tier 0 request.
 
     This endpoint is the unfakeable surface — only the web UI (human) can POST here.
-    It writes the approval token that check-tier0.sh reads on retry.
+    It writes the resolved card that check-tier0.sh reads, and uses up, on retry.
     """
     command_hash = request.form.get("command_hash", "").strip()
     decision = request.form.get("decision", "").strip()
@@ -1257,51 +1288,54 @@ def decide_approval():
     if decision not in ("approved", "rejected"):
         return '<p style="color:var(--pico-del-color);">Invalid decision</p>', 400
 
-    # Find the pending request
+    # T-5930: one approval, one record. The resolved card is the ONLY thing this
+    # endpoint writes that check-tier0.sh admits a run on; the terminal's token
+    # file belongs to `fw tier0 approve`. Read, write and removal of the request
+    # happen under the lock the hook consumes approvals under, so a repeated
+    # submit finds no pending request instead of renewing a used approval.
     pending_file = APPROVALS_DIR / f"pending-{command_hash[:12]}.yaml"
-    if not pending_file.exists():
-        return '<p style="color:var(--pico-del-color);">No pending request found</p>', 404
-
-    try:
-        with open(pending_file) as fh:
-            data = yaml.safe_load(fh)
-    except yaml.YAMLError:
-        return '<p style="color:var(--pico-del-color);">Cannot read request</p>', 500
-
-    now_ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-    exec_result = None
-    if decision == "approved":
-        # Write the approval token that check-tier0.sh expects
-        # Format: <command_hash> <unix_timestamp>
-        APPROVAL_FILE.parent.mkdir(parents=True, exist_ok=True)
-        APPROVAL_FILE.write_text(f"{command_hash} {int(time.time())}\n")
-
-        # Self-consuming execution for idempotent bookkeeping commands that
-        # would otherwise be orphaned if no agent retries (T-1192 structural
-        # fix). Scope: `fw inception decide T-XXX go|no-go --rationale "..."`.
-        command_preview = data.get("command_preview", "")
-        if _is_inception_decide(command_preview):
-            exec_result = _execute_inception_decide(command_preview)
-
-    # Move pending → resolved
-    data["status"] = decision
-    response_dict = {
-        "decision": decision,
-        "feedback": feedback or None,
-        "responded_at": now_ts,
-        "mechanism": "watchtower",
-    }
-    if exec_result is not None:
-        response_dict["auto_executed"] = exec_result
-    data["response"] = response_dict
-
     resolved_file = APPROVALS_DIR / f"resolved-{command_hash[:12]}.yaml"
-    with open(resolved_file, "w") as fh:
-        yaml.dump(data, fh, default_flow_style=False, sort_keys=False)
+    exec_result = None
+    try:
+        with _tier0_lock():
+            if not pending_file.exists():
+                return '<p style="color:var(--pico-del-color);">No pending request found</p>', 404
+            try:
+                with open(pending_file) as fh:
+                    data = yaml.safe_load(fh)
+            except yaml.YAMLError:
+                data = None
+            if not isinstance(data, dict):
+                return '<p style="color:var(--pico-del-color);">Cannot read request</p>', 500
 
-    # Remove pending file
-    pending_file.unlink(missing_ok=True)
+            command_preview = data.get("command_preview", "")
+            auto_exec = decision == "approved" and _is_inception_decide(command_preview)
+            # An auto-executed command is run by this endpoint, so the approval is
+            # used from the start; it becomes available only if that run fails.
+            data["status"] = "consumed" if auto_exec else decision
+            data["response"] = {
+                "decision": decision,
+                "feedback": feedback or None,
+                "responded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "mechanism": "watchtower",
+            }
+            _write_card(resolved_file, data)
+            pending_file.unlink(missing_ok=True)
+
+        if auto_exec:
+            # Self-consuming execution for idempotent bookkeeping commands that
+            # would otherwise be orphaned if no agent retries (T-1192 structural
+            # fix). Scope: `fw inception decide T-XXX go|no-go --rationale "..."`.
+            # Outside the lock: it can take 30 s.
+            exec_result = _execute_inception_decide(command_preview)
+            data["response"]["auto_executed"] = exec_result
+            if not exec_result.get("ok"):
+                data["status"] = "approved"  # the agent can retry, once
+            with _tier0_lock():
+                _write_card(resolved_file, data)
+    except TimeoutError:
+        return ('<p style="color:var(--pico-del-color);">The approval store is busy; '
+                'try again.</p>'), 503
 
     status_color = "var(--pico-ins-color)" if decision == "approved" else "var(--pico-del-color)"
     status_icon = "Approved" if decision == "approved" else "Rejected"
