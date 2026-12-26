@@ -11,10 +11,10 @@ description: >
   POST /api/save; validator clean with --field-catalog; census pin updated. Runs after
   T-5926 (same patterns, same save path).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T21:54:25Z
-last_update: '2026-12-25T22:01:16Z'
+last_update: 2026-12-26T00:08:17Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -92,20 +92,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5917 mapped `aef-session-lifecycle` v3, `aef-dispatch-loop` v5 and `aef-tier0-escalation` v3; 832 then settled patterns for five things those maps wrote in an interim way (msg 57a79a1a, 2026-12-25), recorded in `docs/reports/T-5912-workflow-map-data-and-checks.md` "Patterns settled after the session, dispatch and Tier 0 maps". T-5930 has since changed how a Watchtower Tier 0 approval is consumed.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** The dispatch map shows the retry's three approvals as separate reads, which read as all required, and a worker run as two entries (running, then done/failed), which read as two records. The escalation map may no longer match the approval code after T-5930.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** The three maps follow the settled patterns and match the current code.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** New versions of the three maps, validator clean with the catalog, each stated alternative and status readable without contradiction.
 
 ## Acceptance Criteria
 
 ### Agent
-<!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Alternatives with their own required state (the retry's one-of-three approvals) are a gateway naming which holds, each to its own step with its own input expect, or one step with an "exactly one of" `Rule:` line and no contradictory expects
+- [ ] A record created and finished in one step is one output io (operation create) whose status expect lists what the step leaves (done|failed); "running" only in a `Rule:` line
+- [ ] The escalation map's steps and states match the approval code after T-5930 (differences corrected and listed)
+- [ ] All three saved through `POST /api/save`; validator with `--field-catalog` shows no errors and no io/gateway warnings; `python3 lib/designer_store.py check` clean; census pin updated
+- [ ] Findings for 832, if any, listed in the build report for the parent to send
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -389,3 +391,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5937-session-dispatch-and-tier-0-maps-apply-t.md
 - **Context:** Initial task creation
+
+### 2026-12-26T00:07:56Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
