@@ -1,8 +1,17 @@
 ---
 id: T-5957
-name: "A peer message our side escalated as never handed over is not shown to the sender, and a later message on the same conversation marks it replied"
+name: "A peer message our side escalated as never handed over is not shown to the
+  sender, and a later message on the same conversation marks it replied"
 description: >
-  Evidence 2026-12-26: our msg 8a76d835 to AEF-ontology-agent: SENT 11:34, RECEIVED by their receiver, ESCALATED 11:49 'HANDED_OVER not confirmed by deadline' (.context/sidecar/direct-ack.jsonl and refusals.jsonl); the sending agent was never shown the escalation; the peer confirmed at 15:41 it never arrived. At 14:37 a REPLIED row linked the peer's next, unrelated question (3bacd961) as the reply, so the record looked answered. Same ESCALATED pattern for 9b49d72f at 00:40. Two defects: (1) escalation not surfaced to the sender (alerts/handover); (2) reply linking by conversation instead of in_reply_to closes an escalated send. Peer side: why their receiver did not hand over is theirs to check.
+  Evidence 2026-12-26: our msg 8a76d835 to AEF-ontology-agent: SENT 11:34, RECEIVED
+  by their receiver, ESCALATED 11:49 'HANDED_OVER not confirmed by deadline' (.context/sidecar/direct-ack.jsonl
+  and refusals.jsonl); the sending agent was never shown the escalation; the peer
+  confirmed at 15:41 it never arrived. At 14:37 a REPLIED row linked the peer's next,
+  unrelated question (3bacd961) as the reply, so the record looked answered. Same
+  ESCALATED pattern for 9b49d72f at 00:40. Two defects: (1) escalation not surfaced
+  to the sender (alerts/handover); (2) reply linking by conversation instead of in_reply_to
+  closes an escalated send. Peer side: why their receiver did not hand over is theirs
+  to check.
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-26T15:42:03Z
-last_update: 2026-12-26T15:42:03Z
-date_finished: null
+last_update: '2026-12-26T15:45:31Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-26T15:45:31Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5957: A peer message our side escalated as never handed over is not shown to the sender, and a later message on the same conversation marks it replied
