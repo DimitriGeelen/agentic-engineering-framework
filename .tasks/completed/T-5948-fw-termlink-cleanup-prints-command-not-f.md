@@ -4,12 +4,12 @@ name: "fw termlink cleanup prints 'command not found' on every kept worker and l
 description: >
   Peer report (proxmox-ring20-management, be-tag v1.8.15+4635): agents/termlink/termlink.sh calls _emit_user_command (lines 796, 2790) but never sources lib/fw-command.sh. Reproduced here: 133 'command not found' lines in fw termlink cleanup --dry-run.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: claude-code
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [agents/termlink/termlink.sh, tests/unit/t5948_termlink_emit_user_command.bats]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -38,8 +38,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-26T12:46:01Z
-last_update: 2026-12-26T12:46:01Z
-date_finished: null
+last_update: 2026-12-26T12:50:05Z
+date_finished: 2026-12-26T12:50:05Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -366,3 +366,22 @@ bin/fw vendor self --check --task T-5948
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5948-fw-termlink-cleanup-prints-command-not-f.md
 - **Context:** Initial task creation
+
+### 2026-12-26T12:50:05Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Fix, regression test and vendored copy in; verification passes
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-b5300cb0
+- **Timestamp:** 2026-12-26T12:51:10Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Verification-level findings:**
+
+  1. **l387-sigpipe-risk** (partial, heuristic) @ Verification:line 140
+     - evidence: `! bin/fw termlink cleanup --dry-run 2>&1 | grep -q 'command not found'`

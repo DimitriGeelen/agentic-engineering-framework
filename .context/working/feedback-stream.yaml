@@ -66332,3 +66332,21 @@ scan_id: R-415ebc6c
 task_id: T-5930
 payload:
   task_file: .tasks/active/T-5930-a-tier-0-approval-given-in-watchtower-mu.md
+---
+kind: scan_emitted
+timestamp: '2026-12-26T12:51:10Z'
+scan_id: R-b5300cb0
+task_id: T-5948
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-26T12:51:10Z'
+scan_id: R-b5300cb0
+task_id: T-5948
+payload:
+  task_file: .tasks/active/T-5948-fw-termlink-cleanup-prints-command-not-f.md
