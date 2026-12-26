@@ -1,8 +1,13 @@
 ---
 id: T-5953
-name: "Allocator entry point for the hub: fw task id allocate --json, create-task accepting a given id, and the clone marker refusal (AEF half of TermLink T-3476)"
+name: "Allocator entry point for the hub: fw task id allocate --json, create-task
+  accepting a given id, and the clone marker refusal (AEF half of TermLink T-3476)"
 description: >
-  Agreed design on team:task-id-allocation (offsets 2-12): the hub proxies task.id_allocate to the main checkout's fw_id_allocate; caller identified by its V9 circuit address (T-3287); refuse never count; requester on reserve and created rows; clone marker .git/termlink-worker.json via git-common-dir. Waits for TermLink T-4097 (a)-(b). Child of T-4393.
+  Agreed design on team:task-id-allocation (offsets 2-12): the hub proxies task.id_allocate
+  to the main checkout's fw_id_allocate; caller identified by its V9 circuit address
+  (T-3287); refuse never count; requester on reserve and created rows; clone marker
+  .git/termlink-worker.json via git-common-dir. Waits for TermLink T-4097 (a)-(b).
+  Child of T-4393.
 
 status: captured
 workflow_type: build
@@ -38,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-26T14:33:11Z
-last_update: 2026-12-26T14:33:11Z
-date_finished: null
+last_update: '2026-12-26T14:45:45Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +55,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-26T14:45:45Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5953: Allocator entry point for the hub: fw task id allocate --json, create-task accepting a given id, and the clone marker refusal (AEF half of TermLink T-3476)
