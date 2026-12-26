@@ -1,0 +1,117 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5952: The TermLink hub can read each project's immutable project id (pid-...) from a supported interface, not by parsing .framework.yaml (AEF half of TermLink T-4097)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-26T16:29:27Z
+# ============================================================================
+
+task_id: T-5952
+task_name: "The TermLink hub can read each project's immutable project id (pid-...) from a supported interface, not by parsing .framework.yaml (AEF half of TermLink T-4097)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-26T14:33:10Z
+completed: 2026-12-26T16:27:48Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-26T16:35:56+01:00
+last_commit: 2026-12-26T17:24:32+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  scope — the sidecar and every registration publish the project id; fw project id --json (shape agreed with 010-termlink). fw project id --json; every registration (claude-fw, dispatch/spawn, sidecar) publishes pid=<project id>, fw-project= kept. vendored copy. report, criteria, fabric cards
+
+# Key outcomes
+outcomes:
+  - '`fw project id --json` prints the project id and root, read-only; a project without one exits non-zero with a typed reason; works in a vendored consumer'
+  - 'Every registration path (claude-fw main session, `fw termlink dispatch` workers, the sidecar) publishes the pid in the form agreed with 010-termlink (tag `pid=pid-<16 hex>` unless their T-4097 names a metadata field); the `fw-project=` tag is kept'
+  - 'Live check: this session''s and a dispatched test worker''s `termlink whoami --json` show the pid'
+  - 'Tests pin the above; vendored copy in sync; consumer simulation (`tests/unit/upgrade_fresh_machine_simulation.bats`) green if claude-fw or upgrade paths changed'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-26 — how the sidecar publishes the id'
+    chose: 'at start and ensure, the sidecar adds `pid=` to this project''s TermLink sessions that lack it, and records `project_id` in its host registry entry.'
+    rationale: 'the sidecar has no TermLink registration of its own, and this also covers sessions registered by hand or before this change, without a restart.'
+    alternatives_rejected: ['`fw-project=` on workers: the sidecar types peer mail into sessions that carry it.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/orchestrator-mcp-scan.sh'
+  - '.agentic-framework/agents/termlink/termlink.sh'
+  - '.agentic-framework/bin/claude-fw'
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/aef_project_root.py'
+  - '.agentic-framework/lib/project_identity.sh'
+  - '.agentic-framework/lib/sidecar/inject.py'
+  - '.agentic-framework/lib/sidecar/lifecycle.py'
+  - '.agentic-framework/lib/sidecar_cli.py'
+  - '.agentic-framework/tools/check_termlink_tag_drift.py'
+  - '.fabric/components/tests-unit-t5952_project_id_published.yaml'
+  - '.fabric/components/tests-unit-test_sidecar_project_id_t5952.yaml'
+  - '.tasks/active/T-5952-the-termlink-hub-can-read-each-projects-.md'
+  - 'agents/audit/orchestrator-mcp-scan.sh'
+  - 'agents/termlink/termlink.sh'
+  - 'bin/claude-fw'
+  - 'bin/fw'
+  - 'docs/reports/T-5952-project-id-published.md'
+  - 'lib/aef_project_root.py'
+  - 'lib/project_identity.sh'
+  - 'lib/sidecar/inject.py'
+  - 'lib/sidecar/lifecycle.py'
+  - 'lib/sidecar_cli.py'
+  - 'tests/fixtures/termlink-list-schema.json'
+  - 'tests/unit/t4454_claude_fw_rail_identity.bats'
+  - 'tests/unit/t4811_spawn_identity_env.bats'
+  - 'tests/unit/t5438_claude_fw_project_name_tag.bats'
+  - 'tests/unit/t5952_project_id_published.bats'
+  - 'tests/unit/test_sidecar_project_id_t5952.py'
+  - 'tools/check_termlink_tag_drift.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-26T16:35:56'
+    action: 'T-5952: scope — the sidecar and every registration publish the project id; fw project id --json (shape agreed with 010-termlink)'
+  - time: '2026-12-26T16:40:40'
+    action: 'T-5952: fw project id --json; every registration (claude-fw, dispatch/spawn, sidecar) publishes pid=<project id>, fw-project= kept'
+  - time: '2026-12-26T17:22:36'
+    action: 'T-5952: vendored copy'
+  - time: '2026-12-26T17:24:32'
+    action: 'T-5952: report, criteria, fabric cards'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 4 commit(s), 114 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 114
+  commits: 5
+  files_changed: 33
+  lines_added: 899
+  lines_removed: 41
+  footprint_refreshed_at: '2026-12-26T16:30:22Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5952-the-termlink-hub-can-read-each-projects-.md
+generated_by: context-agent-hybrid

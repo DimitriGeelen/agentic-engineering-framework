@@ -66350,3 +66350,21 @@ scan_id: R-b5300cb0
 task_id: T-5948
 payload:
   task_file: .tasks/active/T-5948-fw-termlink-cleanup-prints-command-not-f.md
+---
+kind: scan_emitted
+timestamp: '2026-12-26T16:28:38Z'
+scan_id: R-8da626ca
+task_id: T-5952
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-26T16:28:38Z'
+scan_id: R-8da626ca
+task_id: T-5952
+payload:
+  task_file: .tasks/active/T-5952-the-termlink-hub-can-read-each-projects-.md

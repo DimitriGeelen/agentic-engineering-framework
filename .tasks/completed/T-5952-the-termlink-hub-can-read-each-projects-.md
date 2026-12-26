@@ -9,12 +9,12 @@ description: >
   a fw verb with JSON out, or the sidecar publishing it at registration) and agree
   it with 010-termlink.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: claude-code
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [agents/audit/orchestrator-mcp-scan.sh, agents/termlink/termlink.sh, bin/claude-fw, bin/fw, lib/aef_project_root.py, lib/project_identity.sh, lib/sidecar/inject.py, lib/sidecar/lifecycle.py, lib/sidecar_cli.py, tests/fixtures/termlink-list-schema.json, tests/unit/t4454_claude_fw_rail_identity.bats, tests/unit/t5952_project_id_published.bats, tests/unit/test_sidecar_project_id_t5952.py, tools/check_termlink_tag_drift.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -43,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-26T14:33:10Z
-last_update: 2026-12-26T15:36:02Z
-date_finished:
+last_update: 2026-12-26T16:27:48Z
+date_finished: 2026-12-26T16:27:48Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -403,3 +403,17 @@ bin/fw vendor self --check --task T-5952
 
 ### 2026-12-26T15:36:02Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-26T16:27:48Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Built and live-checked: fw project id --json; pid tag on every registration path; parent verified this session's tags and the verb
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-8da626ca
+- **Timestamp:** 2026-12-26T16:28:38Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
