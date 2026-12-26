@@ -111,6 +111,15 @@ bvp_scores_proposed:
 - [x] Round 3, content check (replaces rules (a) and (c) and R1-R5 above where they differ): the reviewed change, from before the task's first commit to the reviewed revision, is compared with HEAD line by line, a renamed file under its new name; any part that is not there as reviewed makes the green stale, and the reason names the first one
 - [x] Round 3, kept rules: later work of the task, or a later commit that names it on a reviewed file, is stale; a reviewed revision outside HEAD's history is stale; what git cannot answer is the typed unreadable reason
 - [x] Round 3, tests: every scenario of both review rounds gives the right answer, and so do an edit next to the reviewed lines (stale) and one further away (not stale) (`tests/unit/test_t5904_round3_content.py`)
+- [x] F1: a reviewed path whose type differs at HEAD (file, link, submodule), or a link or submodule that differs in any way, is stale, asked before content is compared; the executable bit counts only when it was part of the change
+- [x] F2: kept answers are per complete entry (mode and object), so a later HEAD that changes only the type gets its own answer
+- [x] F3: what a task commit undid that others had done before the review is reviewed work: the change from each of the task's commits' parents to the reviewed revision must stand too, and a file the task took away is protected unless only the task ever added it, also when there is nothing before the task's work
+- [x] F4: when a reviewed file is gone, every file git finds made from it must have the change
+- [x] F5: a file the task made is new as a whole, however much it is like one somebody else deleted; only the task's own move gives it a past
+- [x] F6: every command that names paths runs at the top of the repository with `--no-relative`
+- [x] F7: an empty difference, or one with nothing to check, is compared with the trees themselves; a disagreement is the typed unreadable reason
+- [x] F8: a later merge that names the task and changes a reviewed file against any of its parents is stale
+- [x] F9: paths, sources included, are given to git in groups that fit on a command line; an operating-system error is the typed unreadable reason
 - [ ] A two-vendor independent review of the change before close
 
 ### Human
