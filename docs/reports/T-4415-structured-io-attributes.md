@@ -389,6 +389,7 @@ never an assignment.
 | `exclusiveMinimum` / `exclusiveMaximum` | exclusive bounds |
 | `pattern` | ECMA-262 regex |
 | `present` / `absent` | `true`: the member exists or does not exist; a `null` member counts as present |
+| `null` | `true`: the member exists and its value is `null` (added 2026-12-26, T-5937 with 832 T-1931); only `true` is defined |
 
 How expectations are read:
 
@@ -423,6 +424,13 @@ How expectations are read:
 
 1. **Empty and absent.** "Empty" is `const=""` (the member is present, with an empty value). "Not there" is
    `absent="true"`. `null` counts as present.
+   - **Cleared to null** (added 2026-12-26, T-5937 with 832 T-1931) is `null="true"`: the key is present and its value
+     is `null`. Named writer: `agents/task-create/update-task.sh`, which keeps `horizon:` and `current_task:` and
+     writes `null` when it archives a task and clears focus. It combines with `present="true"`; with `absent="true"`
+     or a value requirement (`const`, `aef:value`, `pattern`, a bound) it contradicts itself, and so does `absent="true"`
+     with a value requirement. Because several `aef:expect` on one io must all hold, the same contradiction split
+     across two `aef:expect` with one `fieldRef` counts too. 832's validator reports these as
+     `E-XML-IO-EXPECT-NULL-CONFLICT` and `E-XML-IO-EXPECT-ABSENT-CONFLICT`.
 2. **No wildcard selection in v1.1.** A selection such as `billing*` must be written as an explicit list of
    `aef:field`. A wildcard hides which fields actually flow, so neither a generator nor a reviewer can check it. The
    legacy free-text form stays valid, and a pattern form can come in v1.2 if a producer needs it.
