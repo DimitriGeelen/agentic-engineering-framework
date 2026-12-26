@@ -1,8 +1,8 @@
 ---
 id: T-5951
-name: "The project's main session signs with its own level-4/5 key instead of the host-shared TermLink identity (AEF half of TermLink T-4097)"
+name: "Each dispatched worker signs with its own TermLink identity, never the project key it inherits from its dispatcher (AEF half of TermLink T-4097)"
 description: >
-  Operator ruling 2026-12-26 (identity hierarchy T-3287 D1-D7 to be implemented with priority); TermLink T-4097 (state-changing hub calls verified by the caller's own key at its level, staged log then enforce) needs AEF's main session to sign with its own key; today identity_is_host_shared() (T-4252) reports it signs with the host-shared key. Related T-2904.
+  Operator ruling 2026-12-26 (identity hierarchy T-3287 D1-D7, to be implemented with priority); TermLink T-4097. Measured 2026-12-26: the main session and its sidecar sign with the project's own key (.context/rail-identity.key, not the host key), but every dispatched worker inherits TERMLINK_IDENTITY_FILE and signs with that same key, so workers cannot be told from their dispatcher (D1 forbids that collapse). Related T-4252, T-2904.
 
 status: captured
 workflow_type: build
@@ -57,20 +57,23 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** operator ruling 2026-12-26: the five-level identity hierarchy (host by FQDN, hub, project id, session, worker; T-3287 D1-D7, T-3558, T-3534/T-3541) is decided and must be implemented with priority. TermLink took T-4097: state-changing hub calls verified by the caller's own key at its level (log mode first, then enforce on their operator's approval), and a level-5 identity for every dispatched worker. 010-termlink said our main session signs with the host-shared key. Measured here: it does not. `identity_is_host_shared()` is False; this session, the topic posts and all three sidecar processes sign as `bdd184bd…` (the project key `.context/rail-identity.key`), the host key is `d1993c2c…`. But the running worker t5904-r7's processes carry `TERMLINK_IDENTITY_FILE=…/rail-identity.key` too: `fw termlink dispatch` passes the project key through to workers unchanged.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** every dispatched worker signs as the project's main, so the hub, the sidecar and the verdict and dispatch ledgers cannot tell a worker from its dispatcher or from a sibling worker. That is the collapse D1 forbids, and once T-4097 enforces per-caller keys, workers acting as the main would pass checks meant for the main.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** a dispatched worker gets its own level-5 identity (its own key, named after the worker, under the project), and never the dispatcher's project key; the main session keeps the project key as its own.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** inside a worker, `termlink whoami --json` reports a fingerprint different from the project key and from other workers; the main is unchanged; when TermLink's dispatcher certificate (T-4097 b) exists, the worker key is what it certifies.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `fw termlink dispatch` (and the review dispatch path) launches a worker with its own identity: `TERMLINK_IDENTITY_FILE` set to a per-worker key (created in the worker's dispatch directory or the TermLink identities directory, named after the worker), never the project key; `TERMLINK_AGENT_ID`/`TERMLINK_IDENTITY_DIR` from the parent are not passed through
+- [ ] A live check: a dispatched test worker's `termlink whoami --json` fingerprint differs from the project key and from a second worker's; the main session's fingerprint is unchanged
+- [ ] The worker's fingerprint is recorded in the dispatch record (`.context/dispatches.jsonl` or the review dispatch registry) so a ledger row can name which worker signed
+- [ ] Nothing that must stay the project's voice regresses: sidecar sends, rail posts and handover pushes from the main still sign with the project key (existing rail-identity and sidecar tests green)
+- [ ] Tests pin the above; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
