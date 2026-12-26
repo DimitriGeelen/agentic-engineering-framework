@@ -5740,8 +5740,8 @@ class _Reviewed(NamedTuple):
     #: {path at R: (what it was before the task's work and before each of its commits, None for nothing; entry at R)}
     files: dict[str, tuple[tuple[_Entry | None, ...], _Entry]]
     removed: frozenset[str]                             # paths the change took away, also ones the task had made
-    unplaced: frozenset[str]                            # files whose work was not all left in its place up to R
-    found: bool = False                                 # whether there is any of the first two to compare with
+    unplaced: frozenset[str]                            # files whose work, a removal too, did not all stand up to R
+    found: bool = False                                 # whether the first two hold any difference to compare with
 
 
 class _Did(NamedTuple):
@@ -5769,7 +5769,7 @@ def _reviewed_change(root: Path, tid: str, rev: str, skip: tuple[str, ...], ther
     if key not in _REVIEWED:
         work = [c for c in named if _is_task_work(c, tid)]
         got = _change_of(root, rev, skip, work, there, follow)
-        got = got._replace(found=bool(got.files or got.removed))
+        got = got._replace(found=bool(got.removed) or any(b != then for bs, then in got.files.values() for b in bs))
         # whose work the others are cannot be told, so neither can whether it is still in its place
         others = _commit_paths(root, [c for c in named if not _is_task_work(c, tid)], every_parent=True)
         _REVIEWED[key] = got._replace(unplaced=got.unplaced.union(f for files in others for f in files
@@ -5804,13 +5804,21 @@ def _change_of(root: Path, rev: str, skip: tuple[str, ...], work: list[commit_re
     unplaced: set[str] = set()
     #: {(commit, path): what the file was before that commit and before each of the task's earlier ones there}
     since: dict[tuple[str, str], set[_Entry | None]] = {}
+    earlier: dict[tuple[str, str], set[str]] = {}       # {(commit, path): the task's commits there it descends from}
 
-    def judge(d: _Did, f: str, now: _Entry | None) -> None:
-        """Whether all the task had made of `f` by its commit `d` still stands in `now`, which is the next thing
-        on a line from `d`: what the task's next commit there started from, or R."""
-        if f in d.left and f not in unplaced and (
-                now is None or any(_lost(root, was, d.left[f], now) for was in since[d.commit.sha, f])):
-            unplaced.add(f)
+    def judge(ds: list[_Did], f: str, now: _Entry | None) -> None:
+        """Whether all the task had made of `f` by its commits `ds` still stands in `now`, which is the next thing
+        on a line from each: what the task's next commit there started from, or R. Where one took the file away and
+        a later one of `ds` descends from it, what that one made of the file is what has to stand."""
+        for d in ds:
+            if f in unplaced:
+                return
+            if f not in d.left:
+                lost = now is not None and not any(d.commit.sha in earlier[e.commit.sha, f] for e in ds)
+            else:
+                lost = now is None or any(_lost(root, was, d.left[f], now) for was in since[d.commit.sha, f])
+            if lost:
+                unplaced.add(f)
     for d in did:                                       # each after all it descends from
         for f, was, name in _steps(root, d, skip):
             steps.setdefault(f, []).append((was, name))
@@ -5820,10 +5828,12 @@ def _change_of(root: Path, rev: str, skip: tuple[str, ...], work: list[commit_re
                 for g in {f, name}:
                     for e in last_at(p, g):
                         known |= since[e.commit.sha, g]
-        for p, at in d.at.items():
-            for f in d.files:
-                for e in last_at(p, f):
-                    judge(e, f, at.get(f))
+        for f in d.files:
+            before = earlier[d.commit.sha, f] = set()
+            for p, at in d.at.items():
+                judge(ds := last_at(p, f), f, at.get(f))
+                for e in ds:
+                    before |= {e.commit.sha, *earlier[e.commit.sha, f]}
         # extra protection for new files that others made from it; finding one does not place anything
         went = _copies(root, d.commit.sha, rev, {f: e for f, e in d.left.items() if follow and there.get(f) != e},
                        there)
@@ -5833,10 +5843,9 @@ def _change_of(root: Path, rev: str, skip: tuple[str, ...], work: list[commit_re
     for f in frozenset().union(*(d.files for d in did)):
         if f in there:
             names.setdefault(f, set()).add(f)
-        for d in last_at(rev, f):
-            judge(d, f, there.get(f))
-            if f not in there and f not in d.left:
-                gone.add(f)
+        judge(ds := last_at(rev, f), f, there.get(f))
+        if f not in there and any(f not in d.left for d in ds):
+            gone.add(f)
     for g, known in names.items():                      # and the names the task itself moved it from
         ask = [g, *known]
         while ask:
@@ -5959,14 +5968,14 @@ def _stale_fault(ctx: _Base, row: dict) -> tuple[str, str] | None:
 
         R is not in HEAD's history;
       a commit after R is work of the task, which was never reviewed (T-5116), whatever became of it, a merge with
-      all that it differs in from any of its parents; or it names the task and changes a reviewed file, whatever
-        became of that, or has or gets a file made from one;
+        all that it differs in from any of its parents, and also one that changes no file at all; or it names the
+        task and changes a reviewed file, whatever became of that, or has or gets a file made from one;
       a reviewed file is gone from its place, whatever it is called now;
       a line the reviewed change added, or the place of one it removed, is not at HEAD as it was at R, together
       with the lines directly next to it;
-      up to R, others took away or changed work of the task in one of its files, wherever git finds it again, or a
-      commit that names the task and is not its own changed a file, or no commit of the task's own changed or took
-      away anything that ships; and anything at all changed since.
+      up to R, others took away or changed work of the task in one of its files, wherever git finds it again, or
+      brought back a file it had taken away, or a commit that names the task and is not its own changed a file, or
+      no commit of the task's own changed or took away anything that ships; and anything at all changed since.
 
     The reviewed change is the diff from before the task's first commit to R, and from before each of its commits
     to R, at the paths these changed, a merge counted against every parent. Release artifacts (T-4779) and framework
@@ -6028,12 +6037,16 @@ def _stale_since(ctx: _Base, rev: str) -> tuple[str, str] | None:
     if not changed:                                     # all that ships is as it was reviewed
         return None
     commit_records.require_matchable(after)
-    named = [(c, files) for c, changed in _touched(root, [c for c in after if _concerns(c, tid)])
-             if (files := [f for f in changed if not _left_out(f, skip)])]
-    for c, files in named:
-        if _is_task_work(c, tid):
+    named = []
+    for c, paths in _touched(root, [c for c in after if _concerns(c, tid)]):
+        files = [f for f in paths if not _left_out(f, skip)]
+        # one that changed only what is left out is the task's records: the commit of the verdict itself is one
+        if _is_task_work(c, tid) and (files or not paths):
+            what = f"touches {_shown(files[0])}" if files else "changes no file"
             return "stale-review", (f"{tid} work changed after reviewed revision {rev[:9]} (commit {c.sha[:9]} "
-                                    f"touches {_shown(files[0])}) — {again}")
+                                    f"{what}) — {again}")
+        if files:
+            named.append((c, files))
     for follow in (False, True):                        # the answer that takes no time first
         was = _reviewed_change(root, tid, rev, skip, there, follow)
         if why := _named_since(root, tid, rev, named, was, there) or _not_at(root, rev, was, now):
