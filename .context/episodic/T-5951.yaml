@@ -1,0 +1,122 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5951: Each dispatched worker signs with its own TermLink identity, never the project key it inherits from its dispatcher (AEF half of TermLink T-4097)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-26T23:30:37Z
+# ============================================================================
+
+task_id: T-5951
+task_name: "Each dispatched worker signs with its own TermLink identity, never the project key it inherits from its dispatcher (AEF half of TermLink T-4097)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-26T14:33:09Z
+completed: 2026-12-26T23:29:46Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-26T15:37:15+01:00
+last_commit: 2026-12-27T00:29:43+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  scope from measurement — the main already signs with the project key; dispatched workers inherit it, which is the gap (each worker needs its own identity). each dispatched worker registers and signs with its own TermLink key; fingerprint recorded per dispatch. vendored copy. report, live check, criteria; rail guard test isolated from a worker's own key. field catalog names the worker's identity fingerprint (catalog tests green again). vendored field catalog. vendored field catalog tool. Watchtower started from a worker drops the worker's key and signs as the project. vendored watchtower.sh. the dispatch-row test patches the termlink_worker module spawn will import (passed alone, failed after test_termlink_worker.py). last criterion ticked with evidence (fingerprint recorded per dispatch)
+
+# Key outcomes
+outcomes:
+  - '`fw termlink dispatch` (and the review dispatch path) launches a worker with its own identity: `TERMLINK_IDENTITY_FILE` set to a per-worker key (created in the worker''s dispatch directory or the TermLink identities directory, named after the worker), never the project key; `TERMLINK_AGENT_ID`/`TERMLINK_IDENTITY_DIR` from the parent are not passed through'
+  - 'A live check: a dispatched test worker''s `termlink whoami --json` fingerprint differs from the project key and from a second worker''s; the main session''s fingerprint is unchanged'
+  - 'The worker''s fingerprint is recorded in the dispatch record (`.context/dispatches.jsonl` or the review dispatch registry) so a ledger row can name which worker signed (every `fw termlink dispatch` writes `{dispatch_id, task, identity_fingerprint}` to `.context/dispatch/identities.jsonl`, and resolver rows in dispatches.jsonl carry `worker_identity`; parent checked 2026-12-27: every real dispatch since the change has its own fingerprint; four early `T-1` rows with none came from a test that ran the real dispatcher, fixed in 25e1e0168)'
+  - 'Nothing that must stay the project''s voice regresses: sidecar sends, rail posts and handover pushes from the main still sign with the project key (existing rail-identity and sidecar tests green)'
+  - 'Tests pin the above; vendored copy in sync'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/termlink/termlink.sh'
+  - '.agentic-framework/bin/watchtower.sh'
+  - '.agentic-framework/lib/rail-identity.sh'
+  - '.agentic-framework/lib/sidecar/identity.py'
+  - '.agentic-framework/lib/spawn-env.sh'
+  - '.agentic-framework/lib/spawn.py'
+  - '.agentic-framework/lib/termlink_worker.py'
+  - '.agentic-framework/policy/aef-field-catalog.json'
+  - '.agentic-framework/tools/field_catalog.py'
+  - '.tasks/active/T-5951-the-projects-main-session-signs-with-its.md'
+  - 'agents/termlink/termlink.sh'
+  - 'bin/watchtower.sh'
+  - 'docs/reports/T-5951-worker-identity.md'
+  - 'lib/rail-identity.sh'
+  - 'lib/sidecar/identity.py'
+  - 'lib/spawn-env.sh'
+  - 'lib/spawn.py'
+  - 'lib/termlink_worker.py'
+  - 'policy/aef-field-catalog.json'
+  - 'tests/unit/rail_identity_guard.bats'
+  - 'tests/unit/t5951_worker_identity.bats'
+  - 'tests/unit/test_t5951_worker_identity_sidecar.py'
+  - 'tools/field_catalog.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-26T15:37:15'
+    action: 'T-5951: scope from measurement — the main already signs with the project key; dispatched workers inherit it, which is the gap (each worker needs its own identity)'
+  - time: '2026-12-26T15:44:22'
+    action: 'T-5951: each dispatched worker registers and signs with its own TermLink key; fingerprint recorded per dispatch'
+  - time: '2026-12-26T15:44:54'
+    action: 'T-5951: vendored copy'
+  - time: '2026-12-26T15:57:46'
+    action: 'T-5951: report, live check, criteria; rail guard test isolated from a worker''s own key'
+  - time: '2026-12-26T15:59:56'
+    action: 'T-5951: field catalog names the worker''s identity fingerprint (catalog tests green again)'
+  - time: '2026-12-26T16:00:30'
+    action: 'T-5951: vendored field catalog'
+  - time: '2026-12-26T16:01:14'
+    action: 'T-5951: vendored field catalog tool'
+  - time: '2026-12-26T17:20:45'
+    action: 'T-5951: Watchtower started from a worker drops the worker''s key and signs as the project'
+  - time: '2026-12-26T17:21:52'
+    action: 'T-5951: vendored watchtower.sh'
+  - time: '2026-12-26T17:27:35'
+    action: 'T-5951: the dispatch-row test patches the termlink_worker module spawn will import (passed alone, failed after test_termlink_worker.py)'
+  - time: '2026-12-27T00:29:43'
+    action: 'T-5951: last criterion ticked with evidence (fingerprint recorded per dispatch)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 11 commit(s), 536 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 536
+  commits: 12
+  files_changed: 26
+  lines_added: 841
+  lines_removed: 44
+  footprint_refreshed_at: '2026-12-26T23:30:50Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5951-the-projects-main-session-signs-with-its.md
+generated_by: context-agent-hybrid

@@ -10,12 +10,12 @@ description: >
   same key, so workers cannot be told from their dispatcher (D1 forbids that collapse).
   Related T-4252, T-2904.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: claude-code
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [agents/termlink/termlink.sh, bin/watchtower.sh, lib/rail-identity.sh, lib/sidecar/identity.py, lib/spawn-env.sh, lib/spawn.py, lib/termlink_worker.py, tests/unit/rail_identity_guard.bats, tools/field_catalog.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -44,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-26T14:33:09Z
-last_update: '2026-12-26T15:00:49Z'
-date_finished:
+last_update: 2026-12-26T23:29:46Z
+date_finished: 2026-12-26T23:29:46Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -399,3 +399,22 @@ bin/fw vendor self --check --task T-5951
 
 ### 2026-12-26T14:37:59Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-26T23:29:46Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Each dispatched worker signs with its own key; live-checked; fingerprint recorded per dispatch; Watchtower drops a worker key
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-cc27bd87
+- **Timestamp:** 2026-12-26T23:30:18Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#3 (Agent)** — The worker's fingerprint is recorded in the dispatch record (`.context/dispatches.jsonl` or the review dispatch registry) so a ledger row can name which worker signed (every `fw termlink dispatch` wri
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=context/dispatches.jsonl in: The worker's fingerprint is recorded in the dispatch record (`.context/dispatches.jsonl` or the review dispatch registry) so a ledger row can name whi`
