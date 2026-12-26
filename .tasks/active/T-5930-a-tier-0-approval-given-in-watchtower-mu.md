@@ -388,6 +388,15 @@ Details private (T-5578): `.context/private/security/T-5930/round1/results/`. Bo
 - S4: a command Watchtower runs itself leaves a bypass-log entry (or a reported failure), like a hook-admitted run.
 - S5: reporting a log failure cannot itself fail silently (writer import or lock failure is reported too); the hook's crash path exits with the blocking status (verify the crash trap; `set -e` is not used, so the reviewers' exit-1 case is checked rather than assumed).
 
+### 2026-12-26 — independent review round 2 (codex UNSAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)
+Details private (T-5578): `.context/private/security/T-5930/round2/results/`. Both: S1, S2 and S4 hold on the web and hook paths (two tabs, replayed forms, crash points in the web decision are safe). Remaining, reachable by ordinary use where the terminal path meets the page → round 3 (property level):
+- U1: terminal approvals and action approvals are bound to a request id; under the approval lock, a token or action approval whose request is already used or rejected is refused and removed; a rejection on the page revokes matching terminal and action approvals; the terminal approve itself publishes under the lock.
+- U2: when Watchtower runs an approved command itself, the approval is restored only if the process provably never started; any started run (whatever its exit status) leaves it used.
+- U3: on the action path, the approval lock is taken and the page's card for that request closed (by id) before the run is admitted; if either fails, the command is blocked with a reason.
+- U4: all lock waits in the hook share one deadline well below the hook's configured timeout; contention ends in a block with a reason, never a timeout that lets the command through.
+- U5: withdraw, expiry and card clean-up do their read-modify-write under the approval lock (so a stale write can never restore an approval).
+- Kept as specified (not changed): a run whose approval is already used is allowed even if its bypass-log entry fails, with the failure reported (blocking would not restore the record); recorded as the accepted design.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
