@@ -546,3 +546,54 @@ other work (load above 30 on 24 processors):
     Rerun after that commit, all five pass; the link to the edit is inferred from the timing.
   - With `PROJECT_ROOT`, one T-5008 test failed once because the seat's isolation did not start in time under load; the file passed twice when rerun alone.
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
+
+## Round 8: what the task took away again, and whole ids
+
+Fixes for the findings of one of the two independent reviews of round 7. The other review's three findings are outside the operator's design (a green stands while the exact
+reviewed change is at HEAD) and are not implemented. Where this section differs from the text above, this section holds.
+
+Commits: `3e1d90027` (code, tests), `97961b044` (vendored copy), and the commit that adds this section and the criteria K1-K6.
+
+### What holds now
+
+| | Property |
+|---|---|
+| K1 | Every path that a commit of the task took away last, and that is not at the reviewed revision, is part of the reviewed change, also when the task itself had added it. At HEAD again, brought back by a mention, an unrelated commit or a merge, it makes the green stale. This refuses more than strictly needed, which is accepted. |
+| K2 | A review has something to compare with only when the task's own commits changed or took away something that ships. If not, any later change that ships is stale; the reason reads "no reviewed change of T-n can be told". |
+| K3 | One shared predicate, `_concerns`, selects the commits before and after the review. It accepts everything that makes a commit the task's own; tested over 14 subject forms, and in the check itself on both sides of the review. |
+| K4 | `GIT_DIFF_OPTS` is removed from git's environment. |
+| K5 | `HistoryRecordError` derives from `subprocess.SubprocessError`, so the check already caught it and malformed answers already were the typed unreadable reason. It is now also caught by name. Tested with two malformed answers each to `common_ancestor`, `sizes`, `moves` and `hunks`. |
+| K6 | The recorded revision must be the whole id of a commit, 40 or 64 digits in lower case, and must resolve to itself. This replaces J3's abbreviated id. All 463 rows of `.context/reviews/verdicts.jsonl` hold a whole id of 40 digits, so it refuses none. |
+
+### Measured
+
+The same 149 pairs of a task and a reviewed revision with a green, 18 on active tasks, both versions at the same HEAD and at the same time, on a busy host:
+
+| | stale | on active tasks | unreadable | run time per revision: median, 90 % within, slowest |
+|---|---|---|---|---|
+| round 7 | 120 | 16 | 0 | 1.9 s, 3.0 s, 11.9 s |
+| **round 8** | **121** | **16** | 0 | 1.8 s, 3.1 s, 11.2 s |
+
+- **No active task is newly affected.** The active tasks with a stale green are the same: T-2410, T-2801, T-3078, T-3541, T-4239, T-4458, T-5301, T-5517.
+- Newly stale: T-5726, a completed task, by K1. Its commits had swept in a file of another task and taken it out again before the review; the other task added it later.
+  This is the accepted over-refusal.
+
+### For the operator and the reviewers
+
+1. A file swept into a task's commit and taken out again before the review makes the green stale once its owner adds it (T-5726 is the one case here).
+2. A mention after the review in work that touches no reviewed path is not stale, as decided. Point 2 of round 7 is closed by K2.
+
+### Tests
+
+- New: `tests/unit/test_t5904_round8_history.py` (47 cases) and `tests/unit/test_t5904_round8_answers.py` (24). 44 of the 71 fail against the code of round 7, 24 of them only
+  because the shared predicate has no name there; the rest are controls or pin what already held.
+- Changed, because they pinned the opposite of K1, K2 or K6: one test in round 3, two in round 4, one in round 5 (it used a file added and taken out as its example of an
+  unreviewed path) and the wording of one in round 7; the two round 7 tests that accepted abbreviated ids are replaced by tests that refuse them.
+- Regression: the 141 Python files under `tests/` that name `verdict_ledger` or `commit_records` or belong to T-5904, T-5892, T-5879, T-5908, T-5910 or T-5913
+  (`tests/manual` left out because it starts live reviews), first without, then with `PROJECT_ROOT`; `FW_DISPATCHED_WORKER` unset. Two are helper files without tests.
+  3984 tests passed in each run, with one failure each that did not repeat:
+  - Without: `test_unreadable_ledger_never_reads_as_ready` (T-4053). Slow files were run in slices, and this test needs an earlier one of its file to have run. The whole file
+    passes, and was run whole in the second pass.
+  - With: one T-5008 test, because the seat's isolation did not start in time under load, as in round 7. The file passed twice when rerun alone.
+  - The T-5913 catalog tests that failed in round 7 are green; T-5951 fixed them.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.

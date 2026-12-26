@@ -142,6 +142,12 @@ bvp_scores_proposed:
 - [x] J3: the recorded revision is the whole or abbreviated id of a commit and resolved once; a name, an ambiguous id or anything else is the typed unreadable reason
 - [x] J4: a directory in the place of an asked path does not make a readable history unreadable; any other row that was not asked for still does
 - [x] J5: tests for one line of several that displaces the work, across criss-cross and octopus merges, and for a merge of others that drops it
+- [x] K1: a file the task added and took away again before the review is part of the reviewed change: at HEAD again, whoever brought it back and by whatever kind of commit, the green is stale
+- [x] K2: when the task's own commits before the review left nothing to compare with, any later change that ships is stale
+- [x] K3: the commits before and after the review are selected by one shared predicate, and every subject form that makes a commit the task's own passes it (tested)
+- [x] K4: an inherited `GIT_DIFF_OPTS` has no part in what is read
+- [x] K5: a malformed answer to any of the history readers is the typed unreadable reason, caught by name (tested for each)
+- [x] K6: the recorded revision is the whole id of a commit, 40 or 64 digits; anything shorter is the typed unreadable reason (replaces J3's abbreviated id; all 463 recorded rows hold a whole id)
 - [ ] A two-vendor independent review of the change before close
 
 ### Human
