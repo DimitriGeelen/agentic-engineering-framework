@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T21:50:02Z
-last_update: '2026-12-26T00:45:26Z'
+last_update: 2026-12-26T00:47:13Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -112,6 +112,11 @@ cost_estimate_proposed:
 - [x] S3: a run done by Watchtower updates only its own, unchanged record; an unknown outcome stays used, with no retry (tests: overlapping runs, timeout, unrecordable outcome)
 - [x] S4: a run done by Watchtower leaves a bypass-log entry before it starts, or the missing entry is reported (tests: success, failure, unknown, three log failures)
 - [x] S5: a log writer that cannot load, lock or write is reported, a failed event write is said too, and an unexpected error in the hook ends with the blocking status 2 (tests with injected errors at five points)
+- [x] U1: every approval carries the id of the request it answers; one whose request was used or rejected is refused and removed, a rejection on the page revokes terminal and action approvals, and the terminal gives its approval under the same lock (tests: terminal then page run, terminal then reject, late terminal answer, pre-push)
+- [x] U2: a run Watchtower started leaves the approval used, whatever its exit status; only a run that never started gives it back (tests with real processes: exit 1, 124, 137, 143, and one that cannot start)
+- [x] U3: the action path closes the page's request before the run is admitted; a busy lock or a request that cannot be closed blocks with a reason (tests for each)
+- [x] U4: all lock waits of the hook share one deadline (10 s, at most 20 s); contention ends in a block with a reason (tests: either lock held, both held)
+- [x] U5: withdraw, expiry and card clean-up read and write under the approval lock (tests: each racing a used, rejected and approved request)
 - [ ] A two-vendor independent review of the change before close; existing Tier 0 and approvals tests green; `bin/fw test invariants` passes
 
 ### Human

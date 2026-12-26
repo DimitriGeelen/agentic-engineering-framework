@@ -118,3 +118,74 @@ Answers the independent review of round 1 (S1-S5 in the task). Properties only (
   field in `tools/field_catalog.py` and regenerate.
 - Withdraw, expire, clean-up and the terminal approve verb still do not take the approval lock (private analysis,
   "Remaining").
+
+# Round 3: one request id, one lock, one deadline
+
+Answers the independent review of round 2 (U1-U5 in the task). Properties only (T-5578).
+
+## Properties that now hold
+
+1. **U1.** Every approval carries the id of the request it answers, whether it was given on the page, in the terminal
+   or for an action. It counts only while that request is open or approved and unused. An approval whose request was
+   used, rejected, withdrawn or replaced is refused and removed. Rejecting on the page removes approvals already given
+   in the terminal. The terminal checks the request and gives its approval under the same lock as everyone else.
+2. **U2.** When Watchtower runs a command itself, the approval comes back only if no process was ever started. A run
+   that started stays used, whatever its exit status.
+3. **U3.** On the action path, the page's request is closed before the run is allowed. If the lock is busy or the
+   request cannot be closed, the command is blocked and the message says why. The git pre-push gate does the same.
+4. **U4.** All lock waits of one hook run share one deadline: 10 s by default, never more than 20 s. A busy lock ends in
+   a block with a reason.
+5. **U5.** Withdraw, expiry and card clean-up read and write under the approval lock.
+
+Kept: a run whose approval is already used is allowed even if its log entry fails, and the failure is reported.
+
+## Behaviour changes to know about
+
+- One approval that covers several actions is for one run. Using one of them ends the others.
+- The terminal refuses a request that has expired, been cleaned up (after 2 hours) or been withdrawn. Run the command
+  again first; the page already worked this way.
+- If a request cannot be filed, there is nothing to approve in the terminal either. The block message says so.
+- Approvals given just before the upgrade carry no id and are refused. Give them again (they last 5 minutes).
+- A failed run by Watchtower no longer offers a retry; the page asks to check the task.
+
+## Files
+
+- New `lib/tier0_request.py`: the lock, the shared deadline and the request records. It never gives an approval.
+- `lib/tier0_action.py`, `agents/context/check-tier0.sh`, `web/blueprints/approvals.py`, and the terminal verb and
+  expiry in `bin/fw`.
+- `lib/approval_withdraw.py` and the clean-up in `agents/context/checkpoint.sh`.
+- `tools/field_catalog.py`: where three catalog fields are written now.
+- No template was edited.
+
+## Test results (2026-12-26)
+
+| What | Result |
+|---|---|
+| `test_t5930_approval_single_use.py` | 113 passed, with and without `PROJECT_ROOT` |
+| The four other listed Python files | 40 passed, with and without `PROJECT_ROOT` |
+| The seven listed bats suites, plus six related ones (13 files) | 198 passed, none skipped, with and without `PROJECT_ROOT` |
+| `bin/fw test invariants` (all 36 files, run as six groups) | 175 passed, none skipped |
+| `bin/fw vendor self --check`, `bin/fw watchtower current` | in sync, current |
+| Approvals and review pages on the live Watchtower | HTTP 200 |
+| Private reproduction with the request id posted | blocked, allowed once, blocked, blocked |
+
+- **Two tests are red:** `test_committed_catalog_is_what_the_code_gives` and `test_scratch_tree_gives_the_same_catalog`
+  in `test_t5913_field_catalog.py`. The code that writes three catalog fields moved, so the generated
+  `policy/aef-field-catalog.json` names the old source files. Policy edits were outside this round.
+- Tests that wrote an approval by hand now also file its request (`tests/tier0_seed.bash`), and fixtures that copy the
+  action module copy the new one too. Their assertions are unchanged. In the T-5930 tests, the case "a failed run gives
+  one retry" now expects no retry, as U2 asks.
+
+## Commits
+
+- `2dabd0436` code and tests
+- `ee0e495f2` vendored copy
+- this report and the task criteria: the commit that adds this section
+
+## Left for the parent
+
+- Regenerate the field catalog: `python3 tools/field_catalog.py generate`, then vendor and commit. That clears the two
+  red tests. The new id fields are listed in the tool as not published yet.
+- The two-vendor review of round 3, and the close. Nothing was pushed.
+- **For the operator:** the hook entry sets no timeout or failure rule. Claude Code's changelog lists an
+  `onFailure: "block"` setting, which would also cover a hook stopped from outside. That is hook wiring.
