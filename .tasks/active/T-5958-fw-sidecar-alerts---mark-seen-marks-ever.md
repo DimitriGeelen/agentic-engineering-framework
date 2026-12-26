@@ -14,7 +14,7 @@ description: >
   with output discarded. Related: T-5957 (the escalation that followed was not shown
   to the sender).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: claude-code
 horizon: now
@@ -48,7 +48,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-26T15:46:17Z
-last_update: '2026-12-26T16:02:11Z'
+last_update: 2026-12-26T16:16:42Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -391,7 +391,13 @@ bvp_scores_proposed:
 
 ## Updates
 
+### 2026-12-26 — commit-trail note (parent)
+- `tests/unit/test_t5958_mark_seen_named.py` landed in commit d0380097e, labelled T-5959: the parent committed a task filing without explicit pathspecs while this task's worker had the test staged. The content is this task's; history is not rewritten.
+
 ### 2026-12-26T15:46:17Z — task-created [task-create-agent]
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5958-fw-sidecar-alerts---mark-seen-marks-ever.md
 - **Context:** Initial task creation
+
+### 2026-12-26T16:16:42Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
