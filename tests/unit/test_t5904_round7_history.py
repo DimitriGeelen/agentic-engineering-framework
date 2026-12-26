@@ -116,8 +116,8 @@ def test_the_history_kept_for_one_review_serves_another(repo):
 def test_a_review_without_any_work_of_the_task_before_it_is_stale_after_any_change(repo, name):
     rev = commit(repo, "T-1: a", {F: BASE})
     if name.startswith("a mention"):
-        rev = commit(repo, f"T-2: note\n\nabout {TID}", {".context/x": "1\n"})
-    commit(repo, "T-3: a record", {".context/x": "2\n"})
+        rev = commit(repo, f"T-2: note\n\nabout {TID}", {".context/working/x": "1\n"})
+    commit(repo, "T-3: a record", {".context/working/x": "2\n"})
     assert stale(repo, rev) is None
     commit(repo, "T-3: elsewhere", {Z: "1\n"})
     assert f"no reviewed change of {TID} can be told in the history of reviewed revision {rev[:9]}" in why(repo, rev)

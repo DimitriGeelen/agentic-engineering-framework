@@ -37,6 +37,7 @@ import os
 import re
 import stat
 import subprocess
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterable, NamedTuple, Sequence
@@ -59,8 +60,18 @@ _ENCODINGS = re.compile(r"ascii|utf-8(?:-sig)?|iso8859-\d+|koi8-[rut]|gbk|gb2312
                         r"|tis-620|mac-(?!arabic|farsi)\w+")
 
 
+#: The most that is read of one answer of git's, and the most file content that is compared at a time, in bytes
+#: (T-5904 round 10). What is larger is not read in part: it is refused, `TooMuch`.
+MOST_OUTPUT = 256 << 20
+MOST_CONTENT = 64 << 20
+
+
 class HistoryRecordError(subprocess.SubprocessError):
     """git's answer could not be read as the exact records asked for."""
+
+
+class TooMuch(HistoryRecordError):
+    """git's answer, or what it is asked to compare, is over the limit. The message holds no path."""
 
 
 class Commit(NamedTuple):
@@ -173,12 +184,45 @@ def bounded(args: Sequence[str]) -> Sequence[str]:
     return args
 
 
+def answer(root: str | Path, args: Sequence[str], data: bytes | None = None, timeout: int = TIMEOUT,
+           most: int | None = None) -> subprocess.CompletedProcess:
+    """What git said and how it ended. No more than `most` bytes of its stdout and one (MOST_OUTPUT when not given)
+    are ever held: git is cut off there. Whoever calls this has to look whether that one is among them."""
+    room = (MOST_OUTPUT if most is None else most) + 1
+    got: list[bytes] = []
+    ours, its = os.pipe()
+
+    def take() -> None:
+        left = room
+        with os.fdopen(ours, "rb", 0) as f:     # closed at the end, so a git that has more to say stops
+            while left and (some := f.read(min(left, 1 << 20))):
+                got.append(some)
+                left -= len(some)
+    reader = threading.Thread(target=take, daemon=True)
+    try:
+        reader.start()
+        cp = subprocess.run(["git", *bounded(args)], cwd=str(root), input=data, stdout=its, stderr=subprocess.PIPE,
+                            timeout=timeout, env=env())
+    finally:
+        os.close(its)
+        reader.join()
+    if cp.stdout is None:
+        cp.stdout = b"".join(got)
+    return cp
+
+
+def whole(args: Sequence[str], cp: subprocess.CompletedProcess) -> subprocess.CompletedProcess:
+    """`cp`, an `answer` with the usual limit. Raises TooMuch when git had more to say."""
+    if len(cp.stdout) > MOST_OUTPUT:
+        raise TooMuch(f"git {args[0]} answered with more than the {MOST_OUTPUT} bytes that are read")
+    return cp
+
+
 def _git(root: str | Path, args: list[str], data: bytes | None = None, timeout: int = TIMEOUT,
          warnings: bool = True) -> bytes:
     """git's stdout. `warnings=False` refuses an answer that came with anything on stderr: git can leave
-    something out of a listing, say so there, and still exit 0."""
-    cp = subprocess.run(["git", *bounded(args)], cwd=str(root), input=data, capture_output=True, timeout=timeout,
-                        env=env())
+    something out of a listing, say so there, and still exit 0. Raises TooMuch for one over the limit."""
+    cp = whole(args, answer(root, args, data, timeout))
     if cp.returncode:
         raise subprocess.CalledProcessError(cp.returncode, ["git", *args[:3]], cp.stdout, cp.stderr)
     if cp.stderr.strip() and not warnings:
@@ -626,6 +670,25 @@ def sizes(root: str | Path, entries: Iterable[tuple[str, str]]) -> dict[str, int
     return got
 
 
+def require_comparable(root: str | Path, entries: Iterable[tuple[str, str]]) -> dict[str, int]:
+    """`sizes` of `entries`. Raises TooMuch when their content together is more than is compared at a time."""
+    got = sizes(root, entries)
+    if sum(got.values()) > MOST_CONTENT:
+        raise TooMuch(f"file content of {sum(got.values())} bytes is more than the {MOST_CONTENT} that are compared")
+    return got
+
+
+def start(root: str | Path, oid: str, size: int, most: int) -> bytes:
+    """The first `most` bytes of blob `oid`, which has `size` bytes; no more is read. Raises when they are not there."""
+    args = ["cat-file", "blob", oid]
+    cp = answer(root, args, most=most)
+    if len(cp.stdout) <= most and cp.returncode:        # else it was cut off, which is no failure
+        raise subprocess.CalledProcessError(cp.returncode, ["git", *args], cp.stdout, cp.stderr)
+    if len(cp.stdout) != min(size, most + 1):
+        raise HistoryRecordError(f"object {oid[:9]} could not be read")
+    return cp.stdout[:most]
+
+
 def read(root: str | Path, shas: list[str], timeout: int = TIMEOUT, decode: bool = True) -> list[Commit]:
     """The commits `shas`, in that order. Raises when one of them is not text; with `decode=False` that
     is left to whoever asks for the text."""
@@ -683,7 +746,7 @@ def paths(root: str | Path, listed: Sequence[str | Commit], *pathspec: str, diff
     asked = [(c.sha, *p) for c in listed
              for p in ([(x,) for x in (c.parents if every_parent else c.parents[:1])] or [()])]
     at = root if pathspec else top(root)            # a pathspec is the caller's, relative to `root`
-    out = parse_paths([a[0] for a in asked], _git(at, args, _stdin(map(" ".join, asked)), timeout))
+    out = parse_paths([a[0] for a in asked], _git(at, args, _stdin(map(" ".join, asked)), timeout, warnings=False))
     if not every_parent:
         return out
     got: dict[str, dict[str, None]] = {}

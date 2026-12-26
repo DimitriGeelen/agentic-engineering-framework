@@ -12,7 +12,7 @@ from test_t5904_staleness import (BASE, F, MINE, WORK, branch, commit, merged, n
 from lib import commit_records, task_commits
 from lib import verdict_ledger as vl
 
-STATE = ".context/x"
+STATE = ".context/working/x"
 
 
 # ── K1: a file the task added and then deleted ───────────────────────────────

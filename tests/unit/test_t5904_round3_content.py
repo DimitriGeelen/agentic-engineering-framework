@@ -403,7 +403,7 @@ def test_hunks_count_lines_from_zero(repo):
         commit_records.hunks(repo.path, a, a)           # equal blobs have no answer, and are not asked about
 
 
-@pytest.mark.parametrize("sub", ["-U0", "--batch", "--octopus", "--diff-filter=RC", "--batch-check", "--show-cdup", "HEAD^{commit}"])
+@pytest.mark.parametrize("sub", ["-U0", "blob", "--octopus", "--diff-filter=RC", "--batch-check", "--show-cdup", "HEAD^{commit}"])
 @pytest.mark.parametrize("how", ["fails", "says nothing"])
 def test_no_answer_is_unreadable(repo, monkeypatch, sub, how):
     """Every question is asked in this history; one git does not answer is never "not stale"."""

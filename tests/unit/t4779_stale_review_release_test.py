@@ -51,9 +51,18 @@ class TestReleaseCommitIsNotWork:
     def test_dist_copies_and_manifest_do_not_withdraw(self, prod):
         _reviewed(prod)
         _task_commit(prod, {"dist/notes.md": (prod / "notes.md").read_text(),
-                            "dist/MANIFEST.yaml": f"version: 0.29.0\ntasks: [{TID}]\n"})
+                            "dist/MANIFEST.yaml": f"version: 0.29.0\ntasks: [{TID}]\n"},
+                     f"T-9300: release 0.29.0\n\nShips {TID}")
         assert _why(prod) == ""
         assert [t["ac"] for t in vl.apply(TID, prod)["ticked"]] == [1]
+
+    def test_a_release_commit_of_the_tasks_own_does(self, prod):
+        """T-5904 round 10 (M2) changed this answer: a subject that opens with the task's id makes the commit its
+        work, and that was never reviewed. So does naming it in the body under a subject without an id. The release
+        above has another task's subject."""
+        _reviewed(prod)
+        _task_commit(prod, {"dist/notes.md": (prod / "notes.md").read_text()})
+        assert "stale-review" in _why(prod) and "touches dist/notes.md" in _why(prod)
 
     def test_a_change_reverted_before_close_is_not_work(self, prod):
         _reviewed(prod)

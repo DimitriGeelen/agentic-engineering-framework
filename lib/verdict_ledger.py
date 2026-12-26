@@ -278,6 +278,8 @@ def why_failed(e: BaseException) -> str:
         return f"{_command_name(e.cmd)} timed out after {e.timeout} s"
     if isinstance(e, subprocess.CalledProcessError):
         return f"{_command_name(e.cmd)} exited {e.returncode}"
+    if isinstance(e, commit_records.TooMuch):
+        return str(e)
     if isinstance(e, subprocess.SubprocessError):
         return "a command could not be run"
     if isinstance(e, OSError):
@@ -2737,10 +2739,9 @@ def _git_raw(root: Path, *args: str) -> bytes:
     """git's stdout as bytes, no newline translation. Raises HistoryUnreadable on any failure: the
     callers decide whether content may be committed or skipped, and no answer is not "nothing"."""
     try:
-        cmd, env = ["git", *commit_records.bounded(args)], commit_records.env()
+        cp = commit_records.whole(args, commit_records.answer(root, args, timeout=60))
     except commit_records.HistoryRecordError as e:
         raise HistoryUnreadable(str(e))
-    cp = subprocess.run(cmd, cwd=str(root), capture_output=True, timeout=60, env=env)
     if cp.returncode:
         raise HistoryUnreadable(f"git {args[0]} failed (rc={cp.returncode}): "
                                 f"{cp.stderr.decode('utf-8', 'replace').strip()[:200]}")
@@ -5516,13 +5517,36 @@ def _strength_fault(ctx: "_Ctx", row: dict, crit) -> tuple[str, str] | None:
     return None
 
 
-#: Paths a later commit may touch without changing what was reviewed: the reviewer's own records,
-#: framework state, and the task file (the criterion itself is pinned by its digest).
-_NOT_WORK = (".context/", ".tasks/")
+#: Paths a later commit may touch without changing what was reviewed: the reviewer's own records, state that
+#: the framework writes, and the task files (the criterion itself is pinned by its digest). A name that ends in /
+#: is a directory. Anything else in these two trees (templates, workflows, configuration, authored notes) is work
+#: like any other, and so is what is not known here (T-5904 round 10).
+_NOT_WORK = (
+    # tasks, and what hands out their numbers
+    ".tasks/active/", ".tasks/completed/", ".tasks/.id-highwater", ".tasks/.id-ledger.jsonl", ".tasks/.writing",
+    # verdicts, review evidence, audits, costs
+    ".context/reviews/", ".context/audits/", ".context/costs/", ".context/approvals/", ".context/bypass-log.yaml",
+    # working, handover, episodic and project memory
+    ".context/working/", ".context/handovers/", ".context/episodic/", ".context/sessions/", ".context/scans/",
+    *(f".context/project/{n}" for n in ("assumptions.yaml", "concerns.yaml", "decisions.yaml", "learnings.yaml",
+                                        "patterns.yaml", "practices.yaml", "metrics-history.yaml",
+                                        "enforcement-baseline.sha256")),
+    ".context/concerns.yaml", ".context/arcs/",
+    # messages, dispatches, intake
+    ".context/inbox.yaml", ".context/inbox/", ".context/pickup/", ".context/issues/", ".context/bus/",
+    ".context/sidecar/", ".context/message-archive/", ".context/qa/", ".context/dispatch/",
+    ".context/dispatch-blobs/", ".context/dispatch-results/", ".context/dispatches.jsonl",
+    ".context/dispatch-outcomes.jsonl", ".context/triage-dispositions.jsonl",
+    # what jobs write
+    ".context/cron/", ".context/monitors/", ".context/telemetry/", ".context/locks/", ".context/circuits/",
+    ".context/releases/", ".context/bvp/", ".context/bvp-auto-promote-log.yaml",
+    ".context/bvp-driver-proposals.jsonl", ".context/bvp-weight-history.yaml")
 
 #: Release artifacts (T-4779): generated copies of source, written by a release commit that names
 #: every shipped task. They change nothing that was reviewed; a change to the source they are
-#: generated from is judged on the source path itself.
+#: generated from is judged on the source path itself. A later commit of the task's own that touches one
+#: is its work all the same (T-5904 round 10), and `_is_task_work` says which are: a release that names the
+#: task is not one only when its subject has another task's id.
 _RELEASE_ARTIFACTS = ("dist/",)
 
 #: T-5079 (832 proposal): a project may declare more release-artifact paths in RELEASE_ARTIFACT_PATHS.
@@ -5532,7 +5556,7 @@ _RELEASE_ARTIFACTS = ("dist/",)
 #: directory at least two levels deep, and none may lie under a source or framework-state tree.
 _ARTIFACT_KEY = "RELEASE_ARTIFACT_PATHS"
 _ARTIFACT_PROTECTED = ("lib/", "bin/", "agents/", "web/", "policy/", "tests/", "src/",
-                       _NOT_WORK[0], _NOT_WORK[1], ".claude/", ".git/", ".agentic-framework/",
+                       ".context/", ".tasks/", ".claude/", ".git/", ".agentic-framework/",
                        ".fabric/")
 
 
@@ -5687,8 +5711,10 @@ _WHOLE = "is not as reviewed, and has no lines to compare"
 def _first_lost(root: Path, before: _Entry, then: _Entry, now: _Entry) -> str:
     if any(e[0] not in _REGULAR for e in (before, then, now)):
         return _WHOLE
-    if any(b"\0" in body[:8000] for body in _blobs(root, [before[1], then[1], now[1]]).values()):    # git's own test
+    size = commit_records.sizes(root, (before, then, now))
+    if any(b"\0" in commit_records.start(root, oid, n, 8000) for oid, n in size.items()):       # git's own test
         return _WHOLE
+    commit_records.require_comparable(root, (before, then, now))
     since = [old for old, _ in commit_records.hunks(root, then[1], now[1])]
     for _, (a, b) in commit_records.hunks(root, before[1], then[1]):
         if any(c <= b and a <= d for c, d in since):
@@ -5742,6 +5768,8 @@ class _Reviewed(NamedTuple):
     removed: frozenset[str]                             # paths the change took away, also ones the task had made
     unplaced: frozenset[str]                            # files whose work, a removal too, did not all stand up to R
     found: bool = False                                 # whether the first two hold any difference to compare with
+    #: (commit, one of `removed` it holds): the parents of the task's commits on it, so each version it had there
+    held: frozenset[tuple[str, str]] = frozenset()
 
 
 class _Did(NamedTuple):
@@ -5859,7 +5887,8 @@ def _change_of(root: Path, rev: str, skip: tuple[str, ...], work: list[commit_re
         befores = {old[f] for f in known if f in old} or {None}
         befores |= {was for f in known for was, _ in steps.get(f, ())}
         files[g] = (tuple(sorted(befores, key=lambda e: e or ("", ""))), there[g])
-    return _Reviewed(files, frozenset(gone), frozenset(unplaced))
+    held = {(p, f) for d in did for p, at in d.at.items() for f in at if f in gone}
+    return _Reviewed(files, frozenset(gone), frozenset(unplaced), held=frozenset(held))
 
 
 def _in_line(root: Path, rev: str, base: str | None, did: list[_Did]) -> tuple[list[_Did], Callable]:
@@ -5968,8 +5997,10 @@ def _stale_fault(ctx: _Base, row: dict) -> tuple[str, str] | None:
 
         R is not in HEAD's history;
       a commit after R is work of the task, which was never reviewed (T-5116), whatever became of it, a merge with
-        all that it differs in from any of its parents, and also one that changes no file at all; or it names the
-        task and changes a reviewed file, whatever became of that, or has or gets a file made from one;
+        all that it differs in from any of its parents, and also one that changes release artifacts or no file at
+        all; only one that changes nothing but framework state (`_NOT_WORK`) is not; or it names the task and
+        changes a reviewed file, whatever became of that, or has or gets a file made from one, also from one that
+        the task took away;
       a reviewed file is gone from its place, whatever it is called now;
       a line the reviewed change added, or the place of one it removed, is not at HEAD as it was at R, together
       with the lines directly next to it;
@@ -5979,7 +6010,7 @@ def _stale_fault(ctx: _Base, row: dict) -> tuple[str, str] | None:
 
     The reviewed change is the diff from before the task's first commit to R, and from before each of its commits
     to R, at the paths these changed, a merge counted against every parent. Release artifacts (T-4779) and framework
-    state are left out. Who made a commit is not asked (operator ruling 2026-12-25).
+    state are left out of it. When all but framework state is at HEAD as at R, nothing is asked. Who made a commit is not asked (operator ruling 2026-12-25).
     R is recorded as the whole id of a commit; what can come to mean another commit is refused.
     What cannot be read is a refusal of its own type, Unreadable."""
     rev = str(row.get("revision") or "")
@@ -5990,6 +6021,9 @@ def _stale_fault(ctx: _Base, row: dict) -> tuple[str, str] | None:
     except (HistoryUnreadable, commit_records.HistoryRecordError, *RUN_ERRORS, ValueError) as e:
         return "stale-review", Unreadable(f"git cannot say what changed since reviewed revision {rev[:9]} "
                                           f"({why_failed(e)}) — refusing")
+    except MemoryError:
+        return "stale-review", Unreadable(f"there is not enough memory to say what changed since reviewed revision "
+                                          f"{rev[:9]} — refusing")
 
 
 def _commit_id(root: Path, rev: str) -> str:
@@ -6030,23 +6064,28 @@ def _stale_since(ctx: _Base, rev: str) -> tuple[str, str] | None:
         if rev != head:
             raise HistoryUnreadable(f"git lists no commit after {rev[:9]}, which is not HEAD")
         return None
+    there, now = _listing(root, rev), _listing(root, head)
+    differ = {f for f in _differ(root, rev, head, there, now) if not _left_out(f, _NOT_WORK)}
+    if not differ:                                      # all that ships is as it was reviewed
+        return None
+    commit_records.require_comparable(root, [e for at in (there, now) if (e := at.get(".framework.yaml"))])
     then = declared_release_artifacts(root, rev)[0]     # T-5079
     skip = _NOT_WORK + _RELEASE_ARTIFACTS + tuple(e for e in declared_release_artifacts(root, head)[0] if e in then)
-    there, now = _listing(root, rev), _listing(root, head)
-    changed = {f for f in _differ(root, rev, head, there, now) if not _left_out(f, skip)}
-    if not changed:                                     # all that ships is as it was reviewed
-        return None
+    changed = {f for f in differ if not _left_out(f, skip)}
     commit_records.require_matchable(after)
     named = []
     for c, paths in _touched(root, [c for c in after if _concerns(c, tid)]):
         files = [f for f in paths if not _left_out(f, skip)]
-        # one that changed only what is left out is the task's records: the commit of the verdict itself is one
-        if _is_task_work(c, tid) and (files or not paths):
-            what = f"touches {_shown(files[0])}" if files else "changes no file"
+        # one that changed only framework state is the task's records: the commit of the verdict itself is one
+        work = files or [f for f in paths if not _left_out(f, _NOT_WORK)]
+        if _is_task_work(c, tid) and (work or not paths):
+            what = f"touches {_shown(work[0])}" if work else "changes no file"
             return "stale-review", (f"{tid} work changed after reviewed revision {rev[:9]} (commit {c.sha[:9]} "
                                     f"{what}) — {again}")
         if files:
             named.append((c, files))
+    if not changed:                                     # only release artifacts, and none by the task
+        return None
     for follow in (False, True):                        # the answer that takes no time first
         was = _reviewed_change(root, tid, rev, skip, there, follow)
         if why := _named_since(root, tid, rev, named, was, there) or _not_at(root, rev, was, now):
@@ -6061,6 +6100,26 @@ def _stale_since(ctx: _Base, rev: str) -> tuple[str, str] | None:
     return None
 
 
+def disregarded(root: Path, tid: str, rev: str) -> list[tuple[commit_records.Commit, list[str]]]:
+    """The commits of the task's own after `rev`, newest first, with the paths each changed: those that did not make
+    a green at `rev`, which stands, stale. Raises when git cannot answer."""
+    rev = _recorded_id(root, rev)
+    after = _commits(root, f"{rev}..{_commit_id(root, 'HEAD')}")
+    commit_records.require_matchable(after)
+    return list(_touched(root, [c for c in after if _concerns(c, tid) and _is_task_work(c, tid)]))
+
+
+def _disregarded_text(root: Path, tid: str, rev: str, most: int = 5) -> str:
+    """`disregarded` for `verdict status`: every commit, and up to `most` of the paths of each. '' for none."""
+    try:
+        got = disregarded(root, tid, rev)
+    except (HistoryUnreadable, *RUN_ERRORS, ValueError) as e:
+        return f"; the commits of {tid} since the reviewed revision could not be read ({why_failed(e)})"
+    said = [f"{c.sha[:9]} ({', '.join(map(_shown, paths[:most])) or 'no file'}"
+            + (f" and {len(paths) - most} more" if len(paths) > most else "") + ")" for c, paths in got]
+    return f"; {len(got)} commit(s) of {tid} since the reviewed revision not counted: {', '.join(said)}" if got else ""
+
+
 def _touched(root: Path, listed: list[commit_records.Commit]) -> Iterator[tuple[commit_records.Commit, list[str]]]:
     """Each of `listed` with the paths it changed against any of its parents."""
     return zip(listed, _commit_paths(root, listed, every_parent=True))
@@ -6069,15 +6128,25 @@ def _touched(root: Path, listed: list[commit_records.Commit]) -> Iterator[tuple[
 def _named_since(root: Path, tid: str, rev: str, named: list[tuple[commit_records.Commit, list[str]]],
                  was: _Reviewed, there: dict[str, _Entry]) -> str:
     """Which of `named`, commits after `rev` that only name the task, with the paths each changed, touches a
-    reviewed file, a merge against any of its parents, or one made from it, before the commit or by it; '' when none
-    does. Whether that file is as reviewed at HEAD is not asked: the change may be somewhere else by now."""
+    reviewed file, a merge against any of its parents, or one made from it, before the commit or by it, also when the
+    reviewed change took that file away and only a commit before it has it; '' when none does. Whether that file is as reviewed at HEAD is not asked: the change may be somewhere else by now."""
     reviewed = {*was.files, *was.removed}
     same = {then for _, then in was.files.values()}
+    held: dict[str, list[str]] = {}
+    for src, f in was.held:
+        held.setdefault(src, []).append(f)
     for c, files in named:
         hit = [f for f in files if f in reviewed or there.get(f) in same]
         new = [f for f in files if f not in there]
         for p in (*c.parents, c.sha) if new else ():
             hit = hit or list(_made_from(root, rev, p, sorted(was.files), new))
+        for src, gone in sorted(held.items()):
+            if hit:
+                break
+            had = _entries(root, src, files)
+            new = [f for f in files if f not in had]
+            for p in (*c.parents, c.sha) if new else ():
+                hit = hit or list(_made_from(root, src, p, sorted(gone), new))
         if hit:
             return (f"commit {c.sha[:9]}, made after reviewed revision {rev[:9]}, touches {_shown(hit[0])} and "
                     f"names {tid}")
@@ -8553,7 +8622,8 @@ def status(task_id: str, ac: int | None = None, root: Path | None = None) -> dic
         elif outcome == VALID_GREEN:
             deg = green_degraded_of(ctx, c, row)
             reason = (f"green by {row['reviewer']} (rung {row['rung']}) for the current criterion text"
-                      + (f"; {GREEN_DEGRADED}: {deg}" if deg else ""))
+                      + (f"; {GREEN_DEGRADED}: {deg}" if deg else "")
+                      + _disregarded_text(root, task_id, str(row.get("revision") or "")))
         elif outcome in _NON_GREEN and row.get("guidance"):
             reason += f": {row['guidance']}"
             long = _restatement_over_limit(root, row)

@@ -24,7 +24,7 @@ def text(lines: list[str]) -> str:
 def displaced(repo, rev: str, path: str = F) -> None:
     """Nothing is wrong at `rev`, nor after a record; any other change makes the green stale, because of `path`."""
     assert stale(repo, rev) is None
-    commit(repo, "T-3: a record", {".context/x": "1\n"})
+    commit(repo, "T-3: a record", {".context/working/x": "1\n"})
     assert stale(repo, rev) is None
     commit(repo, "T-3: elsewhere", {Z: "elsewhere\n"})
     assert f"{path} did not keep all that {TID}" in why(repo, rev)
@@ -184,7 +184,7 @@ def test_owned_work_after_the_review_that_was_restored_in_place(repo, to):
 
 def test_records_of_the_task_after_the_review_are_no_work(repo):
     rev = reviewed(repo)
-    commit(repo, f"{TID}: record", {".context/x": "1\n"}, who=MINE)
+    commit(repo, f"{TID}: record", {".context/working/x": "1\n"}, who=MINE)
     commit(repo, "T-3: elsewhere", {Z: "1\n"})
     assert stale(repo, rev) is None
 
@@ -202,7 +202,7 @@ def test_a_commit_before_the_review_that_only_mentions_the_task(repo, own):
 
 def test_a_mention_that_changed_only_records_displaces_nothing(repo):
     reviewed(repo)
-    rev = commit(repo, f"T-2: note\n\nabout {TID}", {".context/x": "1\n"})
+    rev = commit(repo, f"T-2: note\n\nabout {TID}", {".context/working/x": "1\n"})
     commit(repo, "T-3: elsewhere", {Z: "1\n"})
     assert stale(repo, rev) is None
 

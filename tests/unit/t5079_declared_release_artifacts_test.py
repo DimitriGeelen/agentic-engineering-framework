@@ -31,8 +31,8 @@ def _declare(root, value, commit=True):
         _git(root, "commit", "-q", "-m", "config: declare release artifacts", env=_ident("Operator"))
 
 
-def _release(root):
-    _task_commit(root, {KIT + "0.29.0.yaml": f"version: 0.29.0\ntasks: [{TID}]\n"})
+def _release(root, message=f"{TID}: release 0.29.0"):
+    _task_commit(root, {KIT + "0.29.0.yaml": f"version: 0.29.0\ntasks: [{TID}]\n"}, message)
 
 
 def test_without_a_declaration_the_generated_file_withdraws(prod):
@@ -45,8 +45,16 @@ def test_without_a_declaration_the_generated_file_withdraws(prod):
 def test_a_declared_artifact_path_does_not_withdraw(prod):
     _declare(prod, KIT)
     _reviewed(prod)
-    _release(prod)
+    _release(prod, f"T-9300: release 0.29.0\n\nShips {TID}")
     assert _why(prod) == ""
+
+
+def test_a_release_commit_of_the_tasks_own_does(prod):
+    """T-5904 round 10 (M2) changed this answer: a subject that opens with the task's id makes the commit its work."""
+    _declare(prod, KIT)
+    _reviewed(prod)
+    _release(prod)
+    assert f"touches {KIT}0.29.0.yaml" in _why(prod)
 
 
 def test_negative_control_source_in_the_same_commit_still_withdraws(prod):

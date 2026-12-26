@@ -25,7 +25,7 @@ def test_work_that_cannot_be_placed_is_stale_after_any_change(repo, files):
     reviewed(repo)
     rev = commit(repo, "T-3: move", {F: None, **files})
     assert stale(repo, rev) is None
-    commit(repo, "T-3: a record", {".context/x": "1\n"})
+    commit(repo, "T-3: a record", {".context/working/x": "1\n"})
     assert stale(repo, rev) is None
     commit(repo, "T-3: elsewhere", {Z: "1\n"})
     assert f"{F} did not keep all that {TID}" in why(repo, rev)

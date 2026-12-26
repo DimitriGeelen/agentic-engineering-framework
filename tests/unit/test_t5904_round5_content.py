@@ -21,10 +21,10 @@ def answering(monkeypatch, change, *words: str) -> None:
     real = subprocess.run
 
     def run(cmd, *a, **kw):
-        cp = real(cmd, *a, **kw)
-        if all(w in cmd for w in words):
-            return subprocess.CompletedProcess(cmd, cp.returncode, change(cp.stdout), cp.stderr)
-        return cp
+        if not all(w in cmd for w in words):
+            return real(cmd, *a, **kw)
+        cp = real(cmd, *a, **({**kw, "stdout": subprocess.PIPE} if "stdout" in kw else kw))     # not into the pipe given
+        return subprocess.CompletedProcess(cmd, cp.returncode, change(cp.stdout), cp.stderr)
     monkeypatch.setattr(subprocess, "run", run)
 
 

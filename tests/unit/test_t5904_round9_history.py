@@ -11,7 +11,7 @@ from test_t5904_staleness import (BASE, F, MINE, WORK, branch, commit, git, merg
 
 from lib import verdict_ledger as vl
 
-STATE = ".context/x"
+STATE = ".context/working/x"
 OTHERS = LONG + "theirs()\n"
 LATER = pytest.mark.parametrize("later", [Z, H], ids=["the file itself", "an unrelated file"])
 

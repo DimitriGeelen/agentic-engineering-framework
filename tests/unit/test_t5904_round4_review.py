@@ -239,12 +239,12 @@ def test_an_empty_difference_is_not_believed(repo, monkeypatch):
 def test_a_difference_without_the_reviewed_file_is_not_believed(repo, monkeypatch):
     """The answer has only what is left out of the check; the listings say more."""
     rev = reviewed(repo)
-    head = commit(repo, "T-3: drop", {F: BASE, ".context/x": "1\n"})
+    head = commit(repo, "T-3: drop", {F: BASE, ".context/working/x": "1\n"})
     real = subprocess.run
 
     def run(cmd, *a, **kw):
         if "diff-tree" in cmd and "--no-abbrev" in cmd and head in cmd:
-            return subprocess.CompletedProcess(cmd, 0, b".context/x\0", b"")
+            return subprocess.CompletedProcess(cmd, 0, b".context/working/x\0", b"")
         return real(cmd, *a, **kw)
     monkeypatch.setattr(subprocess, "run", run)
     assert isinstance(stale(repo, rev)[1], vl.Unreadable)
@@ -258,7 +258,7 @@ def test_no_commit_after_the_review_is_not_believed(repo, monkeypatch):
     assert isinstance(stale(repo, rev)[1], vl.Unreadable)
 
 
-@pytest.mark.parametrize("files", [{}, {".context/x": "1\n"}], ids=["the same tree", "only records"])
+@pytest.mark.parametrize("files", [{}, {".context/working/x": "1\n"}], ids=["the same tree", "only records"])
 def test_no_difference_is_no_fault(repo, files):
     rev = reviewed(repo)
     commit(repo, "T-3: nothing", files)
