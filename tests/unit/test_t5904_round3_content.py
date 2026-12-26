@@ -339,6 +339,24 @@ def test_a_mode_counts_when_it_was_part_of_the_change(repo, by_task):
     assert bool(stale(repo, rev)) is by_task
 
 
+def test_what_the_task_added_and_took_out_before_the_review_is_no_change(repo):
+    commit(repo, "T-1: a", {F: BASE})
+    commit(repo, f"{TID}: work", {F: WORK, Z: "swept in\n"}, who=MINE)
+    rev = commit(repo, f"{TID}: take it out", {Z: None}, who=MINE)
+    commit(repo, "T-3: z", {Z: "1\n"})
+    assert stale(repo, rev) is None
+
+
+@pytest.mark.parametrize("by_task", [True, False])
+def test_a_file_that_was_taken_away_and_comes_back(repo, by_task):
+    commit(repo, "T-1: a", {F: BASE, Z: "1\n"})
+    rev = commit(repo, f"{TID}: work", {F: WORK, **({Z: None} if by_task else {})}, who=MINE)
+    if not by_task:
+        rev = commit(repo, "T-3: drop", {Z: None})
+    commit(repo, "T-3: back", {Z: "2\n"})
+    assert bool(stale(repo, rev)) is by_task
+
+
 def test_what_was_there_before_the_task_is_not_reviewed(repo):
     commit(repo, "T-1: a", {F: BASE, Z: "1\n"})
     rev = commit(repo, f"{TID}: work", {F: WORK}, who=MINE)
