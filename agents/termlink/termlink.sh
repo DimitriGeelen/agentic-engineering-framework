@@ -22,6 +22,9 @@ source "$FRAMEWORK_ROOT/lib/config.sh"
 # T-2917: fw_worker_git_identity_env — default git identity for direct
 # `fw termlink dispatch` (see cmd_dispatch below).
 source "$FRAMEWORK_ROOT/lib/git-identity.sh"
+# T-5948: _emit_user_command, the printed-command builder (T-5304); functions are
+# not inherited from bin/fw, so the cleanup KEPT line and the update hint need it.
+declare -F _emit_user_command >/dev/null 2>&1 || source "$FRAMEWORK_ROOT/lib/fw-command.sh" 2>/dev/null || true
 
 # Colors
 RED='\033[0;31m'

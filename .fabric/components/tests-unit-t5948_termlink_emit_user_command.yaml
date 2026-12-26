@@ -1,0 +1,21 @@
+id: tests/unit/t5948_termlink_emit_user_command.bats
+name: t5948_termlink_emit_user_command
+type: script
+subsystem: tests
+location: tests/unit/t5948_termlink_emit_user_command.bats
+tags: []
+
+purpose: "T-5948: agents/termlink/termlink.sh prints commands with _emit_user_command, which lives in lib/fw-command.sh; functions are not inherited from bin/fw."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-26
+created_by: unknown
