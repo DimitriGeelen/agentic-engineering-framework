@@ -273,6 +273,15 @@ rail_post_exec() {
     "${run[@]}" channel post "$@" "${extra[@]}"
 }
 
+# rail_worker_identity_path — the key of the dispatched worker this process belongs to, or empty
+# (T-5951). A worker's posts carry its own producer identity, never its dispatcher's project key.
+rail_worker_identity_path() {
+    [ "${FW_DISPATCHED_WORKER:-}" = "1" ] || return 0
+    case "${TERMLINK_IDENTITY_FILE:-}" in
+        *.worker-identity.key) printf '%s' "$TERMLINK_IDENTITY_FILE" ;;
+    esac
+}
+
 # ── command surface ──────────────────────────────────────────────────────────
 
 _rail_log_bypass() {
@@ -293,6 +302,16 @@ do_rail() {
     case "$sub" in
         identity|status)
             local line state fp path
+            path="$(rail_worker_identity_path)"
+            if [ -n "$path" ]; then
+                fp="$(rail_identity_fingerprint "$path" || true)"
+                echo "Rail signing identity"
+                echo "  state:       worker"
+                echo "  fingerprint: ${fp:-<unresolved>}"
+                echo "  identity:    $path"
+                echo "  ✓ this is a dispatched worker: posts carry its own producer identity."
+                return 0
+            fi
             line="$(rail_identity_status)"
             state="$(echo "$line" | awk '{print $1}')"
             fp="$(echo "$line" | awk '{print $2}')"
@@ -310,12 +329,15 @@ do_rail() {
             esac
             ;;
         post)
-            rail_identity_guard || return 2
+            local idfile
+            idfile="$(rail_worker_identity_path)"
+            if [ -z "$idfile" ]; then
+                rail_identity_guard || return 2
+            fi
             if [ "${FW_ALLOW_HOST_SIGNED_RAIL:-0}" = "1" ]; then
                 _rail_log_bypass "fw rail post $*"
             fi
-            local idfile
-            idfile="$(rail_identity_configured_path)"
+            [ -n "$idfile" ] || idfile="$(rail_identity_configured_path)"
 
             # Attach the canonical label unless the caller set one explicitly.
             # A caller passing from_project wins: this sets a floor, it does not
