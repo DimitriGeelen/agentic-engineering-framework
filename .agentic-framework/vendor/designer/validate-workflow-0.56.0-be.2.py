@@ -1717,6 +1717,9 @@ class XmlValidator:
     # Attributes that take a CURIE (mapping v1.1). `ref` is v1 and has its own read rule, so it is not read here.
     IO_CURIE_ATTRS = ("fieldRef", "typeRef", "conceptRef")
     IO_KEYLESS_OPERATIONS = ("update", "upsert", "delete")
+    # T-1931: the aef:expect keywords (mapping v1.1 section 8) that require a value, which absent="true" and
+    # null="true" exclude.
+    EXPECT_VALUE_KEYWORDS = ("const", "pattern", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum")
 
     def _check_io_v11(self, process):
         """Mapping v1.1 lint decidable from the map alone (T-1303; AEF spec T-4415, vendored under
@@ -1729,6 +1732,13 @@ class XmlValidator:
            prefixes; a value without a prefix is not a CURIE. Same test as the designer's hint (ioUndeclaredPrefix).
         R3 W-XML-IO-MATCH-UNRESOLVED, WARN: a role="match" field with neither fieldRef nor path: a key exists, but
            which one is not yet determined.
+        R4 E-XML-IO-EXPECT-ABSENT-CONFLICT, ERROR (T-1931, agreed with AEF, their T-5912): an aef:expect with
+           absent="true" (the key is missing) that also requires a value (const, an aef:value, a pattern or a bound,
+           or present="true"). No state satisfies both.
+        R5 E-XML-IO-EXPECT-NULL-CONFLICT, ERROR (T-1931): an aef:expect with null="true" (the key is present and its
+           value is null; mapping v1.1 counts a null member as present) that also says absent="true" or requires a
+           value (const, an aef:value, a pattern or a bound). null="true" with present="true" is consistent.
+           R4 and R5 read the claims of every aef:expect on one field of one io together (v1.1 joins them with AND).
         XML-only: the YAML form cannot write any of these constructs (its bridge writes an io's name, type and
         required), which tests/test_rule_form_parity.py re-measures.
 
@@ -1739,10 +1749,13 @@ class XmlValidator:
         curie = re.compile(r"^([A-Za-z_][\w.-]*):(?!//)")
         declared = set()
         pext = process.find("{%s}extensionElements" % BPMN_NS)
+        prefix_system = {}   # T-1932: mapping v1.1, a declared prefix may name its system (as G1 reads it)
         if pext is not None:
             for p in pext.iter("{%s}prefix" % AEF_NS):
                 if p.get("name"):
                     declared.add(p.get("name"))
+                    if p.get("system"):
+                        prefix_system[p.get("name")] = p.get("system")
 
         def undeclared(value):
             m = curie.match(value or "")
@@ -1781,8 +1794,37 @@ class XmlValidator:
                         self.warn("W-XML-IO-MATCH-UNRESOLVED", loc,
                                   "a match field with neither fieldRef nor path: a key exists, but which "
                                   "field it is is not yet determined")
+                # Mapping v1.1 joins the aef:expect of one io with AND, so the claims on one field are merged first:
+                # a contradiction split over two aef:expect (AEF msg 2f7f121d) is as impossible as one in a single one.
+                claims = {}
+                for e in [c for c in io if c.tag == "{%s}expect" % AEF_NS]:
+                    key = e.get("fieldRef") or e.get("path") or "(key not named)"
+                    c = claims.setdefault(key, {"values": [], "absent": False, "null": False, "present": False})
+                    for k in self.EXPECT_VALUE_KEYWORDS:
+                        if e.get(k) is not None and k not in c["values"]:
+                            c["values"].append(k)
+                    if any(v.tag == "{%s}value" % AEF_NS for v in e) and "aef:value" not in c["values"]:
+                        c["values"].append("aef:value")
+                    for k in ("absent", "null", "present"):
+                        c[k] = c[k] or e.get(k) == "true"
+                for key, c in claims.items():
+                    if c["absent"]:
+                        wants = c["values"] + (['present="true"'] if c["present"] else [])
+                        if wants:
+                            self.err("E-XML-IO-EXPECT-ABSENT-CONFLICT", loc,
+                                     "aef:expect on %s says absent=\"true\" (the key is missing) and also requires "
+                                     "a value (%s): no state satisfies both; keep the one the step means"
+                                     % (key, ", ".join(wants)))
+                    if c["null"]:
+                        wants = c["values"] + (['absent="true"'] if c["absent"] else [])
+                        if wants:
+                            self.err("E-XML-IO-EXPECT-NULL-CONFLICT", loc,
+                                     "aef:expect on %s says null=\"true\" (the key is present and its value is null) "
+                                     "and also says %s: no state satisfies both (a null member counts as present); "
+                                     "keep the one the step means" % (key, ", ".join(wants)))
                 if self.catalog is not None:
                     self._check_io_catalog(io, fields, loc)
+                    self._check_io_type(io, kind, ext.find("{%s}meta" % AEF_NS), prefix_system, loc)
 
     # T-1377: the documentation-line prefixes of a step (832's rule C to its consumers; the authoring kit lists them).
     # `Notes` opens the free part: from that line on, the text is the author's own and is not checked.
@@ -1799,6 +1841,100 @@ class XmlValidator:
     # T-1377: what --strict raises to ERROR. The six general map rules, and W-XML-GW-AMBIGUOUS, which W-07 extends.
     STRICT_RULES = ("W-XML-IO-INCOMPLETE", "W-XML-IO-MISSING", "W-XML-GW-BRANCH-UNCONDITIONED",
                     "W-XML-GW-AMBIGUOUS", "W-XML-DOC-PREFIX", "W-XML-DATA-UNLINKED", "W-XML-POSITION-DI")
+
+    def _system_lane_refs(self, process):
+        """The flowNodeRefs of every lane whose aef:laneMeta says authority="authority" (a system's lane): G2's scope,
+        and --coverage's io figure (T-1929), read from one place so the two cannot drift."""
+        refs = set()
+        lane_set = process.find("{%s}laneSet" % BPMN_NS)
+        for lane in ([] if lane_set is None else lane_set.iter("{%s}lane" % BPMN_NS)):
+            lm = lane.find("{%s}extensionElements/{%s}laneMeta" % (BPMN_NS, AEF_NS))
+            if lm is not None and lm.get("authority") == "authority":
+                for ref in lane.findall("{%s}flowNodeRef" % BPMN_NS):
+                    refs.add((ref.text or "").strip())
+        return refs
+
+    def coverage(self, root):
+        """T-1929 (agreed with AEF, their T-5914, msg cafe37a2; change a definition only with AEF): how complete a map
+        is, as three figures, each over the scope of the rule it mirrors.
+
+          io        performer steps in a system's lane (authority="authority") that carry any io / all such steps
+                    (W-XML-IO-MISSING's scope);
+          branches  outgoing flows of a diverging exclusiveGateway (two or more outgoing) that have a
+                    conditionExpression or are the gateway's default / all such flows (converging gateways excluded;
+                    W-XML-GW-BRANCH-UNCONDITIONED's scope);
+          state     steps with an aef:expect on a state field / steps whose io (aef:field or aef:expect) touches a state
+                    field, a state field being a catalog row with keyRole "state" (T-1930).
+
+        Each is {"measurable", "covered", "total"} and, when not measurable, a "reason": a figure with nothing to
+        measure is never 0/0 read as full."""
+        def fig(covered, total, empty_reason):
+            if total == 0:
+                return {"measurable": False, "covered": 0, "total": 0, "reason": empty_reason}
+            return {"measurable": True, "covered": covered, "total": total}
+
+        process = root.find("{%s}process" % BPMN_NS) if root is not None else None
+        if process is None:
+            none = {"measurable": False, "covered": 0, "total": 0, "reason": "no bpmn:process"}
+            return {"io": dict(none), "branches": dict(none), "state": dict(none)}
+        aef = "{%s}" % AEF_NS
+        children = self._flow_children(process)
+        steps = [c for c in children if self._local(c.tag) in TYPE_PERFORMER and c.get("id")]
+
+        def step_ios(step):
+            ext = step.find("{%s}extensionElements" % BPMN_NS)
+            return [] if ext is None else [e for e in ext.iter() if e.tag in (aef + "input", aef + "output")]
+
+        # io
+        system_lane = self._system_lane_refs(process)
+        scoped = [s for s in steps if s.get("id") in system_lane]
+        io = fig(sum(1 for s in scoped if step_ios(s)), len(scoped), "no step in a system's lane (authority=\"authority\")")
+
+        # branches
+        out = {}
+        for f in children:
+            if self._local(f.tag) == "sequenceFlow":
+                out.setdefault(f.get("sourceRef"), []).append(f)
+        total = covered = 0
+        for g in children:
+            if self._local(g.tag) != "exclusiveGateway" or not g.get("id"):
+                continue
+            flows = out.get(g.get("id"), [])
+            if len(flows) < 2:
+                continue
+            for f in flows:
+                total += 1
+                if (f.find("{%s}conditionExpression" % BPMN_NS) is not None
+                        or (f.get("id") is not None and f.get("id") == g.get("default"))):
+                    covered += 1
+        branches = fig(covered, total, "no exclusive gateway with two or more outgoing flows")
+
+        # state
+        if self.catalog is None:
+            state = {"measurable": False, "covered": 0, "total": 0, "reason": "no field catalog (--field-catalog)"}
+        else:
+            state_refs = {ref for ref, row in self.catalog["rows"].items() if row.get("keyRole") == "state"}
+            if not state_refs:
+                state = {"measurable": False, "covered": 0, "total": 0,
+                         "reason": "the field catalog marks no field keyRole \"state\""}
+            else:
+                touching = expecting = 0
+                for s in steps:
+                    refs = set()
+                    expected = set()
+                    for io_el in step_ios(s):
+                        for c in io_el:
+                            if c.tag == aef + "field" and c.get("fieldRef"):
+                                refs.add(c.get("fieldRef"))
+                            elif c.tag == aef + "expect" and c.get("fieldRef"):
+                                refs.add(c.get("fieldRef"))
+                                expected.add(c.get("fieldRef"))
+                    if refs & state_refs:
+                        touching += 1
+                        if expected & state_refs:
+                            expecting += 1
+                state = fig(expecting, touching, "no step's io touches a state field")
+        return {"io": io, "branches": branches, "state": state}
 
     def _check_general_map_rules(self, root, process, node_type, seq_flows, gateways, gateway_default):
         """T-1377 (inception T-1375 GO, from a consumer's own map check): six general rules, WARN by default.
@@ -1827,13 +1963,7 @@ class XmlValidator:
         by_id = {c.get("id"): c for c in children if c.get("id")}
 
         # -- lanes: which steps are in a lane with authority="authority"
-        system_lane = set()
-        lane_set = process.find("{%s}laneSet" % BPMN_NS)
-        for lane in ([] if lane_set is None else lane_set.iter("{%s}lane" % BPMN_NS)):
-            lm = lane.find("{%s}extensionElements/{%s}laneMeta" % (BPMN_NS, AEF_NS))
-            if lm is not None and lm.get("authority") == "authority":
-                for ref in lane.findall("{%s}flowNodeRef" % BPMN_NS):
-                    system_lane.add((ref.text or "").strip())
+        system_lane = self._system_lane_refs(process)
 
         # -- the prefix map's systems (mapping v1.1: a declared prefix may name its system)
         prefix_system = {}
@@ -1991,6 +2121,25 @@ class XmlValidator:
                 self.warn("W-XML-POSITION-DI", "node '%s'" % nid,
                           "position_di: aef:position (%g, %g) and the DI bounds (%g, %g) disagree: the designer draws "
                           "the first, other BPMN tools the second" % (px, py, dx, dy))
+
+    def _check_io_type(self, io, kind, meta, prefix_system, loc):
+        """T-1932 (AEF T-5917, msgs 800761d1 and fa60667e), with --field-catalog only. W-XML-IO-TYPE-UNKNOWN, WARN: an
+        io whose typeRef is not one of the catalog's entities, on a system the catalog has rows for. The system is read
+        as G1 (W-XML-IO-INCOMPLETE) reads it: sourceSystem on an input / targetSystem on an output, else the step's
+        aef:meta default, else the system the typeRef's prefix declares. An io on another system's object, or with no
+        system at all (G1 reports that), is exempt: the catalog cannot say what that system's objects are."""
+        cat = self.catalog
+        typeref = io.get("typeRef") or ""
+        if not typeref or not cat["entities"] or typeref in cat["entities"]:
+            return
+        side = "sourceSystem" if kind == "input" else "targetSystem"
+        pfx = typeref.split(":", 1)[0] if ":" in typeref else ""
+        system = io.get(side) or (meta.get(side) if meta is not None else None) or prefix_system.get(pfx)
+        if not system or system not in cat.get("systems", ()):
+            return
+        self.warn("W-XML-IO-TYPE-UNKNOWN", loc,
+                  "typeRef \"%s\" is not an object (entity) of the project's field catalog, which has rows for %s: "
+                  "a mistyped or unmapped object (fix the name, or add the object to the catalog)" % (typeref, system))
 
     def _check_io_catalog(self, io, fields, loc):
         """T-1370 (T-1363 GO, build B2): an io's fields and expectations against the project's field catalog (contract
@@ -2670,7 +2819,7 @@ def run_yaml(text):
 
 def load_field_catalog(path):
     """Read a field catalog file: {"version": 1, "attributes": [{"ref": ..., "entity": ..., value-rule keys}]}.
-    Returns {"rows": {ref: row}, "entities": {entity, ...}}. Raises ValueError, naming what is wrong, for a file that is
+    Returns {"rows": {ref: row}, "entities": {entity, ...}, "systems": {system, ...}}. Raises ValueError, naming what is wrong, for a file that is
     not a T-1312 catalog: the checks must not run against half a catalog (the contract refuses it whole, too)."""
     try:
         with open(path, "r", encoding="utf-8") as fh:
@@ -2684,7 +2833,10 @@ def load_field_catalog(path):
         if not isinstance(r, dict) or not isinstance(r.get("ref"), str) or not r["ref"].strip():
             raise ValueError("field catalog %s has a row without a text ref" % path)
         rows[r["ref"]] = r
-    return {"rows": rows, "entities": {r.get("entity") for r in rows.values() if isinstance(r.get("entity"), str) and r.get("entity")}}
+    # T-1932: "systems", the systems the catalog has rows for (its rows' `system`), scopes W-XML-IO-TYPE-UNKNOWN.
+    return {"rows": rows,
+            "entities": {r.get("entity") for r in rows.values() if isinstance(r.get("entity"), str) and r.get("entity")},
+            "systems": {r.get("system") for r in rows.values() if isinstance(r.get("system"), str) and r.get("system")}}
 
 
 def _cat_name(row, ref):
@@ -2725,14 +2877,20 @@ def _cat_regex(pattern):
     return _CAT_RE_CACHE[pattern]
 
 
-def run_xml(text, catalog=None, strict=False):
+def run_xml(text, catalog=None, strict=False, coverage=None):
+    """The findings. When `coverage` is a dict (T-1929, --coverage), it is filled with XmlValidator.coverage's three
+    figures; findings and exit code do not depend on it."""
     validator = XmlValidator(catalog, strict)
     try:
         root = ET.fromstring(text)
     except ET.ParseError as exc:
         validator.err("E-XML-PARSE", "<file>", "XML parse error: %s" % exc)
+        if coverage is not None:
+            coverage.update(validator.coverage(None))
         return validator.findings
     validator.validate(root)
+    if coverage is not None:
+        coverage.update(validator.coverage(root))
     if strict:
         # T-1377: a project that refuses on the general map rules. The code stays the same, so a grep finds both.
         # T-1585: and the line says so, so a reader can tell a raised warning from an error by the line alone.
@@ -2770,6 +2928,23 @@ def render_text(path, findings):
     return "\n".join(lines)
 
 
+COVERAGE_LABELS = (("io", "steps in a system's lane with io"),
+                   ("branches", "decision branches with a condition or as the default"),
+                   ("state", "steps touching a state field with an aef:expect on it"))
+
+
+def render_coverage(cov):
+    """T-1929: the COVERAGE block of the text report, one line per figure."""
+    lines = ["COVERAGE"]
+    for key, label in COVERAGE_LABELS:
+        c = cov.get(key) or {}
+        if c.get("measurable"):
+            lines.append("  %-9s %d/%d %s" % (key, c["covered"], c["total"], label))
+        else:
+            lines.append("  %-9s not measurable (%s)" % (key, c.get("reason") or "unknown"))
+    return "\n".join(lines)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Validate an AEF Workflow Designer file (YAML or BPMN-XML)."
@@ -2798,6 +2973,12 @@ def main(argv=None):
              "without a condition (and W-XML-GW-AMBIGUOUS), an unknown documentation prefix, an unlinked document, "
              "aef:position differing from DI become errors; a map with steps and no io at all is one",
     )
+    parser.add_argument(
+        "--coverage", action="store_true",
+        help="also report how complete the map is (T-1929; XML form only): steps in a system's lane with io, decision "
+             "branches with a condition or as the default, steps touching a state field (catalog keyRole \"state\") "
+             "with an aef:expect on it; a figure with nothing to measure says so. The exit code does not change",
+    )
     args = parser.parse_args(argv)
     catalog = None
     if args.field_catalog:
@@ -2807,6 +2988,7 @@ def main(argv=None):
             sys.stderr.write("error: %s\n" % exc)
             return 2
 
+    cov = {} if args.coverage else None
     try:
         with open(args.file, "r") as fh:
             text = fh.read()
@@ -2816,7 +2998,10 @@ def main(argv=None):
         findings = [Finding(ERROR, "E-LOAD", args.file, "cannot read file: %s" % exc)]
     else:
         fmt = args.format if args.format != "auto" else detect_format(args.file, text)
-        findings = run_xml(text, catalog, args.strict) if fmt == "xml" else run_yaml(text)
+        if args.coverage and fmt != "xml":
+            sys.stderr.write("error: --coverage reads the BPMN-XML form only; %s is YAML\n" % args.file)
+            return 2
+        findings = run_xml(text, catalog, args.strict, cov) if fmt == "xml" else run_yaml(text)
 
     # relabel the '<file>' placeholder location with the real path
     for f in findings:
@@ -2826,18 +3011,18 @@ def main(argv=None):
     code = exit_code(findings)
 
     if args.json:
-        print(
-            json.dumps(
-                {
-                    "file": args.file,
-                    "exit_code": code,
-                    "findings": [f.as_dict() for f in findings],
-                },
-                indent=2,
-            )
-        )
+        doc = {
+            "file": args.file,
+            "exit_code": code,
+            "findings": [f.as_dict() for f in findings],
+        }
+        if cov is not None:
+            doc["coverage"] = cov if cov else XmlValidator().coverage(None)
+        print(json.dumps(doc, indent=2))
     elif not args.quiet:
         print(render_text(args.file, findings))
+        if cov is not None:
+            print(render_coverage(cov if cov else XmlValidator().coverage(None)))
 
     return code
 

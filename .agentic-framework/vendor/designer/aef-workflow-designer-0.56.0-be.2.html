@@ -4770,8 +4770,12 @@ function renderNodes() {
       });
       // I/O badge in top-right of task rect
       const io = n.io || {};
-      const inN = (io.inputs || []).filter(i => i.name).length;
-      const outN = (io.outputs || []).filter(i => i.name).length;
+      // T-1939: a row counts when it carries something: a name, a v1.1 attribute (extra) or a child (field, expect,
+      // example). Mapping v1.1 makes the name optional, so counting named rows only showed unnamed object io as 0;
+      // a freshly added blank row still does not count.
+      const ioCarries = i => !!(i && (i.name || (i.extra && i.extra.length) || (i.children && i.children.length)));
+      const inN = (io.inputs || []).filter(ioCarries).length;
+      const outN = (io.outputs || []).filter(ioCarries).length;
       if ((inN || outN) && lensDeco('io')) {
         const badge = `${inN}→${outN}`;
         const bw = badge.length * 5.4 + 8;
@@ -5469,8 +5473,12 @@ function clearLabelsOfFlows() {
     // Another label counts with a word-space of room beside it, so two names never run on as one phrase. Flow
     // labels are already placed (this pass runs after them) and stay where they are; a name keeps clear of them.
     const mineAtStart = own();
+    // T-1917 (review round 1): a document's label too. A document row moved clear of a step stood next to that step's
+    // caption, and the caption, moving off a neighbouring event, landed on the label's end (kitchen-sink: la2_2_activity
+    // over "Reference"). Documents are drawn before this pass (renderEdges -> renderData) and stay where they are.
     const others = Array.from(gNodes.querySelectorAll('text')).filter(t => !mineAtStart.has(t) && !(t.getAttribute('data-nl') === n.uid))
-      .concat(Array.from(gEdges.querySelectorAll('text.edge-label'))).map(boxOf).filter(Boolean)
+      .concat(Array.from(gEdges.querySelectorAll('text.edge-label')))
+      .concat(Array.from(document.querySelectorAll('#g-data text[data-data-label]'))).map(boxOf).filter(Boolean)
       .map(r => ({ x1: r.x1 - GAP, y1: r.y1, x2: r.x2 + GAP, y2: r.y2 }));
     const cy = n.y + d.h / 2, lane = lanes.find(b => cy >= b.y1 && cy < b.y2) || null;
     // T-1559 (review round 1): flow labels as drawn, with their font size. clearFlowLabels (after this pass) moves a flow
@@ -10082,7 +10090,8 @@ function ioFindingsBlock(node, item, idx, isInput) {
 // the data kept for the round trip (item.extra, item.children, state.procMetaKept) and writes nothing back; a v1 io
 // with none of it renders exactly as before (no block at all). Editing is slices 2-3.
 const IO_V11_ATTRS = ['fieldRef', 'typeRef', 'schemaRef', 'conceptRef', 'role', 'operation', 'cardinality', 'sourceSystem', 'targetSystem'];
-const IO_V11_KEYWORDS = ['const', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'pattern', 'present', 'absent', 'description'];
+// T-1931: null (the key is present, its value null; mapping v1.1 counts it as present), agreed with AEF (T-5912).
+const IO_V11_KEYWORDS = ['const', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'pattern', 'present', 'absent', 'null', 'description'];
 const AEF_EXT_NS = 'http://anchorpoint.framework/aef/extensions';
 let _procMetaInfoCache = { key: null, info: null };
 function procMetaInfo(s) {   // { mappingVersion, prefixes: [{name, iri, system, kind}] } from the kept process aef:meta
@@ -16016,7 +16025,7 @@ const BPMN_EXPORTER = 'aef-workflow-designer';
 //
 // KEEP IN STEP WITH ./VERSION. Not by remembering — tools/_t808-version-parity.sh is
 // wired into release-designer.sh ahead of every write to dist/.
-const APP_VERSION = '0.55.0';
+const APP_VERSION = '0.56.0-be.2';
 
 // A comment is the document's doc block only if it LEADS the document — appears
 // before any element child — and is not our own trailer. Position is the rule AEF's
@@ -17125,6 +17134,9 @@ const DATA_LABEL_PX = 6.4;   // a generous width per character of an 11px label 
 const DATA_LANE_MARGIN = 10;   // below the lowest label line, inside the lane
 // T-1596: the room kept on each side of a flow that meets a task's bottom edge, so no document (nor its label) stands on it.
 const DATA_PORT_CLEAR = 14;
+// T-1917: the room kept around another step that stands where a document row would go, and the depth of the id
+// caption drawn under a step (a document's label must not stand on it either).
+const DATA_STEP_CLEAR = 8, DATA_STEP_CAPTION = 18;
 // T-1596: the x of every sequence flow's end on `node`'s bottom edge, from the same geometry the canvas and the DI draw
 // (computeEdgeGeometry, a pure function of the model). A flow that meets the task on another side is not listed.
 function dataBottomPorts(node, nd) {
@@ -17205,6 +17217,21 @@ function dataLayout(s) {
         x = right <= left ? hi : lo - total;
       }
     }
+    // T-1917: another STEP can stand where the row goes: the ontology agent's map (@a0dd666) places its unconnected
+    // step 160px under the task that writes 'candidates file', and the step, drawn above documents, covered the
+    // label's last line. Move the row sideways to the nearest x where it clears every other step (with its id caption)
+    // and the flow ports above; a row nothing blocks stays where it was. Drawing only, like the rule above.
+    const rowTop = node.y + nd.h + DATA_DOC_GAP;
+    const rowBot = Math.max(...ds.map(d => dataDocBottom({ ...d, y: rowTop })));
+    const blocks = (s.nodes || []).filter(n => n !== node).map(n => { const b = dims(n);
+      return { l: n.x - DATA_STEP_CLEAR, r: n.x + b.w + DATA_STEP_CLEAR, t: n.y - DATA_STEP_CLEAR, b: n.y + b.h + DATA_STEP_CAPTION }; })
+      .filter(b => b.t < rowBot && b.b > rowTop);
+    if (ports.length) blocks.push({ l: Math.min(...ports) - DATA_PORT_CLEAR, r: Math.max(...ports) + DATA_PORT_CLEAR });
+    const clear = x0 => blocks.every(b => x0 + total <= b.l || x0 >= b.r);
+    if (!clear(x)) {
+      const cands = blocks.flatMap(b => [b.r, b.l - total]).filter(clear).sort((a, b) => Math.abs(a - x) - Math.abs(b - x) || b - a);
+      if (cands.length) x = cands[0];
+    }
     for (const doc of ds) {
       const sw = slotW(doc);
       Object.assign(doc, { x: x + (sw - doc.w) / 2, y: node.y + nd.h + DATA_DOC_GAP, anchor: node, placed: 'rule' });
@@ -17260,7 +17287,15 @@ function renderData() {
       a = { x: left ? nr.x + 8 : nr.x + nr.w - 8, y: nr.y + nr.h };
       b = rectExit(d, a.x, a.y);
     } else {
-      a = rectExit(nr, d.x + d.w / 2, d.y + d.h / 2); b = rectExit(d, nr.x + nr.w / 2, nr.y + nr.h / 2);
+      a = rectExit(nr, d.x + d.w / 2, d.y + d.h / 2);
+      // T-1917 (review round 2): a link that meets another task's BOTTOM edge ends beside its id caption, on the side the
+      // shape stands, as an anchor's link does (T-1381): a row moved sideways can otherwise send it up into the caption
+      // ('candidates file' -> "Report collisions", arrowhead hidden under agt_3_report).
+      if (Math.abs(a.y - (nr.y + nr.h)) < 0.5) {
+        const left = d.x + d.w / 2 < nr.x + nr.w / 2 - 1;
+        a = { x: left ? nr.x + 8 : nr.x + nr.w - 8, y: nr.y + nr.h };
+      }
+      b = rectExit(d, a.x, a.y);
     }
     const [p, q] = l.dir === 'out' ? [a, b] : [b, a];
     g.appendChild(el('path', { d: `M${p.x.toFixed(1)},${p.y.toFixed(1)} L${q.x.toFixed(1)},${q.y.toFixed(1)}`, fill: 'none',
@@ -17341,7 +17376,23 @@ function notesParse(pk) {
   return out;
 }
 // The lines of a note's text, wrapped to its box (the author's own line breaks kept).
+// T-1917: the widest of `lines` as the note font draws it, measured on a throwaway text in the notes layer; without a
+// page (or before it is laid out) the per-character estimate the wrap uses.
+function noteTextWidth(lines) {
+  const est = Math.max(4, ...lines.map(t => t.length)) * NOTE_CHAR_W;
+  const host = typeof document !== 'undefined' && document.getElementById('g-notes');
+  if (!host) return est;
+  const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  t.setAttribute('class', 'note-text');
+  host.appendChild(t);
+  let w = 0;
+  try { for (const s of lines) { t.textContent = s; w = Math.max(w, t.getComputedTextLength() || 0); } }
+  catch (e) { aefRecordFault('note:text-width', e); w = 0; }
+  host.removeChild(t);
+  return w > 0 ? Math.min(w, est) : est;
+}
 function noteLines(n) {
+  if (Array.isArray(n.lines)) return n.lines;   // T-1917: a placed note keeps the lines its box was fitted to
   const max = Math.max(4, Math.floor((n.w - 2 * NOTE_PAD) / NOTE_CHAR_W));
   return String(n.text).split(/\r?\n/).flatMap(p => p.trim() ? wrapText(p.trim().replace(/\s+/g, ' '), max) : ['']);
 }
@@ -17383,8 +17434,12 @@ function notesLayout(s) {
         || (k.ends.targetRef && k.ends.targetRef.id === q.id && k.ends.sourceRef && k.ends.sourceRef.node));
       const step = l && byUid0.get(l.ends.sourceRef && l.ends.sourceRef.id === q.id ? l.ends.targetRef.node : l.ends.sourceRef.node);
       if (!step) continue;
-      const d = dims(step), w = NOTE_LOOSE_W;
-      const h = noteLines({ w, text: q.text }).length * NOTE_LINE + 2 * NOTE_PAD;
+      // T-1917 (review round 2): the box as wide as its text as drawn (wrapped at NOTE_LOOSE_W), not the full width: a
+      // note placed LEFT of its step had its link end at the box's empty right edge, 37 px short of the text (the
+      // glossary map). The lines are kept on the note, so the narrower box draws the same lines.
+      const d = dims(step), lines0 = noteLines({ w: NOTE_LOOSE_W, text: q.text });
+      const w = Math.min(NOTE_LOOSE_W, Math.ceil(noteTextWidth(lines0)) + 2 * NOTE_PAD);
+      const h = lines0.length * NOTE_LINE + 2 * NOTE_PAD;
       const lane = findLane(step.lane);
       const lt = lane ? laneTop(step.lane) : -Infinity, lb = lane ? lt + lane.height : Infinity;
       const cy = step.y + d.h / 2, cx = step.x + d.w / 2, g = NOTE_LOOSE_GAP;
@@ -17395,7 +17450,7 @@ function notesLayout(s) {
         .map(c => ({ ...c, w, h }));
       const inLane = c => c.y >= lt + 4 && c.y + c.h <= lb - 4;
       const pick = cands.find(c => inLane(c) && !hits(c)) || cands.find(c => !hits(c)) || cands[0];
-      placed.push({ id: q.id, text: q.text, x: pick.x, y: pick.y, w, h, placedBy: 'rule' });
+      placed.push({ id: q.id, text: q.text, lines: lines0, x: pick.x, y: pick.y, w, h, placedBy: 'rule' });
       blocks.push({ x: pick.x - 6, y: pick.y - 6, w: w + 12, h: h + 12 });
     }
     if (placed.length) notes = notes.concat(placed);
