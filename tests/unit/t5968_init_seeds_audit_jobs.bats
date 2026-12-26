@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+load ../git_fence  # T-3610: git discovery must not escape a fixture into a repo above the temp dir
 # T-5968: fw init adds the default audit jobs to the cron registry it creates;
 # an existing registry is never touched.
 
