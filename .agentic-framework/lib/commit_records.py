@@ -20,7 +20,7 @@ Nothing local stands in for the objects: replacement refs and grafts are not hon
 commit-graph file is not read, so the bytes and the parents are the ones the id names; and nothing
 inherited chooses the repository, the caller's directory does (`env`). A history cut short (a
 shallow clone, a ref whose object is gone) is refused by `require_complete_history`; a reader of
-all refs uses `whole_history`, which asks for it. `ids`, `ids_from`, `ids_with_parents`, `read` and `commits` do
+all refs uses `whole_history`, which asks for it. `ids`, `ids_with_parents`, `read` and `commits` do
 NOT ask: whoever walks history with them asks first, before anything is filtered out. Those callers
 are pinned, and each one tested, by tests/unit/test_t5892_round4_completeness.py.
 
@@ -490,11 +490,6 @@ def parse_ids(out: bytes) -> list[list[str]]:
 def ids(root: str | Path, *rev_args: str, timeout: int = TIMEOUT) -> list[str]:
     """The commit ids `git rev-list <rev_args>` lists, in its order."""
     return [r[0] for r in parse_ids(_git(root, ["rev-list", *rev_args], timeout=timeout, warnings=False))]
-
-
-def ids_from(root: str | Path, revs: Sequence[str]) -> list[str]:
-    """`ids` of what `revs`, commit ids and ^ids of any number, select."""
-    return [r[0] for r in parse_ids(_git(root, ["rev-list", "--stdin"], _stdin(revs), warnings=False))]
 
 
 def ids_with_parents(root: str | Path, *rev_args: str) -> list[tuple[str, list[str]]]:
