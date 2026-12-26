@@ -184,6 +184,10 @@ bvp_scores_proposed:
 - [x] P2: when no thread can be started the answer is the typed unreadable reason, not a crash, and no pipe stays open on any way out (tested)
 - [x] P3: a removed or reviewed file written over a file that was somewhat like it already makes the green stale when a commit that names the task touches that file and git finds it more alike than before; one that is no more alike than before leaves it standing (tested with identical and lightly edited content, for both; measured: 122 of 149 greens stale, 16 on active tasks, as before)
 - [x] P4: in a project register only what is added after the last line of all that was reviewed there is exempt; a line added between two reviewed places makes the green stale (tested in each register)
+- [x] Q1: a file that a later commit naming the task touches is compared with what was in its place at the reviewed revision, in each parent of that commit and, for a removed source, just before the removal; it makes the green stale when git finds it a copy of a reviewed or removed file and in any one of these it was absent, had another source or was less alike; one not brought closer than in any of them leaves it standing (tested with both reviewers' scenarios, for identical, lightly edited and 80 % copies; measured: 122 of 149 greens stale, 16 on active tasks, as before)
+- [x] Q2: when the reader of git's answer cannot even be made the answer is the typed unreadable reason, and no pipe stays open (tested)
+- [x] Q3: git runs in a process group of its own, which is ended when git does not end in time; what still holds the answer open after git has ended is waited for a bounded time and is then the typed unreadable reason; nothing is fetched to answer where git knows `GIT_NO_LAZY_FETCH` (tested with a fake git that leaves a process behind; the last as a setting)
+- [x] Q4: the project registers are exactly the seven files the ruling names, pinned by name in a test
 - [ ] A two-vendor independent review of the change before close
 
 ### Human
@@ -378,6 +382,7 @@ python3 -m pytest -q tests/unit/test_t5904_round6_displacement.py tests/unit/tes
 python3 -m pytest -q tests/unit/test_t5904_round10_history.py tests/unit/test_t5904_round10_answers.py tests/unit/test_t5904_round10_status.py > /tmp/t5904-r10.out 2>&1 && grep -q passed /tmp/t5904-r10.out
 python3 -m pytest -q tests/unit/test_t5904_round11_history.py tests/unit/test_t5904_round11_answers.py > /tmp/t5904-r11.out 2>&1 && grep -q passed /tmp/t5904-r11.out
 python3 -m pytest -q tests/unit/test_t5904_round11b_registers.py tests/unit/test_t5904_round11c_appends.py > /tmp/t5904-r11c.out 2>&1 && grep -q passed /tmp/t5904-r11c.out
+python3 -m pytest -q tests/unit/test_t5904_round13_history.py tests/unit/test_t5904_round13_answers.py > /tmp/t5904-r13.out 2>&1 && grep -q passed /tmp/t5904-r13.out
 python3 -m pytest -q tests/unit/t4779_stale_review_release_test.py tests/unit/t5116_stale_mention_test.py > /tmp/t5904-w.out 2>&1 && grep -q passed /tmp/t5904-w.out
 bin/fw vendor self --check --task T-5904
 

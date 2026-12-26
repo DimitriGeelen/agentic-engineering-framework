@@ -1002,3 +1002,74 @@ Lines as of `1404997c4`, for the next bundle.
 - `lib/verdict_ledger.py`: `why_failed` 272, `_git_raw` 2738, `_owns` 5272 (is `task_commits.owns`), `declared_release_artifacts` 5566, `_left_out` 5603, `_batches` 5608, `_entries` 5626,
   `_tree_rows` 5645, `_listing` 5659, `_lost` 5688, `_if_register` 5716, `_first_lost` 5724, `_made` 5744
 - `lib/task_commits.py`: `owns` 60, `names` 75, `ids_in` 80
+
+## Round 13
+
+Fixes for the final confirmation of round 12. Where this section differs from the text above, this section holds. Partial copies below git's copy threshold stay an accepted limit
+(operator, see Decisions in the task file).
+
+Commits: `090c1b9e5` (code, tests), `4b2f7d0be` (vendored copy), and the commit that adds this section and criteria Q1-Q4.
+
+### What holds now
+
+| | Property |
+|---|---|
+| Q1 | A file touched by a later commit that names the task is compared with what was in its place at R, in **each parent** of that commit and, for a removed source, also just before the removal. The green is stale when git finds the file a copy and in **any** of these it was absent, had another source or was less alike. A sibling that is not brought closer than in any of them stands. |
+| Q2 | The reader thread is made and started in one cleanup scope with the pipe. When it cannot be made, both ends are closed and the answer is the typed unreadable reason. |
+| Q3 | git runs in a session, and so a process group, of its own (`_run`). On a timeout, or any other failure of the wait, the group is killed. The reader is waited for at most 30 s after git has ended (`_REST`); if something still holds the answer open, the group is killed and `HistoryRecordError` is raised, also when git exited 0. Every read sets `GIT_NO_LAZY_FETCH=1`. |
+| Q4 | `_PROJECT_REGISTERS` is pinned by name. It is exactly the set below. |
+
+**The set (Q4), seven files:** `.context/concerns.yaml`, and in `.context/project/`: `assumptions.yaml`, `concerns.yaml`, `decisions.yaml`, `learnings.yaml`, `patterns.yaml`,
+`practices.yaml`. That is learnings, decisions, concerns and the other register files N5 brought in, as the ruling says; no source, policy, arc or QA file is among them.
+
+Limits and costs:
+
+- **Q1, refused although nothing may be wrong:** a merge that names the task and keeps a similar sibling which one of its parents had replaced; a commit that names the task and puts
+  such a sibling back as it was at R.
+- **Q1, limit:** a copy that a commit **not** naming the task makes is compared with R and the state before the removal only, when a later commit that names the task touches it. If it
+  is less alike than the sibling was there, and that later commit does not bring it closer, the green stands.
+- **Q3, limit:** a process that left git's group and holds the pipe is not killed. The call is refused after the bound, but its reader thread and one descriptor stay until that process ends.
+- **Q3, not tested against git:** git here is 2.43.0, which does not know `GIT_NO_LAZY_FETCH`; only the setting is tested. Such a git still fetches, and the timeout is what bounds it.
+
+### Measured
+
+149 pairs of a task and a reviewed revision with a green, 18 on active tasks, both versions side by side:
+
+| | stale | on active tasks | unreadable | run time per revision: median / 90 % within / slowest |
+|---|---|---|---|---|
+| round 12 | 122 | 16 | 0 | 1.7 / 3.9 / 20.2 s |
+| **round 13** | **122** | **16** | 0 | 1.7 / 4.0 / 20.4 s |
+
+No answer and no reason changed. The active tasks with a stale green are the same eight as before.
+
+### Tests
+
+New: `test_t5904_round13_history.py` (36) and `test_t5904_round13_answers.py` (13). With the code of round 12, 13 and 12 of them fail; the others are controls or cases round 12 already
+caught. Six of the 12 use a fake git and fail there at once, because `_REST` does not exist; three of these, run without needing it, were still waiting when stopped after 40 s.
+
+Changed: 14 older test files replace `subprocess.run` to fake git's answers. `answer` now calls `commit_records._run`, so they replace that too (22 added lines). No assertion changed.
+
+Executed on the committed code, `FW_DISPATCHED_WORKER` unset, the two passes one after the other:
+
+| Command | Result |
+|---|---|
+| `bin/fw test invariants` | **175 of 175**, exit 0 |
+| each file below: `env -u PROJECT_ROOT python3 -m pytest -q --tb=short -p no:cacheprovider -p slice_t5904 <file>` | 151 files, **4449 passed, 2 skipped, 1 failed** (below) |
+| then the same with `PROJECT_ROOT=/opt/999-Agentic-Engineering-Framework` | 151 files, **4449 passed, 2 skipped, 1 failed** (below) |
+| `bin/fw vendor self`, then `bin/fw vendor self --check` | in sync |
+
+- **The one failure, the same in both passes,** is `test_pkill_inside_the_seat_leaves_the_outside_decoy_alive` in `t5008_seat_process_isolation_test.py`. It is a race in the seat launcher, not in the
+  files changed here: `_fw_seat_pidns_record` (`agents/termlink/termlink.sh`) looks at the launched process after the launch, and the short stub had already ended ("process gone"), so it recorded the
+  isolation as not available. The seat was isolated: the check before it, that its process id is 1, passed. It failed only with 14 parts at a time; run on its own, the file passed four times out of
+  four and the same part three out of three. The code of round 12 was not run under that load again, so that it fails there too is not shown. Not fixed: outside the files of this round.
+- Files: chosen as in round 11c, 154, of which 3 collect nothing (the same as there). `slice_t5904` is a local helper that splits files into parts; 14 parts ran at a time.
+
+### Helpers the reviewers did not have
+
+Lines as of `090c1b9e5`, for the next bundle.
+
+- `lib/verdict_ledger.py`: `_REGULAR` 2766, `_git_state_token` 4067, `_git_out` 4294, `_PROJECT_REGISTERS` 5546, `_ARTIFACT_PROTECTED` 5561
+- `lib/commit_records.py`: `_ID_RE` 48, `_STATUS_RE` 53, `MOST_OUTPUT` 67, `MOST_CONTENT` 68, `Commit.subject_bytes` 119 (uses `_subject` 652), `require_matchable` 139 (uses `unmatchable` 133),
+  `is_ancestor` 310, `_require_nearest` 456, `commits` 768
+- `lib/task_commits.py`: `OWN_SUBJECT_RE` 51, `_ANY_TASK_RE` 53, `mentions` 67
+- New or moved in this round: `_REST` 195, `_end_group` 198, `_run` 206, `answer` 223, `_likenesses` 833, `made_from` 849 in `lib/commit_records.py`; `_named_since` 6180 in `lib/verdict_ledger.py`
