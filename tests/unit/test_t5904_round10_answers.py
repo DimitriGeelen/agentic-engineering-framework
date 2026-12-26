@@ -167,8 +167,8 @@ def test_the_listing_is_of_the_tasks_own_commits(repo):
     a = commit(repo, f"{TID}: records", {STATE: "1\n"})
     b = commit(repo, f"{TID}: nothing", {})
     commit(repo, f"T-2: about {TID}", {STATE: "2\n"})
-    assert [(c.sha, p) for c, p in vl.disregarded(repo.path, TID, rev)] == [(b, []), (a, [STATE])]
-    assert vl._disregarded_text(repo.path, TID, rev).endswith(f"not counted: {b[:9]} (no file), {a[:9]} ({STATE})")
+    assert [(c.sha, p) for c, p, own in vl.disregarded(repo.path, TID, rev) if own] == [(b, []), (a, [STATE])]
+    assert f"not counted: {b[:9]} (no file), {a[:9]} ({STATE})" in vl._disregarded_text(repo.path, TID, rev)
 
 
 def test_a_listing_that_cannot_be_read_is_said(repo):

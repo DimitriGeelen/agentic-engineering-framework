@@ -37,6 +37,7 @@ import os
 import re
 import stat
 import subprocess
+import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -153,6 +154,9 @@ _REDIRECTS = frozenset(("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_OBJEC
 
 
 _INT_MAX = 2**31 - 1        # the most configuration entries git takes from the environment
+#: Settings every read has, whatever is configured. The second one is of macOS: with it git rewrites the paths it is
+#: given, so that one stored decomposed is listed and then matches nothing (T-5904 round 11).
+_FORCED = ("core.commitGraph", "core.precomposeUnicode")
 
 
 def env() -> dict[str, str]:
@@ -163,12 +167,13 @@ def env() -> dict[str, str]:
     e = {k: v for k, v in os.environ.items() if k not in _REDIRECTS and not k.startswith("GIT_TRACE")}
     e |= {"GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": f"{os.devnull}/none", "GIT_REF_PARANOIA": "1"}
     count = e.get("GIT_CONFIG_COUNT") or "0"
-    if not (count.isascii() and count.isdigit() and len(count) <= 10 and int(count) < _INT_MAX):
+    if not (count.isascii() and count.isdigit() and len(count) <= 10
+            and int(count) + len(_FORCED) <= _INT_MAX):
         raise HistoryRecordError(f"GIT_CONFIG_COUNT is not a number of entries git can read: {count[:20]!r}")
-    e |= {f"GIT_CONFIG_KEY_{int(count)}": "core.commitGraph", f"GIT_CONFIG_VALUE_{int(count)}": "false",
-          "GIT_CONFIG_COUNT": str(int(count) + 1)}
+    for i, key in enumerate(_FORCED, int(count)):
+        e |= {f"GIT_CONFIG_KEY_{i}": key, f"GIT_CONFIG_VALUE_{i}": "false", "GIT_CONFIG_COUNT": str(i + 1)}
     if e.get("GIT_CONFIG_PARAMETERS"):          # `git -c`, which git reads after the list above
-        e["GIT_CONFIG_PARAMETERS"] += " 'core.commitGraph=false'"
+        e["GIT_CONFIG_PARAMETERS"] += "".join(f" '{key}=false'" for key in _FORCED)
     return e
 
 
@@ -185,9 +190,9 @@ def bounded(args: Sequence[str]) -> Sequence[str]:
 
 
 def answer(root: str | Path, args: Sequence[str], data: bytes | None = None, timeout: int = TIMEOUT,
-           most: int | None = None) -> subprocess.CompletedProcess:
-    """What git said and how it ended. No more than `most` bytes of its stdout and one (MOST_OUTPUT when not given)
-    are ever held: git is cut off there. Whoever calls this has to look whether that one is among them."""
+           most: int | None = None, objects: str = "") -> subprocess.CompletedProcess:
+    """What git said and how it ended; with `objects`, that is the object directory it uses. No more than `most`
+    bytes of its stdout and one (MOST_OUTPUT when not given) are ever held: git is cut off there. Whoever calls this has to look whether that one is among them."""
     room = (MOST_OUTPUT if most is None else most) + 1
     got: list[bytes] = []
     ours, its = os.pipe()
@@ -202,7 +207,7 @@ def answer(root: str | Path, args: Sequence[str], data: bytes | None = None, tim
     try:
         reader.start()
         cp = subprocess.run(["git", *bounded(args)], cwd=str(root), input=data, stdout=its, stderr=subprocess.PIPE,
-                            timeout=timeout, env=env())
+                            timeout=timeout, env={**env(), **({"GIT_OBJECT_DIRECTORY": objects} if objects else {})})
     finally:
         os.close(its)
         reader.join()
@@ -219,10 +224,10 @@ def whole(args: Sequence[str], cp: subprocess.CompletedProcess) -> subprocess.Co
 
 
 def _git(root: str | Path, args: list[str], data: bytes | None = None, timeout: int = TIMEOUT,
-         warnings: bool = True) -> bytes:
+         warnings: bool = True, objects: str = "") -> bytes:
     """git's stdout. `warnings=False` refuses an answer that came with anything on stderr: git can leave
     something out of a listing, say so there, and still exit 0. Raises TooMuch for one over the limit."""
-    cp = whole(args, answer(root, args, data, timeout))
+    cp = whole(args, answer(root, args, data, timeout, objects=objects))
     if cp.returncode:
         raise subprocess.CalledProcessError(cp.returncode, ["git", *args[:3]], cp.stdout, cp.stderr)
     if cp.stderr.strip() and not warnings:
@@ -756,14 +761,14 @@ def paths(root: str | Path, listed: Sequence[str | Commit], *pathspec: str, diff
 
 
 def moves(root: str | Path, old: str, new: str, *pathspec: str, copies: bool = False,
-          unchanged: bool = False) -> list[tuple[str, str]]:
+          unchanged: bool = False, objects: str = "") -> list[tuple[str, str]]:
     """[(path in `old`, path in `new`)] of the files git finds renamed between two commits or trees, however
     many there are to compare: `-l0` is git's "no limit", and given here `diff.renameLimit` has no say. A `pathspec` is read from the top of the repository. With `copies` also those copied from a file that changed, and with `unchanged`
     from any file."""
     how = ["-M", *(["-C"] if copies or unchanged else []), *(["--find-copies-harder"] if unchanged else [])]
     out = _git(top(root), ["diff-tree", "-r", "-z", "--name-status", *how, "-l0", "--diff-filter=RC", "--no-relative",
                            "--no-ext-diff", "--no-textconv", "--ignore-submodules=none", old, new,
-                           *(["--", *pathspec] if pathspec else [])], warnings=False)
+                           *(["--", *pathspec] if pathspec else [])], warnings=False, objects=objects)
     tok = out.split(b"\0")
     if tok.pop() != b"" or len(tok) % 3:
         raise HistoryRecordError(f"the renames between {old[:9]} and {new[:9]} could not be read")
@@ -771,6 +776,40 @@ def moves(root: str | Path, old: str, new: str, *pathspec: str, copies: bool = F
         if not re.fullmatch(rb"[RC]\d+", kind) or not a or not b:
             raise HistoryRecordError(f"a rename between {old[:9]} and {new[:9]} could not be read")
     return [(os.fsdecode(a), os.fsdecode(b)) for a, b in zip(tok[1::3], tok[2::3])]
+
+
+def made_from(root: str | Path, sources: Iterable[tuple[str, str]],
+              files: Iterable[tuple[str, str]]) -> dict[tuple[str, str], tuple[str, str]]:
+    """{one of `files`: the one of `sources` that git finds it to be a move or copy of, the most alike}, each a
+    (mode, object id). Only what they hold is compared: git is given two trees made for this, in which the sources
+    are and the files are new under names of their own, so it does not matter where a file is or what else was there
+    under its name. The trees are written to a directory that is removed again, not to the repository."""
+    sources, files = sorted(set(sources)), sorted(set(files))
+    if not sources or not files:
+        return {}
+    kind = {"160000": "commit"}
+    rows = [[f"{mode} {kind.get(mode, 'blob')} {oid}\t{side}{i}\0" for i, (mode, oid) in enumerate(entries)]
+            for side, entries in (("a", sources), ("b", files))]
+    at = Path(root, os.fsdecode(_git(root, ["rev-parse", "--git-path", "objects"], warnings=False)
+                                .removesuffix(b"\n"))).resolve()
+    if "\n" in str(at):                 # the file below has one path in each line
+        raise HistoryRecordError("the object directory has a name that cannot be handed on")
+    with tempfile.TemporaryDirectory(prefix="fw-trees-") as tmp:
+        Path(tmp, "info").mkdir()
+        Path(tmp, "info", "alternates").write_bytes(os.fsencode(at) + b"\n")
+        trees = []
+        for some in (rows[0], rows[0] + rows[1]):
+            made = parse_ids(_git(root, ["mktree", "-z"], "".join(some).encode(), warnings=False, objects=tmp))
+            if len(made) != 1 or len(made[0]) != 1:
+                raise HistoryRecordError("git mktree did not name the tree it made")
+            trees.append(made[0][0])
+        found = moves(root, *trees, unchanged=True, objects=tmp)
+    got = {}
+    for a, b in found:
+        if not re.fullmatch(r"a\d+", a) or not re.fullmatch(r"b\d+", b):
+            raise HistoryRecordError("git named a file that is not in the trees it was given")
+        got[files[int(b[1:])]] = sources[int(a[1:])]
+    return got
 
 
 _HUNK_RE = re.compile(rb"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", re.MULTILINE)

@@ -160,7 +160,7 @@ def test_ordinary_names_are_no_repository(tmp_path):
 
 # ── an inherited setting (P5) ────────────────────────────────────────────────
 
-COUNTS = ["-1", "many", "1x", " 1", "\u0661", "9" * 5000, "2147483647", "0" * 5000]
+COUNTS = ["-1", "many", "1x", " 1", "\u0661", "9" * 5000, "2147483647", "2147483646", "0" * 5000]
 
 
 @pytest.mark.parametrize("count", COUNTS, ids=lambda c: ascii(c[:12]))
@@ -192,4 +192,5 @@ def test_a_good_count_is_kept(monkeypatch):
     for count, at in (("", 0), ("0", 0), ("01", 1)):
         monkeypatch.setenv("GIT_CONFIG_COUNT", count)
         e = commit_records.env()
-        assert e["GIT_CONFIG_COUNT"] == str(at + 1) and e[f"GIT_CONFIG_KEY_{at}"] == "core.commitGraph"
+        assert e["GIT_CONFIG_COUNT"] == str(at + 2)
+        assert [e[f"GIT_CONFIG_KEY_{at + i}"] for i in (0, 1)] == ["core.commitGraph", "core.precomposeUnicode"]
