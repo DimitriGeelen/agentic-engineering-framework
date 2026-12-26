@@ -1,0 +1,108 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5962: fw upgrade on a consumer without a cron registry seeds an empty one plus two framework jobs, and the regenerated crontab drops the consumer's whole audit schedule while audit reports the registry in sync
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-26T18:41:03Z
+# ============================================================================
+
+task_id: T-5962
+task_name: "fw upgrade on a consumer without a cron registry seeds an empty one plus two framework jobs, and the regenerated crontab drops the consumer's whole audit schedule while audit reports the registry in sync"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-26T17:34:02Z
+completed: 2026-12-26T18:33:55Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-26T18:34:03+01:00
+last_commit: 2026-12-26T19:32:48+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — upgrade drops a consumer's audit schedule (found in the T-5961 triage of withheld mail). scope — upgrade imports an older crontab instead of seeding empty; restore-defaults verb; WARN on a schedule without audit jobs (in be.122). fw upgrade imports an older crontab into the registry it creates; fw cron restore-defaults; doctor/audit WARN when no audit is scheduled. vendored copy. report, criteria, verification; cron drift fixture gets a commit
+
+# Key outcomes
+outcomes:
+  - 'Upgrade with no registry and an older crontab imports its jobs (ids derived, flock/commands kept) instead of writing `jobs: []`; a test builds that consumer and checks the regenerated crontab still holds every old job'
+  - 'The default consumer audit job set is defined once (where `fw init` and `restore-defaults` both read it), and its source is named in the report'
+  - '`fw cron restore-defaults` dry-run lists missing default jobs; `--apply` adds only missing ids; existing jobs untouched (tests)'
+  - '`fw doctor` and `fw audit` WARN when the registry holds none of the default audit jobs, beside (not inside) the in-sync check (tests)'
+  - '`tests/unit/upgrade_fresh_machine_simulation.bats` and existing cron tests green; vendored copy in sync'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'report, criteria, verification; cron drift fixture gets a commit'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-26 — default minutes and matching by command'
+    chose: 'the job set of the pre-registry template with the T-3070 minute offsets; an existing job that runs the same audit under another id counts as present.'
+    rationale: 'the template''s :00/:30 minutes collide on the shared audit lock (T-3070); a consumer that restored its jobs by hand under its own ids would otherwise be warned wrongly and get every audit twice.'
+    alternatives_rejected: ['copying the template''s minutes; matching by id only.']
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/cron-seed.sh'
+  - '.agentic-framework/lib/upgrade.sh'
+  - '.tasks/active/T-5962-fw-upgrade-on-a-consumer-without-a-cron-.md'
+  - 'agents/audit/audit.sh'
+  - 'bin/fw'
+  - 'docs/reports/T-5962-consumer-cron-schedule.md'
+  - 'lib/cron-seed.sh'
+  - 'lib/upgrade.sh'
+  - 'tests/fixtures/t5962-old-crontab.sh'
+  - 'tests/fresh_machine_helper.bash'
+  - 'tests/integration/fw_onboarding_greenfield.bats'
+  - 'tests/unit/t5962_consumer_cron_schedule.bats'
+  - 'tests/unit/t5962_upgrade_keeps_schedule.bats'
+  - 'tests/unit/test_audit_cron_drift.bats'
+  - 'tests/unit/upgrade_fresh_machine_simulation.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-26T18:34:03'
+    action: 'T-5962: filed — upgrade drops a consumer''s audit schedule (found in the T-5961 triage of withheld mail)'
+  - time: '2026-12-26T19:06:48'
+    action: 'T-5962: scope — upgrade imports an older crontab instead of seeding empty; restore-defaults verb; WARN on a schedule without audit jobs (in be.122)'
+  - time: '2026-12-26T19:15:15'
+    action: 'T-5962: fw upgrade imports an older crontab into the registry it creates; fw cron restore-defaults; doctor/audit WARN when no audit is scheduled'
+  - time: '2026-12-26T19:15:41'
+    action: 'T-5962: vendored copy'
+  - time: '2026-12-26T19:32:48'
+    action: 'T-5962: report, criteria, verification; cron drift fixture gets a commit'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 5 commit(s), 59 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 59
+  commits: 6
+  files_changed: 20
+  lines_added: 1698
+  lines_removed: 56
+  footprint_refreshed_at: '2026-12-26T18:41:44Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5962-fw-upgrade-on-a-consumer-without-a-cron-.md
+generated_by: context-agent-hybrid
