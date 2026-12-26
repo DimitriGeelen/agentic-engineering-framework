@@ -817,3 +817,66 @@ Executed on the committed code, `FW_DISPATCHED_WORKER` unset:
   In two clones under the same load it failed 1 time in 40 at `3c7774590` (before this round) and 1 in 40 at `5ec620061`. Running the
   whole file there, it failed in 0 of 21 runs before and 1 of 12 after. In this checkout it failed more often, 4 of 9 further runs; the old code was not run here, so why
   is not known. It is outside the files of this task and was not changed.
+
+## Round 11b
+
+The operator's ruling of 2026-12-26 on the project registers: compare their content, exempt commits on registers alone. Where this section differs from round 11, this one
+holds.
+
+Commits: `071a138db` (code, tests), `a3ff82dc1` (vendored copy), and the commit that adds this section and the new text of N5.
+
+### What holds now
+
+- **Registers:** `.context/concerns.yaml` and, in `.context/project/`, `assumptions.yaml`, `concerns.yaml`, `decisions.yaml`, `learnings.yaml`, `patterns.yaml` and
+  `practices.yaml`. They are still compared. Arcs and QA files are compared and not exempted.
+- **Exempt:** a later commit whose paths all lie in the registers, framework state or release artifacts. If it touches anything else, it counts, and the reason names that
+  other file.
+- **Also for commits that only name the task.** Otherwise a commit by another task would have been judged more strictly than one of the task's own. The ruling does not
+  name this case.
+- An entry the task delivered that is edited or dropped makes the green stale through content, whoever does it.
+- `fw reviewer verdict status` lists a commit on registers alone among those not counted.
+
+### Needs a decision: the exemption does not reach a task that delivered an entry itself
+
+A task that delivered a register entry gets a stale green at the **next append to that file, by anyone**, though its entry is untouched. The content check also asks for the
+lines next to the reviewed change. Verbs append, so what the change added runs to the end of the file, and its neighbour is that end.
+
+- In this repository that is the case for **6 of the 7** greens that round 11 made stale (T-2741: 3, T-5344: 3). Between the reviewed revision and HEAD no line of the
+  register was removed or changed, only added after it. The seventh (T-5316 at `d28383619`) was a real edit.
+- Not changed here, because the instruction was to keep the comparison. It is pinned by
+  `test_an_entry_added_at_the_end_after_the_task_delivered_one_is_refused`.
+- Possible fix: in a register, do not count the end of the file as a neighbour. Edits and removals would still be seen.
+
+### Measured
+
+149 pairs of a task and a reviewed revision with a green, 18 on active tasks, both versions side by side at `442da7221`:
+
+| | stale | on active tasks | unreadable |
+|---|---|---|---|
+| round 10b (from round 11) | 121 | 16 | 0 |
+| round 11 | 128 | 16 | 0 |
+| **round 11b** | **128** | **16** | 0 |
+
+- **No answer changed.** Eight greens of T-5316 give another reason: 7 now name the later commit on `docs/reports/T-5300-risk-matrix.md`, 1 the edited register entry.
+- So no green here was stale only because of a commit on registers alone. The exemption acts on future ones.
+- The active tasks with a stale green are the same eight as in round 11.
+
+### Tests
+
+New: `test_t5904_round11b_registers.py` (35) and one test in `test_t5904_round11_answers.py`; 21 of these 36 fail with the code of round 11, the others are controls or pin
+what already held. Changed: in `test_t5904_round11_history.py` the test that a later commit counts now covers arcs and QA files only (7 cases fewer).
+
+Executed on the committed code, `FW_DISPATCHED_WORKER` unset:
+
+| Command | Result |
+|---|---|
+| each file below: `env -u PROJECT_ROOT python3 -m pytest -q --tb=short -p no:cacheprovider -p slice_t5904 <file>` | 146 files, **4246 passed, 2 skipped**, no failures |
+| then the same with `PROJECT_ROOT=/opt/999-Agentic-Engineering-Framework` | 146 files, **4246 passed, 2 skipped**, no failures |
+| `bin/fw test invariants` | **175 of 175**, exit 0 |
+| `bin/fw vendor self`, then `bin/fw vendor self --check` | in sync |
+
+- Files: `grep -rlE 'verdict_ledger|commit_records' tests --include=*.py`, and every `tests/unit` file of T-5904, T-4779, T-5079, T-5892, T-5879, T-5908, T-5910 and T-5913:
+  149, of which 3 collect nothing (two helpers and `tests/manual/t3582_live_review.py`). `slice_t5904` is a local helper that splits files into parts of at most
+  25 tests; 13 parts ran at a time.
+- The 2 skips are in `test_t5904_round3_content.py:420`, which this round did not touch; it skips the cases that `test_t5904_round5_unplaced.py` covers.
+- The intermittent failure of `t5008_seat_process_isolation_test.py` that round 11 reports did not occur in either pass.

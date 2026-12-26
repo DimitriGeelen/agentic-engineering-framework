@@ -162,7 +162,7 @@ bvp_scores_proposed:
 - [x] N2: every git read forces `core.precomposeUnicode=false` beside `core.commitGraph=false` (tested as a setting, on Linux)
 - [x] N3: the precedence is stated and tested: when all that ships is at HEAD as at the reviewed revision the green stands, also after an empty commit of the task or a change of the task's and its revert
 - [x] N4: `fw reviewer verdict status` also lists the later commits that only name the task, apart from the task's own, and says so when there is not enough memory to read them (tested)
-- [x] N5: `.context/arcs/`, `.context/qa/` and the project registers are compared like any work (tested for each; measured: 128 of 149 greens stale, 121 before, 16 on active tasks before and after)
+- [x] N5 (as ruled by the operator 2026-12-26, see Decisions): `.context/arcs/`, `.context/qa/` and the project registers (`.context/concerns.yaml`; in `.context/project/`: assumptions, concerns, decisions, learnings, patterns, practices) are compared like any work, so an edit to a register entry the task delivered makes the green stale; but a later commit whose paths all lie in those registers, framework state or release artifacts is no new task work, and one that also touches anything else, an arc or a QA file included, still is (tested for each; measured: 128 of 149 greens stale with and without the exemption, 121 before the registers were compared, 16 on active tasks throughout)
 - [ ] A two-vendor independent review of the change before close
 
 ### Human
