@@ -6,7 +6,7 @@ import subprocess
 import pytest
 
 from test_t5892_commit_record_framing import TID, fresh_memos, repo  # noqa: F401
-from test_t5904_round5_content import H, LONG, Z
+from test_t5904_round5_content import H, LONG, Z, answering
 from test_t5904_staleness import (F, FAR, G, MINE, WORK, commit, git, no_kept_merges,  # noqa: F401
                                   reviewed, stale, why)
 
@@ -71,6 +71,16 @@ def test_a_short_answer_about_the_work_before_the_review_is_unreadable(repo, mon
     vl._REVIEWED.clear()
     real = commit_records.paths
     monkeypatch.setattr(commit_records, "paths", lambda *a, **kw: real(*a, **kw)[:-1])
+    unreadable(repo, rev)
+
+
+def test_a_changed_file_that_is_listed_nowhere_is_unreadable(repo, monkeypatch):
+    reviewed(repo)
+    rev = commit(repo, f"{TID}: far", {F: FAR}, who=MINE)
+    commit(repo, "T-3: elsewhere", {Z: "1\n"})
+    assert stale(repo, rev) is None
+    vl._REVIEWED.clear()
+    answering(monkeypatch, lambda out: b"", "--literal-pathspecs", "ls-tree")
     unreadable(repo, rev)
 
 

@@ -5766,6 +5766,9 @@ def _change_of(root: Path, rev: str, skip: tuple[str, ...], work: list[commit_re
            if (files := frozenset(f for f in changed if not _left_out(f, skip)))]
     if not did:
         return _Reviewed({}, frozenset(), frozenset())
+    for d in did:
+        if d.files - d.left.keys() - {f for at in d.at.values() for f in at}:
+            raise HistoryUnreadable(f"git lists a file that commit {d.commit.sha[:9]} changed neither in it nor before it")
     base = _before(root, [d.commit for d in did])
     did, last_at = _in_line(root, rev, base, did)
     steps: dict[str, list[tuple[_Entry | None, str]]] = {}      # {path: what a commit changed there, and its name then}
