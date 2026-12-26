@@ -288,3 +288,64 @@ At `691ad08ce`: 149 pairs of a task and a reviewed revision with a green, 18 of 
   T-5908 and T-5910 included; `tests/manual` left out because it starts live reviews), first without and then with `PROJECT_ROOT`:
   123 green each time, the other two are helper files without tests. `FW_DISPATCHED_WORKER` was unset, as before.
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
+
+## Round 4: review fixes
+
+Fixes for the two independent reviews of round 3. Where this section differs from the text above, this section holds.
+
+Commits: `f290a9b29` (code and tests), `d60b43011` (vendored copy), `23a023b81` (criteria F1-F9 in the task file), and the commit that adds this section.
+
+### What holds now
+
+| | Property |
+|---|---|
+| F1 | A path's type (file, link, submodule) is compared before its content; another type is stale. A link or submodule that differs in any way is stale. The executable bit counts only when it was part of the change, as before. |
+| F2 | Kept answers are per complete entry, mode and object. |
+| F3 | What a task commit undid that others had done before the review is reviewed work too: next to the diff from before the task's first commit, the diff from each parent of each of its commits must stand. A file the task took away is protected unless only the task ever added it, also when nothing came before the task's work. |
+| F4 | A reviewed file that is gone is looked for under every name git finds made from it. **Choice: the change must hold in all of them**, not "more than one is stale". |
+| F5 | A file the task made is new as a whole. It has a past only when a commit of the task, no merge, moved it. |
+| F6 | Every command that names paths runs at the top of the repository with `--no-relative`. |
+| F7 | "No difference" is believed only when both trees are the same, or when their full listings differ only in what is left out of the check. "No commit after the review" is believed only when HEAD is the reviewed revision. A disagreement is the typed unreadable reason. |
+| F8 | A later merge that names the task and changes a reviewed file against any parent is stale. |
+| F9 | Paths, sources included, go to git in groups of at most 400 and about 200 kB. An operating-system error is the typed unreadable reason. |
+
+### Measured
+
+Both versions on the same history (`0bddfae65`), 149 pairs of a task and a reviewed revision with a green, 18 on active tasks:
+
+| | stale | on active tasks | run time per revision: median, 90 % within, slowest |
+|---|---|---|---|
+| round 3 | 106 | 13 | 1.8 s, 6.6 s, 33 s |
+| **round 4** | **108** | **15** | 1.5 s, 11.3 s, 51 s |
+
+- **Active task newly affected: T-3541**, with both of its reviewed revisions, for one place in a vendored file. No pair that was stale is
+  fresh now, and none is unreadable.
+- The times were taken side by side with other work running on the host (load above 60 on 24 cores), so only the comparison counts.
+  The slowest is T-3580, a task with many commits: each is now compared with its parents.
+
+### For the operator and the reviewers
+
+1. **F8 includes the task's own merge.** Work reviewed on a branch and then delivered by a merge that names the task is stale when
+   main had changed the same file meanwhile, also when git merged it cleanly. If main had not, the file is as reviewed and the green stands.
+2. F4 refuses too much when many files are alike: a file that moves together with near-copies of it must have its lines in each of them.
+3. Known limits, besides those stated for round 3:
+   - git finds a move only to a file that is new, and at least half alike. Work carried into a file that existed already is not found; if
+     another copy of the reviewed file has the change, the green stands.
+   - An empty answer about renames before the review, or about what a merge made itself, is not corroborated. Nor is a difference
+     that names some paths and leaves out others.
+
+### Tests
+
+- New: `tests/unit/test_t5904_round4_review.py`, 52 cases; 35 fail against the code of round 3, the other 17 are controls.
+- Changed:
+  - `test_t5904_round2_history_of_the_paths.py`, `test_a_later_merge_that_names_the_task_is_judged_by_its_result`, and
+    `test_t5904_round3_content.py`, `test_the_tasks_own_delivery_after_the_review`: a merge that names the task is stale when main had
+    changed the reviewed file too (F8).
+  - `test_t5904_round3_content.py`, `test_no_answer_is_unreadable`: its history no longer has a merge that F8 makes stale; the question that no
+    longer exists (`--diff-filter=A`) is replaced by the one for the top directory.
+  - `test_t5904_staleness.py`, `test_more_paths_than_git_is_given_by_name`: 401 files, as groups are smaller now, and no longer near-copies of
+    each other (F4).
+- Regression on `d60b43011`: the 126 Python files under `tests/` that name `verdict_ledger` or `commit_records` (T-5904, T-5892, T-5879,
+  T-5908 and T-5910 included; `tests/manual` left out because it starts live reviews), first without and then with `PROJECT_ROOT`:
+  124 green each time, the other two are helper files without tests. `FW_DISPATCHED_WORKER` was unset, as before.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
