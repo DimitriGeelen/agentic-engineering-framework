@@ -611,9 +611,12 @@ def _stdin(shas: Iterable[str]) -> bytes:
     return "".join(f"{s}\n" for s in shas).encode()
 
 
-def sizes(root: str | Path, oids: Iterable[str]) -> dict[str, int]:
-    """{object id: its size}, 0 for one that is not in the repository (what a submodule points at)."""
-    asked = sorted(set(oids))
+def sizes(root: str | Path, entries: Iterable[tuple[str, str]]) -> dict[str, int]:
+    """{object id: its size} of `entries`, (mode, object id) each; 0 for one that is not in the repository, which
+    only what a submodule points at may be. Raises for any other: that is a file git cannot read."""
+    entries = set(entries)
+    asked = sorted({oid for _, oid in entries})
+    held = {oid for mode, oid in entries if mode != "160000"}
     rows = _git(root, ["cat-file", "--batch-check"], _stdin(asked), warnings=False).split(b"\n")
     if rows.pop() != b"" or len(rows) != len(asked):
         raise HistoryRecordError("git cat-file did not answer for every object")
@@ -622,6 +625,8 @@ def sizes(root: str | Path, oids: Iterable[str]) -> dict[str, int]:
         f = row.split(b" ")
         if f[0] != oid.encode() or f[1:] != [b"missing"] and (len(f) != 3 or not f[2].isdigit()):
             raise HistoryRecordError(f"the size of object {oid[:9]} could not be read")
+        if len(f) != 3 and oid in held:
+            raise HistoryRecordError(f"object {oid[:9]} is not in the repository")
         got[oid] = int(f[2]) if len(f) == 3 else 0
     return got
 
@@ -695,7 +700,7 @@ def paths(root: str | Path, listed: Sequence[str | Commit], *pathspec: str, diff
 def moves(root: str | Path, old: str, new: str, *pathspec: str, copies: bool = False,
           unchanged: bool = False) -> list[tuple[str, str]]:
     """[(path in `old`, path in `new`)] of the files git finds renamed between two commits or trees, however
-    many there are to compare. A `pathspec` is read from the top of the repository. With `copies` also those copied from a file that changed, and with `unchanged`
+    many there are to compare: `-l0` is git's "no limit", and given here `diff.renameLimit` has no say. A `pathspec` is read from the top of the repository. With `copies` also those copied from a file that changed, and with `unchanged`
     from any file."""
     how = ["-M", *(["-C"] if copies or unchanged else []), *(["--find-copies-harder"] if unchanged else [])]
     out = _git(top(root), ["diff-tree", "-r", "-z", "--name-status", *how, "-l0", "--diff-filter=RC", "--no-relative",
