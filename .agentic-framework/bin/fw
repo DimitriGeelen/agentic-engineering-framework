@@ -9843,6 +9843,8 @@ DEPLOYEOF
                         echo -e "${RED}Approval failed — nothing was approved:${NC} ${_t0_hash}" >&2
                         exit 1
                     fi
+                    # T-5930: lines above the hash are problems (an event not recorded): show them.
+                    printf '%s\n' "$_t0_hash" | sed '$d' >&2
                     _t0_hash=$(printf '%s\n' "$_t0_hash" | tail -1)
                     # The same block's legacy hash request is superseded by the action approval.
                     if [ -f "$PENDING_FILE" ] && [ -n "$_t0_hash" ] && [ "$(awk '{print $1}' "$PENDING_FILE")" = "$_t0_hash" ]; then

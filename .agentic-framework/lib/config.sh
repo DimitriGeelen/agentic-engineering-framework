@@ -189,8 +189,12 @@ fw_config_int() {
 # Distinguishes "hook crashed" (exit 1) from "hook blocked" (exit 2).
 # Uses EXIT (not ERR) so it only fires when the script actually exits,
 # not on every intermediate command failure.
+# With "block" as second argument the crash itself exits 2 (T-5930): Claude Code
+# lets the tool call run on any other non-zero status, so a gate that must fail
+# closed cannot leave with the status of the error that stopped it.
 fw_hook_crash_trap() {
     local hook_name="${1:-unknown}"
+    local on_crash="${2:-}"
     local crash_log="${PROJECT_ROOT:-.}/.context/working/.hook-crashes.log"
     # shellcheck disable=SC2154 # _exit is assigned by $? inside the trap
     trap '
@@ -204,6 +208,10 @@ fw_hook_crash_trap() {
             echo "║  Action: Report to human, run fw doctor         ║" >&2
             echo "╚══════════════════════════════════════════════════╝" >&2
             echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] CRASH: '"$hook_name"' exit=$_exit" >> "'"$crash_log"'" 2>/dev/null
+            if [ "'"$on_crash"'" = block ]; then
+                echo "  The command was BLOCKED: this check could not finish (fails closed)." >&2
+                exit 2
+            fi
         fi
     ' EXIT
 }
