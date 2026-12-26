@@ -318,7 +318,7 @@ def test_other_work_on_a_reviewed_file_is_not_stale(repo, walk):
     repo.commit(f"{TID}: same file\n", {"src/a.py": "newest\n"})
     assert "src/a.py" in stale(repo, rev)[1]
     repo.commit("T-3: back\n", {"src/a.py": "new\na\nb\nc\n"})
-    assert stale(repo, rev) is None
+    assert "work changed after" in stale(repo, rev)[1]          # where it went is not asked (T-5904 round 6)
 
 
 def test_unmerged_work_of_the_task_is_not_what_was_reviewed(repo, walk):
