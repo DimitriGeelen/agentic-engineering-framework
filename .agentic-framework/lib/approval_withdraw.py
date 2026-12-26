@@ -23,6 +23,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tier0_request  # noqa: E402
+
 ID_RE = re.compile(r"^[0-9a-f]{12}(?:[0-9a-f]{52})?$")
 
 
@@ -59,12 +62,24 @@ def _load_yaml(path: str) -> dict:
 
 
 def withdraw(root: str, ref: str, reason: str, by: str) -> dict:
-    """Withdraw the pending card named by `ref` (12-char id or full 64-char hash)."""
+    """Withdraw the pending card named by `ref` (12-char id or full 64-char hash).
+
+    T-5930: read and changed under the approval lock, so a withdrawal can neither undo a
+    decision nor remove an approval given meanwhile.
+    """
     ref = (ref or "").strip().lower()
     if not ID_RE.match(ref):
         raise WithdrawRefused(f"not a card id or command hash: {ref!r} (12 or 64 hex characters)")
     if not (reason or "").strip():
         raise WithdrawRefused("a --reason is required")
+    try:
+        with tier0_request.approval_lock(root):
+            return _withdraw_locked(root, ref, reason, by)
+    except TimeoutError:
+        raise WithdrawRefused("the approval store is busy; nothing was changed. Try again")
+
+
+def _withdraw_locked(root: str, ref: str, reason: str, by: str) -> dict:
     p = _paths(root)
     cid = ref[:12]
     card = os.path.join(p["approvals"], f"pending-{cid}.yaml")

@@ -1,0 +1,21 @@
+id: tests/tier0_seed.bash
+name: tier0_seed
+type: script
+subsystem: tests
+location: tests/tier0_seed.bash
+tags: []
+
+purpose: "T-5930: a terminal grant counts only while the request it answers is open, so a test that writes a grant by hand files that request too. seed_tier0_grant ROOT COMMAND_HASH EPOCH"
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-26
+created_by: unknown

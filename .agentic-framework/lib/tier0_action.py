@@ -36,6 +36,10 @@ admitted push approval that pre-push has not consumed within ADMIT_TTL expires.
 one call, and the second fire is recognised by the PreToolUse ``tool_use_id``
 stamped on the records the first fire used — never by text or time.
 
+A grant carries the id of the request it answers (T-5930, lib/tier0_request.py) and is
+refused and removed once that request is used, rejected, withdrawn or expired. A request
+made by git pre-push has an id but no card: it cannot be answered anywhere else.
+
 Every state change (approve, admit, consume, expire) is appended to
 ``.context/working/tier0-action-events.jsonl``; admissions and consumptions also
 go to ``.context/bypass-log.yaml`` with ``match_path: action``.
@@ -54,9 +58,13 @@ import sys
 import time
 import uuid
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tier0_request  # noqa: E402
+
 VERBS = ("force-push", "branch-delete", "hard-reset", "recursive-delete")
 PUSH_VERBS = ("force-push", "branch-delete")
 LOCAL_REMOTE = "(local)"
+MECHANISM = "fw tier0 approve (action)"
 # OBS-568: an ADMITTED push approval is the text gate saying "the push you just
 # typed may run". Its pre-push consumption follows within seconds; left for the
 # whole grant TTL it is a second use waiting for any later push (the R1 chain).
@@ -610,16 +618,8 @@ def classify(command: str, is_flagged, cwd: str | None,
 def _locked(root: str):
     os.makedirs(_working(root), exist_ok=True)
     lock = store_path(root) + ".lock"
-    deadline = time.monotonic() + STORE_LOCK_TIMEOUT
     with open(lock, "a") as fh:
-        while True:
-            try:
-                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if time.monotonic() >= deadline:
-                    raise TimeoutError(f"{lock} is held by another process") from None
-                time.sleep(0.05)
+        tier0_request.flock_until(fh, tier0_request.deadline(STORE_LOCK_TIMEOUT), lock)
         try:
             yield
         finally:
@@ -720,7 +720,7 @@ def _bypass_log(root: str, a: dict, layer: str, preview: str = "",
         "command_preview": preview[:120],
         # Carried from the approval record, never asserted here (T-3593 R2).
         "authorized_by": approved_by,
-        "mechanism": "fw tier0 approve (action)",
+        "mechanism": MECHANISM,
         "match_path": "action",
         "layer": layer,
     })
@@ -738,35 +738,106 @@ def _expire(root: str, recs: list[dict], now: float) -> bool:
     return changed
 
 
-def approve(root: str, actions: list[dict], ttl: int, approved_by: str = "unknown",
-            now: float | None = None) -> list[dict]:
-    now = time.time() if now is None else now
-    new = []
+def _revoke_closed(root: str, recs: list[dict]) -> list[str]:
+    """Remove grants whose request is no longer live. Caller holds both locks.
+    Returns the keys. `admitted` is left alone: the text gate closed that request itself."""
+    def closed(r):
+        rid, chash = r.get("request_id"), r.get("command_hash")
+        return not rid or bool(chash and not tier0_request.live(root, chash, rid))
+    return _remove(root, recs, closed)
+
+
+def _remove(root: str, recs: list[dict], unwanted) -> list[str]:
+    """Take the unused grants `unwanted` picks out of the list. Returns their keys."""
+    dead = [r for r in recs if r.get("state") == "approved" and unwanted(r)]
+    recs[:] = [r for r in recs if r not in dead]
+    for r in dead:
+        log_event(root, "revoked", id=r["id"], action_key=r["key"], request_id=r.get("request_id", ""))
+    return [r["key"] for r in dead]
+
+
+def revoke(root: str, request_id: str) -> int:
+    """Remove every unused grant given for this request. Caller holds the approval lock."""
     with _locked(root):
         recs = _load(root)
-        _expire(root, recs, now)
-        for a in actions:
-            rec = {
-                "id": "T0A-" + uuid.uuid4().hex[:10],
-                "verb": a["verb"],
-                "targets": a["targets"],
-                "key": action_key(a),
-                "scope": "single-use",
-                "approved_by": approved_by,
-                "ts": now,
-                "expires": now + ttl,
-                "state": "approved",
-            }
-            recs.append(rec)
-            new.append(rec)
-            log_event(root, "approved", id=rec["id"], action_key=rec["key"],
-                      approved_by=approved_by, expires=_now_iso(rec["expires"]))
-        _save(root, recs)
+        dead = _remove(root, recs, lambda r: bool(request_id) and r.get("request_id") == request_id)
+        if dead:
+            _save(root, recs)
+    return len(dead)
+
+
+def _grant(root: str, actions: list[dict], ttl: int, approved_by: str, now: float,
+           request_id: str, command_hash: str) -> list[dict]:
+    """Caller holds both locks and has checked that the request is live."""
+    recs = _load(root)
+    _expire(root, recs, now)
+    new = [{
+        "id": "T0A-" + uuid.uuid4().hex[:10],
+        "request_id": request_id,
+        "command_hash": command_hash,
+        "verb": a["verb"],
+        "targets": a["targets"],
+        "key": action_key(a),
+        "scope": "single-use",
+        "approved_by": approved_by,
+        "ts": now,
+        "expires": now + ttl,
+        "state": "approved",
+    } for a in actions]
+    _save(root, recs + new)
+    for rec in new:
+        log_event(root, "approved", id=rec["id"], action_key=rec["key"], request_id=request_id,
+                  approved_by=approved_by, expires=_now_iso(rec["expires"]))
     return new
 
 
+def approve(root: str, actions: list[dict], ttl: int, approved_by: str = "unknown",
+            now: float | None = None) -> list[dict]:
+    """Grant actions nobody filed a card for (the request gets an id of its own)."""
+    now = time.time() if now is None else now
+    with tier0_request.approval_lock(root), _locked(root):
+        return _grant(root, actions, ttl, approved_by, now, tier0_request.new_id(), "")
+
+
+def approve_pending(root: str, ttl: int, approved_by: str) -> list[dict] | None:
+    """Answer the action request the terminal was asked. None when there is none.
+
+    The question is removed before the grant is written, so stopping in between loses the
+    answer and never leaves both. Raises RequestClosed when the request is not live.
+    """
+    with tier0_request.approval_lock(root), _locked(root):
+        p = read_pending(root)
+        if not p or not p.get("actions"):
+            return None
+        rid, chash = p.get("request_id", ""), p.get("command_hash", "")
+        os.remove(pending_path(root))
+        asked = tier0_request.read_words(tier0_request.hash_pending_path(root))
+        if chash and asked[:1] == [chash]:  # the same block's exact-text question
+            os.remove(tier0_request.hash_pending_path(root))
+        if not rid or (chash and not tier0_request.live(root, chash, rid)):
+            raise tier0_request.RequestClosed(f"request {rid or '(no id)'} was already used, rejected or replaced")
+        return _grant(root, p["actions"], ttl, approved_by, time.time(), rid, chash)
+
+
+def approve_exact(root: str) -> str | None:
+    """Answer the exact-text request the terminal was asked: one grant, for one request."""
+    with tier0_request.approval_lock(root):
+        asked = tier0_request.read_words(tier0_request.hash_pending_path(root))
+        if not asked:
+            return None
+        chash, rid = asked[0], asked[3] if len(asked) > 3 else ""
+        os.remove(tier0_request.hash_pending_path(root))
+        if not tier0_request.live(root, chash, rid):
+            raise tier0_request.RequestClosed(f"request {rid or '(no id)'} was already used, rejected or replaced")
+        path = tier0_request.grant_path(root)
+        with open(path + ".tmp", "w") as fh:
+            fh.write(f"{chash} {int(time.time())} {rid}\n")
+        os.replace(path + ".tmp", path)
+        return chash
+
+
 def use(root: str, actions: list[dict], layer: str, preview: str = "",
-        now: float | None = None, call_id: str = "") -> bool:
+        now: float | None = None, call_id: str = "", command_hash: str = "") -> bool:
     """All-or-nothing: every action needs a live approval, else nothing changes.
 
     layer='text-gate': push verbs are ADMITTED (pre-push consumes them later);
@@ -778,9 +849,13 @@ def use(root: str, actions: list[dict], layer: str, preview: str = "",
     same call id, and is allowed without using anything. A different call — or
     no call id at all — gets no such grace, so an approved reset or rm runs
     once. Checked under the store lock, so concurrent sibling fires are safe.
+
+    T-5930: a grant counts only while its request is live, and that request (with
+    ``command_hash``, also the one filed for this text) is closed before the run is
+    admitted. Raises OSError, admitting nothing, when a lock or a record fails.
     """
     now = time.time() if now is None else now
-    with _locked(root):
+    with tier0_request.approval_lock(root), _locked(root):
         recs = _load(root)
         if call_id and layer == "text-gate":
             dup, seen = True, set()
@@ -797,6 +872,7 @@ def use(root: str, actions: list[dict], layer: str, preview: str = "",
                           action_keys=[action_key(a) for a in actions])
                 return True
         changed = _expire(root, recs, now)
+        dead = _revoke_closed(root, recs)
         picks = []
         taken = set()
         for a in actions:
@@ -805,39 +881,52 @@ def use(root: str, actions: list[dict], layer: str, preview: str = "",
             hit = next((r for r in recs if r["key"] == key and r["state"] in ok_states
                         and r["id"] not in taken), None)
             if hit is None:
-                if changed:
+                if changed or dead:
                     _save(root, recs)
+                if key in dead:
+                    print("Tier 0: the approval of this action was removed: the request it answered "
+                          "was already used or rejected.", file=sys.stderr)
                 return False
             picks.append((a, hit))
             taken.add(hit["id"])
+        # First the requests, then the grants: stopping in between leaves grants that
+        # answer a closed request, which admit nothing.
+        for chash, rid in {(r["command_hash"], r["request_id"]) for _a, r in picks
+                           if r["state"] == "approved" and r["command_hash"]}:
+            tier0_request.close(root, chash, rid, MECHANISM)
+        if command_hash:
+            tier0_request.close_text(root, command_hash, MECHANISM)
         for a, r in picks:
             if call_id and layer == "text-gate":
                 r["call_id"] = call_id
             if layer == "text-gate" and a["verb"] in PUSH_VERBS:
                 r["state"], r["admitted_at"] = "admitted", now
-                log_event(root, "admitted", id=r["id"], action_key=r["key"], layer=layer)
             else:
                 r["state"], r["consumed_at"], r["consumed_by"] = "consumed", now, layer
-                log_event(root, "consumed", id=r["id"], action_key=r["key"], layer=layer)
-            _bypass_log(root, a, layer, preview, r.get("approved_by", "unknown"))
         _save(root, recs)
+        for a, r in picks:
+            log_event(root, r["state"], id=r["id"], action_key=r["key"], layer=layer)
+            _bypass_log(root, a, layer, preview, r.get("approved_by", "unknown"))
     return True
 
 
 def live(root: str, now: float | None = None) -> list[dict]:
     now = time.time() if now is None else now
-    with _locked(root):
+    with tier0_request.approval_lock(root), _locked(root):
         recs = _load(root)
-        if _expire(root, recs, now):
+        changed = _expire(root, recs, now)
+        if _revoke_closed(root, recs) or changed:
             _save(root, recs)
     return [r for r in recs if r["state"] in ("approved", "admitted")]
 
 
 def write_pending(root: str, actions: list[dict], source: str, preview: str = "",
-                  command_hash: str = "") -> None:
+                  command_hash: str = "", request_id: str = "") -> None:
+    """The question the terminal verb answers. Caller holds the approval lock."""
     os.makedirs(_working(root), exist_ok=True)
     data = {"ts": time.time(), "source": source, "command_preview": preview[:200],
-            "command_hash": command_hash, "actions": actions}
+            "command_hash": command_hash, "actions": actions,
+            "request_id": request_id or tier0_request.new_id()}
     tmp = pending_path(root) + ".tmp"
     with open(tmp, "w") as fh:
         json.dump(data, fh, indent=2)
@@ -857,7 +946,7 @@ def read_pending(root: str) -> dict | None:
 def _main(argv: list[str]) -> int:
     root = os.environ.get("PROJECT_ROOT") or os.getcwd()
     if not argv:
-        print("usage: tier0_action.py {pending-show|approve-pending|use|status|prepush}", file=sys.stderr)
+        print("usage: tier0_action.py {pending-show|approve-pending|approve-exact|use|status|prepush}", file=sys.stderr)
         return 2
     cmd = argv[0]
     if cmd == "pending-show":
@@ -867,7 +956,7 @@ def _main(argv: list[str]) -> int:
         for a in p["actions"]:
             print(describe(a))
         return 0
-    if cmd == "approve-pending":
+    if cmd in ("approve-pending", "approve-exact"):
         # approve-pending [ttl] [--i-am-human]. The human check lives HERE, not
         # only in bin/fw, so the direct module path cannot skip it (T-3593 R2).
         rest = [a for a in argv[1:] if a != "--i-am-human"]
@@ -881,24 +970,20 @@ def _main(argv: list[str]) -> int:
             approved_by = "agent-override"
         else:
             approved_by = "human"
-        p = read_pending(root)
-        if not p or not p.get("actions"):
+        if cmd == "approve-exact":
+            return 0 if approve_exact(root) else 1
+        granted = approve_pending(root, ttl, approved_by)
+        if granted is None:
             return 1
-        for rec in approve(root, p["actions"], ttl, approved_by=approved_by):
+        for rec in granted:
             print(f"{rec['id']}  {describe(rec)}")
-        os.remove(pending_path(root))
-        print(p.get("command_hash", ""), file=sys.stderr)
         return 0
     if cmd == "use":
-        # use <layer> <actions-json> [preview] [call-id]
+        # use <layer> <actions-json> [preview] [call-id] [command-hash]
+        # 0 admitted, 1 no live grant, 5 a lock or a record failed (see below)
         acts = json.loads(argv[2])
-        return 0 if use(root, acts, argv[1], argv[3] if len(argv) > 3 else "",
-                        call_id=argv[4] if len(argv) > 4 else "") else 1
-    if cmd == "write-pending":
-        # write-pending <source> <actions-json> [preview] [hash]
-        write_pending(root, json.loads(argv[2]), argv[1],
-                      argv[3] if len(argv) > 3 else "", argv[4] if len(argv) > 4 else "")
-        return 0
+        opt = argv[3:] + [""] * 3
+        return 0 if use(root, acts, argv[1], opt[0], call_id=opt[1], command_hash=opt[2]) else 1
     if cmd == "describe":
         for a in json.loads(argv[1]):
             print(describe(a))
@@ -926,7 +1011,8 @@ def _main(argv: list[str]) -> int:
             for a in acts:
                 print(describe(a))
             return 0
-        write_pending(root, acts, "pre-push", preview)
+        with tier0_request.approval_lock(root):
+            write_pending(root, acts, "pre-push", preview)
         return 1
     print(f"unknown subcommand {cmd}", file=sys.stderr)
     return 2
@@ -935,6 +1021,12 @@ def _main(argv: list[str]) -> int:
 if __name__ == "__main__":
     try:
         sys.exit(_main(sys.argv[1:]))
+    except tier0_request.RequestClosed as exc:
+        print(f"Tier 0: {exc}. Run the command again to file a new request.", file=sys.stderr)
+        sys.exit(4)
     except TimeoutError as exc:
         print(f"Tier 0: the approval store is busy, nothing was changed ({exc}).", file=sys.stderr)
-        sys.exit(1)
+        sys.exit(5)
+    except OSError as exc:
+        print(f"Tier 0: an approval record could not be changed ({type(exc).__name__}: {exc}).", file=sys.stderr)
+        sys.exit(5)

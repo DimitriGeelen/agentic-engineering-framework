@@ -634,24 +634,16 @@ except Exception: print('')
                 # --- Stale pending cleanup (Gap 3 from T-636 research) ---
                 # Remove pending files older than 2 hours
                 STALE_AGE=7200
-                for pending in "$APPROVALS_DIR"/pending-*.yaml; do
-                    [ -f "$pending" ] || continue
-                    file_age=$(( $(date +%s) - $(stat -c %Y "$pending" 2>/dev/null || echo 0) ))
-                    if [ "$file_age" -gt "$STALE_AGE" ]; then
-                        rm -f "$pending"
-                    fi
-                done
-
                 # --- Stale resolved cleanup (T-694) ---
                 # Remove resolved files older than 7 days (bypass-log.yaml is the permanent record)
                 STALE_RESOLVED_AGE=604800
-                for resolved_old in "$APPROVALS_DIR"/resolved-*.yaml; do
-                    [ -f "$resolved_old" ] || continue
-                    file_age=$(( $(date +%s) - $(stat -c %Y "$resolved_old" 2>/dev/null || echo 0) ))
-                    if [ "$file_age" -gt "$STALE_RESOLVED_AGE" ]; then
-                        rm -f "$resolved_old"
-                    fi
-                done
+                # T-5930: looked for here, re-checked and removed under the approval lock.
+                # A busy lock is left for the next run.
+                if [ -n "$(find "$APPROVALS_DIR" -maxdepth 1 -type f \( -name 'pending-*.yaml' -mmin +$((STALE_AGE / 60)) \
+                        -o -name 'resolved-*.yaml' -mmin +$((STALE_RESOLVED_AGE / 60)) \) 2>/dev/null | head -1)" ]; then
+                    PROJECT_ROOT="$PROJECT_ROOT" python3 "${FRAMEWORK_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}/lib/tier0_request.py" \
+                        cleanup "$STALE_AGE" "$STALE_RESOLVED_AGE" >/dev/null 2>&1 || true
+                fi
             fi
         fi
 

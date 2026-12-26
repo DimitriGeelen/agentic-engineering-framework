@@ -7,8 +7,6 @@ Shows four urgency-ordered sections:
   D. Tasks with unchecked Human ACs
 """
 
-import contextlib
-import fcntl
 import os
 import re
 import sys
@@ -51,6 +49,8 @@ try:
     import tier0_action
 except Exception as _exc:  # pragma: no cover - broken or partial install
     tier0_action, _TIER0_WRITER_ERROR = None, _exc
+
+import tier0_request  # the approval lock and the request cards (T-5930)
 
 bp = Blueprint("approvals", __name__)
 
@@ -1251,33 +1251,29 @@ def approvals_content():
     return render_template("_approvals_content.html", **ctx)
 
 
-@contextlib.contextmanager
 def _tier0_lock(timeout: float = 10.0):
-    """The lock check-tier0.sh checks and consumes exact-text approvals under.
+    """The lock every approval is given, used and revoked under (lib/tier0_request.py).
 
     Raises TimeoutError when it cannot be taken: nothing is recorded unlocked.
     """
-    lock = APPROVAL_FILE.with_name(APPROVAL_FILE.name + ".lock")
-    lock.parent.mkdir(parents=True, exist_ok=True)
-    deadline = time.monotonic() + timeout
-    with open(lock, "a") as fh:
-        while True:
-            try:
-                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if time.monotonic() >= deadline:
-                    raise TimeoutError("approval lock busy") from None
-                time.sleep(0.05)
-        yield  # released when fh closes
+    return tier0_request.approval_lock(str(APPROVALS_DIR.parent.parent), timeout)
 
 
-def _write_card(path: Path, data: dict) -> None:
-    """Atomic: a reader never sees a half-written card."""
-    tmp = path.with_name(path.name + ".tmp")
-    with open(tmp, "w") as fh:
-        yaml.dump(data, fh, default_flow_style=False, sort_keys=False)
-    os.replace(tmp, path)
+def _revoke_grants(request_id: str) -> None:
+    """Remove what the terminal granted for a request this page has just closed.
+
+    Under the lock. A failure is only reported: a grant whose request is closed is
+    refused, and removed, when it is presented.
+    """
+    root = str(APPROVALS_DIR.parent.parent)
+    try:
+        tier0_request.revoke_grant(root, request_id)
+        if tier0_action is None:
+            raise RuntimeError(f"action grants not loaded: {_TIER0_WRITER_ERROR}")
+        tier0_action.revoke(root, request_id)
+    except Exception as exc:
+        print(f"Tier 0: grants for request {request_id} could not be removed "
+              f"({type(exc).__name__}: {exc}); they stay refused.", file=sys.stderr)
 
 
 def _read_card(path: Path) -> dict | None:
@@ -1287,7 +1283,7 @@ def _read_card(path: Path) -> dict | None:
             data = yaml.safe_load(fh)
     except FileNotFoundError:
         return {}
-    except (OSError, yaml.YAMLError):
+    except (OSError, ValueError, yaml.YAMLError):
         return None
     return data if isinstance(data, dict) else None
 
@@ -1340,7 +1336,7 @@ def decide_approval():
             command_preview = data.get("command_preview", "")
             auto_exec = decision == "approved" and _is_inception_decide(command_preview)
             # An auto-executed command is run by this endpoint, so the approval is
-            # used from the start; it becomes available only if that run fails.
+            # used from the start; it becomes available only if that run never starts.
             data["status"] = "consumed" if auto_exec else decision
             data["response"] = {
                 "decision": decision,
@@ -1348,8 +1344,10 @@ def decide_approval():
                 "responded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "mechanism": "watchtower",
             }
-            _write_card(pending_file, data)
+            tier0_request.write_card(str(pending_file), data)
             os.replace(pending_file, resolved_file)
+            if data["status"] != "approved":
+                _revoke_grants(request_id)
     except TimeoutError:
         return _refuse("The approval store is busy; nothing was recorded. Try again.", 503)
     except OSError as exc:
@@ -1389,18 +1387,21 @@ def _auto_run(resolved_file: Path, card: dict) -> str:
             if (current.get("request_id") == card["request_id"] and current.get("status") == "consumed"
                     and "auto_executed" not in (current.get("response") or {})):
                 current["response"] = {**(current.get("response") or {}), "auto_executed": result}
-                if outcome == "failed":
-                    current["status"] = "approved"  # the agent can retry, once
-                _write_card(resolved_file, current)
-                recorded, retry = True, outcome == "failed"
+                if outcome == "not-started":
+                    current["status"] = "approved"  # nothing ran: the agent can retry, once
+                tier0_request.write_card(str(resolved_file), current)
+                recorded, retry = True, outcome == "not-started"
     except OSError:  # TimeoutError included; the approval stays used
         pass
 
     if outcome == "ok":
         msg = f'Auto-executed — {escape(result.get("summary") or "decision recorded")}.'
-    elif outcome == "failed":
-        msg = f'Auto-execute failed: {escape(result.get("error") or "unknown")}.'
+    elif outcome == "not-started":
+        msg = f'Auto-execute did not start: {escape(result.get("error") or "unknown")}.'
         msg += " Agent can retry, once." if retry else " This approval is used; a retry needs a new one."
+    elif outcome == "failed":
+        msg = (f'Auto-execute failed: {escape(result.get("error") or "unknown")}. It may have taken effect '
+               "in part: check the task. This approval is used; a retry needs a new one.")
     else:
         msg = (f'Auto-execute outcome unknown: {escape(result.get("error") or "unknown")}. It may have '
                "taken effect: check the task before running it again. This approval is used.")
@@ -1458,18 +1459,17 @@ def _is_inception_decide(command_preview: str) -> bool:
 def _execute_inception_decide(command_preview: str) -> dict:
     """Run the approved `fw inception decide` command and return a status dict.
 
-    `outcome` is ok, failed (it did not take effect: it never started, or it ended
-    with an error status) or unknown (T-5930: stopped or lost part-way, so it may
-    have taken effect and must not be offered for a retry).
+    `outcome` is ok; failed (it ran and ended with an error status); unknown (stopped or
+    lost part-way); or not-started (no process was ever created). Only not-started gives
+    the approval back (T-5930): an error status does not prove that nothing changed.
     """
-    import shlex
     import subprocess
 
     cmd_str = " ".join(command_preview.split())
     # T-1567 / F1: same dead-code regex bug as _is_inception_decide above.
     m = re.search(r"fw inception decide (T-\d+) (go|no-go)", cmd_str)
     if not m:
-        return {"ok": False, "outcome": "failed", "error": "could not parse command", "summary": "", "stdout_tail": ""}
+        return {"ok": False, "outcome": "not-started", "error": "could not parse command", "summary": "", "stdout_tail": ""}
     task_id, verdict = m.group(1), m.group(2)
     rat_m = re.search(r'--rationale\s+"(.*)"(?:\s|$)', cmd_str, re.DOTALL)
     rationale = rat_m.group(1) if rat_m else "Approved via Watchtower (no rationale captured)"
@@ -1490,6 +1490,13 @@ def _execute_inception_decide(command_preview: str) -> dict:
             env=subproc_env,
             capture_output=True, text=True, timeout=30,
         )
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "outcome": "unknown", "error": "timeout (30s)", "summary": "", "stdout_tail": ""}
+    except (FileNotFoundError, PermissionError) as e:  # raised by the exec itself: no process
+        return {"ok": False, "outcome": "not-started", "error": f"{type(e).__name__}: {e}", "summary": "", "stdout_tail": ""}
+    except Exception as e:
+        return {"ok": False, "outcome": "unknown", "error": f"{type(e).__name__}: {e}", "summary": "", "stdout_tail": ""}
+    try:
         stdout_tail = (proc.stdout or "")[-400:]
         if proc.returncode == 0:
             return {"ok": True, "outcome": "ok", "summary": f"{task_id} decided {verdict}", "error": None, "stdout_tail": stdout_tail}
@@ -1498,11 +1505,7 @@ def _execute_inception_decide(command_preview: str) -> dict:
         # instructions the operator must not be handed as the remedy.
         from web.shared import operator_facing_stderr
         return {"ok": False, "outcome": "failed" if proc.returncode > 0 else "unknown", "error": operator_facing_stderr((proc.stderr or "")[:3000]).strip()[:400] or f"exit {proc.returncode}", "summary": "", "stdout_tail": stdout_tail}
-    except subprocess.TimeoutExpired:
-        return {"ok": False, "outcome": "unknown", "error": "timeout (30s)", "summary": "", "stdout_tail": ""}
-    except (FileNotFoundError, PermissionError) as e:  # never started
-        return {"ok": False, "outcome": "failed", "error": f"{type(e).__name__}: {e}", "summary": "", "stdout_tail": ""}
-    except Exception as e:
+    except Exception as e:  # it ran; only the report about it failed
         return {"ok": False, "outcome": "unknown", "error": f"{type(e).__name__}: {e}", "summary": "", "stdout_tail": ""}
 
 
