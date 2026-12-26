@@ -292,7 +292,7 @@ cost_estimate_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 grep -q '^## Outcomes' docs/reports/T-5961-withheld-mail-triage.md
-for t in T-5962 T-5963 T-5964 T-5965; do ls .tasks/active/$t-*.md .tasks/completed/$t-*.md 2>/dev/null | grep -q . || exit 1; done
+ls .tasks/*/T-5962-*.md .tasks/*/T-5963-*.md .tasks/*/T-5964-*.md .tasks/*/T-5965-*.md
 
 ## RCA
 
