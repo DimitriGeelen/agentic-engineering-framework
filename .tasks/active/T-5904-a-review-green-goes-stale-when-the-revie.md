@@ -482,6 +482,11 @@ Details private (T-5578): `.context/private/security/T-5904/round2/results/`. Or
 - **Accepted limit:** a hand edit to a declared release artifact in a task commit after R is not caught. A rebuild-comparison check could be a later, separate task.
 - **Rejected:** M2 as built (fresh reviews after each such release, or a separate task id per release commit).
 
+### 2026-12-26 — project registers: compare content, exempt register-only commits (operator)
+- **Chose (operator, 2026-12-26, verbatim: "go with compare content, exempt register-only commits"):** the project registers (`.context/project/learnings.yaml`, `decisions.yaml`, `concerns.yaml` and the other register files N5 brought into comparison) stay COMPARED, so an entry a task delivered is protected like any reviewed line and an edit to it makes the green stale; but a commit after R whose paths all lie in those registers (alone, or together with framework state or release artifacts) is added to the bookkeeping exemption and does not count as new task work. A commit that also touches anything else still does.
+- **Why:** a register entry can be a task's deliverable (a registered gap, a recorded decision), so skipping registers would leave it unprotected; but appending a learning, decision or concern after a review is routine capture the framework asks for, not new work, and re-reviewing for it would teach agents to record less.
+- **Rejected:** skipping the registers (entries a task delivered unprotected); comparing them with no exemption (N5 as built: every learning or decision recorded against a task after its review forces a re-review).
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
