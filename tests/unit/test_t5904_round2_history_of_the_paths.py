@@ -213,9 +213,11 @@ def test_the_tasks_own_merge_counts_against_every_parent(repo, walk):
 def test_a_later_merge_that_names_the_task_is_judged_by_its_result(repo, walk, by_hand):
     rev = two_sides(repo, THEIRS)
     merged(repo, rev, {F: THEIRS} if by_hand else None, message=f"{TID}: merge the branch")
+    assert F in why(repo, rev)                  # main had changed the file too, so it is not as it was reviewed
+    git(repo, "reset", "-q", "--hard", "HEAD^")
+    git(repo, "revert", "--no-edit", "HEAD")
+    merged(repo, rev, {F: THEIRS} if by_hand else None, message=f"{TID}: merge the branch")
     assert bool(stale(repo, rev)) is by_hand
-    if by_hand:
-        assert F in why(repo, rev)
 
 
 # ── R5: a reviewed file that goes away without a rename ──────────────────────

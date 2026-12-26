@@ -311,7 +311,7 @@ def test_a_project_below_the_top_of_its_repository(repo, walk):
 
 
 def test_more_paths_than_git_is_given_by_name(repo):
-    many = {f"src/{i}.py": f"{i}\nb\nc\nd\n" for i in range(801)}
+    many = {f"src/{i}.py": f"{i} a\n{i} b\n{i} c\n{i} d\n" for i in range(401)}
     commit(repo, "T-1: a", many)
     rev = commit(repo, f"{TID}: work", {f: "work\n" + t for f, t in many.items()}, who=MINE)
     commit(repo, "T-3: x", {f"lib/{f}": "work\n" + t + "#\n" for f, t in many.items()} | dict.fromkeys(many))

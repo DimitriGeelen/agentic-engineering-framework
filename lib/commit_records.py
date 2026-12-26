@@ -220,6 +220,12 @@ def is_commit(root: str | Path, rev: str) -> bool:
     raise HistoryRecordError(f"what the tag {ascii(rev[:40])} names could not be read")
 
 
+def top(root: str | Path) -> Path:
+    """The top directory of the repository `root` is in; in a bare one, `root`. Paths are asked for there, so
+    that no setting or place makes git name them, or leave them out, relative to a directory below it."""
+    return Path(root) / os.fsdecode(_git(root, ["rev-parse", "--show-cdup"], warnings=False).removesuffix(b"\n"))
+
+
 def _present(p: Path) -> bool:
     """Whether `p` exists. Raises OSError when that cannot be told."""
     try:
@@ -629,7 +635,7 @@ def paths(root: str | Path, listed: Sequence[str | Commit], *pathspec: str, diff
     read_now = iter(read(root, [c for c in listed if isinstance(c, str)], timeout, decode=False))
     listed = [next(read_now) if isinstance(c, str) else c for c in listed]
     args = ["diff-tree", "--stdin", "--root", "--always", "-r", "-z", "--raw", "--no-renames",
-            "--no-ext-diff", "--no-textconv", "--ignore-submodules=none"]
+            "--no-relative", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none"]
     if diff_filter:
         args.append(f"--diff-filter={diff_filter}")
     if pathspec:
@@ -637,7 +643,8 @@ def paths(root: str | Path, listed: Sequence[str | Commit], *pathspec: str, diff
     # "<id> <parent>" makes git compare with that parent, whatever the commit's others are
     asked = [(c.sha, *p) for c in listed
              for p in ([(x,) for x in (c.parents if every_parent else c.parents[:1])] or [()])]
-    out = parse_paths([a[0] for a in asked], _git(root, args, _stdin(map(" ".join, asked)), timeout))
+    at = root if pathspec else top(root)            # a pathspec is the caller's, relative to `root`
+    out = parse_paths([a[0] for a in asked], _git(at, args, _stdin(map(" ".join, asked)), timeout))
     if not every_parent:
         return out
     got: dict[str, dict[str, None]] = {}
@@ -649,12 +656,12 @@ def paths(root: str | Path, listed: Sequence[str | Commit], *pathspec: str, diff
 def moves(root: str | Path, old: str, new: str, *pathspec: str, copies: bool = False,
           unchanged: bool = False) -> list[tuple[str, str]]:
     """[(path in `old`, path in `new`)] of the files git finds renamed between two commits or trees, however
-    many there are to compare. With `copies` also those copied from a file that changed, and with `unchanged`
+    many there are to compare. A `pathspec` is read from the top of the repository. With `copies` also those copied from a file that changed, and with `unchanged`
     from any file."""
     how = ["-M", *(["-C"] if copies or unchanged else []), *(["--find-copies-harder"] if unchanged else [])]
-    out = _git(root, ["diff-tree", "-r", "-z", "--name-status", *how, "-l0", "--diff-filter=RC", "--no-ext-diff",
-                      "--no-textconv", "--ignore-submodules=none", old, new, *(["--", *pathspec] if pathspec else [])],
-               warnings=False)
+    out = _git(top(root), ["diff-tree", "-r", "-z", "--name-status", *how, "-l0", "--diff-filter=RC", "--no-relative",
+                           "--no-ext-diff", "--no-textconv", "--ignore-submodules=none", old, new,
+                           *(["--", *pathspec] if pathspec else [])], warnings=False)
     tok = out.split(b"\0")
     if tok.pop() != b"" or len(tok) % 3:
         raise HistoryRecordError(f"the renames between {old[:9]} and {new[:9]} could not be read")
@@ -672,7 +679,7 @@ def hunks(root: str | Path, old: str, new: str) -> list[tuple[tuple[int, int], t
     text and without context. Lines are counted from 0, the end not included; an empty range stands between two
     lines. No attribute or configuration has a part in it."""
     out = _git(root, ["diff", "-U0", "--inter-hunk-context=0", "--text", "--diff-algorithm=myers", "--no-color",
-                      "--no-indent-heuristic", "--no-ext-diff", "--no-textconv", old, new], warnings=False)
+                      "--no-relative", "--no-indent-heuristic", "--no-ext-diff", "--no-textconv", old, new], warnings=False)
     got = []
     for m in _HUNK_RE.finditer(out):
         a, n, b, k = (1 if g is None else int(g) for g in m.groups())
@@ -685,9 +692,12 @@ def hunks(root: str | Path, old: str, new: str) -> list[tuple[tuple[int, int], t
 def made_by_merge(root: str | Path, merge: Commit) -> list[str]:
     """The paths at which `merge` has something that none of its parents has: git's dense combined diff, which
     leaves out whatever was taken from one parent as it was."""
+    at = top(root)
+
     def ask(*how: str) -> bytes:
-        return _git(root, ["diff-tree", "--cc", "--no-commit-id", "-r", "--no-renames", "--no-ext-diff",
-                           "--no-textconv", "--no-color", "--ignore-submodules=none", *how], warnings=False)
+        return _git(at, ["diff-tree", "--cc", "--no-commit-id", "-r", "--no-renames", "--no-relative", "--no-ext-diff",
+                         "--no-textconv", "--no-color", "--ignore-submodules=none", *how], warnings=False)
+
     out = ask("-z", "--name-only", merge.sha).split(b"\0")
     if out.pop() != b"":
         raise HistoryRecordError(f"the paths of merge {merge.sha[:9]} could not be read")

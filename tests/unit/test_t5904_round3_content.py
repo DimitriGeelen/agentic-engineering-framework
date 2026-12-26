@@ -263,13 +263,15 @@ def test_unnamed_commits_brought_in_by_the_tasks_own_merge_are_its_work(repo):
     assert G in why(repo, rev)
 
 
-@pytest.mark.parametrize("edit", [None, {G: "1\n"}, {F: BOTH + "# by hand\n"}], ids=["git's", "adds", "edits"])
-def test_the_tasks_own_delivery_after_the_review(repo, edit):
-    """Its clean merge into main, where both sides changed the file, is no new work; what it adds itself is."""
-    rev = two_sides(repo, THEIRS)
+@pytest.mark.parametrize("main, edit", [(BASE, None), (THEIRS, None), (BASE, {G: "1\n"}), (BASE, {F: BOTH})],
+                         ids=["git's", "both sides", "adds", "edits"])
+def test_the_tasks_own_delivery_after_the_review(repo, main, edit):
+    """Its clean merge into main is no new work; what it adds itself is. When main had changed the reviewed file
+    too, the merge names the task and changes that file against a parent, which counts (round 4)."""
+    rev = two_sides(repo, main)
     git(repo, "merge", "-q", "--no-ff", "--no-commit", rev)
     commit(repo, f"{TID}: deliver", edit or {}, who=MINE)
-    assert bool(stale(repo, rev)) is bool(edit)
+    assert bool(stale(repo, rev)) is (bool(edit) or main == THEIRS)
 
 
 # ── near and far ─────────────────────────────────────────────────────────────
@@ -391,7 +393,7 @@ def test_hunks_count_lines_from_zero(repo):
         commit_records.hunks(repo.path, a, a)           # equal blobs have no answer, and are not asked about
 
 
-@pytest.mark.parametrize("sub", ["-U0", "--batch", "--octopus", "--diff-filter=RC", "--cc", "--diff-filter=A", "HEAD^{commit}"])
+@pytest.mark.parametrize("sub", ["-U0", "--batch", "--octopus", "--diff-filter=RC", "--cc", "--show-cdup", "HEAD^{commit}"])
 @pytest.mark.parametrize("how", ["fails", "says nothing"])
 def test_no_answer_is_unreadable(repo, monkeypatch, sub, how):
     """Every question is asked in this history; one git does not answer is never "not stale"."""
@@ -400,10 +402,11 @@ def test_no_answer_is_unreadable(repo, monkeypatch, sub, how):
     commit(repo, "T-3: move", {F: None, G: WORK})
     rev = commit(repo, "T-3: far", {G: FAR})
     side = branch(repo, rev, "T-3: side", {"other/z.py": "1\n"})
+    commit(repo, "T-3: main", {"other/y.py": "1\n"})
+    merged(repo, side, message=f"{TID}: merge T-3's branch")
     commit(repo, "T-3: on", {G: None, H: "# x\n" + FAR})
-    merged(repo, side, message=f"T-3: merge, see {TID}")
     assert stale(repo, rev) is None
-    if how == "says nothing" and sub in ("--cc", "--diff-filter=A", "--diff-filter=RC"):
+    if how == "says nothing" and sub in ("--cc", "--show-cdup", "--diff-filter=RC"):
         pytest.skip("an empty list is an answer")
     for memo in (vl._GIT_MEMO, vl._REVIEWED, vl._MOVES, vl._HOLDS):
         memo.clear()
