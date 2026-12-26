@@ -39,6 +39,15 @@ watchtower_session_env_names() {
               FW_SESSION_SCOPED_FOCUS FW_FOCUS_SESSION_KEY CLAUDECODE; do
         [ -n "${!_n+x}" ] && printf '%s\n' "$_n"
     done
+    # T-5951: started from a dispatched worker, the environment selects that worker's
+    # own key, which vanishes with its dispatch dir. The server belongs to the project,
+    # so drop the identity selectors (same rule as lib/sidecar/identity.leaked_worker_key).
+    case "${TERMLINK_IDENTITY_FILE:-}" in
+        *.worker-identity.key)
+            for _n in TERMLINK_IDENTITY_FILE TERMLINK_AGENT_ID TERMLINK_IDENTITY_DIR; do
+                [ -n "${!_n+x}" ] && printf '%s\n' "$_n"
+            done ;;
+    esac
     compgen -e | grep '^CLAUDE_' || true
 }
 # T-4323: UFW rules this project's Watchtower added (one port per line); stop removes them.
