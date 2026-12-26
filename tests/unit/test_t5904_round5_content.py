@@ -96,7 +96,7 @@ def test_a_split_before_the_review_is_followed(repo, when):
         rev = commit(repo, f"{TID}: more", {F: "".join(SECOND[130:])}, who=MINE)
     if when == "after both":
         commit(repo, "T-3: far", {G: "".join([*CHECKED[:60], "x\n", *CHECKED[60:130]])})
-        assert stale(repo, rev) is None
+        assert f"{F} did not keep" in why(repo, rev)            # round 6
     commit(repo, "T-3: drop", {G: "".join(BIG[:129])})
     assert f"{G} no longer has" in why(repo, rev)
 

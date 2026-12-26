@@ -91,7 +91,7 @@ def test_a_line_the_task_restored_is_protected(repo, moved):
         by = (f"{TID}: move", MINE) if moved == "by the task" else ("T-3: move",)
         rev, at = commit(repo, by[0], {F: None, G: WORK}, *by[1:]), G
     commit(repo, "T-3: far", {at: FAR})
-    assert stale(repo, rev) is None
+    assert bool(stale(repo, rev)) is (moved == "by others")     # round 6
     commit(repo, "T-3: drop it again", {at: THEIRS})
     assert f"{at} no longer has" in why(repo, rev)
 
@@ -139,7 +139,7 @@ def test_a_task_that_owns_the_first_commit(repo, by_others):
 def test_every_file_made_from_a_reviewed_one_must_have_the_change(repo, keeps, copy):
     """Before the review; a file that goes away after it is stale (round 5)."""
     reviewed(repo)
-    rev = commit(repo, "T-3: move, keep the old one", {F: None, "src/new.py": WORK, copy: WORK})
+    rev = commit(repo, "T-3: two copies, and go on", {F: FAR, "src/new.py": WORK, copy: WORK})
     commit(repo, "T-3: rewrite", {"src/new.py": FAR if keeps else THEIRS})
     if keeps:
         assert stale(repo, rev) is None
@@ -196,7 +196,7 @@ def test_a_project_below_the_top_with_relative_paths_set(repo, monkeypatch, how)
 def test_every_question_about_paths_is_asked_at_the_top(repo, monkeypatch):
     commit(repo, "T-1: a", {f"proj/{F}": BASE})
     commit(repo, f"{TID}: work", {f"proj/{F}": WORK}, who=MINE)
-    rev = commit(repo, "T-3: move", {f"proj/{F}": None, f"proj/{G}": WORK})
+    rev = commit(repo, "T-3: move", {f"proj/{F}": FAR, f"proj/{G}": WORK})
     side = branch(repo, rev, "T-3: side", {Z: "1\n"})
     commit(repo, "T-3: main", {H: "1\n"})
     merged(repo, side)

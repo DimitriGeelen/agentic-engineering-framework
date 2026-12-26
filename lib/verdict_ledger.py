@@ -119,7 +119,7 @@ import stat
 import time
 import uuid
 from collections import Counter
-from typing import Iterable, Iterator, NamedTuple, NoReturn
+from typing import Callable, Iterable, Iterator, NamedTuple, NoReturn
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -2736,8 +2736,11 @@ def _foreign_row(rel: Path, added: bytes) -> str:
 def _git_raw(root: Path, *args: str) -> bytes:
     """git's stdout as bytes, no newline translation. Raises HistoryUnreadable on any failure: the
     callers decide whether content may be committed or skipped, and no answer is not "nothing"."""
-    cp = subprocess.run(["git", *commit_records.bounded(args)], cwd=str(root), capture_output=True, timeout=60,
-                        env=commit_records.env())
+    try:
+        cmd, env = ["git", *commit_records.bounded(args)], commit_records.env()
+    except commit_records.HistoryRecordError as e:
+        raise HistoryUnreadable(str(e))
+    cp = subprocess.run(cmd, cwd=str(root), capture_output=True, timeout=60, env=env)
     if cp.returncode:
         raise HistoryUnreadable(f"git {args[0]} failed (rc={cp.returncode}): "
                                 f"{cp.stderr.decode('utf-8', 'replace').strip()[:200]}")
@@ -4369,12 +4372,15 @@ def _every_commit(root: Path) -> list[commit_records.Commit]:
 
 
 def _commit_paths(root: Path, listed: list[commit_records.Commit], *pathspec: str, **how) -> list[list[str]]:
-    """The exact paths each commit changed (`commit_records.paths`). Raises HistoryUnreadable like
-    `_commits`."""
+    """The exact paths each commit changed (`commit_records.paths`), one list for each commit. Raises
+    HistoryUnreadable like `_commits`."""
     try:
-        return commit_records.paths(root, listed, *pathspec, **how)
+        got = commit_records.paths(root, listed, *pathspec, **how)
     except RUN_ERRORS as e:
         raise HistoryUnreadable(f"could not read the paths the commits changed: {e}")
+    if len(got) != len(listed):         # the callers pair them up
+        raise HistoryUnreadable(f"got the paths of {len(got)} commits, not of {len(listed)}")
+    return got
 
 
 _PATHS_OF: dict[tuple[str, str], list[str]] = {}
@@ -5708,7 +5714,15 @@ class _Reviewed(NamedTuple):
     #: {path at R: (what it was before the task's work and before each of its commits, None for nothing; entry at R)}
     files: dict[str, tuple[tuple[_Entry | None, ...], _Entry]]
     removed: frozenset[str]                             # paths the change took away
-    unplaced: frozenset[str]                            # files gone by R whose work git finds in no other
+    unplaced: frozenset[str]                            # files whose work was not all left in its place up to R
+
+
+class _Did(NamedTuple):
+    """What a commit of the task changed, outside of what is left out."""
+    commit: commit_records.Commit
+    files: frozenset[str]                               # against any of its parents
+    left: dict[str, _Entry]                             # what it has at them
+    at: dict[str, dict[str, _Entry]]                    # {parent: what that has at them}
 
 
 _REVIEWED: dict[tuple, _Reviewed] = {}
@@ -5719,14 +5733,20 @@ def _reviewed_change(root: Path, tid: str, rev: str, skip: tuple[str, ...], ther
     """The diffs to `rev`, whose listing is `there`, from before the first of the task's commits and from before
     each of them, at the paths those commits changed. The first shows all that was made; the others also what a
     commit of the task undid that somebody else had done meanwhile. Without `follow`, which takes most of the time,
-    what others moved before `rev` is missing: whatever is stale then is stale with it too, not the other way round.
+    the new files others made from the task's before `rev` are missing, and a file of the task that is one of those
+    counts as new as a whole: what is stale then may be more than with it (over-refusal), and what is not stale then
+    has to be asked with it. What is unplaced is the same either way.
     It is made from git each time a process asks; commits do not change, so neither does the answer."""
-    work = [c for c in _naming(root, tid) if _is_task_work(c, tid)]
-    later = set(commit_records.ids_from(root, [*(c.sha for c in work), f"^{rev}"])) if work else set()
-    work = [c for c in work if c.sha not in later]
-    key = (str(root), tid, rev, skip, tuple(c.sha for c in work), follow)
+    named = _naming(root, tid)
+    later = set(commit_records.ids_from(root, [*(c.sha for c in named), f"^{rev}"])) if named else set()
+    named = [c for c in named if c.sha not in later]
+    key = (str(root), tid, rev, skip, tuple(c.sha for c in named), follow)
     if key not in _REVIEWED:
-        _REVIEWED[key] = _change_of(root, rev, skip, work, there, follow)
+        got = _change_of(root, rev, skip, [c for c in named if _is_task_work(c, tid)], there, follow)
+        # whose work the others are cannot be told, so neither can whether it is still in its place
+        others = _commit_paths(root, [c for c in named if not _is_task_work(c, tid)], every_parent=True)
+        _REVIEWED[key] = got._replace(unplaced=got.unplaced.union(f for files in others for f in files
+                                                                  if not _left_out(f, skip)))
     return _REVIEWED[key]
 
 
@@ -5740,38 +5760,53 @@ def _before(root: Path, work: list[commit_records.Commit]) -> str | None:
 
 def _change_of(root: Path, rev: str, skip: tuple[str, ...], work: list[commit_records.Commit],
                there: dict[str, _Entry], follow: bool) -> _Reviewed:
-    """`_reviewed_change`, of the task's commits `work`, newest first."""
+    """`_reviewed_change`, of the task's commits `work`, in any order."""
+    did = [_Did(c, files, _entries(root, c.sha, files), {p: _entries(root, p, files) for p in c.parents})
+           for c, changed in zip(work, _commit_paths(root, work, every_parent=True))
+           if (files := frozenset(f for f in changed if not _left_out(f, skip)))]
+    if not did:
+        return _Reviewed({}, frozenset(), frozenset())
+    base = _before(root, [d.commit for d in did])
+    did, last_at = _in_line(root, rev, base, did)
     steps: dict[str, list[tuple[_Entry | None, str]]] = {}      # {path: what a commit changed there, and its name then}
     names: dict[str, set[str]] = {}                     # {path at R: its names in the task's commits}
-    kept_out, gone, unplaced = set(), set(), set()      # by a merge of the task; by another commit of it; by others
-    seen: set[str] = set()
-    did = []
-    for c, files in zip(work, _commit_paths(root, work, every_parent=True)):
-        files = [f for f in files if not _left_out(f, skip)]
-        if not files:
-            continue
-        did.append(c)
-        left = _entries(root, c.sha, files)
-        before: dict[str, list[_Entry | None]] = {}
-        for f, was, name in _steps(root, c, files, left, skip):
+    kept_out, gone = set(), set()                       # by a merge of the task; by another commit of it
+    unplaced: set[str] = set()
+    #: {(commit, path): what the file was before that commit and before each of the task's earlier ones there}
+    since: dict[tuple[str, str], set[_Entry | None]] = {}
+
+    def judge(d: _Did, f: str, now: _Entry | None) -> None:
+        """Whether all the task had made of `f` by its commit `d` still stands in `now`, which is the next thing
+        on a line from `d`: what the task's next commit there started from, or R."""
+        if f in d.left and f not in unplaced and (
+                now is None or any(_lost(root, was, d.left[f], now) for was in since[d.commit.sha, f])):
+            unplaced.add(f)
+    for d in did:                                       # each after all it descends from
+        for f, was, name in _steps(root, d, skip):
             steps.setdefault(f, []).append((was, name))
-            before.setdefault(f, []).append(was)
-        # others changed it, moved it or part of it, or put another file in its place
-        went = _copies(root, c.sha, rev, {f: e for f, e in left.items() if follow and there.get(f) != e}, there)
+            known = since.setdefault((d.commit.sha, f), set())
+            known.add(was)
+            for p in d.commit.parents:
+                for g in {f, name}:
+                    for e in last_at(p, g):
+                        known |= since[e.commit.sha, g]
+        for p, at in d.at.items():
+            for f in d.files:
+                for e in last_at(p, f):
+                    judge(e, f, at.get(f))
+        # extra protection for new files that others made from it; finding one does not place anything
+        went = _copies(root, d.commit.sha, rev, {f: e for f, e in d.left.items() if follow and there.get(f) != e},
+                       there)
         for f, to in went.items():
             for new in to:
                 names.setdefault(new, set()).add(f)
-        for f in {*files} - seen:                       # this is the task's last commit that changed it
-            if f in there:
-                names.setdefault(f, set()).add(f)
-            elif f not in left:
-                (kept_out if len(c.parents) > 1 else gone).add(f)
-            elif not any(all(not _lost(root, was, left[f], there[new]) for was in before[f]) for new in went.get(f, ())):
-                unplaced.add(f)
-        seen.update(files)
-    if not did:
-        return _Reviewed({}, frozenset(), frozenset())
-    base = _before(root, did)
+    for f in frozenset().union(*(d.files for d in did)):
+        if f in there:
+            names.setdefault(f, set()).add(f)
+        for d in last_at(rev, f):
+            judge(d, f, there.get(f))
+            if f not in there and f not in d.left:
+                (kept_out if len(d.commit.parents) > 1 else gone).add(f)
     for g, known in names.items():                      # and the names the task itself moved it from
         ask = [g, *known]
         while ask:
@@ -5785,29 +5820,59 @@ def _change_of(root: Path, rev: str, skip: tuple[str, ...], work: list[commit_re
         befores = {old[f] for f in known if f in old} or {None}
         befores |= {was for f in known for was, _ in steps.get(f, ())}
         files[g] = (tuple(sorted(befores, key=lambda e: e or ("", ""))), there[g])
-    mine = _only_made_by(root, rev, base, gone - old.keys(), {c.sha for c in did}) if gone - old.keys() else set()
+    mine = _only_made_by(root, rev, base, gone - old.keys(), {d.commit.sha for d in did}) if gone - old.keys() else set()
     return _Reviewed(files, frozenset(kept_out | gone - mine), frozenset(unplaced))
 
 
-def _steps(root: Path, c: commit_records.Commit, files: list[str], here: dict[str, _Entry],
-           skip: tuple[str, ...]) -> Iterator[tuple[str, _Entry | None, str]]:
-    """(path, its entry before, its name before) of what the task's commit `c` changed at `files`, where it has
-    `here`, against each parent. The name is another one only when `c` itself, no merge, moved the file; the entry
-    is None when `c` made it."""
-    for p in c.parents:
-        was = _entries(root, p, files)
-        made = [f for f in files if f in here and f not in was]
+def _in_line(root: Path, rev: str, base: str | None, did: list[_Did]) -> tuple[list[_Did], Callable]:
+    """`did`, all of them in the history of `rev` after commit `base`, each after those it descends from; and a
+    function that gives, for a commit and a path, those of `did` that changed the path and from which a line of
+    parents leads to the commit, itself included, without another one of them on it. Only parents say what comes
+    after what, no date and no order of a listing."""
+    mine = {d.commit.sha: d for d in did}
+    listed = commit_records.ids_with_parents(root, "--topo-order", rev, *([f"^{base}"] if base else []))
+    nearest: dict[str, frozenset[str]] = {}             # {commit: those of `mine` next to it on its lines}
+    order = []
+    for sha, parents in reversed(listed):               # the parents first
+        if sha in mine:
+            order.append(mine[sha])
+            nearest[sha] = frozenset((sha,))
+        else:
+            got = {n for p in parents if (n := nearest.get(p))}
+            nearest[sha] = got.pop() if len(got) == 1 else frozenset().union(*got)
+    if len(order) != len(mine):
+        raise HistoryUnreadable(f"git did not list every commit up to {rev[:9]}")
+    nearest[rev] = nearest[listed[0][0]]                # `rev` may be a short id
+
+    def last_at(sha: str, f: str) -> list[_Did]:
+        found, met, ask = [], set(), [sha]
+        while ask:
+            for n in nearest.get(ask.pop(), frozenset()) - met:
+                met.add(n)
+                if f in mine[n].files:
+                    found.append(mine[n])
+                else:
+                    ask += mine[n].commit.parents
+        return found
+    return order, last_at
+
+
+def _steps(root: Path, d: _Did, skip: tuple[str, ...]) -> Iterator[tuple[str, _Entry | None, str]]:
+    """(path, its entry before, its name before) of what the task's commit `d` changed, against each parent. The
+    name is another one only when the commit itself, no merge, moved the file; the entry is None when it made it."""
+    for p, was in d.at.items():
+        made = [f for f in d.files if f in d.left and f not in was]
         frm: dict[str, str] = {}
-        if made and len(c.parents) == 1 and any(f not in here for f in was):
-            frm = {b: a for a, to in _moves(root, p, c.sha, skip).items() for b in to}
-        for f in files:
+        if made and len(d.at) == 1 and any(f not in d.left for f in was):
+            frm = {b: a for a, to in _moves(root, p, d.commit.sha, skip).items() for b in to}
+        for f in d.files:
             if f in was:
                 yield f, was[f], f
-            elif f in here:
+            elif f in d.left:
                 a = frm.get(f, f)
                 yield f, was.get(a), a
-    if not c.parents:
-        yield from ((f, None, f) for f in files)
+    if not d.at:
+        yield from ((f, None, f) for f in d.files)
 
 
 def _only_made_by(root: Path, rev: str, base: str | None, files: set[str], work: set[str]) -> set[str]:
@@ -5845,7 +5910,7 @@ def _copies(root: Path, old: str, new: str, files: dict[str, _Entry], now: dict[
     if not files:
         return {}
     added = sorted(now.keys() - _listing(root, old).keys())
-    size = commit_records.sizes(root, {e[1] for e in (*files.values(), *(now[b] for b in added))})
+    size = commit_records.sizes(root, {*files.values(), *(now[b] for b in added)})
     have = sorted({size[e[1]] for e in files.values()})
 
     def alike(n: int) -> bool:          # git finds no likeness when one is more than twice as large as the other
@@ -5878,12 +5943,13 @@ def _stale_fault(ctx: _Base, row: dict) -> tuple[str, str] | None:
     got there (operator ruling 2026-12-26, T-5904). It is stale when
 
         R is not in HEAD's history;
-      a commit after R is work of the task, which was never reviewed (T-5116), a merge with all that it differs in
-      from any of its parents; or it names the task and changes a reviewed file;
+      a commit after R is work of the task, which was never reviewed (T-5116), whatever became of it, a merge with
+      all that it differs in from any of its parents; or it names the task and changes a reviewed file;
       a reviewed file is gone from its place, whatever it is called now;
       a line the reviewed change added, or the place of one it removed, is not at HEAD as it was at R, together
       with the lines directly next to it;
-      a file of the task was gone by R, git does not find where to, and anything at all changed since.
+      up to R, others took away or changed work of the task in one of its files, wherever git finds it again, or a
+      commit that names the task and is not its own changed a file; and anything at all changed since.
 
     The reviewed change is the diff from before the task's first commit to R, and from before each of its commits
     to R, at the paths these changed, a merge counted against every parent. Release artifacts (T-4779) and framework
@@ -5892,7 +5958,7 @@ def _stale_fault(ctx: _Base, row: dict) -> tuple[str, str] | None:
     rev = str(row.get("revision") or "")
     try:
         return _stale_since(ctx, rev)
-    except (HistoryUnreadable, *RUN_ERRORS) as e:
+    except (HistoryUnreadable, *RUN_ERRORS, ValueError) as e:   # ValueError: what cannot be an argument, or is no text
         return "stale-review", Unreadable(f"git cannot say what changed since reviewed revision {rev[:9]} "
                                           f"({why_failed(e)}) — refusing")
 
@@ -5921,38 +5987,39 @@ def _stale_since(ctx: _Base, rev: str) -> tuple[str, str] | None:
     skip = _NOT_WORK + _RELEASE_ARTIFACTS + tuple(e for e in declared_release_artifacts(root, head)[0] if e in then)
     there, now = _listing(root, rev), _listing(root, head)
     changed = {f for f in _differ(root, rev, head, there, now) if not _left_out(f, skip)}
-    if not changed:
+    if not changed:                                     # all that ships is as it was reviewed
         return None
+    commit_records.require_matchable(after)
+    named = [(c, files) for c, changed in _touched(root, [c for c in after if task_commits.names(c, tid)
+                                                          or _is_task_work(c, tid)])
+             if (files := [f for f in changed if not _left_out(f, skip)])]
+    for c, files in named:
+        if _is_task_work(c, tid):
+            return "stale-review", (f"{tid} work changed after reviewed revision {rev[:9]} (commit {c.sha[:9]} "
+                                    f"touches {_shown(files[0])}) — {again}")
     for follow in (False, True):                        # the answer that takes no time first
         was = _reviewed_change(root, tid, rev, skip, there, follow)
-        if why := _new_work(root, tid, rev, head, after, changed, skip, was, there) or _not_at(root, rev, was, now):
+        if why := _named_since(root, tid, rev, named, changed, was, there) or _not_at(root, rev, was, now):
             return "stale-review", f"{why} — {again}"
-    if was.unplaced:
-        return "stale-review", (f"{_shown(min(was.unplaced))}, which {tid} changed, was gone at reviewed revision "
-                                f"{rev[:9]} and git finds no name it went on under, so {_shown(min(changed))}, "
-                                f"changed since, may have its work — {again}")
+    if was.unplaced:                                    # last: the reasons above name what is not as reviewed
+        return "stale-review", (f"{_shown(min(was.unplaced))} did not keep all that {tid}, or a commit that names it, "
+                                f"made of it up to reviewed revision {rev[:9]}, so {_shown(min(changed))}, changed "
+                                f"since, may have that work — {again}")
     return None
 
 
-def _new_work(root: Path, tid: str, rev: str, head: str, after: list[commit_records.Commit], changed: set[str],
-              skip: tuple[str, ...], was: _Reviewed, there: dict[str, _Entry]) -> str:
-    """What a commit of `after`, made after `rev`, says about the task and changed: '' when nothing counts."""
-    commit_records.require_matchable(after)
-    named = [c for c in after if _is_task_work(c, tid) or task_commits.names(c, tid)]
+def _touched(root: Path, listed: list[commit_records.Commit]) -> Iterator[tuple[commit_records.Commit, list[str]]]:
+    """Each of `listed` with the paths it changed against any of its parents."""
+    return zip(listed, _commit_paths(root, listed, every_parent=True))
+
+
+def _named_since(root: Path, tid: str, rev: str, named: list[tuple[commit_records.Commit, list[str]]],
+                 changed: set[str], was: _Reviewed, there: dict[str, _Entry]) -> str:
+    """Which of `named`, commits after `rev` that only name the task, with the paths each changed, touches a
+    reviewed file, a merge against any of its parents; '' when none does."""
     reviewed = {*was.files, *was.removed}
     same = {then for _, then in was.files.values()}
-    for c, files in zip(named, _commit_paths(root, named, every_parent=True)):
-        files = [f for f in files if not _left_out(f, skip)]
-        if _is_task_work(c, tid):
-            hit = [f for f in files if f in changed] or [f for f in files if f not in there]
-            if files and not hit:       # all as it was at R; unless this version went on under another name
-                hit = list(_made_from(root, c.sha, head, files,
-                                      sorted(changed - _entries(root, c.sha, sorted(changed)).keys())))
-            if hit:
-                return (f"{tid} work changed after reviewed revision {rev[:9]} (commit {c.sha[:9]} touches "
-                        f"{_shown(hit[0])})")
-            continue
-        # it only names the task: a reviewed file it touches counts, a merge's against any of its parents
+    for c, files in named:
         hit = [f for f in files if f in changed and (f in reviewed or there.get(f) in same)]
         new = [f for f in files if f not in there]
         for p in () if hit or not new else c.parents if len(c.parents) < 2 else (*c.parents, c.sha):

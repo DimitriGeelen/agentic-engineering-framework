@@ -27,7 +27,7 @@ def test_a_file_renamed_before_the_review_is_reviewed_under_its_new_name(repo, w
     mine, rev = renamed_before(repo)
     assert stale(repo, rev) is None
     commit(repo, "T-3: more", {H: FAR})
-    assert stale(repo, rev) is None                             # still: later work of others
+    assert f"{F} did not keep" in why(repo, rev)                # round 6: gone from its place, found or not
     commit(repo, f"T-3: adjust {TID}", {H: FAR + "# x\n"})
     assert H in why(repo, rev) and "names" in why(repo, rev)
 
@@ -267,6 +267,6 @@ def test_a_file_that_went_away_before_the_review_is_looked_for_everywhere(repo, 
     commit(repo, "T-3: copy", {G: WORK})
     rev = commit(repo, "T-3: delete", {F: None})
     commit(repo, "T-3: later", {G: FAR})
-    assert stale(repo, rev) is None
+    assert f"{F} did not keep" in why(repo, rev)                # round 6
     commit(repo, f"Undo\n\nThis reverts commit {mine}.", {G: BASE})
     assert f"{G} no longer has" in why(repo, rev)

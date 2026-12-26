@@ -306,11 +306,12 @@ def test_a_project_below_the_top_of_its_repository(repo, walk):
 
 
 def test_more_paths_than_git_is_given_by_name(repo):
-    """Moved before the review, so each is looked for by name."""
+    """Copied before the review and gone on with, so each copy is looked for by name."""
     many = {f"src/{i}.py": f"{i} a\n{i} b\n{i} c\n{i} d\n" for i in range(401)}
     commit(repo, "T-1: a", many)
     commit(repo, f"{TID}: work", {f: "work\n" + t for f, t in many.items()}, who=MINE)
-    rev = commit(repo, "T-3: x", {f"lib/{f}": "work\n" + t for f, t in many.items()} | dict.fromkeys(many))
+    rev = commit(repo, "T-3: x", {f"lib/{f}": "work\n" + t for f, t in many.items()}
+                 | {f: "work\n" + t + "#\n" for f, t in many.items()})
     commit(repo, "T-3: far", {f"lib/{f}": "work\n" + t + "#\n" for f, t in many.items()})
     assert stale(repo, rev) is None
     commit(repo, "T-3: drop one", {"lib/src/7.py": many["src/7.py"]})
@@ -340,7 +341,7 @@ def failing(monkeypatch, sub: str, error: Exception | int) -> None:
                                  "ls-tree --full-tree", "diff-tree --no-abbrev", "diff -U0", "rev-list", "rev-parse"])
 def test_a_failed_read_is_unreadable(repo, monkeypatch, sub, error):
     reviewed(repo)
-    rev = commit(repo, "T-3: move", {F: None, G: WORK})
+    rev = commit(repo, "T-3: copy, and go on", {F: FAR, G: WORK})
     commit(repo, "T-3: far", {G: FAR})
     assert stale(repo, rev) is None
     for memo in (vl._GIT_MEMO, vl._REVIEWED, vl._MOVES, vl._HOLDS):

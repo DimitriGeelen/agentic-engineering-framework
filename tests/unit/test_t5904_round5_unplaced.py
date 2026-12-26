@@ -28,17 +28,18 @@ def test_work_that_cannot_be_placed_is_stale_after_any_change(repo, files):
     commit(repo, "T-3: a record", {".context/x": "1\n"})
     assert stale(repo, rev) is None
     commit(repo, "T-3: elsewhere", {Z: "1\n"})
-    assert f"{F}, which {TID} changed, was gone" in why(repo, rev)
+    assert f"{F} did not keep all that {TID}" in why(repo, rev)
 
 
-def test_an_empty_answer_about_moves_before_the_review_places_nothing(repo, monkeypatch):
+def test_no_answer_about_moves_before_the_review_places_anything(repo, monkeypatch):
+    """Found or not, the file is not in its place (round 6)."""
     reviewed(repo)
     rev = commit(repo, "T-3: move", {F: None, G: WORK})
     commit(repo, "T-3: far", {G: FAR})
-    assert stale(repo, rev) is None
+    assert f"{F} did not keep" in why(repo, rev)
     vl._REVIEWED.clear(), vl._MOVES.clear()
     answering(monkeypatch, lambda out: b"", "--diff-filter=RC")
-    assert "was gone at reviewed revision" in why(repo, rev)
+    assert f"{F} did not keep" in why(repo, rev)
 
 
 def test_what_the_task_took_away_itself_is_placed(repo):
@@ -60,7 +61,7 @@ def test_no_inherited_way_to_read_paths_changes_the_answer(repo, monkeypatch, na
     reviewed(repo)
     commit(repo, f"{TID}: swept in", {Z: "1\n"}, who=MINE)
     commit(repo, f"{TID}: and out", {Z: None}, who=MINE)
-    rev = commit(repo, "T-3: move", {F: None, "src/[b].py": WORK})
+    rev = commit(repo, "T-3: copy, and go on", {F: FAR, "src/[b].py": WORK})
     commit(repo, "T-3: far", {"src/[b].py": FAR, Z: "2\n"})
     assert stale(repo, rev) is None
     commit(repo, "T-3: drop", {"src/[b].py": THEIRS})
@@ -137,10 +138,11 @@ def test_an_id_that_cannot_be_read_is_unreadable(repo, monkeypatch, out):
 def test_sizes_that_are_not_whole_are_refused(repo, monkeypatch, change):
     commit(repo, "T-1: a", {F: BASE, G: LONG})
     ids = {git(repo, "rev-parse", f"HEAD:{f}"): len(t) for f, t in ((F, BASE), (G, LONG))}
-    assert commit_records.sizes(repo.path, [*ids, "e" * 40]) == {**ids, "e" * 40: 0}
+    files = [("100644", oid) for oid in ids]
+    assert commit_records.sizes(repo.path, [*files, ("160000", "e" * 40)]) == {**ids, "e" * 40: 0}
     answering(monkeypatch, change, "--batch-check")
     with pytest.raises(commit_records.HistoryRecordError):
-        commit_records.sizes(repo.path, ids)
+        commit_records.sizes(repo.path, files)
 
 
 # ── G9: whole commands ───────────────────────────────────────────────────────
@@ -162,7 +164,8 @@ def test_commands_about_many_paths(repo, monkeypatch):
     many = {f"{deep}/{i}.py": f"{i} a\n{i} b\n{i} c\n{i} d\n" for i in range(300)}
     commit(repo, "T-1: a", many)
     commit(repo, f"{TID}: work", {f: "work\n" + t for f, t in many.items()}, who=MINE)
-    rev = commit(repo, "T-3: move", {f"m/{f}": "work\n" + t for f, t in many.items()} | dict.fromkeys(many))
+    rev = commit(repo, "T-3: copy, and go on", {f"m/{f}": "work\n" + t for f, t in many.items()}
+                 | {f: "work\n" + t + "#\n" for f, t in many.items()})
     commit(repo, "T-3: far", {f"m/{deep}/7.py": "work\n" + many[f"{deep}/7.py"] + "#\n"})
     sizes = commands(monkeypatch)
     assert stale(repo, rev) is None
@@ -197,7 +200,7 @@ def test_a_command_that_is_too_long_is_not_run(repo, monkeypatch, args):
     monkeypatch.setattr(subprocess, "run", lambda *a, **kw: pytest.fail("run"))
     with pytest.raises(commit_records.HistoryRecordError):
         commit_records._git(repo.path, ["log", *args])
-    with pytest.raises(commit_records.HistoryRecordError):
+    with pytest.raises(vl.HistoryUnreadable):
         vl._git_raw(repo.path, "log", *args)
 
 

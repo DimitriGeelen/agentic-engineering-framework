@@ -48,7 +48,10 @@ def test_the_old_name_was_in_use_again_before_the_review(repo, files):
     commit(repo, f"T-3: adjust {TID}", {G: FAR})
     assert G in why(repo, rev) and "names" in why(repo, rev)
     git(repo, "commit", "-q", "--amend", "-m", "T-3: adjust")
-    assert stale(repo, rev) is None
+    if files[F] == WORK:
+        assert stale(repo, rev) is None
+    else:                                   # round 6: its own place does not have the work
+        assert f"{F} did not keep" in why(repo, rev)
     if files[F] != WORK:                    # else the change is still there, under the old name
         commit(repo, "T-3: drop", {G: BASE})
         assert G in why(repo, rev)
@@ -248,7 +251,9 @@ def test_new_work_of_the_task_that_went_on_under_another_name(repo):
     commit(repo, "T-3: back", {F: WORK})
     assert sha[:9] in why(repo, rev)
     commit(repo, "T-3: drop the copy", {G: None, Z: "1\n"})
-    assert stale(repo, rev) is None
+    assert sha[:9] in why(repo, rev)        # round 6: where it went is not asked
+    commit(repo, "T-3: and that", {Z: None})
+    assert stale(repo, rev) is None         # the tree is the reviewed one again
 
 
 def test_unnamed_commits_brought_in_by_the_tasks_own_merge_are_its_work(repo):
@@ -377,7 +382,7 @@ def test_no_setting_changes_the_answer(repo, key, value):
     commit(repo, "T-0: attributes", {".gitattributes": "* -diff\n"})
     reviewed(repo)
     git(repo, "config", key, value)
-    rev = commit(repo, "T-3: move", {F: None, G: WORK})
+    rev = commit(repo, "T-3: copy, and go on", {F: FAR, G: WORK})
     commit(repo, "T-3: far", {G: FAR})
     assert stale(repo, rev) is None
     commit(repo, "T-3: drop", {G: THEIRS})
@@ -401,7 +406,7 @@ def test_no_answer_is_unreadable(repo, monkeypatch, sub, how):
     """Every question is asked in this history; one git does not answer is never "not stale"."""
     commit(repo, "T-1: a", {F: BASE})
     commit(repo, f"{TID}: work", {F: WORK}, who=MINE)
-    commit(repo, "T-3: move", {F: None, G: WORK})
+    commit(repo, "T-3: copy, and go on", {F: FAR, G: WORK})
     rev = commit(repo, "T-3: far", {G: FAR})
     side = branch(repo, rev, "T-3: side", {"other/z.py": "1\n"})
     commit(repo, "T-3: main", {"other/y.py": "1\n"})
