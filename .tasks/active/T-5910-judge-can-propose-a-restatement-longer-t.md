@@ -99,7 +99,7 @@ bvp_scores_proposed:
 - [x] The judge brief states the same limit as `restatement_cli.MAX_LEN` (one constant, imported, not copied)
 - [x] A proposed restatement over the limit is recorded as needing a shorter form (not offered for accept as written), with a clear reason; or the title/Steps split is implemented with a limit per field
 - [x] Tests: a 1,233-character proposal, a 400-character one, a 401-character one; existing restatement tests green
-- [ ] 010-termlink told the task id and the be-tag that carries it
+- [x] 010-termlink told the task id and the be-tag that carries it (2026-12-27: v1.8.16-be.122, in the be.122 notice and a closing message)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

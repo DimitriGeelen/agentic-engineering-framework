@@ -108,7 +108,7 @@ bvp_scores_proposed:
 - [x] One shared function decides where a Human criterion block ends; `verdict_ledger` (annotation placement and reading) and `human_ac_ticks.boxes()` (both call sites) use it
 - [x] `verdict_ledger.apply` places the annotation directly under the criterion's own lines (before any `#` template line), so older readers also see it
 - [x] Tests: a Human section with `#` template comment lines after the criterion; tick, annotate, then the tick audit passes; the reverse (annotation before `#` lines) still passes; existing tick-audit and verdict tests green
-- [ ] 010-termlink told the task id and the be-tag that carries the fix
+- [x] 010-termlink told the task id and the be-tag that carries the fix (2026-12-27: v1.8.16-be.122, in the be.122 notice and a closing message)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
