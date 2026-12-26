@@ -1,0 +1,523 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:aef="http://anchorpoint.framework/aef/extensions"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_aef-tier0-escalation"
+                  targetNamespace="https://aef.anchorpoint.dev/workflows">
+
+  <!-- designer-corpus (arc-014, T-2664): tier-0 escalation as actually operated —
+       the process-layer package's P4 core experiment (T-2662 gap 6), never run
+       until now. Sources of truth: agents/context/check-tier0.sh (trigger/halt/
+       notify/pre-auth), bin/fw tier0 approve|status, web/blueprints/approvals.py
+       decide_approval (disposition — the ONLY place both outcomes {approved,
+       rejected} are validated as an enum), .context/bypass-log.yaml (audit trail,
+       written ONLY on the resume/approved leg — rejections never reach it, an
+       asymmetry worth encoding, not smoothing over). Promoted from draft-tier0-escalation
+       (operator GO 2026-07-28; 832 pre-validated rail 294, pairing article sha
+       93789349f526). See T-2664 body for the regression-history baseline (5 correctness
+       regressions in check-tier0.sh across 2026-02→04, 11-task disposition/
+       notification UX churn in an 18-day window) that makes the P4 claim
+       falsifiable against this process specifically.
+       store v3 (T-5917): + data in and out per step (aef:io, fields from policy/aef-field-catalog.json),
+       + required and resulting approval states (aef:expect), + a condition on every branch. Notes that no
+       longer matched the code are corrected: the duplicate-firing check goes by tool call (T-3593), and
+       fw audit only checks that the bypass log exists. Names, ids, uids, flows and layout unchanged.
+       store v4 (T-5937): matches the approval code after T-5930: an approval given in Watchtower is one
+       record (the request), an approval is marked as used before the command is let through, and a new
+       gateway fw_gw_used sends a command whose approval could not be marked to the HALT step. The three
+       kinds of approval are alternatives: "exactly one of" in a Rule: line, without expectations that read
+       as all required. An io's name is the object's role. Existing ids and uids unchanged. -->
+
+  <bpmn:collaboration id="Collaboration_aef-tier0-escalation">
+    <bpmn:participant id="Pool_tier0_escalation" name="AEF tier-0 escalation" processRef="Process_aef-tier0-escalation"/>
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_aef-tier0-escalation" isExecutable="true">
+    <bpmn:extensionElements>
+      <aef:workflowMeta id="aef-tier0-escalation" version="1" schemaVersion="2" title="AEF tier-0 escalation (trigger → halt → notify → disposition → resume/abort + audit)" tier_default="0" scope="framework"/>
+    </bpmn:extensionElements>
+    <bpmn:laneSet id="LaneSet_te">
+      <bpmn:lane id="framework" name="Framework · Authority">
+        <bpmn:extensionElements>
+          <aef:laneMeta abbr="fw" authority="authority" height="260"/>
+        </bpmn:extensionElements>
+        <bpmn:flowNodeRef>fw_1_scan</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fw_gw_destructive</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fw_end_command</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fw_2_dedupe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fw_gw_valid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fw_3_consume</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fw_gw_used</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fw_5_write</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fw_end_command_2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fw_4_halt</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fw_6_human</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="agent" name="Agent · Initiative">
+        <bpmn:extensionElements>
+          <aef:laneMeta abbr="agt" authority="initiative" height="140"/>
+        </bpmn:extensionElements>
+        <bpmn:flowNodeRef>agt_start_agent</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_1_retry</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="human" name="Human · Sovereignty">
+        <bpmn:extensionElements>
+          <aef:laneMeta abbr="hum" authority="sovereignty" height="180"/>
+        </bpmn:extensionElements>
+        <bpmn:flowNodeRef>hum_1_review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>hum_gw_disposition</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>hum_2_write</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>hum_end_command</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="agt_start_agent" name="agent issues Bash command">
+      <bpmn:extensionElements>
+        <aef:uid value="te_command"/>
+        <aef:position x="120.0" y="340.0"/>
+        <aef:meta note="PreToolUse hook fires on every Bash tool_input.command — this is the trigger surface, not opt-in"/>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>te_f1</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:serviceTask id="fw_1_scan" name="scan command — keyword pre-filter + detailed pattern match">
+      <bpmn:documentation>Rule: a plainly spelled read-only command about the gate, and a plainly spelled withdrawal, pass without a match.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <aef:uid value="te_scan"/>
+        <aef:position x="260.0" y="120.0"/>
+        <aef:meta note="agents/context/check-tier0.sh: bash grep fast-path (95%+ of commands never reach Python) then Python regex match against PATTERNS after heredoc/quote/comment stripping (T-1427 added comment-strip after a false positive)"/>
+        <aef:io>
+          <aef:input name="tool-call" typeRef="ToolCall" sourceSystem="claude-code" operation="read"/>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f1</bpmn:incoming>
+      <bpmn:incoming>te_f16</bpmn:incoming>
+      <bpmn:outgoing>te_f2</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="fw_gw_destructive" default="te_f3" name="destructive pattern matched?">
+      <bpmn:extensionElements>
+        <aef:uid value="te_gw_trigger"/>
+        <aef:position x="420.0" y="120.0"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f2</bpmn:incoming>
+      <bpmn:outgoing>te_f3</bpmn:outgoing>
+      <bpmn:outgoing>te_f4</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:endEvent id="fw_end_command" name="command executes — no escalation">
+      <bpmn:extensionElements>
+        <aef:uid value="te_done_allow"/>
+        <aef:position x="580.0" y="40.0"/>
+        <aef:meta terminalKind="success" state="allowed"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f3</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:serviceTask id="fw_2_dedupe" name="dedupe + pre-auth check — idempotency sentinel, prior approval/resolved-file hash+TTL match">
+      <bpmn:documentation>Rule: exactly one of three is used, looked up in this order: action-approval (state approved), command-approval from the terminal, request approved in Watchtower (status approved).
+Rule: a second firing of a tool call that already used its approval is allowed without using another.
+Rule: every action in the command needs its own live approval, or none is used.
+Rule: a command-approval that is too old, or for another command, is deleted here. An approved request that is too old no longer counts and keeps its status.
+Rule: action approvals are written here only when one has lapsed.
+Rule: without the approval lock no approval of an exact command is used, and the command is stopped.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <aef:uid value="te_dedupe"/>
+        <aef:position x="580.0" y="120.0"/>
+        <aef:meta note="T-1508 idempotency sentinel: a hook registered twice fires twice for one tool call, and the second firing would find its approval used (T-1506 RCA). It is let through by tool call id, not by equal text (T-3593)"/>
+        <aef:io>
+          <aef:input name="tool-call" typeRef="ToolCall" sourceSystem="claude-code" operation="read"/>
+          <aef:input name="action-approval" typeRef="Tier0Approval" sourceSystem="aef" operation="read" cardinality="many">
+            <aef:field fieldRef="aef.tier0_approval.key" role="match"/>
+            <aef:field fieldRef="aef.tier0_approval.state" role="read"/>
+            <aef:field fieldRef="aef.tier0_approval.expires" role="read"/>
+            <aef:field fieldRef="aef.tier0_approval.admitted_at" role="read"/>
+            <aef:field fieldRef="aef.tier0_approval.call_id" role="read"/>
+          </aef:input>
+          <aef:input name="command-approval" typeRef="Tier0CommandApproval" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.tier0_command_approval.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_command_approval.approved_at" role="read"/>
+          </aef:input>
+          <aef:input name="request" typeRef="Tier0Request" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.tier0_request.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_request.status" role="read"/>
+            <aef:field fieldRef="aef.tier0_request.response" role="read"/>
+          </aef:input>
+          <aef:output name="lapsed-action-approval" typeRef="Tier0Approval" targetSystem="aef" operation="update" cardinality="many">
+            <aef:field fieldRef="aef.tier0_approval.id" role="match"/>
+            <aef:field fieldRef="aef.tier0_approval.state" role="write"/>
+            <aef:expect fieldRef="aef.tier0_approval.state" const="expired" description="past expires, or let through at the command gate and not used by git pre-push in time"/>
+          </aef:output>
+          <aef:output name="lapsed-command-approval" typeRef="Tier0CommandApproval" targetSystem="aef" operation="delete">
+            <aef:field fieldRef="aef.tier0_command_approval.command_hash" role="match"/>
+          </aef:output>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f4</bpmn:incoming>
+      <bpmn:outgoing>te_f5</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="fw_gw_valid" default="te_f7" name="valid approval already on file?">
+      <bpmn:extensionElements>
+        <aef:uid value="te_gw_preauth"/>
+        <aef:position x="740.0" y="120.0"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f5</bpmn:incoming>
+      <bpmn:outgoing>te_f6</bpmn:outgoing>
+      <bpmn:outgoing>te_f7</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="fw_3_consume" name="consume approval token">
+      <bpmn:documentation>Rule: exactly one of the three kinds of approval is read and marked, the one that matched.
+Rule: action-approval: state goes from approved to consumed; for a force push or branch deletion to admitted, and the git pre-push hook consumes it. A command with several actions uses one for each.
+Rule: command-approval: the record is deleted.
+Rule: request: status goes from approved to consumed; the record is kept.
+Rule: the command is let through only after this is written. If it cannot be written, the approval admits nothing.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <aef:uid value="te_consume"/>
+        <aef:position x="900.0" y="60.0"/>
+        <aef:meta note="single-use: one approval admits one run, wherever it was given (T-5930); it lasts the grant time, 5 minutes by default"/>
+        <aef:io>
+          <aef:input name="action-approval" typeRef="Tier0Approval" sourceSystem="aef" operation="read" cardinality="many">
+            <aef:field fieldRef="aef.tier0_approval.key" role="match"/>
+            <aef:field fieldRef="aef.tier0_approval.id" role="read"/>
+            <aef:field fieldRef="aef.tier0_approval.verb" role="read"/>
+            <aef:field fieldRef="aef.tier0_approval.state" role="read"/>
+          </aef:input>
+          <aef:input name="command-approval" typeRef="Tier0CommandApproval" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.tier0_command_approval.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_command_approval.approved_at" role="read"/>
+          </aef:input>
+          <aef:input name="request" typeRef="Tier0Request" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.tier0_request.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_request.status" role="read"/>
+            <aef:field fieldRef="aef.tier0_request.response" role="read"/>
+          </aef:input>
+          <aef:output name="action-approval" typeRef="Tier0Approval" targetSystem="aef" operation="update" cardinality="many">
+            <aef:field fieldRef="aef.tier0_approval.id" role="match"/>
+            <aef:field fieldRef="aef.tier0_approval.state" role="write"/>
+            <aef:field fieldRef="aef.tier0_approval.admitted_at" role="write"/>
+            <aef:field fieldRef="aef.tier0_approval.consumed_at" role="write"/>
+            <aef:field fieldRef="aef.tier0_approval.consumed_by" role="write"/>
+            <aef:field fieldRef="aef.tier0_approval.call_id" role="write"/>
+          </aef:output>
+          <aef:output name="command-approval" typeRef="Tier0CommandApproval" targetSystem="aef" operation="delete">
+            <aef:field fieldRef="aef.tier0_command_approval.command_hash" role="match"/>
+          </aef:output>
+          <aef:output name="request" typeRef="Tier0Request" targetSystem="aef" operation="update">
+            <aef:field fieldRef="aef.tier0_request.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_request.status" role="write"/>
+            <aef:field fieldRef="aef.tier0_request.response" role="write"/>
+          </aef:output>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f6</bpmn:incoming>
+      <bpmn:outgoing>te_f17</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="fw_gw_used" default="te_f18" name="approval marked as used?">
+      <bpmn:extensionElements>
+        <aef:uid value="te_gw_used"/>
+        <aef:position x="1060.0" y="60.0"/>
+        <aef:meta note="fail closed (T-5930): an approval that cannot be used up is not single-use, so the command is stopped and the message says why"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f17</bpmn:incoming>
+      <bpmn:outgoing>te_f8</bpmn:outgoing>
+      <bpmn:outgoing>te_f18</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="fw_5_write" name="write bypass-log.yaml entry — audit trail">
+      <bpmn:documentation>Rule: with action approvals: one entry per action, with action_key and layer; each approval is admitted (push) or consumed by then. For a push the git pre-push hook adds a second entry when it consumes the approval.
+Rule: with an approval of the exact command, from the terminal or Watchtower: one entry with command_hash, and no action-approval is read.
+Rule: if the entry cannot be written, the operator is told and the command still runs, because its approval is already used.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <aef:uid value="te_audit"/>
+        <aef:position x="1220.0" y="60.0"/>
+        <aef:meta note="fw audit (agents/audit/audit.sh) checks that bypass-log.yaml exists, not what its entries hold; the enforcement baseline checks that check-tier0.sh stays registered in .claude/settings.json. ASYMMETRY: this leg only fires on the approved/resume path — a rejected disposition never writes a bypass-log entry, by design (nothing was bypassed)"/>
+        <aef:io>
+          <aef:input name="action-approval" typeRef="Tier0Approval" sourceSystem="aef" operation="read" cardinality="many">
+            <aef:field fieldRef="aef.tier0_approval.id" role="match"/>
+            <aef:field fieldRef="aef.tier0_approval.key" role="read"/>
+            <aef:field fieldRef="aef.tier0_approval.approved_by" role="read"/>
+            <aef:field fieldRef="aef.tier0_approval.state" role="read"/>
+          </aef:input>
+          <aef:output name="bypass-entry" typeRef="BypassEntry" targetSystem="aef" operation="create">
+            <aef:field fieldRef="aef.bypass_entry.timestamp" role="write"/>
+            <aef:field fieldRef="aef.bypass_entry.tier" role="write"/>
+            <aef:field fieldRef="aef.bypass_entry.risk" role="write"/>
+            <aef:field fieldRef="aef.bypass_entry.action_key" role="write"/>
+            <aef:field fieldRef="aef.bypass_entry.command_hash" role="write"/>
+            <aef:field fieldRef="aef.bypass_entry.command_preview" role="write"/>
+            <aef:field fieldRef="aef.bypass_entry.authorized_by" role="write"/>
+            <aef:field fieldRef="aef.bypass_entry.mechanism" role="write"/>
+            <aef:field fieldRef="aef.bypass_entry.match_path" role="write"/>
+            <aef:field fieldRef="aef.bypass_entry.layer" role="write"/>
+          </aef:output>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f8</bpmn:incoming>
+      <bpmn:outgoing>te_f9</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:endEvent id="fw_end_command_2" name="command executes — approved &amp; audited">
+      <bpmn:extensionElements>
+        <aef:uid value="te_done_executed"/>
+        <aef:position x="1380.0" y="60.0"/>
+        <aef:meta terminalKind="success" state="executed"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f9</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:serviceTask id="fw_4_halt" name="HALT — block tool call (exit 2), write pending approval">
+      <bpmn:documentation>Rule: a command refused only for a quoted mention of the gate, or for a filtered read-only form, is stopped without a request.
+Rule: a rejected-request is read only when the same command was rejected before (status rejected); its feedback is shown to the agent.
+Rule: when an approval exists but could not be marked as used, or the approval lock could not be taken, the message says so.
+Rule: the action-request is written only when the command maps to actions; otherwise an older one is removed.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <aef:uid value="te_halt"/>
+        <aef:position x="900.0" y="200.0"/>
+        <aef:meta note="writes .tier0-approval.pending + .context/approvals/pending-&lt;hash&gt;.yaml; the destructive command is NOT executed on this turn"/>
+        <aef:io>
+          <aef:input name="tool-call" typeRef="ToolCall" sourceSystem="claude-code" operation="read"/>
+          <aef:input name="rejected-request" typeRef="Tier0Request" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.tier0_request.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_request.status" role="read"/>
+            <aef:field fieldRef="aef.tier0_request.response" role="read"/>
+          </aef:input>
+          <aef:output name="request" typeRef="Tier0Request" targetSystem="aef" operation="upsert">
+            <aef:field fieldRef="aef.tier0_request.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_request.command_hash" role="write"/>
+            <aef:field fieldRef="aef.tier0_request.type" role="write"/>
+            <aef:field fieldRef="aef.tier0_request.risk" role="write"/>
+            <aef:field fieldRef="aef.tier0_request.command_preview" role="write"/>
+            <aef:field fieldRef="aef.tier0_request.status" role="write"/>
+            <aef:field fieldRef="aef.tier0_request.timestamp" role="write"/>
+            <aef:field fieldRef="aef.tier0_request.origin" role="write"/>
+            <aef:expect fieldRef="aef.tier0_request.status" const="pending"/>
+          </aef:output>
+          <aef:output name="action-request" typeRef="Tier0ActionRequest" targetSystem="aef" operation="upsert">
+            <aef:field fieldRef="aef.tier0_action_request.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_action_request.command_hash" role="write"/>
+            <aef:field fieldRef="aef.tier0_action_request.ts" role="write"/>
+            <aef:field fieldRef="aef.tier0_action_request.source" role="write"/>
+            <aef:field fieldRef="aef.tier0_action_request.command_preview" role="write"/>
+            <aef:field fieldRef="aef.tier0_action_request.actions" role="write"/>
+          </aef:output>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f7</bpmn:incoming>
+      <bpmn:incoming>te_f18</bpmn:incoming>
+      <bpmn:outgoing>te_f10</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="fw_6_human" name="human notification — push + Watchtower surface">
+      <bpmn:extensionElements>
+        <aef:uid value="te_notify"/>
+        <aef:position x="1060.0" y="200.0"/>
+        <aef:meta note="fw_notify (ntfy, T-709/716) push + Watchtower /approvals renders the pending-*.yaml"/>
+        <aef:io>
+          <aef:input name="request" typeRef="Tier0Request" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.tier0_request.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_request.risk" role="read"/>
+            <aef:field fieldRef="aef.tier0_request.status" role="read"/>
+            <aef:expect fieldRef="aef.tier0_request.status" const="pending"/>
+          </aef:input>
+          <aef:output name="notification" typeRef="Notification" targetSystem="ntfy" operation="create"/>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f10</bpmn:incoming>
+      <bpmn:outgoing>te_f11</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:userTask id="hum_1_review" name="review pending Tier 0 request">
+      <bpmn:documentation>Rule: approved in the terminal, for a command that maps to actions: one action approval each, state approved. The request itself stays pending.
+Rule: approved in the terminal, for any other command: an approval of the exact command. The request itself stays pending.
+Rule: approved in Watchtower: only the request becomes approved; it is the approval, of the exact command text. No command-approval is written.
+Rule: approved in Watchtower, for an inception decision: Watchtower runs the command itself, and the request becomes consumed; it becomes approved, for one retry, only if that run fails.
+Rule: a second answer finds no pending request and changes nothing. If the approval lock stays busy, nothing is recorded and the operator tries again.
+Rule: a push that needs an action approval at git pre-push gets it only in the terminal.
+Rule: an action-request exists only for a command that maps to actions.
+Rule: rejected (Watchtower only): the request becomes rejected in the next step.
+Rule: terminal approval is refused to an agent session.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <aef:uid value="te_hum_review"/>
+        <aef:position x="1060.0" y="480.0"/>
+        <aef:meta note="fw tier0 approve (CLI, approve-only) OR Watchtower /approvals POST /api/approvals/decide (approve or reject) — the unfakeable human-only surface"/>
+        <aef:io>
+          <aef:input name="request" typeRef="Tier0Request" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.tier0_request.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_request.risk" role="read"/>
+            <aef:field fieldRef="aef.tier0_request.command_preview" role="read"/>
+            <aef:field fieldRef="aef.tier0_request.status" role="read"/>
+            <aef:field fieldRef="aef.tier0_request.timestamp" role="read"/>
+            <aef:field fieldRef="aef.tier0_request.origin" role="read"/>
+            <aef:expect fieldRef="aef.tier0_request.status" const="pending"/>
+          </aef:input>
+          <aef:input name="action-request" typeRef="Tier0ActionRequest" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.tier0_action_request.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_action_request.actions" role="read"/>
+            <aef:field fieldRef="aef.tier0_action_request.command_preview" role="read"/>
+          </aef:input>
+          <aef:output name="action-approval" typeRef="Tier0Approval" targetSystem="aef" operation="create" cardinality="many">
+            <aef:field fieldRef="aef.tier0_approval.id" role="write"/>
+            <aef:field fieldRef="aef.tier0_approval.verb" role="write"/>
+            <aef:field fieldRef="aef.tier0_approval.targets" role="write"/>
+            <aef:field fieldRef="aef.tier0_approval.key" role="write"/>
+            <aef:field fieldRef="aef.tier0_approval.scope" role="write"/>
+            <aef:field fieldRef="aef.tier0_approval.approved_by" role="write"/>
+            <aef:field fieldRef="aef.tier0_approval.ts" role="write"/>
+            <aef:field fieldRef="aef.tier0_approval.expires" role="write"/>
+            <aef:field fieldRef="aef.tier0_approval.state" role="write"/>
+          </aef:output>
+          <aef:output name="command-approval" typeRef="Tier0CommandApproval" targetSystem="aef" operation="upsert">
+            <aef:field fieldRef="aef.tier0_command_approval.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_command_approval.command_hash" role="write"/>
+            <aef:field fieldRef="aef.tier0_command_approval.approved_at" role="write"/>
+          </aef:output>
+          <aef:output name="request" typeRef="Tier0Request" targetSystem="aef" operation="update">
+            <aef:field fieldRef="aef.tier0_request.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_request.status" role="write"/>
+            <aef:field fieldRef="aef.tier0_request.response" role="write"/>
+          </aef:output>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f11</bpmn:incoming>
+      <bpmn:outgoing>te_f12</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:exclusiveGateway id="hum_gw_disposition" name="disposition?">
+      <bpmn:extensionElements>
+        <aef:uid value="te_gw_disposition"/>
+        <aef:position x="1220.0" y="480.0"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f12</bpmn:incoming>
+      <bpmn:outgoing>te_f13</bpmn:outgoing>
+      <bpmn:outgoing>te_f14</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="hum_2_write" name="write resolved(rejected) + feedback">
+      <bpmn:extensionElements>
+        <aef:uid value="te_reject"/>
+        <aef:position x="1380.0" y="560.0"/>
+        <aef:meta note="feedback surfaces on the agent's NEXT attempt at the same command hash (T-641); no bypass-log entry is written — see fw_5_write asymmetry note"/>
+        <aef:io>
+          <aef:input name="request" typeRef="Tier0Request" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.tier0_request.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_request.status" role="read"/>
+            <aef:expect fieldRef="aef.tier0_request.status" const="pending"/>
+          </aef:input>
+          <aef:output name="request" typeRef="Tier0Request" targetSystem="aef" operation="update">
+            <aef:field fieldRef="aef.tier0_request.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_request.status" role="write"/>
+            <aef:field fieldRef="aef.tier0_request.response" role="write"/>
+            <aef:expect fieldRef="aef.tier0_request.status" const="rejected"/>
+          </aef:output>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f14</bpmn:incoming>
+      <bpmn:outgoing>te_f15</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:endEvent id="hum_end_command" name="command abandoned">
+      <bpmn:extensionElements>
+        <aef:uid value="te_done_abandoned"/>
+        <aef:position x="1540.0" y="560.0"/>
+        <aef:meta terminalKind="success" state="abandoned"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f15</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:serviceTask id="agt_1_retry" name="retry same command">
+      <bpmn:documentation>Rule: exactly one of three is needed: every action has an action-approval in state approved, or a command-approval exists, or the request has status approved.
+Rule: an approval lasts the grant time (300 seconds by default) and admits one run.
+Rule: no retry is needed when Watchtower ran the command itself (inception decisions).
+Rule: an action-approval matches any plain spelling of the same action; the other two match only the same command text.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <aef:uid value="te_retry"/>
+        <aef:position x="1380.0" y="340.0"/>
+        <aef:meta note="fresh PreToolUse invocation of the SAME command re-enters the scan from the top; the now-valid approval short-circuits it at fw_gw_valid"/>
+        <aef:io>
+          <aef:input name="action-approval" typeRef="Tier0Approval" sourceSystem="aef" operation="read" cardinality="many">
+            <aef:field fieldRef="aef.tier0_approval.key" role="match"/>
+            <aef:field fieldRef="aef.tier0_approval.state" role="read"/>
+            <aef:field fieldRef="aef.tier0_approval.expires" role="read"/>
+          </aef:input>
+          <aef:input name="command-approval" typeRef="Tier0CommandApproval" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.tier0_command_approval.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_command_approval.approved_at" role="read"/>
+          </aef:input>
+          <aef:input name="request" typeRef="Tier0Request" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.tier0_request.command_hash" role="match"/>
+            <aef:field fieldRef="aef.tier0_request.status" role="read"/>
+          </aef:input>
+          <aef:output name="tool-call" typeRef="ToolCall" targetSystem="claude-code" operation="create"/>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>te_f13</bpmn:incoming>
+      <bpmn:outgoing>te_f16</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:sequenceFlow id="te_f1" sourceRef="agt_start_agent" targetRef="fw_1_scan">
+      <bpmn:extensionElements><aef:uid value="te_e1"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f2" sourceRef="fw_1_scan" targetRef="fw_gw_destructive">
+      <bpmn:extensionElements><aef:uid value="te_e2"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f3" name="no" sourceRef="fw_gw_destructive" targetRef="fw_end_command">
+      <bpmn:extensionElements><aef:uid value="te_e3"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f4" name="yes" sourceRef="fw_gw_destructive" targetRef="fw_2_dedupe">
+      <bpmn:extensionElements><aef:uid value="te_e4"/></bpmn:extensionElements>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">a Tier 0 pattern matches the command text</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f5" sourceRef="fw_2_dedupe" targetRef="fw_gw_valid">
+      <bpmn:extensionElements><aef:uid value="te_e5"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f6" name="yes" sourceRef="fw_gw_valid" targetRef="fw_3_consume">
+      <bpmn:extensionElements><aef:uid value="te_e6"/></bpmn:extensionElements>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">a live, unused approval matches every action or the exact command</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f7" name="no" sourceRef="fw_gw_valid" targetRef="fw_4_halt">
+      <bpmn:extensionElements><aef:uid value="te_e7"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f8" name="yes" sourceRef="fw_gw_used" targetRef="fw_5_write">
+      <bpmn:extensionElements><aef:uid value="te_e8"/></bpmn:extensionElements>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">the approval is written as admitted or consumed, or its record is deleted</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f9" sourceRef="fw_5_write" targetRef="fw_end_command_2">
+      <bpmn:extensionElements><aef:uid value="te_e9"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f10" sourceRef="fw_4_halt" targetRef="fw_6_human">
+      <bpmn:extensionElements><aef:uid value="te_e10"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f11" sourceRef="fw_6_human" targetRef="hum_1_review">
+      <bpmn:extensionElements><aef:uid value="te_e11"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f12" sourceRef="hum_1_review" targetRef="hum_gw_disposition">
+      <bpmn:extensionElements><aef:uid value="te_e12"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f13" name="approved" sourceRef="hum_gw_disposition" targetRef="agt_1_retry">
+      <bpmn:extensionElements><aef:uid value="te_e13"/></bpmn:extensionElements>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">decision = approved</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f14" name="rejected" sourceRef="hum_gw_disposition" targetRef="hum_2_write">
+      <bpmn:extensionElements><aef:uid value="te_e14"/></bpmn:extensionElements>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">decision = rejected</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f15" sourceRef="hum_2_write" targetRef="hum_end_command">
+      <bpmn:extensionElements><aef:uid value="te_e15"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f16" name="resume — re-enter scan" sourceRef="agt_1_retry" targetRef="fw_1_scan">
+      <bpmn:extensionElements><aef:uid value="te_e16"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f17" sourceRef="fw_3_consume" targetRef="fw_gw_used">
+      <bpmn:extensionElements><aef:uid value="te_e17"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="te_f18" name="no" sourceRef="fw_gw_used" targetRef="fw_4_halt">
+      <bpmn:extensionElements><aef:uid value="te_e18"/><aef:anchors sourcePort="S" targetPort="N"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+  </bpmn:process>
+</bpmn:definitions>

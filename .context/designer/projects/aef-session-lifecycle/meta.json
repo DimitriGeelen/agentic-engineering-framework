@@ -16,9 +16,14 @@
       "v": 3,
       "note": "T-5917: data in and out, required and resulting states, branch conditions from the code; ids, flows and layout unchanged",
       "ts": 1798234986
+    },
+    {
+      "v": 4,
+      "note": "T-5937: io names are roles; data that is there only sometimes is a Rule: line; ids, flows and layout unchanged",
+      "ts": 1798243901
     }
   ],
-  "latest": 3,
-  "updated": 1798234986,
+  "latest": 4,
+  "updated": 1798243901,
   "uuid": "2640d597-80ec-4232-b263-11ef01bc726c"
 }

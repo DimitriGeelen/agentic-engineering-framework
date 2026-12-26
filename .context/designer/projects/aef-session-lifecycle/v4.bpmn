@@ -1,0 +1,441 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:aef="http://anchorpoint.framework/aef/extensions"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_aef-session-lifecycle"
+                  targetNamespace="https://aef.anchorpoint.dev/workflows">
+
+  <!-- designer-corpus D3 (arc-014, T-2561): the AEF session lifecycle as actually
+       operated. Sources of truth: CLAUDE.md §Session Start Protocol, §Context Budget
+       Management (P-009, lib/budget_ladder.py), §Session End Protocol, §Auto-Restart
+       (T-179: signal file → wrapper sleep 3 → fresh session), T-1277 push-verify.
+       Telemetry pick #3: handover ran 1387×. Timer flavor: the auto-restart cancel
+       window is the one honest kind=timer in this process. Pair-draft v1.
+       store v3 (T-5917): + data in and out per step (aef:io, fields from policy/aef-field-catalog.json),
+       + required and resulting values (aef:expect), + a condition on every branch. Text that no longer
+       matched the code is corrected: the budget bands come from lib/budget_ladder.py (T-4226), a restart
+       is a fresh session (T-3166), and master is advanced only by a release (T-3185).
+       Ids, uids, flows and layout unchanged.
+       store v4 (T-5937): an io's name is the object's role, the same going in and out; what exists or is
+       written only sometimes is a Rule: line, not an expectation. Ids, uids, names, flows and layout unchanged. -->
+
+  <!-- BPMN DI (visual layout) omitted in this demo; AEF generates it from node coordinates -->
+
+  <bpmn:collaboration id="Collaboration_aef-session-lifecycle">
+    <bpmn:participant id="Pool_session_lifecycle" name="AEF session lifecycle" processRef="Process_aef-session-lifecycle"/>
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_aef-session-lifecycle" isExecutable="true">
+    <bpmn:extensionElements>
+      <aef:workflowMeta id="aef-session-lifecycle" version="1" schemaVersion="2" title="AEF session lifecycle (init → work loop → budget wrap-up → handover → push-verify)" tier_default="1" scope="framework"/>
+    </bpmn:extensionElements>
+    <bpmn:laneSet id="LaneSet_sl">
+      <bpmn:lane id="human" name="Human · Sovereignty">
+        <bpmn:extensionElements>
+          <aef:laneMeta abbr="hum" authority="sovereignty" height="160"/>
+        </bpmn:extensionElements>
+        <bpmn:flowNodeRef>hum_start_operator</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>hum_1_operator</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="agent" name="Agent · Initiative">
+        <bpmn:extensionElements>
+          <aef:laneMeta abbr="agt" authority="initiative" height="260"/>
+        </bpmn:extensionElements>
+        <bpmn:flowNodeRef>agt_end_session_2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_end_session</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_1_session</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_2_work</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_3_session</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_4_fw</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_5_push</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_gw_budget</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_gw_restart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agt_timer_wrapper</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="hum_start_operator" name="operator launches session (claude-fw)">
+      <bpmn:extensionElements>
+        <aef:uid value="sl_launch"/>
+        <aef:position x="120.0" y="100.0"/>
+        <aef:meta triggeredBy="operator starts claude-fw (optionally --termlink); wrapper owns the restart loop (T-179)"/>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:endEvent id="agt_end_session_2" name="session auto-restarts (fresh session)">
+      <bpmn:extensionElements>
+        <aef:uid value="sl_done_restarted"/>
+        <aef:position x="1580.0" y="240.0"/>
+        <aef:meta terminalKind="success" state="restarted"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_11</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:endEvent id="agt_end_session" name="session closed — next launch resumes from LATEST.md">
+      <bpmn:extensionElements>
+        <aef:uid value="sl_done_closed"/>
+        <aef:position x="1580.0" y="380.0"/>
+        <aef:meta terminalKind="success" state="closed"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_12</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:serviceTask id="agt_1_session" name="session init — fw context init, read LATEST.md handover, set focus (Session Start Protocol)">
+      <bpmn:documentation>Rule: fw context init writes a new session and clears the focus; an existing focus is kept for a worker with its own focus file and for a linked worktree.
+Rule: fw context focus then sets the task. It is refused for a task that is not in .tasks/active/.
+Rule: a first session has no handover to read.
+Rule: the budget-reading of the session before is deleted when there is one.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <aef:uid value="sl_init"/>
+        <aef:position x="260.0" y="300.0"/>
+        <aef:meta note="Suggested First Action from handover; fw metrics for project state; post-compaction variant is fw resume status/sync"/>
+        <aef:io>
+          <aef:input name="handover" typeRef="Handover" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.handover.session_id" role="match"/>
+            <aef:field fieldRef="aef.handover.where_we_are" role="read"/>
+            <aef:field fieldRef="aef.handover.suggested_first_action" role="read"/>
+            <aef:field fieldRef="aef.handover.tasks_active" role="read"/>
+            <aef:field fieldRef="aef.handover.tasks_awaiting_review" role="read"/>
+          </aef:input>
+          <aef:input name="task" typeRef="Task" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.task.id" role="match"/>
+            <aef:field fieldRef="aef.task.name" role="read"/>
+            <aef:field fieldRef="aef.task.status" role="read"/>
+            <aef:field fieldRef="aef.task.horizon" role="read"/>
+          </aef:input>
+          <aef:output name="session" typeRef="Session" targetSystem="aef" operation="create">
+            <aef:field fieldRef="aef.session.session_id" role="write"/>
+            <aef:field fieldRef="aef.session.start_time" role="write"/>
+            <aef:field fieldRef="aef.session.predecessor" role="write"/>
+            <aef:field fieldRef="aef.session.status" role="write"/>
+            <aef:field fieldRef="aef.session.uncommitted_changes" role="write"/>
+            <aef:field fieldRef="aef.session.active_tasks" role="write"/>
+            <aef:field fieldRef="aef.session.tasks_touched" role="write"/>
+            <aef:field fieldRef="aef.session.tasks_completed" role="write"/>
+            <aef:field fieldRef="aef.session.notes" role="write"/>
+            <aef:expect fieldRef="aef.session.status" const="active" description="no later step changes it"/>
+          </aef:output>
+          <aef:output name="focus" typeRef="Focus" targetSystem="aef" operation="upsert">
+            <aef:field fieldRef="aef.focus.focus_session" role="match"/>
+            <aef:field fieldRef="aef.focus.focus_session" role="write"/>
+            <aef:field fieldRef="aef.focus.current_task" role="write"/>
+            <aef:field fieldRef="aef.focus.priorities" role="write"/>
+            <aef:field fieldRef="aef.focus.blockers" role="write"/>
+            <aef:field fieldRef="aef.focus.pending_decisions" role="write"/>
+            <aef:field fieldRef="aef.focus.reminders" role="write"/>
+            <aef:expect fieldRef="aef.focus.current_task" pattern="\S" description="empty after fw context init, set by fw context focus"/>
+          </aef:output>
+          <aef:output name="budget-reading" typeRef="Budget" targetSystem="aef" operation="delete">
+            <aef:field fieldRef="aef.budget.session_id" role="match"/>
+          </aef:output>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_1</bpmn:incoming>
+      <bpmn:outgoing>flow_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="agt_2_work" name="work loop — task-gated work, commit cadence P-009 (commit every meaningful unit, 15-20 min)">
+      <bpmn:documentation>Rule: the budget gate measures the tokens in use on tool calls and stores the band: ok, warn, urgent or critical; unknown when nothing could be measured.
+Rule: the task gate refuses source edits without a focused task that is started-work or issues.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <aef:uid value="sl_work"/>
+        <aef:position x="440.0" y="300.0"/>
+        <aef:meta note="nothing without a task (Tier-1 gate); each commit is a checkpoint — work up to last commit survives context loss"/>
+        <aef:io>
+          <aef:input name="focus" typeRef="Focus" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.focus.focus_session" role="match"/>
+            <aef:field fieldRef="aef.focus.current_task" role="read"/>
+            <aef:expect fieldRef="aef.focus.current_task" pattern="\S" description="the task gate refuses edits without it"/>
+          </aef:input>
+          <aef:input name="task" typeRef="Task" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.task.id" role="match"/>
+            <aef:field fieldRef="aef.task.status" role="read"/>
+            <aef:field fieldRef="aef.task.agent_criteria" role="read"/>
+            <aef:field fieldRef="aef.task.verification" role="read"/>
+            <aef:expect fieldRef="aef.task.status">
+              <aef:value>started-work</aef:value>
+              <aef:value>issues</aef:value>
+            </aef:expect>
+          </aef:input>
+          <aef:output name="task" typeRef="Task" targetSystem="aef" operation="update">
+            <aef:field fieldRef="aef.task.id" role="match"/>
+            <aef:field fieldRef="aef.task.agent_criteria" role="write"/>
+            <aef:field fieldRef="aef.task.decisions" role="write"/>
+            <aef:field fieldRef="aef.task.updates" role="write"/>
+            <aef:field fieldRef="aef.task.last_update" role="write"/>
+          </aef:output>
+          <aef:output name="budget-reading" typeRef="Budget" targetSystem="aef" operation="upsert">
+            <aef:field fieldRef="aef.budget.session_id" role="match"/>
+            <aef:field fieldRef="aef.budget.session_id" role="write"/>
+            <aef:field fieldRef="aef.budget.level" role="write"/>
+            <aef:field fieldRef="aef.budget.tokens" role="write"/>
+            <aef:field fieldRef="aef.budget.window" role="write"/>
+            <aef:field fieldRef="aef.budget.timestamp" role="write"/>
+          </aef:output>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_2</bpmn:incoming>
+      <bpmn:incoming>flow_3</bpmn:incoming>
+      <bpmn:outgoing>flow_4</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="agt_3_session" name="session capture — uncaptured work → tasks, decisions/learnings recorded (agents/session-capture)">
+      <bpmn:documentation>Rule: a checklist the agent follows; no gate checks that it was done.
+Rule: each of the four kinds of record is written only when something of that kind was not recorded yet.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <aef:uid value="sl_capture"/>
+        <aef:position x="780.0" y="300.0"/>
+        <aef:io>
+          <aef:input name="budget-reading" typeRef="Budget" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.budget.session_id" role="match"/>
+            <aef:field fieldRef="aef.budget.level" role="read"/>
+            <aef:expect fieldRef="aef.budget.level" const="critical" description="only wrap-up is allowed now"/>
+          </aef:input>
+          <aef:input name="open-observation" typeRef="Observation" sourceSystem="aef" operation="read" cardinality="many">
+            <aef:field fieldRef="aef.observation.id" role="match"/>
+            <aef:field fieldRef="aef.observation.text" role="read"/>
+            <aef:field fieldRef="aef.observation.status" role="read"/>
+            <aef:expect fieldRef="aef.observation.status" const="pending"/>
+          </aef:input>
+          <aef:output name="new-task" typeRef="Task" targetSystem="aef" operation="create" cardinality="many">
+            <aef:field fieldRef="aef.task.id" role="write"/>
+            <aef:field fieldRef="aef.task.name" role="write"/>
+            <aef:field fieldRef="aef.task.description" role="write"/>
+            <aef:field fieldRef="aef.task.status" role="write"/>
+            <aef:field fieldRef="aef.task.workflow_type" role="write"/>
+            <aef:field fieldRef="aef.task.horizon" role="write"/>
+            <aef:field fieldRef="aef.task.owner" role="write"/>
+            <aef:field fieldRef="aef.task.created" role="write"/>
+            <aef:expect fieldRef="aef.task.status" const="captured"/>
+          </aef:output>
+          <aef:output name="learning" typeRef="Learning" targetSystem="aef" operation="create" cardinality="many">
+            <aef:field fieldRef="aef.learning.id" role="write"/>
+            <aef:field fieldRef="aef.learning.learning" role="write"/>
+            <aef:field fieldRef="aef.learning.source" role="write"/>
+            <aef:field fieldRef="aef.learning.task" role="write"/>
+            <aef:field fieldRef="aef.learning.date" role="write"/>
+          </aef:output>
+          <aef:output name="decision" typeRef="Decision" targetSystem="aef" operation="create" cardinality="many">
+            <aef:field fieldRef="aef.decision.id" role="write"/>
+            <aef:field fieldRef="aef.decision.decision" role="write"/>
+            <aef:field fieldRef="aef.decision.date" role="write"/>
+            <aef:field fieldRef="aef.decision.task" role="write"/>
+            <aef:field fieldRef="aef.decision.rationale" role="write"/>
+            <aef:field fieldRef="aef.decision.alternatives_rejected" role="write"/>
+          </aef:output>
+          <aef:output name="new-observation" typeRef="Observation" targetSystem="aef" operation="create" cardinality="many">
+            <aef:field fieldRef="aef.observation.id" role="write"/>
+            <aef:field fieldRef="aef.observation.text" role="write"/>
+            <aef:field fieldRef="aef.observation.captured" role="write"/>
+            <aef:field fieldRef="aef.observation.context_task" role="write"/>
+            <aef:field fieldRef="aef.observation.tags" role="write"/>
+            <aef:field fieldRef="aef.observation.status" role="write"/>
+            <aef:expect fieldRef="aef.observation.status" const="pending"/>
+          </aef:output>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_5</bpmn:incoming>
+      <bpmn:outgoing>flow_6</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="agt_4_fw" name="fw handover --commit — generate + auto-commit + push to origin; mirrors follow (T-1144, T-1255)">
+      <bpmn:documentation>Rule: at critical the budget gate starts this handover itself, in the background; the agent does not start another.
+Rule: the restart-signal is written only by the automatic handover at critical, once its commit has landed; a handover run by hand writes none. The budget gate also writes one when it blocks a tool call at critical.
+Rule: HANDOVER_PUSH=0 commits locally and pushes nothing.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <aef:uid value="sl_handover"/>
+        <aef:position x="960.0" y="300.0"/>
+        <aef:meta note="never end a session without a handover; PreCompact hook fires the same agent before /compact"/>
+        <aef:io>
+          <aef:input name="session" typeRef="Session" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.session.session_id" role="match"/>
+            <aef:field fieldRef="aef.session.tasks_touched" role="read"/>
+          </aef:input>
+          <aef:input name="open-task" typeRef="Task" sourceSystem="aef" operation="read" cardinality="many">
+            <aef:field fieldRef="aef.task.id" role="match"/>
+            <aef:field fieldRef="aef.task.name" role="read"/>
+            <aef:field fieldRef="aef.task.status" role="read"/>
+            <aef:field fieldRef="aef.task.horizon" role="read"/>
+            <aef:field fieldRef="aef.task.owner" role="read"/>
+            <aef:field fieldRef="aef.task.human_criteria" role="read"/>
+          </aef:input>
+          <aef:input name="previous-handover" typeRef="Handover" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.handover.session_id" role="match"/>
+            <aef:field fieldRef="aef.handover.session_id" role="read"/>
+          </aef:input>
+          <aef:output name="handover" typeRef="Handover" targetSystem="aef" operation="create">
+            <aef:field fieldRef="aef.handover.session_id" role="write"/>
+            <aef:field fieldRef="aef.handover.timestamp" role="write"/>
+            <aef:field fieldRef="aef.handover.enrichment_status" role="write"/>
+            <aef:field fieldRef="aef.handover.predecessor" role="write"/>
+            <aef:field fieldRef="aef.handover.tasks_active" role="write"/>
+            <aef:field fieldRef="aef.handover.tasks_ready" role="write"/>
+            <aef:field fieldRef="aef.handover.tasks_parked" role="write"/>
+            <aef:field fieldRef="aef.handover.tasks_awaiting_review" role="write"/>
+            <aef:field fieldRef="aef.handover.tasks_unknown_status" role="write"/>
+            <aef:field fieldRef="aef.handover.tasks_touched" role="write"/>
+            <aef:field fieldRef="aef.handover.tasks_completed" role="write"/>
+            <aef:field fieldRef="aef.handover.uncommitted_changes" role="write"/>
+            <aef:field fieldRef="aef.handover.owner" role="write"/>
+            <aef:field fieldRef="aef.handover.session_narrative" role="write"/>
+            <aef:field fieldRef="aef.handover.where_we_are" role="write"/>
+            <aef:field fieldRef="aef.handover.suggested_first_action" role="write"/>
+            <aef:expect fieldRef="aef.handover.enrichment_status" const="pending" description="until the agent has completed the narrative parts"/>
+          </aef:output>
+          <aef:output name="restart-signal" typeRef="RestartSignal" targetSystem="aef" operation="upsert">
+            <aef:field fieldRef="aef.restart_signal.session_id" role="match"/>
+            <aef:field fieldRef="aef.restart_signal.session_id" role="write"/>
+            <aef:field fieldRef="aef.restart_signal.timestamp" role="write"/>
+            <aef:field fieldRef="aef.restart_signal.reason" role="write"/>
+            <aef:field fieldRef="aef.restart_signal.tokens" role="write"/>
+            <aef:field fieldRef="aef.restart_signal.directive" role="write"/>
+          </aef:output>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_6</bpmn:incoming>
+      <bpmn:outgoing>flow_7</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="agt_5_push" name="push-verify — a push killed by its timeout is checked against the remote (git ls-remote)">
+      <bpmn:documentation>Rule: a push that succeeds, or that the remote confirms after a timeout, deletes the push-state; there is one only after a failure.
+Rule: a push that is refused, or killed without confirmation, adds one failure (last_failure_kind refused or killed); the next handover reports the row of failures.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <aef:uid value="sl_verify"/>
+        <aef:position x="1140.0" y="300.0"/>
+        <aef:meta note="a push can time out here while the server accepted it: timeout is NOT failure, lib/push-resolve.sh asks the remote (T-3550). The local count of unpushed commits cannot answer this. master is not touched: only a release advances it (T-3185)"/>
+        <aef:io>
+          <aef:input name="push-state" typeRef="PushState" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.push_state.branch" role="match"/>
+            <aef:field fieldRef="aef.push_state.consecutive_failures" role="read"/>
+            <aef:field fieldRef="aef.push_state.first_failure_ts" role="read"/>
+          </aef:input>
+          <aef:output name="push-state" typeRef="PushState" targetSystem="aef" operation="upsert">
+            <aef:field fieldRef="aef.push_state.branch" role="match"/>
+            <aef:field fieldRef="aef.push_state.branch" role="write"/>
+            <aef:field fieldRef="aef.push_state.consecutive_failures" role="write"/>
+            <aef:field fieldRef="aef.push_state.first_failure_ts" role="write"/>
+            <aef:field fieldRef="aef.push_state.last_failure_ts" role="write"/>
+            <aef:field fieldRef="aef.push_state.last_failure_kind" role="write"/>
+            <aef:field fieldRef="aef.push_state.last_session" role="write"/>
+          </aef:output>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_7</bpmn:incoming>
+      <bpmn:outgoing>flow_8</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:userTask id="hum_1_operator" name="operator processes review queue — fw task review URLs from the handover">
+      <bpmn:documentation>Rule: tasks_awaiting_review lists open task files that are work-completed; inceptions waiting for a decision are not in that field, fw operator pending lists them.
+Rule: what the review changes is drawn in aef-task-lifecycle and aef-inception-lifecycle.
+Rule: an inception-decision is written only when the operator decides an inception; a task review changes only the task.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <aef:uid value="sl_review"/>
+        <aef:position x="1440.0" y="100.0"/>
+        <aef:meta note="class-correct URLs: /inception/&lt;id&gt; for inceptions, /review/&lt;id&gt; for partial-complete builds (T-2125); asynchronous — happens whenever the operator picks it up"/>
+        <aef:io>
+          <aef:input name="handover" typeRef="Handover" sourceSystem="aef" operation="read">
+            <aef:field fieldRef="aef.handover.session_id" role="match"/>
+            <aef:field fieldRef="aef.handover.tasks_awaiting_review" role="read"/>
+          </aef:input>
+          <aef:input name="task" typeRef="Task" sourceSystem="aef" operation="read" cardinality="many">
+            <aef:field fieldRef="aef.task.id" role="match"/>
+            <aef:field fieldRef="aef.task.status" role="read"/>
+            <aef:field fieldRef="aef.task.owner" role="read"/>
+            <aef:field fieldRef="aef.task.human_criteria" role="read"/>
+            <aef:expect fieldRef="aef.task.status" const="work-completed"/>
+          </aef:input>
+          <aef:output name="task" typeRef="Task" targetSystem="aef" operation="update" cardinality="many">
+            <aef:field fieldRef="aef.task.id" role="match"/>
+            <aef:field fieldRef="aef.task.human_criteria" role="write"/>
+            <aef:field fieldRef="aef.task.last_update" role="write"/>
+          </aef:output>
+          <aef:output name="inception-decision" typeRef="InceptionDecision" targetSystem="aef" operation="upsert" cardinality="many">
+            <aef:field fieldRef="aef.inception_decision.task_id" role="match"/>
+            <aef:field fieldRef="aef.inception_decision.task_id" role="write"/>
+            <aef:field fieldRef="aef.inception_decision.decision" role="write"/>
+            <aef:field fieldRef="aef.inception_decision.rationale" role="write"/>
+            <aef:field fieldRef="aef.inception_decision.date" role="write"/>
+          </aef:output>
+        </aef:io>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_10</bpmn:incoming>
+      <bpmn:outgoing>flow_12</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:exclusiveGateway id="agt_gw_budget" default="flow_3" name="budget critical?">
+      <bpmn:extensionElements>
+        <aef:uid value="sl_gw_budget"/>
+        <aef:position x="620.0" y="300.0"/>
+        <aef:meta note="lib/budget_ladder.py sets the bands from the context window: ok, warn, urgent, critical (free tokens at or below the reserve). budget-gate.sh BLOCKS source writes at critical — wrap-up only"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_4</bpmn:incoming>
+      <bpmn:outgoing>flow_3</bpmn:outgoing>
+      <bpmn:outgoing>flow_5</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:exclusiveGateway id="agt_gw_restart" default="flow_10" name="restart requested?">
+      <bpmn:extensionElements>
+        <aef:uid value="sl_gw_restart"/>
+        <aef:position x="1300.0" y="300.0"/>
+        <aef:meta note=".restart-requested signal file, 5-min TTL, at most MAX_RESTARTS restarts per RESTART_WINDOW seconds (T-179, T-3243). Only a session started by claude-fw restarts; it does not when a continuous run was stopped by a bound. An armed continuous run is also restarted without a signal"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_8</bpmn:incoming>
+      <bpmn:outgoing>flow_9</bpmn:outgoing>
+      <bpmn:outgoing>flow_10</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:intermediateCatchEvent id="agt_timer_wrapper" name="wrapper cancel window">
+      <bpmn:extensionElements>
+        <aef:uid value="sl_tmr_restart"/>
+        <aef:position x="1440.0" y="240.0"/>
+        <aef:eventDef kind="timer"/>
+        <aef:meta note="claude-fw wrapper: sleep 3 cancel window, then a fresh claude session (FW_RESTART_MODE=continue resumes the old conversation); the SessionStart hook injects the handover"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_9</bpmn:incoming>
+      <bpmn:outgoing>flow_11</bpmn:outgoing>
+    </bpmn:intermediateCatchEvent>
+
+    <bpmn:sequenceFlow id="flow_1" sourceRef="hum_start_operator" targetRef="agt_1_session">
+      <bpmn:extensionElements><aef:uid value="sl_e1"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_2" sourceRef="agt_1_session" targetRef="agt_2_work">
+      <bpmn:extensionElements><aef:uid value="sl_e2"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_3" name="no — below critical, keep committing" sourceRef="agt_gw_budget" targetRef="agt_2_work">
+      <bpmn:extensionElements><aef:uid value="sl_e3"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_4" sourceRef="agt_2_work" targetRef="agt_gw_budget">
+      <bpmn:extensionElements><aef:uid value="sl_e4"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_5" name="yes — critical, wrap-up only" sourceRef="agt_gw_budget" targetRef="agt_3_session">
+      <bpmn:extensionElements><aef:uid value="sl_e5"/></bpmn:extensionElements>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">level = critical</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_6" sourceRef="agt_3_session" targetRef="agt_4_fw">
+      <bpmn:extensionElements><aef:uid value="sl_e6"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_7" sourceRef="agt_4_fw" targetRef="agt_5_push">
+      <bpmn:extensionElements><aef:uid value="sl_e7"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_8" sourceRef="agt_5_push" targetRef="agt_gw_restart">
+      <bpmn:extensionElements><aef:uid value="sl_e8"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_9" name="yes — signal file present" sourceRef="agt_gw_restart" targetRef="agt_timer_wrapper">
+      <bpmn:extensionElements><aef:uid value="sl_e9"/></bpmn:extensionElements>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">restart signal present and less than 300 seconds old</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_10" name="no — clean end" sourceRef="agt_gw_restart" targetRef="hum_1_operator">
+      <bpmn:extensionElements><aef:uid value="sl_e10"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_11" sourceRef="agt_timer_wrapper" targetRef="agt_end_session_2">
+      <bpmn:extensionElements><aef:uid value="sl_e11"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_12" sourceRef="hum_1_operator" targetRef="agt_end_session">
+      <bpmn:extensionElements><aef:uid value="sl_e12"/></bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+  </bpmn:process>
+</bpmn:definitions>
