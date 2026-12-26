@@ -74,14 +74,18 @@ def test_resolver_dispatch_row_names_the_worker_key(tmp_path, monkeypatch):
     monkeypatch.setattr(spawn, "DISPATCHES_LOG", tmp_path / "dispatches.jsonl")
     spawn.DISPATCHES_LOG.write_text(json.dumps({"dispatch_id": "d1", "outcome": "pending"}) + "\n")
     monkeypatch.setattr(spawn, "_git_state", lambda: None)
+    # spawn imports termlink_worker at call time; another test file may have
+    # replaced the module in sys.modules, so patch the one spawn will get.
+    import importlib
+    tw = sys.modules.get("termlink_worker") or importlib.import_module("termlink_worker")
 
-    class W(termlink_worker.TermLinkWorker):
+    class W(tw.TermLinkWorker):
         def prompt(self, message):
             self.wdir = tmp_path / "w"
             self.wdir.mkdir()
             (self.wdir / "meta.json").write_text('{"identity_fingerprint": "abcd1234abcd1234"}')
             yield {"type": "result", "is_error": False}
-    monkeypatch.setattr(termlink_worker, "TermLinkWorker", W)
+    monkeypatch.setattr(tw, "TermLinkWorker", W)
     spawn.spawn_dispatch({"worker_kind": "TermLink", "dispatch_id": "d1", "model": "m", "prompt": "p",
                  "task_id": "T-1", "cwd": str(tmp_path), "blob_dir": str(tmp_path / "blob")})
     row = json.loads(spawn.DISPATCHES_LOG.read_text())
