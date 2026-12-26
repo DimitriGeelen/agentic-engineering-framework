@@ -423,6 +423,10 @@ Details private (T-5578): `.context/private/security/T-5904/round2/results/`. Or
 - **Rejected:** counting only lines the task wrote itself (89 stale; spares T-2410 and T-2801), because a green should stand only while what was reviewed still ships unchanged.
 - **Next:** two-vendor independent review of round 3, then close.
 
+### 2026-12-26 — independent review round 3 (codex UNSAFE, claude-code UNSAFE; both independent; uses logged)
+- Nine findings between them, all real (details in `.context/private/security/T-5904/round3/results/`): entry type changes with an unchanged object, a memo keyed without modes, changes by others that the task undid between its commits, an archived copy standing in for a removed file, a created file paired with an unrelated earlier removal, the path namespace under a relative-diff setting, an empty difference trusted, a later merge naming the task not seen against every parent, unbounded argument lists.
+- Round 4 (f290a9b29, d60b43011, 23a023b81) fixes F1-F9; 264 T-5904 tests pass (parent re-ran them). Measured: 108 of 149 greens stale, 15 on active tasks; T-3541 newly affected. Worker names three remaining gaps (private notes); round-4 review asked to judge them.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
