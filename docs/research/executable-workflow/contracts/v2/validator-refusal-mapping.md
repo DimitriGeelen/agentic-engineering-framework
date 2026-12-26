@@ -8,8 +8,8 @@ This file sits beside contracts v2 but is **not part of the frozen set**: it is 
 
 ## What the relation is
 
-The designer's validator (`vendor/designer/validate-workflow-0.55.0.py`, 832's, pinned at
-0.55.0 stable, byte-identical to 0.55.0-be.4 — T-5898; 0.55.0-be.4 emits three codes 0.55.0-be.2 did not: W-XML-IO-UNWRAPPED, W-TERMINAL-KIND and W-XML-TERMINAL-KIND, all mapped below as in 832's file — T-5828, T-5699; 0.55.0-be.2 was byte-identical to 0.55.0-be.1, 0.54.0, 0.53.0 and 0.52.0 — T-5601, T-5538, T-5451, T-5441, T-5419; 0.49.0 was byte-identical to 0.48.1 and 0.47.0 — T-5408, T-5398; first mapped against 0.43.0, whose 80 codes 0.52.0 still emits, plus W-WORKFLOW-SCOPE and W-XML-WORKFLOW-SCOPE added in 0.52.0 — T-5363, T-5419) checks a **map** at design time. The runtime refuses a **proposal** against a live
+The designer's validator (`vendor/designer/validate-workflow-0.56.0-be.2.py`, 832's, pinned at
+0.56.0-be.2, which emits three codes 0.55.0 did not: E-XML-IO-EXPECT-NULL-CONFLICT, E-XML-IO-EXPECT-ABSENT-CONFLICT and W-XML-IO-TYPE-UNKNOWN, all mapped below as in 832's file (sha256 1a74e147 at tag designer-v0.56.0-be.2) — T-5911; 0.55.0 stable was byte-identical to 0.55.0-be.4 — T-5898; 0.55.0-be.4 emits three codes 0.55.0-be.2 did not: W-XML-IO-UNWRAPPED, W-TERMINAL-KIND and W-XML-TERMINAL-KIND, all mapped below as in 832's file — T-5828, T-5699; 0.55.0-be.2 was byte-identical to 0.55.0-be.1, 0.54.0, 0.53.0 and 0.52.0 — T-5601, T-5538, T-5451, T-5441, T-5419; 0.49.0 was byte-identical to 0.48.1 and 0.47.0 — T-5408, T-5398; first mapped against 0.43.0, whose 80 codes 0.52.0 still emits, plus W-WORKFLOW-SCOPE and W-XML-WORKFLOW-SCOPE added in 0.52.0 — T-5363, T-5419) checks a **map** at design time. The runtime refuses a **proposal** against a live
 instance and writes a refusal record (`refusal.schema.json`, v2). The two never meet as
 records: a validator finding has no instance, no requester and no ledger position, so it can
 never be a refusal record, and a refusal record can never be produced by the validator.
@@ -27,13 +27,15 @@ cause of that refusal. Fixing the finding removes that cause before anything run
   "Why" column names the part that stays runtime-only.
 
 Coverage: 18 reason_codes (the v2 enum, `privilege_exceeds_profile` included) and every
-code the validator can emit: 38 `E-`, 45 `W-`, and the 2 `I-` (info) codes, which the
+code the validator can emit: 40 `E-`, 46 `W-`, and the 2 `I-` (info) codes, which the
 validator emits too and are listed so the set is complete. Codes are emitted as literals
 only (checked: every `err`/`warn`/`info` call passes a string constant); `--strict` raises
 some `W-` codes to errors but keeps their names, so it adds no codes.
 
 The draft marked six links as inferred (the source does not state them). 832 checked all six
 against the validator's own rule texts; their verdicts are applied below and recorded at the end.
+Three later links, marked `*`, are inferred by 832 (0.56.0-be.2): `E-XML-IO-EXPECT-ABSENT-CONFLICT`
+(agreed by AEF, msg b7b68dc6), `E-XML-IO-EXPECT-NULL-CONFLICT` and `W-XML-IO-TYPE-UNKNOWN`.
 
 ## Table A — runtime reason_codes
 
@@ -43,7 +45,7 @@ against the validator's own rule texts; their verdicts are applied below and rec
 | `unresolved_reference` | a reference that does not resolve (action, profile, node, field, compensation) before dispatch | `E-EDGE-DANGLING`, `E-NODE-LANE`, `E-SCOPEOF-DANGLING`, `E-UID-DUP`, `E-XML-FLOW-DANGLING`, `E-XML-ID-DUP`, `E-XML-IO-PREFIX-UNDECLARED`, `E-XML-LANEREF-DANGLING`, `E-XML-UID-DUP`, `W-XML-GW-DEFAULT-NOT-OWN`, `W-XML-IO-FIELD-UNKNOWN`, `W-XML-IO-MATCH-UNRESOLVED` | §13 #2 (architecture-c9070637.md:912); evidence-and-idempotency.md:164 (compensation on a node that declares none). The validator catches dangling or ambiguous references inside the map and against the field catalog. It does not check action or capability-profile references, the main subject of §13 #2; those stay runtime-only. |
 | `human_gate_skipped` | an actor passing a human gate without an admitted human envelope | `E-AUTHORITY`, `E-INCEPTION-NOT-SOVEREIGN`, `E-META-AUTHORITY`, `E-NODE-LANE`, `E-XML-AUTHORITY`, `E-XML-LANE-AUTHORING-DEFAULT`, `E-XML-META-AUTHORITY`, `E-XML-NODE-UNASSIGNED`, `W-LANE-NO-OWNER`, `W-TYPE-LANE-MISMATCH`, `W-XML-LANE-NO-AUTHORITY` | §13 #3 (architecture-c9070637.md:913); task-lifecycle-contract.md:102. A step with no derivable authority must be treated as gated, so an agent completing it is refused; the authority findings remove that cause. An agent deliberately passing a correctly declared gate is runtime-only. |
 | `scope_mismatch` | work outside the pinned repository/worktree, or a bound task no longer in active/ | runtime-only | §13 #4 (architecture-c9070637.md:914); task-lifecycle-contract.md:35-38; accepted-scenarios.md:47. The map has no repository, worktree or task binding to check. |
-| `missing_typed_input` | advancement when a declared typed input is absent, whatever the worker claims | `E-XML-IO-EXPECT-CONTRADICTS`, `E-XML-IO-MATCH-MISSING`, `W-IO-INPUT`, `W-XML-IO-FIELD-ENTITY`, `W-XML-IO-INCOMPLETE` | §13 #5 (architecture-c9070637.md:915). W-IO-INPUT finds a required input with no upstream producer; the io findings find inputs that are untyped, sourceless, of another object or unsatisfiable. A worker that simply fails to produce a declared output is runtime-only. |
+| `missing_typed_input` | advancement when a declared typed input is absent, whatever the worker claims | `E-XML-IO-EXPECT-ABSENT-CONFLICT`, `E-XML-IO-EXPECT-NULL-CONFLICT`, `E-XML-IO-EXPECT-CONTRADICTS`, `E-XML-IO-MATCH-MISSING`, `W-IO-INPUT`, `W-XML-IO-FIELD-ENTITY`, `W-XML-IO-INCOMPLETE`, `W-XML-IO-TYPE-UNKNOWN` | §13 #5 (architecture-c9070637.md:915). W-IO-INPUT finds a required input with no upstream producer; the io findings find inputs that are untyped, sourceless, of another object or unsatisfiable. A worker that simply fails to produce a declared output is runtime-only. |
 | `unmeasured_component_scope` | treating unmeasured component scope as zero impact | runtime-only | §13 #6 (architecture-c9070637.md:916). The validator has no component-scope model; aef.constituents is composite-node metadata, not a Component Fabric measurement. |
 | `duplicate_delivery` | a second delivery of an already-consumed attempt or result | runtime-only | §13 #7 (architecture-c9070637.md:917); evidence-and-idempotency.md:127,152. Delivery is a runtime event; a map cannot contain it. |
 | `capability_unsupported` | a step the bound provider cannot perform (no silent substitution) | `E-NODE-TYPE`, `E-XML-NODE-TYPE` | §13 #8 (architecture-c9070637.md:918). Only the node-type vocabulary is design-time: an element no executor knows can never be performed. Provider capability itself is resolved at binding time and is runtime-only. |
@@ -115,6 +117,9 @@ against the validator's own rule texts; their verdicts are applied below and rec
 | `W-IO-INPUT` | a required input has no upstream node emitting a matching output | `missing_typed_input` |
 | `W-XML-IO-INCOMPLETE` | an object io lacks typeRef, source/target system or operation | `missing_typed_input` |
 | `W-XML-IO-FIELD-ENTITY` | an io field belongs to another object in the catalog | `missing_typed_input` |
+| `W-XML-IO-TYPE-UNKNOWN` * | an io typeRef is not an object of the catalog, on a system the catalog covers | `missing_typed_input` |
+| `E-XML-IO-EXPECT-ABSENT-CONFLICT` * | an aef:expect says absent="true" (the key is missing) and also requires a value | `missing_typed_input` |
+| `E-XML-IO-EXPECT-NULL-CONFLICT` * | an aef:expect says null="true" (the key is present, its value null) and also absent="true" or a value | `missing_typed_input` |
 | `E-XML-IO-EXPECT-CONTRADICTS` | an aef:expect requires a value the attribute's own rule forbids | `missing_typed_input` |
 | `E-XML-IO-MATCH-MISSING` | an instance-changing operation names no match field (acts on every instance) | `missing_typed_input` |
 | `W-XML-IO-MISSING` | steps carry no io at all, so nothing they read or write is recorded | design-only |
@@ -173,7 +178,7 @@ against the validator's own rule texts; their verdicts are applied below and rec
    is taken is not written down. `stale_position` is now runtime-only.
 
 Net: 5 reason_codes prevented at design time, 13 runtime-only; 31 validator codes prevent at least
-one reason_code.
+one reason_code (counted at that review; 34 with the codes added up to 0.56.0-be.2).
 
 ## Not covered by the validator at all
 

@@ -9,9 +9,9 @@ sources:
     path: docs/research/executable-workflow/contracts/v2/refusal.schema.json
     sha256: c4148a34b54ed8bf3e3cb7c75b79aba5cb6c0923b9ca28406cb9329d7c9cb857
   validator:
-    path: vendor/designer/validate-workflow-0.55.0.py
-    version: 0.55.0
-    sha256: ef0409c4a78130209ec5e3744ccdd0b686021512cd6afd0a2d247149579ea77b
+    path: vendor/designer/validate-workflow-0.56.0-be.2.py
+    version: 0.56.0-be.2
+    sha256: c6258e1fb7ef2da9f1a7d9d5ee3f252b05ae3b37e3f6be6f54fd1402a9457eea
 reason_codes:
   unratified_procedure:
     refuses: instance creation from a procedure no human has ratified
@@ -68,11 +68,14 @@ reason_codes:
   missing_typed_input:
     refuses: advancement when a declared typed input is absent, whatever the worker claims
     prevented_by:
+    - E-XML-IO-EXPECT-ABSENT-CONFLICT
+    - E-XML-IO-EXPECT-NULL-CONFLICT
     - E-XML-IO-EXPECT-CONTRADICTS
     - E-XML-IO-MATCH-MISSING
     - W-IO-INPUT
     - W-XML-IO-FIELD-ENTITY
     - W-XML-IO-INCOMPLETE
+    - W-XML-IO-TYPE-UNKNOWN
     runtime_only: false
     why: '§13 #5 (architecture-c9070637.md:915). W-IO-INPUT finds a required input with no upstream producer; the io findings find inputs that are untyped, sourceless, of another object or unsatisfiable.
       A worker that simply fails to produce a declared output is runtime-only.'
@@ -465,6 +468,27 @@ validator_codes:
     - missing_typed_input
     design_only: false
     inferred: false
+  W-XML-IO-TYPE-UNKNOWN:
+    rule: an io typeRef is not an object of the catalog, on a system the catalog covers
+    prevents:
+    - missing_typed_input
+    design_only: false
+    inferred: true
+    note: 'T-1932 (AEF T-5917): an object the catalog does not know, mapped like W-XML-IO-FIELD-ENTITY; 832 inferred.'
+  E-XML-IO-EXPECT-ABSENT-CONFLICT:
+    rule: an aef:expect says absent="true" (the key is missing) and also requires a value
+    prevents:
+    - missing_typed_input
+    design_only: false
+    inferred: true
+    note: 'T-1931 (AEF T-5912): unsatisfiable like E-XML-IO-EXPECT-CONTRADICTS, so mapped like it; 832 inferred, AEF agreed (msg b7b68dc6).'
+  E-XML-IO-EXPECT-NULL-CONFLICT:
+    rule: an aef:expect says null="true" (the key is present, its value null) and also absent="true" or a value
+    prevents:
+    - missing_typed_input
+    design_only: false
+    inferred: true
+    note: 'T-1931 (AEF T-5912): mapped like E-XML-IO-EXPECT-ABSENT-CONFLICT; 832 inferred.'
   E-XML-IO-EXPECT-CONTRADICTS:
     rule: an aef:expect requires a value the attribute's own rule forbids
     prevents:
