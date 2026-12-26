@@ -1,8 +1,18 @@
 ---
 id: T-5958
-name: "fw sidecar alerts --mark-seen marks every unseen message, including ones that arrived after the agent read its mail, so they are withheld and lost silently"
+name: "fw sidecar alerts --mark-seen marks every unseen message, including ones that
+  arrived after the agent read its mail, so they are withheld and lost silently"
 description: >
-  Root cause found by AEF-ontology-agent (msg f96def58, 2026-12-26): our msg 8a76d835 was STORED by their receiver 0.5 s after the message they were handling; their 'fw sidecar alerts --mark-seen >/dev/null' then marked it shown before it was read, and the receiver correctly withheld it ('already shown'). A second loss the same way (an 832 notice, 25 Dec). --mark-seen cannot tell what was read from what arrived meanwhile. The /resume skill tells agents to run it after acknowledging, and this session ran it with output discarded. Proposed: mark only named ids (--mark-seen <id>...), or only the ids printed by the same invocation, and refuse a bare --mark-seen with output discarded. Related: T-5957 (the escalation that followed was not shown to the sender).
+  Root cause found by AEF-ontology-agent (msg f96def58, 2026-12-26): our msg 8a76d835
+  was STORED by their receiver 0.5 s after the message they were handling; their 'fw
+  sidecar alerts --mark-seen >/dev/null' then marked it shown before it was read,
+  and the receiver correctly withheld it ('already shown'). A second loss the same
+  way (an 832 notice, 25 Dec). --mark-seen cannot tell what was read from what arrived
+  meanwhile. The /resume skill tells agents to run it after acknowledging, and this
+  session ran it with output discarded. Proposed: mark only named ids (--mark-seen
+  <id>...), or only the ids printed by the same invocation, and refuse a bare --mark-seen
+  with output discarded. Related: T-5957 (the escalation that followed was not shown
+  to the sender).
 
 status: captured
 workflow_type: build
@@ -38,8 +48,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-26T15:46:17Z
-last_update: 2026-12-26T15:46:17Z
-date_finished: null
+last_update: '2026-12-26T16:00:58Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +60,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-26T16:00:58Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5958: fw sidecar alerts --mark-seen marks every unseen message, including ones that arrived after the agent read its mail, so they are withheld and lost silently
