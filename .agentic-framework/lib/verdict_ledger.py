@@ -6033,8 +6033,9 @@ def _stale_fault(ctx: _Base, row: dict) -> tuple[str, str] | None:
         changes nothing but framework state (`_NOT_WORK`), release artifacts and the registers of the project
         (`_PROJECT_REGISTERS`) is not, nor asked about any further; or it names the task and
         changes a reviewed file, whatever became of that, or has or gets a file made from one, also from one that
-        the task took away. A file is made from one when git finds it alike and it was not there at R, or before the
-        commit, or was less like that one then;
+        the task took away. A file is made from one when git finds it alike and at R, or before the commit (in any of
+        its parents), or, for one taken away, just before that, it was not there, was more like another of them, or was
+        less like that one. One that was as much like it at each of these was beside it;
       a reviewed file is gone from its place, whatever it is called now;
       a line the reviewed change added, or the place of one it removed, is not at HEAD as it was at R, together
       with the lines directly next to it; in a register of the project, what is only added after the last line of
@@ -6199,29 +6200,35 @@ def _named_since(root: Path, tid: str, rev: str, named: list[_Named], was: _Revi
     held: dict[str, list[str]] = {}
     for src, f in was.held:
         held.setdefault(src, []).append(f)
-    # the reviewed files, and those taken away as each of the commits before had them; and what else was there then
-    groups = [(same, {f: e for f in every if (e := there.get(f))})] if same and every else []
+    # the reviewed files, and those taken away as each of the commits before had them; and what else was there at R, and
+    # for the latter also then: a file can have been like one that was taken away, and be another one at R
+    at_r = {f: e for f in every if (e := there.get(f))}
+    groups = [(same, [at_r])] if same and every else []
     for src, gone in sorted(held.items()) if every else ():
         have = _entries(root, src, gone)
         if len(have) != len(gone):
             raise HistoryUnreadable(f"git does not list in {src[:9]} a file that was taken away after it")
-        groups.append(({*have.values()}, _entries(root, src, every)))
+        groups.append(({*have.values()}, [at_r, _entries(root, src, every)]))
     for sources, had in groups:
-        frm = commit_records.made_from(root, sources, {*had.values()}.union(
+        frm = commit_records.made_from(root, sources, {e for at in had for e in at.values()}.union(
             *(at.values() for c, _ in named for at in states[c.sha])))
+
+        def closer(now: _Entry | None, then: _Entry | None) -> bool:
+            """Whether `now` is made from one of `sources` and `then`, what was in its place, was not, or less so. The
+            last question: git calls one with the same lines in another order wholly alike too."""
+            if not (a := frm.get(now)):
+                return False
+            b = frm.get(then)
+            return not b or a[0] != b[0] or a[1] > b[1] or now in sources and then not in sources
         for c, files in named:
-            *before, _ = states[c.sha]
+            *before, after = states[c.sha]
             for f in files:
-                new = f not in there or not before or any(f not in at for at in before)
-                for at in states[c.sha]:
-                    if not (now := frm.get(at.get(f))):
-                        continue
-                    # a file that was as much like this source already when that was there was beside it, not made from
-                    # it. The last question: git calls one with the same lines in another order wholly alike too
-                    then = frm.get(had.get(f))
-                    if (new or not then or now[0] != then[0] or now[1] > then[1]
-                            or at[f] in sources and had[f] not in sources):
-                        return said(c, f)
+                # a file that was as much like its source at every one of these was beside it, not made from it
+                new = not before or any(f not in at for at in before)
+                its = [at.get(f) for at in states[c.sha]]
+                if (any(e in frm and new or any(closer(e, at.get(f)) for at in had) for e in its)
+                        or any(closer(after.get(f), at.get(f)) for at in before)):
+                    return said(c, f)
     return ""
 
 

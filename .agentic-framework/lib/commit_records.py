@@ -35,6 +35,7 @@ from __future__ import annotations
 import codecs
 import os
 import re
+import signal
 import stat
 import subprocess
 import tempfile
@@ -165,7 +166,8 @@ def env() -> dict[str, str]:
     reads none and prints no advice about it. Configuration already in the environment stays; raises
     HistoryRecordError when its count is not one git accepts."""
     e = {k: v for k, v in os.environ.items() if k not in _REDIRECTS and not k.startswith("GIT_TRACE")}
-    e |= {"GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": f"{os.devnull}/none", "GIT_REF_PARANOIA": "1"}
+    e |= {"GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": f"{os.devnull}/none", "GIT_REF_PARANOIA": "1",
+          "GIT_NO_LAZY_FETCH": "1"}         # a git that knows it says what a partial clone lacks, and fetches nothing
     count = e.get("GIT_CONFIG_COUNT") or "0"
     if not (count.isascii() and count.isdigit() and len(count) <= 10
             and int(count) + len(_FORCED) <= _INT_MAX):
@@ -189,22 +191,45 @@ def bounded(args: Sequence[str]) -> Sequence[str]:
     return args
 
 
+#: How long the rest of an answer may take once git has ended. No more than a pipe holds is left to read then.
+_REST = 30
+
+
+def _end_group(group: int) -> None:
+    """Ends what is left of process group `group`."""
+    try:
+        os.killpg(group, signal.SIGKILL)
+    except OSError:                             # nothing is left of it
+        pass
+
+
+def _run(cmd: list[str], input: bytes | None = None, timeout: float | None = None,
+         **how) -> subprocess.CompletedProcess:
+    """`subprocess.run`, with the command in a session, and so a process group, of its own: when it does not end in
+    time, or waiting for it fails, what it started ends with it. The group is `group` of what is returned."""
+    if input is not None:
+        how["stdin"] = subprocess.PIPE
+    with subprocess.Popen(cmd, start_new_session=True, **how) as process:
+        try:
+            out, err = process.communicate(input, timeout=timeout)
+        except BaseException:
+            _end_group(process.pid)
+            raise
+    cp = subprocess.CompletedProcess(cmd, process.returncode, out, err)
+    cp.group = process.pid
+    return cp
+
+
 def answer(root: str | Path, args: Sequence[str], data: bytes | None = None, timeout: int = TIMEOUT,
            most: int | None = None, objects: str = "") -> subprocess.CompletedProcess:
     """What git said and how it ended; with `objects`, that is the object directory it uses. No more than `most`
     bytes of its stdout and one (MOST_OUTPUT when not given) are ever held: git is cut off there. Whoever calls this has to look whether that
     one is among them. Raises when what git said was not read to its end or to that limit, however git ended: any
-    other part of an answer is never returned."""
+    other part of an answer is never returned. That includes one that something git started still holds open after git
+    has ended, or was stopped for the time it took: nobody waits for that longer than `_REST`."""
     room = (MOST_OUTPUT if most is None else most) + 1
     got: list[bytes] = []
     end: list[BaseException | None] = [HistoryRecordError("git's answer was not read to its end")]
-    ours, its = os.pipe()
-    try:
-        out = os.fdopen(ours, "rb", 0)
-    except BaseException:
-        os.close(ours)
-        os.close(its)
-        raise
 
     def take() -> None:
         left = room
@@ -216,21 +241,33 @@ def answer(root: str | Path, args: Sequence[str], data: bytes | None = None, tim
             end[0] = None
         except BaseException as e:              # nobody sees it in this thread: it is raised in the other one
             end[0] = e
-    reader = threading.Thread(target=take, daemon=True)
+    out = None
+    ours, its = os.pipe()
     try:
+        out = os.fdopen(ours, "rb", 0)
+        reader = threading.Thread(target=take, daemon=True)
         reader.start()
     except BaseException as e:
         os.close(its)                           # first: one that did start ends here
-        out.close()
+        if out is None:
+            os.close(ours)
+        else:
+            out.close()
         if isinstance(e, RuntimeError):
             raise HistoryRecordError("no thread could be started to read git's answer") from e
         raise
+    cp = None
     try:
-        cp = subprocess.run(["git", *bounded(args)], cwd=str(root), input=data, stdout=its, stderr=subprocess.PIPE,
-                            timeout=timeout, env={**env(), **({"GIT_OBJECT_DIRECTORY": objects} if objects else {})})
+        cp = _run(["git", *bounded(args)], cwd=str(root), input=data, stdout=its, stderr=subprocess.PIPE,
+                  timeout=timeout, env={**env(), **({"GIT_OBJECT_DIRECTORY": objects} if objects else {})})
     finally:
         os.close(its)
-        reader.join()
+        reader.join(_REST)
+        if reader.is_alive():                   # something else has the other end of the pipe
+            if cp is not None:
+                _end_group(cp.group)
+                reader.join(_REST)
+            raise HistoryRecordError(f"git {args[0]} ended, and something it started still holds its answer open")
     if isinstance(end[0], (MemoryError, HistoryRecordError)):
         raise end[0]
     if end[0] is not None:
