@@ -365,6 +365,14 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-26 — independent review round 1 (codex UNSAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)
+Details private (T-5578): `.context/private/security/T-5930/round1/results/`. Both: the original two-record defect is fixed; ordinary web and terminal approvals admit one run, and hook calls serialise on the lock. Gaps → round 2 (property level):
+- S1: every pending request carries an immutable request id; a decision names that id and is refused when it does not match the current request or the id was already decided (an old tab or a replayed form can never approve a newer request).
+- S2: the request moves pending → approved → used as ONE record transition (no window in which a crash leaves both a pending and an approved record); test with a failure injected between the steps.
+- S3: when Watchtower runs an approved command itself, its later update is bound to that request id and checked under the lock against the current state, so it can never restore an approval that was used or undo a rejection; a timed-out run is "outcome unknown" and stays used (no retry allowance).
+- S4: a command Watchtower runs itself leaves a bypass-log entry (or a reported failure), like a hook-admitted run.
+- S5: reporting a log failure cannot itself fail silently (writer import or lock failure is reported too); the hook's crash path exits with the blocking status (verify the crash trap; `set -e` is not used, so the reviewers' exit-1 case is checked rather than assumed).
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
