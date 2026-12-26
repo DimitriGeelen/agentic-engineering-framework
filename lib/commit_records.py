@@ -192,25 +192,49 @@ def bounded(args: Sequence[str]) -> Sequence[str]:
 def answer(root: str | Path, args: Sequence[str], data: bytes | None = None, timeout: int = TIMEOUT,
            most: int | None = None, objects: str = "") -> subprocess.CompletedProcess:
     """What git said and how it ended; with `objects`, that is the object directory it uses. No more than `most`
-    bytes of its stdout and one (MOST_OUTPUT when not given) are ever held: git is cut off there. Whoever calls this has to look whether that one is among them."""
+    bytes of its stdout and one (MOST_OUTPUT when not given) are ever held: git is cut off there. Whoever calls this has to look whether that
+    one is among them. Raises when what git said was not read to its end or to that limit, however git ended: any
+    other part of an answer is never returned."""
     room = (MOST_OUTPUT if most is None else most) + 1
     got: list[bytes] = []
+    end: list[BaseException | None] = [HistoryRecordError("git's answer was not read to its end")]
     ours, its = os.pipe()
+    try:
+        out = os.fdopen(ours, "rb", 0)
+    except BaseException:
+        os.close(ours)
+        os.close(its)
+        raise
 
     def take() -> None:
         left = room
-        with os.fdopen(ours, "rb", 0) as f:     # closed at the end, so a git that has more to say stops
-            while left and (some := f.read(min(left, 1 << 20))):
-                got.append(some)
-                left -= len(some)
+        try:
+            with out:                           # closed at the end, so a git that has more to say stops
+                while left and (some := out.read(min(left, 1 << 20))):
+                    got.append(some)
+                    left -= len(some)
+            end[0] = None
+        except BaseException as e:              # nobody sees it in this thread: it is raised in the other one
+            end[0] = e
     reader = threading.Thread(target=take, daemon=True)
     try:
         reader.start()
+    except BaseException as e:
+        os.close(its)                           # first: one that did start ends here
+        out.close()
+        if isinstance(e, RuntimeError):
+            raise HistoryRecordError("no thread could be started to read git's answer") from e
+        raise
+    try:
         cp = subprocess.run(["git", *bounded(args)], cwd=str(root), input=data, stdout=its, stderr=subprocess.PIPE,
                             timeout=timeout, env={**env(), **({"GIT_OBJECT_DIRECTORY": objects} if objects else {})})
     finally:
         os.close(its)
         reader.join()
+    if isinstance(end[0], (MemoryError, HistoryRecordError)):
+        raise end[0]
+    if end[0] is not None:
+        raise HistoryRecordError(f"git's answer could not be read to its end ({type(end[0]).__name__})") from end[0]
     if cp.stdout is None:
         cp.stdout = b"".join(got)
     return cp
@@ -765,6 +789,13 @@ def moves(root: str | Path, old: str, new: str, *pathspec: str, copies: bool = F
     """[(path in `old`, path in `new`)] of the files git finds renamed between two commits or trees, however
     many there are to compare: `-l0` is git's "no limit", and given here `diff.renameLimit` has no say. A `pathspec` is read from the top of the repository. With `copies` also those copied from a file that changed, and with `unchanged`
     from any file."""
+    return [(a, b) for a, b, _ in _likenesses(root, old, new, *pathspec, copies=copies, unchanged=unchanged,
+                                              objects=objects)]
+
+
+def _likenesses(root: str | Path, old: str, new: str, *pathspec: str, copies: bool = False, unchanged: bool = False,
+                objects: str = "") -> list[tuple[str, str, int]]:
+    """`moves`, each with how alike git finds the two, in whole per cent."""
     how = ["-M", *(["-C"] if copies or unchanged else []), *(["--find-copies-harder"] if unchanged else [])]
     out = _git(top(root), ["diff-tree", "-r", "-z", "--name-status", *how, "-l0", "--diff-filter=RC", "--no-relative",
                            "--no-ext-diff", "--no-textconv", "--ignore-submodules=none", old, new,
@@ -773,17 +804,17 @@ def moves(root: str | Path, old: str, new: str, *pathspec: str, copies: bool = F
     if tok.pop() != b"" or len(tok) % 3:
         raise HistoryRecordError(f"the renames between {old[:9]} and {new[:9]} could not be read")
     for kind, a, b in zip(tok[::3], tok[1::3], tok[2::3]):
-        if not re.fullmatch(rb"[RC]\d+", kind) or not a or not b:
+        if not re.fullmatch(rb"[RC]\d{1,3}", kind) or not a or not b:
             raise HistoryRecordError(f"a rename between {old[:9]} and {new[:9]} could not be read")
-    return [(os.fsdecode(a), os.fsdecode(b)) for a, b in zip(tok[1::3], tok[2::3])]
+    return [(os.fsdecode(a), os.fsdecode(b), int(kind[1:])) for kind, a, b in zip(tok[::3], tok[1::3], tok[2::3])]
 
 
 def made_from(root: str | Path, sources: Iterable[tuple[str, str]],
-              files: Iterable[tuple[str, str]]) -> dict[tuple[str, str], tuple[str, str]]:
-    """{one of `files`: the one of `sources` that git finds it to be a move or copy of, the most alike}, each a
-    (mode, object id). Only what they hold is compared: git is given two trees made for this, in which the sources
-    are and the files are new under names of their own, so it does not matter where a file is or what else was there
-    under its name. The trees are written to a directory that is removed again, not to the repository."""
+              files: Iterable[tuple[str, str]]) -> dict[tuple[str, str], tuple[tuple[str, str], int]]:
+    """{one of `files`: (the one of `sources` that git finds it to be a move or copy of, the most alike; how alike, in
+    whole per cent)}, each file and source a (mode, object id). Only what they hold is compared: git is given two
+    trees made for this, in which the sources are and the files are new under names of their own, so it does not
+    matter where a file is or what else was there under its name. The trees are written to a directory that is removed again, not to the repository."""
     sources, files = sorted(set(sources)), sorted(set(files))
     if not sources or not files:
         return {}
@@ -803,12 +834,12 @@ def made_from(root: str | Path, sources: Iterable[tuple[str, str]],
             if len(made) != 1 or len(made[0]) != 1:
                 raise HistoryRecordError("git mktree did not name the tree it made")
             trees.append(made[0][0])
-        found = moves(root, *trees, unchanged=True, objects=tmp)
+        found = _likenesses(root, *trees, unchanged=True, objects=tmp)
     got = {}
-    for a, b in found:
+    for a, b, alike in found:
         if not re.fullmatch(r"a\d+", a) or not re.fullmatch(r"b\d+", b):
             raise HistoryRecordError("git named a file that is not in the trees it was given")
-        got[files[int(b[1:])]] = sources[int(a[1:])]
+        got[files[int(b[1:])]] = sources[int(a[1:])], alike
     return got
 
 

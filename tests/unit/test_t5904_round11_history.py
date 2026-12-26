@@ -146,7 +146,8 @@ def test_the_comparison_writes_nothing_to_the_repository(repo):
     def objects():
         return sorted(os.path.join(d, f) for d, _, fs in os.walk(repo.path / ".git") for f in fs)
     before = objects()
-    assert commit_records.made_from(repo.path, [a, c], [a, b]) == {a: a, b: a}
+    got = commit_records.made_from(repo.path, [a, c], [a, b])
+    assert got == {a: (a, 100), b: (a, got[b][1])} and 90 < got[b][1] < 100
     assert commit_records.made_from(repo.path, [c], [a, b]) == {} == commit_records.made_from(repo.path, [], [a])
     assert objects() == before
 
@@ -156,7 +157,8 @@ def test_links_and_submodules_are_compared_as_such(repo):
     commit(repo, "T-1: a", {Z: LONG})
     link, sub = entry(repo, "link"), ("160000", "1" * 40)
     assert link[0] == "120000"
-    assert commit_records.made_from(repo.path, [link, sub, entry(repo, Z)], [link, sub]) == {link: link, sub: sub}
+    assert commit_records.made_from(repo.path, [link, sub, entry(repo, Z)], [link, sub]) == {link: (link, 100),
+                                                                                                  sub: (sub, 100)}
 
 
 @pytest.mark.parametrize("word", ["mktree", "--git-path"])
