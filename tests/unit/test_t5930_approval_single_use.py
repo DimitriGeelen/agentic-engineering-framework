@@ -471,7 +471,7 @@ def test_endpoint_run_leaves_an_entry_before_it_starts(proj, hook, decide, ap, m
 
 
 @pytest.mark.parametrize("how", ["log-unwritable", "writer-unlockable", "writer-missing"])
-def test_endpoint_run_without_an_entry_is_reported(proj, hook, decide, ap, monkeypatch, capsys, how):
+def test_endpoint_run_without_an_entry_is_reported(proj, hook, decide, ap, monkeypatch, capsys, caplog, how):
     monkeypatch.setattr(ap, "_execute_inception_decide", lambda _p: _ran("ok"))
     hook(AUTO)
     if how == "log-unwritable":
@@ -482,7 +482,10 @@ def test_endpoint_run_without_an_entry_is_reported(proj, hook, decide, ap, monke
         monkeypatch.setattr(ap, "tier0_action", None)
     r = decide()
     assert r.status_code == 200 and b"bypass-log entry could not be written" in r.data
-    assert "bypass-log entry could not be written" in capsys.readouterr().err
+    # reported server-side: by the Tier 0 writer on stderr, or by the blueprint's fallback through its
+    # logger when the writer itself is missing (the operator-facing stderr rule, T-3605)
+    assert ("bypass-log entry could not be written" in capsys.readouterr().err
+            or "bypass-log entry could not be written" in caplog.text)
     (event,) = _events(proj, "bypass-log-failed")
     assert event["entry"]["command_preview"] == AUTO
 
