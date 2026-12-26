@@ -40,6 +40,7 @@ import stat
 import subprocess
 import tempfile
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterable, NamedTuple, Sequence
@@ -196,28 +197,97 @@ _REST = 30
 
 
 def _end_group(group: int) -> None:
-    """Ends what is left of process group `group`."""
+    """Ends what is left of process group `group`. Only for one whose leader is not reaped yet: until then the id is
+    no other group's."""
     try:
         os.killpg(group, signal.SIGKILL)
     except OSError:                             # nothing is left of it
         pass
 
 
+class _End:
+    """The end of a pipe that a command writes its answer to, for the `stdout` of `_run`, and who reads the other one."""
+
+    def __init__(self, fd: int):
+        self.fd, self.reader = fd, None
+        self.late = False                       # whether it ever was `held`
+
+    def fileno(self) -> int:
+        return self.fd
+
+    def close(self) -> None:
+        if self.fd >= 0:
+            fd, self.fd = self.fd, -1
+            os.close(fd)
+
+    def held(self) -> bool:
+        """Whether something else still has this end open `_REST` seconds after it is closed here."""
+        self.close()
+        self.reader.join(_REST)
+        now = self.reader.is_alive()
+        self.late |= now
+        return now
+
+
+class _Process(subprocess.Popen):
+    """One that, when it has ended and `end` is still held, has its group ended, before it is reaped."""
+    end: _End | None = None
+
+    def _ended(self, timeout: float | None) -> bool:
+        """Waits until it has ended and does not reap it. False when that cannot be told here."""
+        if not hasattr(os, "waitid"):
+            return False
+        until = None if timeout is None else time.monotonic() + timeout
+        pause = 0.0005
+        try:
+            while not os.waitid(os.P_PID, self.pid, os.WEXITED | os.WNOWAIT | (0 if until is None else os.WNOHANG)):
+                left = until - time.monotonic()
+                if left <= 0:
+                    raise subprocess.TimeoutExpired(self.args, timeout)
+                time.sleep(pause := min(pause * 2, left, 0.05))
+        except ChildProcessError:               # reaped by something else
+            return False
+        return True
+
+    def wait(self, timeout: float | None = None) -> int:
+        if self.end is not None and self.returncode is None and self._ended(timeout):
+            end, self.end = self.end, None
+            held = True
+            try:
+                held = end.held()
+            finally:                            # also when waiting for that was interrupted
+                if held:
+                    _end_group(self.pid)
+        return super().wait(timeout)
+
+
 def _run(cmd: list[str], input: bytes | None = None, timeout: float | None = None,
          **how) -> subprocess.CompletedProcess:
     """`subprocess.run`, with the command in a session, and so a process group, of its own: when it does not end in
-    time, or waiting for it fails, what it started ends with it. The group is `group` of what is returned."""
+    time, or waiting for it fails, what it started ends with it. The same when its `stdout` is an `_End` that is
+    still held once the command has ended. A group is only ever ended before the command is reaped: after that its id
+    can be another's. The group is `group` of what is returned."""
     if input is not None:
         how["stdin"] = subprocess.PIPE
-    with subprocess.Popen(cmd, start_new_session=True, **how) as process:
+    with _Process(cmd, start_new_session=True, **how) as process:
+        if isinstance(how.get("stdout"), _End):
+            process.end = how["stdout"]
         try:
             out, err = process.communicate(input, timeout=timeout)
         except BaseException:
-            _end_group(process.pid)
+            process.end = None
+            if process.returncode is None:
+                _end_group(process.pid)
             raise
     cp = subprocess.CompletedProcess(cmd, process.returncode, out, err)
     cp.group = process.pid
     return cp
+
+
+def _captured(cmd: list[str], **how) -> subprocess.CompletedProcess:
+    """`_run` with all that the command says kept, for a short answer. What still holds that open after the command has
+    ended is waited for no longer than `timeout`, and then there is no answer: TimeoutExpired."""
+    return _run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **how)
 
 
 def answer(root: str | Path, args: Sequence[str], data: bytes | None = None, timeout: int = TIMEOUT,
@@ -242,13 +312,14 @@ def answer(root: str | Path, args: Sequence[str], data: bytes | None = None, tim
         except BaseException as e:              # nobody sees it in this thread: it is raised in the other one
             end[0] = e
     out = None
-    ours, its = os.pipe()
+    ours, theirs = os.pipe()
+    its = _End(theirs)
     try:
         out = os.fdopen(ours, "rb", 0)
-        reader = threading.Thread(target=take, daemon=True)
-        reader.start()
+        its.reader = threading.Thread(target=take, daemon=True)
+        its.reader.start()
     except BaseException as e:
-        os.close(its)                           # first: one that did start ends here
+        its.close()                             # first: one that did start ends here
         if out is None:
             os.close(ours)
         else:
@@ -256,17 +327,11 @@ def answer(root: str | Path, args: Sequence[str], data: bytes | None = None, tim
         if isinstance(e, RuntimeError):
             raise HistoryRecordError("no thread could be started to read git's answer") from e
         raise
-    cp = None
     try:
         cp = _run(["git", *bounded(args)], cwd=str(root), input=data, stdout=its, stderr=subprocess.PIPE,
                   timeout=timeout, env={**env(), **({"GIT_OBJECT_DIRECTORY": objects} if objects else {})})
     finally:
-        os.close(its)
-        reader.join(_REST)
-        if reader.is_alive():                   # something else has the other end of the pipe
-            if cp is not None:
-                _end_group(cp.group)
-                reader.join(_REST)
+        if its.held() or its.late:              # an answer that ended only because its group was is none either
             raise HistoryRecordError(f"git {args[0]} ended, and something it started still holds its answer open")
     if isinstance(end[0], (MemoryError, HistoryRecordError)):
         raise end[0]
@@ -299,7 +364,7 @@ def _git(root: str | Path, args: list[str], data: bytes | None = None, timeout: 
 def _yes(root: str | Path, args: list[str]) -> bool:
     """git's answer to a yes-or-no question: exit 0 is yes, and 1 without a word on stderr is no. Anything
     else is a question git did not answer, and raises (T-5892 round 6)."""
-    cp = subprocess.run(["git", *args], cwd=str(root), capture_output=True, timeout=TIMEOUT, env=env())
+    cp = _captured(["git", *args], cwd=str(root), timeout=TIMEOUT, env=env())
     if cp.returncode not in (0, 1):
         raise subprocess.CalledProcessError(cp.returncode, ["git", *args[:3]], cp.stdout, cp.stderr)
     if cp.returncode and cp.stderr.strip():
@@ -319,8 +384,7 @@ def common_ancestor(root: str | Path, shas: Sequence[str], most: int = 1000) -> 
     got, rest = None, list(shas)
     while rest:
         some, rest = [*([got] if got else []), *rest[:most]], rest[most:]
-        cp = subprocess.run(["git", *bounded(["merge-base", "--octopus", *some])], cwd=str(root), capture_output=True,
-                            timeout=TIMEOUT, env=env())
+        cp = _captured(["git", *bounded(["merge-base", "--octopus", *some])], cwd=str(root), timeout=TIMEOUT, env=env())
         if cp.returncode not in (0, 1) or cp.returncode and (cp.stderr.strip() or cp.stdout.strip()):
             raise subprocess.CalledProcessError(cp.returncode, ["git", "merge-base", "--octopus"], cp.stdout, cp.stderr)
         found = parse_ids(cp.stdout)
@@ -433,8 +497,8 @@ def no_repository(root: str | Path) -> bool:
     a log cannot be looked at."""
     if any(v in os.environ for v in _SELECTORS):
         return False
-    cp = subprocess.run(["git", "rev-parse", "--git-dir"], cwd=str(root), capture_output=True,
-                        timeout=TIMEOUT, env={**env(), "LC_ALL": "C", "LANGUAGE": ""})
+    cp = _captured(["git", "rev-parse", "--git-dir"], cwd=str(root),
+                   timeout=TIMEOUT, env={**env(), "LC_ALL": "C", "LANGUAGE": ""})
     if cp.returncode == 0 or b"not a git repository" not in cp.stderr:
         return False
     here = Path(root).resolve()
@@ -551,8 +615,7 @@ def require_complete_history(root: str | Path, walked: Iterable[Commit] | None =
     if is_shallow != b"false":
         raise HistoryRecordError("the repository is shallow: its history is incomplete. Fetch it at full depth: "
                                  "git fetch --unshallow (in CI, check out with full depth, e.g. fetch-depth: 0)")
-    if subprocess.run(["git", "rev-parse", "-q", "--verify", "HEAD"], cwd=str(root), capture_output=True,
-                      timeout=TIMEOUT, env=env()).returncode:
+    if _captured(["git", "rev-parse", "-q", "--verify", "HEAD"], cwd=str(root), timeout=TIMEOUT, env=env()).returncode:
         _require_nothing_yet(root)
     if walked is not None:
         walked = list(walked)
