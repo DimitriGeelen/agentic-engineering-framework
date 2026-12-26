@@ -49,3 +49,21 @@ the listing and then bulk-marked it looks the same. Someone should go through th
 - Mail printed by a draining `fw sidecar inbox` counts as read, even if that output was discarded.
 - Consumers keep the old behaviour until they upgrade. A session still following old `/resume`
   text gets exit 2 and the instruction, and marks nothing.
+
+## Tests
+
+- 122 test files name the sidecar alerts, seen or receiver code, the resume template or
+  safe-commands. All 119 unit and web files pass (609 pytest, 864 bats), as does
+  `bin/fw test invariants`. `bin/fw vendor self --check` is clean.
+- New: `tests/unit/test_t5958_mark_seen_named.py` and one test in `t3425_sidecar_read_allowlist.bats`.
+- **The three live two-agent files in `tests/integration/` are red, and were before this change:**
+
+| File | With the change | Commit before it |
+|---|---|---|
+| `t3693_sidecar_e2e_test.py` | 2 failed, 1 passed | same 2 failed, 1 passed |
+| `t3684_sidecar_watcher_e2e_test.py` | 6 failed, 2 passed | those 6 and one more failed, 1 passed |
+| `t3782_waiting_recover_e2e_test.py` | 1 failed | not run: it sends `--urgent` without the `--urgent-reason` that T-5504 requires |
+
+  So live hand-over between two real sessions is not confirmed by these files, before or after.
+- `test_t5958_mark_seen_named.py` was committed in d0380097e (T-5959): another session's commit
+  picked it up while it was staged. The content is right; the subject is not.
