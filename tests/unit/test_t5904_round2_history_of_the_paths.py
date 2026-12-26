@@ -1,24 +1,16 @@
-"""T-5904 round 2 — a green is stale when the reviewed work may no longer ship, whatever its files are called
-by then, however it was undone, and only for merges that git did not make of the reviewed files by itself.
+"""T-5904 round 2 — a green is stale when the reviewed change is no longer at HEAD, whatever its files are called
+by then and however it was undone; how a merge or revert came about is not asked (round 3).
 """
 from __future__ import annotations
 
 import pytest
 
 from test_t5892_commit_record_framing import TID, fresh_memos, repo, walk  # noqa: F401
-from test_t5904_staleness import (BASE, BOTH, F, G, MINE, THEIRS, WORK, branch, commit, git, merged,  # noqa: F401
+from test_t5904_staleness import (BASE, BOTH, F, FAR, G, MINE, THEIRS, WORK, branch, commit, git, merged,  # noqa: F401
                                   no_kept_merges, reviewed, stale, two_sides, why)
-
-from lib import commit_records
-from lib import verdict_ledger as vl
 
 H, Z = "lib/c.py", "src/z.py"
 LONG = "".join(f"line {i}\n" for i in range(40))
-
-
-def unreadable(repo, rev: str) -> bool:
-    got = stale(repo, rev)
-    return bool(got) and isinstance(got[1], vl.Unreadable)
 
 
 # ── R1: the paths have a history before the review, and an old name can come back ──
@@ -34,9 +26,9 @@ def renamed_before(repo) -> tuple[str, str]:
 def test_a_file_renamed_before_the_review_is_reviewed_under_its_new_name(repo, walk):
     mine, rev = renamed_before(repo)
     assert stale(repo, rev) is None
-    commit(repo, "T-3: rewrite", {H: BASE + "# x\n"})
+    commit(repo, "T-3: more", {H: FAR})
     assert stale(repo, rev) is None                             # still: later work of others
-    commit(repo, f"T-3: adjust {TID}", {H: BASE})
+    commit(repo, f"T-3: adjust {TID}", {H: FAR + "# x\n"})
     assert H in why(repo, rev) and "names" in why(repo, rev)
 
 
@@ -45,7 +37,7 @@ def test_a_revert_after_a_rename_before_the_review_is_stale(repo, walk):
     git(repo, "revert", "--no-edit", mine)                      # git applies it to the new name
     git(repo, "commit", "-q", "--amend", "-m", f"Undo\n\nThis reverts commit {mine}.")
     assert git(repo, "show", f"HEAD:{H}") == BASE.strip()
-    assert "reverts" in why(repo, rev)
+    assert f"{H} no longer has" in why(repo, rev)
 
 
 def test_a_merge_that_drops_the_work_after_a_rename_before_the_review_is_stale(repo, walk):
@@ -53,7 +45,7 @@ def test_a_merge_that_drops_the_work_after_a_rename_before_the_review_is_stale(r
     side = branch(repo, rev, "T-3: side", {Z: "1\n"})
     commit(repo, "T-3: main", {Z + "2": "1\n"})
     merged(repo, side, {H: BASE})
-    assert H in why(repo, rev) and "git's own merge" in why(repo, rev)
+    assert f"{H} no longer has" in why(repo, rev)
 
 
 def test_a_rename_on_a_branch_that_began_before_the_work_is_followed(repo, walk):
@@ -103,7 +95,7 @@ def test_the_revert_of_the_merge_that_brought_the_work_in_is_stale(repo, walk, h
     assert TID not in body and "reversing" in body
     if how == "short":
         git(repo, "commit", "-q", "--amend", "-m", f"Undo\n\nThis reverts commit {m[:9]}.")   # no parent: the first
-    assert "reverts" in why(repo, rev)
+    assert "no longer has" in why(repo, rev)
 
 
 def test_a_revert_that_keeps_the_side_with_the_work_is_not_stale(repo, walk):
@@ -112,7 +104,7 @@ def test_a_revert_that_keeps_the_side_with_the_work_is_not_stale(repo, walk):
     m = merged(repo, rev, message="Merge branch 'side'")
     git(repo, "revert", "-m2", "--no-edit", m)
     assert git(repo, "show", f"HEAD:{F}") == WORK.strip()
-    commit(repo, "T-3: later", {F: WORK + "# x\n"})
+    commit(repo, "T-3: later", {F: FAR})
     assert stale(repo, rev) is None
 
 
@@ -126,29 +118,13 @@ def test_the_revert_of_a_merge_without_the_tasks_work_is_not_stale(repo, walk):
     assert stale(repo, rev) is None
 
 
-def test_a_revert_that_names_nothing_here_is_unreadable(repo, walk):
+def test_what_a_message_says_was_reverted_is_not_asked(repo, walk):
+    """The content answers, so an id that names nothing here is in nobody's way."""
     rev = reviewed(repo)
+    commit(repo, f"Undo\n\nThis reverts commit {'e' * 40}.", {F: FAR})
+    assert stale(repo, rev) is None
     commit(repo, f"Undo\n\nThis reverts commit {'e' * 40}.", {F: BASE})
-    assert unreadable(repo, rev)
-    commit(repo, f"T-3: about {TID}", {F: BASE + "# x\n"})       # another commit still gives the answer
-    assert "names" in why(repo, rev)
-
-
-def test_a_revert_to_what_is_no_parent_is_unreadable(repo, walk):
-    rev, m = delivered(repo)
-    commit(repo, f"Undo\n\nThis reverts commit {m}, reversing\nchanges made to {git(repo, 'rev-parse', m + '~2')}.",
-           {F: BASE})
-    assert unreadable(repo, rev)
-
-
-def test_a_revert_of_a_commit_no_branch_has_any_more_is_read(repo, walk):
-    """The task's commit was amended; the revert names the one before."""
-    commit(repo, "T-1: a", {F: BASE})
-    old = commit(repo, f"{TID}: work", {F: WORK}, who=MINE)
-    git(repo, "commit", "-q", "--amend", "-m", f"{TID}: work, again", who=MINE)
-    rev = git(repo, "rev-parse", "HEAD")
-    commit(repo, f"Undo\n\nThis reverts commit {old}.", {F: BASE})
-    assert "reverts" in why(repo, rev)
+    assert "no longer has" in why(repo, rev)
 
 
 # ── R3: a merge driver does not make a merge clean ───────────────────────────
@@ -168,7 +144,7 @@ def test_a_driver_that_gives_up_the_work_is_stale(repo, walk, driver, where):
     rev = two_sides(repo, BASE.replace("    one()\n", "    uno()\n"))
     merged(repo, rev)                                            # no conflict: the driver took care of it
     assert "<<<<" not in git(repo, "show", f"HEAD:{F}")
-    assert F in why(repo, rev) and "merge" in why(repo, rev)
+    assert F in why(repo, rev)
 
 
 def test_a_driver_that_had_nothing_to_decide_is_not_stale(repo, walk):
@@ -185,7 +161,7 @@ def test_a_default_driver_from_the_configuration_is_not_used(repo, walk):
     git(repo, "config", "merge.default", "union")
     rev = two_sides(repo, BASE.replace("    one()\n", "    uno()\n"))
     merged(repo, rev)
-    assert "conflict" in why(repo, rev)
+    assert F in why(repo, rev)
 
 
 # ── R4: only the reviewed paths of a merge count ─────────────────────────────
@@ -209,16 +185,17 @@ def test_a_conflict_in_another_file_is_not_stale(repo, walk):
 def test_a_conflict_in_another_file_does_not_excuse_the_reviewed_one(repo, walk):
     rev, side = with_conflict_elsewhere(repo)
     merged(repo, side, {Z: "both\n", F: THEIRS})
-    assert F in why(repo, rev) and "git's own merge" in why(repo, rev)
+    assert f"{F} no longer has" in why(repo, rev)
 
 
 def test_a_conflict_in_the_reviewed_file_too_is_stale(repo, walk):
     rev, side = with_conflict_elsewhere(repo, BASE.replace("    one()\n", "    uno()\n"))
     merged(repo, side, {Z: "both\n", F: WORK.replace("one()", "uno()")})
-    assert F in why(repo, rev) and "conflict" in why(repo, rev)
+    assert f"{F} no longer has" in why(repo, rev)
 
 
-def test_the_tasks_own_merge_of_main_does_not_make_mains_files_reviewed(repo, walk):
+def test_the_tasks_own_merge_counts_against_every_parent(repo, walk):
+    """What the task's merge brought in before the review was part of what was reviewed (round 3)."""
     base = commit(repo, "T-1: a", {F: BASE, Z: "0\n"})
     work = branch(repo, base, f"{TID}: work", {F: WORK}, who=MINE)
     commit(repo, "T-3: z", {Z: "1\n"})
@@ -226,10 +203,10 @@ def test_the_tasks_own_merge_of_main_does_not_make_mains_files_reviewed(repo, wa
     rev = merged(repo, "main", who=MINE, message=f"{TID}: merge main")
     git(repo, "checkout", "-q", "main")
     git(repo, "merge", "-q", "--ff-only", rev)
-    commit(repo, f"T-3: z, after {TID}", {Z: "2\n"})
+    commit(repo, "T-3: far", {F: FAR})
     assert stale(repo, rev) is None
-    commit(repo, f"T-3: a, after {TID}", {F: BASE})
-    assert F in why(repo, rev)
+    commit(repo, "T-3: z", {Z: "2\n"})
+    assert Z in why(repo, rev)
 
 
 @pytest.mark.parametrize("by_hand", [False, True])
@@ -246,12 +223,10 @@ def test_a_later_merge_that_names_the_task_is_judged_by_its_result(repo, walk, b
 
 @pytest.mark.parametrize("steps", {
     "deleted": [{F: None}],
-    "copied, then deleted": [{G: WORK}, {F: None}],
     "moved onto another file": [{F: None, Z: WORK}],
     "moved and rewritten": [{F: None, G: LONG + "    check()\n"}],
     "renamed, then deleted": [{F: None, G: WORK}, {G: None}],
     "moved away and back, then deleted": [{F: None, G: WORK}, {G: None, F: WORK}, {F: None}],
-    "renamed, a stub left, then deleted": [{F: None, G: WORK}, {F: "stub\n"}, {G: None}],
 }.items(), ids=lambda x: x[0])
 def test_a_reviewed_file_that_is_gone_is_stale(repo, walk, steps):
     commit(repo, "T-0: z", {Z: LONG})
@@ -261,48 +236,35 @@ def test_a_reviewed_file_that_is_gone_is_stale(repo, walk, steps):
     assert "is gone" in why(repo, rev)
 
 
+def test_copied_then_deleted_ships_under_the_new_name(repo, walk):
+    rev = reviewed(repo)
+    commit(repo, "T-3: copy", {G: WORK})
+    commit(repo, "T-3: delete", {F: None})
+    assert stale(repo, rev) is None
+    commit(repo, "T-3: drop", {G: BASE})
+    assert f"{G} no longer has" in why(repo, rev)
+
+
+def test_a_stub_under_the_old_name_is_stale(repo, walk):
+    rev = reviewed(repo)
+    commit(repo, "T-3: move", {F: None, G: WORK})
+    commit(repo, "T-3: stub", {F: "stub\n"})
+    assert F in why(repo, rev)
+
+
 def test_a_file_the_task_itself_removed_is_not_missed(repo, walk):
-    commit(repo, "T-1: a", {F: BASE, Z: "1\n"})
-    rev = commit(repo, f"{TID}: drop it", {F: None, Z: "2\n"}, who=MINE)
-    commit(repo, "T-3: later", {Z: "3\n"})
+    commit(repo, "T-1: a", {F: BASE, Z: LONG})
+    rev = commit(repo, f"{TID}: drop it", {F: None, Z: LONG + "work\n"}, who=MINE)
+    commit(repo, "T-3: later", {Z: "# x\n" + LONG + "work\n"})
     assert stale(repo, rev) is None
 
 
 def test_a_file_that_went_away_before_the_review_is_looked_for_everywhere(repo, walk):
-    """Copied, then deleted: git names no successor, so every later change is asked what it says."""
+    """Copied, then deleted: the task's version and the reviewed revision are compared directly."""
     mine = reviewed(repo)
     commit(repo, "T-3: copy", {G: WORK})
     rev = commit(repo, "T-3: delete", {F: None})
-    commit(repo, "T-3: later", {G: WORK + "# x\n"})
+    commit(repo, "T-3: later", {G: FAR})
     assert stale(repo, rev) is None
     commit(repo, f"Undo\n\nThis reverts commit {mine}.", {G: BASE})
-    assert "reverts" in why(repo, rev)
-
-
-# ── what is read, and what is not an answer ──────────────────────────────────
-
-
-def test_the_conflicted_paths_are_read_as_they_are(repo):
-    odd = "src/new\nline é.py"
-    base = commit(repo, "T-1: a", {odd: "0\n", F: BASE})
-    one, two = (branch(repo, base, f"T-3: {n}", {odd: n, F: t}) for n, t in (("1\n", WORK), ("2\n", THEIRS)))
-    tree, conflicts = commit_records.clean_merge(repo.path, one, two)
-    assert conflicts == {odd}
-    assert git(repo, "show", f"{tree}:{F}") == BOTH.strip()
-
-
-@pytest.mark.parametrize("sub", ["check-attr", "hash-object", "--disambiguate", "--octopus", "--show-toplevel"])
-def test_a_failed_read_is_unreadable(repo, monkeypatch, sub):
-    import subprocess
-    rev, m = delivered(repo)
-    commit(repo, f"T-3: undo\n\nThis reverts commit {git(repo, 'rev-parse', m + '^1')}.", {F: BOTH})
-    assert stale(repo, rev) is None
-    real = subprocess.run
-
-    def run(cmd, *a, **kw):
-        if any(str(w).startswith(sub) for w in cmd):
-            return subprocess.CompletedProcess(cmd, 128, b"", b"fatal: x")
-        return real(cmd, *a, **kw)
-    vl._GIT_MEMO.clear(), vl._CLEAN_MERGES.clear(), vl._REVIEWED_BY.clear()
-    monkeypatch.setattr(subprocess, "run", run)
-    assert unreadable(repo, rev)
+    assert f"{G} no longer has" in why(repo, rev)

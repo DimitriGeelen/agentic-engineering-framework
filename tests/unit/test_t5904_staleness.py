@@ -1,5 +1,5 @@
-"""T-5904 — a green is stale when the reviewed work may no longer ship: decided by what a later
-change says about the task, by whether the reviewed revision is still in the history, and by git's own merge.
+"""T-5904 — a green stands while the reviewed change is still at HEAD, the reviewed revision is in its history
+and nothing after it names the task on a reviewed file (operator ruling 2026-12-26: the content check).
 """
 from __future__ import annotations
 
@@ -17,12 +17,13 @@ from lib import verdict_ledger as vl
 F, G = "src/a.py", "src/b.py"
 BASE = "def run():\n    one()\n    two()\n    three()\n\n\ndef unused():\n    four()\n    five()\n"
 WORK = BASE.replace("    one()\n", "    check()\n    one()\n")        # what the task adds
+FAR = WORK.replace("five()", "FIVE()")                                # an edit away from it
 MINE, OTHER = "Mallory", "Olga"                                       # the task's producer, somebody else
 
 
 @pytest.fixture(autouse=True)
 def no_kept_merges():
-    vl._CLEAN_MERGES.clear(), vl._REVIEWED_BY.clear()
+    vl._REVIEWED.clear(), vl._MOVES.clear(), vl._HOLDS.clear()
 
 
 def git(repo: Repo, *args: str, who: str = OTHER, ok: bool = True) -> str:
@@ -80,10 +81,12 @@ def branch(repo: Repo, at: str, message: str, files: dict[str, str | None], who:
 
 
 @pytest.mark.parametrize("message", ["T-3: rewrite", "tidy up"])
-def test_an_edit_by_somebody_else_is_not_stale(repo, walk, message):
+def test_an_edit_by_somebody_else_is_stale_only_when_it_takes_the_change_away(repo, walk, message):
     rev = reviewed(repo)
-    commit(repo, message, {F: "nothing left\n"})
+    commit(repo, message, {F: FAR})
     assert stale(repo, rev) is None
+    commit(repo, message, {F: "nothing left\n"})
+    assert F in why(repo, rev)
 
 
 @pytest.mark.parametrize("message", ["T-3: rewrite", "tidy up", "T-90010: longer id"])
@@ -91,7 +94,7 @@ def test_the_producer_under_another_id_is_not_stale(repo, walk, message):
     """The accepted cost of the operator's ruling of 2026-12-25: identities are shared here, so who made a
     commit is not asked. Pinned so that it stays visible; a change of this answer is a change of the rule."""
     rev = reviewed(repo)
-    commit(repo, message, {F: BASE}, who=MINE)
+    commit(repo, message, {F: FAR}, who=MINE)
     assert MINE.lower() + "@x" in vl.producers_checked(repo.path, TID)[0]
     assert stale(repo, rev) is None
 
@@ -99,7 +102,7 @@ def test_the_producer_under_another_id_is_not_stale(repo, walk, message):
 def test_who_made_it_is_not_asked(repo, monkeypatch):
     """Neither producers that cannot be read nor an author name that does not decode is in the way."""
     rev = reviewed(repo)
-    repo.commit("T-3: x\n", {F: BASE}, who="Caf\udce9 <c@x>")
+    repo.commit("T-3: x\n", {F: FAR}, who="Caf\udce9 <c@x>")
     monkeypatch.setattr(vl, "producers_checked", lambda *a: pytest.fail("asked"))
     assert stale(repo, rev) is None
 
@@ -110,9 +113,9 @@ def test_a_plain_revert_is_stale_whoever_makes_it(repo, walk):
     assert TID in git(repo, "log", "-1", "--format=%B")
     assert stale(repo, rev)
     git(repo, "commit", "-q", "--amend", "-m", f"Undo it\n\nThis reverts commit {rev}.")
-    assert "reverts" in why(repo, rev)
+    assert "no longer has" in why(repo, rev)
     git(repo, "commit", "-q", "--amend", "-m", f"Undo it\n\nThis reverts commit {rev[:10]} (work, 2026-01-01).")
-    assert "reverts" in why(repo, rev)
+    assert "no longer has" in why(repo, rev)
 
 
 def test_a_revert_of_somebody_elses_commit_is_not_stale(repo, walk):
@@ -136,7 +139,7 @@ def test_a_commit_that_names_the_task_is_stale_whoever_makes_it(repo, walk, mess
 def test_what_does_not_touch_the_reviewed_paths_does_not_count(repo, walk):
     rev = reviewed(repo)
     commit(repo, f"T-3: x\n\nafter {TID}", {G: "1\n"}, who=MINE)
-    commit(repo, "T-3: rewrite", {F: "x\n"})
+    commit(repo, "T-3: rewrite", {F: FAR})
     assert stale(repo, rev) is None
 
 
@@ -177,10 +180,14 @@ def test_a_rename_by_somebody_else_is_followed(repo, walk):
     rev = reviewed(repo)
     commit(repo, "T-3: move", {F: None, G: WORK})
     assert stale(repo, rev) is None
-    commit(repo, "T-3: move on", {G: None, "lib/c.py": WORK + "# moved\n"})
+    commit(repo, "T-3: move on", {G: None, "lib/c.py": FAR})
     assert stale(repo, rev) is None
-    commit(repo, f"T-4: drop it, see {TID}", {"lib/c.py": BASE})
-    assert "lib/c.py" in why(repo, rev)
+    commit(repo, f"T-4: see {TID}", {"lib/c.py": FAR + "# x\n"})
+    assert "lib/c.py" in why(repo, rev) and "names" in why(repo, rev)
+    git(repo, "commit", "-q", "--amend", "-m", "T-4: x")
+    assert stale(repo, rev) is None
+    commit(repo, "T-4: drop it", {"lib/c.py": BASE})
+    assert "lib/c.py no longer has" in why(repo, rev)
 
 
 def test_a_rename_then_a_merge_that_drops_the_work_is_stale(repo, walk):
@@ -188,7 +195,7 @@ def test_a_rename_then_a_merge_that_drops_the_work_is_stale(repo, walk):
     old = branch(repo, rev, "T-3: old side", {"src/z.py": "1\n"})
     commit(repo, "T-3: move", {F: None, G: WORK})
     merged(repo, old, {G: BASE})
-    assert G in why(repo, rev) and "merge" in why(repo, rev)
+    assert f"{G} no longer has" in why(repo, rev)
 
 
 # ── merges (c) ───────────────────────────────────────────────────────────────
@@ -221,37 +228,30 @@ def test_gits_own_merge_is_not_stale(repo, walk):
     "deleted": None}.items(), ids=lambda x: x[0])
 def test_a_merge_edited_by_hand_is_stale(repo, walk, result):
     rev = two_sides(repo, THEIRS)
-    sha = merged(repo, rev, {F: result[1]})
-    assert sha[:9] in why(repo, rev) and "git's own merge" in why(repo, rev)
+    merged(repo, rev, {F: result[1]})
+    assert F in why(repo, rev)
 
 
-def test_a_merge_that_resolved_a_conflict_is_stale(repo, walk):
+def test_a_conflict_resolved_right_next_to_the_reviewed_line_is_stale(repo, walk):
+    """The accepted cost of the ruling: the reviewed line ships, but not with what stood next to it."""
     rev = two_sides(repo, BASE.replace("    one()\n", "    uno()\n"))
     merged(repo, rev, {F: WORK.replace("one()", "uno()")})
-    assert "conflict" in why(repo, rev)
+    assert "no longer has" in why(repo, rev)
 
 
-def test_a_merge_of_more_than_two_parents_is_stale(repo, walk):
+def test_a_merge_of_more_than_two_parents_is_judged_by_its_content(repo, walk):
     rev = two_sides(repo, THEIRS)
     third = branch(repo, "main", "T-3: third", {G: "1\n"})
     tree = git(repo, "merge-tree", "--write-tree", "main", rev)
     git(repo, "update-ref", "HEAD", git(repo, "commit-tree", tree, "-p", "main", "-p", rev, "-p", third, "-m", "x"))
-    assert "3 parents" in why(repo, rev)
-
-
-def test_a_merge_away_from_the_reviewed_paths_is_not_asked(repo, walk, monkeypatch):
-    rev = reviewed(repo)
-    side = branch(repo, rev, "T-3: side", {G: "1\n"})
-    commit(repo, "T-3: main", {G: "2\n"})
-    merged(repo, side, {G: "3\n"})
-    commit(repo, "T-3: later", {F: THEIRS})
-    monkeypatch.setattr(commit_records, "clean_merge", lambda *a: pytest.fail("asked"))
     assert stale(repo, rev) is None
+    commit(repo, "T-3: drop", {F: THEIRS})
+    assert F in why(repo, rev)
 
 
 @pytest.mark.parametrize("kind", ["binary", "submodule"])
-def test_an_entry_edited_after_the_review_then_dropped_by_a_merge_is_stale(repo, walk, kind):
-    """Somebody builds on the reviewed entry; a merge then takes the version from before the review."""
+def test_an_entry_without_lines_must_be_the_reviewed_one(repo, walk, kind):
+    """A binary file and a submodule pointer are compared as a whole, whatever changed them."""
     def put(value: str, message: str, who: str = OTHER) -> str:
         if kind == "binary":
             return commit(repo, message, {F: f"a\0{value * 40}\n"}, who)
@@ -260,12 +260,13 @@ def test_an_entry_edited_after_the_review_then_dropped_by_a_merge_is_stale(repo,
         return git(repo, "rev-parse", "HEAD")
     base = put("a", "T-1: a")
     rev = put("b", f"{TID}: work", MINE)
-    newer = put("c", "T-3: newer")
     assert stale(repo, rev) is None
-    behind = git(repo, "commit-tree", f"{base}^{{tree}}", "-p", base, "-m", "T-3: behind")
-    tree = git(repo, "rev-parse", f"{base}^{{tree}}")
-    git(repo, "update-ref", "HEAD", git(repo, "commit-tree", tree, "-p", newer, "-p", behind, "-m", "T-3: merge"))
-    assert "git's own merge" in why(repo, rev)
+    newer = put("c", "T-3: newer")
+    assert "no lines to compare" in why(repo, rev)
+    git(repo, "update-ref", "HEAD", git(repo, "commit-tree", f"{base}^{{tree}}", "-p", newer, "-m", "T-3: back"))
+    assert F in why(repo, rev)
+    git(repo, "update-ref", "HEAD", git(repo, "commit-tree", f"{rev}^{{tree}}", "-p", newer, "-m", "T-3: again"))
+    assert stale(repo, rev) is None
 
 
 def test_what_an_owned_merge_kept_out_is_reviewed_work_too(repo, walk):
@@ -274,8 +275,8 @@ def test_what_an_owned_merge_kept_out_is_reviewed_work_too(repo, walk):
     side = branch(repo, base, "T-3: side", {"src/z.py": "1\n"})
     commit(repo, "T-3: adds", {F: WORK})
     rev = merged(repo, side, {"src/z.py": None}, who=MINE, message=f"{TID}: merge, keep main")
-    commit(repo, f"T-3: z after all, unlike {TID}", {"src/z.py": "2\n"})
-    assert "src/z.py" in why(repo, rev)
+    commit(repo, "T-3: z after all", {"src/z.py": "2\n"})
+    assert "src/z.py" in why(repo, rev) and "there again" in why(repo, rev)
 
 
 # ── which paths ──────────────────────────────────────────────────────────────
@@ -296,20 +297,26 @@ def test_any_path_is_compared_as_it_is(repo, walk, name):
 
 
 def test_a_project_below_the_top_of_its_repository(repo, walk):
+    commit(repo, "T-1: a", {f"proj/{F}": BASE, F: BASE})
     rev = commit(repo, f"{TID}: work", {f"proj/{F}": WORK, F: WORK}, who=MINE)
 
     def ask():
         return vl._stale_fault(vl._Base(repo.path / "proj", TID, ""), {"revision": rev})
-    commit(repo, "T-3: x", {f"proj/{F}": BASE})
+    commit(repo, "T-3: x", {f"proj/{F}": FAR})
     assert ask() is None
-    commit(repo, f"T-3: y after {TID}", {f"proj/{F}": BASE + "#\n"})
-    assert ask() and f"proj/{F}" in ask()[1]
+    commit(repo, "T-3: move out of the project", {f"proj/{F}": None, G: FAR})
+    assert ask() is None
+    commit(repo, f"T-3: y after {TID}", {G: FAR + "#\n"})
+    assert ask() and G in ask()[1] and "names" in ask()[1]
 
 
 def test_more_paths_than_git_is_given_by_name(repo):
-    many = {f"src/{i}.py": f"{i}\n" for i in range(501)}
-    rev = commit(repo, f"{TID}: work", many, who=MINE)
-    commit(repo, "T-3: x", {f: t + "#\n" for f, t in many.items()})
+    many = {f"src/{i}.py": f"{i}\nb\nc\nd\n" for i in range(801)}
+    commit(repo, "T-1: a", many)
+    rev = commit(repo, f"{TID}: work", {f: "work\n" + t for f, t in many.items()}, who=MINE)
+    commit(repo, "T-3: x", {f"lib/{f}": "work\n" + t + "#\n" for f, t in many.items()} | dict.fromkeys(many))
+    assert stale(repo, rev) is None
+    commit(repo, "T-3: back", {f"lib/{f}": None for f in many} | {f: "work\n" + t + "#\n" for f, t in many.items()})
     assert stale(repo, rev) is None
     commit(repo, f"T-3: y after {TID}", {"src/7.py": "y\n"})
     assert "src/7.py" in why(repo, rev)
@@ -334,14 +341,14 @@ def failing(monkeypatch, sub: str, error: Exception | int) -> None:
 
 @pytest.mark.parametrize("error", [128, 1, subprocess.TimeoutExpired(["git"], 1), PermissionError(13, "no")],
                          ids=["128", "1", "timeout", "permission"])
-@pytest.mark.parametrize("sub", ["merge-base", "merge-tree", "diff-tree --diff-filter=R", "diff-tree --diff-filter=D",
-                                 "ls-tree --full-tree", "diff-tree --name-only"])
+@pytest.mark.parametrize("sub", ["merge-base", "merge-base --octopus", "diff-tree --diff-filter=RC", "diff-tree --raw",
+                                 "ls-tree --full-tree", "diff-tree --name-only", "diff -U0", "rev-list", "rev-parse"])
 def test_a_failed_read_is_unreadable(repo, monkeypatch, sub, error):
     rev = two_sides(repo, THEIRS)
     merged(repo, rev)
     commit(repo, "T-3: move", {F: None, G: BOTH})
     assert stale(repo, rev) is None
-    for memo in (vl._GIT_MEMO, vl._CLEAN_MERGES, vl._REVIEWED_BY):
+    for memo in (vl._GIT_MEMO, vl._REVIEWED, vl._MOVES, vl._HOLDS):
         memo.clear()
     failing(monkeypatch, sub, error)
     got = stale(repo, rev)

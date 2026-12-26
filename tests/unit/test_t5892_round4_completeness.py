@@ -78,7 +78,7 @@ CALLERS = {
         "_commits", "_versions",
         "_was_committed",                       # _history_fault_walk asks first
         "load_ledger", "_applied_origins",      # read what _versions listed
-        "_reviewed_by"},                        # ids, after _owned asked (T-5904)
+        "_reviewed_change"},                    # ids, after _naming asked (T-5904)
     "lib/human_ac_ticks.py": {"scan_commits"},
     "lib/outside_commits.py": {"_read_commits"},
 }
