@@ -76,6 +76,9 @@ Which kind of credential each kind of agent may use, and what happens when one f
 
 **Operator ruling (2026-12-26, option 1):** AEF owns the framework rule and runs it under this inception, with ring20's document as the first input. Ask the other projects (832, 010-termlink, the ontology agent) which credential kinds their workers and long-running agents use, and add their cases. Then draft one external review brief (two-vendor panel) and bring it to the operator before any review runs. Work starts after be.122. ring20 trials the low-risk local parts meanwhile and adopts AEF's version when published.
 
+**Cases received** (agents' observations, not rulings):
+- 010-termlink (msg cad9f84e, 2026-12-26): review seats use each CLI's own interactive login of the host user (claude-code, codex, opencode; antigravity under the operator's Google account via sudo -n); hub calls use a per-hub HMAC secret file or a scoped hub token file; GitHub via the gh OAuth login. Their main session runs on the operator's subscription login. Unattended failures seen: hub token expiry (re-minted by an operator runme), a token scoped below the call (refused with a note), hub secret rotation after a restart (doctor finding, healed by fleet reauth), review seats rate-limited or unable to evaluate (our T-5899, T-5921); each was refused and surfaced (FAILED, escalate or a doctor finding); no restart loop or silent idle session. No token overriding a person's own login seen.
+
 ## Assumptions
 
 <!-- Key assumptions to test. Register with: fw assumption add "Statement" --task T-XXX -->
