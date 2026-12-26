@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T21:50:02Z
-last_update: 2026-12-25T22:16:52Z
+last_update: 2026-12-26T00:10:57Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -97,6 +97,11 @@ bvp_scores_proposed:
 - [x] Terminal approvals and action-mapped approvals keep their single-use behaviour (tests for each path)
 - [x] An admitted run whose bypass-log entry cannot be written is reported (not swallowed); test with the log unwritable
 - [x] Public text (commits, task, report) states the property only; the private analysis is updated with the fix and stays under `.context/private/` until the operator releases it
+- [x] S1: a decision names one request by its immutable id; an old form, a replayed POST or a missing id is refused (409) and changes nothing (tests: two tabs, replay, terminal answer)
+- [x] S2: pending, approved and used are one record; a decision stopped at either write leaves one record and no approval (test with injected failures)
+- [x] S3: a run done by Watchtower updates only its own, unchanged record; an unknown outcome stays used, with no retry (tests: overlapping runs, timeout, unrecordable outcome)
+- [x] S4: a run done by Watchtower leaves a bypass-log entry before it starts, or the missing entry is reported (tests: success, failure, unknown, three log failures)
+- [x] S5: a log writer that cannot load, lock or write is reported, a failed event write is said too, and an unexpected error in the hook ends with the blocking status 2 (tests with injected errors at five points)
 - [ ] A two-vendor independent review of the change before close; existing Tier 0 and approvals tests green; `bin/fw test invariants` passes
 
 ### Human

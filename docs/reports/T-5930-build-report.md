@@ -42,12 +42,79 @@ approval, which only the terminal gives.
 
 ## Test results
 
-@@RESULTS@@
+Not recorded here: the round 1 worker reached its time limit. The Round 2 results below cover the same suites.
 
 ## Commits
 
-@@COMMITS@@
+- `e43ced9f9` code and tests
+- `740cf1acf` the hook declares its own bypass entry
+- `ff2be29ab` vendored copy, report, criteria
 
 ## Left for the parent
 
 Criterion 5 (two-vendor review) and the close. Nothing was pushed.
+
+# Round 2: request ids, one record, bound results, reporting
+
+Answers the independent review of round 1 (S1-S5 in the task). Properties only (T-5578).
+
+## Properties that now hold
+
+1. **S1.** Every request has an id that never changes. A decision names that id and is refused (HTTP 409, nothing
+   written) when it is not the current request or was already decided. An open request keeps its id when the command
+   is retried, so an open page stays valid.
+2. **S2.** Pending, approved and used are one record. A decision that stops halfway leaves one record and no usable
+   approval; running the command again files a new request. A request answered in the terminal is closed on the page
+   when the command runs.
+3. **S3.** When Watchtower runs a command itself, the result changes only the record of that run, and only if nothing
+   else has changed it. A timeout or a lost run is "outcome unknown": the approval stays used, with no retry. A run
+   that definitely failed gives one retry.
+4. **S4.** Such a run leaves a bypass-log entry before it starts, through the hook's own writer, or the missing entry
+   is reported.
+5. **S5.** A log writer that cannot load, lock or write is reported to the operator, on stderr and as an event; an
+   event that cannot be written is reported as well. Waiting for the store lock is bounded (10 s). An unexpected
+   error in the Tier 0 hook blocks the command (exit status 2).
+
+## Behaviour changes to know about
+
+- A request filed before this change has no id and cannot be decided on the page. Run the command again.
+- A request is not filed while the approval lock is busy; the block message says so.
+- After a timeout, the page asks to check the task before running the decision again.
+- `fw_hook_crash_trap` takes an optional `block` argument; only the Tier 0 hook uses it.
+- Beyond the three files named for this round: `lib/config.sh` (that argument), `bin/fw` (two lines, so the terminal
+  approval shows an event it could not record) and the two templates that hold the form.
+
+## Test results (2026-12-26)
+
+| What | Result |
+|---|---|
+| `test_t5930_approval_single_use.py` | 62 passed, with and without `PROJECT_ROOT` |
+| Listed approvals and Tier 0 suites, plus related ones (45 files with the row above) | all passed without `PROJECT_ROOT`; with it, all but one test |
+| `bin/fw test invariants` (all 36 files, run as six groups) | 175 passed, none skipped |
+| `bin/fw vendor self --check`, `bin/fw watchtower current` | in sync, current |
+| Private reproduction with the request id posted | blocked, allowed once, blocked, blocked |
+
+- Without `PROJECT_ROOT`, 12 tests in 6 files first failed on a template quoting error of this round. It was fixed,
+  and those tests then passed; the rest of the suite was not repeated in that mode.
+- The one failure with `PROJECT_ROOT`: `test_t5128_approvals_ac_cache.py` compares card ages in whole days on the live
+  task list, and T-5022 became a day older while it ran (finished 00:33:00Z). It passed when run again. Not caused by
+  this change.
+- One invariant test found the hook's card-writing block by its old opening line and was updated; its assertion is
+  the same.
+- The private reproduction, unchanged, posts no request id, so its decision is now refused and nothing is allowed.
+
+## Commits
+
+- `9cdeaae0e` code and tests
+- `bc2aca778` vendored copy
+- `fd923d471` invariant test follows the new inputs
+- this report and the task criteria: the commit that adds this section
+
+## Left for the parent
+
+- The two-vendor review of round 2, and the close. Nothing was pushed.
+- **Field catalog:** the request's new `request_id` field is not in `policy/aef-field-catalog.json`, because policy
+  edits were outside this round. The catalog check stays green, as it reads only the hook's first field list. Add the
+  field in `tools/field_catalog.py` and regenerate.
+- Withdraw, expire, clean-up and the terminal approve verb still do not take the approval lock (private analysis,
+  "Remaining").
