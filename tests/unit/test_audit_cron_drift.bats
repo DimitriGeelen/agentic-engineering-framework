@@ -59,6 +59,8 @@ _run_structure_audit() {
     # git history (T-3581, 705269221) and FAILs when git cannot answer, so the
     # fixture must be a repository for "no FAIL" to be about cron at all.
     git -C "$TEST_PROJECT" init -q
+    # T-5962: and it needs a commit; the review-evidence check (T-5663) reads HEAD.
+    git -C "$TEST_PROJECT" -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m init
     # T-1943: must actually generate (not write a stub) so the
     # registry→generated drift check sees a current source.
     "$FRAMEWORK_ROOT/bin/fw" cron generate >/dev/null

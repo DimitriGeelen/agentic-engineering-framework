@@ -16,7 +16,7 @@ description: >
   that the schedule is not empty/missing the audit jobs (not only registry=crontab).
   Restoring on a consumer is that operator's call.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: claude-code
 horizon: now
@@ -50,7 +50,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-26T17:34:02Z
-last_update: '2026-12-26T17:46:23Z'
+last_update: '2026-12-26T18:06:55Z'
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -90,6 +90,22 @@ bvp_scores_proposed:
       (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
       (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+  - ts: '2026-12-26T18:06:55Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 4
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=4 (body:fw-audit-or-doctor); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5962: fw upgrade on a consumer without a cron registry seeds an empty one plus two framework jobs, and the regenerated crontab drops the consumer's whole audit schedule while audit reports the registry in sync
@@ -109,11 +125,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Upgrade with no registry and an older crontab imports its jobs (ids derived, flock/commands kept) instead of writing `jobs: []`; a test builds that consumer and checks the regenerated crontab still holds every old job
-- [ ] The default consumer audit job set is defined once (where `fw init` and `restore-defaults` both read it), and its source is named in the report
-- [ ] `fw cron restore-defaults` dry-run lists missing default jobs; `--apply` adds only missing ids; existing jobs untouched (tests)
-- [ ] `fw doctor` and `fw audit` WARN when the registry holds none of the default audit jobs, beside (not inside) the in-sync check (tests)
-- [ ] `tests/unit/upgrade_fresh_machine_simulation.bats` and existing cron tests green; vendored copy in sync
+- [x] Upgrade with no registry and an older crontab imports its jobs (ids derived, flock/commands kept) instead of writing `jobs: []`; a test builds that consumer and checks the regenerated crontab still holds every old job
+- [x] The default consumer audit job set is defined once (where `fw init` and `restore-defaults` both read it), and its source is named in the report
+- [x] `fw cron restore-defaults` dry-run lists missing default jobs; `--apply` adds only missing ids; existing jobs untouched (tests)
+- [x] `fw doctor` and `fw audit` WARN when the registry holds none of the default audit jobs, beside (not inside) the in-sync check (tests)
+- [x] `tests/unit/upgrade_fresh_machine_simulation.bats` and existing cron tests green; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -301,7 +317,17 @@ bvp_scores_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+timeout 600 bats tests/unit/t5962_consumer_cron_schedule.bats > /tmp/.t5962a.out 2>&1 && ! grep -qE "^not ok|# skip" /tmp/.t5962a.out
+timeout 600 bats tests/unit/t5962_upgrade_keeps_schedule.bats > /tmp/.t5962b.out 2>&1 && ! grep -qE "^not ok|# skip" /tmp/.t5962b.out
+out=$(bin/fw doctor 2>&1); echo "$out" | grep -q "Cron registry in sync" && ! echo "$out" | grep -q "Cron registry edited but not generated"
+bin/fw vendor self --check --task T-5962
+
 ## RCA
+
+**Symptom:** after `fw upgrade`, a consumer's crontab held only `sidecar-sweep-5m` and `index-reindex-hourly`; its ten audit/docs/retention jobs were gone, and audit said "Cron registry in sync".
+**Root cause:** upgrade created the missing `.context/cron-registry.yaml` as `jobs: []` without looking at the crontab already there, then regenerated that crontab from it.
+**Why structurally allowed:** the only cron check compared the registry with the crontab made from it, which agree however much was lost; no upgrade test had a consumer scheduled before the registry existed.
+**Prevention:** `tests/unit/t5962_upgrade_keeps_schedule.bats` upgrades exactly that consumer; doctor and audit now ask separately whether any audit is scheduled.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -381,6 +407,11 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-26 — default minutes and matching by command
+- **Chose:** the job set of the pre-registry template with the T-3070 minute offsets; an existing job that runs the same audit under another id counts as present.
+- **Why:** the template's :00/:30 minutes collide on the shared audit lock (T-3070); a consumer that restored its jobs by hand under its own ids would otherwise be warned wrongly and get every audit twice.
+- **Rejected:** copying the template's minutes; matching by id only.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -397,3 +428,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5962-fw-upgrade-on-a-consumer-without-a-cron-.md
 - **Context:** Initial task creation
+
+### 2026-12-26T18:06:52Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
