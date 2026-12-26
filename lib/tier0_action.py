@@ -50,6 +50,7 @@ from __future__ import annotations
 import contextlib
 import datetime
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -65,6 +66,7 @@ VERBS = ("force-push", "branch-delete", "hard-reset", "recursive-delete")
 PUSH_VERBS = ("force-push", "branch-delete")
 LOCAL_REMOTE = "(local)"
 MECHANISM = "fw tier0 approve (action)"
+STILL_LISTED = "Tier 0: this run was blocked, but the bypass log may still list it ({})."
 # OBS-568: an ADMITTED push approval is the text gate saying "the push you just
 # typed may run". Its pre-push consumption follows within seconds; left for the
 # whole grant TTL it is a second use waiting for any later push (the R1 chain).
@@ -662,9 +664,9 @@ def log_event(root: str, event: str, **fields) -> None:
         print(problem, file=sys.stderr)
 
 
-def _report_bypass_failure(root: str, entry: dict, exc: Exception) -> str:
-    """Say that an admitted run has no log entry: stderr, the events log, and the
-    returned one-line message, which the caller shows to the operator."""
+def _report_bypass_failure(root: str, entry: dict, exc: Exception, say: bool = True) -> str:
+    """Say that an admitted run has no log entry: the events log at once, stderr (`say`),
+    and the returned one-line message, which the caller shows to the operator."""
     why = f"{type(exc).__name__}: {exc}"
     problem = ("Tier 0: an approved run was admitted but its bypass-log entry could not be "
                f"written to {os.path.join(root, '.context', 'bypass-log.yaml')} ({why}). "
@@ -673,7 +675,8 @@ def _report_bypass_failure(root: str, entry: dict, exc: Exception) -> str:
     if event_problem:
         problem += " " + event_problem
     problem = " ".join(problem.split())
-    print(problem, file=sys.stderr)
+    if say:
+        print(problem, file=sys.stderr)
     return problem
 
 
@@ -686,33 +689,65 @@ def record_admitted(root: str, entry: dict) -> str:
         return _report_bypass_failure(root, entry, exc)
 
 
-def append_bypass(root: str, entry: dict) -> str:
+def _edit_bypasses(root: str, change) -> None:
+    """Read the bypass log, let `change` edit its list of entries, write it back."""
+    import yaml
+    log_file = os.path.join(root, ".context", "bypass-log.yaml")
+    data = {}
+    if os.path.exists(log_file):
+        with open(log_file) as fh:
+            data = yaml.safe_load(fh) or {}
+    change(data.setdefault("bypasses", []))
+    tmp = log_file + ".tmp"
+    with open(tmp, "w") as fh:
+        yaml.dump(data, fh, default_flow_style=False, sort_keys=False)
+    os.replace(tmp, log_file)
+
+
+def append_bypass(root: str, entry: dict, say: bool = True) -> str:
     """Append one admitted run to .context/bypass-log.yaml. Caller holds the store lock.
 
+    Written BEFORE the approval is used, so a gate that is stopped in between never leaves
+    an admitted run without an entry or a recorded failure. `drop_bypass` takes the entry
+    back when the run is blocked after all.
+
     Returns "" when written. T-5930: a run that leaves no entry must not pass unseen,
-    so a failure is reported and its message returned. The run itself is not refused:
-    its approval is already used up.
+    so a failure is reported and its message returned. The run itself is not refused.
     """
-    log_file = os.path.join(root, ".context", "bypass-log.yaml")
     try:
-        import yaml
-        data = {}
-        if os.path.exists(log_file):
-            with open(log_file) as fh:
-                data = yaml.safe_load(fh) or {}
-        data.setdefault("bypasses", []).append(entry)
-        tmp = log_file + ".tmp"
-        with open(tmp, "w") as fh:
-            yaml.dump(data, fh, default_flow_style=False, sort_keys=False)
-        os.replace(tmp, log_file)
+        _edit_bypasses(root, lambda entries: entries.append(entry))
         return ""
     except Exception as exc:
-        return _report_bypass_failure(root, entry, exc)
+        return _report_bypass_failure(root, entry, exc, say)
 
 
-def _bypass_log(root: str, a: dict, layer: str, preview: str = "",
-                approved_by: str = "unknown") -> str:
-    return append_bypass(root, {
+def drop_bypass(root: str, entry: dict) -> str:
+    """The run of this entry was blocked after all: take the entry back, and say so in the
+    events log. Caller holds the store lock. "" when done, else what went wrong."""
+    def drop(entries):
+        for i in reversed(range(len(entries))):
+            if entries[i] == entry:
+                del entries[i]
+                return
+    try:
+        _edit_bypasses(root, drop)
+        problem = ""
+    except Exception as exc:
+        problem = STILL_LISTED.format(f"{type(exc).__name__}: {exc}")
+    return " ".join(filter(None, (problem, _append_event(root, "run-not-admitted", entry=entry))))
+
+
+def record_not_admitted(root: str, entry: dict) -> str:
+    """drop_bypass for a caller that does not hold the store lock."""
+    try:
+        with _locked(root):
+            return drop_bypass(root, entry)
+    except Exception as exc:
+        return STILL_LISTED.format(f"{type(exc).__name__}: {exc}")
+
+
+def _bypass_entry(a: dict, layer: str, preview: str, approved_by: str) -> dict:
+    return {
         "timestamp": _now_iso(),
         "tier": 0,
         "risk": describe(a),
@@ -723,7 +758,7 @@ def _bypass_log(root: str, a: dict, layer: str, preview: str = "",
         "mechanism": MECHANISM,
         "match_path": "action",
         "layer": layer,
-    })
+    }
 
 
 def _expire(root: str, recs: list[dict], now: float) -> bool:
@@ -738,13 +773,19 @@ def _expire(root: str, recs: list[dict], now: float) -> bool:
     return changed
 
 
-def _revoke_closed(root: str, recs: list[dict]) -> list[str]:
+def _revoke_closed(root: str, recs: list[dict]) -> dict[str, str]:
     """Remove grants whose request is no longer live. Caller holds both locks.
-    Returns the keys. `admitted` is left alone: the text gate closed that request itself."""
+    Returns key -> why. `admitted` is left alone: the text gate closed that request itself."""
+    why = {}
+
     def closed(r):
         rid, chash = r.get("request_id"), r.get("command_hash")
-        return not rid or bool(chash and not tier0_request.live(root, chash, rid))
-    return _remove(root, recs, closed)
+        if rid and not (chash and not tier0_request.live(root, chash, rid)):
+            return False
+        why[r["key"]] = tier0_request.why_closed(root, chash or "", rid or "")
+        return True
+    _remove(root, recs, closed)
+    return why
 
 
 def _remove(root: str, recs: list[dict], unwanted) -> list[str]:
@@ -799,41 +840,81 @@ def approve(root: str, actions: list[dict], ttl: int, approved_by: str = "unknow
         return _grant(root, actions, ttl, approved_by, now, tier0_request.new_id(), "")
 
 
-def approve_pending(root: str, ttl: int, approved_by: str) -> list[dict] | None:
-    """Answer the action request the terminal was asked. None when there is none.
+class RequestChanged(Exception):
+    """The terminal's question is not the one the operator was shown."""
+
+
+def question(root: str) -> dict | None:
+    """What the terminal verb asks next, from ONE read of one file. None when nothing.
+
+    `ref` names the request AND what it asks. The terminal hands back the ref of what it
+    showed when it grants, so nothing else can be granted in its place.
+    """
+    p = read_pending(root)
+    if p and p.get("actions"):
+        rid, chash = p.get("request_id", ""), p.get("command_hash", "")
+        asks = json.dumps([chash, p["actions"]], sort_keys=True)
+        return {"kind": "action", "request_id": rid, "command_hash": chash, "actions": p["actions"],
+                "ref": f"{rid}:{hashlib.sha256(asks.encode()).hexdigest()}"}
+    asked = tier0_request.read_words(tier0_request.hash_pending_path(root))
+    if not asked:
+        return None
+    chash, rid = asked[0], asked[3] if len(asked) > 3 else ""
+    return {"kind": "exact", "request_id": rid, "command_hash": chash, "ref": f"{rid}:{chash}"}
+
+
+def show_question(q: dict, root: str) -> list[str]:
+    """The question for the operator, one line per item, with nothing a terminal interprets."""
+    if q["kind"] == "action":
+        lines = [describe(a) for a in q["actions"]]
+    else:
+        lines = [f"Command hash: {q['command_hash'][:16]}..."]
+        card = tier0_request.read_card(tier0_request.card_path(root, "pending", q["command_hash"]))
+        if card.get("request_id") == q["request_id"] and card.get("command_hash") == q["command_hash"]:
+            lines.append(f"Command (first 200 characters): {card.get('command_preview', '')}")
+    return ["".join(c if c.isprintable() else repr(c)[1:-1] for c in line) for line in lines]
+
+
+def _answer(root: str, kind: str, ref: str) -> dict:
+    """The question, when it still is the one shown. Raises RequestChanged, nothing changed."""
+    q = question(root)
+    if not q or q["kind"] != kind or q["ref"] != ref:
+        raise RequestChanged("the request changed while you were approving; run it again")
+    return q
+
+
+def approve_pending(root: str, ttl: int, approved_by: str, ref: str) -> list[dict]:
+    """Grant the action request the operator was shown (`ref`, from `question`).
 
     The question is removed before the grant is written, so stopping in between loses the
-    answer and never leaves both. Raises RequestClosed when the request is not live.
+    answer and never leaves both. Raises RequestChanged when something else is asked by
+    now, and RequestClosed when the request is not live.
     """
     with tier0_request.approval_lock(root), _locked(root):
-        p = read_pending(root)
-        if not p or not p.get("actions"):
-            return None
-        rid, chash = p.get("request_id", ""), p.get("command_hash", "")
+        q = _answer(root, "action", ref)
+        rid, chash = q["request_id"], q["command_hash"]
         os.remove(pending_path(root))
         asked = tier0_request.read_words(tier0_request.hash_pending_path(root))
         if chash and asked[:1] == [chash]:  # the same block's exact-text question
             os.remove(tier0_request.hash_pending_path(root))
-        if not rid or (chash and not tier0_request.live(root, chash, rid)):
-            raise tier0_request.RequestClosed(f"request {rid or '(no id)'} was already used, rejected or replaced")
-        return _grant(root, p["actions"], ttl, approved_by, time.time(), rid, chash)
+        if chash:
+            tier0_request.mark_granted(root, chash, rid, ttl)
+        elif not rid:
+            raise tier0_request.RequestClosed("the request has no id")
+        return _grant(root, q["actions"], ttl, approved_by, time.time(), rid, chash)
 
 
-def approve_exact(root: str) -> str | None:
-    """Answer the exact-text request the terminal was asked: one grant, for one request."""
+def approve_exact(root: str, ttl: int, ref: str) -> None:
+    """Grant the exact-text request the operator was shown: one grant, for one request."""
     with tier0_request.approval_lock(root):
-        asked = tier0_request.read_words(tier0_request.hash_pending_path(root))
-        if not asked:
-            return None
-        chash, rid = asked[0], asked[3] if len(asked) > 3 else ""
+        q = _answer(root, "exact", ref)
+        chash, rid = q["command_hash"], q["request_id"]
         os.remove(tier0_request.hash_pending_path(root))
-        if not tier0_request.live(root, chash, rid):
-            raise tier0_request.RequestClosed(f"request {rid or '(no id)'} was already used, rejected or replaced")
+        tier0_request.mark_granted(root, chash, rid, ttl)
         path = tier0_request.grant_path(root)
         with open(path + ".tmp", "w") as fh:
             fh.write(f"{chash} {int(time.time())} {rid}\n")
         os.replace(path + ".tmp", path)
-        return chash
 
 
 def use(root: str, actions: list[dict], layer: str, preview: str = "",
@@ -852,7 +933,8 @@ def use(root: str, actions: list[dict], layer: str, preview: str = "",
 
     T-5930: a grant counts only while its request is live, and that request (with
     ``command_hash``, also the one filed for this text) is closed before the run is
-    admitted. Raises OSError, admitting nothing, when a lock or a record fails.
+    admitted. Raises OSError, admitting nothing, when a lock or a record fails; the grants
+    may be used up all the same. The bypass-log entry comes first, see append_bypass.
     """
     now = time.time() if now is None else now
     with tier0_request.approval_lock(root), _locked(root):
@@ -884,29 +966,36 @@ def use(root: str, actions: list[dict], layer: str, preview: str = "",
                 if changed or dead:
                     _save(root, recs)
                 if key in dead:
-                    print("Tier 0: the approval of this action was removed: the request it answered "
-                          "was already used or rejected.", file=sys.stderr)
+                    print(f"Tier 0: the approval of this action was removed: {dead[key]}.", file=sys.stderr)
                 return False
             picks.append((a, hit))
             taken.add(hit["id"])
-        # First the requests, then the grants: stopping in between leaves grants that
-        # answer a closed request, which admit nothing.
-        for chash, rid in {(r["command_hash"], r["request_id"]) for _a, r in picks
-                           if r["state"] == "approved" and r["command_hash"]}:
-            tier0_request.close(root, chash, rid, MECHANISM)
-        if command_hash:
-            tier0_request.close_text(root, command_hash, MECHANISM)
-        for a, r in picks:
-            if call_id and layer == "text-gate":
-                r["call_id"] = call_id
-            if layer == "text-gate" and a["verb"] in PUSH_VERBS:
-                r["state"], r["admitted_at"] = "admitted", now
-            else:
-                r["state"], r["consumed_at"], r["consumed_by"] = "consumed", now, layer
-        _save(root, recs)
-        for a, r in picks:
+        entries = [_bypass_entry(a, layer, preview, r.get("approved_by", "unknown")) for a, r in picks]
+        problems = [append_bypass(root, e, say=False) for e in entries]
+        try:
+            # First the requests, then the grants: stopping in between leaves grants that
+            # answer a closed request, which admit nothing.
+            for chash, rid in {(r["command_hash"], r["request_id"]) for _a, r in picks
+                               if r["state"] == "approved" and r["command_hash"]}:
+                tier0_request.close(root, chash, rid, MECHANISM)
+            if command_hash:
+                tier0_request.close_text(root, command_hash, MECHANISM)
+            for a, r in picks:
+                if call_id and layer == "text-gate":
+                    r["call_id"] = call_id
+                if layer == "text-gate" and a["verb"] in PUSH_VERBS:
+                    r["state"], r["admitted_at"] = "admitted", now
+                else:
+                    r["state"], r["consumed_at"], r["consumed_by"] = "consumed", now, layer
+            _save(root, recs)
+        except Exception:
+            problems = [drop_bypass(root, e) for e in entries]
+            raise
+        finally:
+            for problem in filter(None, problems):
+                print(problem, file=sys.stderr)
+        for _a, r in picks:
             log_event(root, r["state"], id=r["id"], action_key=r["key"], layer=layer)
-            _bypass_log(root, a, layer, preview, r.get("approved_by", "unknown"))
     return True
 
 
@@ -950,18 +1039,18 @@ def _main(argv: list[str]) -> int:
         return 2
     cmd = argv[0]
     if cmd == "pending-show":
-        p = read_pending(root)
-        if not p or not p.get("actions"):
+        # Line 1: kind. Line 2: ref. Then what is asked, for the operator to read.
+        q = question(root)
+        if not q:
             return 1
-        for a in p["actions"]:
-            print(describe(a))
+        print(q["kind"], q["ref"], *show_question(q, root), sep="\n")
         return 0
     if cmd in ("approve-pending", "approve-exact"):
-        # approve-pending [ttl] [--i-am-human]. The human check lives HERE, not
+        # approve-pending|approve-exact TTL REF [--i-am-human]; REF is what pending-show
+        # printed with the request the operator read. The human check lives HERE, not
         # only in bin/fw, so the direct module path cannot skip it (T-3593 R2).
         rest = [a for a in argv[1:] if a != "--i-am-human"]
         override = "--i-am-human" in argv[1:]
-        ttl = int(rest[0]) if rest else 300
         if os.environ.get("CLAUDECODE") == "1":
             if not override:
                 print("Refused: Tier 0 approval is human-only (CLAUDECODE=1). An agent "
@@ -970,12 +1059,14 @@ def _main(argv: list[str]) -> int:
             approved_by = "agent-override"
         else:
             approved_by = "human"
+        if len(rest) != 2:
+            print(f"usage: {cmd} TTL REF (REF: see pending-show)", file=sys.stderr)
+            return 2
+        ttl, ref = int(rest[0]), rest[1]
         if cmd == "approve-exact":
-            return 0 if approve_exact(root) else 1
-        granted = approve_pending(root, ttl, approved_by)
-        if granted is None:
-            return 1
-        for rec in granted:
+            approve_exact(root, ttl, ref)
+            return 0
+        for rec in approve_pending(root, ttl, approved_by, ref):
             print(f"{rec['id']}  {describe(rec)}")
         return 0
     if cmd == "use":
@@ -1024,9 +1115,16 @@ if __name__ == "__main__":
     except tier0_request.RequestClosed as exc:
         print(f"Tier 0: {exc}. Run the command again to file a new request.", file=sys.stderr)
         sys.exit(4)
-    except TimeoutError as exc:
+    except RequestChanged as exc:
+        print(f"Tier 0: {exc}. Nothing was changed.", file=sys.stderr)
+        sys.exit(6)
+    except tier0_request.LockBusy as exc:
         print(f"Tier 0: the approval store is busy, nothing was changed ({exc}).", file=sys.stderr)
         sys.exit(5)
     except OSError as exc:
-        print(f"Tier 0: an approval record could not be changed ({type(exc).__name__}: {exc}).", file=sys.stderr)
+        what = tier0_request.MAY_BE_USED
+        if sys.argv[1].startswith("approve-"):
+            what = ("an approval record could not be changed. The request may be closed by this: "
+                    "run the blocked command again to file a new one")
+        print(f"Tier 0: {what} ({type(exc).__name__}: {exc}).", file=sys.stderr)
         sys.exit(5)

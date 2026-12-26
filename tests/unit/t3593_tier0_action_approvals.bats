@@ -285,7 +285,10 @@ _mod() { PROJECT_ROOT="$FX" python3 "$FRAMEWORK_ROOT/lib/tier0_action.py" "$@"; 
 
 @test "R2: an override under CLAUDECODE=1 is recorded as agent-override and carried to the bypass log" {
     _hook "git push --force origin main" 2>/dev/null || true
-    run env CLAUDECODE=1 PROJECT_ROOT="$FX" python3 "$FRAMEWORK_ROOT/lib/tier0_action.py" approve-pending 300 --i-am-human
+    # T-5930: the ref names the request that was shown
+    local ref
+    ref=$(PROJECT_ROOT="$FX" python3 "$FRAMEWORK_ROOT/lib/tier0_action.py" pending-show | sed -n 2p)
+    run env CLAUDECODE=1 PROJECT_ROOT="$FX" python3 "$FRAMEWORK_ROOT/lib/tier0_action.py" approve-pending 300 "$ref" --i-am-human
     [ "$status" -eq 0 ]
     _store | grep -q '"approved_by": "agent-override"'
     run _hook "git push --force origin main"
