@@ -189,3 +189,68 @@ Kept: a run whose approval is already used is allowed even if its log entry fail
 - The two-vendor review of round 3, and the close. Nothing was pushed.
 - **For the operator:** the hook entry sets no timeout or failure rule. Claude Code's changelog lists an
   `onFailure: "block"` setting, which would also cover a hook stopped from outside. That is hook wiring.
+
+# Round 4: what was shown is what is granted
+
+Answers the independent review of round 3 (V1-V4 in the task). Properties only (T-5578).
+
+## Properties that now hold
+
+1. **V1.** The terminal grants exactly the request it showed. It reads the request's id and content once and hands both
+   back when granting. If another request is waiting by then, it refuses ("the request changed while you were approving;
+   run it again"), grants nothing and leaves the new request open.
+2. **V2.** Expiry and clean-up count from the time of the grant, which is recorded on the card, and never remove a
+   request whose grant can still be used. They never replace an unused approval. When a request is gone, the message
+   says it "has expired or was removed".
+3. **V3.** The bypass-log entry, or the event that says it is missing, is written before the approval is used. A hook
+   stopped after using an approval has therefore already recorded the run. If the run is blocked after all, the entry
+   is taken back and a `run-not-admitted` event is recorded.
+4. **V4.** After a partial failure the message says that the approval may be used up and that a new one may be needed.
+   "Nothing was changed" is said only when a lock could not be taken or the request had changed.
+
+## Behaviour changes to know about
+
+- For an exact-text request, the terminal now shows the command (first 200 characters), not only its hash.
+- `approve-pending` and `approve-exact` in the action module need the reference that `pending-show` prints.
+- An expired request that sits beside an unused approval of the same text is removed, with no "expired" card.
+- An approval used while its log entry fails is still allowed and reported, as accepted in round 2.
+
+## Files
+
+`lib/tier0_request.py`, `lib/tier0_action.py`, `agents/context/check-tier0.sh` and the terminal verb in `bin/fw`. No
+template, setting or policy file was edited; the field catalog did not change.
+
+## Test results (2026-12-26)
+
+| What | Result |
+|---|---|
+| `test_t5930_approval_single_use.py` | 144 passed, with and without `PROJECT_ROOT` |
+| The four other listed Python files | 40 passed, with and without `PROJECT_ROOT` |
+| The seven listed bats suites, plus six related ones (13 files) | 166 passed, none skipped, with and without `PROJECT_ROOT` |
+| `test_t5913_field_catalog.py` | 21 passed |
+| `bin/fw test invariants` (all 36 files, run as six groups) | 175 passed, none skipped |
+| `bin/fw vendor self --check`, `bin/fw watchtower current` | in sync, current |
+| Approvals and review pages on the live Watchtower | HTTP 200 |
+| Private reproduction with the request id posted | blocked, allowed once, blocked, blocked |
+
+- Three existing tests now expect the new behaviour: a fresh grant protects an old request, a lock failure is named by
+  its message, and the module's approve verb needs the reference.
+- `tests/governance/test_pretooluse_gates.bats` had two tests that were already red before this round: they expected the
+  question line without a request id. The expectation is corrected.
+- **A mistake, repaired:** two governance suites that both swap the shared `.context/working/focus.yaml` were run at the
+  same time, which left the test's empty value in that file. It was set back to T-5930, the task the parent session
+  had last selected. Any other uncommitted content of that file was not recoverable.
+
+## Commits
+
+- `03017c482` code and tests
+- `8fc40e9db` vendored copy
+- `ac09711d4` corrected expectation in the gates suite
+- this report and the task criteria: the commit that adds this section
+
+## Left for the parent
+
+- The two-vendor review of round 4, and the close. Nothing was pushed.
+- **git pre-push:** the hook refuses correctly but does not print the module's reason, so the V4 wording is not seen
+  there. Its template is versioned and needs reinstalling in each repository, so it was left alone.
+- A hook stopped from outside still does not block the command (T-5939).

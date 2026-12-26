@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T21:50:02Z
-last_update: 2026-12-26T01:22:50Z
+last_update: 2026-12-26T01:27:37Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -117,6 +117,10 @@ cost_estimate_proposed:
 - [x] U3: the action path closes the page's request before the run is admitted; a busy lock or a request that cannot be closed blocks with a reason (tests for each)
 - [x] U4: all lock waits of the hook share one deadline (10 s, at most 20 s); contention ends in a block with a reason (tests: either lock held, both held)
 - [x] U5: withdraw, expiry and card clean-up read and write under the approval lock (tests: each racing a used, rejected and approved request)
+- [x] V1: the terminal grants exactly the request it showed (id and content, from one read); a request that changed meanwhile is refused, stays open, and nothing is granted (tests: the request replaced, altered or withdrawn while the granting step waits for the lock)
+- [x] V2: expiry and clean-up count from the grant time on the card, keep a request whose grant can still be used, and never replace an unused approval; the message says "expired or removed" (tests: old request granted just now, unused approval beside a newer request)
+- [x] V3: the bypass-log entry, or the event that says it is missing, is written before the approval is used, and taken back when the run is blocked (tests: hook killed once the approval is used, on all three paths, with the log working and failing)
+- [x] V4: after a partial failure the message says the approval may be used up and a new one may be needed; "nothing was changed" only when nothing was (tests: four partial failures, one busy store)
 - [ ] A two-vendor independent review of the change before close; existing Tier 0 and approvals tests green; `bin/fw test invariants` passes
 
 ### Human
