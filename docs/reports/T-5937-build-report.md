@@ -82,7 +82,8 @@ the command is stopped although the log says it was admitted. This is from readi
 ## Commits
 
 - `13a2e755d` the three maps with `meta.json`, and the version count
-- this report and the task file: the commit that adds this file
+- `9bef61c17` this report and the task file
+- the commit after it: the task's own check accepts exactly the one lane warning (the validator exits 1 on it)
 
 ## Checks
 

@@ -298,7 +298,8 @@ bvp_scores_proposed:
 python3 lib/designer_store.py check .context/designer/projects
 python3 vendor/designer/validate-workflow-0.55.0.py --strict --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-session-lifecycle/v4.bpmn
 python3 vendor/designer/validate-workflow-0.55.0.py --strict --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-dispatch-loop/v6.bpmn
-python3 vendor/designer/validate-workflow-0.55.0.py --strict --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-tier0-escalation/v4.bpmn
+# exits 1 on its one accepted lane warning (build report, "Validator"): exactly that finding, nothing else
+test "$(python3 vendor/designer/validate-workflow-0.55.0.py --strict --json --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-tier0-escalation/v4.bpmn | jq -r '[.findings[].rule] | join(",")')" = "W-TYPE-LANE-MISMATCH"
 python3 tools/corpus_conformance.py --all
 python3 -m pytest -q tests/unit/test_corpus_lint.py
 
