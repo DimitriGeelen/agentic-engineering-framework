@@ -72,16 +72,6 @@ def test_an_entry_the_task_delivered_is_protected(repo, message, text):
     assert f"{LEARNINGS} no longer has" in why(repo, rev)       # by content, not by who touched it
 
 
-@pytest.mark.parametrize("message", [f"{TID}: note", f"T-2: note, see {TID}", "T-2: note"])
-def test_an_entry_added_at_the_end_after_the_task_delivered_one_is_refused(repo, message):
-    """What the content check costs here. The lines next to the reviewed change are asked for too, and all that was
-    added at the end of the file since before the task's work is one change, so its neighbour is the end of the file.
-    Pinned so that it stays visible; a change of this answer is a change of the rule."""
-    rev = delivered(repo)
-    commit(repo, message, {LEARNINGS: entries(1, 2, 3, 4)}, who=MINE)
-    assert f"{LEARNINGS} no longer has" in why(repo, rev)
-
-
 @pytest.mark.parametrize("other", [F, Z, ".context/arcs/x.yaml", ".context/qa/x.md", ".context/project/controls.yaml",
                                    ".context/project/learnings.yaml.bak"])
 def test_a_register_with_anything_else_counts(repo, other):

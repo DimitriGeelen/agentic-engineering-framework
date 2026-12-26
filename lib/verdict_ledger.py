@@ -5685,12 +5685,15 @@ _NOTHING = "000000"
 _HOLDS: dict[tuple, str] = {}
 
 
-def _lost(root: Path, before: _Entry | None, then: _Entry, now: _Entry) -> str:
+def _lost(root: Path, before: _Entry | None, then: _Entry, now: _Entry, register: bool = False) -> str:
     """'' when the change that made `before` into `then` still stands in `now`, else where it does not. It stands
     when no difference between `then` and `now` overlaps or directly adjoins a changed line, or the place of a
     removed one. What has no lines to compare (binary content, a link, a submodule) and a file that did not
     exist before must be the same as a whole. A file, a link and a submodule are never the same thing, whatever
-    their content; whether a file can be executed counts when it was part of the change."""
+    their content; whether a file can be executed counts when it was part of the change.
+    In a `register` of the project (operator ruling 2026-12-26, T-5904 round 11c) what is only added directly after
+    the last line of a change does not adjoin it, and a file that did not exist before is one change from its first
+    line to its last: verbs append there, and the entry before is as it was."""
     if now == then:
         return ""
     regular = then[0] in _REGULAR and now[0] in _REGULAR
@@ -5700,27 +5703,34 @@ def _lost(root: Path, before: _Entry | None, then: _Entry, now: _Entry) -> str:
         return _WHOLE
     if now[1] == then[1] or before is not None and before[0] in _REGULAR and before[1] == then[1]:
         return ""
-    if before is None:
+    if before is None and not register:
         return "is not as reviewed, and all of it was new"
-    key = (str(root), before, then, now)
+    key = (str(root), before, then, now, register)
     if key not in _HOLDS:
-        _HOLDS[key] = _first_lost(root, before, then, now)
+        _HOLDS[key] = _first_lost(root, before, then, now, register)
     return _HOLDS[key]
 
 
 _WHOLE = "is not as reviewed, and has no lines to compare"
 
 
-def _first_lost(root: Path, before: _Entry, then: _Entry, now: _Entry) -> str:
-    if any(e[0] not in _REGULAR for e in (before, then, now)):
+def _first_lost(root: Path, before: _Entry | None, then: _Entry, now: _Entry, register: bool) -> str:
+    every = [e for e in (before, then, now) if e]
+    if any(e[0] not in _REGULAR for e in every):
         return _WHOLE
-    size = commit_records.sizes(root, (before, then, now))
+    size = commit_records.sizes(root, every)
     if any(b"\0" in commit_records.start(root, oid, n, 8000) for oid, n in size.items()):       # git's own test
         return _WHOLE
-    commit_records.require_comparable(root, (before, then, now))
+    commit_records.require_comparable(root, every)
     since = [old for old, _ in commit_records.hunks(root, then[1], now[1])]
-    for _, (a, b) in commit_records.hunks(root, before[1], then[1]):
-        if any(c <= b and a <= d for c, d in since):
+    if before:
+        made = [new for _, new in commit_records.hunks(root, before[1], then[1])]
+    else:
+        text = commit_records.start(root, then[1], size[then[1]], size[then[1]])
+        made = [(0, text.count(b"\n") + (text[-1:] not in (b"", b"\n")))]
+    for a, b in made:
+        # an addition is an empty range of `then`; git puts it as far down as its text allows
+        if any(c <= b and a <= d and not (register and a < b == c == d) for c, d in since):
             return (f"no longer has the reviewed change at line {a + 1}" if a == b
                     else f"no longer has reviewed lines {a + 1}-{b} as they were")
     return ""
@@ -5847,7 +5857,8 @@ def _change_of(root: Path, rev: str, skip: tuple[str, ...], work: list[commit_re
             if f not in d.left:
                 lost = now is not None and not any(d.commit.sha in earlier[e.commit.sha, f] for e in ds)
             else:
-                lost = now is None or any(_lost(root, was, d.left[f], now) for was in since[d.commit.sha, f])
+                lost = now is None or any(_lost(root, was, d.left[f], now, f in _PROJECT_REGISTERS)
+                                              for was in since[d.commit.sha, f])
             if lost:
                 unplaced.add(f)
     for d in did:                                       # each after all it descends from
@@ -6008,7 +6019,8 @@ def _stale_fault(ctx: _Base, row: dict) -> tuple[str, str] | None:
         commit, or was not like that one yet;
       a reviewed file is gone from its place, whatever it is called now;
       a line the reviewed change added, or the place of one it removed, is not at HEAD as it was at R, together
-      with the lines directly next to it;
+      with the lines directly next to it; in a register of the project, what is only added after its last line is
+        not next to it;
       up to R, others took away or changed work of the task in one of its files, wherever git finds it again, or
       brought back a file it had taken away, or a commit that names the task and is not its own changed a file, or
       no commit of the task's own changed or took away anything that ships; and anything at all changed since.
@@ -6202,7 +6214,7 @@ def _not_at(root: Path, rev: str, was: _Reviewed, now: dict[str, _Entry]) -> str
             return f"{_shown(f)}, reviewed at {rev[:9]}, is gone from there"
         befores, then = was.files[f]
         for before in befores:
-            if lost := _lost(root, before, then, now[f]):
+            if lost := _lost(root, before, then, now[f], f in _PROJECT_REGISTERS):
                 return f"{_shown(f)} {lost} at {rev[:9]}"
     return ""
 
