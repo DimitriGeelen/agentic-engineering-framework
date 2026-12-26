@@ -26,8 +26,8 @@ import sys
 import time
 import uuid
 
-USAGE = ("usage: tier0_request.py acquire FD | close HASH ID MECHANISM | close-approved HASH "
-         "| expire TTL | cleanup PENDING_AGE RESOLVED_AGE")
+USAGE = ("usage: tier0_request.py acquire FD | live HASH ID | close HASH ID MECHANISM "
+         "| close-approved HASH | expire TTL | cleanup PENDING_AGE RESOLVED_AGE")
 LOCK_TIMEOUT = 10.0
 # Upper bound for the hook's shared deadline, whatever TIER0_LOCK_TIMEOUT says. The hook
 # has no timeout of its own in the settings; 60 s is the lowest default Claude Code has had,
@@ -37,6 +37,10 @@ MAX_HOOK_WAIT = 20.0
 
 class RequestClosed(Exception):
     """The request is not open any more: used, rejected, withdrawn, expired or replaced."""
+
+
+class LockBusy(TimeoutError):
+    """A lock was not free in time. Raised before anything is changed."""
 
 
 def approvals_dir(root: str) -> str:
@@ -59,8 +63,17 @@ def new_id() -> str:
     return "T0R-" + uuid.uuid4().hex
 
 
-def now_iso() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+def now_iso(plus: int = 0) -> str:
+    at = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=plus)
+    return at.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _epoch(stamp) -> float:
+    """0 when there is no readable time."""
+    try:
+        return datetime.datetime.fromisoformat(str(stamp).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return 0.0
 
 
 # ── Waiting for locks ─────────────────────────────────────────────────────────
@@ -88,20 +101,20 @@ def deadline(timeout: float) -> float:
 
 
 def flock_until(fd, end: float, what: str) -> None:
-    """Take the lock or raise TimeoutError at `end`. A free lock is taken even after `end`."""
+    """Take the lock or raise LockBusy at `end`. A free lock is taken even after `end`."""
     while True:
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             return
         except BlockingIOError:
             if time.monotonic() >= end:
-                raise TimeoutError(f"{what} is held by another process") from None
+                raise LockBusy(f"{what} is held by another process") from None
             time.sleep(0.05)
 
 
 @contextlib.contextmanager
 def approval_lock(root: str, timeout: float = LOCK_TIMEOUT):
-    """The lock all approvals are given, used and revoked under. Raises TimeoutError.
+    """The lock all approvals are given, used and revoked under. Raises LockBusy.
 
     Under the hook the lock is already held on an inherited descriptor (TIER0_LOCK_FD).
     That is checked, not believed: the descriptor must be the lock file, and locking it
@@ -155,7 +168,23 @@ def _find(root: str, command_hash: str, request_id: str) -> tuple[str, dict]:
         if (request_id and card.get("request_id") == request_id and card.get("status") == status
                 and card.get("command_hash") == command_hash):
             return path, card
-    raise RequestClosed(f"request {request_id or '(no id)'} was already used, rejected or replaced")
+    raise RequestClosed(why_closed(root, command_hash, request_id))
+
+
+def why_closed(root: str, command_hash: str, request_id: str) -> str:
+    """Why a request is not live, as far as the cards still show it."""
+    name = f"request {request_id or '(no id)'}"
+    if not any(os.path.exists(card_path(root, state, command_hash)) for state in ("pending", "resolved")):
+        return f"{name} has expired or was removed"
+    return f"{name} was already used, rejected, withdrawn or replaced, or has expired or was removed"
+
+
+def mark_granted(root: str, command_hash: str, request_id: str, ttl: int) -> None:
+    """Note on the card that the terminal is about to grant this request, and until when, so
+    that expiry and clean-up leave it alone. Raises RequestClosed when it is not live."""
+    path, card = _find(root, command_hash, request_id)
+    card["granted_at"], card["granted_until"] = now_iso(), now_iso(ttl)
+    write_card(path, card)
 
 
 def live(root: str, command_hash: str, request_id: str) -> bool:
@@ -264,36 +293,62 @@ def _card_or_fields(path: str) -> dict:
     return card
 
 
+def _age(card: dict, since: float) -> float:
+    """Seconds since the request was filed (`since`) or granted, whichever is later; 0 while
+    its grant can still be used."""
+    now = time.time()
+    if now < _epoch(card.get("granted_until")):
+        return 0
+    return now - max(since, _epoch(card.get("granted_at")))
+
+
 def expire(root: str, ttl: int) -> int:
-    """Open requests older than `ttl` seconds become expired. Returns how many."""
+    """Open requests older than `ttl` seconds become expired. Returns how many.
+
+    A request that was granted counts from its grant. An unused approval already on record
+    for the same text is never overwritten: the open request is then only removed.
+    """
     count = 0
     with approval_lock(root):
         for path in sorted(glob.glob(os.path.join(approvals_dir(root), "pending-*.yaml"))):
             card = _card_or_fields(path)
-            try:
-                filed = datetime.datetime.fromisoformat(str(card["timestamp"]).replace("Z", "+00:00"))
-            except (KeyError, ValueError):
+            filed = _epoch(card.get("timestamp"))
+            if not filed or _age(card, filed) <= ttl:
                 continue
-            if time.time() - filed.timestamp() <= ttl:
-                continue
-            card["status"] = "expired"
-            write_card(path, card)
-            os.replace(path, path.replace("pending-", "resolved-"))
+            resolved = os.path.join(approvals_dir(root), "resolved-" + os.path.basename(path)[len("pending-"):])
+            # A card that is there but cannot be read may be an approval too.
+            if os.path.exists(resolved) and read_card(resolved).get("status", "approved") == "approved":
+                os.unlink(path)
+            else:
+                card["status"] = "expired"
+                write_card(path, card)
+                os.replace(path, resolved)
             count += 1
     return count
 
 
 def cleanup(root: str, pending_age: int, resolved_age: int) -> int:
-    """Delete cards whose file is older than the given ages. Returns how many."""
+    """Delete cards whose file, and whose grant, is older than the given ages. Returns how many."""
     count = 0
     with approval_lock(root, timeout=0):  # housekeeping never waits; the next run does it
         for state, age in (("pending", pending_age), ("resolved", resolved_age)):
             for path in glob.glob(os.path.join(approvals_dir(root), f"{state}-*.yaml")):
                 with contextlib.suppress(FileNotFoundError):
-                    if time.time() - os.stat(path).st_mtime > age:
+                    changed = os.stat(path).st_mtime
+                    if time.time() - changed > age and _age(read_card(path), changed) > age:
                         os.unlink(path)
                         count += 1
     return count
+
+
+MAY_BE_USED = ("an approval record could not be changed. The approval may be used up all the same: "
+               "if the command is blocked again, a new approval is needed")
+FAILED_PARTWAY = {
+    "close": MAY_BE_USED,
+    "close-approved": MAY_BE_USED,
+    "expire": "a request could not be expired; others may have been expired already",
+    "cleanup": "a card could not be removed; others may have been removed already",
+}
 
 
 def _main(argv: list[str]) -> int:
@@ -305,6 +360,9 @@ def _main(argv: list[str]) -> int:
             end = time.monotonic() + hook_wait()
             print(end, flush=True)
             flock_until(int(args[0]), end, "the approval lock")
+        elif cmd == "live" and len(args) == 2:
+            with approval_lock(root):
+                _find(root, *args)
         elif cmd == "close" and len(args) == 3:
             with approval_lock(root):
                 close(root, *args)
@@ -322,8 +380,12 @@ def _main(argv: list[str]) -> int:
     except RequestClosed as exc:
         print(f"Tier 0: {exc}.", file=sys.stderr)
         return 4
-    except OSError as exc:  # TimeoutError included
-        print(f"Tier 0: nothing was changed ({type(exc).__name__}: {exc}).", file=sys.stderr)
+    except LockBusy as exc:
+        print(f"Tier 0: the approval store is busy, nothing was changed ({exc}).", file=sys.stderr)
+        return 1
+    except OSError as exc:
+        print(f"Tier 0: {FAILED_PARTWAY.get(cmd, 'a record could not be read')} "
+              f"({type(exc).__name__}: {exc}).", file=sys.stderr)
         return 1
     return 0
 

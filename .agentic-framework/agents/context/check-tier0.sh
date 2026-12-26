@@ -825,26 +825,32 @@ _t0_report_log_failure() {
     T0_MSG="$1" python3 -c 'import json, os; print(json.dumps({"systemMessage": os.environ["T0_MSG"]}))' 2>/dev/null \
         || echo '{"systemMessage": "Tier 0: an approved run was admitted, but recording it failed. See the hook output."}'
 }
-# _t0_log_admitted MECHANISM — one bypass-log entry for an exact-text run, written
-# by the same writer and under the same lock as the action path's entries.
-# Synchronous: a background writer cannot report.
+# The bypass-log entry of an exact-text run, written by the same writer and under the
+# same lock as the action path's entries. Synchronous: a background writer cannot report.
+# It is written BEFORE the approval is used up, so a hook that is stopped at any point
+# after that has left the entry, or the event that says it is missing. When the run is
+# blocked after all, _t0_log_blocked takes the entry back.
+T0_LOG_PROBLEM=""
+T0_ADMITTED_AT=""
+# _t0_log_entry record_admitted|record_not_admitted MECHANISM — stdout: what went wrong.
 # Data passed via env vars to avoid shell interpolation into source code (T-595)
-_t0_log_admitted() {
-    local err
-    err=$(T0_LIB="$FRAMEWORK_ROOT/lib" \
+_t0_log_entry() {
+    T0_LIB="$FRAMEWORK_ROOT/lib" \
         T0_ROOT="$PROJECT_ROOT" \
         T0_DESCRIPTION="$DESCRIPTION" \
         T0_COMMAND_PREVIEW="${COMMAND:0:120}" \
         T0_COMMAND_HASH="$COMMAND_HASH" \
-        T0_MECHANISM="$1" \
+        T0_ADMITTED_AT="$T0_ADMITTED_AT" \
+        T0_WHAT="$1" \
+        T0_MECHANISM="$2" \
         python3 -c "
-import datetime, os, sys
+import os, sys
 sys.path.insert(0, os.environ['T0_LIB'])
 import tier0_action
 
 root = os.environ['T0_ROOT']
 entry = {
-    'timestamp': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+    'timestamp': os.environ['T0_ADMITTED_AT'],
     'tier': 0,
     'risk': os.environ['T0_DESCRIPTION'],
     'command_preview': os.environ['T0_COMMAND_PREVIEW'],
@@ -853,8 +859,20 @@ entry = {
     'mechanism': os.environ['T0_MECHANISM'],
     'match_path': 'command-hash',
 }
-sys.exit(1 if tier0_action.record_admitted(root, entry) else 0)
-" 2>&1 >/dev/null) && return 0
+if os.environ['T0_WHAT'] == 'record_admitted':
+    problem = tier0_action.record_admitted(root, entry)
+else:
+    problem = tier0_action.record_not_admitted(root, entry)
+    print(problem, file=sys.stderr)
+sys.exit(1 if problem else 0)
+" 2>&1 >/dev/null
+}
+# _t0_log_admitted MECHANISM — a failure is kept in T0_LOG_PROBLEM and shown once the run
+# really is admitted.
+_t0_log_admitted() {
+    local err
+    T0_ADMITTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    err=$(_t0_log_entry record_admitted "$1") && return 0
     case "$err" in
         "Tier 0: "*) ;;
         *)  # The writer itself could not run, so it reported nothing: do it here.
@@ -864,7 +882,13 @@ sys.exit(1 if tier0_action.record_admitted(root, entry) else 0)
                 >> "$PROJECT_ROOT/.context/working/tier0-action-events.jsonl"; } 2>/dev/null \
                 || err="$err The event could not be recorded either." ;;
     esac
-    _t0_report_log_failure "$err"
+    T0_LOG_PROBLEM="$err"
+}
+# _t0_log_blocked MECHANISM — the run just logged is blocked after all.
+_t0_log_blocked() {
+    local err
+    err=$(_t0_log_entry record_not_admitted "$1") && return 0
+    T0_BLOCK_NOTE="${T0_BLOCK_NOTE:+$T0_BLOCK_NOTE }${err##*$'\n'}"
 }
 _t0_unlock() {
     if [ "$T0_LOCKED" = 1 ]; then exec 8>&-; T0_LOCKED=0; unset TIER0_LOCK_FD; fi
@@ -907,6 +931,7 @@ if [ "$T0_LOCKED" = 1 ] && [ -n "$ACTIONS_JSON" ] && [ -f "$T0_ACTION_PY" ]; the
     fi
     T0_BLOCK_NOTE="$T0_USE_ERR"
     if [ "$T0_USE_STATUS" != 1 ]; then
+        [ -n "$T0_USE_ERR" ] || T0_CONSUME_FAILED=1  # it was stopped before it could say
         _t0_unlock  # the note says what failed; the legs below need the lock
     fi
 fi
@@ -927,16 +952,22 @@ if [ "$T0_LOCKED" = 1 ] && [ -f "$APPROVAL_FILE" ]; then
             # not single-use, so it admits nothing.
             # Its request is closed first: a grant whose request is already used or
             # rejected (status 4) admits nothing and is removed below.
-            T0_USE_ERR=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_REQUEST_PY" close "$COMMAND_HASH" "$APPROVAL_REQUEST" "fw tier0 approve" 2>&1 >/dev/null)
+            T0_USE_ERR=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_REQUEST_PY" live "$COMMAND_HASH" "$APPROVAL_REQUEST" 2>&1 >/dev/null)
             T0_USE_STATUS=$?
-            if [ "$T0_USE_STATUS" = 0 ] && rm -f "$APPROVAL_FILE" 2>/dev/null && [ ! -e "$APPROVAL_FILE" ]; then
-                # T-1508 / round 4: sentinel so the duplicate fire of THIS call passes.
-                _t0_mark_consumed
-                _t0_unlock
+            if [ "$T0_USE_STATUS" = 0 ]; then
                 _t0_log_admitted "fw tier0 approve"
-                exit 0
+                T0_USE_ERR=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_REQUEST_PY" close "$COMMAND_HASH" "$APPROVAL_REQUEST" "fw tier0 approve" 2>&1 >/dev/null)
+                T0_USE_STATUS=$?
+                if [ "$T0_USE_STATUS" = 0 ] && rm -f "$APPROVAL_FILE" 2>/dev/null && [ ! -e "$APPROVAL_FILE" ]; then
+                    # T-1508 / round 4: sentinel so the duplicate fire of THIS call passes.
+                    _t0_mark_consumed
+                    _t0_unlock
+                    _t0_report_log_failure "$T0_LOG_PROBLEM"
+                    exit 0
+                fi
+                _t0_log_blocked "fw tier0 approve"
             fi
-            T0_BLOCK_NOTE="$T0_USE_ERR"
+            T0_BLOCK_NOTE="$T0_USE_ERR${T0_BLOCK_NOTE:+ $T0_BLOCK_NOTE}"
             [ "$T0_USE_STATUS" = 4 ] || T0_CONSUME_FAILED=1
         fi
     fi
@@ -991,12 +1022,14 @@ except:
         # Valid Watchtower approval — mark it consumed (single-use, file kept for
         # the audit trail), then allow. T-5930: this card is the only record of a
         # Watchtower approval, and it admits the run only once it is marked.
+        _t0_log_admitted "watchtower"
         if PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_REQUEST_PY" close-approved "$COMMAND_HASH" 2>/dev/null; then
             _t0_mark_consumed
             _t0_unlock
-            _t0_log_admitted "watchtower"
+            _t0_report_log_failure "$T0_LOG_PROBLEM"
             exit 0
         fi
+        _t0_log_blocked "watchtower"
         T0_CONSUME_FAILED=1
     fi
 fi
@@ -1061,8 +1094,10 @@ echo "  used (fail closed). Run the command again when nothing else holds it." >
 fi
 if [ "$T0_CONSUME_FAILED" = 1 ]; then
 echo "" >&2
-echo "  NOTE: an approval exists but could not be marked as used, so it admits" >&2
-echo "  nothing (fail closed). Check that .context/ is writable." >&2
+echo "  NOTE: an approval exists but could not be marked as used, so this run is" >&2
+echo "  blocked (fail closed). The approval may be used up all the same: if the" >&2
+echo "  command is blocked again, a new approval is needed. Check that .context/ is" >&2
+echo "  writable." >&2
 fi
 if [ -n "$T0_BLOCK_NOTE" ]; then
 echo "" >&2
@@ -1149,6 +1184,8 @@ with tier0_request.approval_lock(root):
     if not request_id or prior.get('status') != 'pending' or prior.get('command_hash') != data['command_hash'] \
             or request_id == tier0_request.read_card(os.environ['T0_RESOLVED']).get('request_id'):
         request_id = tier0_request.new_id()
+    else:  # a grant already given for it keeps protecting it from expiry and clean-up
+        data.update({k: prior[k] for k in ('granted_at', 'granted_until') if k in prior})
     data['request_id'] = request_id
     # The old questions go first, so a failure below cannot leave one that names a
     # request which was replaced.
@@ -1158,12 +1195,15 @@ with tier0_request.approval_lock(root):
         import tier0_action
         tier0_action.write_pending(root, json.loads(os.environ['T0_ACTIONS']), 'text-gate',
                                    os.environ.get('T0_CMD', ''), data['command_hash'], request_id)
-    with open(tier0_request.hash_pending_path(root), 'w') as f:
+    # Renamed into place: the terminal verb reads it without the lock.
+    asked = tier0_request.hash_pending_path(root)
+    with open(asked + '.tmp', 'w') as f:
         f.write(f"{data['command_hash']} {int(time.time())} PENDING {request_id}\n")
+    os.replace(asked + '.tmp', asked)
 PY
 then
-    echo "  NOTE: the request could not be filed, so there is nothing to approve yet," >&2
-    echo "  here or on the approvals page. Run the command again to file it." >&2
+    echo "  NOTE: the request could not be filed, or only in part, so there may be" >&2
+    echo "  nothing to approve yet. Run the command again to file it." >&2
 fi
 
 # Push notification for Tier 0 block (T-709)

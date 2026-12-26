@@ -9810,8 +9810,6 @@ DEPLOYEOF
         TIER0_TTL_HUMAN=$(_fw_humanize_seconds "$TIER0_TTL_RESOLVED")
         case "$tier0_subcmd" in
             approve)
-                PENDING_FILE="$PROJECT_ROOT/.context/working/.tier0-approval.pending"
-                ACTION_PENDING="$PROJECT_ROOT/.context/working/.tier0-action.pending.json"
                 T0_ACTION_PY="$FRAMEWORK_ROOT/lib/tier0_action.py"
                 # T-3593: human-only, structurally. An agent approving its own
                 # Tier 0 block is the exact authority the gate withholds.
@@ -9826,11 +9824,16 @@ DEPLOYEOF
                     echo "  cd $PROJECT_ROOT && $_t0_fw tier0 approve" >&2
                     exit 1
                 fi
-                if [ -f "$ACTION_PENDING" ] && [ -f "$T0_ACTION_PY" ]; then
+                # T-5930: ONE read gives the request's kind, its ref (id and content) and the
+                # text shown below. The ref is handed back when granting, which is refused
+                # when another request is waiting by then.
+                _t0_shown=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_ACTION_PY" pending-show) || _t0_shown=""
+                { IFS= read -r _t0_kind; IFS= read -r _t0_ref; } <<<"$_t0_shown"$'\n' || true
+                if [ "$_t0_kind" = "action" ]; then
                     echo -e "${BOLD}Tier 0 Approval — action(s)${NC}"
                     echo ""
                     echo "  You are approving, each ONCE, for ${TIER0_TTL_HUMAN} (${TIER0_TTL_RESOLVED}s):"
-                    PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_ACTION_PY" pending-show | sed 's/^/    - /'
+                    sed '1,2d;s/^/    - /' <<<"$_t0_shown"
                     echo ""
                     echo "  A retry in the same plain shape (flag order, spacing, a cd prefix)"
                     echo "  matches; a different ref, remote, branch or path does not."
@@ -9838,7 +9841,7 @@ DEPLOYEOF
                     _t0_override=""
                     [ "$_t0_human" = true ] && _t0_override="--i-am-human"
                     # shellcheck disable=SC2086  # empty or one flag, by construction
-                    if ! _t0_err=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_ACTION_PY" approve-pending "$TIER0_TTL_RESOLVED" $_t0_override 2>&1 >/dev/null); then
+                    if ! _t0_err=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_ACTION_PY" approve-pending "$TIER0_TTL_RESOLVED" "$_t0_ref" $_t0_override 2>&1 >/dev/null); then
                         echo -e "${RED}Approval failed — nothing was approved:${NC} ${_t0_err}" >&2
                         exit 1
                     fi
@@ -9847,15 +9850,15 @@ DEPLOYEOF
                     echo -e "${GREEN}Approved.${NC} Logged to .context/working/tier0-action-events.jsonl. Retry now."
                     exit 0
                 fi
-                if [ ! -f "$PENDING_FILE" ]; then
+                if [ "$_t0_kind" != "exact" ]; then
                     echo -e "${YELLOW}No pending Tier 0 block to approve${NC}"
                     echo "A Tier 0 block must occur first before you can approve it."
                     exit 1
                 fi
-                PENDING_HASH=$(awk '{print $1}' "$PENDING_FILE")
                 echo -e "${BOLD}Tier 0 Approval${NC}"
                 echo ""
-                echo -e "  Approving command with hash: ${CYAN}${PENDING_HASH:0:16}...${NC}"
+                echo "  You are approving this exact command text:"
+                sed '1,2d;s/^/    /' <<<"$_t0_shown"
                 echo ""
                 echo -e "  ${YELLOW}This allows a blocked destructive command to execute once.${NC}"
                 echo -e "  The approval expires in ${TIER0_TTL_HUMAN} (${TIER0_TTL_RESOLVED}s) and is logged for audit."
@@ -9865,7 +9868,7 @@ DEPLOYEOF
                 _t0_override=""
                 [ "$_t0_human" = true ] && _t0_override="--i-am-human"
                 # shellcheck disable=SC2086  # empty or one flag, by construction
-                if ! _t0_err=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_ACTION_PY" approve-exact $_t0_override 2>&1 >/dev/null); then
+                if ! _t0_err=$(PROJECT_ROOT="$PROJECT_ROOT" python3 "$T0_ACTION_PY" approve-exact "$TIER0_TTL_RESOLVED" "$_t0_ref" $_t0_override 2>&1 >/dev/null); then
                     echo -e "${RED}Approval failed — nothing was approved:${NC} ${_t0_err}" >&2
                     exit 1
                 fi
