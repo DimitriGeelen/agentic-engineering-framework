@@ -72,6 +72,9 @@ bvp_scores_proposed:
 ## Problem Statement
 
 <!-- What problem are we exploring? For whom? Why now? -->
+Which kind of credential each kind of agent may use, and what happens when one fails. Today the framework says only that workers never reuse an interactive login. proxmox-ring20-management (their T-3177, msg b891576d, 2026-12-26) found two things: a copied interactive login does break (logouts, revoked on double renewal), so that rule holds; but the failure they actually had lies outside it. A long-running interactive agent's own login died unattended; the wrapper restarted it into the same dead login, and it sat idle for 33 days with no alarm (our T-5954, T-5955, T-5956). Their draft rules R1-R5 by use case: workers, CI and sandboxes use a long-lived token; long-running agents may use either kind, declared, with an alarm when the credential is refused; never a token that overrides a person's own login; one token per failure domain. Input: their report docs/reports/T-3177-credential-kind-rule.md in the ring20 project.
+
+**Operator ruling (2026-12-26, option 1):** AEF owns the framework rule and runs it under this inception, with ring20's document as the first input. Ask the other projects (832, 010-termlink, the ontology agent) which credential kinds their workers and long-running agents use, and add their cases. Then draft one external review brief (two-vendor panel) and bring it to the operator before any review runs. Work starts after be.122. ring20 trials the low-risk local parts meanwhile and adopts AEF's version when published.
 
 ## Assumptions
 
@@ -94,6 +97,14 @@ bvp_scores_proposed:
      §Disposition Gate. Bypass: --skip-disposition-gate "rationale" (direct) or
      FW_SKIP_DISPOSITION_GATE=1 (env-var, T-1890 producer/consumer parity).
 -->
+- **IW-1: Which credential kind may each kind of agent use (dispatched worker, CI or sandbox, long-running interactive agent), and is one rule enough or does it need rules by use case?**
+  confidence: 1
+  disposition: open
+  rationale: ring20 draft R1-R5 (their T-3177); cases from other projects requested 2026-12-26.
+- **IW-2: What must happen when an agent's credential is refused (stop restarting, alarm, who is told), and how is that detected?**
+  confidence: 1
+  disposition: open
+  rationale: ring20's 33-day idle case; overlaps T-5954, T-5955, T-5956.
 
 ## Exploration Plan
 
