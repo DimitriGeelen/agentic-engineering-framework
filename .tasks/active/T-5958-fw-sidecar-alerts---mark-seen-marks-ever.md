@@ -107,11 +107,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `--mark-seen` takes ids (full or the printed prefix) and marks only those; an unknown or ambiguous id is refused with a reason; a bare `--mark-seen` marks nothing and prints how to name ids
-- [ ] Race test: a message stored after the agent's read and before `--mark-seen <ids>` stays unseen and is listed by the next `alerts`
-- [ ] Messages withheld as "already shown" that were never read can be listed (verb or flag), and this session's aeebab31 appears in it
-- [ ] `/resume` (.claude/commands/resume.md and lib/templates/resume-md.md, kept identical) and any other caller use the id form; the read-only allowlist in agents/context/lib/safe-commands.sh still admits it
-- [ ] Tests pin the above; vendored copy in sync
+- [x] `--mark-seen` takes ids (full or the printed prefix) and marks only those; an unknown or ambiguous id is refused with a reason; a bare `--mark-seen` marks nothing and prints how to name ids
+- [x] Race test: a message stored after the agent's read and before `--mark-seen <ids>` stays unseen and is listed by the next `alerts`
+- [x] Messages withheld as "already shown" that were never read can be listed (verb or flag), and this session's aeebab31 appears in it
+- [x] `/resume` (.claude/commands/resume.md and lib/templates/resume-md.md, kept identical) and any other caller use the id form; the read-only allowlist in agents/context/lib/safe-commands.sh still admits it
+- [x] Tests pin the above; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -298,8 +298,17 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest tests/unit/test_t5958_mark_seen_named.py tests/unit/test_sidecar_alerts_t3856.py tests/unit/test_sidecar_dm_unacted_t4880.py -q > /tmp/.t5958-py 2>&1 && grep -q passed /tmp/.t5958-py
+timeout 300 bats tests/unit/t3425_sidecar_read_allowlist.bats tests/unit/t4562_resume_template_safe.bats > /tmp/.t5958-bats 2>&1 && ! grep -q "^not ok" /tmp/.t5958-bats
+cmp .claude/commands/resume.md lib/templates/resume-md.md
+bin/fw vendor self --check --task T-5958
 
 ## RCA
+
+**Symptom:** two peer messages were withheld as "already shown" although no agent had read them.
+**Root cause:** `--mark-seen` acted on whatever was unseen when it ran, not on what the agent had read.
+**Why structurally allowed:** `/resume` prescribed the bulk form, and nothing listed mail that was marked shown without evidence of being read.
+**Prevention:** marking needs named ids; `test_t5958_mark_seen_named.py` pins the race; `alerts` counts and `held-unsurfaced --withheld` lists such mail.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -378,6 +387,11 @@ bvp_scores_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-26 — listing withheld mail
+- **Chose:** `held-unsurfaced --withheld`; named marks are stored as `alerts-named`, so naming a message removes it from the list.
+- **Why:** extends the existing verb and leaves its default output, which doctor and audit read, unchanged.
+- **Rejected:** marking only the ids printed by the same call: with the output discarded, nobody has read those either.
 
 ## Decision
 
