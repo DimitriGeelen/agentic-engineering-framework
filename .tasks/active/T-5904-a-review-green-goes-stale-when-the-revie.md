@@ -129,6 +129,14 @@ bvp_scores_proposed:
 - [x] G7: a git listing, id or size that is incomplete or malformed is the typed unreadable reason
 - [x] G8: a merge of the task after the review counts with everything it differs in from any of its parents
 - [x] G9: whole git commands have a size limit; commit ids go by standard input or in groups, and what cannot be bounded is the typed unreadable reason
+- [x] H1: each task commit's work in a file is compared with what the task's next commit there started from, on every line of descent, or with the reviewed revision; where it is not whole the file is unplaced, found elsewhere or not, and the green is stale after any later change (replaces the placement test of G4); order is by ancestry only
+- [x] H2: any work of the task after the review, outside framework state and release artifacts, is stale, whatever became of it, unless everything that ships is as it was reviewed
+- [x] H3: files changed before the review by commits that name the task and are not its own are unplaced
+- [x] H4: an object that is missing is accepted only for a submodule entry; any other is the typed unreadable reason
+- [x] H5: an answer for another number of commits than were asked about is the typed unreadable reason
+- [x] H6: a git read that cannot be started raises the ledger's own type, and every error the check can meet is a refusal
+- [x] H7: git's rename limit is always given, so no configured limit skips the comparison (tested)
+- [x] H8: the pass without following moves is described as what it is: it can only refuse more, never less
 - [ ] A two-vendor independent review of the change before close
 
 ### Human
@@ -319,6 +327,7 @@ bvp_scores_proposed:
 python3 -m pytest -q tests/unit/test_t5904_staleness.py > /tmp/t5904-v.out 2>&1 && grep -q passed /tmp/t5904-v.out
 python3 -m pytest -q tests/unit/test_t5904_round2_history_of_the_paths.py > /tmp/t5904-r2.out 2>&1 && grep -q passed /tmp/t5904-r2.out
 python3 -m pytest -q tests/unit/test_t5904_round3_content.py > /tmp/t5904-r3.out 2>&1 && grep -q passed /tmp/t5904-r3.out
+python3 -m pytest -q tests/unit/test_t5904_round6_displacement.py tests/unit/test_t5904_round6_answers.py > /tmp/t5904-r6.out 2>&1 && grep -q passed /tmp/t5904-r6.out
 python3 -m pytest -q tests/unit/t4779_stale_review_release_test.py tests/unit/t5116_stale_mention_test.py > /tmp/t5904-w.out 2>&1 && grep -q passed /tmp/t5904-w.out
 bin/fw vendor self --check --task T-5904
 

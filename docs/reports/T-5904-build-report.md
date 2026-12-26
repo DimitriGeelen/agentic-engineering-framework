@@ -421,3 +421,73 @@ the separate treatment of unnamed commits that a merge of the task brought in (G
   T-5910 included; `tests/manual` left out because it starts live reviews), first without and then with `PROJECT_ROOT`: 126 green each time, the
   other two are helper files without tests. `FW_DISPATCHED_WORKER` was unset, as before.
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
+
+## Round 6: displacement
+
+Fixes for the two independent reviews of round 5. Where this section differs from the text above, this section holds.
+
+Commits: `84a3d6915` (code and tests), `68ac91e79` (vendored copy), `a951d809d` (one more check of git's answer, with its test), `8cab4e88d`
+(its vendored copy), `e85cca99a` and `97f414400` (two T-5892 tests), and the commit that adds this section and criteria H1-H8 in the task file.
+
+### What holds now
+
+| | Property |
+|---|---|
+| H1 | What each task commit left in a file is compared with what the task's next commit there started from, on every line of descent, or with the reviewed revision where there is none. If it is not whole there, or the file is absent, the file is **unplaced**: the green is stale after any later change outside framework state and release artifacts. Finding a copy or a new name places nothing; following moves only adds protection. Only parent links decide what comes after what. |
+| H1, further than asked | Each commit is judged from before *all* the task's earlier commits on that file, also through the task's own rename. Otherwise, work of an earlier commit that others removed after a later one would not be noticed. |
+| H2 | Any work of the task after the review, outside framework state and release artifacts, is stale, whatever became of it. The one exception: when everything that ships is identical to the reviewed revision, no question is asked. |
+| H3 | Files changed before the review by commits that name the task but are not its own are unplaced, a merge's against every parent. |
+| H4 | A missing object is accepted only for a submodule entry. Any other is the typed unreadable reason. |
+| H5 | `_commit_paths` refuses an answer for another number of commits than were asked about, for all its callers. |
+| H6 | `_git_raw` raises `HistoryUnreadable` for a command that is too long or an environment git cannot read. `RUN_ERRORS` did not cover `ValueError` (text that cannot be an argument or does not decode): that was a crash, never a green, and is now the typed refusal too. |
+| H7 | The call already gave an explicit limit, `-l0`, which is git's "no limit". No code changed; tests with `diff.renameLimit=1` added. |
+| H8 | The docstring is corrected, the pass is not made identical: without following moves the check can only refuse more, never less. |
+
+Also new: a path that git says a commit changed, but lists neither in it nor in any parent, is the typed unreadable reason.
+
+### Measured
+
+149 pairs of a task and a reviewed revision with a green, 18 on active tasks. Both rows were measured side by side, six checks at once, on a
+host busy with other work:
+
+| | stale | on active tasks | run time per revision: median, 90 % within, slowest |
+|---|---|---|---|
+| round 5 | 108 | 15 | 1.4 s, 2.4 s, 9.0 s |
+| **round 6** | **120** | **16** | 1.5 s, 2.8 s, 12.9 s |
+
+- The final code, with the extra check, gives the same 120 and 16 (1.7 s, 3.4 s, 11.6 s under higher load). None is unreadable, none is fresh again.
+- **Newly affected active task: T-4458.** Later work by others changed what it had made of some of its files before the review, and two commits name it.
+  Active tasks with a stale green: T-2410, T-2801, T-3078, T-3541, T-4239, T-4458, T-5301, T-5517.
+- The other 11 new ones are on finished tasks: T-3335, T-3999, T-4000, T-4001, T-4350, T-4394, T-5084, T-5085, T-5167, T-5629 (two revisions).
+  Of all 12, six are stale by H3 alone, two by H1 alone, four by both.
+- 67 pairs have unplaced files (2 in round 5); 55 of them were stale already.
+
+### For the operator and the reviewers
+
+1. **H3 is the broadest rule.** One earlier commit that mentions the task, a field-test record for example, is enough: the green is stale at the next change.
+2. A file that others renamed before the review now makes the green stale at the next change, also when git finds the new name.
+3. Out of scope, as instructed: finding 2 of the codex review of round 5, a verbatim copy made before the review of a task file that stays unchanged at
+   its reviewed place. The reviewed lines still ship where they were reviewed.
+4. Known limit: H2 covers the task's own commits. A later commit that only names the task still counts only through the reviewed files.
+   The limits of round 5 on the form of git's answers about older commits still apply.
+
+### Tests
+
+- New: `tests/unit/test_t5904_round6_displacement.py` (31 cases) and `tests/unit/test_t5904_round6_answers.py` (24). Of the 54 cases of the first commit,
+  41 fail against the code of round 5, some only because a function or its arguments are new. The rest are controls, or pin what already held (H7).
+- Changed, because a file displaced before the review is now stale at the next change:
+  - Expectation: `test_a_file_renamed_before_the_review_is_reviewed_under_its_new_name`, `test_a_file_that_went_away_before_the_review_is_looked_for_everywhere`,
+    `test_the_old_name_was_in_use_again_before_the_review`, `test_a_line_the_task_restored_is_protected`, `test_a_split_before_the_review_is_followed`,
+    `test_an_empty_answer_about_moves_before_the_review_places_nothing` (now `test_no_answer_about_moves_before_the_review_places_anything`).
+  - Set-up (a copy, and the original gone on with, so that following moves is still what is tested): `test_no_setting_changes_the_answer`,
+    `test_no_answer_is_unreadable`, `test_every_file_made_from_a_reviewed_one_must_have_the_change`, `test_every_question_about_paths_is_asked_at_the_top`,
+    `test_no_inherited_way_to_read_paths_changes_the_answer`, `test_commands_about_many_paths`, `test_more_paths_than_git_is_given_by_name`,
+    `test_a_failed_read_is_unreadable`.
+- Changed for H2: `test_new_work_of_the_task_that_went_on_under_another_name`, and in T-5892 `test_other_work_on_a_reviewed_file_is_not_stale` (its last line).
+- Changed for the wording, argument or error type: `test_work_that_cannot_be_placed_is_stale_after_any_change`, `test_sizes_that_are_not_whole_are_refused`,
+  `test_a_command_that_is_too_long_is_not_run`. The list of history readers in `test_t5892_round4_completeness.py` has one more.
+- Regression: the 130 Python files under `tests/` that name `verdict_ledger` or `commit_records` (T-5904, T-5892, T-5879, T-5908 and T-5910 included;
+  `tests/manual` left out because it starts live reviews), library code as of `8cab4e88d`. Without `PROJECT_ROOT`: 126 green and two T-5892 files with
+  one outdated test each; those tests were then changed (`e85cca99a`, `97f414400`) and both files pass. Then with `PROJECT_ROOT`: all 128 green.
+  The other two are helper files without tests. `FW_DISPATCHED_WORKER` was unset, as before.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
