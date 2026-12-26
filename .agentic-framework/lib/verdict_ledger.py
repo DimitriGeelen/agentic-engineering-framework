@@ -5544,9 +5544,8 @@ _NOT_WORK = (
 
 #: Release artifacts (T-4779): generated copies of source, written by a release commit that names
 #: every shipped task. They change nothing that was reviewed; a change to the source they are
-#: generated from is judged on the source path itself. A later commit of the task's own that touches one
-#: is its work all the same (T-5904 round 10), and `_is_task_work` says which are: a release that names the
-#: task is not one only when its subject has another task's id.
+#: generated from is judged on the source path itself. That holds for a commit of the task's own too
+#: (operator ruling 2026-12-26, T-5904). Accepted limit: a hand edit to an artifact is not noticed.
 _RELEASE_ARTIFACTS = ("dist/",)
 
 #: T-5079 (832 proposal): a project may declare more release-artifact paths in RELEASE_ARTIFACT_PATHS.
@@ -5997,8 +5996,8 @@ def _stale_fault(ctx: _Base, row: dict) -> tuple[str, str] | None:
 
         R is not in HEAD's history;
       a commit after R is work of the task, which was never reviewed (T-5116), whatever became of it, a merge with
-        all that it differs in from any of its parents, and also one that changes release artifacts or no file at
-        all; only one that changes nothing but framework state (`_NOT_WORK`) is not; or it names the task and
+        all that it differs in from any of its parents, and also one that changes no file at all; only one that
+        changes nothing but framework state (`_NOT_WORK`) and release artifacts is not; or it names the task and
         changes a reviewed file, whatever became of that, or has or gets a file made from one, also from one that
         the task took away;
       a reviewed file is gone from its place, whatever it is called now;
@@ -6010,7 +6009,8 @@ def _stale_fault(ctx: _Base, row: dict) -> tuple[str, str] | None:
 
     The reviewed change is the diff from before the task's first commit to R, and from before each of its commits
     to R, at the paths these changed, a merge counted against every parent. Release artifacts (T-4779) and framework
-    state are left out of it. When all but framework state is at HEAD as at R, nothing is asked. Who made a commit is not asked (operator ruling 2026-12-25).
+    state are left out of it. When all but these is at HEAD as at R, nothing is asked. Who made a commit is not
+    asked (operator ruling 2026-12-25).
     R is recorded as the whole id of a commit; what can come to mean another commit is refused.
     What cannot be read is a refusal of its own type, Unreadable."""
     rev = str(row.get("revision") or "")
@@ -6065,27 +6065,24 @@ def _stale_since(ctx: _Base, rev: str) -> tuple[str, str] | None:
             raise HistoryUnreadable(f"git lists no commit after {rev[:9]}, which is not HEAD")
         return None
     there, now = _listing(root, rev), _listing(root, head)
-    differ = {f for f in _differ(root, rev, head, there, now) if not _left_out(f, _NOT_WORK)}
-    if not differ:                                      # all that ships is as it was reviewed
-        return None
     commit_records.require_comparable(root, [e for at in (there, now) if (e := at.get(".framework.yaml"))])
     then = declared_release_artifacts(root, rev)[0]     # T-5079
     skip = _NOT_WORK + _RELEASE_ARTIFACTS + tuple(e for e in declared_release_artifacts(root, head)[0] if e in then)
-    changed = {f for f in differ if not _left_out(f, skip)}
+    changed = {f for f in _differ(root, rev, head, there, now) if not _left_out(f, skip)}
+    if not changed:                                     # all that ships is as it was reviewed
+        return None
     commit_records.require_matchable(after)
     named = []
     for c, paths in _touched(root, [c for c in after if _concerns(c, tid)]):
         files = [f for f in paths if not _left_out(f, skip)]
-        # one that changed only framework state is the task's records: the commit of the verdict itself is one
-        work = files or [f for f in paths if not _left_out(f, _NOT_WORK)]
-        if _is_task_work(c, tid) and (work or not paths):
-            what = f"touches {_shown(work[0])}" if work else "changes no file"
+        # one that changed only what is left out is the task's records, as the commit of the verdict itself, or a
+        # release that names what it ships
+        if _is_task_work(c, tid) and (files or not paths):
+            what = f"touches {_shown(files[0])}" if files else "changes no file"
             return "stale-review", (f"{tid} work changed after reviewed revision {rev[:9]} (commit {c.sha[:9]} "
                                     f"{what}) — {again}")
         if files:
             named.append((c, files))
-    if not changed:                                     # only release artifacts, and none by the task
-        return None
     for follow in (False, True):                        # the answer that takes no time first
         was = _reviewed_change(root, tid, rev, skip, there, follow)
         if why := _named_since(root, tid, rev, named, was, there) or _not_at(root, rev, was, now):
