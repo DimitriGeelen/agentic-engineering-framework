@@ -3327,6 +3327,18 @@ elif [ -f "$_cron_registry" ]; then
     fi
 fi
 
+# T-5962: separate from the in-sync checks above, which a registry that lost all its
+# audit jobs passes (its crontab was generated from it). Same check as `fw doctor`.
+if [ -f "$_cron_registry" ] && ! fw_is_linked_worktree "$PROJECT_ROOT"; then
+    source "$FRAMEWORK_ROOT/lib/cron-seed.sh"
+    _cron_no_audit=$(cron_defaults_any_audit "$_cron_registry" "$PROJECT_ROOT") || _cron_no_audit=""
+    if [ -n "$_cron_no_audit" ]; then
+        warn "Cron registry schedules no framework audits — nothing audits this project unattended" \
+             "$_cron_registry holds none of the default set: $_cron_no_audit" \
+             "Preview the default schedule: fw cron restore-defaults (adds nothing without --apply)"
+    fi
+fi
+
 # T-3581: the reviewer-verdict ledger is a SOVEREIGNTY-relevant close path (a green row
 # ticks a Human criterion and hands ownership to the agent), so it needs a consumer that
 # is not the closer. Every row is cross-checked for schema, a signed review-dispatch

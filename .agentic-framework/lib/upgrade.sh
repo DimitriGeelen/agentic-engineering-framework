@@ -2616,11 +2616,19 @@ $project_owned"
             mkdir -p "$target_dir/.context/cron"
         fi
     fi
+    # T-5962: a project scheduled before the registry existed has its jobs only in a
+    # crontab. Seeding `jobs: []` over that, then regenerating, dropped the whole
+    # schedule. The older jobs go into the new registry; if they cannot be read, no
+    # registry is written, so nothing regenerates the crontab from an empty one.
+    local _ci_imported=0 _ci_out="" _ci_line _ci_root _ci_tmp
     if [ ! -f "$target_dir/.context/cron-registry.yaml" ]; then
+        source "$FRAMEWORK_ROOT/lib/cron-seed.sh"
+        source "$FRAMEWORK_ROOT/lib/cron-registry.sh"
+        _ci_root=$(cron_project_root "$target_dir")
         cron_seeded=$((cron_seeded + 1))
+        _ci_tmp="$target_dir/.context/cron-registry.yaml.tmp-import"
         if [ "$dry_run" != true ]; then
-            _t4697_wrote .context/cron-registry.yaml
-            cat > "$target_dir/.context/cron-registry.yaml" << 'CRONREGEOF'
+            cat > "$_ci_tmp" << 'CRONREGEOF'
 # Cron Registry — Structured source of truth for scheduled jobs (T-448)
 # Read by web/blueprints/cron.py and fw cron generate.
 #
@@ -2637,6 +2645,29 @@ $project_owned"
 # logic: docs-daily, retention-daily, pickup-process, liveness-1m.
 jobs: []
 CRONREGEOF
+        fi
+        if _ci_out=$(CRON_IMPORT_MAIN_ROOT="$_ci_root" cron_import_crontab "$_ci_tmp" "$target_dir" 2>&1); then
+            if [ "$dry_run" != true ]; then
+                _t4697_wrote .context/cron-registry.yaml
+                mv "$_ci_tmp" "$target_dir/.context/cron-registry.yaml"
+            fi
+            while IFS= read -r _ci_line; do
+                case "$_ci_line" in
+                    IMPORTED\ *)
+                        _ci_imported=$((_ci_imported + 1))
+                        if [ "$dry_run" = true ]; then
+                            echo -e "  ${CYAN}WOULD IMPORT${NC}  cron job ${_ci_line#IMPORTED }"
+                        else
+                            echo -e "  ${GREEN}IMPORTED${NC}  cron job ${_ci_line#IMPORTED }"
+                        fi ;;
+                    NOTE\ *) echo -e "  ${YELLOW}WARN${NC}  Cron import: ${_ci_line#NOTE }" ;;
+                esac
+            done <<< "$_ci_out"
+        else
+            rm -f "$_ci_tmp"
+            cron_seeded=$((cron_seeded - 1))
+            echo -e "  ${YELLOW}WARN${NC}  Older cron schedule could not be imported; no cron registry written, existing crontab left as it is"
+            printf '%s\n' "$_ci_out" | sed 's/^/        /'
         fi
     fi
     if [ "$cron_seeded" -gt 0 ]; then
@@ -2678,7 +2709,7 @@ CRONREGEOF
         # longer matches what the unchanged registry renders to, and doctor/audit
         # report "registry edited but not generated" on a registry nobody edited.
         local _cg_src="$target_dir/.context/cron/agentic-audit.crontab" _cg_before=""
-        if [ "$dry_run" != true ] && { [ "$_cs_added" -gt 0 ] || [ -f "$_cg_src" ]; }; then
+        if [ "$dry_run" != true ] && { [ "$_cs_added" -gt 0 ] || [ "$_ci_imported" -gt 0 ] || [ -f "$_cg_src" ]; }; then
             [ -f "$_cg_src" ] && _cg_before=$(cat "$_cg_src")
             # T-3835: $FRAMEWORK_ROOT may be the temp upstream clone; generate
             # resolves the consumer's durable fw itself and refuses a temp one.
