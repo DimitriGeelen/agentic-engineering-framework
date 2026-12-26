@@ -194,7 +194,7 @@ bvp_scores_proposed:
 - [x] R4: a `.framework.yaml` that is not UTF-8 is the typed unreadable reason, not a crash (tested, at the review and since)
 - [x] R5: a process group is only ended while git, its leader, is not reaped yet, so its id cannot be another group's (tested; also that nothing is signalled afterwards)
 - [x] R6: a commit naming the task that changes the content of a file, as much alike afterwards as before in whole per cent, makes the green stale; the accepted cost is that a small unrelated edit of such a sibling does too (tested; measured with R1: 122 of 149 greens stale, 16 on active tasks, as before)
-- [ ] A two-vendor independent review of the change before close
+- [x] A two-vendor independent review of the change before close
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -524,6 +524,9 @@ Details private (T-5578): `.context/private/security/T-5904/round2/results/`. Or
 - **Chose (operator, 2026-12-26, verbatim: "accept the limit for partial copies"):** in rule (a), "made a file from a reviewed or removed one" means git's own move/copy detection (similarity at least 50%, plus the exact and over-a-sibling cases rounds 11-12 added). An excerpt of reviewed or removed content written after R into a file git does not recognise as a copy is not caught. This mirrors the limit already accepted for work moved with a larger rewrite before R.
 - **Why:** detecting partial derivations reliably is a different and much larger problem; the conservative alternative would make a green stale whenever unrelated later work merely mentions the task.
 - **Rejected:** every commit after R that mentions the task and changes a non-exempt path is stale (codex's broader rule).
+
+### 2026-12-27 — confirmation reviews 10-13 and close (both seats SAFE-WITH-FIXES; both independent; uses logged)
+- Review 10 (claude-code SAFE-WITH-FIXES, codex UNSAFE on one narrow rule-(a) case) → round 11 (N1-N5) and 11b/11c (register rulings). Review 11 (claude-code SAFE-WITH-FIXES, codex UNSAFE: partial copies, now an accepted limit; reader-thread failure) → round 12 (P1-P4). Review 12 (claude-code SAFE-WITH-FIXES, codex UNSAFE: likeness baseline at one point) → round 13 (Q1-Q4). **Review 13: BOTH seats SAFE-WITH-FIXES**; codex found no surviving-green path outside the stated exclusions; claude-code named one in-scope case (sources of copies taken only at R) and asked for it plus a merge-order test before close. Round 14 (34d284c21, d9e6a0101, d792980d4) fixed those and every other item of both lists (R1-R6). Parent re-ran the T-5904 tests (1,109 passed); regression 4,496 passed with and without PROJECT_ROOT; invariants 175/175; 122 of 149 greens stale, 16 on active tasks. Closed on the two SAFE-WITH-FIXES verdicts with their fixes applied, without a further round (as for T-5879). Results: `.context/private/security/T-5904/round10..round13/results/`.
 
 ## Decision
 
