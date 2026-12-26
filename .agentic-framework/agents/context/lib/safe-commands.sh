@@ -1969,8 +1969,17 @@ _fw_single_command_is_safe() {
                     # T-3856: `alerts` is the /resume step-7 mail check; it runs at
                     # session START, before focus. It reads; `--mark-seen` writes
                     # only the sidecar shown ledger (framework state, like `fw context`).
+                    # T-5958: every word of `alerts` must be plain (no expansion, quote or
+                    # glob), so the ids are ones the agent typed. A computed id list would
+                    # bring back marking mail that nobody read. fd dups and a /dev/null
+                    # redirect are not arguments. `held-unsurfaced` is a local read.
                     case "$fw_sub3" in
-                        whoami|alerts) return 0 ;;
+                        whoami|held-unsurfaced) return 0 ;;
+                        alerts)
+                            local _al_words
+                            _al_words=$(printf '%s' "$cmd" | sed -E 's#[0-9]*>&[0-9]##g; s#[0-9&]*>>?[[:space:]]*/dev/null##g')
+                            [[ "$_al_words" =~ ^[A-Za-z0-9._:/@=+[:space:]-]+$ ]] && return 0
+                            ;;
                         inbox)  case " $cmd " in *" --peek "*) return 0 ;; esac ;;
                         status) case " $cmd " in *" --probe "*) ;; *) return 0 ;; esac ;;
                     esac
