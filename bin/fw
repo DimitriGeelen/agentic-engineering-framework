@@ -5558,6 +5558,21 @@ print(sum(1 for e in entries if (e.get('status') or 'pending') == 'pending'))
         fi
     fi
 
+    # T-5962: "in sync" compares registry with crontab, so a registry that lost its
+    # audit jobs still agrees with the crontab made from it. Ask separately whether
+    # any audit is scheduled at all.
+    if [ -f "$cron_registry" ] && [ "$_fw_is_wt" != "1" ]; then
+        source "$FRAMEWORK_ROOT/lib/cron-seed.sh"
+        local _cron_no_audit
+        _cron_no_audit=$(cron_defaults_any_audit "$cron_registry" "$PROJECT_ROOT") || _cron_no_audit=""
+        if [ -n "$_cron_no_audit" ]; then
+            echo -e "  ${YELLOW}WARN${NC}  Cron registry schedules no framework audits — nothing audits this project unattended"
+            echo -e "        Default set: $_cron_no_audit"
+            echo -e "        Preview the default schedule: $(_emit_user_command "cron restore-defaults")"
+            warnings=$((warnings + 1))
+        fi
+    fi
+
     # T-3281: orphaned deployed entries — the FOURTH cron drift class. The three
     # checks above all compare this project's registry against this project's
     # deployed file, so none of them can see a deployed entry with no registry
@@ -8508,6 +8523,53 @@ print(f'  Run \"fw cron generate\" to update the crontab file')
                     exit 1
                 fi
                 ;;
+            restore-defaults)
+                # T-5962: add the default audit jobs the registry lacks (lib/cron-seed.sh)
+                _rd_apply=false
+                while [ $# -gt 0 ]; do
+                    case "$1" in
+                        --apply) _rd_apply=true; shift ;;
+                        --dry-run) _rd_apply=false; shift ;;
+                        -h|--help)
+                            echo "Usage: fw cron restore-defaults [--apply]"
+                            echo "Lists the default audit jobs missing from .context/cron-registry.yaml."
+                            echo "--apply adds them; existing jobs are never changed. Nothing runs until 'fw cron install'."
+                            exit 0 ;;
+                        *) echo -e "${RED}ERROR:${NC} unknown option: $1 (usage: fw cron restore-defaults [--apply])" >&2; exit 2 ;;
+                    esac
+                done
+                _cron_registry="$PROJECT_ROOT/.context/cron-registry.yaml"
+                if [ ! -f "$_cron_registry" ]; then
+                    echo -e "${RED}ERROR:${NC} No cron registry found at $_cron_registry" >&2
+                    echo "Create it (an older crontab is imported): $(_emit_user_command "upgrade")" >&2
+                    exit 1
+                fi
+                source "$FRAMEWORK_ROOT/lib/cron-seed.sh"
+                source "$FRAMEWORK_ROOT/lib/cron-registry.sh"
+                # lock names carry the main checkout's slug, also from a linked worktree
+                _rd_root=$(cron_project_root "$PROJECT_ROOT")
+                _rd_dry=1; $_rd_apply && _rd_dry=""
+                _rd_out=$(CRON_SEED_DRY_RUN="$_rd_dry" cron_defaults_restore "$_cron_registry" "$_rd_root") || {
+                    echo -e "${RED}ERROR:${NC} nothing written to $_cron_registry" >&2
+                    exit 1
+                }
+                _rd_added=$(grep -c '^ADDED ' <<< "$_rd_out" || true)
+                if $_rd_apply; then
+                    echo "$_rd_out"
+                else
+                    sed 's/^ADDED /MISSING /' <<< "$_rd_out"
+                fi
+                echo ""
+                if [ "$_rd_added" -eq 0 ]; then
+                    echo "All default audit jobs are in the registry. Nothing to add."
+                elif $_rd_apply; then
+                    echo "Added $_rd_added job(s) to $_cron_registry. They do not run until installed:"
+                    echo "  $(_emit_user_command "cron install")"
+                else
+                    echo "(dry-run: nothing written) $_rd_added job(s) missing. Add them:"
+                    echo "  $(_emit_user_command "cron restore-defaults --apply")"
+                fi
+                ;;
             ""|help|-h|--help)
                 echo -e "${BOLD}fw cron${NC} — Cron registry management (T-448)"
                 echo ""
@@ -8519,6 +8581,7 @@ print(f'  Run \"fw cron generate\" to update the crontab file')
                 echo "  run <id>          Run a job immediately"
                 echo "  pause <id>        Pause a job (comments out in crontab)"
                 echo "  resume <id>       Resume a paused job"
+                echo "  restore-defaults [--apply]  List (or add) missing default audit jobs"
                 echo ""
                 echo "Registry: .context/cron-registry.yaml"
                 echo "Web UI:   Watchtower /cron page (fw serve to start)"

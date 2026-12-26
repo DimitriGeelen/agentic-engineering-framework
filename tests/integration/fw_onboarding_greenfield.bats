@@ -209,6 +209,9 @@ _findings() {
     #                           "missing deployed file" wordings pass; drift, a
     #                           registry ahead of generate, or a deployed file
     #                           lacking a job still fail here (T-4640).
+    #   No audits scheduled   — `fw init` seeds no audit jobs; adding the default
+    #                           schedule is the operator's choice (T-5962,
+    #                           `fw cron restore-defaults`), and doctor says so.
     run _findings "$GDIR/doctor.log" WARN
     local unexplained=""
     while IFS= read -r line; do
@@ -218,6 +221,7 @@ _findings() {
             *"Unsupervised session"*) continue ;;
             *"cron: cron not installed yet (operator step)"*) continue ;;
             *"Cron generated but not installed at "*)         continue ;;
+            *"Cron registry schedules no framework audits"*)  continue ;;
         esac
         unexplained="${unexplained}${line}"$'\n'
     done <<< "$output"
