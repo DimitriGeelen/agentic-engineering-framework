@@ -46,6 +46,17 @@ def test_status_lists_commits_that_only_name_the_task_apart(prod):
     assert "src/third.py" not in got["reason"]
 
 
+def test_status_lists_a_commit_on_a_register_alone(prod):
+    """Round 11b: such a commit is passed over, and said."""
+    path = ".context/project/learnings.yaml"
+    _reviewed(prod)
+    _task_commit(prod, {path: "learnings:\n- id: L-1\n"}, f"{TID}: learning")
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=prod, capture_output=True, text=True).stdout[:9]
+    got = vl.status(TID, 1, prod)["criteria"][0]
+    assert got["outcome"] == vl.VALID_GREEN
+    assert f"commit(s) of {TID} since the reviewed revision not counted: {sha} ({path})" in got["reason"]
+
+
 def test_status_says_when_there_is_no_memory(prod, monkeypatch):
     _reviewed(prod)
 

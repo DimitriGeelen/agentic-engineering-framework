@@ -215,7 +215,8 @@ def test_the_same_tree_is_asked_about_first(repo, work):
 
 # ── N5: places that verbs write and people edit ──────────────────────────────
 
-EDITED_BY_HAND = [".context/arcs/x.yaml", ".context/qa/x.md", ".context/concerns.yaml",
+ARCS_AND_ANSWERS = [".context/arcs/x.yaml", ".context/qa/x.md"]
+EDITED_BY_HAND = [*ARCS_AND_ANSWERS, ".context/concerns.yaml",
                   *(f".context/project/{n}.yaml" for n in ("assumptions", "concerns", "decisions", "learnings",
                                                            "patterns", "practices"))]
 
@@ -228,7 +229,7 @@ def test_arcs_answers_and_registers_are_compared(repo, path):
     assert f"{path} no longer has" in why(repo, rev)
 
 
-@pytest.mark.parametrize("path", EDITED_BY_HAND)
+@pytest.mark.parametrize("path", ARCS_AND_ANSWERS)      # the registers: round 11b
 def test_a_later_commit_of_the_task_on_one_of_them_counts(repo, path):
     rev = reviewed(repo)
     commit(repo, f"{TID}: note", {path: "1\n"}, who=MINE)
