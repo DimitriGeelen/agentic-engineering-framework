@@ -1102,3 +1102,34 @@ def test_a_blocked_run_that_stays_in_the_log_is_said(proj, monkeypatch):
         m.setattr(ta, "_edit_bypasses", lambda *_a: (_ for _ in ()).throw(OSError("injected")))
         assert "may still list it" in ta.record_not_admitted(str(proj), entry)
     assert ta.record_not_admitted(str(proj), entry) == "" and _bypasses(proj) == []
+
+
+# ── What the operator sees after a decision (found by rendering each state) ──
+
+@pytest.mark.parametrize("outcome,colour", [("ok", "ins"), ("failed", "del"), ("unknown", "del"),
+                                            ("not-started", "del")])
+def test_auto_run_reply_colour_follows_the_outcome(hook, decide, ap, monkeypatch, outcome, colour):
+    monkeypatch.setattr(ap, "_execute_inception_decide", lambda _p: _ran(outcome))
+    hook(AUTO)
+    r = decide()
+    assert r.status_code == 200
+    assert f"var(--pico-{colour}-color)" in r.data.decode()
+
+
+def test_stale_tab_is_told_a_newer_request_waits(proj, hook, decide):
+    hook(EXACT)
+    h, rid = _card_hash(proj), _card(proj)["request_id"]
+    assert decide(h, request_id=rid).status_code == 200
+    assert hook(EXACT).returncode == ALLOWED
+    assert hook(EXACT).returncode == BLOCKED          # files a newer request
+    r = decide(h, request_id=rid)
+    assert r.status_code == 409
+    assert "A newer request is waiting: reload the page." in r.data.decode()
+
+
+def test_replay_without_a_newer_request_says_nothing_more(proj, hook, decide):
+    hook(EXACT)
+    h, rid = _card_hash(proj), _card(proj)["request_id"]
+    decide(h, request_id=rid)
+    r = decide(h, request_id=rid)
+    assert r.status_code == 409 and "newer request" not in r.data.decode()

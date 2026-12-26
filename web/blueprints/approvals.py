@@ -1324,7 +1324,8 @@ def decide_approval():
             data = _read_card(pending_file)
             decided = _read_card(resolved_file) or {}
             if request_id and decided.get("request_id") == request_id:
-                return _refuse("This request was already decided. Nothing was changed.", 409)
+                newer = " A newer request is waiting: reload the page." if _read_card(pending_file) else ""
+                return _refuse("This request was already decided. Nothing was changed." + newer, 409)
             if data is None:
                 return _refuse("Cannot read request", 500)
             if not data:
@@ -1359,7 +1360,10 @@ def decide_approval():
     status_color = "var(--pico-ins-color)" if decision == "approved" else "var(--pico-del-color)"
     msg = "Approved." if decision == "approved" else "Rejected."
     if auto_exec:
-        msg += " " + _auto_run(resolved_file, data)
+        run_msg, run_clean = _auto_run(resolved_file, data)
+        msg += " " + run_msg
+        if not run_clean:  # a failed, unknown or unrecorded run is not shown as success
+            status_color = "var(--pico-del-color)"
     elif decision == "approved":
         msg += " Agent can retry the command, once."
     else:
@@ -1367,12 +1371,13 @@ def decide_approval():
     return f'<p style="color:{status_color};">{msg}</p>'
 
 
-def _auto_run(resolved_file: Path, card: dict) -> str:
+def _auto_run(resolved_file: Path, card: dict) -> tuple:
     """Run an approved inception decision here and record how it ended.
 
     Self-consuming execution for idempotent bookkeeping commands that would
     otherwise be orphaned if no agent retries (T-1192). Outside the lock: it can
-    take 30 s. Returns the sentence shown to the operator.
+    take 30 s. Returns the sentence shown to the operator, and whether the run
+    ended cleanly (ok, recorded, logged), which decides the reply's colour.
     """
     from markupsafe import escape
 
@@ -1411,7 +1416,7 @@ def _auto_run(resolved_file: Path, card: dict) -> str:
         msg += " The outcome was not recorded on the request (it changed meanwhile, or the store was busy)."
     if log_problem:
         msg += f" {escape(log_problem)}"
-    return msg
+    return msg, outcome == "ok" and recorded and not log_problem
 
 
 def _log_auto_run(card: dict) -> str:
