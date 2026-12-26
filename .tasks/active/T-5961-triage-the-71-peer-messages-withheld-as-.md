@@ -104,7 +104,7 @@ cost_estimate_proposed:
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] Classified: each of the 71 unanswered messages has one class (A acknowledgement, B question/request, C defect/proposal, D handled elsewhere) in `docs/reports/T-5961-withheld-mail-triage.md`, with sender, id, age and a one-line summary; B and C name what we owe and any existing task
-- [ ] Settled: every B and C item is answered, filed as a task, or recorded as needing nothing, and the outcome is noted in the report
+- [x] Settled: every B and C item is answered, filed as a task, or recorded as needing nothing, and the outcome is noted in the report
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

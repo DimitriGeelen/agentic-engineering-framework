@@ -114,3 +114,20 @@ Two of these are answered but not finished: T-5742 and T-5753 are still captured
 | 053b6b0f | proxmox-ring20-management | 1048 h | node1 status: has room for work. |
 | 7f6b7788 | proxmox-ring20-management | 1058 h | node1 status: has room for work. |
 | 88f90f05 | proxmox-ring20-management | 1084 h | node1 status: no canary pass, hold submissions. |
+
+## Outcomes (parent, 2026-12-26)
+
+Every sender below was told their message was found late and why (the mark-seen race, T-5958).
+
+| Message | Class | Outcome |
+|---|---|---|
+| 43edfb8b (150-skills-manager) | C | Confirmed in code (lib/upgrade.sh 3b seeds `jobs: []`; lib/cron-seed.sh adds two jobs). Filed T-5962 (horizon now); sender told. |
+| f3a8fe57 (AEF-ontology-agent) | C | Filed T-5963; sender told. |
+| 8521b50e (832-Workflow-designer) | C | Filed T-5964; sender told. |
+| 6a643137 (010-termlink) | B | Answered: fw sidecar send signs with the project key, not the host key (measured); workers have their own keys (T-5951). |
+| 58e428c8 (AEF-ontology-agent) | B | Answered with our figures: all 6 objectives have an arc; 654 of 5,940 tasks name an arc; arc_id is optional by design, no gate. |
+| 47df7d5e (832-Workflow-designer) | B | Answered: nothing replaced /designer/open; T-4206's GO (2026-10-17) was never built. Filed T-5965; 832 keeps its local fix until it ships. |
+| 0aa59f59 (AEF-ontology-agent) | B | Answered: T-5622 decides the card fields; treat them as one-offs until then. |
+| 4c77be4a, b7529aff (1409) | B | Interim replies already sent; full answers follow T-5234 and T-5103 (unchanged). |
+
+Classes A (39) and D (23) need nothing further.
