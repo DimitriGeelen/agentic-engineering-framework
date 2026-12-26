@@ -4305,8 +4305,7 @@ def _git_out(root: Path, *args: str) -> tuple[int, str]:
     if tok is not None and len(args) == 2 and args[0] == "show" and _SHOW_SPEC.fullmatch(args[1]):
         res = _catfile_show(root, args[1], tok)
     if res is None:
-        cp = subprocess.run(["git", *args], cwd=str(root), capture_output=True, timeout=60,
-                            env=commit_records.env())
+        cp = commit_records._captured(["git", *args], cwd=str(root), timeout=60, env=commit_records.env())
         try:
             text = cp.stdout.decode("utf-8")
         except UnicodeDecodeError:
@@ -4327,8 +4326,7 @@ def _show_bytes(root: Path, spec: str) -> tuple[int, bytes]:
     tok = _git_state_token(root) if _SHOW_SPEC.fullmatch(spec) else None
     res = _catfile_show(root, spec, tok, True) if tok is not None else None
     if res is None:
-        cp = subprocess.run(["git", "show", spec], cwd=str(root), capture_output=True, timeout=60,
-                            env=commit_records.env())
+        cp = commit_records._captured(["git", "show", spec], cwd=str(root), timeout=60, env=commit_records.env())
         res = cp.returncode, cp.stdout
     return res
 
@@ -6035,7 +6033,8 @@ def _stale_fault(ctx: _Base, row: dict) -> tuple[str, str] | None:
         changes a reviewed file, whatever became of that, or has or gets a file made from one, also from one that
         the task took away. A file is made from one when git finds it alike and at R, or before the commit (in any of
         its parents), or, for one taken away, just before that, it was not there, was more like another of them, or was
-        less like that one. One that was as much like it at each of these was beside it;
+        less like that one, or as much with other content when it is the commit that changed it. A reviewed file counts
+        as it was at R and as it was just before that commit. One that was as much like it at each of these was beside it;
       a reviewed file is gone from its place, whatever it is called now;
       a line the reviewed change added, or the place of one it removed, is not at HEAD as it was at R, together
       with the lines directly next to it; in a register of the project, what is only added after the last line of
@@ -6203,31 +6202,44 @@ def _named_since(root: Path, tid: str, rev: str, named: list[_Named], was: _Revi
     # the reviewed files, and those taken away as each of the commits before had them; and what else was there at R, and
     # for the latter also then: a file can have been like one that was taken away, and be another one at R
     at_r = {f: e for f in every if (e := there.get(f))}
-    groups = [(same, [at_r])] if same and every else []
+    groups = [(same, [at_r], named)] if same and every else []
     for src, gone in sorted(held.items()) if every else ():
         have = _entries(root, src, gone)
         if len(have) != len(gone):
             raise HistoryUnreadable(f"git does not list in {src[:9]} a file that was taken away after it")
-        groups.append(({*have.values()}, [at_r, _entries(root, src, every)]))
-    for sources, had in groups:
+        groups.append(({*have.values()}, [at_r, _entries(root, src, every)], named))
+    # a reviewed file that others changed since, as each of the commits found it: it may be no more like what it was
+    found: dict[str, frozenset[_Entry]] = {}
+    since: dict[frozenset[_Entry], list[_Named]] = {}
+    for c, files in named if was.files else ():
+        for p in c.parents:
+            if p not in found:
+                found[p] = frozenset(_entries(root, p, was.files).values())
+        if more := frozenset().union(*(found[p] for p in c.parents)) - same:
+            since.setdefault(more, []).append((c, files))
+    groups += [(more, [at_r], some) for more, some in since.items()]
+    for sources, had, asked in groups:
         frm = commit_records.made_from(root, sources, {e for at in had for e in at.values()}.union(
-            *(at.values() for c, _ in named for at in states[c.sha])))
+            *(at.values() for c, _ in asked for at in states[c.sha])))
 
-        def closer(now: _Entry | None, then: _Entry | None) -> bool:
-            """Whether `now` is made from one of `sources` and `then`, what was in its place, was not, or less so. The
-            last question: git calls one with the same lines in another order wholly alike too."""
+        def closer(now: _Entry | None, then: _Entry | None, changed: bool = False) -> bool:
+            """Whether `now` is made from one of `sources` and `then`, what was in its place, was not, or less so. With
+            `changed` also when git finds both as much alike, in whole per cent, and they hold something else: which
+            lines they share with the source is not known then. The last question: git calls one with the same lines
+            in another order wholly alike too."""
             if not (a := frm.get(now)):
                 return False
             b = frm.get(then)
-            return not b or a[0] != b[0] or a[1] > b[1] or now in sources and then not in sources
-        for c, files in named:
+            return (not b or a[0] != b[0] or a[1] > b[1] or now in sources and then not in sources
+                    or changed and a[1] == b[1] and now[1] != then[1])
+        for c, files in asked:
             *before, after = states[c.sha]
             for f in files:
                 # a file that was as much like its source at every one of these was beside it, not made from it
                 new = not before or any(f not in at for at in before)
                 its = [at.get(f) for at in states[c.sha]]
                 if (any(e in frm and new or any(closer(e, at.get(f)) for at in had) for e in its)
-                        or any(closer(after.get(f), at.get(f)) for at in before)):
+                        or any(closer(after.get(f), at.get(f), True) for at in (*had, *before))):
                     return said(c, f)
     return ""
 

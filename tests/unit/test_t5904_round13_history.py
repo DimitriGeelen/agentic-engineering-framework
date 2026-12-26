@@ -105,8 +105,7 @@ def test_silently_and_then_touched_by_a_commit_that_names_the_task(repo, text):
 
 
 @SOURCES
-@pytest.mark.parametrize("text", [FAR, NEAR + "# more\n", UNRELATED, None],
-                         ids=["less alike", "a line more", "unrelated", "gone"])
+@pytest.mark.parametrize("text", [FAR, UNRELATED, None], ids=["less alike", "unrelated", "gone"])
 def test_a_sibling_that_stayed_alike_and_is_not_brought_closer_stands(repo, at, text):
     at(repo)
     rev = commit(repo, "T-9: on", {H: "1\n"})

@@ -67,9 +67,8 @@ def test_the_same_lines_in_another_order_become_the_file_itself(repo, at):
 
 
 @SOURCES
-@pytest.mark.parametrize("text", [SIBLING + "# more\n", SIBLING.replace("alone_40 =", "alone_forty ="),
-                                  SIBLING.replace("value_7 =", "value_seven =")],
-                         ids=["a line more", "a line of its own changed", "a common line changed"])
+@pytest.mark.parametrize("text", [SIBLING + "# more\n", SIBLING.replace("value_7 =", "value_seven =")],
+                         ids=["a line more", "a common line changed"])
 def test_a_sibling_that_is_no_more_alike_than_before_stands(repo, at, text):
     rev = at(repo)
     commit(repo, NAMES, {B: text})
