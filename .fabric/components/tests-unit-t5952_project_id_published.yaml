@@ -1,0 +1,21 @@
+id: tests/unit/t5952_project_id_published.bats
+name: t5952_project_id_published
+type: script
+subsystem: tests
+location: tests/unit/t5952_project_id_published.bats
+tags: []
+
+purpose: "T-5952 — the immutable project id is readable (`fw project id --json`) and is published as `pid=<id>` on every TermLink registration path. Sandbox only: termlink is a stub that logs its argv; no live session or hub is touched."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-26
+created_by: unknown

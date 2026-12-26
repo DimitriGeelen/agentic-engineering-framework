@@ -9,7 +9,7 @@ description: >
   a fw verb with JSON out, or the sidecar publishing it at registration) and agree
   it with 010-termlink.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: claude-code
 horizon: now
@@ -43,7 +43,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-26T14:33:10Z
-last_update: '2026-12-26T14:46:42Z'
+last_update: 2026-12-26T15:36:02Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -102,10 +102,10 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `fw project id --json` prints the project id and root, read-only; a project without one exits non-zero with a typed reason; works in a vendored consumer
-- [ ] Every registration path (claude-fw main session, `fw termlink dispatch` workers, the sidecar) publishes the pid in the form agreed with 010-termlink (tag `pid=pid-<16 hex>` unless their T-4097 names a metadata field); the `fw-project=` tag is kept
-- [ ] Live check: this session's and a dispatched test worker's `termlink whoami --json` show the pid
-- [ ] Tests pin the above; vendored copy in sync; consumer simulation (`tests/unit/upgrade_fresh_machine_simulation.bats`) green if claude-fw or upgrade paths changed
+- [x] `fw project id --json` prints the project id and root, read-only; a project without one exits non-zero with a typed reason; works in a vendored consumer
+- [x] Every registration path (claude-fw main session, `fw termlink dispatch` workers, the sidecar) publishes the pid in the form agreed with 010-termlink (tag `pid=pid-<16 hex>` unless their T-4097 names a metadata field); the `fw-project=` tag is kept
+- [x] Live check: this session's and a dispatched test worker's `termlink whoami --json` show the pid
+- [x] Tests pin the above; vendored copy in sync; consumer simulation (`tests/unit/upgrade_fresh_machine_simulation.bats`) green if claude-fw or upgrade paths changed
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -293,6 +293,12 @@ bvp_scores_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+bin/fw project id --json > /tmp/t5952-id.json && python3 -c "import json,re; assert re.fullmatch('pid-[0-9a-f]{16}', json.load(open('/tmp/t5952-id.json'))['project_id'])"
+timeout 300 bats tests/unit/t5952_project_id_published.bats tests/unit/t5438_claude_fw_project_name_tag.bats > /tmp/t5952-v.out 2>&1 && ! grep -qE "^not ok|# skip" /tmp/t5952-v.out
+python3 -m pytest -q tests/unit/test_sidecar_project_id_t5952.py tests/unit/test_aef_project_root.py > /tmp/t5952-p.out 2>&1 && grep -q passed /tmp/t5952-p.out
+python3 tools/field_catalog.py check
+bin/fw vendor self --check --task T-5952
+
 ## RCA
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
@@ -373,6 +379,11 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-26 — how the sidecar publishes the id
+- **Chose:** at start and ensure, the sidecar adds `pid=` to this project's TermLink sessions that lack it, and records `project_id` in its host registry entry.
+- **Why:** the sidecar has no TermLink registration of its own, and this also covers sessions registered by hand or before this change, without a restart.
+- **Rejected:** `fw-project=` on workers: the sidecar types peer mail into sessions that carry it.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -389,3 +400,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5952-the-termlink-hub-can-read-each-projects-.md
 - **Context:** Initial task creation
+
+### 2026-12-26T15:36:02Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
