@@ -121,7 +121,7 @@ cost_estimate_proposed:
 - [x] V2: expiry and clean-up count from the grant time on the card, keep a request whose grant can still be used, and never replace an unused approval; the message says "expired or removed" (tests: old request granted just now, unused approval beside a newer request)
 - [x] V3: the bypass-log entry, or the event that says it is missing, is written before the approval is used, and taken back when the run is blocked (tests: hook killed once the approval is used, on all three paths, with the log working and failing)
 - [x] V4: after a partial failure the message says the approval may be used up and a new one may be needed; "nothing was changed" only when nothing was (tests: four partial failures, one busy store)
-- [ ] A two-vendor independent review of the change before close; existing Tier 0 and approvals tests green; `bin/fw test invariants` passes
+- [x] A two-vendor independent review of the change before close; existing Tier 0 and approvals tests green; `bin/fw test invariants` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -414,6 +414,13 @@ Details private (T-5578): `.context/private/security/T-5930/round3/results/`. cl
 - V4: after a partial failure, refusal messages say that consumption may have taken effect and a new approval may be needed (never "nothing was changed" when something was).
 - **By design, not a defect (codex 1):** one pre-push request listing two refs, approved once, can be used by two separate pushes of one ref each. CLAUDE.md §Enforcement Tiers: approvals name an ACTION and `fw tier0 approve` approves each action once; each action is still used once.
 - Accepted (as in round 2): a lost approval after an ambiguous failure (at most one admission, never two) is the safe direction.
+
+### 2026-12-26 — confirmation review of round 4 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)
+Details private (T-5578): `.context/private/security/T-5930/round4/results/`. Both: no interleaving gives two runs from one approval; V1-V4 hold as worded. The property this task was filed for (single use) holds. Remaining items are a different property and smaller edges, each filed with an owner:
+- The operator approves exactly what they saw (approve by request id or confirm after display; full command shown, not truncated) → T-5940.
+- Bypass-log edges (double logging failure at the consumption boundary unreported, rollback could drop an earlier identical entry, log rewriting under the lock unbounded on a large log, stale warning) → T-5941.
+- Pre-push hook wording (V4 text not printed by the per-repo hook template) → T-5941.
+- **Chose:** close T-5930 on this review (single use holds; remaining items have owners). **Rejected:** a fifth round inside this task.
 
 ## Decision
 
