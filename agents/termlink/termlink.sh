@@ -441,7 +441,7 @@ cmd_check() {
 }
 
 cmd_spawn() {
-    local task="" name="" task_type="" identity_file=""
+    local task="" name="" task_type="" identity_file="" project_dir="${PROJECT_ROOT:-$(pwd)}"
 
     # T-4730: --help is parsed before ensure_termlink, so usage works without the binary.
     while [[ $# -gt 0 ]]; do
@@ -450,15 +450,17 @@ cmd_spawn() {
             --name) name="$2"; shift 2 ;;
             --task-type) task_type="$2"; shift 2 ;;
             --identity-file) identity_file="$2"; shift 2 ;;
+            --project) project_dir="$2"; shift 2 ;;
             -h|--help)
                 cat <<'USAGE'
-Usage: fw termlink spawn [--task T-XXX] [--name N] [--task-type TYPE] [--identity-file KEY]
+Usage: fw termlink spawn [--task T-XXX] [--name N] [--task-type TYPE] [--identity-file KEY] [--project DIR]
 
 Open a tagged TermLink terminal session.
   --task T-XXX       task the session works under (tagged task:T-XXX)
   --name N           session name (default worker-<epoch>)
   --task-type TYPE   workflow type tag (default: the task's workflow_type)
   --identity-file K  TermLink key the session registers and signs with (created if missing)
+  --project DIR      project whose id the session publishes as pid=<id> (default: this project)
   -h, --help         this text
 USAGE
                 return 0 ;;
@@ -492,6 +494,13 @@ USAGE
     if [ -n "$task_type" ]; then
         [ -n "$tags" ] && tags="$tags,task-type:$task_type" || tags="task-type:$task_type"
     fi
+    # T-5952: the immutable project id, so the hub learns it from the registration itself. No
+    # fw-project= here: that tag marks a session the sidecar may type peer mail into.
+    local pid_tag=""
+    # shellcheck source=/dev/null
+    source "$FRAMEWORK_ROOT/lib/project_identity.sh"
+    pid_tag=$(fw_project_pid_tag "$project_dir") || pid_tag=""
+    [ -n "$pid_tag" ] && tags="${tags:+$tags,}$pid_tag"
     [ -n "$tags" ] && spawn_args+=(--tags "$tags")
     # T-5951: the session registers under its own key. --env, because the tmux server the session
     # starts on does not inherit this process's environment (T-4811).
@@ -2674,7 +2683,7 @@ RUNEOF
 
     # Spawn terminal session — propagate task_type so the long-lived session
     # carries the task-type:X tag (T-1643/W2).
-    cmd_spawn ${task:+--task "$task"} ${task_type:+--task-type "$task_type"} --name "$name" --identity-file "$identity_file"
+    cmd_spawn ${task:+--task "$task"} ${task_type:+--task-type "$task_type"} --name "$name" --identity-file "$identity_file" --project "$project_dir"
 
     # Inject worker script via pty inject (fire-and-forget, NOT interact — claude takes minutes)
     sleep 1

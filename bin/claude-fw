@@ -266,12 +266,38 @@ _fw_project_name_tag() {
     printf 'project=%s' "$name"
 }
 
+# T-5952: `pid=<project id>` — the immutable `project_id:` of .framework.yaml (T-3534), level 3
+# of the identity hierarchy, so the TermLink hub learns it from the registering session. Not a
+# process id. Same root walk as _fw_project_tag. Prints nothing when the project has no valid
+# id. Same line grammar as lib/aef_project_root.py read_project_id (parity is tested).
+_fw_project_pid_tag() {
+    local d="${PROJECT_ROOT:-}"
+    if [ -z "$d" ]; then
+        d="$PWD"
+        while [ "$d" != "/" ]; do
+            if [ -f "$d/.framework.yaml" ] || { [ -f "$d/FRAMEWORK.md" ] && [ -f "$d/bin/fw" ]; }; then
+                break
+            fi
+            d=$(dirname "$d")
+        done
+        [ "$d" = "/" ] && d="$PWD"
+    fi
+    d=$(cd "$d" 2>/dev/null && pwd -P) || return 0
+    [ -r "$d/.framework.yaml" ] || return 0
+    d=$(LC_ALL=C sed -nE "s/^project_id:[[:space:]]*['\"]?(pid-[0-9a-f]{16})['\"]?[[:space:]]*(#.*)?\$/\1/p" \
+        "$d/.framework.yaml" | head -1)
+    [ -n "$d" ] || return 0
+    printf 'pid=%s' "$d"
+}
+
 # T-5438: the project tags a --termlink session carries, comma-joined for --tags:
-# fw-project=<hash> (T-3693, unchanged — the sidecar resolves on it) then project=<name>.
+# fw-project=<hash> (T-3693, unchanged — the sidecar resolves on it), project=<name>, then
+# pid=<project id> (T-5952).
 _cfw_project_tags() {
-    local h n
-    h=$(_fw_project_tag); n=$(_fw_project_name_tag)
-    printf '%s' "${h}${h:+${n:+,}}${n}"
+    local h n p
+    h=$(_fw_project_tag); n=$(_fw_project_name_tag); p=$(_fw_project_pid_tag)
+    h="${h}${h:+${n:+,}}${n}"
+    printf '%s' "${h}${h:+${p:+,}}${p}"
 }
 
 # T-4781: the tmux server (-L) a wrap of THIS project runs on: fw-agents-<16 hex>, the same id

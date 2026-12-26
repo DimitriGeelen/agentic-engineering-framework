@@ -36,7 +36,7 @@ teardown() {
 }
 
 load_helpers() {
-    eval "$(sed -n '/^_fw_project_tag() {/,/^}/p;/^_fw_project_name_tag() {/,/^}/p;/^_cfw_project_tags() {/,/^}/p;/^termlink_retag() {/,/^}/p' "$SRC")"
+    eval "$(sed -n '/^_fw_project_tag() {/,/^}/p;/^_fw_project_name_tag() {/,/^}/p;/^_fw_project_pid_tag() {/,/^}/p;/^_cfw_project_tags() {/,/^}/p;/^termlink_retag() {/,/^}/p' "$SRC")"
 }
 
 mkproj() {  # $1 = directory name under $BASE

@@ -30,6 +30,10 @@ import urllib.request
 from pathlib import Path
 
 from . import receiver
+try:
+    from ..aef_project_root import read_project_id
+except ImportError:  # imported as top-level `sidecar` (lib/ on sys.path)
+    from aef_project_root import read_project_id
 
 
 def _load_proc_identity():
@@ -319,6 +323,7 @@ def register(agent: str, url: str, pid: int) -> Path:
         "url": url,
         "pid": pid,
         "project_root": str(receiver._root().resolve()),
+        "project_id": read_project_id(receiver._root()),   # T-5952; None when unminted
         "token_file": str(token_path().resolve()),
     }
     path = _registry_file(agent)

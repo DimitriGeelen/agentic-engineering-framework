@@ -43,6 +43,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import adapter, lifecycle, main_session, receiver, runtime_dir, seen
+try:
+    from ..aef_project_root import read_project_id
+except ImportError:  # imported as top-level `sidecar` (lib/ on sys.path)
+    from aef_project_root import read_project_id
 
 REINJECT_AFTER_S = 120   # an inject that never produced a hand-over may be retried
 
@@ -178,6 +182,47 @@ def _tagged_sessions(runner) -> tuple[list[dict] | None, str]:
         print(f"sidecar inject: {warn}", file=sys.stderr)
         how += f" + {warn}"
     return tagged, how
+
+
+def publish_project_id(runner=subprocess.run) -> dict:
+    """T-5952: every TermLink session registered for THIS project carries
+    `pid=<project id>`, so the hub learns the id from the session itself.
+
+    claude-fw tags at spawn; this covers the sessions it did not (registered by
+    hand, or before T-5952). `termlink tag --add` only: no tag is removed, and a
+    session that already carries another pid= is reported, never given a second.
+    Returns {project_id, tagged, conflicts, reason}."""
+    row = {"project_id": read_project_id(receiver._root()), "tagged": [], "conflicts": [],
+           "reason": None}
+    if not row["project_id"]:
+        row["reason"] = "project has no project_id"
+        return row
+    sessions, how = _tagged_sessions(runner)
+    if sessions is None:
+        row["reason"] = how
+        return row
+    want = f"pid={row['project_id']}"
+    env = runtime_dir.env_for(runtime_dir.resolve()[0])
+    for s in sessions:
+        sid = str(s.get("id"))
+        have = [str(t) for t in s.get("tags") or [] if str(t).startswith("pid=")]
+        if have:
+            if have != [want]:
+                row["conflicts"].append(sid)
+            continue
+        try:
+            proc = runner(["termlink", "tag", sid, "--add", want], capture_output=True,
+                          text=True, timeout=15, env=env)
+        except (OSError, subprocess.SubprocessError) as e:
+            row["reason"] = f"termlink tag {sid} failed: {e}"
+            continue
+        if proc.returncode == 0:
+            row["tagged"].append(sid)
+        else:
+            row["reason"] = f"termlink tag {sid} failed: {(proc.stderr or '').strip()[:200]}"
+    if row["conflicts"]:
+        row["reason"] = f"session(s) {', '.join(row['conflicts'])} carry a pid= tag other than {want}"
+    return row
 
 
 def _injectable_path() -> Path:

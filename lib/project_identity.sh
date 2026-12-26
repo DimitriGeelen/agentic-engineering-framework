@@ -78,6 +78,18 @@ _fw_pi_read() {
 # fw_project_id [root] — the immutable id, or empty if this project has none yet.
 fw_project_id() { _fw_pi_read "$FW_PROJECT_ID_KEY" "${1:-}"; }
 
+# fw_project_pid_tag [root] — `pid=<id>`, the TermLink tag every registration carries
+# (T-5952). Empty when there is no id or it is not pid-<16 hex>: a malformed value is
+# never published.
+fw_project_pid_tag() {
+    local id
+    id=$(fw_project_id "${1:-}")
+    # The id may carry a trailing YAML comment; the readers in python and claude-fw allow it.
+    id="${id%%[[:space:]]*}"
+    [[ "$id" =~ ^pid-[0-9a-f]{16}$ ]] || return 0
+    printf 'pid=%s\n' "$id"
+}
+
 # fw_project_name [root] — display name, falling back to the directory basename
 # so an un-named project still says something useful rather than nothing.
 fw_project_name() {
