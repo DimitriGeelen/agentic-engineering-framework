@@ -71,7 +71,7 @@ date_finished: null
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] `lib/init.sh` calls `cron_defaults_restore` right after `cron_seed_ensure_jobs`, only in the branch that creates the registry; the `lib/cron-seed.sh` header says init adds them
 - [x] A test inits a fresh project and finds the default audit jobs in its registry and no "no audit scheduled" WARN; an existing registry is left as it was
-- [ ] T-5962 tests, consumer simulation and vendor check green
+- [x] T-5962 tests, consumer simulation and vendor check green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
