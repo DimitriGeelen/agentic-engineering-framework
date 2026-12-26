@@ -90,20 +90,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** operator ruling 2026-12-26: the five-level identity hierarchy (T-3287 D1-D7) is implemented with priority; level 3 is the immutable project id `pid-<16 hex>` (T-3534 minted it at fw init; T-3541 put it in slot 3 of the address). TermLink's T-4097 (c) puts the pid in slot 3 of addresses on the wire, and its level-3 check needs the hub to know each caller's pid. 010-termlink chose the shape (team:task-id-allocation offset 17): the sidecar publishes the pid at registration, with the session's other metadata, and a read-only `fw project id --json` exists for tests and the hub's log-mode cross-check. In be.122 by operator decision.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** the pid exists (`.framework.yaml` `project_id`, read by `lib/aef_project_root.read_project_id`), but nothing publishes it. What registration carries today is `fw-project=<16 hex of sha256(realpath root)>` (bin/claude-fw `_fw_project_tag`, T-3693), a path hash: a different value that changes when the project moves, which the address model deliberately left behind.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** every AEF registration with TermLink (the main session via claude-fw, dispatched workers, the sidecar) carries the project id, and `fw project id --json` reports it read-only.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `termlink whoami --json` / `termlink list` show a `pid=pid-…` tag (or the metadata field TermLink names) for every AEF session; `fw project id --json` prints `{"project_id": "pid-…", "root": …}` and exits non-zero with a reason when the project has none; the `fw-project=` hash tag stays (the sidecar resolves on it) until a separate decision retires it.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `fw project id --json` prints the project id and root, read-only; a project without one exits non-zero with a typed reason; works in a vendored consumer
+- [ ] Every registration path (claude-fw main session, `fw termlink dispatch` workers, the sidecar) publishes the pid in the form agreed with 010-termlink (tag `pid=pid-<16 hex>` unless their T-4097 names a metadata field); the `fw-project=` tag is kept
+- [ ] Live check: this session's and a dispatched test worker's `termlink whoami --json` show the pid
+- [ ] Tests pin the above; vendored copy in sync; consumer simulation (`tests/unit/upgrade_fresh_machine_simulation.bats`) green if claude-fw or upgrade paths changed
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
