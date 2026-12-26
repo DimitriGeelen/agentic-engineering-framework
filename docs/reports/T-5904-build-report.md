@@ -597,3 +597,46 @@ The same 149 pairs of a task and a reviewed revision with a green, 18 on active 
   - With: one T-5008 test, because the seat's isolation did not start in time under load, as in round 7. The file passed twice when rerun alone.
   - The T-5913 catalog tests that failed in round 7 are green; T-5951 fixed them.
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
+
+## Round 9: removals, and commits that change no file
+
+Fixes for the findings of both independent reviews of round 8. Where this section differs from the text above, this section holds.
+
+Commits: `baa7632f8` (code, tests), `8fbea8695` (vendored copy), and the commit that adds this section and the criteria L1-L3.
+
+### What holds now
+
+| | Property |
+|---|---|
+| L1 | A file the task took away has to stay away, up to the task's next commit on that file or else up to the reviewed revision, just as its lines have to stay. If others brought it back, the file is "unplaced" and any later change that ships makes the green stale. A file the task itself made again is judged by the commit that made it. |
+| L2 | A review has something to compare with only when the change took a file away, or a file differs between before the task's work and the reviewed revision. |
+| L3 | A commit of the task after the review that changes no file at all makes the green stale. The exception is as before: when everything that ships is identical to the reviewed revision, no question is asked. |
+
+### One deviation in L3, for the operator and the reviewers
+
+The assignment said "any commit after R owned by the task". A commit that changed **only framework state or release artifacts still does not count** (H2). The literal
+reading was built and measured: all 149 greens are stale, because the commit that records a verdict is itself a commit of the task. No green could stand once anything
+else ships.
+
+### Measured
+
+The same 149 pairs of a task and a reviewed revision with a green, 18 on active tasks:
+
+| | stale | on active tasks | unreadable |
+|---|---|---|---|
+| round 8 | 121 | 16 | 0 |
+| **round 9** | **121** | **16** | 0 |
+| L3 read literally (not built in) | 149 | 18 | 0 |
+
+- **No active task is newly affected**, and no verdict or reason changed. The active tasks with a stale green are the same: T-2410, T-2801, T-3078, T-3541, T-4239,
+  T-4458, T-5301, T-5517.
+- Run time per revision (median, 90 % within, slowest): 1.4 s, 2.3 s, 6.3 s for round 8. Round 9 took 1.3 s, 2.0 s, 7.3 s right after it, and 1.9 s, 3.5 s, 15.8 s with
+  the test suites running beside it.
+
+### Tests
+
+- New: `tests/unit/test_t5904_round9_history.py`, 37 cases. 21 fail against the code of round 8; the others are controls or pin what already held.
+- With L1 in place no history was found in which L2 alone decides, so L2 is tested on given values.
+- Regression: the 142 Python files selected as in round 8, first without, then with `PROJECT_ROOT`; `FW_DISPATCHED_WORKER` unset. 4022 passed in each run, no failures.
+  Two of the files are helpers without tests.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.

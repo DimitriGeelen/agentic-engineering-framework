@@ -148,6 +148,9 @@ bvp_scores_proposed:
 - [x] K4: an inherited `GIT_DIFF_OPTS` has no part in what is read
 - [x] K5: a malformed answer to any of the history readers is the typed unreadable reason, caught by name (tested for each)
 - [x] K6: the recorded revision is the whole id of a commit, 40 or 64 digits; anything shorter is the typed unreadable reason (replaces J3's abbreviated id; all 463 recorded rows hold a whole id)
+- [x] L1: a file the task took away and that others brought back before the task's next commit on it, or before the review, is work that did not stand: any later change that ships makes the green stale; a file the task itself made again is not (tested)
+- [x] L2: only a removal, or a file that differs between before the task's work and the review, is something to compare with (tested)
+- [x] L3: a commit of the task after the review that changes no file at all makes the green stale, unless everything that ships is as it was reviewed; one that changed only framework state or release artifacts stays exempt as in H2, because the commit that records the verdict is one (counting those too makes 149 of 149 greens stale)
 - [ ] A two-vendor independent review of the change before close
 
 ### Human
