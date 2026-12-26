@@ -11,12 +11,12 @@ description: >
   and single_use.py. Fix, test with the real endpoint and the hook, and a two-vendor
   review before close. Target: before be.122.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [agents/context/check-tier0.sh, agents/context/checkpoint.sh, bin/fw, lib/config.sh, lib/tier0_action.py, lib/tier0_request.py, tests/governance/test_pretooluse_gates.bats, tests/tier0_seed.bash, tests/unit/test_pre_push_monotonic_ancestor.bats, tests/unit/tier0_grant_ttl.bats, tests/unit/tier0_hash_normalization.bats, tools/field_catalog.py, web/blueprints/approvals.py, web/templates/_approvals_content.html, web/templates/review.html]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -45,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T21:50:02Z
-last_update: 2026-12-26T09:19:15Z
-date_finished:
+last_update: 2026-12-26T12:08:58Z
+date_finished: 2026-12-26T12:08:58Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -447,3 +447,17 @@ Details private (T-5578): `.context/private/security/T-5930/round4/results/`. Bo
 
 ### 2026-12-25T21:52:03Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-26T12:08:58Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Operator approved the render-review bypass; verification passed; two-vendor review rounds 1-4 recorded
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-415ebc6c
+- **Timestamp:** 2026-12-26T12:41:45Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none

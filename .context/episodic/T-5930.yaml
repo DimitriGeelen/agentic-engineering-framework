@@ -1,0 +1,199 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5930: A Tier 0 approval given in Watchtower must be single-use, and every approved run must leave a bypass-log entry
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-26T12:42:19Z
+# ============================================================================
+
+task_id: T-5930
+task_name: "A Tier 0 approval given in Watchtower must be single-use, and every approved run must leave a bypass-log entry"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-25T21:50:02Z
+completed: 2026-12-26T12:08:58Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-25T22:50:17+01:00
+last_commit: 2026-12-26T12:24:11+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — a Tier 0 approval given in Watchtower must be single-use; approved runs must leave a log entry (found by T-5917; details private). an approval admits exactly one run, and an admitted run is logged or its missing entry reported. the hook declares its own bypass entry again; the writer stays shared, so the field catalog is unchanged. vendored copy synced, build report, criteria 1-4 ticked (worker hit its time limit after committing the fix). record review round 1 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — S1-S5 for round 2: request ids, one-record transitions, bound auto-run updates, logging. a decision names one request, a request is one record from open to used, and every admitted run is logged or its missing entry reported. vendored copy synced (round 2). the card-writing invariant test follows the request's new lock and id inputs. build report round 2, criteria S1-S5 ticked. record review round 2 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — U1-U5 for round 3: terminal and page bound by request id, started runs stay used, one deadline. round 3 — every grant answers one request id, one lock and one deadline (U1-U5). vendored copy of round 3, fabric card of the test helper. build report round 3, criteria U1-U5 ticked. field catalog regenerated after the Tier 0 module changes (3 lines; catalog drift test green). vendored copy of the regenerated field catalog. record review round 3 (claude-code: no two-run interleaving) — V1-V4 for round 4; multi-ref pre-push grants recorded as by design. round 4 — the terminal grants only the request it showed, valid approvals survive clean-up, a run is logged before its approval is used (V1-V4). vendored copy of round 4. the gates suite expects the request id on the question line (red since round 2). build report round 4, criteria V1-V4 ticked. record the round-4 confirmation review (both SAFE-WITH-FIXES, no two-run path); last criterion ticked; follow-ups T-5940 (approve what you saw) and T-5941 (log edges). Tier 0 diagnostics in the approvals blueprint go to the server log, not raw stderr (operator-facing stderr rule green again). vendored copy of the approvals blueprint. the endpoint-run report test accepts the fallback report through the blueprint's logger (it follows the operator-facing stderr rule). verification commands added (the section was empty; a close would have checked nothing). a failed, unknown or unrecorded auto-run reply is shown in the failure colour, and a stale tab is told a newer request waits (found by rendering each state). vendored copy of the approvals reply fix. unit-suite baseline regenerated (greens dropped, the stderr render rule among them)
+
+# Key outcomes
+outcomes:
+  - 'One approval from the Watchtower page admits exactly one run of the approved command; a test drives the real endpoint and then the hook three times (blocked, allowed, blocked)'
+  - 'Terminal approvals and action-mapped approvals keep their single-use behaviour (tests for each path)'
+  - 'An admitted run whose bypass-log entry cannot be written is reported (not swallowed); test with the log unwritable'
+  - 'Public text (commits, task, report) states the property only; the private analysis is updated with the fix and stays under `.context/private/` until the operator releases it'
+  - 'S1: a decision names one request by its immutable id; an old form, a replayed POST or a missing id is refused (409) and changes nothing (tests: two tabs, replay, terminal answer)'
+  - 'S2: pending, approved and used are one record; a decision stopped at either write leaves one record and no approval (test with injected failures)'
+  - 'S3: a run done by Watchtower updates only its own, unchanged record; an unknown outcome stays used, with no retry (tests: overlapping runs, timeout, unrecordable outcome)'
+  - 'S4: a run done by Watchtower leaves a bypass-log entry before it starts, or the missing entry is reported (tests: success, failure, unknown, three log failures)'
+  - 'S5: a log writer that cannot load, lock or write is reported, a failed event write is said too, and an unexpected error in the hook ends with the blocking status 2 (tests with injected errors at five points)'
+  - 'U1: every approval carries the id of the request it answers; one whose request was used or rejected is refused and removed, a rejection on the page revokes terminal and action approvals, and the terminal gives its approval under the same lock (tests: terminal then page run, terminal then reject, late terminal answer, pre-push)'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'vendored copy of the approvals reply fix'
+    source: git-mined
+  - description: 'record the round-4 confirmation review (both SAFE-WITH-FIXES, no two-run path); last criterion ticked; follow-ups T-5940 (approve what you saw) and T-5941 (log edges)'
+    source: git-mined
+  - description: 'record review round 2 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — U1-U5 for round 3: terminal and page bound by request id, started runs stay used, one deadline'
+    source: git-mined
+  - description: 'record review round 1 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — S1-S5 for round 2: request ids, one-record transitions, bound auto-run updates, logging'
+    source: git-mined
+  - description: 'vendored copy synced, build report, criteria 1-4 ticked (worker hit its time limit after committing the fix)'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-26 — independent review round 1 (codex UNSAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-26 — independent review round 2 (codex UNSAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-26 — independent review round 3 (codex UNSAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+  - decision: '2026-12-26 — confirmation review of round 4 (codex SAFE-WITH-FIXES, claude-code SAFE-WITH-FIXES; both independent; uses logged)'
+    chose: 'close T-5930 on this review (single use holds; remaining items have owners). **Rejected:** a fifth round inside this task.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/context/check-tier0.sh'
+  - '.agentic-framework/agents/context/checkpoint.sh'
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/approval_withdraw.py'
+  - '.agentic-framework/lib/config.sh'
+  - '.agentic-framework/lib/tier0_action.py'
+  - '.agentic-framework/lib/tier0_request.py'
+  - '.agentic-framework/policy/aef-field-catalog.json'
+  - '.agentic-framework/tools/field_catalog.py'
+  - '.agentic-framework/web/blueprints/approvals.py'
+  - '.agentic-framework/web/templates/_approvals_content.html'
+  - '.agentic-framework/web/templates/review.html'
+  - '.context/audits/unit-suite/baseline.yaml'
+  - '.fabric/components/lib-tier0_request.yaml'
+  - '.fabric/components/tests-tier0_seed.yaml'
+  - '.tasks/active/T-5930-a-tier-0-approval-given-in-watchtower-mu.md'
+  - '.tasks/active/T-5940-tier-0-the-operator-approves-exactly-wha.md'
+  - '.tasks/active/T-5941-tier-0-bypass-log-edges-after-t-5930-unr.md'
+  - 'agents/context/check-tier0.sh'
+  - 'agents/context/checkpoint.sh'
+  - 'bin/fw'
+  - 'docs/reports/T-5930-build-report.md'
+  - 'lib/approval_withdraw.py'
+  - 'lib/config.sh'
+  - 'lib/tier0_action.py'
+  - 'lib/tier0_request.py'
+  - 'policy/aef-field-catalog.json'
+  - 'tests/e2e/tier-a/test-tier0.sh'
+  - 'tests/governance/test_pretooluse_gates.bats'
+  - 'tests/integration/check_tier0.bats'
+  - 'tests/lint/hook-python-c-substitution.bats'
+  - 'tests/tier0_seed.bash'
+  - 'tests/unit/t3593_round4_prefix_cdpath_dedup.bats'
+  - 'tests/unit/t3593_round5_grammar.bats'
+  - 'tests/unit/t3593_round6_literal_keys.bats'
+  - 'tests/unit/t3593_round7_no_normalisation.bats'
+  - 'tests/unit/t3593_tier0_action_approvals.bats'
+  - 'tests/unit/t3594_prepush_forced_update_guard.bats'
+  - 'tests/unit/t3594_round4_tag_keys_commit_n.bats'
+  - 'tests/unit/test_pre_push_monotonic_ancestor.bats'
+  - 'tests/unit/test_t5930_approval_single_use.py'
+  - 'tests/unit/tier0_grant_ttl.bats'
+  - 'tests/unit/tier0_hash_normalization.bats'
+  - 'tests/unit/tier0_idempotency.bats'
+  - 'tools/field_catalog.py'
+  - 'web/blueprints/approvals.py'
+  - 'web/templates/_approvals_content.html'
+  - 'web/templates/review.html'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-25T22:50:17'
+    action: 'T-5930: filed — a Tier 0 approval given in Watchtower must be single-use; approved runs must leave a log entry (found by T-5917; details private)'
+  - time: '2026-12-25T23:27:40'
+    action: 'T-5930: an approval admits exactly one run, and an admitted run is logged or its missing entry reported'
+  - time: '2026-12-26T00:19:16'
+    action: 'T-5930: the hook declares its own bypass entry again; the writer stays shared, so the field catalog is unchanged'
+  - time: '2026-12-26T01:07:23'
+    action: 'T-5930: vendored copy synced, build report, criteria 1-4 ticked (worker hit its time limit after committing the fix)'
+  - time: '2026-12-26T01:10:20'
+    action: 'T-5930: record review round 1 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — S1-S5 for round 2: request ids, one-record transitions, bound auto-run updates, logging'
+  - time: '2026-12-26T01:29:11'
+    action: 'T-5930: a decision names one request, a request is one record from open to used, and every admitted run is logged or its missing entry reported'
+  - time: '2026-12-26T01:29:49'
+    action: 'T-5930: vendored copy synced (round 2)'
+  - time: '2026-12-26T01:38:09'
+    action: 'T-5930: the card-writing invariant test follows the request''s new lock and id inputs'
+  - time: '2026-12-26T01:38:58'
+    action: 'T-5930: build report round 2, criteria S1-S5 ticked'
+  - time: '2026-12-26T01:46:19'
+    action: 'T-5930: record review round 2 (codex UNSAFE, claude-code SAFE-WITH-FIXES) — U1-U5 for round 3: terminal and page bound by request id, started runs stay used, one deadline'
+  - time: '2026-12-26T02:13:38'
+    action: 'T-5930: round 3 — every grant answers one request id, one lock and one deadline (U1-U5)'
+  - time: '2026-12-26T02:15:48'
+    action: 'T-5930: vendored copy of round 3, fabric card of the test helper'
+  - time: '2026-12-26T02:22:04'
+    action: 'T-5930: build report round 3, criteria U1-U5 ticked'
+  - time: '2026-12-26T02:23:23'
+    action: 'T-5930: field catalog regenerated after the Tier 0 module changes (3 lines; catalog drift test green)'
+  - time: '2026-12-26T02:23:43'
+    action: 'T-5930: vendored copy of the regenerated field catalog'
+  - time: '2026-12-26T02:27:04'
+    action: 'T-5930: record review round 3 (claude-code: no two-run interleaving) — V1-V4 for round 4; multi-ref pre-push grants recorded as by design'
+  - time: '2026-12-26T02:50:43'
+    action: 'T-5930: round 4 — the terminal grants only the request it showed, valid approvals survive clean-up, a run is logged before its approval is used (V1-V4)'
+  - time: '2026-12-26T02:51:14'
+    action: 'T-5930: vendored copy of round 4'
+  - time: '2026-12-26T03:01:03'
+    action: 'T-5930: the gates suite expects the request id on the question line (red since round 2)'
+  - time: '2026-12-26T03:06:19'
+    action: 'T-5930: build report round 4, criteria V1-V4 ticked'
+  - time: '2026-12-26T03:10:40'
+    action: 'T-5930: record the round-4 confirmation review (both SAFE-WITH-FIXES, no two-run path); last criterion ticked; follow-ups T-5940 (approve what you saw) and T-5941 (log edges)'
+  - time: '2026-12-26T10:29:52'
+    action: 'T-5930: Tier 0 diagnostics in the approvals blueprint go to the server log, not raw stderr (operator-facing stderr rule green again)'
+  - time: '2026-12-26T10:30:08'
+    action: 'T-5930: vendored copy of the approvals blueprint'
+  - time: '2026-12-26T11:14:03'
+    action: 'T-5930: the endpoint-run report test accepts the fallback report through the blueprint''s logger (it follows the operator-facing stderr rule)'
+  - time: '2026-12-26T11:18:41'
+    action: 'T-5930: verification commands added (the section was empty; a close would have checked nothing)'
+  - time: '2026-12-26T12:23:58'
+    action: 'T-5930: a failed, unknown or unrecorded auto-run reply is shown in the failure colour, and a stale tab is told a newer request waits (found by rendering each state)'
+  - time: '2026-12-26T12:24:10'
+    action: 'T-5930: vendored copy of the approvals reply fix'
+  - time: '2026-12-26T12:24:11'
+    action: 'T-5930: unit-suite baseline regenerated (greens dropped, the stderr render rule among them)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 28 commit(s), 858 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 858
+  commits: 29
+  files_changed: 51
+  lines_added: 5959
+  lines_removed: 1541
+  footprint_refreshed_at: '2026-12-26T12:42:31Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5930-a-tier-0-approval-given-in-watchtower-mu.md
+generated_by: context-agent-hybrid
