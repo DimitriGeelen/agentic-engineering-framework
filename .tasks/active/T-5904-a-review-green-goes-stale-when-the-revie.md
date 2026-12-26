@@ -179,6 +179,7 @@ bvp_scores_proposed:
 - [x] N3: the precedence is stated and tested: when all that ships is at HEAD as at the reviewed revision the green stands, also after an empty commit of the task or a change of the task's and its revert
 - [x] N4: `fw reviewer verdict status` also lists the later commits that only name the task, apart from the task's own, and says so when there is not enough memory to read them (tested)
 - [x] N5 (as ruled by the operator 2026-12-26, see Decisions): `.context/arcs/`, `.context/qa/` and the project registers (`.context/concerns.yaml`; in `.context/project/`: assumptions, concerns, decisions, learnings, patterns, practices) are compared like any work, so an edit to a register entry the task delivered makes the green stale; but a later commit whose paths all lie in those registers, framework state or release artifacts is no new task work, and one that also touches anything else, an arc or a QA file included, still is (tested for each; measured: 128 of 149 greens stale with and without the exemption, 121 before the registers were compared, 16 on active tasks throughout)
+- [x] N6 (follows from the same ruling): in a project register file, what is only added after the last line of a reviewed change does not adjoin it, also when others appended before the review or the task made the register, so an append leaves the green standing; a changed or removed reviewed line, or a line put between reviewed ones, is stale, and outside the registers the rule is as it was (tested for each; measured: 122 of 149 greens stale, 128 before)
 - [ ] A two-vendor independent review of the change before close
 
 ### Human
@@ -372,6 +373,7 @@ python3 -m pytest -q tests/unit/test_t5904_round3_content.py > /tmp/t5904-r3.out
 python3 -m pytest -q tests/unit/test_t5904_round6_displacement.py tests/unit/test_t5904_round6_answers.py > /tmp/t5904-r6.out 2>&1 && grep -q passed /tmp/t5904-r6.out
 python3 -m pytest -q tests/unit/test_t5904_round10_history.py tests/unit/test_t5904_round10_answers.py tests/unit/test_t5904_round10_status.py > /tmp/t5904-r10.out 2>&1 && grep -q passed /tmp/t5904-r10.out
 python3 -m pytest -q tests/unit/test_t5904_round11_history.py tests/unit/test_t5904_round11_answers.py > /tmp/t5904-r11.out 2>&1 && grep -q passed /tmp/t5904-r11.out
+python3 -m pytest -q tests/unit/test_t5904_round11b_registers.py tests/unit/test_t5904_round11c_appends.py > /tmp/t5904-r11c.out 2>&1 && grep -q passed /tmp/t5904-r11c.out
 python3 -m pytest -q tests/unit/t4779_stale_review_release_test.py tests/unit/t5116_stale_mention_test.py > /tmp/t5904-w.out 2>&1 && grep -q passed /tmp/t5904-w.out
 bin/fw vendor self --check --task T-5904
 

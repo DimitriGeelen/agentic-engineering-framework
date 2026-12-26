@@ -880,3 +880,62 @@ Executed on the committed code, `FW_DISPATCHED_WORKER` unset:
   25 tests; 13 parts ran at a time.
 - The 2 skips are in `test_t5904_round3_content.py:420`, which this round did not touch; it skips the cases that `test_t5904_round5_unplaced.py` covers.
 - The intermittent failure of `t5008_seat_process_isolation_test.py` that round 11 reports did not occur in either pass.
+
+## Round 11c
+
+In the project registers, an append after a reviewed entry no longer makes the green stale. This settles the open point of round 11b; where the two differ, this section
+holds.
+
+Commits: `a24025735` (code, tests), `59dc09159` (vendored copy), and the commit that adds this section and criterion N6.
+
+### What holds now
+
+- **Stands:** in a register file (the seven paths of round 11b), what is only added directly after the last line of a reviewed change, whoever adds it.
+- **Stale, as before:** a reviewed line changed or removed, with or without an append beside it; a line put between reviewed ones; an entry put directly before them.
+- **Outside the registers** nothing changed: the same append is stale.
+
+### Two cases the instruction did not name
+
+- **Appends before the review.** The same comparison decides whether the task's work was still whole at the reviewed revision, so it follows the same rule. Otherwise an
+  append made between the task's commit and the review would still make the green stale after any later change.
+- **A register the task created.** The whole file is then one reviewed change, and an append after its last line stands. Any other file the task made must still be the same as a
+  whole.
+
+### Limits
+
+- The check knows lines, not entries. A field added below the last line of a delivered entry is an append to it and is not noticed.
+- If the task removed the last entry, the next append is still stale: there is no reviewed line it comes after.
+- If the file does not end in a newline, an append changes its last line and is stale. All seven registers here end in one.
+
+### Measured
+
+149 pairs of a task and a reviewed revision with a green, 18 on active tasks, both versions side by side at `97c0c32ed`:
+
+| | stale | on active tasks | unreadable |
+|---|---|---|---|
+| round 10b (from round 11) | 121 | 16 | 0 |
+| round 11b | 128 | 16 | 0 |
+| **round 11c** | **122** | **16** | 0 |
+
+- **Six greens stand again:** T-2741 at `0ba6c6361`, `5ba3ec285` and `ff60f92eb` (appends to `decisions.yaml`), and T-5344 at `78391d0bc`, `c593ee020` and `f32ba86aa`
+  (appends to `learnings.yaml`). None became stale, and no other reason changed.
+- The one left above round 10 is T-5316 at `d28383619`: reviewed lines 5914-5915 of `.context/project/concerns.yaml` were edited.
+- The active tasks with a stale green are the same eight as before.
+
+### Tests
+
+New: `test_t5904_round11c_appends.py` (68). With the code of round 11b 33 of them fail: 29 on the answer, 4 only on the wording of the reason; the others are controls. Removed: the
+test of round 11b that pinned the old answer (3 cases).
+
+Executed on the committed code, `FW_DISPATCHED_WORKER` unset, one pass after the other:
+
+| Command | Result |
+|---|---|
+| each file below: `env -u PROJECT_ROOT python3 -m pytest -q --tb=short -p no:cacheprovider -p slice_t5904 <file>` | 147 files, **4311 passed, 2 skipped**, no failures |
+| then the same with `PROJECT_ROOT=/opt/999-Agentic-Engineering-Framework` | 147 files, **4311 passed, 2 skipped**, no failures |
+| `bin/fw test invariants` | **175 of 175**, exit 0 |
+| `bin/fw vendor self`, then `bin/fw vendor self --check` | in sync |
+
+- Files: `grep -rlE 'verdict_ledger|commit_records' tests --include=*.py`, and every `tests/unit` file of T-5904, T-4779, T-5079, T-5892, T-5879, T-5908, T-5910 and T-5913:
+  150, of which 3 collect nothing (the same as in round 11b). `slice_t5904` is a local helper that splits files into parts; 14 parts ran at a time.
+- Another task committed a change to `fw init` (T-5968: `817c84751`, `2804011d0`) while these ran; it does not touch the files of this round.
