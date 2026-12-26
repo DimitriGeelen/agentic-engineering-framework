@@ -716,3 +716,44 @@ The same 149 pairs of a task and a reviewed revision with a green, 18 on active 
   failures. Two of the files are helpers without tests.
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync. `bin/fw vendor self` also refreshed the copies of ten files that other tasks had
   changed; those are not part of these commits.
+
+## Round 10b: release files stay exempt
+
+Operator ruling of 2026-12-26 (task file, Decisions): the exemption of T-4779 and T-5079 stays. M2 of round 10 is narrowed back; M1 and M3-M7 are unchanged. Where this
+section differs from the text above, this section holds: the table "For the operator" and row M2 of round 10 no longer apply.
+
+Commits: `720e07af4` (code, tests), `6491e8617` (vendored copy), and the commit that adds this section and the new text of criterion M2.
+
+### What holds now
+
+| Commit of the task, or one that names it, after the reviewed revision | Green |
+|---|---|
+| touches only framework state, `dist/` or declared artifact paths, in any mix | stands |
+| touches one of these and anything else | stale if the commit is the task's own; if it only names the task, judged on the other paths as before |
+| changes no file, and something that ships has changed | stale, as in L3 |
+
+- When nothing but framework state and release artifacts differs between the reviewed revision and HEAD, nothing is asked, as before round 10.
+- A path counts as declared only when it is declared both at the reviewed revision and at HEAD, as before.
+- `fw reviewer verdict status` lists release-only commits among those not counted. No code change was needed; it is now tested.
+- **Accepted limit** (part of the ruling): a hand edit to a release artifact in a later commit of the task is not noticed.
+
+### Measured
+
+149 pairs of a task and a reviewed revision with a green, 18 on active tasks, both versions side by side at `6491e8617`:
+
+| | stale | on active tasks | unreadable |
+|---|---|---|---|
+| round 10 | 121 | 16 | 0 |
+| **round 10b** | **121** | **16** | 0 |
+
+No pair and no reason text changed. This repository has no `dist/`, so that is expected; the effect of the ruling shows only in the tests.
+
+### Tests
+
+- The tests of T-4779 and T-5079 assert the exemption again for a release commit whose subject opens with the task's id. The case with another task's subject stays as a
+  test of its own.
+- New: one release commit of two tasks that touches `dist/` and a declared artifact leaves both greens standing, and the same with a reviewed source file makes both stale.
+  It is tested with both tasks in the subject and with both in the body, and with and without an unrelated change after it. The boundary cases of M7 follow the ruling.
+- Regression: 146 Python files (every test file that names `verdict_ledger` or `commit_records`, and those of round 10), first without, then with `PROJECT_ROOT`;
+  `FW_DISPATCHED_WORKER` unset. 4172 passed in each run, no failures. In three of the files nothing is collected: two helpers and `tests/manual/t3582_live_review.py`.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
