@@ -939,3 +939,66 @@ Executed on the committed code, `FW_DISPATCHED_WORKER` unset, one pass after the
 - Files: `grep -rlE 'verdict_ledger|commit_records' tests --include=*.py`, and every `tests/unit` file of T-5904, T-4779, T-5079, T-5892, T-5879, T-5908, T-5910 and T-5913:
   150, of which 3 collect nothing (the same as in round 11b). `slice_t5904` is a local helper that splits files into parts; 14 parts ran at a time.
 - Another task committed a change to `fw init` (T-5968: `817c84751`, `2804011d0`) while these ran; it does not touch the files of this round.
+
+## Round 12
+
+Fixes for the confirmation reviews of rounds 11 to 11c. Where this section differs from the text above, this section holds. Codex finding 1 (a removed file brought back only
+in part, below git's similarity threshold) waits for the operator and is **not** changed.
+
+Commits: `1404997c4` (code, tests), `c07e2966e` (vendored copy), and the commit that adds this section and criteria P1-P4.
+
+### What holds now
+
+| | Property |
+|---|---|
+| P1 | `commit_records.answer` returns what git said only when the reader came to its end, or to the limit. When the reader fails, the call fails, also when git exited 0. `_stale_fault` then gives the typed unreadable reason, and `moves` raises instead of finding no renames. |
+| P2 | When no thread can be started, that is a `HistoryRecordError`, so the same typed reason and no crash. Both ends of the pipe are closed on every way out. |
+| P3 | `made_from` keeps git's similarity score. A file that a commit naming the task touches is made from a reviewed or removed one also when it was somewhat like it already and is **more** alike now, or is that file itself now and was not before. |
+| P4 | In a project register, an append is exempt only after the last line of all that was reviewed in that file. A line added after an earlier reviewed place makes the green stale. |
+
+- **P4, one step further than asked:** the last line is taken over every comparison the reviewed change is told from (from before the task's first commit, and from before each
+  one). Otherwise a place that only one of them shows would not count as the last.
+- **P3, refused although nothing may be wrong:** any edit, by a commit that names the task, that brings a similar file at least one per cent closer to the reviewed one.
+- **P3, limit:** git gives whole per cents and names only the most alike source. A rise of less than one per cent is not seen unless the file becomes the source itself.
+
+### Measured
+
+149 pairs of a task and a reviewed revision with a green, 18 on active tasks, both versions side by side at `200023493`:
+
+| | stale | on active tasks | unreadable | run time per revision: median / 90 % within / slowest |
+|---|---|---|---|---|
+| round 11c | 122 | 16 | 0 | 2.2 / 4.3 / 25.3 s |
+| **round 12** | **122** | **16** | 0 | 2.2 / 4.6 / 29.3 s |
+
+No answer and no reason changed. The active tasks with a stale green are the same eight as before.
+
+### Tests
+
+New: `test_t5904_round12_answers.py` (28) and `test_t5904_round12_history.py` (62). With the code of round 11c 25 and 34 of them fail; the others are controls. One of the 34,
+`test_the_sibling_is_somewhat_alike`, fails there only because `made_from` returned no score. Changed: two assertions on `made_from` in `test_t5904_round11_history.py`, for the
+score it returns now.
+
+Executed on the committed code, `FW_DISPATCHED_WORKER` unset, one after the other:
+
+| Command | Result |
+|---|---|
+| `bin/fw test invariants` | **174 of 175, exit 1** (below) |
+| each file below: `env -u PROJECT_ROOT python3 -m pytest -q --tb=short -p no:cacheprovider -p slice_t5904 <file>` | 149 files, **4401 passed, 2 skipped**, no failures |
+| then the same with `PROJECT_ROOT=/opt/999-Agentic-Engineering-Framework` | 149 files, **4401 passed, 2 skipped**, no failures |
+| `bin/fw vendor self`, then `bin/fw vendor self --check` | in sync |
+
+- **The invariant that fails is not of this task.** `tests/lint/bats-git-discovery-fence.bats` refuses `tests/unit/t5968_init_seeds_audit_jobs.bats` (T-5968, `817c84751`): it
+  runs `fw init` without a fence against git finding a repository above its temporary directory. The lint names the fix: `load ../test_helper` or `load ../git_fence` near the
+  top. Not changed here, because it is outside the files of this round.
+- Files: chosen as in round 11c, 152, of which 3 collect nothing (the same as there). `slice_t5904` is a local helper that splits files into parts; 14 parts ran at a time.
+
+### Helpers the reviewers did not have
+
+Lines as of `1404997c4`, for the next bundle.
+
+- `lib/commit_records.py`: `HistoryRecordError` 70, `TooMuch` 74, `_FORCED` 159, `env` 162, `bounded` 184, `answer` 192, `whole` 243, `_git` 250, `top` 315, `parse_ids` 550, `ids` 563,
+  `ids_with_parents` 568, `parse_commit` 626, `parse_batch` 660, `sizes` 682, `require_comparable` 702, `start` 710, `read` 721, `parse_paths` 736, `paths` 759, `moves` 787,
+  `_likenesses` 796, **`made_from` 812**, `hunks` 849
+- `lib/verdict_ledger.py`: `why_failed` 272, `_git_raw` 2738, `_owns` 5272 (is `task_commits.owns`), `declared_release_artifacts` 5566, `_left_out` 5603, `_batches` 5608, `_entries` 5626,
+  `_tree_rows` 5645, `_listing` 5659, `_lost` 5688, `_if_register` 5716, `_first_lost` 5724, `_made` 5744
+- `lib/task_commits.py`: `owns` 60, `names` 75, `ids_in` 80
