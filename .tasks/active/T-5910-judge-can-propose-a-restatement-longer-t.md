@@ -286,6 +286,8 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5910_restatement_limit.py
+bin/fw vendor self --check --task T-5910
 
 ## RCA
 
