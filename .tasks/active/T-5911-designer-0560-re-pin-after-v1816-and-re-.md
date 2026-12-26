@@ -91,20 +91,21 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 832 ships Workflow Designer 0.56 (0.56.0-be.2 first) with the T-5912 map work: T-1925 (AUTHORING 4b), T-1929 (`--coverage`), T-1930 (`keyRole "state"`), T-1931 (`aef:expect null="true"`, key present with value null), T-1932 (W-XML-IO-TYPE-UNKNOWN). T-1931 adds two validator codes, E-XML-IO-EXPECT-NULL-CONFLICT and E-XML-IO-EXPECT-ABSENT-CONFLICT, both mapped like E-XML-IO-EXPECT-CONTRADICTS (prevents missing_typed_input, design_only false, inferred). 832 msg 3dc118a9 (2026-12-26) gives the mapping to pin: `docs/contracts/aef-v2/validator-refusal-mapping.yaml` sha256 `6f26465aa98f5ecb0ec5f6eb1a859480abaedb0387a74529563e8d2038ad14b1` (not the earlier 08dc76a9 or dfa9c592). Agreed wording: mapping v1.1 section C2 (commit ac8c4c65b, T-5937).
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** our vendored designer is 0.55.0 (T-5898). `tests/unit/test_t5189_validator_refusal_mapping.py` requires our refusal mapping to list exactly the codes the vendored validator emits, so the new codes and the `null` keyword can only be adopted together with the re-pin.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** re-pin to 832's 0.56 release by pull-at-tag after be.122, as in T-5898, and adopt their mapping.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** the vendored validator, kit and refusal mapping are 0.56; our mapping equals 832's at the pinned sha256; the T-5189 test is green; maps may use `null="true"`.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Designer re-pinned to 832's 0.56 tag by pull-at-tag; artifact, kit SHA256SUMS and validator hashes recorded in the commit, as in T-5898
+- [ ] `docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.yaml` equals 832's mapping at sha256 6f26465a… (or a later one 832 names), with E-XML-IO-EXPECT-NULL-CONFLICT and E-XML-IO-EXPECT-ABSENT-CONFLICT; the md twin updated
+- [ ] `tests/unit/test_t5189_validator_refusal_mapping.py` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
