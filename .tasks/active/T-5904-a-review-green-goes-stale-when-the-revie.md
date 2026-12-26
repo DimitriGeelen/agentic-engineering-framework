@@ -409,6 +409,11 @@ Details private (T-5578): `.context/private/security/T-5904/round2/results/`. Or
 - **Rejected:** a third round of path-following patches (option 2); shipping with the gaps (option 3, carries a fail-open).
 - **Accepted costs:** edits by others right next to the reviewed lines can make a green stale (safe direction); a textually clean merge that changes how the reviewed code is reached is still beyond git (stated limit).
 
+### 2026-12-26 — the strict reading stays: 106 of 149 greens stale (operator)
+- **Chose (operator, 2026-12-26, verbatim: "keep T-5904 as built"):** the content check as built in round 3: any later change that overlaps or directly adjoins a reviewed line, whoever made it, makes the green stale. Measured at 691ad08ce: 106 of 149 greens stale (28 before), 13 on active tasks; newly affected active tasks T-2410, T-2801, T-3078, T-4239, T-5517 need a new review before they close. Spot-checked by the parent: T-2410's two greens report the reviewed lines of check-active-task.sh as changed.
+- **Rejected:** counting only lines the task wrote itself (89 stale; spares T-2410 and T-2801), because a green should stand only while what was reviewed still ships unchanged.
+- **Next:** two-vendor independent review of round 3, then close.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
