@@ -121,3 +121,11 @@ Save every new map version through `POST /api/save` on the running Watchtower (t
 - **Data on an event:** not read by the validator or shown by the designer; keep the object on the receiving step.
 - **One record, two statuses in one step** (created running, ends done or failed): one output io (operation create) with the status expect on what the step LEAVES (`<aef:value>done</aef:value><aef:value>failed</aef:value>`); "running" only in a `Rule:` line.
 - **Objects another system owns** (ToolCall, Notification): exempt from W-XML-IO-TYPE-UNKNOWN when the catalog has no rows for that system (by sourceSystem/targetSystem, step meta or prefix map).
+
+## Last clarifications (832, msg 18b0ae2b, 2026-12-26; into AUTHORING 4b under their T-1925)
+
+- **List io and its key:** match fields say WHICH records the io is about. A `cardinality="many"` io reading all questions of one inception matches on the owner only (the question's inception reference); the full composite key belongs on a single-record io. **To correct:** the inception maps' list ios if they carry the question id (follow-up of T-5926).
+- **"Not empty":** `pattern="\S"` is the form to keep.
+- **"At least one":** a `Rule:` line.
+- **Result after a branch:** a following step whose input expect accepts the old value means that branch leaves the status unchanged (confirmed).
+- **Output with no reader on the map:** stays the creating step's output, with `targetSystem` naming where it goes (e.g. the bus).
