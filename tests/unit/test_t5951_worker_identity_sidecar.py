@@ -86,3 +86,25 @@ def test_resolver_dispatch_row_names_the_worker_key(tmp_path, monkeypatch):
                  "task_id": "T-1", "cwd": str(tmp_path), "blob_dir": str(tmp_path / "blob")})
     row = json.loads(spawn.DISPATCHES_LOG.read_text())
     assert row["worker_identity"] == "abcd1234abcd1234"
+
+
+def _watchtower_env_names(env):
+    import os
+    import re
+    import subprocess
+    src = (FW_ROOT / "bin" / "watchtower.sh").read_text()
+    fn = re.search(r"^watchtower_session_env_names\(\) \{.*?^\}", src, re.S | re.M).group(0)
+    return subprocess.run(["bash", "-c", fn + "\nwatchtower_session_env_names\n"],
+                          env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), **env},
+                          capture_output=True, text=True, check=True).stdout.split()
+
+
+def test_watchtower_started_by_a_worker_drops_the_worker_key():
+    out = _watchtower_env_names({"TERMLINK_IDENTITY_FILE": "/d/w1/w1.worker-identity.key",
+                                 "TERMLINK_AGENT_ID": "x"})
+    assert "TERMLINK_IDENTITY_FILE" in out and "TERMLINK_AGENT_ID" in out
+
+
+def test_watchtower_keeps_the_project_key():
+    out = _watchtower_env_names({"TERMLINK_IDENTITY_FILE": "/p/.context/rail-identity.key"})
+    assert "TERMLINK_IDENTITY_FILE" not in out
