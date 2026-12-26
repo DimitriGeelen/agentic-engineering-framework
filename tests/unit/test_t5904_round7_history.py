@@ -120,7 +120,7 @@ def test_a_review_without_any_work_of_the_task_before_it_is_stale_after_any_chan
     commit(repo, "T-3: a record", {".context/x": "2\n"})
     assert stale(repo, rev) is None
     commit(repo, "T-3: elsewhere", {Z: "1\n"})
-    assert f"no commit of {TID} is in the history of reviewed revision {rev[:9]}" in why(repo, rev)
+    assert f"no reviewed change of {TID} can be told in the history of reviewed revision {rev[:9]}" in why(repo, rev)
 
 
 # ── J5: one line of several displaces the work ───────────────────────────────

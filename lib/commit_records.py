@@ -138,7 +138,7 @@ def require_matchable(listed: Iterable[Commit]) -> None:
 _REDIRECTS = frozenset(("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_OBJECT_DIRECTORY",
                         "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_INDEX_FILE", "GIT_NAMESPACE", "GIT_SHALLOW_FILE",
                         "GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS",
-                        "GIT_ICASE_PATHSPECS"))
+                        "GIT_ICASE_PATHSPECS", "GIT_DIFF_OPTS"))
 
 
 _INT_MAX = 2**31 - 1        # the most configuration entries git takes from the environment

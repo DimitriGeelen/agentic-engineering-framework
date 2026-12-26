@@ -347,12 +347,15 @@ def test_a_mode_counts_when_it_was_part_of_the_change(repo, by_task):
     assert bool(stale(repo, rev)) is by_task
 
 
-def test_what_the_task_added_and_took_out_before_the_review_is_no_change(repo):
+def test_what_the_task_added_and_took_out_before_the_review_stays_out(repo):
+    """Protected since round 8: with a file of that name at HEAD something is there that the review did not have."""
     commit(repo, "T-1: a", {F: BASE})
     commit(repo, f"{TID}: work", {F: WORK, Z: "swept in\n"}, who=MINE)
     rev = commit(repo, f"{TID}: take it out", {Z: None}, who=MINE)
-    commit(repo, "T-3: z", {Z: "1\n"})
+    commit(repo, "T-3: elsewhere", {G: "1\n"})
     assert stale(repo, rev) is None
+    commit(repo, "T-3: z", {Z: "1\n"})
+    assert f"{Z}, which the change reviewed at {rev[:9]} took away, is there again" in why(repo, rev)
 
 
 @pytest.mark.parametrize("by_task", [True, False])

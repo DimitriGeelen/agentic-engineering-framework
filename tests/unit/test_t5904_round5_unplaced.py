@@ -62,7 +62,7 @@ def test_no_inherited_way_to_read_paths_changes_the_answer(repo, monkeypatch, na
     commit(repo, f"{TID}: swept in", {Z: "1\n"}, who=MINE)
     commit(repo, f"{TID}: and out", {Z: None}, who=MINE)
     rev = commit(repo, "T-3: copy, and go on", {F: FAR, "src/[b].py": WORK})
-    commit(repo, "T-3: far", {"src/[b].py": FAR, Z: "2\n"})
+    commit(repo, "T-3: far", {"src/[b].py": FAR})
     assert stale(repo, rev) is None
     commit(repo, "T-3: drop", {"src/[b].py": THEIRS})
     assert "src/[b].py no longer has" in why(repo, rev)

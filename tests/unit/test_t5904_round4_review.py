@@ -107,18 +107,18 @@ def test_a_file_the_task_took_away_is_protected_whoever_made_it(repo):
 
 @pytest.mark.parametrize("by_others", [True, False])
 def test_a_file_the_task_took_away_twice(repo, by_others):
-    """Only what nobody but the task ever added was never there for others."""
+    """Whoever had added it: the review was of a tree without it (round 8)."""
     commit(repo, f"{TID}: add", {G: UNRELATED}, who=MINE)
     commit(repo, f"{TID}: take out", {G: None, Z: "1\n"}, who=MINE)
     commit(repo, "T-3: add" if by_others else f"{TID}: add", {G: "x\n"})
     rev = commit(repo, f"{TID}: take out again", {G: None}, who=MINE)
     commit(repo, "T-3: g", {G: "y\n"})
-    assert bool(stale(repo, rev)) is by_others
+    assert f"{G}, which the change reviewed at {rev[:9]} took away" in why(repo, rev)
 
 
 @pytest.mark.parametrize("by_others", [True, False])
 def test_a_task_that_owns_the_first_commit(repo, by_others):
-    """There is nothing before its work, so all that is there is new and what others made is told by its commits."""
+    """There is nothing before its work, so all that is there is new, and what it took away stays away."""
     git(repo, "checkout", "-q", "--orphan", "root")
     git(repo, "rm", "-rfq", ".")
     commit(repo, f"{TID}: root", {F: WORK}, who=MINE)
@@ -126,7 +126,7 @@ def test_a_task_that_owns_the_first_commit(repo, by_others):
     rev = commit(repo, f"{TID}: no debug", {G: None}, who=MINE)
     assert stale(repo, rev) is None
     commit(repo, "T-3: debug again", {G: UNRELATED})
-    assert bool(stale(repo, rev)) is by_others
+    assert f"{G}, which the change reviewed at {rev[:9]} took away" in why(repo, rev)
     commit(repo, "T-3: no", {G: None, F: FAR})
     assert "all of it was new" in why(repo, rev)
 

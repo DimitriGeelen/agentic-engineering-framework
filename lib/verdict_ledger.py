@@ -5697,6 +5697,13 @@ def _first_lost(root: Path, before: _Entry, then: _Entry, now: _Entry) -> str:
     return ""
 
 
+def _concerns(c: commit_records.Commit, tid: str) -> bool:
+    """Whether `c` is work of `tid` or names it: the one question asked of the commits before a reviewed revision
+    and of those after it. All that `_is_task_work` accepts is among them. Bytes that do not hold the id cannot
+    name it, which only makes it faster."""
+    return tid.encode("utf-8", "surrogateescape") in c.body and task_commits.names(c, tid)
+
+
 def _is_task_work(c: commit_records.Commit, tid: str) -> bool:
     """Whether `c` is work of `tid`: its subject owns the task, or its message names the task and its subject no
     other one (`fixup! T-1: x`, a squash that lists its tasks in the body)."""
@@ -5720,11 +5727,11 @@ def _naming(root: Path, tid: str, rev: str) -> list[commit_records.Commit]:
     ids = commit_records.ids(root, rev)
     if rev not in ids:
         raise HistoryUnreadable(f"git did not list {rev[:9]} in its own history")
-    have, raw = _READ.setdefault(str(root), {}), tid.encode("utf-8", "surrogateescape")
+    have = _READ.setdefault(str(root), {})
     have.update((c.sha, c) for c in commit_records.read(root, [i for i in ids if i not in have], decode=False))
     listed = [have[i] for i in ids]
     commit_records.require_matchable(listed)
-    _NAMED[key] = [c for c in listed if raw in c.body and task_commits.names(c, tid)]   # the first is only faster
+    _NAMED[key] = [c for c in listed if _concerns(c, tid)]
     return _NAMED[key]
 
 
@@ -5732,9 +5739,9 @@ class _Reviewed(NamedTuple):
     """The reviewed change: what a task made of its files up to the reviewed revision."""
     #: {path at R: (what it was before the task's work and before each of its commits, None for nothing; entry at R)}
     files: dict[str, tuple[tuple[_Entry | None, ...], _Entry]]
-    removed: frozenset[str]                             # paths the change took away
+    removed: frozenset[str]                             # paths the change took away, also ones the task had made
     unplaced: frozenset[str]                            # files whose work was not all left in its place up to R
-    found: bool = True                                  # whether any commit up to R is the task's own
+    found: bool = False                                 # whether there is any of the first two to compare with
 
 
 class _Did(NamedTuple):
@@ -5761,7 +5768,8 @@ def _reviewed_change(root: Path, tid: str, rev: str, skip: tuple[str, ...], ther
     key = (str(root), tid, rev, skip, tuple(c.sha for c in named), follow)
     if key not in _REVIEWED:
         work = [c for c in named if _is_task_work(c, tid)]
-        got = _change_of(root, rev, skip, work, there, follow)._replace(found=bool(work))
+        got = _change_of(root, rev, skip, work, there, follow)
+        got = got._replace(found=bool(got.files or got.removed))
         # whose work the others are cannot be told, so neither can whether it is still in its place
         others = _commit_paths(root, [c for c in named if not _is_task_work(c, tid)], every_parent=True)
         _REVIEWED[key] = got._replace(unplaced=got.unplaced.union(f for files in others for f in files
@@ -5792,7 +5800,7 @@ def _change_of(root: Path, rev: str, skip: tuple[str, ...], work: list[commit_re
     did, last_at = _in_line(root, rev, base, did)
     steps: dict[str, list[tuple[_Entry | None, str]]] = {}      # {path: what a commit changed there, and its name then}
     names: dict[str, set[str]] = {}                     # {path at R: its names in the task's commits}
-    kept_out, gone = set(), set()                       # by a merge of the task; by another commit of it
+    gone: set[str] = set()                              # paths the task took away last, also ones it had made
     unplaced: set[str] = set()
     #: {(commit, path): what the file was before that commit and before each of the task's earlier ones there}
     since: dict[tuple[str, str], set[_Entry | None]] = {}
@@ -5828,22 +5836,21 @@ def _change_of(root: Path, rev: str, skip: tuple[str, ...], work: list[commit_re
         for d in last_at(rev, f):
             judge(d, f, there.get(f))
             if f not in there and f not in d.left:
-                (kept_out if len(d.commit.parents) > 1 else gone).add(f)
+                gone.add(f)
     for g, known in names.items():                      # and the names the task itself moved it from
         ask = [g, *known]
         while ask:
             f = ask.pop()
             known.add(f)
             ask += [name for _, name in steps.get(f, ()) if name not in known]
-    old = _entries(root, base, {*names, *gone}.union(*names.values())) if base else {}
+    old = _entries(root, base, set(names).union(*names.values())) if base else {}
     files = {}
     for g, known in names.items():
         # a file somebody else deleted is not what one the task made was before, however alike (`_steps`)
         befores = {old[f] for f in known if f in old} or {None}
         befores |= {was for f in known for was, _ in steps.get(f, ())}
         files[g] = (tuple(sorted(befores, key=lambda e: e or ("", ""))), there[g])
-    mine = _only_made_by(root, rev, base, gone - old.keys(), {d.commit.sha for d in did}) if gone - old.keys() else set()
-    return _Reviewed(files, frozenset(kept_out | gone - mine), frozenset(unplaced))
+    return _Reviewed(files, frozenset(gone), frozenset(unplaced))
 
 
 def _in_line(root: Path, rev: str, base: str | None, did: list[_Did]) -> tuple[list[_Did], Callable]:
@@ -5894,19 +5901,6 @@ def _steps(root: Path, d: _Did, skip: tuple[str, ...]) -> Iterator[tuple[str, _E
                 yield f, was.get(a), a
     if not d.at:
         yield from ((f, None, f) for f in d.files)
-
-
-def _only_made_by(root: Path, rev: str, base: str | None, files: set[str], work: set[str]) -> set[str]:
-    """Those of `files`, none of them in commit `base`, that no commit up to `rev` but those of `work` ever added."""
-    by_task, by_others = set(), set()
-    for some in _batches(sorted(files)):
-        for c in _commits(root, rev, *([f"^{base}"] if base else []), "--full-history", "--",
-                          *(f":(top,literal){f}" for f in some)):
-            added = _entries(root, c.sha, some).keys()
-            for p in c.parents:
-                added = added - _entries(root, p, some).keys()
-            (by_task if c.sha in work else by_others).update(added)
-    return by_task - by_others
 
 
 _MOVES: dict[tuple, dict[str, list[str]]] = {}
@@ -5971,18 +5965,20 @@ def _stale_fault(ctx: _Base, row: dict) -> tuple[str, str] | None:
       a line the reviewed change added, or the place of one it removed, is not at HEAD as it was at R, together
       with the lines directly next to it;
       up to R, others took away or changed work of the task in one of its files, wherever git finds it again, or a
-      commit that names the task and is not its own changed a file, or no commit is the task's own; and anything at
-      all changed since.
+      commit that names the task and is not its own changed a file, or no commit of the task's own changed or took
+      away anything that ships; and anything at all changed since.
 
     The reviewed change is the diff from before the task's first commit to R, and from before each of its commits
     to R, at the paths these changed, a merge counted against every parent. Release artifacts (T-4779) and framework
     state are left out. Who made a commit is not asked (operator ruling 2026-12-25).
-    R is recorded as the id of a commit, whole or abbreviated; a name that can come to mean another commit is refused.
+    R is recorded as the whole id of a commit; what can come to mean another commit is refused.
     What cannot be read is a refusal of its own type, Unreadable."""
     rev = str(row.get("revision") or "")
     try:
         return _stale_since(ctx, rev)
-    except (HistoryUnreadable, *RUN_ERRORS, ValueError) as e:   # ValueError: what cannot be an argument, or is no text
+    # HistoryRecordError is one of RUN_ERRORS; named so that this does not rest on what it derives from.
+    # ValueError: what cannot be an argument, or is no text
+    except (HistoryUnreadable, commit_records.HistoryRecordError, *RUN_ERRORS, ValueError) as e:
         return "stale-review", Unreadable(f"git cannot say what changed since reviewed revision {rev[:9]} "
                                           f"({why_failed(e)}) — refusing")
 
@@ -5995,15 +5991,15 @@ def _commit_id(root: Path, rev: str) -> str:
     return found[0][0]
 
 
-_REVISION_RE = re.compile(r"[0-9a-f]{4,64}")
+_REVISION_RE = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
 
 def _recorded_id(root: Path, rev: str) -> str:
-    """The whole id of the commit that a row records as `rev`. Raises unless that is an id or the start of one."""
+    """`rev`, which a row records, when it is the whole id of a commit. Raises when it is anything else."""
     if not _REVISION_RE.fullmatch(rev):
-        raise HistoryUnreadable(f"the recorded revision {ascii(rev[:40])} is not the id of a commit")
+        raise HistoryUnreadable(f"the recorded revision {ascii(rev[:40])} is not the whole id of a commit")
     got = _commit_id(root, rev)
-    if not got.startswith(rev):             # a branch of that name, or the id of a tag
+    if got != rev:                          # the id of a tag, or the start of a longer id
         raise HistoryUnreadable(f"the recorded revision {rev[:9]} names another commit, {got[:9]}")
     return got
 
@@ -6032,8 +6028,7 @@ def _stale_since(ctx: _Base, rev: str) -> tuple[str, str] | None:
     if not changed:                                     # all that ships is as it was reviewed
         return None
     commit_records.require_matchable(after)
-    named = [(c, files) for c, changed in _touched(root, [c for c in after if task_commits.names(c, tid)
-                                                          or _is_task_work(c, tid)])
+    named = [(c, files) for c, changed in _touched(root, [c for c in after if _concerns(c, tid)])
              if (files := [f for f in changed if not _left_out(f, skip)])]
     for c, files in named:
         if _is_task_work(c, tid):
@@ -6048,8 +6043,8 @@ def _stale_since(ctx: _Base, rev: str) -> tuple[str, str] | None:
                                 f"made of it up to reviewed revision {rev[:9]}, so {_shown(min(changed))}, changed "
                                 f"since, may have that work — {again}")
     if not was.found:                                   # nothing to compare with is not "nothing was lost"
-        return "stale-review", (f"no commit of {tid} is in the history of reviewed revision {rev[:9]}, so what was "
-                                f"reviewed cannot be told, and {_shown(min(changed))} changed since — {again}")
+        return "stale-review", (f"no reviewed change of {tid} can be told in the history of reviewed revision "
+                                f"{rev[:9]}, and {_shown(min(changed))} changed since — {again}")
     return None
 
 
