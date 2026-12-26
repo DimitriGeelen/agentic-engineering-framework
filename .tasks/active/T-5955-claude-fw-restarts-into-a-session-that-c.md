@@ -8,6 +8,10 @@ description: >
   most likely followed a login failure and restarted into the same dead login. Proposed:
   detect an authentication failure in the new session (or its first turn), stop restarting,
   log an event and raise an operator-visible alert.
+  Follow-up (msg 139cf588, 2026-12-26 15:45Z): the 'payment is past due' message was a stale
+  saved interactive login, not billing; a fresh /login as the same account worked at once.
+  So a bad unattended login can report itself as a billing error: detection must not trust
+  the message's wording, and the alert should say "login refused (may show as billing)".
 
 status: captured
 workflow_type: build
