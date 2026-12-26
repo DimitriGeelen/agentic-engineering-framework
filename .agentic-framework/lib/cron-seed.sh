@@ -15,8 +15,10 @@
 #   cron_defaults_restore   `fw cron restore-defaults`: add the missing ones
 #   cron_defaults_any_audit doctor/audit: does the registry schedule any audit?
 #   cron_import_crontab     `fw upgrade`: carry a pre-registry crontab into a new registry
-# Neither init nor upgrade adds AUDIT_JOBS on its own: a consumer's unattended
-# automation is that consumer's operator's decision.
+# Upgrade never adds AUDIT_JOBS on its own: an existing consumer's unattended
+# automation is that consumer's operator's decision. `fw init` adds them to the
+# registry it creates (T-5968, operator 2026-12-26); nothing runs until the new
+# project's operator runs `fw cron install`.
 
 # cron_seed_ensure_jobs <registry_path> <project_root>
 # Prints one line per framework job: "ADDED <id>" or "PRESENT <id>" — only after
