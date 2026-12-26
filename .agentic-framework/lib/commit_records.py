@@ -191,6 +191,18 @@ def is_ancestor(root: str | Path, old: str, new: str) -> bool:
     return _yes(root, ["merge-base", "--is-ancestor", old, new])
 
 
+def common_ancestor(root: str | Path, shas: Sequence[str]) -> str | None:
+    """A best common ancestor of all of the commits `shas`, None when git says that they have none."""
+    cp = subprocess.run(["git", "merge-base", "--octopus", *shas], cwd=str(root), capture_output=True,
+                        timeout=TIMEOUT, env=env())
+    if cp.returncode not in (0, 1) or cp.returncode and (cp.stderr.strip() or cp.stdout.strip()):
+        raise subprocess.CalledProcessError(cp.returncode, ["git", "merge-base", "--octopus"], cp.stdout, cp.stderr)
+    found = parse_ids(cp.stdout)
+    if bool(found) != (cp.returncode == 0):
+        raise HistoryRecordError("git merge-base --octopus said that there is an ancestor and did not name it")
+    return found[0][0] if found else None
+
+
 def is_commit(root: str | Path, rev: str) -> bool:
     """Whether `rev` names a commit, or a tag of one, that the repository holds. False only when git says
     that there is no such object or that it is of another kind; raises when it cannot be read."""
@@ -634,72 +646,50 @@ def paths(root: str | Path, listed: Sequence[str | Commit], *pathspec: str, diff
     return [list(got[c.sha]) for c in listed]
 
 
-def renames(root: str | Path, commit: Commit) -> list[tuple[str, str]]:
-    """[(old path, new path)] of the files git finds renamed in `commit`, against each of its parents,
-    however many files there are to compare."""
-    got: dict[tuple[str, str], None] = {}
-    for p in commit.parents:
-        out = _git(root, ["diff-tree", "-r", "-z", "--name-status", "-M", "-l0", "--diff-filter=R", "--no-ext-diff",
-                          "--no-textconv", "--ignore-submodules=none", p, commit.sha], warnings=False)
-        tok = out.split(b"\0")
-        if tok.pop() != b"" or len(tok) % 3:
-            raise HistoryRecordError(f"the renames of commit {commit.sha[:9]} could not be read")
-        for how, old, new in zip(tok[::3], tok[1::3], tok[2::3]):
-            if not re.fullmatch(rb"R\d+", how) or not old or not new:
-                raise HistoryRecordError(f"a rename in commit {commit.sha[:9]} could not be read")
-            got[os.fsdecode(old), os.fsdecode(new)] = None
-    return list(got)
+def moves(root: str | Path, old: str, new: str, *pathspec: str, copies: bool = False,
+          unchanged: bool = False) -> list[tuple[str, str]]:
+    """[(path in `old`, path in `new`)] of the files git finds renamed between two commits or trees, however
+    many there are to compare. With `copies` also those copied from a file that changed, and with `unchanged`
+    from any file."""
+    how = ["-M", *(["-C"] if copies or unchanged else []), *(["--find-copies-harder"] if unchanged else [])]
+    out = _git(root, ["diff-tree", "-r", "-z", "--name-status", *how, "-l0", "--diff-filter=RC", "--no-ext-diff",
+                      "--no-textconv", "--ignore-submodules=none", old, new, *(["--", *pathspec] if pathspec else [])],
+               warnings=False)
+    tok = out.split(b"\0")
+    if tok.pop() != b"" or len(tok) % 3:
+        raise HistoryRecordError(f"the renames between {old[:9]} and {new[:9]} could not be read")
+    for kind, a, b in zip(tok[::3], tok[1::3], tok[2::3]):
+        if not re.fullmatch(rb"[RC]\d+", kind) or not a or not b:
+            raise HistoryRecordError(f"a rename between {old[:9]} and {new[:9]} could not be read")
+    return [(os.fsdecode(a), os.fsdecode(b)) for a, b in zip(tok[1::3], tok[2::3])]
 
 
-def clean_merge(root: str | Path, first: str, second: str) -> tuple[str, frozenset[str]]:
-    """(tree, conflicted paths): what git makes when it merges commit `second` into `first` with nobody's
-    help. In the tree a conflicted path holds conflict markers or one side. No attribute committed in the
-    project or set for the user is honoured, so neither `merge=union` nor a configured driver has a part in
-    it: every text is merged as text (T-5904 round 2). What `$GIT_DIR/info/attributes` says cannot be turned
-    off, nor can the working tree's before git 2.41: `merge_drivers` tells. Needs git 2.38. The objects it
-    makes stay in the repository, where nothing names them."""
-    args = [*_TEXT_MERGE, "merge-tree", "--write-tree", "-z", "--name-only", "--no-messages",
-            "--allow-unrelated-histories", first, second]
-    cp = subprocess.run(["git", *args], cwd=str(root), capture_output=True, timeout=TIMEOUT,
-                        env=_no_attributes(root))
-    tok = cp.stdout.split(b"\0")
-    if cp.returncode not in (0, 1) or not _ID_RE.match(tok[0]):
-        raise subprocess.CalledProcessError(cp.returncode, ["git", "merge-tree"], cp.stdout, cp.stderr)
-    if tok.pop() != b"" or not all(tok) or (len(tok) > 1) != (cp.returncode == 1):
-        raise HistoryRecordError(f"the merge of {first[:9]} and {second[:9]} could not be read")
-    return tok[0].decode(), frozenset(map(os.fsdecode, tok[1:]))
+_HUNK_RE = re.compile(rb"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", re.MULTILINE)
 
 
-_TEXT_MERGE = ("-c", "merge.default=text", "-c", f"core.attributesFile={os.devnull}")
+def hunks(root: str | Path, old: str, new: str) -> list[tuple[tuple[int, int], tuple[int, int]]]:
+    """[(lines of blob `old`, the lines of blob `new` in their place)] where two different blobs differ, read as
+    text and without context. Lines are counted from 0, the end not included; an empty range stands between two
+    lines. No attribute or configuration has a part in it."""
+    out = _git(root, ["diff", "-U0", "--inter-hunk-context=0", "--text", "--diff-algorithm=myers", "--no-color",
+                      "--no-indent-heuristic", "--no-ext-diff", "--no-textconv", old, new], warnings=False)
+    got = []
+    for m in _HUNK_RE.finditer(out):
+        a, n, b, k = (1 if g is None else int(g) for g in m.groups())
+        got.append(((a - 1, a - 1 + n) if n else (a, a), (b - 1, b - 1 + k) if k else (b, b)))
+    if not got:
+        raise HistoryRecordError(f"the difference of blobs {old[:9]} and {new[:9]} could not be read")
+    return got
 
 
-def _no_attributes(root: str | Path) -> dict[str, str]:
-    """`env` with the attributes read from an empty tree and none from the system."""
-    empty = _git(root, ["hash-object", "-t", "tree", "--stdin"], b"").strip().decode()
-    return {**env(), "GIT_ATTR_SOURCE": empty, "GIT_ATTR_NOSYSTEM": "1"}
-
-
-def merge_drivers(root: str | Path, names: Sequence[str]) -> dict[str, str]:
-    """{path: driver} of those of `names`, given from the top of the repository, that `clean_merge` does not
-    merge as plain text or binary."""
-    top = _git(root, ["rev-parse", "--show-toplevel"], warnings=False).removesuffix(b"\n")
-    cp = subprocess.run(["git", *_TEXT_MERGE, "check-attr", "-z", "--stdin", "merge"], cwd=os.fsdecode(top),
-                        input=b"".join(os.fsencode(n) + b"\0" for n in names), capture_output=True,
-                        timeout=TIMEOUT, env=_no_attributes(root))
-    if cp.returncode:
-        raise subprocess.CalledProcessError(cp.returncode, ["git", "check-attr"], cp.stdout, cp.stderr)
-    tok = cp.stdout.split(b"\0")
-    if tok.pop() != b"" or [os.fsdecode(t) for t in tok[::3]] != list(names) or len(tok) != 3 * len(names):
-        raise HistoryRecordError("the merge attributes could not be read")
-    return {n: v.decode("utf-8", "backslashreplace") for n, v in zip(names, tok[2::3])
-            if v not in (b"unspecified", b"set", b"unset", b"text", b"binary")}
-
-
-def named_commit(root: str | Path, prefix: str) -> str:
-    """The full id of the one commit whose id begins with `prefix`, reachable from a ref or not. Raises
-    HistoryRecordError when the repository holds none, or more than one."""
-    got = [s for s in _git(root, ["rev-parse", f"--disambiguate={prefix}"], warnings=False).decode("ascii").split()
-           if is_commit(root, s)]
-    if len(got) != 1:
-        raise HistoryRecordError(f"the id {prefix[:12]} names {'more than one' if got else 'no'} commit here")
-    return got[0]
+def made_by_merge(root: str | Path, merge: Commit) -> list[str]:
+    """The paths at which `merge` has something that none of its parents has: git's dense combined diff, which
+    leaves out whatever was taken from one parent as it was."""
+    def ask(*how: str) -> bytes:
+        return _git(root, ["diff-tree", "--cc", "--no-commit-id", "-r", "--no-renames", "--no-ext-diff",
+                           "--no-textconv", "--no-color", "--ignore-submodules=none", *how], warnings=False)
+    out = ask("-z", "--name-only", merge.sha).split(b"\0")
+    if out.pop() != b"":
+        raise HistoryRecordError(f"the paths of merge {merge.sha[:9]} could not be read")
+    names = [os.fsdecode(n) for n in out if n]
+    return [n for n in names if ask("-p", merge.sha, "--", f":(top,literal){n}").strip()]
