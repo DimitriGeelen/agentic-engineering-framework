@@ -7,6 +7,7 @@ Shows four urgency-ordered sections:
   D. Tasks with unchecked Human ACs
 """
 
+import logging
 import os
 import re
 import sys
@@ -1272,8 +1273,9 @@ def _revoke_grants(request_id: str) -> None:
             raise RuntimeError(f"action grants not loaded: {_TIER0_WRITER_ERROR}")
         tier0_action.revoke(root, request_id)
     except Exception as exc:
-        print(f"Tier 0: grants for request {request_id} could not be removed "
-              f"({type(exc).__name__}: {exc}); they stay refused.", file=sys.stderr)
+        logging.getLogger(__name__).warning(
+            "Tier 0: grants for request %s could not be removed (%s: %s); they stay refused.",
+            request_id, type(exc).__name__, exc)
 
 
 def _read_card(path: Path) -> dict | None:
@@ -1416,7 +1418,7 @@ def _log_auto_run(card: dict) -> str:
     """Bypass-log entry for a run this endpoint admits, before it starts (T-5930).
 
     Same writer and lock as the hook. "" when written, else the problem, which has
-    also gone to stderr and to the events log.
+    also gone to the server log and to the events log.
     """
     import json
 
@@ -1444,7 +1446,7 @@ def _log_auto_run(card: dict) -> str:
                                      "error": why, "entry": entry}, sort_keys=True) + "\n")
         except OSError as event_exc:
             problem += f" The event could not be recorded either ({type(event_exc).__name__})."
-        print(problem, file=sys.stderr)
+        logging.getLogger(__name__).warning("%s", problem)
         return problem
 
 
