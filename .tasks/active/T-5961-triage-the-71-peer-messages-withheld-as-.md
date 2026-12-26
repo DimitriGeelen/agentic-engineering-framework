@@ -291,6 +291,8 @@ cost_estimate_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+grep -q '^## Outcomes' docs/reports/T-5961-withheld-mail-triage.md
+for t in T-5962 T-5963 T-5964 T-5965; do ls .tasks/active/$t-*.md .tasks/completed/$t-*.md 2>/dev/null | grep -q . || exit 1; done
 
 ## RCA
 
