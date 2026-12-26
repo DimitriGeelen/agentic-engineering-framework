@@ -757,3 +757,63 @@ No pair and no reason text changed. This repository has no `dist/`, so that is e
 - Regression: 146 Python files (every test file that names `verdict_ledger` or `commit_records`, and those of round 10), first without, then with `PROJECT_ROOT`;
   `FW_DISPATCHED_WORKER` unset. 4172 passed in each run, no failures. In three of the files nothing is collected: two helpers and `tests/manual/t3582_live_review.py`.
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
+
+## Round 11
+
+Fixes for the findings of both independent reviews of round 10. Where this section differs from the text above, this section holds. The exemption of release artifacts
+(operator ruling 2026-12-26) is unchanged.
+
+Commits: `8cb1056ac` (code, tests), `5ec620061` (vendored copy), and the commit that adds this section and criteria N1-N5.
+
+### What holds now
+
+| | Property |
+|---|---|
+| N1 | Every path that a later commit naming the task touches is compared with the reviewed files, and with the files the task took away, in each parent and in the commit itself. The file is made from one of them, and the green stale, when git finds it alike and it was absent at the reviewed revision or from a parent of the commit, **or** when what stood under its name then was not like that same file. What else used the name before no longer matters. |
+| | The second half goes further than asked. It also catches a removed or reviewed file written over an unrelated one that never went away. |
+| | The comparison is of two trees made for it, in a temporary object directory. Nothing is written to the repository. If it cannot be made, the answer is the typed unreadable reason. |
+| N2 | Every git read forces `core.precomposeUnicode=false` beside `core.commitGraph=false`. Tested as a setting on Linux; nothing was run on macOS. |
+| N3 | The docstring states the precedence, and a test pins it: when all that ships is at HEAD as at the reviewed revision, the green stands, also after an empty commit of the task or a change and its revert. |
+| N4 | `fw reviewer verdict status` lists the later commits that only name the task too, apart from the task's own. Too little memory to read them is said, not a crash. |
+| N5 | `.context/arcs/`, `.context/qa/`, `.context/concerns.yaml` and, in `.context/project/`, `assumptions`, `concerns`, `decisions`, `learnings`, `patterns` and `practices` are compared. The generated `metrics-history.yaml` and `enforcement-baseline.sha256` stay state. |
+
+**Refused although nothing may be wrong (accepted):** a file that was like the reviewed one beside it, was deleted, and is put back by a commit that names the task.
+**Cost of N5:** a commit of the task after its review that records a learning, decision or concern makes the green stale. So does an edit by others next to such an entry of
+the reviewed change. Record these before the review.
+
+### Measured
+
+149 pairs of a task and a reviewed revision with a green, 18 on active tasks, both versions side by side at `bbc028ec8`:
+
+| | stale | on active tasks | unreadable | run time per revision: median / 90 % within / slowest |
+|---|---|---|---|---|
+| round 10b | 121 | 16 | 0 | 1.7 / 2.8 / 18.9 s |
+| **round 11** | **128** | **16** | 0 | 1.7 / 2.8 / 18.9 s |
+
+- **7 greens are newly stale, all on closed tasks and all by N5:** T-2741 (3, `decisions.yaml`), T-5344 (3, `learnings.yaml`), T-5316 (1, `concerns.yaml`).
+  Eight greens that were stale already give another reason (T-5316: 7, T-3335: 1). No green became valid again.
+- An earlier run with N5 alone gave the same changes, so N1 changes no answer in this repository.
+- The active tasks with a stale green are the same: T-2410, T-2801, T-3078, T-3541, T-4239, T-4458, T-5301, T-5517.
+
+### Tests
+
+New: `test_t5904_round11_history.py` (49) and `test_t5904_round11_answers.py` (4). 47 of the 53 fail with the code of round 10b; the other 6 are controls or pin what
+already held. Changed: `test_t5892_round4_records.py` (two forced settings instead of one) and `test_t5904_round10_answers.py` (the listing says whose a commit is).
+
+Executed on the committed code, `FW_DISPATCHED_WORKER` unset:
+
+| Command | Result |
+|---|---|
+| each file below: `env -u PROJECT_ROOT python3 -m pytest -q --tb=short -p no:cacheprovider -p slice_t5904 <file>` | 148 files, **4216 passed, 1 failed** (below) |
+| then the same with `PROJECT_ROOT=/opt/999-Agentic-Engineering-Framework` | 148 files, **4217 passed**, no failures |
+| `bin/fw test invariants` | **175 of 175**, exit 0 |
+| `bin/fw vendor self --check` | in sync |
+
+- Files: `grep -rlE 'verdict_ledger|commit_records' tests --include=*.py`, and every `tests/unit` file of T-5904, T-4779, T-5079, T-5892, T-5879, T-5908, T-5910 and T-5913.
+  `slice_t5904` is a local helper that splits long files into parts; 14 parts ran at a time. In three files nothing is collected: two helpers and
+  `tests/manual/t3582_live_review.py`.
+- **The failure is an intermittent one that was there before.** `t5008_seat_process_isolation_test.py::…::test_pkill_inside_the_seat_leaves_the_outside_decoy_alive` expects
+  `run.sh` to see the seat's process while it runs; on a busy host the stub can be gone by then ("process gone", `_fw_seat_pidns_record` in `agents/termlink/termlink.sh`).
+  In two clones under the same load it failed 1 time in 40 at `3c7774590` (before this round) and 1 in 40 at `5ec620061`. Running the
+  whole file there, it failed in 0 of 21 runs before and 1 of 12 after. In this checkout it failed more often, 4 of 9 further runs; the old code was not run here, so why
+  is not known. It is outside the files of this task and was not changed.

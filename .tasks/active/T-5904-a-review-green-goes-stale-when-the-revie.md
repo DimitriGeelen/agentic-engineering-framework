@@ -158,6 +158,11 @@ bvp_scores_proposed:
 - [x] M5: `fw reviewer verdict status` lists, for a green that counts, the task's own commits since the reviewed revision with their paths
 - [x] M6: one answer of git's is read up to 256 MiB and file content is compared up to 64 MiB at a time; more is the typed unreadable reason, and of a file that is not text only the first 8000 bytes are read (tested with small limits)
 - [x] M7: the boundary of the exemption is tested from both sides: state, state with a file, state with a reviewed file, no file, `dist/`, a declared artifact, and a tree that ships as reviewed; a listing of paths that came with a warning is refused
+- [x] N1: a file that a later commit naming the task touches is compared with the reviewed and the removed files whatever was under its name before: it is made from one when it was absent at the reviewed revision or before that commit, or was not like that one then; a comparison that cannot be made is the typed unreadable reason (tested with a removed and a reviewed file, and with a later commit that touches or drops the new file)
+- [x] N2: every git read forces `core.precomposeUnicode=false` beside `core.commitGraph=false` (tested as a setting, on Linux)
+- [x] N3: the precedence is stated and tested: when all that ships is at HEAD as at the reviewed revision the green stands, also after an empty commit of the task or a change of the task's and its revert
+- [x] N4: `fw reviewer verdict status` also lists the later commits that only name the task, apart from the task's own, and says so when there is not enough memory to read them (tested)
+- [x] N5: `.context/arcs/`, `.context/qa/` and the project registers are compared like any work (tested for each; measured: 128 of 149 greens stale, 121 before, 16 on active tasks before and after)
 - [ ] A two-vendor independent review of the change before close
 
 ### Human
@@ -350,6 +355,7 @@ python3 -m pytest -q tests/unit/test_t5904_round2_history_of_the_paths.py > /tmp
 python3 -m pytest -q tests/unit/test_t5904_round3_content.py > /tmp/t5904-r3.out 2>&1 && grep -q passed /tmp/t5904-r3.out
 python3 -m pytest -q tests/unit/test_t5904_round6_displacement.py tests/unit/test_t5904_round6_answers.py > /tmp/t5904-r6.out 2>&1 && grep -q passed /tmp/t5904-r6.out
 python3 -m pytest -q tests/unit/test_t5904_round10_history.py tests/unit/test_t5904_round10_answers.py tests/unit/test_t5904_round10_status.py > /tmp/t5904-r10.out 2>&1 && grep -q passed /tmp/t5904-r10.out
+python3 -m pytest -q tests/unit/test_t5904_round11_history.py tests/unit/test_t5904_round11_answers.py > /tmp/t5904-r11.out 2>&1 && grep -q passed /tmp/t5904-r11.out
 python3 -m pytest -q tests/unit/t4779_stale_review_release_test.py tests/unit/t5116_stale_mention_test.py > /tmp/t5904-w.out 2>&1 && grep -q passed /tmp/t5904-w.out
 bin/fw vendor self --check --task T-5904
 
