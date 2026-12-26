@@ -70,11 +70,12 @@ PY
     python3 - "$ROOT/agents/context/check-tier0.sh" "$S/block.py" <<'PY'
 import re, sys
 src = open(sys.argv[1]).read()
-m = re.search(r"python3 - \"\$APPROVAL_YAML\" 2>/dev/null <<'PY' \|\| true\n(.*?)\nPY\n", src, re.S)
+m = re.search(r"python3 - \"\$APPROVAL_YAML\" 2>/dev/null <<'PY'\n(.*?)\nPY\n", src, re.S)
 assert m, "approval-card heredoc not found"
 open(sys.argv[2], "w").write(m.group(1))
 PY
     T0_RISK=r T0_CMD=c T0_HASH=h T0_ROOT="$S" T0_FRAMEWORK_ROOT="$ROOT" \
+        T0_LOCK="$S/lock" T0_FILE_WAIT=1 T0_RESOLVED="$S/resolved.yaml" \
         run python3 "$S/block.py" "$S/pending.yaml"
     [ "$status" -eq 0 ]
     grep -Eq "^timestamp: '?[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z'?$" "$S/pending.yaml"
