@@ -27,6 +27,9 @@ export TERMLINK_TRIPWIRE_PASS_PROBES=1
 setup() {
     TEST_TEMP_DIR="$(mktemp -d)"
     export TEST_TEMP_DIR
+    # T-5951: these legs describe a PROJECT session. Inside a dispatched worker, which has its own
+    # key, `fw rail` answers for the worker instead (tests/unit/t5951_worker_identity.bats).
+    unset FW_DISPATCHED_WORKER TERMLINK_IDENTITY_FILE TERMLINK_AGENT_ID TERMLINK_IDENTITY_DIR
     command -v termlink >/dev/null 2>&1 || skip "termlink not installed"
 }
 

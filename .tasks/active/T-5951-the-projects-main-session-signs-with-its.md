@@ -1,10 +1,16 @@
 ---
 id: T-5951
-name: "Each dispatched worker signs with its own TermLink identity, never the project key it inherits from its dispatcher (AEF half of TermLink T-4097)"
+name: "Each dispatched worker signs with its own TermLink identity, never the project
+  key it inherits from its dispatcher (AEF half of TermLink T-4097)"
 description: >
-  Operator ruling 2026-12-26 (identity hierarchy T-3287 D1-D7, to be implemented with priority); TermLink T-4097. Measured 2026-12-26: the main session and its sidecar sign with the project's own key (.context/rail-identity.key, not the host key), but every dispatched worker inherits TERMLINK_IDENTITY_FILE and signs with that same key, so workers cannot be told from their dispatcher (D1 forbids that collapse). Related T-4252, T-2904.
+  Operator ruling 2026-12-26 (identity hierarchy T-3287 D1-D7, to be implemented with
+  priority); TermLink T-4097. Measured 2026-12-26: the main session and its sidecar
+  sign with the project's own key (.context/rail-identity.key, not the host key),
+  but every dispatched worker inherits TERMLINK_IDENTITY_FILE and signs with that
+  same key, so workers cannot be told from their dispatcher (D1 forbids that collapse).
+  Related T-4252, T-2904.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: claude-code
 horizon: now
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-26T14:33:09Z
-last_update: 2026-12-26T14:33:09Z
-date_finished: null
+last_update: '2026-12-26T14:38:07Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,24 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-26T14:38:07Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 2
+      D3: 0
+      D4: 0
+      F-RECALL: 1
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=2 (body:telemetry-or-audit-entry); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=1 (body:episodic-only); 
+      F-AUTONOMY=0 (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 
+      (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5951: The project's main session signs with its own level-4/5 key instead of the host-shared TermLink identity (AEF half of TermLink T-4097)
@@ -69,11 +93,12 @@ date_finished: null
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `fw termlink dispatch` (and the review dispatch path) launches a worker with its own identity: `TERMLINK_IDENTITY_FILE` set to a per-worker key (created in the worker's dispatch directory or the TermLink identities directory, named after the worker), never the project key; `TERMLINK_AGENT_ID`/`TERMLINK_IDENTITY_DIR` from the parent are not passed through
-- [ ] A live check: a dispatched test worker's `termlink whoami --json` fingerprint differs from the project key and from a second worker's; the main session's fingerprint is unchanged
+- [x] `fw termlink dispatch` (and the review dispatch path) launches a worker with its own identity: `TERMLINK_IDENTITY_FILE` set to a per-worker key (created in the worker's dispatch directory or the TermLink identities directory, named after the worker), never the project key; `TERMLINK_AGENT_ID`/`TERMLINK_IDENTITY_DIR` from the parent are not passed through
+- [x] A live check: a dispatched test worker's `termlink whoami --json` fingerprint differs from the project key and from a second worker's; the main session's fingerprint is unchanged
 - [ ] The worker's fingerprint is recorded in the dispatch record (`.context/dispatches.jsonl` or the review dispatch registry) so a ledger row can name which worker signed
-- [ ] Nothing that must stay the project's voice regresses: sidecar sends, rail posts and handover pushes from the main still sign with the project key (existing rail-identity and sidecar tests green)
-- [ ] Tests pin the above; vendored copy in sync
+  - Open (2026-12-26): recorded for every dispatch in `meta.json` and `.context/dispatch/identities.jsonl`, and in `dispatches.jsonl` for resolver dispatches. The signed review registry row does not carry it yet: that needs `lib/verdict_ledger.py`, held by T-5904. See docs/reports/T-5951-worker-identity.md.
+- [x] Nothing that must stay the project's voice regresses: sidecar sends, rail posts and handover pushes from the main still sign with the project key (existing rail-identity and sidecar tests green)
+- [x] Tests pin the above; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -260,6 +285,10 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5951_worker_identity.bats tests/unit/rail_identity_guard.bats > /tmp/.t5951-bats 2>&1 && ! grep -q "^not ok" /tmp/.t5951-bats
+test "$(grep -c '# skip' /tmp/.t5951-bats)" -eq 0
+python3 -m pytest -q tests/unit/test_t5951_worker_identity_sidecar.py tests/unit/test_sidecar_worker_hijack_t4416.py tests/unit/test_sidecar_rail_identity_t4311.py
+bin/fw vendor self --check --task T-5951
 
 ## RCA
 
@@ -357,3 +386,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5951-the-projects-main-session-signs-with-its.md
 - **Context:** Initial task creation
+
+### 2026-12-26T14:37:59Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
