@@ -95,20 +95,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 2026-12-26, two peer messages were lost the same way. Our msg 8a76d835 to AEF-ontology-agent: their receiver STORED it 0.5 s after the message they were handling, their `fw sidecar alerts --mark-seen >/dev/null` marked it shown, and the receiver withheld it ("already shown"); found by them (msg f96def58), with a second loss from 25 Dec. On our side 832's msg aeebab31 (STORED 11:32:37, withheld 11:33:35 "already shown", escalated to the operator 15:33 with push disabled) was never seen by this session, after this session ran `fw sidecar alerts --mark-seen 2>&1 | tail -1`. Operator put this in be.122.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** `--mark-seen` (lib/sidecar_cli.py, `alerts.mark_seen(rows)`) marks every row the same call lists. When the output is discarded or truncated (`>/dev/null`, `| tail -1`), any message that arrived since the agent last read its mail is marked shown without being read, and the receiver then withholds it for good. Our own `/resume` instructions (.claude/commands/resume.md, lib/templates/resume-md.md step 3) tell agents to run it.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** a message is marked seen only when the agent names it as read; nothing that arrived meanwhile can be marked by accident; existing withheld-but-unread messages can be found again.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `fw sidecar alerts --mark-seen <id> [<id>…]` marks only the named ids (prefixes as printed); a bare `--mark-seen` marks nothing and says how to name ids; `/resume` tells agents to mark the ids they acknowledged; a way exists to list messages withheld as "already shown" that the agent never read (e.g. `fw sidecar held-unsurfaced` or `alerts --withheld`), so losses like aeebab31 surface.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `--mark-seen` takes ids (full or the printed prefix) and marks only those; an unknown or ambiguous id is refused with a reason; a bare `--mark-seen` marks nothing and prints how to name ids
+- [ ] Race test: a message stored after the agent's read and before `--mark-seen <ids>` stays unseen and is listed by the next `alerts`
+- [ ] Messages withheld as "already shown" that were never read can be listed (verb or flag), and this session's aeebab31 appears in it
+- [ ] `/resume` (.claude/commands/resume.md and lib/templates/resume-md.md, kept identical) and any other caller use the id form; the read-only allowlist in agents/context/lib/safe-commands.sh still admits it
+- [ ] Tests pin the above; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
