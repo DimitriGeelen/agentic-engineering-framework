@@ -5674,7 +5674,7 @@ def _change_of(root: Path, rev: str, skip: tuple[str, ...], work: list[commit_re
     base = _before(root, did)
     at_rev = _entries(root, rev, list(last))
     names: dict[str, str] = {}                          # {path at R: its name in the task's commit}
-    removed, gone = set(), set()                        # by the task; by somebody else before the review
+    kept_out, gone = set(), set()                       # by a merge of the task; otherwise, by the review
     for c in {c.sha: c for c in last.values()}.values():
         mine = [f for f, by in last.items() if by is c]
         left = _entries(root, c.sha, mine)
@@ -5686,7 +5686,7 @@ def _change_of(root: Path, rev: str, skip: tuple[str, ...], work: list[commit_re
             if f in left and (f not in at_rev or _lost(root, was.get(f), left[f], at_rev[f])):
                 moved.append(f)                         # others moved it, or put another file in its place
             elif f not in at_rev:
-                removed.add(f)
+                (kept_out if len(c.parents) > 1 else gone).add(f)
         went = _copies(root, c.sha, rev, moved, skip)
         for f in moved:
             for new in went.get(f, ()):
@@ -5701,7 +5701,7 @@ def _change_of(root: Path, rev: str, skip: tuple[str, ...], work: list[commit_re
         came = {b: a for a, to in _moves(root, base, rev, skip).items() for b in to}
         old |= _entries(root, base, [a for b, a in came.items() if b in names])
     return _Reviewed({g: (old.get(g) or old.get(f) or old.get(came.get(g, "")), then[g]) for g, f in names.items()},
-                     frozenset(removed | {f for f in gone if f in old}))
+                     frozenset(kept_out | {f for f in gone if f in old}))
 
 
 _MOVES: dict[tuple, dict[str, list[str]]] = {}
