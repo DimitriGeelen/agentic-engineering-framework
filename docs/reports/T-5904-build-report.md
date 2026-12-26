@@ -491,3 +491,58 @@ host busy with other work:
   one outdated test each; those tests were then changed (`e85cca99a`, `97f414400`) and both files pass. Then with `PROJECT_ROOT`: all 128 green.
   The other two are helper files without tests. `FW_DISPATCHED_WORKER` was unset, as before.
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
+
+## Round 7: later mentions, the history that is read, the recorded revision
+
+Fixes for the two independent reviews of round 6. Where this section differs from the text above, this section holds.
+
+Commits: `2afa1e4a1` (code, tests, criteria J1-J5 in the task file), `bfd9d3874` (vendored copy), and the commit that adds this section.
+
+### What holds now
+
+| | Property |
+|---|---|
+| J1 | A commit after the review that names the task and touched a reviewed path is stale, whether or not that path is as reviewed at HEAD. So is one that starts from, or itself makes, a new file made from a reviewed one; merges and ordinary commits alike. Naming the task in work that touches no reviewed path is not stale. The exception of H2 stays: when everything that ships is identical to the reviewed revision, no question is asked. |
+| J2 | Whether the history is whole is asked first; a shallow one is the typed unreadable reason. The task's commits before the review are read from the reviewed revision's own history; no branch or index has a part in it. With no commit of the task's own there, any later change outside framework state and release artifacts is stale. |
+| J3 | The recorded revision must be the whole or abbreviated id of a commit, in lower case. It is resolved once, the result must start with what was recorded, and the whole id is used from then on. A name, an ambiguous abbreviation or the id of a tag is the typed unreadable reason. A reviewed revision missing from its own listing is too. |
+| J4 | Rows below an asked path that is a directory at that commit are left out. Any other row that was not asked for is still the typed unreadable reason. The false refusal was confirmed first, for a file that became a directory and the other way round. |
+| J5 | Tests only: one line of several that displaces the work, across criss-cross and octopus merges, also where the task went on on that line; and a merge of others that drops the work. All held already. |
+
+A shallow repository and work that only a detached HEAD reaches were handled correctly before this round too; the tests now pin it.
+`commit_records.ids_from`, added earlier in this task, had no caller left and is removed.
+
+### Measured
+
+The same 149 pairs of a task and a reviewed revision with a green, 18 on active tasks; six checks at once, one version after the other, on a host busy with
+other work (load above 30 on 24 processors):
+
+| | stale | on active tasks | unreadable | run time per revision: median, 90 % within, slowest |
+|---|---|---|---|---|
+| round 6 | 120 | 16 | 0 | 1.0 s, 1.7 s, 7.5 s |
+| **round 7** | **120** | **16** | 0 | 1.3 s, 2.0 s, 5.2 s |
+
+- **No active task is newly affected.** Every pair has the same answer with the same reason. The active tasks with a stale green are those named in round 6.
+- Reading each reviewed revision's own history costs about 0.3 s per revision.
+- Every recorded revision here is a whole id, so J3 refuses none. No pair lacks a commit of its task before the review.
+
+### For the operator and the reviewers
+
+1. The two reviewers differ on J1. This is the narrow rule, as instructed; the broader one (any later mention that changes anything is stale) was not built or measured.
+2. The task's own commits count as found also when they changed only framework state; then nothing is protected and the green stands. No green here is like that.
+3. Items 1 to 3 of round 6 still hold. Of item 4, what is left is point 1 here and the round 5 limits on the form of git's answers about older commits.
+
+### Tests
+
+- New: `tests/unit/test_t5904_round7_history.py` (23 cases) and `tests/unit/test_t5904_round7_answers.py` (39). 39 of the 62 fail against the code of round 6,
+  some of them on the wording of the refusal only; the rest are controls or pin what already held.
+- Changed: `test_a_mention_in_the_body_is_a_producer_and_not_an_owner` (T-5892; its review had no work of the task before it, which is now stale after any change),
+  `test_commands_about_many_commits_and_parents` (no longer asks the removed function), and the list of history readers in `test_t5892_round4_completeness.py`.
+- Regression: the 132 Python files under `tests/` that name `verdict_ledger` or `commit_records` (`tests/manual` left out because it starts live reviews), first
+  without, then with `PROJECT_ROOT`; `FW_DISPATCHED_WORKER` unset. Two are helper files without tests. All T-5904, T-5892, T-5879, T-5908 and T-5910 files are green in
+  both runs. **The regression is not all green:**
+  - `test_t5913_field_catalog.py`: 8 of 21 fail in both runs, and still do. T-5951, committed during the first run (`6b2fcc7db`), records a new field,
+    `identity_fingerprint`, in `agents/termlink/termlink.sh` that the field catalog neither names nor omits. Not caused here and not fixed here; it needs a fix under T-5951.
+  - Five files that start a worker through that same script (T-4844, T-5008, T-5292, T-5293, T-5852) had 7 failures in the first run, while the script was being changed.
+    Rerun after that commit, all five pass; the link to the edit is inferred from the timing.
+  - With `PROJECT_ROOT`, one T-5008 test failed once because the seat's isolation did not start in time under load; the file passed twice when rerun alone.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
