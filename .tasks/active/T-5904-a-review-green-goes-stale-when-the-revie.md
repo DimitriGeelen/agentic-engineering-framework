@@ -137,6 +137,11 @@ bvp_scores_proposed:
 - [x] H6: a git read that cannot be started raises the ledger's own type, and every error the check can meet is a refusal
 - [x] H7: git's rename limit is always given, so no configured limit skips the comparison (tested)
 - [x] H8: the pass without following moves is described as what it is: it can only refuse more, never less
+- [x] J1: a commit after the review that names the task and touched a reviewed path, or that starts from or makes a file made from a reviewed one, is stale whatever became of that path; naming the task in work that touches none is not
+- [x] J2: a history that is cut short is the typed unreadable reason; the task's commits before the review are read from the reviewed revision's own history; with none of its own there, any later change is stale
+- [x] J3: the recorded revision is the whole or abbreviated id of a commit and resolved once; a name, an ambiguous id or anything else is the typed unreadable reason
+- [x] J4: a directory in the place of an asked path does not make a readable history unreadable; any other row that was not asked for still does
+- [x] J5: tests for one line of several that displaces the work, across criss-cross and octopus merges, and for a merge of others that drops it
 - [ ] A two-vendor independent review of the change before close
 
 ### Human

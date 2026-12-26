@@ -122,10 +122,10 @@ def test_other_scripts_digits_end_the_id_everywhere(repo, walk):
 
 
 def test_a_mention_in_the_body_is_a_producer_and_not_an_owner(repo, walk):
-    rev = head(repo)
-    repo.commit(f"T-2: later\n\nRef: {TID}\n", {"src/b.py": "1\n"})
+    rev = repo.commit(f"{TID}: work\n", {"src/a.py": "1\n"}, who="Olga <olga@x>")
+    repo.commit(f"T-2: later\n\nRef: {TID}\n", {"src/b.py": "unlike it\n"})
     assert "mallory@x" in vl.producers_checked(repo.path, TID)[0]
-    assert stale(repo, rev) is None and task_commits.owned_commits(repo.path, TID) == []
+    assert stale(repo, rev) is None and [s for s, _, _ in task_commits.owned_commits(repo.path, TID)] == [rev]
 
 
 # ── submodules and merges (M5) ───────────────────────────────────────────────

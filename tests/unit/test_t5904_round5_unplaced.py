@@ -183,7 +183,6 @@ def test_commands_about_many_commits_and_parents(repo, monkeypatch):
     sizes = commands(monkeypatch)
     assert commit_records.common_ancestor(repo.path, tips) == base
     assert commit_records.common_ancestor(repo.path, tips, most=700) == base
-    assert set(commit_records.ids_from(repo.path, [*tips, f"^{base}"])) == set(tips)
     assert max(sizes) < 60_000
 
 

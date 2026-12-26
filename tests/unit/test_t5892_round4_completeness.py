@@ -78,14 +78,15 @@ CALLERS = {
         "_commits", "_versions",
         "_was_committed",                       # _history_fault_walk asks first
         "load_ledger", "_applied_origins",      # read what _versions listed
-        "_reviewed_change", "_in_line"},        # ids and parents, after _naming asked (T-5904)
+        "_naming",                              # asks first itself (T-5904)
+        "_in_line"},                            # ids and parents, after _naming asked
     "lib/human_ac_ticks.py": {"scan_commits"},
     "lib/outside_commits.py": {"_read_commits"},
 }
 GRANTS = "lib/access_grants.py"                 # its own rules and its own task: T-5901
 
 
-WALKS = {"ids", "ids_from", "ids_with_parents", "read", "commits"}
+WALKS = {"ids", "ids_with_parents", "read", "commits"}
 WHOLE = "the module itself"                     # handed on, starred, or asked for by a computed name
 
 
