@@ -1,8 +1,17 @@
 ---
 id: T-5945
-name: "Migrate hook-failure counts recorded before T-5425: refusals (exit 2) counted as failures still trip the hook-threshold audit on every upgraded project"
+name: "Migrate hook-failure counts recorded before T-5425: refusals (exit 2) counted
+  as failures still trip the hook-threshold audit on every upgraded project"
 description: >
-  AEF-ontology-agent report 2026-12-26 (msg 67676d1c, their T-232). T-5425 (be.68, 2026-11-27) made exit 2 a refusal with its own .hook-refusal-counter but did not migrate .context/working/.hook-failure-counter. Hooks whose only non-zero exit is 2 (block-task-tools, block-plan-mode, block-cross-session-messages) keep pre-T-5425 counts (17 each there) and fw audit warns 'Hook threshold: 2 hook(s) failing over threshold (T-1626)' with no real failure since. Fix: a one-off migration on upgrade (move pre-T-5425 counts of exit-2-only hooks to the refusal counter, or reset the failure counter with a dated marker), idempotent, with a test; and check this repository's own counter.
+  AEF-ontology-agent report 2026-12-26 (msg 67676d1c, their T-232). T-5425 (be.68,
+  2026-11-27) made exit 2 a refusal with its own .hook-refusal-counter but did not
+  migrate .context/working/.hook-failure-counter. Hooks whose only non-zero exit is
+  2 (block-task-tools, block-plan-mode, block-cross-session-messages) keep pre-T-5425
+  counts (17 each there) and fw audit warns 'Hook threshold: 2 hook(s) failing over
+  threshold (T-1626)' with no real failure since. Fix: a one-off migration on upgrade
+  (move pre-T-5425 counts of exit-2-only hooks to the refusal counter, or reset the
+  failure counter with a dated marker), idempotent, with a test; and check this repository's
+  own counter.
 
 status: captured
 workflow_type: build
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-26T09:44:19Z
-last_update: 2026-12-26T09:44:19Z
-date_finished: null
+last_update: '2026-12-26T09:45:38Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-26T09:45:38Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5945: Migrate hook-failure counts recorded before T-5425: refusals (exit 2) counted as failures still trip the hook-threshold audit on every upgraded project
