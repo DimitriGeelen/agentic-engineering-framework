@@ -6,12 +6,12 @@ name: "A review green goes stale when the reviewed work stops shipping: later ch
 description: >
   Split from T-5892 (operator 2026-12-25)
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: []
-components: []
+components: [lib/commit_records.py, lib/verdict_ledger.py, tests/unit/t5079_declared_release_artifacts_test.py, tests/unit/test_t3579_verdict_ledger.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -40,8 +40,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T11:55:56Z
-last_update: '2026-12-26T18:46:21Z'
-date_finished:
+last_update: 2026-12-26T23:24:59Z
+date_finished: 2026-12-26T23:24:59Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -547,3 +547,22 @@ Details private (T-5578): `.context/private/security/T-5904/round2/results/`. Or
 
 ### 2026-12-25T17:51:15Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-26T23:24:59Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Content-check staleness built across 14 rounds; final confirmation both SAFE-WITH-FIXES, all fixes applied in round 14; tests re-run by parent
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-8c94e684
+- **Timestamp:** 2026-12-26T23:27:51Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#66 (Agent)** — N5 (as ruled by the operator 2026-12-26, see Decisions): `.context/arcs/`, `.context/qa/` and the project registers (`.context/concerns.yaml`; in `.context/project/`: assumptions, concerns, decisions,
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=context/concerns.yaml in: N5 (as ruled by the operator 2026-12-26, see Decisions): `.context/arcs/`, `.context/qa/` and the project registers (`.context/concerns.yaml`; in `.co`

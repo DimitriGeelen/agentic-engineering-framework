@@ -66440,3 +66440,21 @@ scan_id: R-21d3fef0
 task_id: T-5968
 payload:
   task_file: .tasks/active/T-5968-fw-init-adds-the-default-audit-jobs-to-a.md
+---
+kind: scan_emitted
+timestamp: '2026-12-26T23:27:51Z'
+scan_id: R-8c94e684
+task_id: T-5904
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-26T23:27:51Z'
+scan_id: R-8c94e684
+task_id: T-5904
+payload:
+  task_file: .tasks/active/T-5904-a-review-green-goes-stale-when-the-revie.md

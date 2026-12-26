@@ -1,0 +1,309 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5904: A review green goes stale when the reviewed work stops shipping: later changes by the task's producers, a lost reviewed revision, or a merge that differs from git's clean merge
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-26T23:28:14Z
+# ============================================================================
+
+task_id: T-5904
+task_name: "A review green goes stale when the reviewed work stops shipping: later changes by the task's producers, a lost reviewed revision, or a merge that differs from git's clean merge"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-25T11:55:56Z
+completed: 2026-12-26T23:24:59Z
+duration_days: 1
+updates_count: 3
+first_commit: 2026-12-25T19:07:38+01:00
+last_commit: 2026-12-27T00:24:57+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  a green is stale by who made a later change, a lost reviewed revision, or a merge that is not git's own. vendored copy synced. build report, path tests, criteria 1-6 ticked. operator ruling — rule (a) without the identity check; criterion 1 reworded and reopened for the follow-up. rule (a) without the identity check — a later change counts when it names the task or reverts its work. vendored copy synced (rule (a) without the identity check). build report for the follow-up, criterion 1 ticked. record review round 1 (both UNSAFE) — R1-R5 for round 2: renames before R, merge reverts, merge drivers, over-refusal; behaviour-level merge effects accepted as a stated limit. round 2 — reviewed paths are followed before and after the review, reverted merges are read, and only the reviewed paths of a merge count. vendored copy of the round 2 staleness rules. round 2 build report; R1-R5 ticked, 28 of 149 reviewed revisions stale (32 before). record review round 2 (both UNSAFE) — path-lineage edge cases plus a regression from R4; design question pending. operator ruling — the content check (reviewed change still present at HEAD) replaces path-following. round 3 — a green stands while the reviewed change is still at HEAD; following paths through history is gone. round 3 — vendored copy. round 3 — what the task added and took out again before the review is no reviewed change. round 3 — vendored copy of the narrowed rule. round 3 — build report and criteria. operator ruling — the strict content check stays as built (106 of 149 greens stale; five active tasks need a new review). round 4 — review fixes to the content check (F1-F9). vendored copy of round 4. criteria for the round 4 review fixes. build report, round 4 review fixes. build report, vendor check stated as of its commit. record review round 3 (both UNSAFE, nine findings) and round 4's fixes; round 4 review running. round 5 — a reviewed file stays where it was reviewed, every reviewed path is compared, and what git answers is checked whole (G1-G9). round 5 — vendored copy. round 5 — build report, criteria G1-G9. round 6 — work others displaced before the review is unplaced by content and ancestry, owned work after it always counts (H1-H8). round 6 — vendored copy. round 6 — a changed file git lists on no side is unreadable. round 6 — vendored copy of the last fix. round 6 — a T-5892 test follows H2. round 6 — the reader of the order of commits is one of the known ones. round 6 — build report, criteria H1-H8. round 7 — later commits that name the task count wherever their change went, the history is the review's own and whole, the revision is an id (J1-J5). round 7 — vendored copy. round 7 — build report. round 8 — what the task made and took away again is protected, a history with nothing to compare with is stale, one question for both sides, whole ids only (K1-K6). vendored copy of round 8. round 8 report, criteria K1-K6. round 9 — a removal others undid is displaced work, only a difference is something to compare with, an owned commit that changes no file counts (L1-L3). vendored copy of round 9. round 9 report, criteria L1-L3. round 10, a removed file that comes back elsewhere, artifact commits, authored files, budgets (M1-M7). vendored copy of round 10. round 10 report, criteria M1-M7. operator ruling — release files after R stay exempt (T-4779/T-5079 kept; M2 narrowed back); reviews 4-9 summarised. round 10b, release files after R stay exempt, also in the task's own commits (T-4779, T-5079). vendored copy of round 10b. round 10b report, criterion M2 as ruled. round 11 — files made under a name used before, registers compared, all passed-over commits listed. vendored copy of round 11. round 11 report, criteria N1-N5. operator ruling — registers compared for content, register-only commits exempt as bookkeeping. round 11b — a later commit on project registers alone is no new work of the task. round 11b vendored copy. round 11b report, criterion N5 as ruled. round 11c, an append after the reviewed entry of a register does not adjoin it. round 11c vendored copy. round 11c report, criterion N6. round 12, a cut answer of git's is no answer, a rise in likeness counts, registers exempt only the last place. vendored copy of round 12. round 12 report, criteria P1-P4. operator ruling — partial copies after R below git's copy detection are an accepted limit. round 13, a copy is told from every state before it, nothing git started is waited for without end. vendored copy of round 13. round 13 report, criteria Q1-Q4. round 14, a copy of a reviewed file is told as others left that file, every short git answer ends with what git started. vendored copy of round 14. round 14 report, criteria R1-R6. record confirmation reviews 10-13 (review 13 both SAFE-WITH-FIXES, all fixes in round 14); review criterion ticked
+
+# Key outcomes
+outcomes:
+  - 'Rule (a): a post-review commit touching a reviewed path (renames followed) is stale when its message mentions the task (ownership included) or it reverts an owned commit (`This reverts commit <sha>`); otherwise not — no identity clause (operator ruling 2026-12-25)'
+  - 'Rule (b): a reviewed revision that is not an ancestor of HEAD makes the green stale'
+  - 'Rule (c): for each merge after the review that touches a reviewed path, the result for that path equals git''s clean merge of its parents (`git merge-tree --write-tree`); a conflict or any difference is stale'
+  - 'The round-3b line-count rule is removed; failure to answer any of (a)-(c) is "stale" (refusal), never "not stale"'
+  - 'Behavioural tests: plain revert, fixup and no-colon subjects, a commit under another id by a producer, an edit by a non-producer (not stale), a reset/squash that loses the reviewed revision, a rename then drop, a merge that moves or neutralises the reviewed code, a binary or submodule edited after review then dropped by a merge'
+  - 'Measured on this repository: stale reviewed revisions before, with round 3b, and with this rule (stated in the build report); existing tests green; `bin/fw test invariants` passes'
+  - 'R1: reviewed paths are followed through renames from the task''s commits up to the reviewed revision and after it; a path whose old name was restored is still followed to its successor'
+  - 'R2: a revert of a merge that brought in the task''s work is stale, judged against the parent the revert goes back to; a reverted id that cannot be resolved is unreadable'
+  - 'R3: git''s clean merge is recomputed without merge attributes or drivers; a path that a driver still governs is stale'
+  - 'R4: only a conflict or a difference in a reviewed path of a merge counts; a merge the task owns counts only where it differs from git''s own; a merge equal to git''s own is judged by (c) alone'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'record confirmation reviews 10-13 (review 13 both SAFE-WITH-FIXES, all fixes in round 14); review criterion ticked'
+    source: git-mined
+  - description: 'round 6 — vendored copy of the last fix'
+    source: git-mined
+  - description: 'record review round 3 (both UNSAFE, nine findings) and round 4''s fixes; round 4 review running'
+    source: git-mined
+  - description: 'build report, round 4 review fixes'
+    source: git-mined
+  - description: 'criteria for the round 4 review fixes'
+    source: git-mined
+  - description: 'round 4 — review fixes to the content check (F1-F9)'
+    source: git-mined
+  - description: 'round 2 — reviewed paths are followed before and after the review, reverted merges are read, and only the reviewed paths of a merge count'
+    source: git-mined
+  - description: 'record review round 1 (both UNSAFE) — R1-R5 for round 2: renames before R, merge reverts, merge drivers, over-refusal; behaviour-level merge effects accepted as a stated limit'
+    source: git-mined
+  - description: 'rule (a) without the identity check — a later change counts when it names the task or reverts its work'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-25 — rule (a) without the identity check (operator)'
+    rationale: 'measured on this repository, the identity clause made 129 of 149 reviewed revisions stale (20 before): nearly every commit carries the operator''s git identity or the one shared worker name, so identity cannot tell the producer from anyone else. Five active tasks would have needed re-review for edits that were not the producer''s.'
+    alternatives_rejected: ['keeping it as built (option 2); per-task worker identities (option 3) — a larger dispatch change, and existing history stays ambiguous; can be a separate task if wanted. - **Accepted cost:** the same person editing a reviewed file under another task id with no mention of this one is not caught; that deliberate case falls under the T-3581 ruling. - Criterion 1''s wording is updated to match; the follow-up build re-measures stale revisions with this rule before the review.']
+  - decision: '2026-12-25 — independent review round 1 (codex UNSAFE, claude-code UNSAFE; both independent; uses logged)'
+  - decision: '2026-12-25 — independent review round 2 (codex UNSAFE, claude-code UNSAFE; both independent; uses logged)'
+  - decision: '2026-12-26 — design: the content check replaces path-following (operator)'
+    rationale: 'path-following needs a rule per way git moves code (renames, merges, reverts of reverts, squashes, cherry-picks); two review rounds each found more, and round 2 introduced a fail-open. A content check answers all of them with one question.'
+    alternatives_rejected: ['a third round of path-following patches (option 2); shipping with the gaps (option 3, carries a fail-open). - **Accepted costs:** edits by others right next to the reviewed lines can make a green stale (safe direction); a textually clean merge that changes how the reviewed code is reached is still beyond git (stated limit).']
+  - decision: '2026-12-26 — the strict reading stays: 106 of 149 greens stale (operator)'
+    alternatives_rejected: ['counting only lines the task wrote itself (89 stale; spares T-2410 and T-2801), because a green should stand only while what was reviewed still ships unchanged.']
+  - decision: '2026-12-26 — independent review round 3 (codex UNSAFE, claude-code UNSAFE; both independent; uses logged)'
+  - decision: '2026-12-26 — reviews rounds 4-9 and fix rounds 5-10 (summary)'
+  - decision: '2026-12-26 — release files after R stay exempt (operator)'
+    rationale: 'release artifacts are generated from reviewed sources, which stay protected; M2 would bring back the regression two field reports fixed (every release withdrawing every shipped task''s review), at a cost on every release of every consumer that ships that way. - **Accepted limit:** a hand edit to a declared release artifact in a task commit after R is not caught. A rebuild-comparison check could be a later, separate task.'
+    alternatives_rejected: ['M2 as built (fresh reviews after each such release, or a separate task id per release commit).']
+  - decision: '2026-12-26 — project registers: compare content, exempt register-only commits (operator)'
+    rationale: 'a register entry can be a task''s deliverable (a registered gap, a recorded decision), so skipping registers would leave it unprotected; but appending a learning, decision or concern after a review is routine capture the framework asks for, not new work, and re-reviewing for it would teach agents to record less.'
+    alternatives_rejected: ['skipping the registers (entries a task delivered unprotected); comparing them with no exemption (N5 as built: every learning or decision recorded against a task after its review forces a re-review).']
+  - decision: '2026-12-26 — partial copies after R are an accepted limit (operator)'
+    rationale: 'detecting partial derivations reliably is a different and much larger problem; the conservative alternative would make a green stale whenever unrelated later work merely mentions the task.'
+    alternatives_rejected: ['every commit after R that mentions the task and changes a non-exempt path is stale (codex''s broader rule).']
+  - decision: '2026-12-27 — confirmation reviews 10-13 and close (both seats SAFE-WITH-FIXES; both independent; uses logged)'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/commit_records.py'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.tasks/active/T-5904-a-review-green-goes-stale-when-the-revie.md'
+  - 'docs/reports/T-5904-build-report.md'
+  - 'lib/commit_records.py'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/t4779_stale_review_release_test.py'
+  - 'tests/unit/t5079_declared_release_artifacts_test.py'
+  - 'tests/unit/test_t3579_verdict_ledger.py'
+  - 'tests/unit/test_t5854_round3_seat_guards.py'
+  - 'tests/unit/test_t5892_commit_record_framing.py'
+  - 'tests/unit/test_t5892_round2_history.py'
+  - 'tests/unit/test_t5892_round3_history.py'
+  - 'tests/unit/test_t5892_round3b.py'
+  - 'tests/unit/test_t5892_round4_completeness.py'
+  - 'tests/unit/test_t5892_round4_records.py'
+  - 'tests/unit/test_t5892_round6_unread.py'
+  - 'tests/unit/test_t5892_round6b_answers.py'
+  - 'tests/unit/test_t5904_round10_answers.py'
+  - 'tests/unit/test_t5904_round10_history.py'
+  - 'tests/unit/test_t5904_round10_status.py'
+  - 'tests/unit/test_t5904_round11_answers.py'
+  - 'tests/unit/test_t5904_round11_history.py'
+  - 'tests/unit/test_t5904_round11b_registers.py'
+  - 'tests/unit/test_t5904_round11c_appends.py'
+  - 'tests/unit/test_t5904_round12_answers.py'
+  - 'tests/unit/test_t5904_round12_history.py'
+  - 'tests/unit/test_t5904_round13_answers.py'
+  - 'tests/unit/test_t5904_round13_history.py'
+  - 'tests/unit/test_t5904_round14_answers.py'
+  - 'tests/unit/test_t5904_round14_history.py'
+  - 'tests/unit/test_t5904_round2_history_of_the_paths.py'
+  - 'tests/unit/test_t5904_round3_content.py'
+  - 'tests/unit/test_t5904_round4_review.py'
+  - 'tests/unit/test_t5904_round5_content.py'
+  - 'tests/unit/test_t5904_round5_unplaced.py'
+  - 'tests/unit/test_t5904_round6_answers.py'
+  - 'tests/unit/test_t5904_round6_displacement.py'
+  - 'tests/unit/test_t5904_round7_answers.py'
+  - 'tests/unit/test_t5904_round7_history.py'
+  - 'tests/unit/test_t5904_round8_answers.py'
+  - 'tests/unit/test_t5904_round8_history.py'
+  - 'tests/unit/test_t5904_round9_history.py'
+  - 'tests/unit/test_t5904_staleness.py'
+  - 'tests/web/test_t4133_readiness_perf.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-25T19:07:38'
+    action: 'T-5904: a green is stale by who made a later change, a lost reviewed revision, or a merge that is not git''s own'
+  - time: '2026-12-25T19:08:06'
+    action: 'T-5904: vendored copy synced'
+  - time: '2026-12-25T19:26:57'
+    action: 'T-5904: build report, path tests, criteria 1-6 ticked'
+  - time: '2026-12-25T20:11:44'
+    action: 'T-5904: operator ruling — rule (a) without the identity check; criterion 1 reworded and reopened for the follow-up'
+  - time: '2026-12-25T20:38:15'
+    action: 'T-5904: rule (a) without the identity check — a later change counts when it names the task or reverts its work'
+  - time: '2026-12-25T20:38:43'
+    action: 'T-5904: vendored copy synced (rule (a) without the identity check)'
+  - time: '2026-12-25T20:58:24'
+    action: 'T-5904: build report for the follow-up, criterion 1 ticked'
+  - time: '2026-12-25T21:03:16'
+    action: 'T-5904: record review round 1 (both UNSAFE) — R1-R5 for round 2: renames before R, merge reverts, merge drivers, over-refusal; behaviour-level merge effects accepted as a stated limit'
+  - time: '2026-12-25T22:15:01'
+    action: 'T-5904: round 2 — reviewed paths are followed before and after the review, reverted merges are read, and only the reviewed paths of a merge count'
+  - time: '2026-12-25T22:15:33'
+    action: 'T-5904: vendored copy of the round 2 staleness rules'
+  - time: '2026-12-25T22:31:58'
+    action: 'T-5904: round 2 build report; R1-R5 ticked, 28 of 149 reviewed revisions stale (32 before)'
+  - time: '2026-12-25T22:38:41'
+    action: 'T-5904: record review round 2 (both UNSAFE) — path-lineage edge cases plus a regression from R4; design question pending'
+  - time: '2026-12-26T10:46:56'
+    action: 'T-5904: operator ruling — the content check (reviewed change still present at HEAD) replaces path-following'
+  - time: '2026-12-26T11:19:53'
+    action: 'T-5904: round 3 — a green stands while the reviewed change is still at HEAD; following paths through history is gone'
+  - time: '2026-12-26T11:20:22'
+    action: 'T-5904: round 3 — vendored copy'
+  - time: '2026-12-26T11:24:06'
+    action: 'T-5904: round 3 — what the task added and took out again before the review is no reviewed change'
+  - time: '2026-12-26T11:24:21'
+    action: 'T-5904: round 3 — vendored copy of the narrowed rule'
+  - time: '2026-12-26T11:53:21'
+    action: 'T-5904: round 3 — build report and criteria'
+  - time: '2026-12-26T13:09:28'
+    action: 'T-5904: operator ruling — the strict content check stays as built (106 of 149 greens stale; five active tasks need a new review)'
+  - time: '2026-12-26T13:30:14'
+    action: 'T-5904: round 4 — review fixes to the content check (F1-F9)'
+  - time: '2026-12-26T13:30:43'
+    action: 'T-5904: vendored copy of round 4'
+  - time: '2026-12-26T13:31:35'
+    action: 'T-5904: criteria for the round 4 review fixes'
+  - time: '2026-12-26T13:46:42'
+    action: 'T-5904: build report, round 4 review fixes'
+  - time: '2026-12-26T13:46:56'
+    action: 'T-5904: build report, vendor check stated as of its commit'
+  - time: '2026-12-26T13:53:51'
+    action: 'T-5904: record review round 3 (both UNSAFE, nine findings) and round 4''s fixes; round 4 review running'
+  - time: '2026-12-26T14:13:52'
+    action: 'T-5904: round 5 — a reviewed file stays where it was reviewed, every reviewed path is compared, and what git answers is checked whole (G1-G9)'
+  - time: '2026-12-26T14:14:10'
+    action: 'T-5904: round 5 — vendored copy'
+  - time: '2026-12-26T14:36:37'
+    action: 'T-5904: round 5 — build report, criteria G1-G9'
+  - time: '2026-12-26T14:56:41'
+    action: 'T-5904: round 6 — work others displaced before the review is unplaced by content and ancestry, owned work after it always counts (H1-H8)'
+  - time: '2026-12-26T14:57:23'
+    action: 'T-5904: round 6 — vendored copy'
+  - time: '2026-12-26T15:00:07'
+    action: 'T-5904: round 6 — a changed file git lists on no side is unreadable'
+  - time: '2026-12-26T15:00:23'
+    action: 'T-5904: round 6 — vendored copy of the last fix'
+  - time: '2026-12-26T15:04:31'
+    action: 'T-5904: round 6 — a T-5892 test follows H2'
+  - time: '2026-12-26T15:07:11'
+    action: 'T-5904: round 6 — the reader of the order of commits is one of the known ones'
+  - time: '2026-12-26T15:17:49'
+    action: 'T-5904: round 6 — build report, criteria H1-H8'
+  - time: '2026-12-26T15:37:04'
+    action: 'T-5904: round 7 — later commits that name the task count wherever their change went, the history is the review''s own and whole, the revision is an id (J1-J5)'
+  - time: '2026-12-26T15:37:36'
+    action: 'T-5904: round 7 — vendored copy'
+  - time: '2026-12-26T15:55:39'
+    action: 'T-5904: round 7 — build report'
+  - time: '2026-12-26T16:07:36'
+    action: 'T-5904: round 8 — what the task made and took away again is protected, a history with nothing to compare with is stale, one question for both sides, whole ids only (K1-K6)'
+  - time: '2026-12-26T16:08:07'
+    action: 'T-5904: vendored copy of round 8'
+  - time: '2026-12-26T16:19:03'
+    action: 'T-5904: round 8 report, criteria K1-K6'
+  - time: '2026-12-26T16:30:05'
+    action: 'T-5904: round 9 — a removal others undid is displaced work, only a difference is something to compare with, an owned commit that changes no file counts (L1-L3)'
+  - time: '2026-12-26T16:30:34'
+    action: 'T-5904: vendored copy of round 9'
+  - time: '2026-12-26T16:42:44'
+    action: 'T-5904: round 9 report, criteria L1-L3'
+  - time: '2026-12-26T17:01:31'
+    action: 'T-5904: round 10, a removed file that comes back elsewhere, artifact commits, authored files, budgets (M1-M7)'
+  - time: '2026-12-26T17:02:17'
+    action: 'T-5904: vendored copy of round 10'
+  - time: '2026-12-26T17:32:43'
+    action: 'T-5904: round 10 report, criteria M1-M7'
+  - time: '2026-12-26T17:51:06'
+    action: 'T-5904: operator ruling — release files after R stay exempt (T-4779/T-5079 kept; M2 narrowed back); reviews 4-9 summarised'
+  - time: '2026-12-26T17:53:53'
+    action: 'T-5904: round 10b, release files after R stay exempt, also in the task''s own commits (T-4779, T-5079)'
+  - time: '2026-12-26T17:54:19'
+    action: 'T-5904: vendored copy of round 10b'
+  - time: '2026-12-26T18:20:06'
+    action: 'T-5904: round 10b report, criterion M2 as ruled'
+  - time: '2026-12-26T18:42:04'
+    action: 'T-5904: round 11 — files made under a name used before, registers compared, all passed-over commits listed'
+  - time: '2026-12-26T18:42:19'
+    action: 'T-5904: vendored copy of round 11'
+  - time: '2026-12-26T18:56:14'
+    action: 'T-5904: round 11 report, criteria N1-N5'
+  - time: '2026-12-26T19:18:22'
+    action: 'T-5904: operator ruling — registers compared for content, register-only commits exempt as bookkeeping'
+  - time: '2026-12-26T19:25:26'
+    action: 'T-5904: round 11b — a later commit on project registers alone is no new work of the task'
+  - time: '2026-12-26T19:26:32'
+    action: 'T-5904: round 11b vendored copy'
+  - time: '2026-12-26T19:39:47'
+    action: 'T-5904: round 11b report, criterion N5 as ruled'
+  - time: '2026-12-26T19:48:26'
+    action: 'T-5904: round 11c, an append after the reviewed entry of a register does not adjoin it'
+  - time: '2026-12-26T19:48:36'
+    action: 'T-5904: round 11c vendored copy'
+  - time: '2026-12-26T20:08:48'
+    action: 'T-5904: round 11c report, criterion N6'
+  - time: '2026-12-26T20:27:20'
+    action: 'T-5904: round 12, a cut answer of git''s is no answer, a rise in likeness counts, registers exempt only the last place'
+  - time: '2026-12-26T20:27:56'
+    action: 'T-5904: vendored copy of round 12'
+  - time: '2026-12-26T20:52:28'
+    action: 'T-5904: round 12 report, criteria P1-P4'
+  - time: '2026-12-26T23:13:04'
+    action: 'T-5904: operator ruling — partial copies after R below git''s copy detection are an accepted limit'
+  - time: '2026-12-26T23:23:53'
+    action: 'T-5904: round 13, a copy is told from every state before it, nothing git started is waited for without end'
+  - time: '2026-12-26T23:24:14'
+    action: 'T-5904: vendored copy of round 13'
+  - time: '2026-12-26T23:41:36'
+    action: 'T-5904: round 13 report, criteria Q1-Q4'
+  - time: '2026-12-27T00:08:22'
+    action: 'T-5904: round 14, a copy of a reviewed file is told as others left that file, every short git answer ends with what git started'
+  - time: '2026-12-27T00:08:57'
+    action: 'T-5904: vendored copy of round 14'
+  - time: '2026-12-27T00:19:27'
+    action: 'T-5904: round 14 report, criteria R1-R6'
+  - time: '2026-12-27T00:24:57'
+    action: 'T-5904: record confirmation reviews 10-13 (review 13 both SAFE-WITH-FIXES, all fixes in round 14); review criterion ticked'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 72 commit(s), 2129 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 2129
+  commits: 73
+  files_changed: 48
+  lines_added: 10968
+  lines_removed: 2889
+  footprint_refreshed_at: '2026-12-26T23:28:38Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5904-a-review-green-goes-stale-when-the-revie.md
+generated_by: context-agent-hybrid
