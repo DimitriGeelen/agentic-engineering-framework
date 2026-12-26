@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T21:50:02Z
-last_update: 2026-12-26T00:47:13Z
+last_update: 2026-12-26T01:22:50Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -401,6 +401,15 @@ Details private (T-5578): `.context/private/security/T-5930/round2/results/`. Bo
 - U4: all lock waits in the hook share one deadline well below the hook's configured timeout; contention ends in a block with a reason, never a timeout that lets the command through.
 - U5: withdraw, expiry and card clean-up do their read-modify-write under the approval lock (so a stale write can never restore an approval).
 - Kept as specified (not changed): a run whose approval is already used is allowed even if its bypass-log entry fails, with the failure reported (blocking would not restore the record); recorded as the accepted design.
+
+### 2026-12-26 — independent review round 3 (codex UNSAFE, claude-code SAFE-WITH-FIXES; both independent; uses logged)
+Details private (T-5578): `.context/private/security/T-5930/round3/results/`. claude-code traced every terminal/action/page interleaving and found none where one approval gives two runs; U1-U5 hold for run counting. Round 4 → FIX (property level):
+- V1: the terminal approves exactly the request it showed: `bin/fw tier0 approve` captures the request id and content it displays in one read and passes the id to both granting paths; under the lock, a request whose id changed is refused (a regression introduced in round 3).
+- V2: clean-up and expiry never remove a request that holds an unexpired grant (age measured from the grant), and never overwrite a still-valid approved card; their message says "expired or removed" where that is the case.
+- V3: the remaining path on which an admitted run could go unlogged and unreported is closed (logged, or the failure reported through the same channels).
+- V4: after a partial failure, refusal messages say that consumption may have taken effect and a new approval may be needed (never "nothing was changed" when something was).
+- **By design, not a defect (codex 1):** one pre-push request listing two refs, approved once, can be used by two separate pushes of one ref each. CLAUDE.md §Enforcement Tiers: approvals name an ACTION and `fw tier0 approve` approves each action once; each action is still used once.
+- Accepted (as in round 2): a lost approval after an ambiguous failure (at most one admission, never two) is the safe direction.
 
 ## Decision
 
