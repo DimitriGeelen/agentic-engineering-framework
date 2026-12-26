@@ -5540,6 +5540,12 @@ _NOT_WORK = (
     ".context/releases/", ".context/bvp/", ".context/bvp-auto-promote-log.yaml",
     ".context/bvp-driver-proposals.jsonl", ".context/bvp-weight-history.yaml")
 
+#: The registers of the project. They are compared like any work, so an entry the task delivered is protected; but a
+#: later commit that changes nothing else, or only what is left out besides, records something and is no new work of
+#: the task (operator ruling 2026-12-26, T-5904 round 11b). These files only, not the arcs or the saved answers.
+_PROJECT_REGISTERS = frozenset((".context/concerns.yaml", *(f".context/project/{n}.yaml" for n in (
+    "assumptions", "concerns", "decisions", "learnings", "patterns", "practices"))))
+
 #: Release artifacts (T-4779): generated copies of source, written by a release commit that names
 #: every shipped task. They change nothing that was reviewed; a change to the source they are
 #: generated from is judged on the source path itself. That holds for a commit of the task's own too
@@ -5995,7 +6001,8 @@ def _stale_fault(ctx: _Base, row: dict) -> tuple[str, str] | None:
         R is not in HEAD's history;
       a commit after R is work of the task, which was never reviewed (T-5116), whatever became of it, a merge with
         all that it differs in from any of its parents, and also one that changes no file at all; only one that
-        changes nothing but framework state (`_NOT_WORK`) and release artifacts is not; or it names the task and
+        changes nothing but framework state (`_NOT_WORK`), release artifacts and the registers of the project
+        (`_PROJECT_REGISTERS`) is not, nor asked about any further; or it names the task and
         changes a reviewed file, whatever became of that, or has or gets a file made from one, also from one that
         the task took away. A file is made from one when git finds it alike and it was not there at R, or before the
         commit, or was not like that one yet;
@@ -6008,7 +6015,7 @@ def _stale_fault(ctx: _Base, row: dict) -> tuple[str, str] | None:
 
     The reviewed change is the diff from before the task's first commit to R, and from before each of its commits
     to R, at the paths these changed, a merge counted against every parent. Release artifacts (T-4779) and framework
-    state are left out of it. Who made a commit is not asked (operator ruling 2026-12-25).
+    state are left out of it; the registers are in it. Who made a commit is not asked (operator ruling 2026-12-25).
     One question comes before all but the first of these: when everything outside release artifacts and framework
     state is at HEAD exactly as at R, the green stands, and no commit after R is looked at. So an empty commit of the
     task, or a change of the task's and its revert, makes it stale only when something else that ships has changed.
@@ -6076,13 +6083,16 @@ def _stale_since(ctx: _Base, rev: str) -> tuple[str, str] | None:
     named = []
     for c, paths in _touched(root, [c for c in after if _concerns(c, tid)]):
         files = [f for f in paths if not _left_out(f, skip)]
-        # one that changed only what is left out is the task's records, as the commit of the verdict itself, or a
-        # release that names what it ships
-        if _is_task_work(c, tid) and (files or not paths):
-            what = f"touches {_shown(files[0])}" if files else "changes no file"
+        work = [f for f in files if f not in _PROJECT_REGISTERS]
+        # one that changed only what is left out, or registers, is the task's records, as the commit of the verdict
+        # itself, or a release that names what it ships. What it did to a reviewed entry is seen at HEAD, below
+        if paths and not work:
+            continue
+        if _is_task_work(c, tid):
+            what = f"touches {_shown(work[0])}" if work else "changes no file"
             return "stale-review", (f"{tid} work changed after reviewed revision {rev[:9]} (commit {c.sha[:9]} "
                                     f"{what}) — {again}")
-        if files:
+        if files:                                       # with the registers it changed besides
             named.append((c, files))
     states: dict[str, list[dict[str, _Entry]]] = {}
     for follow in (False, True):                        # the answer that takes no time first
