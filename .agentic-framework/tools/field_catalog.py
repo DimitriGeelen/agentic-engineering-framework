@@ -604,6 +604,7 @@ ENTITIES = {
             "model": f("string", "The model asked for"),
             "model_used": f("string", "The model it runs on"),
             "subscription": f("string", "The account it runs on"),
+            "identity_fingerprint": f("string", "The worker's own TermLink identity key, which it signs with (T-5951)"),
             "started": f("dateTime", "When it started"),
             "status": f("string", "Whether it is still running, and how it ended",
                         [grep(TERMLINK, r'^  "status": "(\w+)"$', "meta.json at launch"),
