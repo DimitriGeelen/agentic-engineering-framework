@@ -45,7 +45,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T21:50:02Z
-last_update: 2026-12-26T01:27:37Z
+last_update: 2026-12-26T09:19:15Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -308,6 +308,12 @@ cost_estimate_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q -p no:cacheprovider tests/unit/test_t5930_approval_single_use.py tests/unit/test_t5195_approvals_single_flight.py tests/unit/test_t5621_approval_withdraw.py tests/unit/test_t5630_approvals_withdraw_help.py tests/unit/test_approvals_content_tokens.py tests/unit/test_operator_facing_stderr.py > /tmp/t5930-verify.out 2>&1 && grep -q passed /tmp/t5930-verify.out && ! grep -q failed /tmp/t5930-verify.out
+bats tests/unit/t3593_round7_no_normalisation.bats tests/unit/t3594_prepush_forced_update_guard.bats tests/unit/check_tier0_comment_stripping.bats
+bin/fw vendor self --check --task T-5930
+bin/fw watchtower current
+curl -sf "$(bin/fw watchtower url)/approvals" -o /tmp/t5930-approvals.html
+curl -sf "$(bin/fw watchtower url)/review/T-5930" -o /tmp/t5930-review.html
 
 ## RCA
 
