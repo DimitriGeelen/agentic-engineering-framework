@@ -103,11 +103,11 @@ bvp_scores_proposed:
 ## Acceptance Criteria
 
 ### Agent
-- [ ] Alternatives with their own required state (the retry's one-of-three approvals) are a gateway naming which holds, each to its own step with its own input expect, or one step with an "exactly one of" `Rule:` line and no contradictory expects
-- [ ] A record created and finished in one step is one output io (operation create) whose status expect lists what the step leaves (done|failed); "running" only in a `Rule:` line
+- [x] Alternatives with their own required state (the retry's one-of-three approvals) are a gateway naming which holds, each to its own step with its own input expect, or one step with an "exactly one of" `Rule:` line and no contradictory expects
+- [x] A record created and finished in one step is one output io (operation create) whose status expect lists what the step leaves (done|failed); "running" only in a `Rule:` line
 - [ ] The escalation map's steps and states match the approval code after T-5930 (differences corrected and listed)
-- [ ] All three saved through `POST /api/save`; validator with `--field-catalog` shows no errors and no io/gateway warnings; `python3 lib/designer_store.py check` clean; census pin updated
-- [ ] Findings for 832, if any, listed in the build report for the parent to send
+- [x] All three saved through `POST /api/save`; validator with `--field-catalog` shows no errors and no io/gateway warnings; `python3 lib/designer_store.py check` clean; census pin updated
+- [x] Findings for 832, if any, listed in the build report for the parent to send
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -294,6 +294,13 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+
+python3 lib/designer_store.py check .context/designer/projects
+python3 vendor/designer/validate-workflow-0.55.0.py --strict --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-session-lifecycle/v4.bpmn
+python3 vendor/designer/validate-workflow-0.55.0.py --strict --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-dispatch-loop/v6.bpmn
+python3 vendor/designer/validate-workflow-0.55.0.py --strict --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-tier0-escalation/v4.bpmn
+python3 tools/corpus_conformance.py --all
+python3 -m pytest -q tests/unit/test_corpus_lint.py
 
 ## RCA
 
