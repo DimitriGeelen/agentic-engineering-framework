@@ -1,10 +1,16 @@
 ---
 id: T-5961
-name: "Triage the 71 peer messages withheld as already shown but never read (lost to the mark-seen race)"
+name: "Triage the 71 peer messages withheld as already shown but never read (lost
+  to the mark-seen race)"
 description: >
-  T-5958's new listing (fw sidecar held-unsurfaced --withheld) shows 71 unanswered messages marked seen by a bare alerts --mark-seen without evidence of being read, some 330 h old, including peer bug reports (e.g. a skills-manager report of a likely consumer-wide defect after the 1.8.15 upgrade). Classify each: acknowledgement only / question needing our answer / defect or request (and whether a matching task exists) / already handled elsewhere. Then answer, file or settle each.
+  T-5958's new listing (fw sidecar held-unsurfaced --withheld) shows 71 unanswered
+  messages marked seen by a bare alerts --mark-seen without evidence of being read,
+  some 330 h old, including peer bug reports (e.g. a skills-manager report of a likely
+  consumer-wide defect after the 1.8.15 upgrade). Classify each: acknowledgement only
+  / question needing our answer / defect or request (and whether a matching task exists)
+  / already handled elsewhere. Then answer, file or settle each.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: claude-code
 horizon: now
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-26T17:27:50Z
-last_update: 2026-12-26T17:27:50Z
-date_finished: null
+last_update: '2026-12-26T17:28:09Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-26T17:28:09Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5961: Triage the 71 peer messages withheld as already shown but never read (lost to the mark-seen race)
@@ -57,20 +80,20 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** T-5958 fixed a race in which a bare `alerts --mark-seen` marked peer mail as shown that nobody had read. Its new listing (`fw sidecar held-unsurfaced --withheld`) reports 71 unanswered messages in that state, plus 7 answered since.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** These messages are withheld from delivery, so questions and defect reports among them may have gone unanswered (e.g. skills-manager 43edfb8b, a likely consumer-wide defect).
 
-**Goal:** <what we are trying to achieve>
+**Goal:** Read and classify every one of the 71, find the task that already covers each defect or request, and name what we still owe.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `docs/reports/T-5961-withheld-mail-triage.md` lists all 71 by class, so each can be answered, filed or settled with nothing lost.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Classified: each of the 71 unanswered messages has one class (A acknowledgement, B question/request, C defect/proposal, D handled elsewhere) in `docs/reports/T-5961-withheld-mail-triage.md`, with sender, id, age and a one-line summary; B and C name what we owe and any existing task
+- [ ] Settled: every B and C item is answered, filed as a task, or recorded as needing nothing, and the outcome is noted in the report
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -354,3 +377,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5961-triage-the-71-peer-messages-withheld-as-.md
 - **Context:** Initial task creation
+
+### 2026-12-26T17:28:07Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
