@@ -120,6 +120,15 @@ bvp_scores_proposed:
 - [x] F7: an empty difference, or one with nothing to check, is compared with the trees themselves; a disagreement is the typed unreadable reason
 - [x] F8: a later merge that names the task and changes a reviewed file against any of its parents is stale
 - [x] F9: paths, sources included, are given to git in groups that fit on a command line; an operating-system error is the typed unreadable reason
+- [x] G1: a reviewed file that is absent under its own name at HEAD is stale; no successor is looked for after the review (replaces F4 there)
+- [x] G2: every reviewed path is compared with HEAD directly; the set of changed paths serves only to find new work, and is believed only when git's comparison and the full listings of both revisions agree
+- [x] G3: each task commit's version of a file is compared with the reviewed revision, so what others moved out of it before the review is protected where it went
+- [x] G4: a file of the task that was gone by the review, and whose work git does not find in another file, makes the green stale after any later change outside framework state and release artifacts
+- [x] G5: a declared release artifact is left out only when the project declares it both at the reviewed revision and at HEAD, read from git, and matched on a path boundary
+- [x] G6: no inherited pathspec variable changes the answer
+- [x] G7: a git listing, id or size that is incomplete or malformed is the typed unreadable reason
+- [x] G8: a merge of the task after the review counts with everything it differs in from any of its parents
+- [x] G9: whole git commands have a size limit; commit ids go by standard input or in groups, and what cannot be bounded is the typed unreadable reason
 - [ ] A two-vendor independent review of the change before close
 
 ### Human

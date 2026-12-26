@@ -350,3 +350,74 @@ Both versions on the same history (`0bddfae65`), 149 pairs of a task and a revie
   124 green each time, the other two are helper files without tests. `FW_DISPATCHED_WORKER` was unset, as before.
 - `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync at `d60b43011`. It reports drift since,
   for `agents/termlink/termlink.sh`, which another session is editing; the two files of this task are the same in both copies.
+
+## Round 5: review fixes
+
+Fixes for the two independent reviews of round 4. Where this section differs from the text above, this section holds.
+
+Commits: `85e00a226` (code and tests), `826bb886e` (vendored copy), and the commit that adds this section and criteria G1-G9 in the task file.
+
+### What holds now
+
+| | Property |
+|---|---|
+| G1 | A reviewed file, or one the task made, that is absent under its own name at HEAD is stale. No successor is looked for after the review, so a plain rename after it is stale too (accepted). |
+| G2 | Every reviewed path is compared with HEAD directly. The set of changed paths serves only to find new work, and is believed only when git's comparison and the full listings of both revisions name the same entries. |
+| G3 | Each task commit's version of a file is compared with the reviewed revision, not only the last one's. What others moved out of it into a new file before the review is protected there. |
+| G4 | A file of the task that was gone by the review is "unplaced" when git finds no file that still has its work. The green is then stale after any later change outside framework state and release artifacts. |
+| G5 | A declared release artifact is left out only when it is declared both at the reviewed revision and at HEAD, as committed. Exclusions match on a path boundary. |
+| G6 | `commit_records.env()` already removed the four `GIT_*_PATHSPECS` variables from every git call here, so no code changed. Each is now tested, set to 1 and to 0. |
+| G7 | An incomplete or malformed listing, id or object size is the typed unreadable reason. |
+| G8 | A merge of the task after the review counts with everything it differs in from any parent, also what it took from one side as it was. |
+| G9 | Whole commands have a limit (500 kB, 131 kB for one argument). Commit ids go by standard input, or in groups of 1,000 for the common ancestor. What cannot be bounded is the typed unreadable reason. |
+
+**Speed, without changing an answer:** files more than twice as large or small as every source are not asked about (git finds no likeness there),
+and reviewed files that kept their name are checked first. Moves before the review are only followed when nothing is stale yet.
+
+**Removed:** `commit_records.made_by_merge` (the combined diff), and in `verdict_ledger.py` `_require_same`, `_added` and `_none_lost`; the search for a
+successor after the review with its "answered two ways" check; the use of the changed set to choose which reviewed paths to compare;
+the separate treatment of unnamed commits that a merge of the task brought in (G8 covers them).
+
+### Measured
+
+149 pairs of a task and a reviewed revision with a green, 18 on active tasks:
+
+| | stale | on active tasks | run time per revision: median, 90 % within, slowest |
+|---|---|---|---|
+| round 4 | 108 | 15 | 0.7 s, 7.3 s, 26 s |
+| **round 5** | **108** | **15** | 1.0 s, 1.8 s, 4.7 s (1.7 s, 3.3 s, 9.4 s with the regression running beside it) |
+
+- The same 108 pairs. **No active task is newly affected**, none is fresh again, none is unreadable. Active tasks with a stale green:
+  T-2410, T-2801, T-3078, T-3541, T-4239, T-5301, T-5517.
+- Two pairs, both on finished tasks (T-2240, T-4836), have unplaced files. Both were stale already.
+- Other work was running on the host, and round 4 was measured with five checks at once and round 5 with eight, so the times are a rough comparison.
+
+### For the operator and the reviewers
+
+1. **G8 makes the task's own delivery stale** when it is a merge that names the task and main had moved on. A merge that does not name the task is judged by content.
+2. A file renamed after the review needs a new review, or its old name back.
+3. Known limits, besides those stated for rounds 3 and 4 that still apply: before the review, git finds moves only to files that are new. Work moved
+   into a file that existed already is caught when its own file is gone, but not when that file is still there, nor when a new copy still has the work.
+   Listings of commits before the reviewed revision are checked for form, not against a second source.
+
+### Tests
+
+- New: `tests/unit/test_t5904_round5_content.py` and `tests/unit/test_t5904_round5_unplaced.py`, 81 cases; 60 fail against the code of round 4, some only
+  because the function they call is new. The rest are controls, or pin what already held (G6).
+- Changed:
+  - Rename or copy-and-delete after the review is now stale: `test_a_rename_by_somebody_else_is_followed` (now `..._is_stale`),
+    `test_a_rename_then_a_merge_that_drops_the_work_is_stale`, `test_any_path_is_compared_as_it_is`, `test_a_project_below_the_top_of_its_repository`,
+    `test_copied_then_deleted_ships_under_the_new_name` (now `test_copied_then_deleted_is_stale`), `test_copy_then_delete`.
+  - The move now stands before the review, where it is still followed: `test_more_paths_than_git_is_given_by_name`, `test_a_failed_read_is_unreadable`,
+    `test_no_setting_changes_the_answer`, `test_no_answer_is_unreadable`, `test_every_file_made_from_a_reviewed_one_must_have_the_change`,
+    `test_every_question_about_paths_is_asked_at_the_top`, `test_too_long_a_command_line_is_unreadable`.
+  - An owned merge counts as a whole: `test_unnamed_commits_brought_in_by_the_tasks_own_merge_are_its_work`,
+    `test_a_merge_that_names_the_task_counts_against_any_parent` (wording of the reason).
+  - `test_groups_of_paths_fit_on_a_command_line` (a path that is too long is refused), `test_an_empty_difference_is_not_believed` and
+    `test_a_difference_without_the_reviewed_file_is_not_believed` (the question and its wording),
+    `test_a_project_below_the_top_with_relative_paths_set` (no rename at its end), and the list of history readers in `test_t5892_round4_completeness.py`.
+  - Removed with its code: `test_two_answers_about_what_a_file_became_are_no_answer`.
+- Regression on `826bb886e`: the 128 Python files under `tests/` that name `verdict_ledger` or `commit_records` (T-5904, T-5892, T-5879, T-5908 and
+  T-5910 included; `tests/manual` left out because it starts live reviews), first without and then with `PROJECT_ROOT`: 126 green each time, the
+  other two are helper files without tests. `FW_DISPATCHED_WORKER` was unset, as before.
+- `bin/fw test invariants`: 175 of 175, exit 0. `bin/fw vendor self --check`: in sync.
