@@ -119,6 +119,8 @@ depended_by:
   type: called_by
 - target: tests/unit/audit_null_timestamp.bats
   type: called_by
+- target: tests/unit/test_t5915_map_state_changes.py
+  type: called_by
 - target: tests/unit/audit_d10_html_comment_blindness.bats
   type: tested_by
 last_verified: 2026-09-04
