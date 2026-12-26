@@ -188,6 +188,12 @@ bvp_scores_proposed:
 - [x] Q2: when the reader of git's answer cannot even be made the answer is the typed unreadable reason, and no pipe stays open (tested)
 - [x] Q3: git runs in a process group of its own, which is ended when git does not end in time; what still holds the answer open after git has ended is waited for a bounded time and is then the typed unreadable reason; nothing is fetched to answer where git knows `GIT_NO_LAZY_FETCH` (tested with a fake git that leaves a process behind; the last as a setting)
 - [x] Q4: the project registers are exactly the seven files the ruling names, pinned by name in a test
+- [x] R1: a file that a later commit naming the task touches is also compared with the reviewed files as each parent of that commit has them, so a copy of one that others grew or cut to beyond a factor of two since the review makes the green stale (tested for a new file and over another one, by a commit and by a merge)
+- [x] R2: a merge that names the task and keeps a similar sibling that only one of its parents had replaced makes the green stale, whichever parent that is (tested in both orders)
+- [x] R3: every git call of `_git_out`, `_show_bytes`, `common_ancestor`, `_yes`, `no_repository` and the HEAD check runs in a process group of its own, which is ended when the answer is not there in time; that is the typed unreadable reason (tested with a fake git that leaves a process holding its stdout, for `_git_out`, `common_ancestor` and the HEAD check)
+- [x] R4: a `.framework.yaml` that is not UTF-8 is the typed unreadable reason, not a crash (tested, at the review and since)
+- [x] R5: a process group is only ended while git, its leader, is not reaped yet, so its id cannot be another group's (tested; also that nothing is signalled afterwards)
+- [x] R6: a commit naming the task that changes the content of a file, as much alike afterwards as before in whole per cent, makes the green stale; the accepted cost is that a small unrelated edit of such a sibling does too (tested; measured with R1: 122 of 149 greens stale, 16 on active tasks, as before)
 - [ ] A two-vendor independent review of the change before close
 
 ### Human

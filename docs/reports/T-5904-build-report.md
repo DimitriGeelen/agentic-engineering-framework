@@ -1073,3 +1073,71 @@ Lines as of `090c1b9e5`, for the next bundle.
   `is_ancestor` 310, `_require_nearest` 456, `commits` 768
 - `lib/task_commits.py`: `OWN_SUBJECT_RE` 51, `_ANY_TASK_RE` 53, `mentions` 67
 - New or moved in this round: `_REST` 195, `_end_group` 198, `_run` 206, `answer` 223, `_likenesses` 833, `made_from` 849 in `lib/commit_records.py`; `_named_since` 6180 in `lib/verdict_ledger.py`
+
+## Round 14
+
+Fixes for the confirmation of round 13 (both seats: safe with fixes). Where this section differs from the text above, this section holds.
+
+Commits: `34d284c21` (code, tests), `d9e6a0101` (vendored copy), and the commit that adds this section and criteria R1-R6.
+
+### What holds now
+
+| | Property |
+|---|---|
+| R1 | A file that a later commit naming the task touches is compared with the reviewed files as they were at R **and as each parent of that commit has them**. So a copy is told also when others grew or cut the reviewed file to beyond a factor of two since R. What was in its place is still taken at R and in every parent. |
+| R2 | A merge that names the task and keeps a similar sibling only one parent had replaced is stale, in either parent order. The code did this already; it is pinned now. |
+| R3 | `_git_out`, `common_ancestor` and the HEAD check run through `_run` (via `_captured`): when the answer is not there in time, git's process group is ended and the answer is the typed unreadable reason. `_show_bytes`, `_yes` and `no_repository` had the same gap and go the same way. |
+| R4 | `UndecodableOutput` derives from `HistoryUnreadable` and `HistoryRecordError`; `_stale_fault` catches both. A `.framework.yaml` that is not UTF-8, at R or at HEAD, is a typed refusal. |
+| R5 | A process group is only ended while git, its leader, has ended or is running but is **not reaped yet**, so the id cannot be another group's. `_Process.wait` looks with `waitid(WNOWAIT)`, waits for the reader, ends the group if needed, and only then reaps. |
+| R6 | When a commit naming the task changed a file's content and git finds it as much alike as before, in whole per cent, the green is stale. |
+
+Limits and costs:
+
+- **R6, refused although nothing may be wrong:** a small unrelated edit of a file that was already similar to a reviewed or removed one, by a commit that names the task. Rounds 12 and 13 let
+  this stand. A change that makes the file less alike by a whole per cent still stands.
+- **R3:** a short answer that something else holds open is waited for the whole time limit (60 or 120 s), also when git itself ended at once. What left git's group is not killed.
+- **R3, not covered:** `git cat-file --batch` readers and the calls that write or commit still use `subprocess` directly.
+- **R5:** where Python has no `os.waitid` (macOS before Python 3.13), or something else reaped git, the late kill is skipped: the answer is refused all the same, and the process left behind stays.
+  An interrupt during `communicate` can reap git first; then nothing is killed either.
+
+### Measured
+
+149 pairs of a task and a reviewed revision with a green, 18 on active tasks, both versions side by side:
+
+| | stale | on active tasks | unreadable | run time per revision: median / 90 % within / slowest |
+|---|---|---|---|---|
+| round 13 | 122 | 16 | 0 | 2.8 / 6.7 / 24.8 s |
+| **round 14** | **122** | **16** | 0 | 2.7 / 6.8 / 25.3 s |
+
+No answer and no reason changed. Both versions ran at once, 14 processes on a busy host, so the times compare with each other and not with those of round 13's section.
+
+### Tests
+
+New: `test_t5904_round14_history.py` (30) and `test_t5904_round14_answers.py` (20).
+
+- With the code of round 13, 16 of the 28 history tests there were at the time fail: the 12 of R1 and the 4 of R6. The others are controls and R2. Two more cases of R6 were moved in afterwards.
+- The answers tests were not all run to an end on that code: most parts were still waiting when stopped after 110 s, so no count of failures is given for them.
+
+Changed: four cases of older tests expected what R6 now refuses: "a line more" in `test_t5904_round13_history.py` (2) and "a line of its own changed" in `test_t5904_round12_history.py` (2),
+each for a removed and a reviewed file. They are now in the round 14 file with the opposite answer.
+
+`FW_DISPATCHED_WORKER` unset, the two passes one after the other:
+
+| Command | Result |
+|---|---|
+| `bin/fw test invariants` | **175 of 175**, exit 0 |
+| each file below: `env -u PROJECT_ROOT python3 -m pytest -q --tb=short -p no:cacheprovider -p slice_t5904 <file>` | 153 files, **4496 passed, 2 skipped**, no failures (below) |
+| then the same with `PROJECT_ROOT=/opt/999-Agentic-Engineering-Framework` | 153 files, **4496 passed, 2 skipped**, no failures |
+| `bin/fw vendor self`, then `bin/fw vendor self --check` | in sync |
+
+- The first pass began before the commit, with `lib/` as committed. Its only 2 failures were the "a line of its own changed" cases above; after moving them, that file and both round 14 files
+  were run again in full, and the count is with those runs. The second pass and the invariants ran on the committed code.
+- The race in `t5008_seat_process_isolation_test.py` reported in round 13 did not show in either pass.
+- Files: chosen as in round 11c, 156, of which 3 collect nothing. `slice_t5904` is a local helper that splits files into parts; 12 parts ran at a time.
+
+### For the next bundle
+
+Lines as of `34d284c21`.
+
+- `lib/commit_records.py`: `_end_group` 199, `_End` 208, `_Process` 232, `_run` 264, `_captured` 287, `answer` 293, `_yes` 364, `common_ancestor` 381, `no_repository` 492, `require_complete_history` 607
+- `lib/verdict_ledger.py`: `_git_out` 4294, `_show_bytes` 4323, `UndecodableOutput` 5125, `_named_since` 6179
