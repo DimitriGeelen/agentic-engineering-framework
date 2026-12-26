@@ -97,20 +97,23 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager (msg 43edfb8b, be.119; found 2026-12-26 in the T-5961 triage of withheld mail): their upgrade to 1.8.15 regenerated `.context/cron/agentic-audit.crontab` from a new registry holding only `sidecar-sweep-5m` and `index-reindex-hourly`. Their whole audit schedule vanished: */30 structure/compliance/quality, hourly traceability/episodic, observations/gaps, oe-fast/hourly/daily/weekly, the daily full audit, docs and cron-audit cleanup. CTL-020 fired and the suites went NOT CHECKED, yet the structure audit said "Cron registry in sync". They restored it by hand on 13 Dec (their T-608). Operator put this in be.122.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** confirmed in code: `lib/upgrade.sh` section 3b writes `jobs: []` when `.context/cron-registry.yaml` is missing, and `lib/cron-seed.sh` adds only the two framework jobs; regenerating then replaces the consumer's older (pre-registry) crontab. The in-sync check compares registry with crontab only, so a registry that lost everything still agrees with the crontab made from it.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** an upgrade never drops a consumer's existing schedule; a consumer whose schedule lacks the audit jobs is told; restoring the default audit schedule is one command the consumer's operator chooses to run. Upgrade does not add audit jobs to a consumer's schedule on its own (their unattended automation is their operator's call).
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** (1) when upgrade must create the registry and an older crontab exists (`.context/cron/*.crontab` or the installed `/etc/cron.d` file the framework wrote), it imports those jobs into the new registry (with ids) instead of seeding empty, and says what it imported; (2) `fw doctor` and `fw audit` WARN when the registry has no framework audit jobs (naming the missing default set), separate from the in-sync check; (3) `fw cron restore-defaults` (dry-run by default, `--apply` to write) adds the default consumer audit jobs that are missing by id, never touching existing ones; (4) `fw init` on a fresh project behaves as before unless it already seeds no audit jobs, in which case say so in the report.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] Upgrade with no registry and an older crontab imports its jobs (ids derived, flock/commands kept) instead of writing `jobs: []`; a test builds that consumer and checks the regenerated crontab still holds every old job
+- [ ] The default consumer audit job set is defined once (where `fw init` and `restore-defaults` both read it), and its source is named in the report
+- [ ] `fw cron restore-defaults` dry-run lists missing default jobs; `--apply` adds only missing ids; existing jobs untouched (tests)
+- [ ] `fw doctor` and `fw audit` WARN when the registry holds none of the default audit jobs, beside (not inside) the in-sync check (tests)
+- [ ] `tests/unit/upgrade_fresh_machine_simulation.bats` and existing cron tests green; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
