@@ -509,6 +509,11 @@ Details private (T-5578): `.context/private/security/T-5904/round2/results/`. Or
 - **Why:** a register entry can be a task's deliverable (a registered gap, a recorded decision), so skipping registers would leave it unprotected; but appending a learning, decision or concern after a review is routine capture the framework asks for, not new work, and re-reviewing for it would teach agents to record less.
 - **Rejected:** skipping the registers (entries a task delivered unprotected); comparing them with no exemption (N5 as built: every learning or decision recorded against a task after its review forces a re-review).
 
+### 2026-12-26 — partial copies after R are an accepted limit (operator)
+- **Chose (operator, 2026-12-26, verbatim: "accept the limit for partial copies"):** in rule (a), "made a file from a reviewed or removed one" means git's own move/copy detection (similarity at least 50%, plus the exact and over-a-sibling cases rounds 11-12 added). An excerpt of reviewed or removed content written after R into a file git does not recognise as a copy is not caught. This mirrors the limit already accepted for work moved with a larger rewrite before R.
+- **Why:** detecting partial derivations reliably is a different and much larger problem; the conservative alternative would make a green stale whenever unrelated later work merely mentions the task.
+- **Rejected:** every commit after R that mentions the task and changes a non-exempt path is stale (codex's broader rule).
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
