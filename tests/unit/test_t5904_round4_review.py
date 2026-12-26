@@ -206,6 +206,7 @@ def test_every_question_about_paths_is_asked_at_the_top(repo, monkeypatch):
         asked.append((cmd, kw.get("cwd")))
         return real(cmd, *a, **kw)
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(commit_records, "_run", run)
     assert vl._stale_fault(vl._Base(repo.path / "proj", TID, ""), {"revision": rev}) is None
     diffs = [(cmd, cwd) for cmd, cwd in asked if "diff-tree" in cmd]
     assert {"--raw", "--no-abbrev", "--name-status"} <= {w for cmd, _ in diffs for w in cmd}
@@ -226,6 +227,7 @@ def silent(monkeypatch, *words: str) -> None:
             return subprocess.CompletedProcess(cmd, 0, b"", b"")
         return real(cmd, *a, **kw)
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(commit_records, "_run", run)
 
 
 def test_an_empty_difference_is_not_believed(repo, monkeypatch):
@@ -247,6 +249,7 @@ def test_a_difference_without_the_reviewed_file_is_not_believed(repo, monkeypatc
             return subprocess.CompletedProcess(cmd, 0, b".context/working/x\0", b"")
         return real(cmd, *a, **kw)
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(commit_records, "_run", run)
     assert isinstance(stale(repo, rev)[1], vl.Unreadable)
 
 
@@ -334,5 +337,6 @@ def test_too_long_a_command_line_is_unreadable(repo, monkeypatch, sub):
             raise OSError(errno.E2BIG, "Argument list too long")
         return real(cmd, *a, **kw)
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(commit_records, "_run", run)
     got = stale(repo, rev)
     assert got and isinstance(got[1], vl.Unreadable) and "Argument list too long" in got[1]

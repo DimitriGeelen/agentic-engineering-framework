@@ -26,6 +26,7 @@ def answering(monkeypatch, change, *words: str) -> None:
         cp = real(cmd, *a, **({**kw, "stdout": subprocess.PIPE} if "stdout" in kw else kw))     # not into the pipe given
         return subprocess.CompletedProcess(cmd, cp.returncode, change(cp.stdout), cp.stderr)
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(vl.commit_records, "_run", run)
 
 
 # ── G1: a reviewed file is where it was reviewed ─────────────────────────────

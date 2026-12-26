@@ -39,6 +39,7 @@ def git_fails(monkeypatch, *words: str, rc: int = 128, said: bytes = b"fatal: br
             return subprocess.CompletedProcess(argv, rc, b"", said)
         return real(cmd, *a, **kw)
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(commit_records, "_run", run)
     return hit
 
 

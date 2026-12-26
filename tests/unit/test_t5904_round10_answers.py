@@ -60,6 +60,7 @@ def test_each_reader_has_the_limit(repo, monkeypatch, words):
             kw = {**kw, "timeout": 60}
         return real(cmd, *a, **kw)
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(commit_records, "_run", run)
     refused(repo, rev)
     assert asked
 
@@ -153,6 +154,7 @@ def test_paths_that_came_with_a_warning_are_refused(repo, monkeypatch):
             cp.stderr = b"warning: something was left out\n"
         return cp
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(commit_records, "_run", run)
     with pytest.raises(commit_records.HistoryRecordError, match="warned"):
         commit_records.paths(repo.path, [rev])
     refused(repo, rev)

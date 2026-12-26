@@ -427,5 +427,6 @@ def test_no_answer_is_unreadable(repo, monkeypatch, sub, how):
             return subprocess.CompletedProcess(cmd, 128 if how == "fails" else 0, b"", b"fatal: x" if how == "fails" else b"")
         return real(cmd, *a, **kw)
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(commit_records, "_run", run)
     got = stale(repo, rev)
     assert got and got[0] == "stale-review" and isinstance(got[1], vl.Unreadable), got

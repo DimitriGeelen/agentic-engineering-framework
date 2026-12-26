@@ -67,6 +67,7 @@ def failing_reader(monkeypatch, fault: BaseException, *words: str, keep: bytes =
         return Pipe(f) if getattr(asked, "hit", False) else f
     monkeypatch.setattr(commit_records, "answer", answer)
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(commit_records, "_run", run)
     monkeypatch.setattr(commit_records.os, "fdopen", fdopen)
     return ended
 
@@ -195,6 +196,7 @@ def test_no_pipe_stays_open(repo, monkeypatch, how):
         def late(cmd, *a, **kw):
             raise subprocess.TimeoutExpired(cmd, 1)
         monkeypatch.setattr(subprocess, "run", late)
+        monkeypatch.setattr(commit_records, "_run", late)
     if how == "answers":
         assert commit_records.answer(repo.path, args).stdout.startswith(b"git version")
     else:

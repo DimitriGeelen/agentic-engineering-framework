@@ -156,6 +156,7 @@ def commands(monkeypatch) -> list[int]:
         sizes.append(sum(len(os.fsencode(w)) + 9 for w in cmd))
         return real(cmd, *a, **kw)
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(commit_records, "_run", run)
     return sizes
 
 
@@ -197,6 +198,7 @@ def test_groups_without_a_common_ancestor_have_none(repo):
 @pytest.mark.parametrize("args", [["x" * 140_000], ["y" * 1000] * 600])
 def test_a_command_that_is_too_long_is_not_run(repo, monkeypatch, args):
     monkeypatch.setattr(subprocess, "run", lambda *a, **kw: pytest.fail("run"))
+    monkeypatch.setattr(commit_records, "_run", lambda *a, **kw: pytest.fail("run"))
     with pytest.raises(commit_records.HistoryRecordError):
         commit_records._git(repo.path, ["log", *args])
     with pytest.raises(vl.HistoryUnreadable):

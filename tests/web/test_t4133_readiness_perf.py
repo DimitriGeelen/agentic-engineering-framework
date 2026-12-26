@@ -89,6 +89,7 @@ def count_git(monkeypatch):
         return real(cmd, *a, **k)
 
     monkeypatch.setattr(vl.subprocess, "run", run)
+    monkeypatch.setattr(vl.commit_records, "_run", run)
     return calls
 
 

@@ -68,6 +68,7 @@ def test_a_malformed_answer_is_the_typed_refusal(repo, monkeypatch, reader, answ
     def asked(*a, **kw):                                # only what this reader is told is malformed
         with monkeypatch.context() as m:
             m.setattr(subprocess, "run", answered)
+            m.setattr(commit_records, "_run", answered)
             try:
                 return real(*a, **kw)
             except Exception as e:

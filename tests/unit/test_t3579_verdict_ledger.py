@@ -554,10 +554,12 @@ def test_git_failure_refuses_rather_than_passing(root, monkeypatch):
         return real(cmd, *a, **k)
 
     monkeypatch.setattr(vl.subprocess, "run", broken)
+    monkeypatch.setattr(vl.commit_records, "_run", broken)
     with pytest.raises(vl.VerdictRefused, match="producer provenance unavailable"):
         vl.record(TASK, 1, "green", reviewer="openai/gpt-5", rung="x", evidence=["evidence.md"],
                   digest=_dg(root), dispatch_id=did, root=root)
     monkeypatch.setattr(vl.subprocess, "run", real)      # control: same call passes when git answers
+    monkeypatch.setattr(vl.commit_records, "_run", real)
     vl.record(TASK, 1, "green", reviewer="openai/gpt-5", rung="x", evidence=["evidence.md"],
               digest=_dg(root), dispatch_id=did, root=root)
 

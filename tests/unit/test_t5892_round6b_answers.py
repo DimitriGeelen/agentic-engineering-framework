@@ -36,6 +36,7 @@ def git_raises(monkeypatch, exc, *words: str, asked: str = "") -> list:
             raise exc
         return real(cmd, *a, **kw)
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(commit_records, "_run", run)
     return hit
 
 
@@ -53,6 +54,7 @@ def says_missing(monkeypatch, rev: str) -> list:
             return subprocess.CompletedProcess(argv, 0, kw["input"].rstrip(b"\n") + b" missing\n", b"")
         return real(cmd, *a, **kw)
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(commit_records, "_run", run)
     return hit
 
 

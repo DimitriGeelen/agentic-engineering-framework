@@ -333,6 +333,7 @@ def failing(monkeypatch, sub: str, error: Exception | int) -> None:
                                                b"fatal: x" if not kw.get("text") else "fatal: x")
         return real(cmd, *a, **kw)
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(commit_records, "_run", run)
 
 
 @pytest.mark.parametrize("error", [128, 1, subprocess.TimeoutExpired(["git"], 1), PermissionError(13, "no")],

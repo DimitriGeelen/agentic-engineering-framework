@@ -139,6 +139,7 @@ def test_a_warning_on_a_walk_refuses(repo, monkeypatch):
             cp.stderr = b"error: refs/heads/x does not point to a valid object!\n"
         return cp
     monkeypatch.setattr(commit_records.subprocess, "run", warns)
+    monkeypatch.setattr(commit_records, "_run", warns)
     with pytest.raises(commit_records.HistoryRecordError):
         commit_records.ids(repo.path, "--all")
 

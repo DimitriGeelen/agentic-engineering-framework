@@ -276,6 +276,7 @@ def _break_git(monkeypatch, exc):
             raise exc
         return real(cmd, *a, **k)
     monkeypatch.setattr(vl.subprocess, "run", run)
+    monkeypatch.setattr(vl.commit_records, "_run", run)
     monkeypatch.setattr(vl, "_catfile_show", lambda *a, **k: None)
     vl._GIT_MEMO.clear()
 
