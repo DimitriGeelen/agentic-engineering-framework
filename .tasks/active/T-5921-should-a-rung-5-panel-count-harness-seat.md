@@ -6,17 +6,17 @@ description: >
   Inception: Should a rung-5 panel count harness seats that judge the executing seat's
   signed command transcript, so runtime-evidence criteria can close?
 
-status: started-work
+status: captured
 workflow_type: inception
 owner: human
-horizon: now
+horizon: later
 tags: []
 components: []
 related_tasks: []
 waiting_on: agent
 revisit_at: 2027-01-01
 created: 2026-12-25T19:53:57Z
-last_update: '2026-12-25T20:00:52Z'
+last_update: 2026-12-26T09:05:42Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -194,3 +194,7 @@ Their proposal (keeps the sandbox): the executing seat writes a transcript of th
 
 ### 2026-12-25T19:54:45Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-26T09:05:42Z — status-update [task-update-agent]
+- **Change:** horizon: now → later
+- **Change:** status: started-work → captured (auto-sync)
