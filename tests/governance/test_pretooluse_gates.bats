@@ -151,7 +151,7 @@ _assert_pending_filed_in_sandbox() {
     grep -qx "command_preview: $expect_preview" "$card"
     grep -qx "status: pending" "$card"
     [ -f "$FW_SANDBOX_ROOT/.context/working/.tier0-approval.pending" ]
-    grep -q ' PENDING$' "$FW_SANDBOX_ROOT/.context/working/.tier0-approval.pending"
+    grep -qE ' PENDING T0R-[0-9a-f]+$' "$FW_SANDBOX_ROOT/.context/working/.tier0-approval.pending"
 
     # ...and the same card must NOT exist on the live approvals surface.
     hash12=$(basename "$card" .yaml); hash12=${hash12#pending-}
