@@ -221,6 +221,7 @@ def classify_by_convention(name: str) -> str:
 CANONICAL_PREFIXES = (
     "task-type:", "role:", "task:", "model:",  # colon-separated (routing-relevant)
     "host=", "project=",                        # equals-separated (host metadata)
+    "pid=",                                     # the immutable project id (T-5952)
 )
 # Hard-coded common drifts (cheap heuristic; avoids Levenshtein dependency).
 KNOWN_DRIFT_MAP = {

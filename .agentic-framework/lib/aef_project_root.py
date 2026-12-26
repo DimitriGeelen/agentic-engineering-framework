@@ -90,6 +90,34 @@ def read_project_id(root: str | Path) -> str | None:
     return m.group(1) if m else None
 
 
+def describe_project_id(root: str | Path) -> dict:
+    """What `fw project id --json` prints (T-5952). Read-only.
+
+    ``{"project_id": "pid-…", "root": …}``, or ``project_id: null`` with a typed
+    ``error`` (no_framework_yaml | unreadable | malformed_project_id |
+    no_project_id) and a ``reason``.
+    """
+    root = Path(root).resolve()
+    out: dict = {"project_id": read_project_id(root), "root": str(root)}
+    if out["project_id"]:
+        return out
+    cfg = root / ".framework.yaml"
+    mint = _fw_user_command("whoami --register", str(root))
+    try:
+        raw = re.search(r"^project_id:[ \t]*(\S.*)$", cfg.read_text(encoding="utf-8"), re.M)
+    except FileNotFoundError:
+        error, reason = "no_framework_yaml", f"{cfg} does not exist"
+    except (OSError, UnicodeDecodeError) as exc:
+        error, reason = "unreadable", f"cannot read {cfg}: {exc}"
+    else:
+        if raw:
+            error = "malformed_project_id"
+            reason = f"project_id in {cfg} is not pid-<16 lowercase hex>: {raw.group(1).strip()!r}"
+        else:
+            error, reason = "no_project_id", f"{cfg} has no project_id; mint one with: {mint}"
+    return {**out, "error": error, "reason": reason}
+
+
 # ── the per-host index ───────────────────────────────────────────────────
 
 
@@ -230,10 +258,25 @@ def main(argv: list[str]) -> int:  # `python3 lib/aef_project_root.py ...`
             print(f"ERROR: {exc}", file=sys.stderr)
             return 1
         return 0
+    if argv[:1] == ["id"]:  # `fw project id [--json]` (T-5952)
+        rest = [a for a in argv[1:] if a != "--json"]
+        if rest:
+            print(f"ERROR: unknown argument {rest[0]!r} (usage: fw project id [--json])",
+                  file=sys.stderr)
+            return 2
+        row = describe_project_id(os.environ.get("PROJECT_ROOT") or os.getcwd())
+        if "--json" in argv:
+            print(json.dumps(row))
+        elif row["project_id"]:
+            print(row["project_id"])
+        if not row["project_id"]:
+            print(f"ERROR: {row['error']}: {row['reason']}", file=sys.stderr)
+            return 1
+        return 0
     if argv[:1] == ["index-path"]:
         print(index_path())
         return 0
-    print("usage: aef_project_root.py register ROOT | resolve PID | index-path",
+    print("usage: aef_project_root.py register ROOT | resolve PID | id [--json] | index-path",
           file=sys.stderr)
     return 2
 

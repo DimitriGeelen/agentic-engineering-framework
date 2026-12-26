@@ -21,7 +21,7 @@ import sys
 # separated prefixes + host metadata equals-separated prefixes are all canonical.
 CANONICAL_PREFIXES = (
     "task-type:", "role:", "task:", "model:",
-    "host=", "project=",
+    "host=", "project=", "pid=",
 )
 
 

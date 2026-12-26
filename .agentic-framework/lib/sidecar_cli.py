@@ -1377,6 +1377,22 @@ def _ensure_inbox_topic(agent: str | None, quiet: bool) -> dict:
     return row
 
 
+def _publish_project_id(quiet: bool) -> dict:
+    """T-5952: put `pid=<project id>` on this project's TermLink sessions that lack
+    it, at every start and ensure. Best-effort: a failure is reported on stderr and
+    in the row, and never aborts the start."""
+    import shutil
+    if shutil.which("termlink") is None:
+        return {"project_id": lifecycle.read_project_id(receiver._root()), "tagged": [],
+                "conflicts": [], "reason": "termlink absent"}
+    row = inject.publish_project_id()
+    if row["conflicts"]:
+        print(f"project id: WARN — {row['reason']}", file=sys.stderr)
+    elif row["tagged"] and not quiet:
+        print(f"project id: {row['project_id']} published on {', '.join(row['tagged'])}")
+    return row
+
+
 def _refuse_persist(agent: str, args) -> bool:
     """T-4423: True (refusal printed) when this start would persist `agent` in
     enabled.json and must not. A dispatched worker never persists anything —
@@ -1416,6 +1432,7 @@ def cmd_receiver_start(args) -> int:
     rc, _info = _start_receiver(agent, args.port, args.no_inject, args.quiet)
     if rc != 2:
         _ensure_inbox_topic(agent, args.quiet)
+        _publish_project_id(args.quiet)
     if rc == 0 and not args.no_watcher:
         _start_watcher(agent, args.tick, args.no_inject, args.quiet)
     return rc
@@ -1434,9 +1451,11 @@ def cmd_start(args) -> int:
     if rc == 2:
         return 2
     topic_row = _ensure_inbox_topic(agent, args.quiet or args.json)
+    pid_row = _publish_project_id(args.quiet or args.json)
     res = _start_watcher(agent, args.tick, args.no_inject, args.quiet)
     if args.json:
-        print(json.dumps({"receiver": info, "watcher": res, "inbox_topic": topic_row, "tick_s": watcher.tick_seconds(args.tick),
+        print(json.dumps({"receiver": info, "watcher": res, "inbox_topic": topic_row,
+                          "project_id": pid_row, "tick_s": watcher.tick_seconds(args.tick),
                           "liveness": watcher.liveness_verdict()["state"]}))
     return 0 if (res.get("started") or res.get("reason") == "already running") else 2
 
@@ -1528,6 +1547,7 @@ def cmd_ensure(args) -> int:
     t = _ensure_inbox_topic((watcher.project_agent() if cfg and watcher.persisted_agent_mismatch(cfg)
                              else (cfg or {}).get("agent")) or None, True)
     row["inbox_topic"] = {"topic": t["topic"], "action": t["action"], "reason": t["reason"]}
+    row["project_id"] = _publish_project_id(True)
     if args.json:
         print(json.dumps(row))
     else:
