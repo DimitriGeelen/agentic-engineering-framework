@@ -241,6 +241,10 @@ FW = "bin/fw"
 LEARN = "agents/context/lib/learning.sh"
 DECIDE = "agents/context/lib/decision.sh"
 OBSERVE = "agents/observe/observe.sh"
+PATTERN = "agents/context/lib/pattern.sh"
+EPISODIC = "agents/context/lib/episodic.sh"
+SCAN = "lib/reviewer/static_scan.py"
+INC_WEB = "web/blueprints/inception.py"
 
 TASK_ID = regex_const("lib/inception_decisions.py", "_TASK_ID_RE")
 
@@ -517,6 +521,77 @@ ENTITIES = {
                          grep(OBSERVE, r"s/status: pending/status: (\w+)/", "promote"),
                          grep(OBSERVE, r'fld \+ "status: (\w+)"', "dismiss")],
                         via=(OBSERVE, r"^\$\{ind\}  status: ")),
+        },
+    },
+    "Pattern": {
+        "owners": [],
+        "fields": {
+            "id": f("string", "The pattern's id: FP-NNN for a failure, SP-NNN for a success, WP-NNN for a workflow",
+                    key="primary", via=(PATTERN, r'local entry="  - id: \$id$')),
+            "pattern": f("string", "The pattern's short name", via=(PATTERN, r"^    pattern: ")),
+            "description": f("string", "What happens; the name again when nothing was given",
+                             via=(PATTERN, r"^    description: ")),
+            "scope": f("string", "Where it applies", [grep(PATTERN, r"^    scope: (\w+)$", "scope")],
+                       via=(PATTERN, r"^    scope: ")),
+            "learned_from": f("string", "The task it was learned in, or unknown", key="foreign",
+                              via=(PATTERN, r"^    learned_from: ")),
+            "date_learned": f("date", "When it was recorded", via=(PATTERN, r"^    date_learned: ")),
+            "mitigation": f("string", "What fixed it; failure patterns only", via=(PATTERN, r"^    mitigation: ")),
+            "context": f("string", "How it came to be recorded; success and workflow patterns only",
+                         via=(PATTERN, r"^    context: ")),
+        },
+    },
+    "Episodic": {
+        "owners": [heredoc(EPISODIC, 'cat > "$episodic_file" << HEREDOC', "HEREDOC"),
+                   heredoc(EPISODIC, 'cat >> "$episodic_file" << HEREDOC\n\n# Summary', "HEREDOC"),
+                   heredoc(EPISODIC, 'cat >> "$episodic_file" << HEREDOC\n\n# Related tasks', "HEREDOC")],
+        "omit": {"generated_by": "a storage detail"},
+        "fields": {
+            "task_id": task_ref("The completed task it summarises; also its file name", key="primary"),
+            "task_name": f("string", "The task's title"),
+            "workflow_type": f("string", "What kind of work it was", [yaml_list(ENUMS, "workflow_types")]),
+            "enrichment_status": f("string", "How complete the summary is; pending = it still has to be written by hand",
+                                   [grep(EPISODIC, r'^ +(?:local )?enrichment_status="([a-z-]+)"$', "enrichment_status")]),
+            "created": f("dateTime", "When the task was filed"),
+            "completed": f("dateTime", "When the task was completed"),
+            "duration_days": f("integer", "Days between the two"),
+            "updates_count": f("integer", "Entries in the task's Updates section"),
+            "first_commit": f("dateTime", "The task's first commit, if any", via=(EPISODIC, r'echo "first_commit: ')),
+            "last_commit": f("dateTime", "The task's last commit, if any", via=(EPISODIC, r'echo "last_commit: ')),
+            "summary": f("string", "What was done, from the commit messages"),
+            "outcomes": f("list", "The ticked acceptance criteria, at most ten"),
+            "accepted_misses": f("list", "Criteria the operator accepted as not met; absent when there are none",
+                                 via=(EPISODIC, r'echo "accepted_misses:"')),
+            "challenges": f("list", "Commits that mention a fix, revert, bug, issue or error",
+                            via=(EPISODIC, r'echo "challenges:"')),
+            "decisions": f("list", "Decisions from the task file and the decision register",
+                           via=(EPISODIC, r'echo "decisions:"')),
+            "artifacts": f("list", "Files the task's commits changed", via=(EPISODIC, r'echo "artifacts:"')),
+            "git_timeline": f("list", "The task's commits with their times", via=(EPISODIC, r'echo "git_timeline:"')),
+            "successes": f("list", "What worked well and why; written by hand", via=(EPISODIC, r'echo "successes:"')),
+            "related_tasks": f("object", "Tasks it blocked, absorbed or spawned"),
+            "tags": f("list", "Free labels, from the task"),
+            "metrics": f("object", "Time taken, commits, files and lines changed; null = not measured"),
+            "source_file": f("string", "The task file it was made from"),
+        },
+    },
+    # An agent writes the report by hand, so no code writes its fields: each one points at the
+    # code that requires it or reads it out of the report.
+    "ResearchReport": {
+        "owners": [],
+        "fields": {
+            "path": f("string", "The report's file, docs/reports/T-XXX-<topic>.md", key="primary",
+                      via=(INC_WEB, r'index\[tid\] = f"docs/reports/\{rf\.name\}"')),
+            "task_id": task_ref("The inception it belongs to, from the file name; its commits are refused without a report",
+                                key="foreign", via=("agents/git/lib/hooks.sh", r"docs/reports/\$\{TASK_REF\}-<topic>\.md")),
+            "dialogue_log": f("string", "Section Dialogue Log: what the operator asked, answered and corrected",
+                              via=(SCAN, r"^_EVIDENCE_DIALOGUE_LOG_RE = ")),
+            "five_whys": f("string", "Section 5-Whys: the root cause analysis, if there is one",
+                           via=(SCAN, r"^_EVIDENCE_FIVE_WHYS_RE = ")),
+            "candidates": f("list", "The table of candidate solutions compared, if there is one",
+                            via=(SCAN, r"^def _count_candidate_matrix_rows")),
+            "recommendation": f("string", "Section Recommendation; shown when the task file has none",
+                                via=(INC_WEB, r'_extract_section\(artifact_body, "Recommendation"\)')),
         },
     },
     "DispatchWorkflow": {
