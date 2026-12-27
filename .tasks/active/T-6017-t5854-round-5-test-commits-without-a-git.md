@@ -7,10 +7,10 @@ description: >
   runs git commit with no identity. Passes when one is supplied. Tip-only failure
   in T-6010.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, test, v1.8.16]
 components: []
 related_tasks: [T-6010, T-5854]
@@ -42,7 +42,7 @@ origin: {kind: "agent"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T22:22:14Z
-last_update: '2026-12-27T22:46:03Z'
+last_update: 2026-12-27T22:47:54Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -102,8 +102,8 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `tests/unit/test_t5854_round5_fixed_text.py` passes in full with no git identity in the environment or global configuration
-- [ ] The helper commit supplies its own identity (fixture config or `-c`)
+- [x] `tests/unit/test_t5854_round5_fixed_text.py` passes in full with no git identity in the environment or global configuration
+- [x] The helper commit supplies its own identity (fixture config or `-c`)
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -290,8 +290,14 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u EMAIL GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 timeout 300 python3 -m pytest -q tests/unit/test_t5854_round5_fixed_text.py
 
 ## RCA
+
+**Symptom:** `test_the_commit_named_is_the_one_that_holds_the_row` fails on a host with no global git identity, with an assertion about two equal commit ids.
+**Root cause:** the test's helper runs `git commit --allow-empty` in the fixture repo with no identity. Git refuses ("Author identity unknown"), so the second commit the assertion needs does not exist.
+**Why structurally allowed:** the helper used `check=True`, but it runs inside the function under test, which catches exceptions by design, so the failed commit was swallowed and surfaced as a misleading assertion. A host or session with an identity never shows it.
+**Prevention:** the helper commit carries its own identity with `-c`, and reports a failed commit with `pytest.fail`, which the code under test does not catch. With the identity removed again the test now fails with "the later commit failed: Author identity unknown". The verification line runs the file with every identity source removed.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -387,3 +393,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-6017-t5854-round-5-test-commits-without-a-git.md
 - **Context:** Initial task creation
+
+### 2026-12-27T22:47:54Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

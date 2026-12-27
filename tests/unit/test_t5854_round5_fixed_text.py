@@ -180,7 +180,12 @@ def test_a_row_head_holds_is_reported_committed(appended, monkeypatch):
 
 def test_the_commit_named_is_the_one_that_holds_the_row(appended, monkeypatch):
     def another():
-        subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", "later"], cwd=appended, check=True)
+        # Its own identity: the host may have none (T-6017). pytest.fail, not check=True: the code
+        # under test catches exceptions here, and would hide a commit that did not happen.
+        r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
+                            "--allow-empty", "-m", "later"], cwd=appended, capture_output=True, text=True)
+        if r.returncode:
+            pytest.fail(f"the later commit failed: {r.stderr}")
     _commit_then(monkeypatch, True, another)
     before = vl._head_sha(appended)
     sha = _rc(appended)["commit"]
