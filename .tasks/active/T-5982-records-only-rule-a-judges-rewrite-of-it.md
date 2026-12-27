@@ -104,7 +104,7 @@ bvp_scores_proposed:
 - [x] Still work: another worker's evidence file; an own-file rewrite with no verdict row in the commit; an own-file rewrite after an EARLIER commit's verdict cited that file; any non-records path; a merge
 - [x] Tests reproduce ring20's 14734e388 shape (passes) and each "still work" case (fails); they fail on the code before the fix where the case is new; all T-5879, T-5892, T-5904 and T-5972 tests stay green; our ledger audit 0 failures; vendored copy in sync
 - [x] Operator ruling "1" (see Decisions): in the same kind of commit, the judge may also empty or delete its own report (`AC<n>-<its dispatch id>.md`) that no verdict row in any commit (earlier, later, or on a parallel branch) cites; emptied or deleted only, never new content. Tests: ring20's full 14734e388 shape (AC1 emptied and uncited; AC2, AC3 rewritten and cited; AC4 added; three rows) passes; an uncited own report given new content is work; an uncited own report emptied by a commit that adds no verdict row is work; a report emptied that a LATER row cites is work
-- [ ] Two-vendor isolated review (codex + claude-code) of the change finds no unresolved HIGH or MEDIUM issue; bundle and findings under `.context/private/security/T-5982/`
+- [x] Two-vendor isolated review (codex + claude-code) of the change finds no unresolved HIGH or MEDIUM issue; bundle and findings under `.context/private/security/T-5982/`
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -571,6 +571,11 @@ for rec in git("rev-list", "--full-history", "--topo-order", "--reverse", "--par
 print(f"{found} citation(s) that block it")
 PY
 ```
+
+### 2026-12-27 — the two-vendor review, seven rounds
+- Review rounds 1-6 found defects each time (rounds 1-3: identity order, malformed rows, partial blobs, symlink aliases, suffixes and globs, crashes, co-author trailers; rounds 4-6: citations outside the evidence fields and the own-id exemption). Each was fixed in build rounds 3-9; the operator ruled in between (ruling "1"; then the blunt free-text rule, option 1).
+- **Round 7 (confirmation, on round 9 at 0e69a70a3): codex SAFE ("no new actionable findings"); claude-code SAFE (no HIGH or MEDIUM; three LOW hardening points that "need not block").** The LOWs are filed as T-6009 and listed under known limits. Results: .context/private/security/T-5982/results/ (earlier rounds in round1..round6/).
+- **Field case:** the consumer's check under round 5 gave 222 citation texts, 0 not found. Under the blunt rule (rounds 8-9) they have been asked to run the updated read-only check; their be.124 field report confirms whether their three rows pass.
 
 ## Decision
 
