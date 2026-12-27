@@ -97,20 +97,22 @@ bvp_scores_proposed:
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** proxmox-ring20-management's be.122 field report (msgs c1012716, 8009b354, d4e4c239, 2026-12-27): their pre-push audit FAILs 23 October review rows (T-2194 x11, T-2224 x9, T-764 x3) as "introduced by producer" / "reviewer is producer"; the same ledger had 0 failures on be.120. It blocks their push. Diagnosed with them, using our own `_records_only` on their history: three review commits by `reviewer@aef.local` (7bf1b069e on T-2194; 43d82ca20 and 67041c233 on T-2224) each added a new evidence report, appended whole lines to AEF ledgers, and appended five lines to `.context/reviews/parked-observations.yaml`. That file is their own tooling's: no AEF code ever wrote it. T-764's commit 14734e388 rewrites existing evidence files: genuine work under T-5879.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** be.120 treated a commit whose every path is under `.context/reviews/` as a reviewer's record. be.122's `_records_only` (T-5879 round 3) accepts only whole-row additions to AEF's own ledgers (`_REGISTERS`) and new evidence reports, so a consumer's own append-only review file makes honest review commits count as work. That makes the shared reviewer identity a producer of the task, and every row it introduced then fails.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** a project can declare its own append-only review files, like T-5079's declared release paths; a commit that only appends whole lines to declared files, AEF's ledgers and new evidence reports is a review record again. Rewrites, deletions and undeclared files stay work (T-5879's protection kept). In be.123.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** after ring20 declares `.context/reviews/parked-observations.yaml`, their T-2194 and T-2224 rows verify again; T-764's rows still fail (a rewrite); our own ledger is unchanged; the key is documented beside RELEASE_ARTIFACT_PATHS.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] A `.framework.yaml` key (named like RELEASE_ARTIFACT_PATHS, e.g. REVIEW_RECORD_FILES) declares extra append-only review files, read as committed (at the commit being judged and at HEAD, as T-5079 does); only paths under `.context/reviews/` are accepted, anything else refused with a reason
+- [ ] `_records_only` counts a pure append of whole lines (no deletion, no change to existing lines) to a declared file like a ledger append; a rewrite, deletion or undeclared file stays work
+- [ ] Tests reproduce ring20's case: a review commit with evidence + ledger appends + a five-line append to an undeclared parked-observations.yaml makes the reviewer a producer; declared, it does not; a commit that edits an existing line of the declared file is still work; T-764's evidence rewrite is still work
+- [ ] Our own ledger: `fw audit` verdict-ledger result unchanged (0 failures); T-5879/T-5892/T-5904 tests green; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
