@@ -99,6 +99,11 @@ The principle: the agent never has to know the register exists; the framework de
      FW_SKIP_DISPOSITION_GATE=1 (env-var, T-1890 producer/consumer parity).
 -->
 
+- **IW-1: When a project registered a check for a moment and that check is missing or cannot run (uninstalled add-on, crash, timeout), does the gate fail closed (refuse) or fail open (warn)?**
+  confidence: 0
+  disposition: open
+  rationale: raised by AEF-ontology-agent (msg 9e3b4b61, their T-239, 2026-12-27; their operator: "informing and enforcing are two key things"); measured costs from them: lookup ~60 ms, rules at a moment ~1.6 s, full self-check ~9 s, so blocking checks fit points of no return, not every tool call
+
 ## Exploration Plan
 
 <!-- How will we validate assumptions? Spikes, prototypes, research? Time-box each. -->
