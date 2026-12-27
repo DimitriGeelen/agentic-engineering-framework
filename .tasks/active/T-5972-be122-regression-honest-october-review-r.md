@@ -125,7 +125,7 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] A `.framework.yaml` key (named like RELEASE_ARTIFACT_PATHS, e.g. REVIEW_RECORD_FILES) declares extra append-only review files, read as committed (at the commit being judged and at HEAD, as T-5079 does); only paths under `.context/reviews/` are accepted, anything else refused with a reason
+- [x] A `.framework.yaml` key, REVIEW_RECORD_FILES, declares extra append-only review files, read as committed at HEAD (a declaration at the judged commit cannot be required: the commits it must clear predate the key; see Decisions); only plain file paths under `.context/reviews/` that are not the framework's own are accepted, anything else refused with a reason and WARNed by the audit
 - [x] `_records_only` counts a pure append of whole lines (no deletion, no change to existing lines) to a declared file like a ledger append; a rewrite, deletion or undeclared file stays work
 - [x] Tests reproduce ring20's case: a review commit with evidence + ledger appends + a five-line append to an undeclared parked-observations.yaml makes the reviewer a producer; declared, it does not; a commit that edits an existing line of the declared file is still work; T-764's evidence rewrite is still work
 - [x] Our own ledger: `fw audit` verdict-ledger result unchanged (0 failures); T-5879/T-5892/T-5904 tests green; vendored copy in sync
@@ -415,6 +415,7 @@ bin/fw watchtower current
 - **Chose:** HEAD only. A declaration at HEAD covers every commit in the history; one withdrawn at HEAD covers none; an uncommitted file or an env var never counts.
 - **Why:** ring20's review commits are from October and the key did not exist then. Requiring it at those commits too would never unblock them, which is this task's Expected outcome. A late declaration is safe here: each commit is still judged by what it did to the file, so only whole added lines in one named file under `.context/reviews/` become a record. RELEASE_ARTIFACT_PATHS needs both revisions because it leaves whole directories unread.
 - **Rejected:** declared at the commit AND at HEAD, as criterion 1 words it (it contradicts the Expected outcome). Criterion 1 is left unticked: its author should accept the HEAD rule by rewording it.
+- **Accepted (orchestrator, criterion author, 2026-12-27):** reworded criterion 1 to the HEAD rule after reading the diff; the exemption admits only whole added lines to named non-framework files under `.context/reviews/`, the audit prints the declared list, and withdrawal makes those commits work again.
 
 ### 2026-12-27 — the framework's own review files cannot be declared
 - **Chose:** refuse `_REGISTERS`, the evidence tree, and `accepted-misses`, `human-ac-ticks`, `restatements` and `standing-delegations` (`.jsonl`).
