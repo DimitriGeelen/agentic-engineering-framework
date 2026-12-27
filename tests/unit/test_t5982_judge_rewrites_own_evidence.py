@@ -1289,7 +1289,8 @@ def test_a_later_row_that_names_it_outside_its_evidence_may_cite_the_dropped_rep
 @pytest.mark.parametrize("more", [
     {"guidance": "The summary (first part) is 100% clear; see docs/plan.md:3 and [2]. Why not AC2?"},
     {"structured": {"location": [".context/reviews/runs.jsonl", _rep(3, task="T-10")]}},
-    {"id": "V-20260101-00000001", "ts": "2026-01-01T00:00:00Z", "task": TID, "dispatch_id": DID, "worker": JUDGE},
+    {"id": "V-20260101-00000001", "ts": "2026-01-01T00:00:00Z", "task": TID, "dispatch_id": DID, "worker": JUDGE,
+     "judgement": {"judge": JUDGE, "judged": f"{TID}#AC1"}},
 ], ids=["prose", "plain-paths", "ids"])
 def test_other_text_in_an_earlier_row_does_not_matter(drafts, more, how):
     """The bound: what names nothing of the report, and the row's own ids."""
@@ -1300,27 +1301,40 @@ def test_other_text_in_an_earlier_row_does_not_matter(drafts, more, how):
 
 
 OWN = f"judge-{TID.lower()}-r1-claude-code-284cf7ee0756"
-OWN_IDS = {"dispatch_id": OWN, "worker": f"reviewer-{OWN}", "reviewer": f"reviewer-{OWN}:claude-code",
-           "run_id": f"run-{TID.lower()}-0123456789ab",
-           "judgement": {"judge": f"reviewer-{OWN}:claude-code", "judged": f"{TID}#AC1"}}
+OWN_IDS = {("dispatch_id",): OWN, ("worker",): f"reviewer-{OWN}", ("reviewer",): f"reviewer-{OWN}:claude-code",
+           ("run_id",): f"run-{TID.lower()}-0123456789ab",
+           ("judgement", "judge"): f"reviewer-{OWN}:claude-code", ("judgement", "judged"): f"{TID}#AC1"}
 
 
-@pytest.mark.parametrize("field", sorted(vl._OWN_IDS))
-def test_the_rows_own_ids_name_its_task_and_cite_nothing(drafts, field):
-    """Each row has them. Only in its own field and form, and only the task's id in it is let pass."""
-    sha, value = _head(drafts), OWN_IDS[field]
-
-    def cites(more, links=()):
-        return vl._may_cite(drafts, sha, {"evidence": ["notes.md"], **more}, _rep(1), frozenset(links))
-    assert not cites({field: value})
-    assert cites({field: value}, [f"x/{TID.lower()}"])
-    for one in value.values() if isinstance(value, dict) else [value]:
-        for bad in (f"{one} ", f"see {one}", f"{one}/x", f"AC1-{one}"):
-            assert cites({field: bad}), bad
-        assert cites({"guidance": one}) and cites({"structured": {field: one}}), one
+def _at(at, value):
+    """A row's fields with `value` at the place `at`."""
+    for k in reversed(at):
+        value = {k: value}
+    return value
 
 
-@pytest.mark.parametrize("field", sorted(vl._NO_CITATION))
+def test_these_are_all_the_places_of_own_ids():
+    assert set(vl._OWN_IDS) == set(OWN_IDS)
+
+
+@pytest.mark.parametrize("at", OWN_IDS, ids=".".join)
+def test_the_rows_own_ids_name_its_task_and_cite_nothing(drafts, at):
+    """Each row has them. Only in its own place and form, and only the id of the row's own task is let pass."""
+    sha, one = _head(drafts), OWN_IDS[at]
+
+    def cites(more, links=(), task=TID):
+        return vl._may_cite(drafts, sha, {"evidence": ["notes.md"], "task": task, **more}, _rep(1), frozenset(links))
+    assert not cites(_at(at, one))
+    assert cites(_at(at, one), [f"x/{TID.lower()}"])
+    for bad in (f"{one} ", f"see {one}", f"{one}/x", f"AC1-{one}", [one], {"x": one}, {one: 1}):
+        assert cites(_at(at, bad)), bad
+    assert cites({"guidance": one}) and cites({"structured": _at(at, one)}) and cites({".".join(("x", *at)): one})
+    for task in ("T-10", "T-90", None, 9, [TID], f"{TID} ", TID.lower(), ""):
+        assert cites(_at(at, one), task=task), task
+    assert vl._may_cite(drafts, sha, {"evidence": ["notes.md"], **_at(at, one)}, _rep(1), frozenset())
+
+
+@pytest.mark.parametrize("field", sorted(k for k, in vl._NO_CITATION))
 def test_a_field_that_is_not_searched_is_let_pass_only_in_its_own_form(drafts, field):
     """A link may have any name, one that is part of an id included."""
     form = {"id": "V-20260101-00000001", "ts": "2026-01-01T00:00:00Z", "task": TID, "ac_digest": "0" * 12,
@@ -1330,6 +1344,8 @@ def test_a_field_that_is_not_searched_is_let_pass_only_in_its_own_form(drafts, f
     assert not vl._may_cite(drafts, sha, {"evidence": ["notes.md"], field: form}, _rep(1), links)
     for bad in (f"{form} ", f"x{form}") if isinstance(form, str) else ({"notes.md": "0"},):
         assert vl._may_cite(drafts, sha, {"evidence": ["notes.md"], field: bad}, _rep(1), links)
+    for bad in [form], {"x": form}, {str(form): 1}:                 # round 9: not the field's own value
+        assert vl._may_cite(drafts, sha, {"evidence": ["notes.md"], field: bad}, _rep(1), links), bad
 
 
 TWICE = {
@@ -1578,3 +1594,85 @@ def test_a_long_text_does_not_hold_up_the_rule(drafts):
     for part in ("#", ":1", "(", " ", ".context/", ".context/*", "image: "):
         vl._may_cite(drafts, sha, {**GOOD, "guidance": f"{FOLDER} " + part * 5000 + "x"}, _rep(1), frozenset())
     assert time.monotonic() - began < 20
+
+
+# ── round 9: what the sixth review found ─────────────────────────────────────
+
+#: An id in the form of an own id that is not one: elsewhere under `judgement`, or of another task than the row's.
+NOT_OWN = {
+    "judgement-note": {"task": "T-10", "judgement": {"notes": {"references": [f"{TID}#AC1"]}}},
+    "judgement-evidence": {"task": TID, "judgement": {"evidence": [f"{TID}#AC1"]}},
+    "judgement-guidance": {"task": TID, "judgement": {"guidance": f"{TID}#AC1"}},
+    "judgement-field-name": {"task": TID, "judgement": {f"{TID}#AC1": 1}},
+    "judgement-judge-in-a-list": {"task": TID, "judgement": {"judge": [f"reviewer-{OWN}"]}},
+    "field-name-below-an-id": {"task": TID, "dispatch_id": {OWN: 1}},
+    "judged-another-task": {"task": "T-10", "judgement": {"judged": f"{TID}#AC1"}},
+    "judged-without-a-task": {"task": None, "judgement": {"judged": f"{TID}#AC1"}},
+    "judged-with-a-malformed-task": {"task": f"{TID} x", "judgement": {"judged": f"{TID}#AC1"}},
+    "dispatch-with-another-task": {"task": "T-10", "dispatch_id": f"judge-t-10-r1-{TID.lower()}-284cf7ee0756"},
+    "reviewer-with-another-task": {"task": "T-10", "reviewer": f"reviewer-judge-t-10-r1-284cf7ee0756:{TID.lower()}"},
+}
+#: Text that names the report's task or name in characters that look the same, or right after an escape.
+B, LS = "\\", "\u200b"
+LOOKS = {
+    **{f"dash-{ord(d):04x}": f"relied on AC1-{DID}".replace("-", d)
+       for d in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe58\ufe63\uff0d"},
+    "task-with-a-dash": f"see {TID}".replace("-", "\u2011"),
+    "folder-of-the-task-with-a-dash": f"evidence/{TID}".replace("-", "\u2013"),
+    **{f"no-width-{ord(z):04x}": f"see T-{z}{TID[2:]}" for z in "\u200b\u200c\u200d\u2060\ufeff"},
+    "no-width-in-the-folder": f".context/re{LS}views/evidence",
+    "no-width-before": f"x{LS}{TID}", "no-width-after": f"{TID}{LS}0",
+    "link-with-a-dash": "see the\u2011link.md", "link-with-no-width": f"see the-{LS}link.md",
+    **{f"escape-{c}": f"done.{B}{c}{TID} next" for c in "nrt"}, "two-backslashes": f"done.{B}{B}n{TID}",
+    "escape-and-no-width": f"done.{B}n{LS}{TID}", "escape-and-dash": f"{B}nT\u2011{TID[2:]}",
+}
+BOTH = {**NOT_OWN, **{k: {"guidance": t} for k, t in LOOKS.items()}}
+FOUND6 = pytest.mark.parametrize("more", BOTH.values(), ids=BOTH)
+
+
+def _with_dash_link(root):
+    _link(root, "reports/the-link.md", _rep(1))
+    _commit(root, "a link", "Operator", "reports")
+    return root
+
+
+@CHANGES
+@FOUND6
+def test_what_the_sixth_review_found_may_cite_it_in_an_earlier_row(drafts, more, how):
+    """`rewritten` is cited by the row beside it; the other two by none."""
+    _older_row(_with_dash_link(drafts), {**GOOD, **more})
+    assert not _is_record(drafts, _change(drafts, how)) and _is_work(drafts)
+
+
+@DROPS
+@FOUND6
+def test_what_the_sixth_review_found_may_cite_it_in_a_later_row(drafts, more, how):
+    sha = _change(_with_dash_link(drafts), how)
+    assert _is_record(drafts, sha)
+    _later_line(drafts, json.dumps({**GOOD, **more}))
+    assert not _is_record(drafts, sha) and _is_work(drafts)
+
+
+def test_a_link_whose_own_name_has_such_characters_is_found_in_either_spelling(drafts):
+    links = frozenset({"reports/the\u2011li\u200bnk.md"})
+    for text in ("the-link.md", "the\u2011li\u200bnk.md", "the\u2013link.md"):
+        assert vl._may_cite(drafts, _head(drafts), {**GOOD, "guidance": text}, _rep(1), links), text
+
+
+@CHANGES
+def test_such_characters_alone_do_not_cite_it(drafts, how):
+    """The bound: another task in these spellings, and a dash or an escape in plain text."""
+    said = f"T\u201190 and T-10{B}nfine \u2014 no{LS}thing{B}there"
+    _older_row(_with_dash_link(drafts), {**GOOD, "guidance": said})
+    assert _is_record(drafts, _change(drafts, how)) and not _is_work(drafts)
+
+
+@CHANGES
+@pytest.mark.parametrize("said, record", [("see the notes", True), ("see the-link.md", False)], ids=["no-link", "link"])
+def test_an_earlier_row_that_names_only_a_link_beside_its_own_ids_cites_the_report(drafts, said, record, how):
+    """The ids are let pass, the name of the link beside them is not."""
+    row = {**GOOD, "id": "V-20260101-00000001", "task": TID, "guidance": said}
+    for at, value in OWN_IDS.items():
+        row[at[0]] = {**row.get(at[0], {}), at[1]: value} if at[1:] else value
+    _older_row(_with_dash_link(drafts), row)
+    assert _is_record(drafts, _change(drafts, how)) is record and _is_work(drafts) is not record

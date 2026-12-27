@@ -4030,66 +4030,82 @@ def _parse_exact(line: str) -> dict | None:
     return _parse(line, once)
 
 
-def _texts(value, field: str = "") -> Iterator[tuple[str, str]]:
-    """(the row's own field it is under, the text) for every text in a parsed row, names of fields included. A
-    name of a field of the row itself is under none ('')."""
+def _texts(value, at: tuple = ()) -> Iterator[tuple[tuple, str]]:
+    """(where it is, the text) for every text in a parsed row: the names of the fields that lead to it from the row,
+    in full, and the number of its place in each list. The name of a field, at any depth, is a text too and is at
+    (), where no value can be: so no name is ever taken for the value of a field (T-5982 round 9)."""
     if isinstance(value, str):
-        yield field, value
+        yield at, value
     elif isinstance(value, dict):
         for k, v in value.items():
-            yield field, k
-            yield from _texts(v, field or k)
+            yield (), k
+            yield from _texts(v, (*at, k))
     elif isinstance(value, list):
-        for v in value:
-            yield from _texts(v, field)
+        for i, v in enumerate(value):
+            yield from _texts(v, (*at, i))
 
 
 #: The fields of a row that are not searched for a citation, each only while its value has the form the recorder
 #: gives it: an id, a time, a digest or a word of a fixed list, none of which can name a path. All others are
-#: searched: a caller, a reviewer or a task wrote them, or (`check`, `judgement`) they repeat such text.
-_NO_CITATION = {k: re.compile(v) for k, v in {
+#: searched: a caller, a reviewer or a task wrote them, or (`check`, `judgement`) they repeat such text. A field is
+#: the row's own, not one of that name further down; for `evidence_sha256` it is each value directly in it.
+_NO_CITATION = {(k,): re.compile(v) for k, v in {
     "id": r"V-[0-9]{8}-[0-9a-f]{8}", "ts": r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z",
     "task": r"T-[0-9]+", "ac_digest": r"[0-9a-f]{12}", "revision": r"[0-9a-f]{40}|[0-9a-f]{64}",
     "evidence_sha256": r"[0-9a-f]{64}", "outcome": "|".join(OUTCOMES), "verdict": "|".join(_STATE.values())}.items()}
 _SLASHES_RE = re.compile(r"[/\\]+(?:\.[/\\]+)*")
-#: The fields of a row that hold its own ids, in the form the framework gives them. Each has the row's task in it,
-#: so rule 2 of `_mentions` is not asked of it: else every row would cite every report of its task, the row of the
-#: very commit that is judged too, and ruling "1" would never apply. The other rules are asked. (T-5982 round 8)
+#: Where a row holds its own ids (`_texts`), each with the form the framework gives it. They have the row's task in
+#: them, so rule 2 of `_mentions` is not asked of them about a report of the task in the row's `task`: else every row
+#: would cite every report of its task, the row of the very commit that is judged too, and ruling "1" would never
+#: apply. About a report of any other task it is asked, and so are the other rules always. (T-5982 rounds 8, 9)
 _DISPATCH = r"judge-t-[0-9]+-r[0-9]+(?:-[a-z0-9]+)*-[0-9a-f]{12}"
+_REVIEWER = f"reviewer-{_DISPATCH}(?::[a-z0-9-]+)?"
 _OWN_IDS = {k: re.compile(v) for k, v in {
-    "dispatch_id": _DISPATCH, "worker": f"reviewer-{_DISPATCH}", "reviewer": f"reviewer-{_DISPATCH}(?::[a-z0-9-]+)?",
-    "run_id": r"run-t-[0-9]+-[0-9a-f]+",
-    "judgement": f"reviewer-{_DISPATCH}(?::[a-z0-9-]+)?|T-[0-9]+#AC[0-9]+"}.items()}   # its judge, its judged
+    ("dispatch_id",): _DISPATCH, ("worker",): f"reviewer-{_DISPATCH}", ("reviewer",): _REVIEWER,
+    ("run_id",): r"run-t-[0-9]+-[0-9a-f]+",
+    ("judgement", "judge"): _REVIEWER, ("judgement", "judged"): r"T-[0-9]+#AC[0-9]+"}.items()}
+
+#: Characters without a width, and the dashes that are written for a `-`.
+_NO_WIDTH_RE = re.compile("[\u200b-\u200d\u2060\ufeff]")
+_DASH_RE = re.compile("[\u2010-\u2015\u2212\ufe58\ufe63\uff0d]")
 
 
-def _one_slash(text: str) -> str:
-    """`text`, `_folded`, with every separator between two names (`//`, `/./`, a backslash) as one `/`."""
-    return _SLASHES_RE.sub("/", _folded(text))
+def _comparable(text: str) -> str:
+    """`text` as the rule of `_mentions` compares it, a link's name too: `_folded`, without characters that have no
+    width, every dash as `-`, and every separator between two names (`//`, `/./`, a backslash) as one `/`."""
+    return _SLASHES_RE.sub("/", _folded(_DASH_RE.sub("-", _NO_WIDTH_RE.sub("", text))))
+
+
+def _readings(text: str) -> set[str]:
+    """The ways `_mentions` reads a text, each `_comparable`: as it is, and with a blank for each line break or tab
+    that is written out (`\\n`), for each character without a width, and for both. Else the `n` of `\\nT-9`, or the
+    `x` of `x<no width>T-9`, would stand right before the task id."""
+    unescaped = re.sub(r"\\[nrt]", " ", text)
+    return {_comparable(x) for t in (text, unescaped) for x in (t, _NO_WIDTH_RE.sub(" ", t))}
 
 
 @functools.lru_cache(maxsize=256)
 def _mentions(path: str, links: frozenset[str]) -> Callable[[str, bool], bool]:
     """The one rule for text outside the evidence fields (T-5982 round 8; operator ruling 2026-12-27, a blunt rule):
-    what says whether a text may cite the report `path`. It is asked of the text as `_one_slash` gives it, and the
-    text may when ANY of these holds:
+    what says whether a text may cite the report `path`. It may when ANY of these holds for any of its `_readings`:
     1. it has the report's name in it, with or without `.md`;
     2. it has the report's task id in it (`t-9`; not `t-90`, not `xt-9`). Not asked when the second argument says
-       that the text is one of the row's own ids (_OWN_IDS);
+       that the text is one of the own ids of a row on that very task (_OWN_IDS);
     3. it has REPORT_DIR in it, not followed at once by the folder of another task;
     4. it has the last name of one of `links` in it;
     5. a word in it has a `/` and a character of a pattern, a variable or a home folder, or `..`.
     There is no other condition on what stands around a name: each one that was tried let some spelling through."""
-    want = _one_slash(path)
+    want = _comparable(path)
     stem, task = os.path.basename(want).removesuffix(".md"), re.escape(want.split("/")[-2])
     named = re.compile(rf"(?<![a-z0-9]){task}(?![0-9])")
-    folder = re.compile(rf"{re.escape(_one_slash(REPORT_DIR))}(?!/(?!{task}(?![0-9]))t-[0-9])")
-    last = {_one_slash(x).rsplit("/", 1)[-1].strip() for x in links}
+    folder = re.compile(rf"{re.escape(_comparable(REPORT_DIR))}(?!/(?!{task}(?![0-9]))t-[0-9])")
+    last = {_comparable(x).rsplit("/", 1)[-1].strip() for x in links}
 
     def may(text: str, own_id: bool = False) -> bool:
-        t = _one_slash(text)
-        return (stem in t or not own_id and named.search(t) is not None or folder.search(t) is not None
-                or any(n in t for n in last)
-                or any("/" in w and re.search(r"[*?\[\]{}$%~]|\.\.", w) for w in t.split()))
+        return any(stem in t or not own_id and named.search(t) is not None or folder.search(t) is not None
+                   or any(n in t for n in last)
+                   or any("/" in w and re.search(r"[*?\[\]{}$%~]|\.\.", w) for w in t.split())
+                   for t in _readings(text))
     return may
 
 
@@ -4130,13 +4146,15 @@ def _may_cite(root: Path, sha: str, row: dict | None, path: str, links: frozense
     held = {*ev, *hashes}
     if not all(map(elsewhere, held)):
         return True
-    mentions = _mentions(path, links)
-    for field, t in _texts(row):
+    mentions, task = _mentions(path, links), row.get("task")
+    same_task = isinstance(task, str) and _NO_CITATION["task",].fullmatch(task) and _folded(task) == want.split("/")[-2]
+    for at, t in _texts(row):
         if stem in _folded(t):
             return True
-        if t in held or field in _NO_CITATION and _NO_CITATION[field].fullmatch(t):
+        skip = _NO_CITATION.get(at[:1] if at[:1] == ("evidence_sha256",) and len(at) == 2 else at)
+        if t in held or skip and skip.fullmatch(t):
             continue
-        if mentions(t, field in _OWN_IDS and _OWN_IDS[field].fullmatch(t) is not None):
+        if mentions(t, bool(same_task and at in _OWN_IDS and _OWN_IDS[at].fullmatch(t))):
             return True
     return not _held_at(root, sha, held)
 

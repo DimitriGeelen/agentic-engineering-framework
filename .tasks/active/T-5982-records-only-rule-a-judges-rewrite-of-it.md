@@ -42,7 +42,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T13:27:48Z
-last_update: 2026-12-27T18:45:40Z
+last_update: 2026-12-27T19:20:35Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -480,8 +480,18 @@ Operator rule for all of it: when it is not certain whether a row cites a report
 - **What that means:** a judge whose own rows are verdict/1 can no longer drop an uncited report of its task, because those rows name the task. ring20's 14734e388 is from before that format, so its own rows pass, but any row that meets one of the five, on any task, blocks its emptied AC1 when recorded at any time, and the two rewritten reports when recorded before or beside the commit. About a third of our rows would do so. **The command below has to be run there before we say their rows pass.**
 - **Limits, pinned by `test_known_limit_what_is_not_seen_outside_the_evidence`:** a text with none of the five in it is not seen: prose ("the folder of this task"), a folder above `.context/reviews/evidence`, a folder a link is in, `reviews/evidence` alone, and a pattern or variable in a word without a `/` (`AC*.md`).
 
-### 2026-12-27 — round 8: the command a field project runs
-Read-only (it runs git and prints), needs Python 3.9 and git, and nothing of this version. Run it in the project's folder; the commit is the first argument. It covers the rows before the commit, and also those beside and after it; a row after it matters only for a report that none of the commit's own rows cites. `0 citation(s)` means no row blocks the exception under the round 8 rule. It does not check the rule's other conditions (author, address, signed dispatch, trailers): the audit with this version does. It gave the same answer as `_may_cite` for all 463 rows of our ledger, each asked about four reports (1,852 answers, no difference), and the expected count on five small histories of ring20's shape. One difference: a link whose name is not text is not treated as able to match everything.
+### 2026-12-27 — round 9: the findings of the sixth review
+The one rule of round 8 stays. Its exception for a row's own ids is narrower, and look-alike characters no longer hide a name.
+- **1, the exception covered all of `judgement` (codex HIGH, claude-code LOW 1):** **Chose:** `_texts` gives the full path of every value (field names, and the place in each list). Rule 2 is left out only at exactly `dispatch_id`, `worker`, `reviewer`, `run_id`, `judgement.judge` and `judgement.judged`. The name of a field, at any depth, has no path and so is never exempt. **The same for `_NO_CITATION`, not in the request:** it had the same gap, so `{"task": {"T-9": 1}}` was not searched. Now only the field's own value is let pass, and for `evidence_sha256` each value directly in it.
+- **2, any id of the right form was exempt (claude-code LOW 2, codex's second part):** **Chose:** the exception holds only for a report of the task in the row's own `task`. For any other task, or when `task` is missing or malformed, rule 2 is asked. So `judged: "T-9#AC1"` on a T-10 row, or an extra `t-9` in a T-10 dispatch id or reviewer suffix, cites the T-9 report. **Limit:** a second mention of the row's own task inside its own id is let pass, as asked.
+- **3, look-alike characters (claude-code LOW 3):** before comparing, the listed Unicode dashes become `-` and the listed characters without a width go, in the text and in the names of links (`_comparable`, was `_one_slash`). Other look-alikes (a soft hyphen, letters of another script) are not covered.
+- **4, a written-out `\n`, `\r` or `\t` before a name (claude-code LOW 4):** each text is also read with a blank in its place (`_readings`). **Added, not in the request:** it is also read with a blank for each character without a width. Dropping them alone would have hidden `x<no width>T-9`, which round 8 found.
+- **5, test gap (claude-code LOW 5):** `test_an_earlier_row_that_names_only_a_link_beside_its_own_ids_cites_the_report` goes through `_records_only`. Round 8 already behaved so, so it does not fail there; it does fail when rule 4 is taken out.
+- **Tests:** 190 of the new or changed cases fail on the round 8 code.
+- **What it costs (463 rows, a report no row names):** unchanged, **354** on the row's own task and **143** on another. Audit: 463 rows, 0 failures.
+
+### 2026-12-27 — the command a field project runs (updated in round 9)
+Read-only (it runs git and prints), needs Python 3.9 and git, and nothing of this version. Run it in the project's folder; the commit is the first argument. It covers the rows before the commit, and also those beside and after it; a row after it matters only for a report that none of the commit's own rows cites. `0 citation(s)` means no row blocks the exception under the round 9 rule. It does not check the rule's other conditions (author, address, signed dispatch, trailers): the audit with this version does. It gave the same answer as `_may_cite` for all 463 rows of our ledger, each asked about four reports (1,852 answers, no difference), for 342 made-up rows with the shapes of rounds 8 and 9, and the expected count on small histories of ring20's shape. One difference: a link whose name is not text is not treated as able to match everything.
 
 ```
 python3 - 14734e388 <<'PY'
@@ -492,16 +502,18 @@ def git(*a):
     if r.returncode: sys.exit("git could not answer: " + r.stderr.decode("utf-8", "replace"))
     return r.stdout.decode("utf-8", "surrogateescape")
 def fold(t): return unicodedata.normalize("NFC", t).casefold()
-def slash(t): return re.sub(r"[/\\]+(?:\.[/\\]+)*", "/", fold(t))
+NW, DASH = "[\u200b-\u200d\u2060\ufeff]", "[\u2010-\u2015\u2212\ufe58\ufe63\uff0d]"      # no width; written for a -
+def plain(t): return re.sub(r"[/\\]+(?:\.[/\\]+)*", "/", fold(re.sub(DASH, "-", re.sub(NW, "", t))))
+def readings(t): return {plain(x) for u in (t, re.sub(r"\\[nrt]", " ", t)) for x in (u, re.sub(NW, " ", u))}
 def once(p):
     if len(dict(p)) != len(p): raise ValueError("a field is named twice")
     return dict(p)
-def texts(v, f=""):
-    if isinstance(v, str): yield f, v
+def texts(v, at=()):                                                  # a field's name is at (), no value is
+    if isinstance(v, str): yield at, v
     elif isinstance(v, dict):
-        for k, x in v.items(): yield f, k; yield from texts(x, f or k)
+        for k, x in v.items(): yield (), k; yield from texts(x, (*at, k))
     elif isinstance(v, list):
-        for x in v: yield from texts(x, f)
+        for i, x in enumerate(v): yield from texts(x, (*at, i))
 @functools.lru_cache(8)
 def body(oid): return git("cat-file", "blob", oid).split("\n")[:-1]
 def lines(rev): return body(row.split()[2]) if (row := git("ls-tree", "--full-tree", rev, "--", top + V)) else []
@@ -516,8 +528,9 @@ print("reports it rewrote, emptied or deleted:", *reports, sep="\n  ")
 links = {fold(m[1][len(top):]) for m in re.finditer(r":(?:1[26]0000 \d{6}|\d{6} 1[26]0000) [0-9a-f]+ [0-9a-f]+ [A-Z]\d*\0([^\0]+)\0",
          git("log", "-m", "--root", "--format=", "--raw", "-r", "-z", "--no-renames", "--no-abbrev", "HEAD", judged)) if m[1].startswith(top)}
 J = r"judge-t-\d+-r\d+(?:-[a-z0-9]+)*-[0-9a-f]{12}"
-IDS = {"dispatch_id": J, "worker": "reviewer-" + J, "reviewer": f"reviewer-{J}(:[a-z0-9-]+)?", "run_id": r"run-t-\d+-[0-9a-f]+",
-       "judgement": rf"reviewer-{J}(:[a-z0-9-]+)?|T-\d+#AC\d+"}        # the row's own ids: they name its task
+RV = rf"reviewer-{J}(:[a-z0-9-]+)?"
+IDS = {("dispatch_id",): J, ("worker",): "reviewer-" + J, ("reviewer",): RV, ("run_id",): r"run-t-\d+-[0-9a-f]+",
+       ("judgement", "judge"): RV, ("judgement", "judged"): r"T-\d+#AC\d+"}        # the row's own ids: they name its task
 SKIP = {"id": r"V-\d{8}-[0-9a-f]{8}", "ts": r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", "task": r"T-\d+", "ac_digest": "[0-9a-f]{12}",
         "revision": "[0-9a-f]{40}|[0-9a-f]{64}", "evidence_sha256": "[0-9a-f]{64}"}
 def why(sha, line, rep):
@@ -533,14 +546,17 @@ def why(sha, line, rep):
         return mode(sha, e) in ("100644", "100755")
     for e in {*ev, *hs}:
         if stem in fold(e) or not other_file(e): return f"evidence {e!r} is the report, or no file of commit {sha[:9]}"
-    for f, t in texts(row):
-        s, own = slash(t), re.fullmatch(IDS.get(f, "(?!)"), t, re.A)
-        if t in {*ev, *hs} or re.fullmatch(SKIP.get(f, "(?!)"), t, re.A): continue
-        hit = (re.search(re.escape(stem), s) or not own and re.search(rf"(?<![a-z0-9]){task}(?![0-9])", s)
-               or re.search(rf"{re.escape(D)}(?!/(?!{task}(?![0-9]))t-[0-9])", s)
-               or next((m for x in links if (m := re.search(re.escape(slash(x).rsplit("/", 1)[-1].strip()), s))), None)
-               or next((m for m in re.finditer(r"\S+", s) if "/" in m[0] and re.search(r"[*?\[\]{}$%~]|\.\.", m[0])), None))
-        if hit: return f"{f or 'a field name'}: {s[max(0, hit.start() - 30):hit.start() + 60]!r}"
+    mine = isinstance(row.get("task"), str) and re.fullmatch(r"T-\d+", row["task"], re.A) and fold(row["task"]) == task
+    for at, t in texts(row):
+        skip = SKIP.get(at[0], "(?!)") if at and len(at) == 1 + (at[0] == "evidence_sha256") else "(?!)"
+        if t in {*ev, *hs} or re.fullmatch(skip, t, re.A): continue
+        own = mine and re.fullmatch(IDS.get(at, "(?!)"), t, re.A)
+        for s in readings(t):
+            hit = (re.search(re.escape(stem), s) or not own and re.search(rf"(?<![a-z0-9]){task}(?![0-9])", s)
+                   or re.search(rf"{re.escape(D)}(?!/(?!{task}(?![0-9]))t-[0-9])", s)
+                   or next((m for x in links if (m := re.search(re.escape(plain(x).rsplit("/", 1)[-1].strip()), s))), None)
+                   or next((m for m in re.finditer(r"\S+", s) if "/" in m[0] and re.search(r"[*?\[\]{}$%~]|\.\.", m[0])), None))
+            if hit: return f"{'.'.join(map(str, at)) or 'a field name'}: {s[max(0, hit.start() - 30):hit.start() + 60]!r}"
 found, own = 0, set()
 for rec in git("rev-list", "--full-history", "--topo-order", "--reverse", "--parents", "HEAD", judged, "--", top + V).splitlines():
     sha, *_ = rec.split(); old = {x for p in git("rev-parse", sha + "^@").split() for x in lines(p)}
