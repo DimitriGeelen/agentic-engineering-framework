@@ -3963,8 +3963,10 @@ def _may_cite(row: dict | None, path: str) -> bool:
 def _judge_rewrites_its_own_evidence(root: Path, c: commit_records.Commit, changes: list[_Change],
                                      rewrites: list[_Change]) -> bool:
     """Whether the evidence files that commit `c` rewrote, emptied or deleted (`rewrites`, among all its
-    `changes`) are the reports of the judge who made it, first cited by the verdicts it records there.
-    T-5982, operator ruling 2026-12-27, "narrow the rule": such a commit is a review record, not work.
+    `changes`) are the reports of the judge who made it, first cited by the verdicts it records there, or
+    dropped by it and cited by no verdict at all.
+    T-5982, operator rulings 2026-12-27, "narrow the rule" and then "1" (a judge may also empty or delete
+    its own report that no verdict row ever cites): such a commit is a review record, not work.
     All of these hold:
 
     - One judge made it. It adds verdict rows, and every one names a signed review dispatch of its task
@@ -3973,9 +3975,12 @@ def _judge_rewrites_its_own_evidence(root: Path, c: commit_records.Commit, chang
       the row's `worker` alone, is text anyone can write.
     - Each file is that dispatch's report on a criterion of that task, `AC<n>-<dispatch id>.md`, and stays
       a plain file or goes.
-    - A row added in this commit cites the file, by its exact path.
-    - No row that was recorded before cites it: none in the ledger this commit started from, and none
-      that HEAD's history added in a commit that does not come after this one (a parallel branch).
+    - Either a row added in this commit cites the file, by its exact path, and no row that was recorded
+      before does: none in the ledger this commit started from, and none that HEAD's history added in a
+      commit that does not come after this one (a parallel branch).
+    - Or (ruling "1") the file is now empty or gone, and no row cites it: none in the ledger this commit
+      started from, none it adds, and none that any commit in HEAD's history added, before it, after it or
+      beside it. A row that cites it later makes this commit work again.
 
     Whether the file still is what a green row hashed is asked of the row, as always (`_row_fault`).
     Raises when git cannot answer. The registry and HEAD can change, so the answer is not kept."""
@@ -3991,16 +3996,23 @@ def _judge_rewrites_its_own_evidence(root: Path, c: commit_records.Commit, chang
             or _provenance_fault(root, task, rows[0]):
         return False
     own = re.compile(rf"{re.escape(f'{REPORT_DIR}/{task}/')}AC[0-9]+-{re.escape(did)}\.md")
-    files = [x.path for x in rewrites]
     if not all(own.fullmatch(x.path) and x.old_mode == _PLAIN and x.mode in (_PLAIN, _ABSENT)
-               and any(x.path in r["evidence"] for r in rows) for x in rewrites):
+               for x in rewrites):
+        return False
+    files = [x.path for x in rewrites]
+    dropped = [x for x in rewrites if not any(x.path in r["evidence"] for r in rows)]
+    uncited = [x.path for x in dropped]
+    kept = [x.new for x in dropped if x.mode != _ABSENT]
+    if any(_blobs(root, kept).values()) or any(_may_cite(r, f) for r in rows for f in uncited):
         return False
     before = b"" if log.old_mode == _ABSENT else _blobs(root, [log.old])[log.old]
     if any(_may_cite(_parse_bytes(raw), f) for raw in _split_lines(before) if raw.strip() for f in files):
         return False
-    return all(v.sha == c.sha or _is_ancestor(root, c.sha, v.sha)
-               for v in _versions(root, VERDICTS, _head_checked(root))
-               if any(_may_cite(_parse(ln), f) for ln in v.added for f in files))
+    for v in _versions(root, VERDICTS, _head_checked(root)):
+        cited = {f for ln in v.added for f in files if _may_cite(_parse(ln), f)}
+        if cited.intersection(uncited) or (cited and v.sha != c.sha and not _is_ancestor(root, c.sha, v.sha)):
+            return False
+    return True
 
 
 def _records_only(root: Path, c: commit_records.Commit, paths: list[str]) -> bool:
@@ -4008,7 +4020,9 @@ def _records_only(root: Path, c: commit_records.Commit, paths: list[str]) -> boo
     every change adds whole rows to one of _REGISTERS, adds a new evidence report as a plain file, or
     adds whole lines to a file the project declared (REVIEW_RECORD_FILES, `declared_record_files`; T-5972).
     One more change is allowed: a judge's rewrite, emptying or deletion of its own evidence reports in the
-    commit that records the first verdicts citing them (`_judge_rewrites_its_own_evidence`; T-5982).
+    commit that records the first verdicts citing them, and, by the operator's ruling "1", its emptying or
+    deletion there of its own reports that no verdict row in any commit cites
+    (`_judge_rewrites_its_own_evidence`; T-5982).
     Any other rewrite or deletion of any of them, any other file under .context/reviews/, a path outside
     the project, a merge, and an answer git cannot give are work.
 

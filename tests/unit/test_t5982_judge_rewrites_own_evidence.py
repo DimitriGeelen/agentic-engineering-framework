@@ -73,10 +73,11 @@ def drafts(repo):
 
 
 def _ring20(root, who=JUDGE, extra=()):
-    _verdict(root, 1, "")
+    """AC1 emptied and cited by no row; AC2 and AC3 rewritten, AC4 added, each cited by its row."""
+    _put(root, _rep(1), "")
     _verdict(root, 2, "second\n")
     _verdict(root, 3, "third\n")
-    _put(root, _rep(4), "fourth, cited by no row\n")
+    _verdict(root, 4, "fourth\n")
     for ac in (1, 2, 3):
         vl._refuse_row(root, TID, "note", f"criterion {ac}")
     with (root / vl.APPLIED).open("a") as fh:
@@ -93,6 +94,8 @@ def test_ring20s_commit_is_a_review_record_and_its_rows_verify(drafts):
     got = {p: (int(a), int(d)) for a, d, p in (ln.split("\t") for ln in stat.splitlines())}
     assert got == {**{p: (n, 0) for p, n in LOGS.items()},
                    _rep(1): (0, 1), _rep(2): (1, 1), _rep(3): (1, 1), _rep(4): (1, 0)}
+    rows = [json.loads(ln) for ln in (drafts / vl.VERDICTS).read_text().splitlines()]
+    assert [r["evidence"] for r in rows] == [[_rep(2)], [_rep(3)], [_rep(4)]]
     rt.finish(drafts, DID)
     code, lines = vl.audit(drafts)
     assert not [ln for ln in lines if ln.startswith("FAIL")], lines
@@ -104,6 +107,26 @@ def test_one_own_report_changed_beside_its_row(drafts, how):
     _verdict(drafts, 1, "" if how == "emptied" else "final\n")
     if how == "deleted":
         (drafts / _rep(1)).unlink()
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    assert not _is_work(drafts)
+
+
+def _drop(root, ac, how, did=DID):
+    (root / _rep(ac, did)).unlink() if how == "deleted" else _put(root, _rep(ac, did), "")
+
+
+DROPS = pytest.mark.parametrize("how", ["emptied", "deleted"])
+
+
+@DROPS
+def test_an_own_report_that_no_row_ever_cites_may_be_dropped(drafts, how):
+    """Operator ruling "1". Verdicts on other reports, before and after, do not matter."""
+    _verdict(drafts, 3, None)
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    _drop(drafts, 1, how)
+    _verdict(drafts, 2, "final\n")
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    _verdict(drafts, 4, "fourth\n")
     _commit(drafts, f"{TID}: verdict", JUDGE)
     assert not _is_work(drafts)
 
@@ -161,6 +184,81 @@ def test_a_rewrite_that_no_row_of_the_commit_cites_is_work(drafts):
     _verdict(drafts, 1, "final\n")
     _put(drafts, _rep(2), "changed, uncited\n")
     _commit(drafts, f"{TID}: verdict", JUDGE)
+    assert _is_work(drafts)
+
+
+@DROPS
+def test_dropping_an_uncited_report_without_a_verdict_row_is_work(drafts, how):
+    _drop(drafts, 1, how)
+    vl._refuse_row(drafts, TID, "note", "no verdict here")
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    assert _is_work(drafts)
+
+
+@DROPS
+def test_dropping_another_workers_uncited_report_is_work(drafts, how):
+    other = "judge-t-9-r1-0000aaaa1111"
+    _put(drafts, _rep(1, other), "theirs\n")
+    _commit(drafts, "sweep", "Operator")
+    _drop(drafts, 1, how, other)
+    _verdict(drafts, 2, "final\n")
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    assert _is_work(drafts)
+
+
+@DROPS
+def test_dropping_a_report_that_an_earlier_row_cites_is_work(drafts, how):
+    _verdict(drafts, 1, None)
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    assert not _is_work(drafts)
+    _drop(drafts, 1, how)
+    _verdict(drafts, 2, "final\n")
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    assert _is_work(drafts)
+
+
+@DROPS
+def test_dropping_a_report_that_a_later_row_cites_is_work(drafts, how):
+    _drop(drafts, 1, how)
+    _verdict(drafts, 2, "final\n")
+    sha = _commit(drafts, f"{TID}: verdict", JUDGE)
+    c = next(x for x in vl._every_commit(drafts) if x.sha == sha)
+    assert vl._records_only(drafts, c, vl._commit_paths_of(drafts, c))
+    _put(drafts, _rep(1), "")
+    _verdict(drafts, 1, None)
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    assert not vl._records_only(drafts, c, vl._commit_paths_of(drafts, c))
+    assert _is_work(drafts)
+
+
+@DROPS
+def test_dropping_a_report_that_a_row_on_a_parallel_branch_cites_is_work(drafts, how):
+    main = subprocess.run(["git", "branch", "--show-current"], cwd=drafts, capture_output=True, text=True,
+                          check=True).stdout.strip()
+    _git(drafts, "checkout", "-q", "-b", "side")
+    _verdict(drafts, 1, None)
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    theirs = (drafts / vl.VERDICTS).read_text()
+    _git(drafts, "checkout", "-q", main)
+    _drop(drafts, 1, how)
+    _verdict(drafts, 2, "final\n")
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    assert not _is_work(drafts)
+    ours = (drafts / vl.VERDICTS).read_text()
+    _git(drafts, "merge", "-q", "--no-commit", "-s", "ours", "side", env=_ident("Operator"))
+    _put(drafts, str(vl.VERDICTS), ours + theirs)
+    _commit(drafts, "merge side", "Operator")
+    assert _is_work(drafts)
+
+
+@DROPS
+def test_dropping_a_report_whose_directory_a_row_of_the_commit_cites_is_work(drafts, how):
+    """On a branch HEAD does not reach, so only the commit's own rows can say it."""
+    _git(drafts, "checkout", "-q", "-b", "side")
+    _drop(drafts, 1, how)
+    _verdict(drafts, 2, "final\n", cites=f"{vl.REPORT_DIR}/{TID}")
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    _git(drafts, "checkout", "-q", "-")
     assert _is_work(drafts)
 
 
@@ -335,6 +433,7 @@ def test_a_malformed_verdict_row_names_none(drafts):
 @pytest.mark.parametrize("fn", ["_added_rows", "_blobs", "_versions", "_is_ancestor", "_head_checked"])
 def test_no_answer_is_work(drafts, monkeypatch, fn):
     _verdict(drafts, 1, "final\n")
+    _put(drafts, _rep(3), "")                       # and one that no row cites
     sha = _commit(drafts, f"{TID}: verdict", JUDGE)
     _verdict(drafts, 2, None, cites=_rep(1))
     _commit(drafts, f"{TID}: verdict", JUDGE)       # a later citation, so the ancestry is asked for too
