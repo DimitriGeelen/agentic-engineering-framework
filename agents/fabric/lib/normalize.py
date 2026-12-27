@@ -27,7 +27,10 @@ before is missing after, nothing is written (T-5619: two kinds between the same
 two cards are two relations). Only edges with the same target and the same mapped
 kind are merged into one; each such merge is listed by card, and differing extra
 fields of the merged edges are kept in `note`. A kind or node type it cannot map is
-listed, left untouched, and the command exits 1. Dry run by default; --apply
+listed, left untouched, and the command exits 1. An edge whose `type:` is missing
+or not a string has no kind (T-5978): nothing is generated from it and its text is
+kept as written; when the card also has a typed edge to the same target, the
+report and --lint name both, so the owner can resolve them. Dry run by default; --apply
 writes. A second run changes nothing.
 
 `--lint` (fw fabric vocab-check, fw audit) reports an undeclared edge kind or
@@ -65,6 +68,9 @@ def _fwc(args):
     return user_command(args)
 
 
+EDGE_SIDES = ("depends_on", "depended_by")
+
+
 # ── card IO ──────────────────────────────────────────────────────────────────
 
 def load_cards(components_dir):
@@ -77,13 +83,65 @@ def load_cards(components_dir):
     return cards
 
 
-def save_card(path, data):
-    """Same format and atomic write as enrich.save_card (T-2457)."""
+def _dump(data):
+    return yaml.dump(data, default_flow_style=False, sort_keys=False,
+                     allow_unicode=True, width=120)
+
+
+def save_card(path, data, original=None):
+    """Same format and atomic write as enrich.save_card (T-2457).
+
+    With `original` (the card as loaded from `path`), edges without a kind keep
+    the text they have in the file (T-5978).
+    """
+    text = _dump(data) if original is None else _dump_keeping_untyped(path, data, original)
     tmp = path + ".tmp"
     with open(tmp, "w") as f:
-        yaml.dump(data, f, default_flow_style=False, sort_keys=False,
-                  allow_unicode=True, width=120)
+        f.write(text)
     os.replace(tmp, path)
+
+
+def _edge_texts(path):
+    """{(side, position): source text of that edge, as a `- ` item at column 0}."""
+    with open(path) as f:
+        text = f.read()
+    out = {}
+    for key, val in yaml.compose(text, Loader=yaml.SafeLoader).value:
+        if key.value not in EDGE_SIDES or not isinstance(val, yaml.SequenceNode):
+            continue
+        for i, item in enumerate(val.value):
+            col = item.start_mark.column
+            first, *rest = text[item.start_mark.index:item.end_mark.index].split("\n")
+            if item.flow_style is False:    # a block edge's end mark is the next token
+                while rest and (not rest[-1].strip() or rest[-1].lstrip().startswith("#")):
+                    rest.pop()
+            rest = ["  " + (ln[col:] if not ln[:col].strip() else ln.lstrip()) if ln.strip() else ln
+                    for ln in rest]
+            out[(key.value, i)] = "\n".join([first, *rest])
+    return out
+
+
+def _dump_keeping_untyped(path, data, original):
+    where = {id(e): (side, i) for side in EDGE_SIDES if isinstance(original.get(side), list)
+             for i, e in enumerate(original[side]) if isinstance(e, dict) and not _is_kind(e.get("type"))}
+    plain = _dump(data)
+    if not where:
+        return plain
+    texts, shell, kept = _edge_texts(path), dict(data), {}
+    for side in EDGE_SIDES:
+        if isinstance(data.get(side), list):
+            shell[side] = list(data[side])
+            for i, e in enumerate(shell[side]):
+                if id(e) in where:
+                    mark = f"__fw_kept_edge_{len(kept)}__"
+                    kept[mark], shell[side][i] = texts[where[id(e)]], mark
+    text = _dump(shell)
+    for mark, src in kept.items():
+        text = text.replace(f"- {mark}\n", f"- {src}\n")
+    try:        # e.g. an edge using an anchor defined elsewhere: keep the data, not the text
+        return text if yaml.safe_load(text) == data else plain
+    except yaml.YAMLError:
+        return plain
 
 
 # ── helpers ──────────────────────────────────────────────────────────────────
@@ -179,6 +237,9 @@ def read_relations(cards, idx):
                     unmapped.append((side, path, e, "not a {target, type} edge"))
                     continue
                 t, k = e.get("target"), e.get("type")
+                if not _is_kind(k):
+                    unmapped.append((side, path, e, _no_kind(e)))
+                    continue
                 ov_key = (side, me, t, k)  # type: ignore[assignment]
                 if ov_key in EDGE_OVERRIDES:
                     ov = EDGE_OVERRIDES[ov_key]
@@ -205,6 +266,31 @@ def read_relations(cards, idx):
                     "verbatim": side == "depends_on" and src == me and tgt == t,
                 })
     return rels, unmapped
+
+
+def typed_beside(cards, idx):
+    """{(card_path, side, node): [kinds]} of the declared typed edges (T-5978).
+
+    For depended_by these are the generated names, read off the forward edges.
+    """
+    out = {}
+    for path, d in cards.items():
+        for e in d.get("depends_on") or []:
+            if not isinstance(e, dict) or not _is_kind(e.get("type")) or e["type"] not in EDGE_KINDS:
+                continue
+            tgt = idx.node(e.get("target"))
+            out.setdefault((path, "depends_on", tgt), []).append(e["type"])
+            out.setdefault((tgt, "depended_by", path), []).append(REVERSE_EDGE_TYPE[e["type"]])
+    return out
+
+
+def _beside_note(beside, idx, path, side, target):
+    """'; beside ...' when the card also has a typed edge to `target`, else ''."""
+    kinds = beside.get((path, side, idx.node(target)))
+    if not kinds:
+        return ""
+    what = "generated" if side == "depended_by" else "typed"
+    return f"; beside the {what} {', '.join(sorted(set(kinds)))} for the same target"
 
 
 def relation_counts(cards, idx, rels, unmapped):
@@ -388,11 +474,10 @@ def normalize(cards):
             pair_kinds[(a, b)].add(r["kind"])
             report["external"].append((tgt_path, entry["type"], entry["target"]))
 
-    # unmapped edges stay exactly where they were
+    # unmapped edges stay on their card and side as they were, after the mapped ones
     kept_unmapped = {p: {"depends_on": [], "depended_by": []} for p in out}
     for side, path, e, why in unmapped:
         kept_unmapped[path][side].append(e)
-        report["unmapped"].append((side, path, e.get("type") if isinstance(e, dict) else e, why))
 
     # regenerate depended_by
     generated = {p: [] for p in out}
@@ -417,10 +502,24 @@ def normalize(cards):
         _set_list(d, "depends_on", new_fwd, cards[path])
         _set_list(d, "depended_by", new_by, cards[path])
 
+    # an edge without a kind is named by its target, and with the typed edge
+    # to the same target when the normalized card has one (T-5978)
+    beside = typed_beside(out, idx)
+    for side, path, e, why in unmapped:
+        if isinstance(e, str):
+            what, target = e, e
+        elif isinstance(e, dict) and "target" in e and not _is_kind(e.get("type")):
+            target = e["target"]
+            what = f"{'->' if side == 'depends_on' else '<-'} {target}"
+        else:
+            report["unmapped"].append((side, path, e.get("type") if isinstance(e, dict) else e, why))
+            continue
+        report["unmapped"].append((side, path, what, why + _beside_note(beside, idx, path, side, target)))
+
     # renamed-kind tally (old forward kinds)
     for path, d in cards.items():
         for e in d.get("depends_on") or []:
-            if isinstance(e, dict) and e.get("type") not in EDGE_KINDS:
+            if isinstance(e, dict) and _is_kind(e.get("type")) and e["type"] not in EDGE_KINDS:
                 report["renamed"][e.get("type")] = report["renamed"].get(e.get("type"), 0) + 1
 
     report.update(invariants(cards, out))
@@ -443,6 +542,7 @@ def lint(cards):
     idx = Index(cards)
     findings = []
     expected = {p: set() for p in cards}
+    beside = typed_beside(cards, idx)
     for path, d in cards.items():
         t = d.get("type")
         if t not in NODE_TYPES:
@@ -453,7 +553,8 @@ def lint(cards):
                 continue
             k = e.get("type")
             if not _is_kind(k):
-                findings.append((path, f"depends_on edge (-> {e.get('target')}) has {_no_kind(e)}"))
+                findings.append((path, f"depends_on edge (-> {e.get('target')}) has {_no_kind(e)}"
+                                 + _beside_note(beside, idx, path, "depends_on", e.get("target"))))
                 continue
             if k not in EDGE_KINDS:
                 findings.append((path, f"edge kind '{k}' (-> {e.get('target')}) is not declared"))
@@ -468,7 +569,8 @@ def lint(cards):
                 continue
             k = e.get("type")
             if not _is_kind(k):     # reported; nothing to compare with the generated list
-                findings.append((path, f"depended_by entry (<- {e.get('target')}) has {_no_kind(e)}"))
+                findings.append((path, f"depended_by entry (<- {e.get('target')}) has {_no_kind(e)}"
+                                 + _beside_note(beside, idx, path, "depended_by", e.get("target"))))
                 continue
             if k not in REVERSE_EDGE_TYPE.values():
                 findings.append((path, f"depended_by kind '{k}' (<- {e.get('target')}) is not declared"))
@@ -594,7 +696,7 @@ def main(argv=None):
     plain = 0
     for side, path, what, why in rep["unmapped"]:
         print(f"  ? unmapped {side} {_rel(path, root)}: {what} ({why})")
-        plain += why == "not a {target, type} edge"
+        plain += why.startswith("not a {target, type} edge")
     if plain:
         print(f"  {plain} plain-string edge(s) left as they are; to turn each into "
               f"{{target, type: {PLAIN_EDGE_KIND}}}: {_fwc('fabric normalize --convert-plain-edges')}")
@@ -608,7 +710,7 @@ def main(argv=None):
         return 2
     if a.apply:
         for path in rep["changed"]:
-            save_card(path, out[path])
+            save_card(path, out[path], cards[path])
         print(f"  wrote {len(rep['changed'])} card(s)")
     elif rep["changed"]:
         print("  dry run: nothing written; re-run with --apply")

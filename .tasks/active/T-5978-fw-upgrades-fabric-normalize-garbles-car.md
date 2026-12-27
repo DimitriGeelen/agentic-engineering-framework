@@ -1,10 +1,13 @@
 ---
 id: T-5978
-name: "fw upgrade's fabric normalize garbles cards whose edges have no type: key (duplicated entries, kind '_by')"
+name: "fw upgrade's fabric normalize garbles cards whose edges have no type: key (duplicated
+  entries, kind '_by')"
 description: >
-  010-termlink be.122 field report (msg 9e95c4a2): 245 cards rewritten with entries duplicated (relationship: and type:) and type: _by (reverse of an empty kind); an untyped edge should be reported unmapped and left as it is
+  010-termlink be.122 field report (msg 9e95c4a2): 245 cards rewritten with entries
+  duplicated (relationship: and type:) and type: _by (reverse of an empty kind); an
+  untyped edge should be reported unmapped and left as it is
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +41,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T11:34:00Z
-last_update: 2026-12-27T11:34:00Z
-date_finished: null
+last_update: '2026-12-27T11:40:38Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +53,24 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-27T11:40:38Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 1
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=1 
+      (body/components:component-fabric-incidental)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5978: fw upgrade's fabric normalize garbles cards whose edges have no type: key (duplicated entries, kind '_by')
@@ -73,10 +94,10 @@ date_finished: null
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Decisions records whether the normalizer generated anything from an untyped edge (case a) or the output was correct (case b), with the fixture (010's bypass.yaml shape plus the lib.rs/router.rs cards) that shows it
-- [ ] An edge (either side) with no `type:` or a non-string `type:` is reported unmapped and left byte-for-byte as it was; no entry is generated from it, and the normalizer never writes an empty kind or `_by` (a pre-existing `_by` is left as the consumer wrote it and is a lint finding)
-- [ ] A test with 010's shape shows: typed edges normalized as before, untyped edges unchanged, `##UNMAPPED=` counts them, and each untyped entry that sits beside a generated entry for the same target is named in the report; in case (a) it fails on the code before the fix
-- [ ] Existing T-5608/T-5609/T-5616/T-5619/T-5620 tests stay green; vendored copy in sync
+- [x] Decisions records whether the normalizer generated anything from an untyped edge (case a) or the output was correct (case b), with the fixture (010's bypass.yaml shape plus the lib.rs/router.rs cards) that shows it
+- [x] An edge (either side) with no `type:` or a non-string `type:` is reported unmapped and left byte-for-byte as it was; no entry is generated from it, and the normalizer never writes an empty kind or `_by` (a pre-existing `_by` is left as the consumer wrote it and is a lint finding)
+- [x] A test with 010's shape shows: typed edges normalized as before, untyped edges unchanged, `##UNMAPPED=` counts them, and each untyped entry that sits beside a generated entry for the same target is named in the report; in case (a) it fails on the code before the fix
+- [x] Existing T-5608/T-5609/T-5616/T-5619/T-5620 tests stay green; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -264,7 +285,16 @@ date_finished: null
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+python3 -m pytest -q tests/unit/test_t5978_normalize_untyped_edges.py tests/unit/test_t5977_lint_untyped_edges.py tests/unit/test_t5608_fabric_normalize.py tests/unit/test_t5619_normalize_kinds.py tests/unit/test_t5620_normalize_legacy.py
+timeout 600 bats tests/unit/t5609_upgrade_fabric_normalize.bats tests/unit/t5616_fabric_vocab_consumer_warn.bats > /tmp/.t5978-bats 2>&1 && ! grep -qE "^not ok|# skip" /tmp/.t5978-bats
+bin/fw vendor self --check
+
 ## RCA
+
+**Symptom:** after `fw upgrade`, 010-termlink's cards showed an untyped `relationship:` entry and a `called_by` entry for the same source, and read as duplicated; `_by` entries appeared in the diff.
+**Root cause:** the generated entries were right (case b in Decisions), but the report said only `unmapped …: None (undeclared inverse kind 'None')`: no target, and no word about the typed entry beside it. `_by` was in 010's own cards; normalize only moved it. Two real defects were found on the way: a list- or mapping-valued `type:` crashed the run (unhashable lookup key), and a rewritten card re-dumped its untyped edges, losing quotes, comments and number spelling.
+**Why structurally allowed:** the unmapped path was only tested with string kinds and compared parsed data, never the file text or whether the message identified the edge.
+**Prevention:** `tests/unit/test_t5978_normalize_untyped_edges.py`: 010's three-card shape with the text of each untyped edge compared in the written file, the report and lint lines, and seven `type:` values that are not kinds on both sides.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -344,6 +374,19 @@ date_finished: null
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-27 — case (a) or case (b)
+- **Chose:** case (b), the output was correct. The normalizer generated nothing from an untyped edge.
+- **Why:** 010's shape (bypass.rs with three `relationship:` entries, lib.rs and router.rs) run on the code before the fix: without typed forward edges, 0 cards change; with `calls` edges on lib.rs and router.rs, exactly one `called_by` per typed edge appears and the untyped entries stay. Fixture: `write_010()` in `tests/unit/test_t5978_normalize_untyped_edges.py`; `test_untyped_edges_alone_generate_nothing` passes before and after the fix.
+- **Rejected:** dropping or rewriting the untyped entry; it is the consumer's data.
+
+### 2026-12-27 — a plain-string edge beside a typed edge to the same target
+- **Chose:** no change to the counting or to `--convert-plain-edges`; the report names the pair.
+- **Why:** in a normal run the string is not counted and yields no second `depended_by` entry (tested). Only the opt-in `--convert-plain-edges` makes it a second relation (`references` beside `calls`, so `called_by` and `referenced_by`). `test_plain_edge_duplicating_a_typed_edge_is_kept_as_its_own_kind` (T-5620) pins that on purpose, and the criteria require T-5620's tests to stay green.
+- **Rejected:** skipping such strings during conversion; it reverses a T-5620 decision, so it is left for the orchestrator.
+
+### 2026-12-27 — what "byte-for-byte" covers
+- **Chose:** the text of each untyped edge is copied from the file into the rewritten card. The list's indentation is re-aligned to the card's, and untyped entries still follow the mapped ones (T-5608 order). An edge that uses a YAML alias defined elsewhere keeps its data but not its text.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -360,3 +403,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5978-fw-upgrades-fabric-normalize-garbles-car.md
 - **Context:** Initial task creation
+
+### 2026-12-27T11:40:36Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
