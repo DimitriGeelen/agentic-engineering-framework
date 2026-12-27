@@ -106,7 +106,8 @@ fw_working_ignore_rules() {
         'agent-notices.jsonl' \
         'watchtower-extensions.json' \
         'watchtower.host' \
-        'mail-waiting/'
+        'mail-waiting/' \
+        'aef-path-form-reads.jsonl'
 }
 
 # fw_working_keep_tracked

@@ -1,13 +1,16 @@
 ---
 id: T-6013
-name: "consumer projects would commit .context/working/aef-path-form-reads.jsonl: ignore rule missing (t4689 rail red)"
+name: "consumer projects would commit .context/working/aef-path-form-reads.jsonl:
+  ignore rule missing (t4689 rail red)"
 description: >
-  The T-3541 path-form read log has no rule in fw_working_ignore_rules, so a consumer commits it by accident. Tip-only failure in the v1.8.16 suite comparison (T-6010): t4689_working_ignore_rail.bats, rail is clean on the framework tree.
+  The T-3541 path-form read log has no rule in fw_working_ignore_rules, so a consumer
+  commits it by accident. Tip-only failure in the v1.8.16 suite comparison (T-6010):
+  t4689_working_ignore_rail.bats, rail is clean on the framework tree.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, test, v1.8.16]
 components: []
 related_tasks: [T-6010, T-3541]
@@ -39,8 +42,8 @@ origin: {kind: "agent"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T22:22:12Z
-last_update: 2026-12-27T22:22:12Z
-date_finished: null
+last_update: '2026-12-27T22:40:23Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +54,24 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-27T22:40:23Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 2
+      D3: 0
+      D4: 0
+      F-RECALL: 2
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=2 
+      (body:telemetry-or-audit-entry); D3=0 (no-signal); D4=0 (no-signal); 
+      F-RECALL=2 (body:lightly-promoted); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-6013: consumer projects would commit .context/working/aef-path-form-reads.jsonl: ignore rule missing (t4689 rail red)
@@ -70,8 +91,8 @@ date_finished: null
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `fw_working_ignore_rules` covers `aef-path-form-reads.jsonl`, and a project made by `fw init` ignores it (`git check-ignore`)
-- [ ] `tests/unit/t4689_working_ignore_rail.bats` passes in full
+- [x] `fw_working_ignore_rules` covers `aef-path-form-reads.jsonl`, and a project made by `fw init` ignores it (`git check-ignore`)
+- [x] `tests/unit/t4689_working_ignore_rail.bats` passes in full
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -258,8 +279,16 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t4689_working_ignore_rail.bats
+timeout 600 bats tests/unit/t4231_working_runtime_gitignore.bats
+bin/fw vendor self --check --task T-6013
 
 ## RCA
+
+**Symptom:** `tools/working-ignore-rail.py` reports `UNIGNORED aef-path-form-reads.jsonl`; a consumer project that reads a path-form address gets the log as an untracked file it can commit.
+**Root cause:** a889ac279 (T-3541, 2026-12-11) introduced the log in `lib/aef_address.py` and added its ignore rule only to this repository's root `.gitignore`. No consumer inherits that file; consumers get their rules from `fw_working_ignore_rules` in `lib/working-gitignore.sh`, which `fw init` and `fw upgrade` both write. 8e31e03f0 then named the log in `agents/audit/audit.sh`.
+**Why structurally allowed:** the rule in the root `.gitignore` made the file look handled here. The rail that compares writers with the consumer list exists (t4689), but it runs in the unit suite, not when a task closes, so T-3541 closed without it.
+**Prevention:** the t4689 rail now passes, so the next unclassified writer turns it red on its own instead of being hidden behind this one.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -355,3 +384,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-6013-consumer-projects-would-commit-contextwo.md
 - **Context:** Initial task creation
+
+### 2026-12-27T22:40:21Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
