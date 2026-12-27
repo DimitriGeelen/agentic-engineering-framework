@@ -1,8 +1,13 @@
 ---
 id: T-6008
-name: "Apply the lane rule to the other seven maps and re-check github-pr-intake's ci and panel lanes (T-6005 GO)"
+name: "Apply the lane rule to the other seven maps and re-check github-pr-intake's
+  ci and panel lanes (T-6005 GO)"
 description: >
-  After the aef-task-lifecycle pilot: new versions of audit-cron, dispatch-loop, existing-project-onboarding, greenfield-onboarding, inception-flow, inception-lifecycle, session-lifecycle with a Framework · Authority lane where framework-performed steps exist (no empty lanes); re-test tier0-escalation's framework lane and github-pr-intake's ci and panel lanes against the rule (an advisory panel may not merit authority).
+  After the aef-task-lifecycle pilot: new versions of audit-cron, dispatch-loop, existing-project-onboarding,
+  greenfield-onboarding, inception-flow, inception-lifecycle, session-lifecycle with
+  a Framework · Authority lane where framework-performed steps exist (no empty lanes);
+  re-test tier0-escalation's framework lane and github-pr-intake's ci and panel lanes
+  against the rule (an advisory panel may not merit authority).
 
 status: captured
 workflow_type: build
@@ -39,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T19:25:23Z
-last_update: 2026-12-27T19:25:23Z
-date_finished: null
+last_update: '2026-12-27T19:30:44Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +56,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-27T19:30:44Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-6008: Apply the lane rule to the other seven maps and re-check github-pr-intake's ci and panel lanes (T-6005 GO)

@@ -1,8 +1,13 @@
 ---
 id: T-6007
-name: "Pilot: aef-task-lifecycle new version with a Framework · Authority lane, classified independently (T-6005 GO)"
+name: "Pilot: aef-task-lifecycle new version with a Framework · Authority lane, classified
+  independently (T-6005 GO)"
 description: >
-  Apply the T-6005 lane rule to aef-task-lifecycle (latest v7): new version with a Framework · Authority lane; completion checks and archive move there; create the task split into agent proposes / framework validates and registers if the rule says so; a reason per moved step; a second reviewer classifies the steps independently, and the rule is tightened if they disagree often. Depends on the lane-rule task.
+  Apply the T-6005 lane rule to aef-task-lifecycle (latest v7): new version with a
+  Framework · Authority lane; completion checks and archive move there; create the
+  task split into agent proposes / framework validates and registers if the rule says
+  so; a reason per moved step; a second reviewer classifies the steps independently,
+  and the rule is tightened if they disagree often. Depends on the lane-rule task.
 
 status: captured
 workflow_type: build
@@ -39,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T19:25:23Z
-last_update: 2026-12-27T19:25:23Z
-date_finished: null
+last_update: '2026-12-27T19:30:44Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +56,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-27T19:30:44Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-6007: Pilot: aef-task-lifecycle new version with a Framework · Authority lane, classified independently (T-6005 GO)
