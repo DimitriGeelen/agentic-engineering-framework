@@ -117,3 +117,10 @@ stay open because their tasks are.
 - Fixed since this report (closed, in no be-tag yet): T-5852 (completion row and verdict apply committed), T-5732 (risk keywords in document paths), T-5856 (pinned designer files reach upgrades from sparse clones; print-includes never prints a short list), T-5855 (project-declared trusted read-only scripts), T-5881 (designer dry run of an unpinned tag). Also after be.121: T-5846 (verdict status) and T-5849, besides T-5850.
 - Still open before be.122: T-5854 round 4 + review, then the final T-5819 review; T-5879 round 2 + review.
 - Dry run 2026-12-24: only the designer pin refuses a real run (no recorded decision yet; notes present).
+
+## 2026-12-27 — be.122 cut; path to v1.8.16
+
+- be.122 tagged 2026-12-27 (8ca6dbf37; GitHub and OneDev; no throwaway run needed). Notice sent to 832, 010-termlink, AEF-ontology-agent, 150-skills-manager, proxmox-ring20-management.
+- First field report (proxmox-ring20-management, msg c1012716): clean upgrade, T-5948 PASS, T-5962 PASS, unit suite 1506 green; **regression**: pre-push audit FAILs 23 honest October review rows as "introduced by producer" (be.122's narrower records-only rule). Filed T-5972, priority now; blocks the release.
+- Designer: HEAD now pins 0.56.0-be.2 (T-5911), a pre-release; the release refuses it. Operator, 2026-12-27, choosing between asking 832 for a stable 0.56.0 and pinning 0.55.0 again: "1" (ask 832 for stable 0.56.0). Asked 832 the same day.
+- Path: T-5972 fixed → stable 0.56.0 pinned → be.123 field-tested → notes updated (the draft describes be.121) → dry run and full-suite comparison against v1.8.15 → release (T-4146 rule: release without asking when every fix has a positive field test and the gates are green; otherwise the operator's yes/no).
