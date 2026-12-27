@@ -57,20 +57,20 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** 150-skills-manager's be.122 field report (msg fad0116e, WORKS): in a consumer with the T-559 project-boundary hook, the notice's `git -C <dir> sparse-checkout set --no-cone /bin /lib … /VERSION` line is refused ("Outside-path argument /.context/designer/projects"). Saving the patterns to a file and running `git sparse-checkout set --no-cone --stdin < patterns.txt` worked.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** the boundary hook reads leading-slash sparse patterns on the command line as paths outside the project; any form that puts them on the command line (including a printf pipe) is refused the same way. `lib/release-tags.sh` `release_be_upgrade_notice` prints only that form.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** the notice also prints the file + `--stdin` form with the same pattern list, one pattern per line, so a hooked consumer can follow it.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** the be-tag notice keeps the one-line form and adds a line naming the `--stdin` route followed by the same patterns one per line; the existing notice tests stay green and a new test pins the alternative and that its list equals the one-line list.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `release_be_upgrade_notice` prints the `--stdin` alternative after the one-line form, with the same patterns one per line
+- [ ] A test pins the alternative and that its pattern list equals the one-line list; `t5656_be_notice_sparse_recipe.bats` and `t4500_be_notice_non_shallow.bats` stay green; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
