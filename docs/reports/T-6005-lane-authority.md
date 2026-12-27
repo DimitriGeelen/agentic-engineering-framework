@@ -62,6 +62,31 @@ The human lane holds one step: `hum_1_partial` "operator reviews the remaining c
 
 Two independent seats (codex, claude-code), isolated, given only this report's facts and options. Results in the Dialogue Log below.
 
+### Results (2026-12-27; both seats independent, isolated, given only this report)
+
+Both recommend **(c), staged**: adopt 832's "io (all activities)" figure now; add a Framework · Authority lane map by map, starting with aef-task-lifecycle, justified by accuracy, not by the metric; no empty lanes.
+
+**The rule (both, nearly the same words):** a step goes in the lane of the actor that *determines its outcome*, not the one that triggers it. Framework lane when framework code produces the result after invocation and the agent cannot legitimately change it by judgement. Invoking a command or using a tool does not move an agent step. Split a step at the handover when two actors each produce part of it.
+
+| Step | codex | claude-code |
+|---|---|---|
+| create the task | Agent, unless evidence shows the writer is framework-controlled; any validation/registration is framework | Split: agent "propose task", framework "validate and register task" |
+| completion checks | Framework (the gates produce the result) | Framework |
+| archive and record learning | Framework for the move and record; agent if it authors the lessons | Framework; split out "propose learnings" if the agent writes them |
+
+**Risks and additions they raised:**
+- Do not move steps to improve a metric; record a reason for each move (both).
+- Re-test the existing authority lanes (github-pr-intake's ci and panel) against the same rule; an advisory panel may not merit `authority` (both).
+- Report io coverage per lane, not only overall, so a well-documented agent lane cannot hide a weak framework lane (both).
+- A step-level missing-io check beyond authority lanes: an opt-in check for all performer lanes, or a regression check flagging a step that had io in the previous version and has none now (claude-code: the best addition).
+- Gateways that branch on a gate result belong in the framework lane (claude-code).
+- Keep step ids stable even if their `agt_` prefix becomes misleading, unless every reference is checked (claude-code).
+- Have a second reviewer classify the pilot map's steps independently; tighten the rule if they disagree often (claude-code).
+
+## Recommendation (agent)
+
+**GO, option (c), staged.** (1) Ask 832 to add the additive "io (all activities)" figure, reported per lane. (2) Adopt the outcome rule above. (3) Pilot it on aef-task-lifecycle: new version with a Framework · Authority lane, a reason recorded for each moved step, classified independently by a second reviewer. (4) Only then the other seven maps, and a re-check of github-pr-intake's ci and panel lanes. (5) Propose to 832 the regression check (a step that loses its io between versions) as the step-level warning. Rationale: both independent seats agree; the maps currently say the agent passes its own gates, which contradicts the constitution; two of our maps already draw the framework as a lane.
+
 ## Dialogue Log
 
 - 2026-12-27, operator, on question 1 of 832's message: "please elaborate, give me examples and get external consultation".

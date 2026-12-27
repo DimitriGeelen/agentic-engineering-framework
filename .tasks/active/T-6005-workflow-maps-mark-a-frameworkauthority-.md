@@ -78,9 +78,9 @@ Choice (operator's): (a) add a Framework · Authority lane to our maps and move 
 -->
 
 - **IW-1: Should our maps draw a Framework · Authority lane for framework-performed steps, adopt 832's "io (all activities)" figure, or both?**
-  confidence: 0
-  disposition: open
-  rationale: operator's choice; examples and a two-vendor outside opinion (codex, claude-code) gathered first (docs/reports/T-6005-lane-authority.md)
+  confidence: 2
+  disposition: answered
+  rationale: both independent seats (codex, claude-code, 2026-12-27) recommend (c) staged, with an outcome-based lane rule; examples across all 10 maps and the results are in docs/reports/T-6005-lane-authority.md; the decision is the operator's
 
 ## Exploration Plan
 
@@ -142,11 +142,13 @@ Choice (operator's): (a) add a Framework · Authority lane to our maps and move 
 
 ## Recommendation
 
-**Recommendation:** EXPLORING
+**Recommendation:** GO — option (c), staged
 
-**Rationale:**
+**Rationale:** Our maps draw the agent passing its own gates (the completion checks and archive sit in "Agent · Initiative"), which contradicts the constitution's three actors; two of our maps (tier0-escalation, github-pr-intake) already draw an authority lane. Both independent seats (codex, claude-code, 2026-12-27) recommend (c) staged with the same outcome-based rule: a step belongs to the actor that determines its outcome, not the one that triggers it. Plan: (1) ask 832 for the additive "io (all activities)" figure, per lane; (2) adopt the rule; (3) pilot on aef-task-lifecycle, reason recorded per moved step, second reviewer classifies independently; (4) then the other seven maps and a re-check of github-pr-intake's ci and panel lanes; (5) propose to 832 a regression check for a step that loses its io between versions.
 
-832 (msg 3e0a42b9) measured that our 7 maps carry rich v1.1 io but no lane is authority=authority, so the agreed io coverage figure (T-5914) reads not measurable and W-XML-IO-MISSING never applies. Our maps draw Agent/Initiative and Human/Sovereignty only, while the authority model has three actors; framework-performed steps (completion checks, archive) sit in the agent lane. Operator asked for examples and external consultation before choosing.
+**Evidence:**
+- docs/reports/T-6005-lane-authority.md: lanes and authority marks of all 10 maps; the task-lifecycle example; both seats' answers and the placement table for the three example steps
+- Consultation logged in .context/costs/reviews.jsonl (internal, unmetered; logged by isolated-run and once more by hand, duplicate rows)
 
 **Evidence:**
 
