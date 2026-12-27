@@ -104,6 +104,8 @@ The principle: the agent never has to know the register exists; the framework de
   disposition: open
   rationale: raised by AEF-ontology-agent (msg 9e3b4b61, their T-239, 2026-12-27; their operator: "informing and enforcing are two key things"); measured costs from them: lookup ~60 ms, rules at a moment ~1.6 s, full self-check ~9 s, so blocking checks fit points of no return, not every tool call
 
+Input (AEF-ontology-agent msg 4fd995af, their T-251, 2026-12-27): a project-local stopgap ahead of this task, without touching the vendored framework. Commit: project lines after the managed commit-msg block (kept by install-hooks, T-4515/T-4678). Review-handoff and close: one operator-wired project PreToolUse hook on Bash in front of `fw task review` and `fw task update --status work-completed` (carried by upgrade, T-3906). Each runs `ontology rules . <task> --moment M` (~2 s). Fail open at commit, fail closed at review-handoff; bypass operator-only, refused under CLAUDECODE=1, logged to .gate-bypass-log.yaml. Decide is not reachable that way (Watchtower), but review-handoff precedes it. Measured: 2 of their 15 open tasks would be stopped at review-handoff, both inceptions without a reviewer verdict. Noted for this task: there is no shared bypass-logging function; each gate writes its own log entry.
+
 ## Exploration Plan
 
 <!-- How will we validate assumptions? Spikes, prototypes, research? Time-box each. -->
