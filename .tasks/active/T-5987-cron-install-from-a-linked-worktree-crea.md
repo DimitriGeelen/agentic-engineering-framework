@@ -93,7 +93,7 @@ bvp_scores_proposed:
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] `cron_install_target` derives the slug from `cron_project_root "$1"` (the main checkout), not from `$1`; every caller (grep cron_install_target) gets the main checkout's file from a linked worktree and from the main checkout alike
 - [x] Tests (bats, temp repo with a linked worktree and FW_CRON_INSTALL_DIR in a temp dir): from the worktree, `fw cron install` writes exactly one file, named for the main checkout, and overwrites it rather than adding a second; the main-checkout case is unchanged; a non-git project directory still gets its own basename; the tests fail on the code before the fix
-- [ ] Existing cron tests (T-4822, T-1771, T-1942, T-1943, T-5962, T-5968) stay green; vendored copy in sync; `out=$(bin/fw doctor 2>&1); echo "$out" | grep -q "Cron registry in sync" && ! echo "$out" | grep -q "Cron registry edited but not generated"` passes
+- [x] Existing cron tests (T-4822, T-1771, T-1942, T-1943, T-5962, T-5968) stay green; vendored copy in sync; `out=$(bin/fw doctor 2>&1); echo "$out" | grep -q "Cron registry in sync" && ! echo "$out" | grep -q "Cron registry edited but not generated"` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.

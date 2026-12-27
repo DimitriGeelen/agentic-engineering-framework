@@ -1,0 +1,21 @@
+id: tests/unit/t5987_cron_target_main_checkout.bats
+name: t5987_cron_target_main_checkout
+type: script
+subsystem: tests
+location: tests/unit/t5987_cron_target_main_checkout.bats
+tags: []
+
+purpose: "T-5987: the deployed crontab is named for the MAIN checkout, whichever checkout `fw cron install` runs from."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-27
+created_by: unknown
