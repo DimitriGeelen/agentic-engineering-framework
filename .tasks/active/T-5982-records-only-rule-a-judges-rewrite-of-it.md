@@ -102,7 +102,7 @@ bvp_scores_proposed:
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] `_records_only` admits a commit whose evidence changes are rewrites, emptyings or deletions of files named for the commit's own judge worker id (taken from the commit author or the rows' recorded worker, whichever the ledger already trusts for producer checks), only when the same commit adds the verdict rows that cite them; the decision point is one function with a docstring naming this task and the operator ruling
 - [x] Still work: another worker's evidence file; an own-file rewrite with no verdict row in the commit; an own-file rewrite after an EARLIER commit's verdict cited that file; any non-records path; a merge
-- [ ] Tests reproduce ring20's 14734e388 shape (passes) and each "still work" case (fails); they fail on the code before the fix where the case is new; all T-5879, T-5892, T-5904 and T-5972 tests stay green; our ledger audit 0 failures; vendored copy in sync
+- [x] Tests reproduce ring20's 14734e388 shape (passes) and each "still work" case (fails); they fail on the code before the fix where the case is new; all T-5879, T-5892, T-5904 and T-5972 tests stay green; our ledger audit 0 failures; vendored copy in sync
 - [ ] Two-vendor isolated review (codex + claude-code) of the change finds no unresolved HIGH or MEDIUM issue; bundle and findings under `.context/private/security/T-5982/`
 
 ### Human
