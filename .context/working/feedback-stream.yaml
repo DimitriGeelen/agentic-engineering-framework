@@ -66530,3 +66530,21 @@ scan_id: R-318fb091
 task_id: T-5911
 payload:
   task_file: .tasks/active/T-5911-designer-0560-re-pin-after-v1816-and-re-.md
+---
+kind: scan_emitted
+timestamp: '2026-12-27T00:22:32Z'
+scan_id: R-e557e502
+task_id: T-5970
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-27T00:22:32Z'
+scan_id: R-e557e502
+task_id: T-5970
+payload:
+  task_file: .tasks/active/T-5970-field-catalog-lacks-the-pattern-episodic.md
