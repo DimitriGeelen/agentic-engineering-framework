@@ -1,0 +1,96 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5978: fw upgrade's fabric normalize garbles cards whose edges have no type: key (duplicated entries, kind '_by')
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-27T11:52:53Z
+# ============================================================================
+
+task_id: T-5978
+task_name: "fw upgrade's fabric normalize garbles cards whose edges have no type: key (duplicated entries, kind '_by')"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-27T11:34:00Z
+completed: 2026-12-27T11:50:44Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-27T12:37:02+01:00
+last_commit: 2026-12-27T12:45:17+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  narrowed after 010's correction (the _by kind is their data; establish whether the duplicates are the normalizer's). 010 confirms the output was correct; build the naming, and check a plain-string edge beside a typed one. fabric normalize keeps untyped edges as written and names the typed entry beside them
+
+# Key outcomes
+outcomes:
+  - 'Decisions records whether the normalizer generated anything from an untyped edge (case a) or the output was correct (case b), with the fixture (010''s bypass.yaml shape plus the lib.rs/router.rs cards) that shows it'
+  - 'An edge (either side) with no `type:` or a non-string `type:` is reported unmapped and left byte-for-byte as it was; no entry is generated from it, and the normalizer never writes an empty kind or `_by` (a pre-existing `_by` is left as the consumer wrote it and is a lint finding)'
+  - 'A test with 010''s shape shows: typed edges normalized as before, untyped edges unchanged, `##UNMAPPED=` counts them, and each untyped entry that sits beside a generated entry for the same target is named in the report; in case (a) it fails on the code before the fix'
+  - 'Existing T-5608/T-5609/T-5616/T-5619/T-5620 tests stay green; vendored copy in sync'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-27 — case (a) or case (b)'
+    chose: 'case (b), the output was correct. The normalizer generated nothing from an untyped edge.'
+    rationale: '010''s shape (bypass.rs with three `relationship:` entries, lib.rs and router.rs) run on the code before the fix: without typed forward edges, 0 cards change; with `calls` edges on lib.rs and router.rs, exactly one `called_by` per typed edge appears and the untyped entries stay. Fixture: `write_010()` in `tests/unit/test_t5978_normalize_untyped_edges.py`; `test_untyped_edges_alone_generate_nothing` passes before and after the fix.'
+    alternatives_rejected: ['dropping or rewriting the untyped entry; it is the consumer''s data.']
+  - decision: '2026-12-27 — a plain-string edge beside a typed edge to the same target'
+    chose: 'no change to the counting or to `--convert-plain-edges`; the report names the pair.'
+    rationale: 'in a normal run the string is not counted and yields no second `depended_by` entry (tested). Only the opt-in `--convert-plain-edges` makes it a second relation (`references` beside `calls`, so `called_by` and `referenced_by`). `test_plain_edge_duplicating_a_typed_edge_is_kept_as_its_own_kind` (T-5620) pins that on purpose, and the criteria require T-5620''s tests to stay green.'
+    alternatives_rejected: ['skipping such strings during conversion; it reverses a T-5620 decision, so it is left for the orchestrator.']
+  - decision: '2026-12-27 — what "byte-for-byte" covers'
+    chose: 'the text of each untyped edge is copied from the file into the rewritten card. The list''s indentation is re-aligned to the card''s, and untyped entries still follow the mapped ones (T-5608 order). An edge that uses a YAML alias defined elsewhere keeps its data but not its text.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/fabric/lib/normalize.py'
+  - '.tasks/active/T-5978-fw-upgrades-fabric-normalize-garbles-car.md'
+  - 'agents/fabric/lib/normalize.py'
+  - 'docs/reports/T-5977-T-5978-fabric-untyped-edges.md'
+  - 'tests/unit/test_t5978_normalize_untyped_edges.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-27T12:37:02'
+    action: 'T-5978: narrowed after 010''s correction (the _by kind is their data; establish whether the duplicates are the normalizer''s)'
+  - time: '2026-12-27T12:38:07'
+    action: 'T-5978: 010 confirms the output was correct; build the naming, and check a plain-string edge beside a typed one'
+  - time: '2026-12-27T12:45:17'
+    action: 'T-5978: fabric normalize keeps untyped edges as written and names the typed entry beside them'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 4 commit(s), 16 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [be122-field, bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 16
+  commits: 5
+  files_changed: 9
+  lines_added: 1364
+  lines_removed: 40
+  footprint_refreshed_at: '2026-12-27T11:53:08Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5978-fw-upgrades-fabric-normalize-garbles-car.md
+generated_by: context-agent-hybrid

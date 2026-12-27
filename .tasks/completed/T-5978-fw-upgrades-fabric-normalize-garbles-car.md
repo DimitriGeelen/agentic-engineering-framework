@@ -7,12 +7,12 @@ description: >
   duplicated (relationship: and type:) and type: _by (reverse of an empty kind); an
   untyped edge should be reported unmapped and left as it is
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [be122-field, bug]
-components: []
+components: [agents/fabric/lib/normalize.py]
 related_tasks: []
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
 #                                 # naming the files this task intends to write. Declared
@@ -41,8 +41,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T11:34:00Z
-last_update: '2026-12-27T11:40:38Z'
-date_finished:
+last_update: 2026-12-27T11:50:44Z
+date_finished: 2026-12-27T11:50:44Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -406,3 +406,21 @@ bin/fw vendor self --check
 
 ### 2026-12-27T11:40:36Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-27T11:50:44Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-402ca885
+- **Timestamp:** 2026-12-27T11:52:34Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — Decisions records whether the normalizer generated anything from an untyped edge (case a) or the output was correct (case b), with the fixture (010's bypass.yaml shape plus the lib.rs/router.rs cards)
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=lib.rs/router.rs in: Decisions records whether the normalizer generated anything from an untyped edge (case a) or the output was correct (case b), with the fixture (010's `
