@@ -1,8 +1,20 @@
 ---
 id: T-5972
-name: "be.122 regression: honest October review rows in a consumer ledger now fail as 'introduced by producer' because the records-only rule narrowed"
+name: "be.122 regression: honest October review rows in a consumer ledger now fail
+  as 'introduced by producer' because the records-only rule narrowed"
 description: >
-  Field report proxmox-ring20-management (msg c1012716, be.122 from be.120): pre-push audit FAILs 'Reviewer-verdict ledger: 23 row(s) do not verify' (T-2194 x11, T-2224 x9, T-764 x3; 17 'introduced by producer ... authored by reviewer@aef.local', 6 'reviewer is producer'); on be.120 the same ledger had 0 failures. Cause located in our code: be.120 skipped a commit as a reviewer's record when every changed path was under .context/reviews/; be.122's _records_only (T-5879 round 3) accepts only whole-row additions to _REGISTERS or a new evidence report, so an older review commit that touched another .context/reviews/ file now counts as work, making reviewer@aef.local a producer. Blocks the consumer's push. Need: the exact paths those commits changed (asked), then a fix that keeps T-5879's protection (rewrites and deletions stay work) while classifying genuine historical review commits correctly; a test from the consumer's case.
+  Field report proxmox-ring20-management (msg c1012716, be.122 from be.120): pre-push
+  audit FAILs 'Reviewer-verdict ledger: 23 row(s) do not verify' (T-2194 x11, T-2224
+  x9, T-764 x3; 17 'introduced by producer ... authored by reviewer@aef.local', 6
+  'reviewer is producer'); on be.120 the same ledger had 0 failures. Cause located
+  in our code: be.120 skipped a commit as a reviewer's record when every changed path
+  was under .context/reviews/; be.122's _records_only (T-5879 round 3) accepts only
+  whole-row additions to _REGISTERS or a new evidence report, so an older review commit
+  that touched another .context/reviews/ file now counts as work, making reviewer@aef.local
+  a producer. Blocks the consumer's push. Need: the exact paths those commits changed
+  (asked), then a fix that keeps T-5879's protection (rewrites and deletions stay
+  work) while classifying genuine historical review commits correctly; a test from
+  the consumer's case.
 
 status: captured
 workflow_type: build
@@ -38,8 +50,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T00:10:32Z
-last_update: 2026-12-27T00:10:32Z
-date_finished: null
+last_update: '2026-12-27T00:15:34Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +62,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-27T00:15:34Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5972: be.122 regression: honest October review rows in a consumer ledger now fail as 'introduced by producer' because the records-only rule narrowed
