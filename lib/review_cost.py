@@ -800,7 +800,61 @@ def unapproved_paid(recs: list[dict]) -> list[dict]:
     return bad
 
 
+#: T-5981: the committed review ledgers that name backends, and how a row names them.
+_BACKEND_LEDGERS = (
+    (Path(".context") / "costs" / "reviews.jsonl", lambda r: [r.get("backend")]),
+    (Path(".context") / "reviews" / "review-runs.jsonl",
+     lambda r: list(r["seat_kinds"]) if isinstance(r.get("seat_kinds"), dict) else []),
+    (Path(".context") / "reviews" / "review-dispatches.jsonl", lambda r: [r.get("seat")]),
+)
+
+
+def dropped_backends() -> list[str]:
+    """Backend ids this project's review ledgers name that are in neither the shipped registry
+    nor the estate file (T-5981: T-3773 moved an estate's own out of the shipped file, so a
+    consumer that used them lost them on upgrade). Unparseable rows and values that are not a
+    backend id are skipped. [] when the registry cannot be read: that is reported elsewhere."""
+    try:
+        known = {b["id"] for b in load_registry()}
+    except (CostError, OSError):
+        return []
+    used: set[str] = set()
+    for rel, ids in _BACKEND_LEDGERS:
+        try:
+            recs, _ = read_jsonl(_roots()[0] / rel)
+        except OSError:
+            continue
+        for r in recs:
+            used.update(i for i in ids(r) if isinstance(i, str) and ID_RE.match(i))
+    return sorted(used - known)
+
+
+def dropped_warning() -> str:
+    """'' or the one-line warning naming the dropped backends and how to declare them (T-5981).
+    Advice only: nothing here writes ESTATE or the estate file."""
+    gone = dropped_backends()
+    if not gone:
+        return ""
+    first = "" if estate_id() else f"set this project's estate ({_fwc('config set ' + ESTATE_KEY + ' <id>')}), then "
+    return (f"Review backends: this project's review ledgers name backend(s) its registry no longer has: "
+            f"{', '.join(gone)} — reviews cannot use them and may fall back to paid seats. An estate's own "
+            f"backends are not shipped (T-3773). To declare them, {first}either commit their entries to "
+            f"{ESTATE_REL}, or run {_fwc('review backend add --estate --id X --name ... --class internal')} "
+            f"for each; to serve as a judge seat an entry also needs `worker_kind` and `vendor`, "
+            f"which `add` does not write")
+
+
 def estate_status() -> tuple[str, str]:
+    """(level, line) for fw doctor / fw audit: the local estate declaration (T-3773), and any
+    backend the project's ledgers name that its registry no longer has (T-5981)."""
+    lvl, msg = _declaration_status()
+    gone = dropped_warning()
+    if not gone:
+        return lvl, msg
+    return "WARN", gone if lvl == "PASS" else f"{msg}. {gone}"
+
+
+def _declaration_status() -> tuple[str, str]:
     """(level, line) for fw doctor / fw audit (T-3773): whether this estate's review backends are
     declared locally — file path, entry count, estate id."""
     est, d = estate_id(), estate_declaration()
@@ -1087,6 +1141,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("isolated-run", help="run external review seats outside the repo, tools off, one at a time (T-4437)")
     sub.add_parser("audit")
     sub.add_parser("estate-status", help="T-3773: are this estate's backends declared locally? (fw doctor)")
+    sub.add_parser("estate-dropped", help="T-5981: warn when the review ledgers name backends the registry no longer has (fw upgrade)")
     ec = sub.add_parser("estate-check", help="T-3773: refuse a backend (or worker kind) bound to another estate")
     ec.add_argument("--id", default=""); ec.add_argument("--kind", default="")
     sub.add_parser("registry-shadow", help="T-4913: does a project registry shadow the framework's? (fw doctor)")
@@ -1155,6 +1210,10 @@ def main(argv: list[str] | None = None) -> int:
         elif a.cmd == "estate-status":
             lvl, msg = estate_status()
             print(f"{lvl}\t{msg}")
+        elif a.cmd == "estate-dropped":
+            msg = dropped_warning()
+            if msg:
+                print(msg)
         elif a.cmd == "estate-check":
             regs = load_registry()
             hits = [b for b in regs if (a.id and b["id"] == a.id) or (a.kind and b.get("worker_kind") == a.kind)]

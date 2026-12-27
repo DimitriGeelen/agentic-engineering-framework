@@ -4052,6 +4052,7 @@ EOF
             echo "  $failed_steps step(s) reported failure"
         fi
         _t4692_emit_would_create ${_t4692_would[@]+"${_t4692_would[@]}"}
+        _t5981_emit_dropped_backends "$target_dir"
         echo ""
         echo "Run without --dry-run to apply changes."
     else
@@ -4111,6 +4112,7 @@ EOF
         _t4069_stale_wrapper_notice "$target_dir"
         # T-5856: last, so it cannot scroll away.
         _t5856_emit_missing_designer "$target_dir"
+        _t5981_emit_dropped_backends "$target_dir"
         # T-4870: on_missing: fail — the upgrade finished every step, then says no.
         if [ "$_t4870_patches_lost" = 1 ]; then
             return 4
@@ -4133,6 +4135,24 @@ _t5856_emit_missing_designer() {
     echo ""
     echo -e "  ${YELLOW}ACTION${NC}  The upgrade source lacked the pinned Workflow Designer file(s): ${_miss[*]}"
     echo -e "          Fetch them: $(_emit_user_command_in "$target_dir" "designer sync --from-tag")"
+}
+
+# T-5981: the review backends this project's ledgers name that the registry it is left
+# with does not have, and how to declare them (010-termlink, be.122: four seats gone,
+# nothing said). Reads the upgrade source's registry, which is what step 4b vendors, so
+# --dry-run says the same. In the summary, not step 4b, so it does not scroll away.
+# Advice only: never writes ESTATE or the estate file. Input: $1 — target project dir.
+_t5981_emit_dropped_backends() {
+    local target_dir="$1" rc_py="$FRAMEWORK_ROOT/lib/review_cost.py" msg
+    [ -f "$rc_py" ] || return 0
+    if ! msg=$(PROJECT_ROOT="$target_dir" FRAMEWORK_ROOT="$FRAMEWORK_ROOT" python3 "$rc_py" estate-dropped 2>/dev/null); then
+        echo ""
+        echo -e "  ${YELLOW}NOTE${NC}  could not check the review ledgers for dropped backends. Later: $(_emit_user_command_in "$target_dir" "doctor")"
+        return 0
+    fi
+    [ -n "$msg" ] || return 0
+    echo ""
+    echo -e "  ${YELLOW}WARN${NC}  $msg"
 }
 
 # T-4717: lib/upgrade_commit_list.py beside the lib/upgrade.sh that is running.
