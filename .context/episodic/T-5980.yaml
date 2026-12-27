@@ -1,0 +1,99 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5980: Re-pin Workflow Designer 0.56.0-be.2 -> stable 0.56.0 by pull-at-tag (832 msg 10146352)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-27T12:46:50Z
+# ============================================================================
+
+task_id: T-5980
+task_name: "Re-pin Workflow Designer 0.56.0-be.2 -> stable 0.56.0 by pull-at-tag (832 msg 10146352)"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-27T12:35:38Z
+completed: 2026-12-27T12:46:17Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-27T13:36:13+01:00
+last_commit: 2026-12-27T13:45:36+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — stable designer 0.56.0 re-pin (832 msg 10146352). re-pin Workflow Designer 0.56.0-be.2 -> 0.56.0 stable via pull-at-tag (832 msg 10146352, tag designer-v0.56.0 on 451b1f374): artifact 5f6b1a8a, 1578871 B; kit SHA256SUMS c45ff4ca; validator c6258e1f unchanged; refusal mapping unchanged (1a74e147). published-shas regenerated (0.56.0 rows); vendored copy synced, 0.56.0-be.2 replaced in the vendored tree. vendor published-shas. re-pin report, criteria ticked, verification commands
+
+# Key outcomes
+outcomes:
+  - 'Artifact, kit SHA256SUMS and validator fetched at tag `designer-v0.56.0` and their sha256 and sizes equal 832''s stated values and the MANIFEST at the tag (any mismatch: stop, report, change nothing)'
+  - '`policy/designer-pin.yaml`, `policy/designer-published-shas.tsv` and `vendor/designer/` name stable 0.56.0; the vendored `.agentic-framework/` copy carries the same and drops the be.2 pair, as T-5911 dropped 0.55.0; no live reference still names 0.56.0-be.2'
+  - 'Refusal mapping unchanged and its header still names the vendored validator; `test_t5189_validator_refusal_mapping.py` passes'
+  - 'Latest version of every stored map validated against 0.56.0: no new error; any change in findings listed in the report'
+  - '`fw designer status` shows 0.56.0 with sha matching the pin; Watchtower `/designer/app` serves the 0.56.0 bytes after restart; `designer_store.py check`, `field_catalog.py check`, `designer-published-shas.sh --check`, `fw vendor self --check` pass'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/policy/designer-pin.yaml'
+  - '.agentic-framework/policy/designer-published-shas.tsv'
+  - '.agentic-framework/vendor/designer/aef-workflow-designer-0.56.0.html'
+  - '.agentic-framework/vendor/designer/validate-workflow-0.56.0.py'
+  - '.tasks/active/T-5980-re-pin-workflow-designer-0560-be2---stab.md'
+  - 'docs/reports/T-5980-designer-0560-stable-repin.md'
+  - 'docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.md'
+  - 'docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.yaml'
+  - 'policy/designer-pin.yaml'
+  - 'policy/designer-published-shas.tsv'
+  - 'vendor/designer/aef-workflow-designer-0.56.0.html'
+  - 'vendor/designer/validate-workflow-0.56.0.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-27T13:36:13'
+    action: 'T-5980: filed — stable designer 0.56.0 re-pin (832 msg 10146352)'
+  - time: '2026-12-27T13:38:38'
+    action: 'T-5980: re-pin Workflow Designer 0.56.0-be.2 -> 0.56.0 stable via pull-at-tag (832 msg 10146352, tag designer-v0.56.0 on 451b1f374): artifact 5f6b1a8a, 1578871 B; kit SHA256SUMS c45ff4ca; validator c6258e1f unchanged; refusal mapping unchanged (1a74e147)'
+  - time: '2026-12-27T13:38:58'
+    action: 'T-5980: published-shas regenerated (0.56.0 rows); vendored copy synced, 0.56.0-be.2 replaced in the vendored tree'
+  - time: '2026-12-27T13:39:23'
+    action: 'T-5980: vendor published-shas'
+  - time: '2026-12-27T13:45:36'
+    action: 'T-5980: re-pin report, criteria ticked, verification commands'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 5 commit(s), 10 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [release, designer]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 10
+  commits: 6
+  files_changed: 15
+  lines_added: 23578
+  lines_removed: 95
+  footprint_refreshed_at: '2026-12-27T12:47:13Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5980-re-pin-workflow-designer-0560-be2---stab.md
+generated_by: context-agent-hybrid

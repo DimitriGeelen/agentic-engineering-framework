@@ -66638,3 +66638,21 @@ scan_id: R-402ca885
 task_id: T-5978
 payload:
   task_file: .tasks/active/T-5978-fw-upgrades-fabric-normalize-garbles-car.md
+---
+kind: scan_emitted
+timestamp: '2026-12-27T12:46:33Z'
+scan_id: R-e6f91c1e
+task_id: T-5980
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-27T12:46:33Z'
+scan_id: R-e6f91c1e
+task_id: T-5980
+payload:
+  task_file: .tasks/active/T-5980-re-pin-workflow-designer-0560-be2---stab.md
