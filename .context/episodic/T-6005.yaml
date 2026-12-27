@@ -1,0 +1,86 @@
+# ============================================================================
+# EPISODIC MEMORY - T-6005: Workflow maps: mark a Framework/Authority lane for framework-performed steps, or measure io across all activities instead
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-27T19:24:53Z
+# ============================================================================
+
+task_id: T-6005
+task_name: "Workflow maps: mark a Framework/Authority lane for framework-performed steps, or measure io across all activities instead"
+workflow_type: inception
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-27T18:31:33Z
+completed: 2026-12-27T19:24:34Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-27T19:33:05+01:00
+last_commit: 2026-12-27T20:24:38+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  problem, examples across all maps, options; consultation brief. consultation results (both seats: option c, staged); recommendation GO (c). inception decision GO (via Watchtower)
+
+# Key outcomes
+outcomes:
+  - 'Problem statement validated'
+  - 'Assumptions tested'
+  - 'Recommendation written with rationale'
+  - '[REVIEW] Review exploration findings and approve go/no-go decision'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.context/reviews/human-ac-ticks.jsonl'
+  - '.tasks/active/T-6005-workflow-maps-mark-a-frameworkauthority-.md'
+  - '.tasks/completed/T-6005-workflow-maps-mark-a-frameworkauthority-.md'
+  - 'docs/reports/T-6005-lane-authority.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-27T19:33:05'
+    action: 'T-6005: problem, examples across all maps, options; consultation brief'
+  - time: '2026-12-27T19:35:13'
+    action: 'T-6005: consultation results (both seats: option c, staged); recommendation GO (c)'
+  - time: '2026-12-27T20:24:38'
+    action: 'T-6005: inception decision GO (via Watchtower)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 3 commit(s), 53 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 53
+  commits: 4
+  files_changed: 6
+  lines_added: 431
+  lines_removed: 15
+  footprint_refreshed_at: '2026-12-27T19:25:12Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-6005-workflow-maps-mark-a-frameworkauthority-.md
+generated_by: context-agent-hybrid
