@@ -10,6 +10,10 @@ T-5563 GO, slice 2. One pass over every card in a components directory:
     a forward edge already carries that relation the entry is dropped, otherwise
     it becomes a forward edge on the source card (or, when the source has no
     card, stays in depended_by under the declared inverse name);
+  * an inverse-looking forward kind can also be written on both ends ("C
+    depends_on S tested_by" and "S depended_by C tested_by"). The second entry is
+    the mirror of the first, so it is read as the same relation, never as its
+    reverse (T-6000);
   * `description` on an edge is folded into `note`;
   * node types are mapped (vocabulary.NODE_TYPE_ALIASES);
   * every card's `depended_by` is regenerated from all forward edges.
@@ -218,14 +222,37 @@ def _inverse_mapping(kind):
 
 # ── relation reading ─────────────────────────────────────────────────────────
 
+def _depends_on_kinds(cards, idx):
+    """(authored, flipped): sets of (card_path, other node, declared kind).
+
+    authored: "card kind other", as written. flipped: the card names the relation
+    "other kind card" with an inverse kind ("C tested_by S").
+    """
+    authored, flipped = set(), set()
+    for path, d in cards.items():
+        edges = d.get("depends_on")
+        for e in edges if isinstance(edges, list) else []:
+            if not isinstance(e, dict) or "target" not in e or not _is_kind(e.get("type")):
+                continue
+            m = _forward_mapping(e["type"])
+            if m:
+                (flipped if m[1] else authored).add((path, idx.node(e["target"]), m[0]))
+    return authored, flipped
+
+
 def read_relations(cards, idx):
     """Every dict edge on every card as a relation.
 
     Returns (relations, unmapped) where relation = dict(src, tgt, kind, extras,
     origin=(side, card_path, position), authored=bool) with src/tgt as edge refs
     (strings), and unmapped = list of (side, card_path, edge) left untouched.
+
+    A depended_by entry on S naming C reads "C kind S". When C has no such forward
+    edge but does name S with the inverse of that kind, the entry is the mirror of
+    C's edge and is read as "S kind C", with mirror=True (T-6000).
     """
     rels, unmapped = [], []
+    authored, flipped = _depends_on_kinds(cards, idx)
     for path, d in cards.items():
         me = idx.ref_of(path)
         for side in ("depends_on", "depended_by"):
@@ -233,6 +260,7 @@ def read_relations(cards, idx):
             if not isinstance(edges, list):
                 continue
             for e in edges:
+                mirror = False
                 if not isinstance(e, dict) or "target" not in e:
                     unmapped.append((side, path, e, "not a {target, type} edge"))
                     continue
@@ -259,10 +287,12 @@ def read_relations(cards, idx):
                         unmapped.append((side, path, e, f"undeclared inverse kind '{k}'"))
                         continue
                     kind, flip = m
-                    src, tgt = (me, t) if flip else (t, me)
+                    key = (idx.node(t), path, kind)
+                    mirror = not flip and key in flipped and key not in authored
+                    src, tgt = (me, t) if flip or mirror else (t, me)
                 rels.append({
                     "src": src, "tgt": tgt, "kind": kind, "extras": _extras(e),
-                    "side": side, "card": path, "raw_target": t,
+                    "side": side, "card": path, "raw_target": t, "mirror": mirror,
                     "verbatim": side == "depends_on" and src == me and tgt == t,
                 })
     return rels, unmapped
@@ -387,7 +417,9 @@ def normalize(cards):
     rels, unmapped = read_relations(cards, idx)
     out = {p: copy.deepcopy(d) for p, d in cards.items()}
     report = {"node_types": [], "unmapped": [], "moved": [], "external": [],
-              "renamed": {}, "dropped_duplicates": 0, "merged": []}
+              "renamed": {}, "dropped_duplicates": 0, "merged": [],
+              "mirrors": [(r["card"], r["kind"], r["raw_target"]) for r in rels if r["mirror"]],
+              "external_flipped": []}
 
     # node types
     for path, d in out.items():
@@ -473,6 +505,8 @@ def normalize(cards):
                 external[tgt_path].append(entry)
             pair_kinds[(a, b)].add(r["kind"])
             report["external"].append((tgt_path, entry["type"], entry["target"]))
+            if r["side"] == "depends_on":
+                report["external_flipped"].append((tgt_path, entry["type"], entry["target"]))
 
     # unmapped edges stay on their card and side as they were, after the mapped ones
     kept_unmapped = {p: {"depends_on": [], "depended_by": []} for p in out}
@@ -682,7 +716,14 @@ def main(argv=None):
         extra = f"  (kept in note: {'; '.join(conflicts)})" if conflicts else ""
         print(f"    {_rel(src, root)} {kind} {tref}{extra}")
     print(f"  inverse entries already carried by a forward edge (dropped): {rep['dropped_duplicates']}")
+    if rep["mirrors"]:
+        print(f"  depended_by entries read as the mirror of an inverse kind in the other card's "
+              f"depends_on: {len(rep['mirrors'])}")
+        for path, kind, tgt in rep["mirrors"][: a.limit]:
+            print(f"    {_rel(path, root)} {kind} {tgt}")
     print(f"  depended_by entries kept (source has no card): {len(rep['external'])}")
+    for path, kind, tgt in rep["external_flipped"][: a.limit]:
+        print(f"    {_rel(path, root)}: {kind} <- {tgt}  (moved from its depends_on)")
     if a.convert_plain_edges:
         print(f"  plain-string edges converted: {len(converted)}")
         for path, side, tgt in converted[: a.limit]:

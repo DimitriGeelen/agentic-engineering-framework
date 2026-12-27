@@ -1,10 +1,19 @@
 ---
 id: T-6000
-name: "Fabric normalize keeps an inverse kind in depends_on as its reversed forward kind after moving it (tested_by -> tests, edge doubled and reversed)"
+name: "Fabric normalize keeps an inverse kind in depends_on as its reversed forward
+  kind after moving it (tested_by -> tests, edge doubled and reversed)"
 description: >
-  010-termlink be.123 report (msg 41504f61, their T-4102): card workflow-aef-task-lifecycle-tl-verify.yaml had depends_on: three check-*.sh entries with type: tested_by and no depended_by. After the be.123 normalize, depended_by correctly holds the three as tested_by, but depends_on still holds all three renamed 'tests', so each edge appears twice and the depends_on copy reverses its meaning. Called-by and invoked-by moved correctly on other cards. Hypothesis: the source (check-*.sh) has no card, so the flipped forward edge has nowhere to go and is left on this card renamed; check that path in normalize() (agents/fabric/lib/normalize.py) and test both with and without a source card.
+  010-termlink be.123 report (msg 41504f61, their T-4102): card workflow-aef-task-lifecycle-tl-verify.yaml
+  had depends_on: three check-*.sh entries with type: tested_by and no depended_by.
+  After the be.123 normalize, depended_by correctly holds the three as tested_by,
+  but depends_on still holds all three renamed 'tests', so each edge appears twice
+  and the depends_on copy reverses its meaning. Called-by and invoked-by moved correctly
+  on other cards. Hypothesis: the source (check-*.sh) has no card, so the flipped
+  forward edge has nowhere to go and is left on this card renamed; check that path
+  in normalize() (agents/fabric/lib/normalize.py) and test both with and without a
+  source card.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +47,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T17:38:23Z
-last_update: 2026-12-27T17:38:23Z
-date_finished: null
+last_update: '2026-12-27T17:39:22Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +59,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-27T17:39:22Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-6000: Fabric normalize keeps an inverse kind in depends_on as its reversed forward kind after moving it (tested_by -> tests, edge doubled and reversed)
@@ -69,9 +95,9 @@ date_finished: null
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Root cause confirmed in Decisions (which path in `normalize()` left the reversed copy), with a fixture reproducing 010's card
-- [ ] A flipped relation read from `depends_on` never leaves a forward-named copy in the reading card's `depends_on`; with a source card it moves there, without one it is kept as an external relation in the right direction and reported
-- [ ] Tests: 010's shape with no source card and with a source card, for tested_by and at least one other flipped alias (e.g. called_by); each fails before the fix; a second normalize run changes nothing; existing T-5608, T-5609, T-5616, T-5619, T-5620, T-5977, T-5978 tests stay green; our own cards' lint and dry-run counts unchanged; vendored copy in sync
+- [x] Root cause confirmed in Decisions (which path in `normalize()` left the reversed copy), with a fixture reproducing 010's card
+- [x] A flipped relation read from `depends_on` never leaves a forward-named copy in the reading card's `depends_on`; with a source card it moves there, without one it is kept as an external relation in the right direction and reported
+- [x] Tests: 010's shape with no source card and with a source card, for tested_by and at least one other flipped alias (e.g. called_by); each fails before the fix; a second normalize run changes nothing; existing T-5608, T-5609, T-5616, T-5619, T-5620, T-5977, T-5978 tests stay green; our own cards' lint and dry-run counts unchanged; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -258,8 +284,21 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 python3 -m pytest -q tests/unit/test_t6000_flipped_edge_mirror.py > /tmp/.t6000-new 2>&1 && grep -q passed /tmp/.t6000-new
+timeout 300 python3 -m pytest -q tests/unit/test_t5608_fabric_normalize.py tests/unit/test_t5619_normalize_kinds.py tests/unit/test_t5620_normalize_legacy.py tests/unit/test_t5977_lint_untyped_edges.py tests/unit/test_t5978_normalize_untyped_edges.py > /tmp/.t6000-old 2>&1 && grep -q passed /tmp/.t6000-old
+timeout 300 bats tests/unit/t5609_upgrade_fabric_normalize.bats tests/unit/t5616_fabric_vocab_consumer_warn.bats > /tmp/.t6000-bats 2>&1 && ! grep -qE "^not ok|# skip" /tmp/.t6000-bats
+python3 agents/fabric/lib/normalize.py .fabric/components --lint
+bin/fw vendor self --check --task T-6000
 
 ## RCA
+
+**Symptom:** after the be.123 normalize, 010's `tl-verify` card held three `tested_by` entries in `depended_by` (right) and the same three as `tests` in `depends_on` (reversed).
+
+**Root cause:** the relation can be written on both ends with an inverse name: C `depends_on` {S, tested_by} and, on S's card, `depended_by` {C, tested_by}. The normalizer flipped the first correctly (S tests C) but read the second literally (C tests S), a different directed relation, and authored that on C. The path is `read_relations`, `depended_by` side, then `add_forward` on C's card. It is not the "source has no card" path.
+
+**Why structurally allowed:** the relation counts were taken after the same misreading, so before and after agreed and the invariant passed. T-5608 met this shape in our own cards (`used-by` on both ends) and dropped those entries by name in `EDGE_OVERRIDES`, which cannot match a consumer's cards.
+
+**Prevention:** `read_relations` now recognises the mirror for every kind, so the invariant counts it as one relation; each one is listed in the output; `tests/unit/test_t6000_flipped_edge_mirror.py` pins both ends, six alias pairs, and the cases that must not be treated as mirrors.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -338,6 +377,18 @@ date_finished: null
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+### 2026-12-27 — Root cause: hypothesis disproved, mirror entry confirmed
+- **Tested:** 010's card with no source card, and with a source card that has no mirror: both already came out right on the old code (`depends_on: []`, three `tested_by` in `depended_by`). With a mirror on the source card (`depended_by: {tl-verify, tested_by}`; also `tests` or `tests_by`), the old code gives exactly 010's result.
+- **What is inferred:** 010's `check-*.sh` cards were not read (another project's repo). A forward `tests` on C can only come from a relation "C tests S"; C's own entries all flip the other way, so it must come from another card. Which spelling the mirror had there is unknown; 010 can confirm.
+
+### 2026-12-27 — How a mirror entry is read
+- **Chose:** S's `depended_by` {C, kind} is read as "S kind C" when C's `depends_on` names S with the inverse of the same declared kind and C does not itself author the forward kind. Its note and extra fields are merged into the edge.
+- **Why:** only forward edges are authored; a real "C tests S" would stand on C's card. Dropping the entry outright would lose its note.
+- **Rejected:** treating every opposite-direction pair as a duplicate. Our own cards have 51 such pairs of the same kind.
+- **Limits:** a mirror of a different kind (`invoked-by` on C, `used-by` on S) is still read literally. Cards already normalized by be.123 carry the reversed edge as an ordinary forward edge, which nothing can tell from a real one: 010 must restore and re-run, or remove the three entries by hand.
+
+### 2026-12-27 — Tests before the fix
+- All 16 fail on the old code. For the 6 cases that were already right there (4 unmirrored, 2 not-a-mirror) the cards came out the same and only the new report fields were missing; the 2 CLI tests without a source card fail on the missing report lines.
 
 ## Decision
 
@@ -355,3 +406,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-6000-fabric-normalize-keeps-an-inverse-kind-i.md
 - **Context:** Initial task creation
+
+### 2026-12-27T17:39:18Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
